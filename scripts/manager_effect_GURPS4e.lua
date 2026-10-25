@@ -9,11 +9,18 @@ function onInit()
   
   EffectManager.setCustomOnEffectAddStart(onEffectAddStart);
 
-  EffectManager.setCustomOnEffectStartTurn(onEffectStartTurn);
+  if EffectManager.processEffectDecrementDuration then
+    -- Current CoreRPG: the StartTurn/EndTurn hooks are aliases of the Actor* hooks, and
+    -- CoreRPG counts durations down once per round on its own. GURPS counts durations
+    -- in seconds at the end of the bearer's turn instead, so turn the CoreRPG countdown off.
+    EffectManager.processEffectDecrementDuration = onEffectDecrementDuration;
+  else
+    -- CoreRPG_2025 and earlier: returning true from the start turn hook skips the CoreRPG countdown.
+    EffectManager.setCustomOnEffectStartTurn(onEffectStartTurn);
+    EffectManager.setCustomOnEffectEndTurn(onEffectEndTurn);
+  end
   EffectManager.setCustomOnEffectActorStartTurn(onEffectActorStartTurn);
-
   EffectManager.setCustomOnEffectActorEndTurn(onEffectActorEndTurn);
-  EffectManager.setCustomOnEffectEndTurn(onEffectEndTurn);
   
   EffectManager.setCustomOnEffectTextEncode(onEffectTextEncode);
   EffectManager.setCustomOnEffectTextDecode(onEffectTextDecode);
@@ -36,13 +43,22 @@ end
 function onEffectEndTurn(nodeEffect)
   return false;
 end
+function onEffectDecrementDuration(tData)
+  return false;
+end
 
 function onEffectActorStartTurn(nodeActor, nodeEffect)
+  if DB.getValue(nodeEffect, "isactive", 0) == 0 then
+    return false;
+  end
   DB.setValue(nodeEffect, "status", "number", 1);
   return false;
 end
 
 function onEffectActorEndTurn(nodeActor, nodeEffect)
+  if DB.getValue(nodeEffect, "isactive", 0) == 0 then
+    return false;
+  end
   local nDuration = DB.getValue(nodeEffect, "duration", 0);
   local sUnits = DB.getValue(nodeEffect, "units", "");
   local nStatus = DB.getValue(nodeEffect, "status", 0);

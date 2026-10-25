@@ -37,7 +37,51 @@ function onTabletopInit()
 
 		DB.addHandler("charsheet.*.attributes.injury", "onUpdate", CharManager.onInjuryChanged);
 		DB.addHandler("charsheet.*.attributes.fatigue", "onUpdate", CharManager.onFatigueChanged);
+
+		-- Keep the point totals current when any point cost changes, or a costed entry is deleted
+		DB.addHandler("charsheet.*.attributes.strength_points", "onUpdate", CharManager.onPointsFieldChanged);
+		DB.addHandler("charsheet.*.attributes.dexterity_points", "onUpdate", CharManager.onPointsFieldChanged);
+		DB.addHandler("charsheet.*.attributes.intelligence_points", "onUpdate", CharManager.onPointsFieldChanged);
+		DB.addHandler("charsheet.*.attributes.health_points", "onUpdate", CharManager.onPointsFieldChanged);
+		DB.addHandler("charsheet.*.attributes.hitpoints_points", "onUpdate", CharManager.onPointsFieldChanged);
+		DB.addHandler("charsheet.*.attributes.will_points", "onUpdate", CharManager.onPointsFieldChanged);
+		DB.addHandler("charsheet.*.attributes.perception_points", "onUpdate", CharManager.onPointsFieldChanged);
+		DB.addHandler("charsheet.*.attributes.fatiguepoints_points", "onUpdate", CharManager.onPointsFieldChanged);
+		DB.addHandler("charsheet.*.attributes.basicspeed_points", "onUpdate", CharManager.onPointsFieldChanged);
+		DB.addHandler("charsheet.*.attributes.basicmove_points", "onUpdate", CharManager.onPointsFieldChanged);
+		DB.addHandler("charsheet.*.traits.tl_points", "onUpdate", CharManager.onPointsFieldChanged);
+
+		DB.addHandler("charsheet.*.traits.culturalfamiliaritylist.*.points", "onUpdate", CharManager.onPointsListEntryChanged);
+		DB.addHandler("charsheet.*.traits.languagelist.*.points", "onUpdate", CharManager.onPointsListEntryChanged);
+		DB.addHandler("charsheet.*.traits.adslist.*.points", "onUpdate", CharManager.onPointsListEntryChanged);
+		DB.addHandler("charsheet.*.traits.perkslist.*.points", "onUpdate", CharManager.onPointsListEntryChanged);
+		DB.addHandler("charsheet.*.traits.disadslist.*.points", "onUpdate", CharManager.onPointsListEntryChanged);
+		DB.addHandler("charsheet.*.traits.quirkslist.*.points", "onUpdate", CharManager.onPointsListEntryChanged);
+
+		DB.addHandler("charsheet.*.traits.culturalfamiliaritylist", "onChildDeleted", CharManager.onPointsListChanged);
+		DB.addHandler("charsheet.*.traits.languagelist", "onChildDeleted", CharManager.onPointsListChanged);
+		DB.addHandler("charsheet.*.traits.adslist", "onChildDeleted", CharManager.onPointsListChanged);
+		DB.addHandler("charsheet.*.traits.perkslist", "onChildDeleted", CharManager.onPointsListChanged);
+		DB.addHandler("charsheet.*.traits.disadslist", "onChildDeleted", CharManager.onPointsListChanged);
+		DB.addHandler("charsheet.*.traits.quirkslist", "onChildDeleted", CharManager.onPointsListChanged);
+		-- Skill, spell, power and other point edits already recalculate through CharAbilityManager, so only deletes are needed
+		DB.addHandler("charsheet.*.abilities.skilllist", "onChildDeleted", CharManager.onPointsListChanged);
+		DB.addHandler("charsheet.*.abilities.spelllist", "onChildDeleted", CharManager.onPointsListChanged);
+		DB.addHandler("charsheet.*.abilities.powerlist", "onChildDeleted", CharManager.onPointsListChanged);
+		DB.addHandler("charsheet.*.abilities.otherlist", "onChildDeleted", CharManager.onPointsListChanged);
 	end
+end
+
+function onPointsFieldChanged(nodeField)
+	CharManager.updatePointsTotal(DB.getChild(nodeField, "..."));
+end
+
+function onPointsListEntryChanged(nodeField)
+	CharManager.updatePointsTotal(DB.getChild(nodeField, "....."));
+end
+
+function onPointsListChanged(nodeList)
+	CharManager.updatePointsTotal(DB.getChild(nodeList, "..."));
 end
 
 function hasAdvantages(nodeChar)
@@ -196,8 +240,7 @@ end
 function updatePointsTotal(nodeChar)
 	local total = 0;
 	local temp = 0;
-	local tempquirks = 0;
-	local tempdisadvantages = 0;
+	local totaldisads = 0;
 
 	local attributes = {};
 	table.insert(attributes, DB.getValue(nodeChar,"attributes.strength_points",0));
@@ -215,7 +258,7 @@ function updatePointsTotal(nodeChar)
 	for _,value in pairs(attributes) do 
 		temp = temp + value;
 		if value < 0 then
-			tempdisadvantages = tempdisadvantages + value;
+			totaldisads = totaldisads + value;
 		end
 	end
 	DB.setValue(nodeChar,"pointtotals.attributes","number",temp);
@@ -249,14 +292,17 @@ function updatePointsTotal(nodeChar)
 	end
 	DB.setValue(nodeChar,"pointtotals.disads","number",temp);
 	total = total + temp;
+	totaldisads = totaldisads + temp;
 
 	temp = 0;
 	for _,node in pairs(DB.getChildren(nodeChar,"traits.quirkslist")) do
 		temp = temp + DB.getValue(node,"points",0);
 	end
 	DB.setValue(nodeChar,"pointtotals.quirks","number",temp);
-  	DB.setValue(nodeChar,"pointtotals.totaldisads","number",temp + tempdisadvantages);
-	total = total + temp
+	total = total + temp;
+	totaldisads = totaldisads + temp;
+
+	DB.setValue(nodeChar,"pointtotals.totaldisads","number", totaldisads);
 
 	temp = 0;
 	for _,node in pairs(DB.getChildren(nodeChar,"abilities.skilllist")) do
@@ -287,13 +333,12 @@ function updatePointsTotal(nodeChar)
 	total = total + temp;
 
 	local disads = DB.getValue(nodeChar,"pointtotals.disads",0);
-	local totaldisads = DB.getValue(nodeChar,"pointtotals.totaldisads",0);
 
 	if disads == totaldisads then
 		DB.setValue(nodeChar,"pointtotals.disadsummary","string", string.format("%d", disads));
 	else
-		DB.setValue(nodeChar,"pointtotals.disadsummary","string", string.format("%d (%d)", disads, totaldisads));  
-	end 
+		DB.setValue(nodeChar,"pointtotals.disadsummary","string", string.format("%d (%d)", disads, totaldisads));
+	end
 
 	DB.setValue(nodeChar,"pointtotals.totalpoints","number",total);
 end

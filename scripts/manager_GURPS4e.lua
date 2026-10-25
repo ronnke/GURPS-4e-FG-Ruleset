@@ -413,7 +413,7 @@ function getVehicleST(nodeVehicle)
 		return 0;
 	end
 
-	local sST,sHP = DB.getValue(nodeVehicle, "sthp", "0/0"):match("^\s*([0-9]+)[\s\\\/|,]*([0-9]*)");
+	local sST,sHP = DB.getValue(nodeVehicle, "sthp", "0/0"):match("^%s*(%d+)[%s\\/|,]*(%d*)");
 
 	if StringManager.isNumberString(sST) then
 		return tonumber(sST);
@@ -427,7 +427,7 @@ function getVehicleHP(nodeVehicle)
 		return 0;
 	end
 
-	local sST,sHP = DB.getValue(nodeVehicle, "sthp", "0/0"):match("^\s*([0-9]+)[\s\\\/|,]*([0-9]*)");
+	local sST,sHP = DB.getValue(nodeVehicle, "sthp", "0/0"):match("^%s*(%d+)[%s\\/|,]*(%d*)");
 
 	if StringManager.isNumberString(sHP) then
 		return tonumber(sHP);
