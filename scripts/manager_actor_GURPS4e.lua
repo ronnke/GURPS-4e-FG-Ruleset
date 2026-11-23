@@ -1,4 +1,4 @@
-﻿-- 
+-- 
 -- Please see the license.html file included with this distribution for 
 -- attribution and copyright information.
 --
@@ -241,11 +241,21 @@ function hasRangedWeapons(rActor)
 end
 
 function resolveActor(node)
-	while node.getParent() ~= nil and node.getParent().getNodeName() ~= "charsheet" and node.getParent().getNodeName() ~= "npc" and node.getParent().getPath() ~= "combattracker.list" do
-		node = node.getParent();
+	while node do
+		local nodeParent = DB.getParent(node);
+		if CombatManager.isTrackerCT(node) then
+			if nodeParent and CombatManager.getTrackerKeyFromPath(nodeParent) ~= "" then
+				return ActorManager.resolveActor(node);
+			end
+		else
+			local rActor = ActorManager.resolveActor(node);
+			if rActor then
+				return rActor;
+			end
+		end
+		node = nodeParent;
 	end
-
-	return ActorManager.resolveActor(node);
+	return nil;
 end
 
 -- Given an actor and the name of an attribute or ability, this will return a table with
@@ -292,7 +302,7 @@ function getStat(rActor, sName)
 			return stat;
 		end
 
-		stat = getAbilityStatFromList(nodeActor.getChild("abilites.abilitieslist"), sName, "ability", "npc");
+		stat = getAbilityStatFromList(nodeActor.getChild("abilities.abilitieslist"), sName, "ability", "npc");
 		if stat then 
 			return stat;
 		end

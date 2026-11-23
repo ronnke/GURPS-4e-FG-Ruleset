@@ -10,10 +10,10 @@ function onInit()
   EffectManager.setCustomOnEffectAddStart(onEffectAddStart);
 
   EffectManager.setCustomOnEffectStartTurn(onEffectStartTurn);
-  EffectManager.setCustomOnEffectActorStartTurn(onEffectActorStartTurn);
-
-  EffectManager.setCustomOnEffectActorEndTurn(onEffectActorEndTurn);
   EffectManager.setCustomOnEffectEndTurn(onEffectEndTurn);
+  
+  EffectManager.setCustomOnEffectActorStartTurn(onEffectActorStartTurn);
+  EffectManager.setCustomOnEffectActorEndTurn(onEffectActorEndTurn);
   
   EffectManager.setCustomOnEffectTextEncode(onEffectTextEncode);
   EffectManager.setCustomOnEffectTextDecode(onEffectTextDecode);
@@ -31,18 +31,30 @@ function onEffectAddStart(rEffect)
 end
 
 function onEffectStartTurn(nodeEffect)
-  return true;
+  if DB.getValue(nodeEffect, "isactive", 0) == 0 then
+    return false;
+  end
+  return false;
 end
 function onEffectEndTurn(nodeEffect)
+  if DB.getValue(nodeEffect, "isactive", 0) == 0 then
+    return false;
+  end
   return false;
 end
 
 function onEffectActorStartTurn(nodeActor, nodeEffect)
+  if DB.getValue(nodeEffect, "isactive", 0) == 0 then
+    return false;
+  end
   DB.setValue(nodeEffect, "status", "number", 1);
   return false;
 end
 
 function onEffectActorEndTurn(nodeActor, nodeEffect)
+  if DB.getValue(nodeEffect, "isactive", 0) == 0 then
+    return false;
+  end
   local nDuration = DB.getValue(nodeEffect, "duration", 0);
   local sUnits = DB.getValue(nodeEffect, "units", "");
   local nStatus = DB.getValue(nodeEffect, "status", 0);

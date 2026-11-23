@@ -365,13 +365,28 @@
         <center />
       </string_ct>
 
+      <number_ctentry_controlpoints name="controlpoints" source="controlpoints">
+        <anchored to="reach" width="30" height="20">
+          <top />
+          <right parent="anchor_section" anchor="right" offset="-5" />
+        </anchored>
+        <description textres="ct_tooltip_controlpoints" />
+        <tooltip textres="ct_tooltip_controlpoints" />
+        <default>0</default>
+      </number_ctentry_controlpoints>
+      <label name="label_controlpoints">
+        <anchored to="controlpoints" position="lefthigh" offset="10" />
+        <static textres="ct_label_controlpoints" />
+        <tooltip textres="ct_tooltip_controlpoints" />
+      </label>
+
       <label name="label_move">
         <anchored to="reach" top="0" position="righthigh" offset="20" />
         <static textres="ct_label_move" />
       </label>
       <string_ct name="move" source="attributes.move">
         <anchored to="label_move" position="right" offset="10">
-          <right parent="anchor_section" anchor="right" offset="-5" />
+          <right parent="label_controlpoints" anchor="left" offset="-20" />
         </anchored>
         <readonly />
       </string_ct>
@@ -488,13 +503,28 @@
         <center />
       </string_ct>
 
+      <number_ctentry_controlpoints name="controlpoints" source="controlpoints">
+        <anchored to="reach" width="30" height="20">
+          <top />
+          <right parent="anchor_section" anchor="right" offset="-5" />
+        </anchored>
+        <description textres="ct_tooltip_controlpoints" />
+        <tooltip textres="ct_tooltip_controlpoints" />
+        <default>0</default>
+      </number_ctentry_controlpoints>
+      <label name="label_controlpoints">
+        <anchored to="controlpoints" position="lefthigh" offset="10" />
+        <static textres="ct_label_controlpoints" />
+        <tooltip textres="ct_tooltip_controlpoints" />
+      </label>
+
       <label name="label_move">
         <anchored to="reach" top="0" position="righthigh" offset="20" />
         <static textres="ct_label_move" />
       </label>
       <string_ct name="move" source="attributes.move">
         <anchored to="label_move" position="right" offset="10">
-          <right parent="anchor_section" anchor="right" offset="-5" />
+          <right parent="label_controlpoints" anchor="left" offset="-20" />
         </anchored>
       </string_ct>
 

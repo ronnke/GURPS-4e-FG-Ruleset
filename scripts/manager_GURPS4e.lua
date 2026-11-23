@@ -271,24 +271,34 @@ local swingDmg = {
 [100]="13d"
 };
 
+-- Looks up basic damage for a given ST in a thrust or swing table.
+-- ST between table entries rounds up to the next entry.
+-- Above ST 100, adds +1d per full or partial 10 ST (B17).
+local function lookupBasicDamage(tTable, vST)
+	local nST = tonumber(vST);
+	if not nST then
+		return "";
+	end
+	nST = math.max(1, math.ceil(nST));
+
+	if nST > 100 then
+		local sDice, sRest = tTable[100]:match("^(%d+)d(.*)$");
+		local nExtra = math.ceil((nST - 100) / 10);
+		return tostring(tonumber(sDice) + nExtra) .. "d" .. sRest;
+	end
+
+	while not tTable[nST] do
+		nST = nST + 1;
+	end
+	return tTable[nST];
+end
+
 function getItemThrust(useST)
-	useST = tonumber(useST);
-	local val = nil;
-	while not val do			
-		val = thrustDmg[useST];		
-		useST = useST + 1;
-	end				
-	return val;
+	return lookupBasicDamage(thrustDmg, useST);
 end
 
 function getItemSwing(useST)
-	useST = tonumber(useST);
-	local val = nil;
-	while not val do		
-		val = swingDmg[useST];
-		useST = useST + 1;
-	end	
-	return val;
+	return lookupBasicDamage(swingDmg, useST);
 end
 
 function calculateRange(charSt, itemRange)   	
@@ -326,9 +336,9 @@ function calculateRange(charSt, itemRange)
 	return newRange
 end 
 
-function calculateParry(charPar)	
-	local calcParry = 0;
-	return calcParry
+-- Returns the weapon mode's parry value as written on the item (e.g. "0", "-1", "0F", "No").
+function calculateParry(sParry)
+	return StringManager.trim(tostring(sParry or ""));
 end
 
 function calculateDam(charDmg, itemDmg)
@@ -413,7 +423,7 @@ function getVehicleST(nodeVehicle)
 		return 0;
 	end
 
-	local sST,sHP = DB.getValue(nodeVehicle, "sthp", "0/0"):match("^\s*([0-9]+)[\s\\\/|,]*([0-9]*)");
+	local sST,sHP = DB.getValue(nodeVehicle, "sthp", "0/0"):match("^%s*([0-9]+)[%s\\/|,]*([0-9]*)");
 
 	if StringManager.isNumberString(sST) then
 		return tonumber(sST);
@@ -427,7 +437,7 @@ function getVehicleHP(nodeVehicle)
 		return 0;
 	end
 
-	local sST,sHP = DB.getValue(nodeVehicle, "sthp", "0/0"):match("^\s*([0-9]+)[\s\\\/|,]*([0-9]*)");
+	local sST,sHP = DB.getValue(nodeVehicle, "sthp", "0/0"):match("^%s*([0-9]+)[%s\\/|,]*([0-9]*)");
 
 	if StringManager.isNumberString(sHP) then
 		return tonumber(sHP);

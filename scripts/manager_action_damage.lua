@@ -1,4 +1,4 @@
-﻿-- 
+-- 
 -- Please see the license.html file included with this distribution for 
 -- attribution and copyright information.
 --
@@ -41,27 +41,44 @@ function handleApplyInjury(msgOOB)
         local nInjury = tonumber(msgOOB.nInjury) or 0;
         local sMessage = msgOOB.sMessage or "";
 
-        local bApplyHP = false;
-        for _, dt in ipairs(StringManagerGURPS4e.splitDamageTypes(msgOOB.sDamageType)) do
-            if dt ~= "fat" and dt ~= "con" then
-                bApplyHP = true
-                break
-            end
-        end
-
-        local bApplyFP = StringManagerGURPS4e.containsAny({ "fat" }, msgOOB.sDamageType)
-        local bApplyCON = StringManagerGURPS4e.containsAny({ "con" }, msgOOB.sDamageType)
-
-        if bApplyHP then 
+        local tPools = ActionDamage.getInjuryPools(msgOOB.sDamageType);
+        if tPools.HP then
             ActionDamage.applyInjury(rSource, rTarget, "HP", nInjury, sMessage);
         end
-        if bApplyFP then 
+        if tPools.FP then
             ActionDamage.applyInjury(rSource, rTarget, "FP", nInjury, sMessage);
         end
-        if bApplyCON then 
-            ActionDamage.applyInjury(rSource, rTarget, "CON", nInjury, "");
+        if tPools.CP then
+            ActionDamage.applyInjury(rSource, rTarget, "CP", nInjury, sMessage);
         end
     end
+end
+
+-- Damage type tags that change how a hit works but don't name an injury pool.
+local tInjuryModifierTypes = { dkb = true, nkb = true, dbt = true, nbt = true, ex = true, exp = true, inc = true, frag = true, sur = true };
+
+function getInjuryPools(sDamageType)
+    local tPools = { HP = false, FP = false, CP = false };
+    local bAffliction = false;
+
+    for _, dt in ipairs(StringManagerGURPS4e.splitDamageTypes(sDamageType or "")) do
+        dt = dt:lower();
+        if dt == "fat" then
+            tPools.FP = true;
+        elseif dt == "con" then
+            tPools.CP = true;
+        elseif dt == "aff" then
+            bAffliction = true;
+        elseif not tInjuryModifierTypes[dt] then
+            tPools.HP = true;
+        end
+    end
+
+    if not tPools.HP and not tPools.FP and not tPools.CP and not bAffliction then
+        tPools.HP = true;
+    end
+
+    return tPools;
 end
 
 -- If Enabled Rolling does not work due to dice expression formulas being used
@@ -191,7 +208,14 @@ function applyInjury(rSource, rTarget, sType, nInjury, sMessage)
 	end
 
     local nHP, nFP;
-    if ActorManager.isPC(rTarget) then
+    if sType == "CP" then
+        local nodeCT = ActorManager.getCTNode(rTarget);
+        if not nodeCT then
+            return;
+        end
+        local nCP = DB.getValue(nodeCT, "controlpoints", 0) + nInjury;
+        DB.setValue(nodeCT, "controlpoints", "number", (nCP < 0 and 0 or nCP));
+    elseif ActorManager.isPC(rTarget) then
         nHP = DB.getValue(nodeTarget, "attributes.injury", 0) + (sType == "HP" and nInjury or 0);
         nFP = DB.getValue(nodeTarget, "attributes.fatigue", 0) + (sType == "FP" and nInjury or 0);
         DB.setValue(nodeTarget, "attributes.injury", "number", (nHP < 0 and 0 or nHP));
@@ -216,7 +240,7 @@ function applyInjury(rSource, rTarget, sType, nInjury, sMessage)
         if sMessage and sMessage ~= "" then
             rMessageGM.text = rMessageGM.text .. string.format("\n( %s)",sMessage);
         end
-    elseif sType == "CON" then
+    elseif sType == "CP" then
 	    rMessageGM.text = string.format("[CONTROL POINTS] %d CP acquired on: %s", nInjury, ActorManager.resolveDisplayName(rTarget));
         rMessagePlayer.text = string.format("[CONTROL POINTS] acquired on: %s", ActorManager.resolveDisplayName(rTarget));
         if sMessage and sMessage ~= "" then

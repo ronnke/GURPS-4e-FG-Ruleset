@@ -487,7 +487,7 @@ function reconcileAbilitiesBasedOn(nodeActor, sBasis)
 		for _,nodePower in pairs(list.getChildren()) do
 			local typeInfo = getBasisAndDiffFromType(DB.getValue(nodePower, "type", ""));
 			if typeInfo and typeInfo.basis == sBasis then
-				CharAbilityManager.reconcileSpell(nodePower);
+				CharAbilityManager.reconcileSkill(nodePower);
 			end
 		end
 	end
