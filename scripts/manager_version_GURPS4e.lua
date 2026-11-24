@@ -392,7 +392,7 @@ function migrateChar3(nodeChar)
       end
       
       if nodeNew ~= nil then
-        nodeMode = DB.createChild(DB.createChild(nodeNew,"meleemodelist"));
+        local nodeMode = DB.createChild(DB.createChild(nodeNew,"meleemodelist"));
         DB.setValue(nodeMode, "name", "string", DB.getValue(nodeOld,"handweapon_mode",""));
         DB.setValue(nodeMode, "level", "number", DB.getValue(nodeOld,"handweapon_skilllevel",0));
         DB.setValue(nodeMode, "damage", "string", DB.getValue(nodeOld,"handweapon_damage",""));
@@ -441,7 +441,7 @@ function migrateChar3(nodeChar)
       end
       
       if nodeNew ~= nil then
-        nodeMode = DB.createChild(DB.createChild(nodeNew,"rangedmodelist"));
+        local nodeMode = DB.createChild(DB.createChild(nodeNew,"rangedmodelist"));
         DB.setValue(nodeMode, "name", "string", DB.getValue(nodeOld,"rangedweapon_name_mode",""));
         DB.setValue(nodeMode, "level", "number", tonumber(DB.getValue(nodeOld,"rangedweapon_skilllevel","0")));
         DB.setValue(nodeMode, "damage", "string", DB.getValue(nodeOld,"rangedweapon_damage",""));

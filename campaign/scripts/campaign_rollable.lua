@@ -128,10 +128,10 @@ function action(draginfo)
       nTarget = DB.getValue(node, "level", "");
       ActionAbility.performAbilityRoll(draginfo, rActor, sTargetDesc, nTarget, DB.getPath(node));
     elseif rollable_melee or rollable_button_melee then
-      sNode = node.getPath();
+      local sNode = DB.getPath(node);
       ActionMelee.performRoll(draginfo, rActor, sNode);
     elseif rollable_ranged or rollable_button_ranged then
-      sNode = node.getPath();
+      local sNode = DB.getPath(node);
       ActionRanged.performRoll(draginfo, rActor, sNode);
     elseif rollable_dodge or rollable_button_dodge then
       nTarget = getValue();
