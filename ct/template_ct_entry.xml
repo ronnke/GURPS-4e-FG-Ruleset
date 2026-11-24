@@ -31,10 +31,9 @@
 			<tabtarget prev="name" />
 			<script>
         function handleDrop(draginfo)
-					if draginfo.getType() == "number" or draginfo.getType() == "damage"then
-						local node = window.getDatabaseNode();
-						local rActor = ActorManager.resolveActor(node);
-						ActionDamage.applyDamage(nil, rActor, CombatManager.isCTHidden(node), draginfo.getDescription(), draginfo.getNumberData());
+					if draginfo.getType() == "number" or draginfo.getType() == "damage" then
+						local rActor = ActorManager.resolveActor(window.getDatabaseNode());
+						ActionDamage.applyDamageFromDrop(rActor, draginfo);
 					end
         end
       </script>
@@ -112,9 +111,8 @@
       <script>
         function handleDrop(draginfo)
 					if draginfo.getType() == "number" then
-						local node = window.getDatabaseNode();
-						local rActor = ActorManager.resolveActor(node);
-						ActionDamage.applyDamage(nil, rActor, CombatManager.isCTHidden(node), draginfo.getDescription(), draginfo.getNumberData());
+						local rActor = ActorManager.resolveActor(window.getDatabaseNode());
+						ActionDamage.applyDamageFromDrop(rActor, draginfo);
 					end
         end
       </script>

@@ -317,10 +317,11 @@ function calculateRange(charSt, itemRange)
 	else
 		local temp = {}
 		string.gsub(itemRange, pattern, function(c) minmax[#minmax + 1] = c end)
-		for _, k, v in pairs(minmax) do									
-			calc = string.gsub(k, string.match(itemRange, "(%a+)"), charSt);			
+		for _, k in ipairs(minmax) do
+			local calc = string.gsub(k, string.match(itemRange, "(%a+)"), charSt);			
 			symbol = string.match(calc, "[%+-*]");						
-			local res = strsplit(symbol, calc);						
+			local res = strsplit(symbol, calc);
+			local result;
 			if symbol == "*" then result = tonumber(res[1] * res[2]);
 			elseif symbol == "+" then result = tonumber(res[1]) + tonumber(res[2]);
 			elseif symbol == "-" then result = tonumber(res[1]) - tonumber(res[2]);
@@ -342,20 +343,19 @@ function calculateParry(sParry)
 end
 
 function calculateDam(charDmg, itemDmg)
-    charDmg = StringManager.trim(charDmg);
-    itemDmg = StringManager.trim(itemDmg);
-    
     if not charDmg or not itemDmg then
         return "";
     end
+    charDmg = StringManager.trim(tostring(charDmg));
+    itemDmg = StringManager.trim(tostring(itemDmg));
 
 	local nDieCount = tonumber(string.match(charDmg, "([^d]+)"));			
 	if (nDieCount == nil) then nDieCount = 0; end	
     local nMod = tonumber(string.match(charDmg, "[^d]-$"));
 	if (nMod == nil) then nMod = 0; end	
 	local dmgType = string.match(itemDmg, "%s.-$") or "";
-	local pat = string.match(itemDmg, "(%a+)");			
-	local itemMod = string.match(itemDmg, "[^%a"..pat.."%s]+"); 
+	-- Everything that is not a letter or a space (%a already covers any letters in the string).
+	local itemMod = string.match(itemDmg, "[^%a%s]+");
 	if not (itemMod) then
 		itemMod = itemDmg;
 	end

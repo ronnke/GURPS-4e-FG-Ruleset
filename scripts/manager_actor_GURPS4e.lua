@@ -277,22 +277,22 @@ function getStat(rActor, sName)
 			return stat;
 		end
 
-		stat = getAbilityStatFromList(nodeActor.getChild("abilities.skilllist"), sName, "skill", "pc");
+		stat = getAbilityStatFromList(nodeActor.getChild("abilities.skilllist"), sName, "pc", "skill");
 		if stat then 
 			return stat;
 		end
 
-		stat = getAbilityStatFromList(nodeActor.getChild("abilities.spelllist"), sName, "spell", "pc");
+		stat = getAbilityStatFromList(nodeActor.getChild("abilities.spelllist"), sName, "pc", "spell");
 		if stat then 
 			return stat;
 		end
 
-		stat = getAbilityStatFromList(nodeActor.getChild("abilities.powerlist"), sName, "power", "pc");
+		stat = getAbilityStatFromList(nodeActor.getChild("abilities.powerlist"), sName, "pc", "power");
 		if stat then 
 			return stat;
 		end
 
-		stat = getAbilityStatFromList(nodeActor.getChild("abilities.otherlist"), sName, "ability", "pc");
+		stat = getAbilityStatFromList(nodeActor.getChild("abilities.otherlist"), sName, "pc", "ability");
 		if stat then 
 			return stat;
 		end
@@ -302,7 +302,7 @@ function getStat(rActor, sName)
 			return stat;
 		end
 
-		stat = getAbilityStatFromList(nodeActor.getChild("abilities.abilitieslist"), sName, "ability", "npc");
+		stat = getAbilityStatFromList(nodeActor.getChild("abilities.abilitieslist"), sName, "npc", "ability");
 		if stat then 
 			return stat;
 		end

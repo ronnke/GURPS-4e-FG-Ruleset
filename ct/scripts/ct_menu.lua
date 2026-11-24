@@ -10,6 +10,10 @@ function onInit()
 	registerCTMenu();
 end
 
+function onClose()
+	OptionsManager.unregisterCallback("RNDINIT", onRNDINITOptionChanged);
+end
+
 function registerCTMenu()
 	if Session.IsHost then
 		resetMenuItems();
@@ -39,8 +43,8 @@ function onRNDINITOptionChanged()
 	registerCTMenu();
 
 	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
-	if sOptRNDINIT == "" then
-		function resetSpeeds(nodeCT)
+	if sOptRNDINIT == "" and Session.IsHost then
+		local function resetSpeeds(nodeCT)
 			local nSpeed = tonumber(DB.getValue(nodeCT, "attributes.basicspeed", "0"));
 
 			local rActor = ActorManager.resolveActor(nodeCT);

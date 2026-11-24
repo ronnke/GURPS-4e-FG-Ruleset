@@ -196,6 +196,21 @@ function onRoll(rSource, rTarget, rRoll)
     end
 end
 
+-- Applies a number or damage value dropped onto a combat tracker field (host only).
+function applyDamageFromDrop(rTarget, draginfo)
+	if not rTarget or not draginfo then
+		return;
+	end
+
+	local rRoll = {
+		sType = "damage",
+		sDesc = draginfo.getDescription() or "",
+		nTotal = tonumber(draginfo.getNumberData()) or 0,
+		sDamageType = "",
+	};
+	ActionDamage.applyDamage(nil, rTarget, rRoll);
+end
+
 function applyDamage(rSource, rTarget, rRoll)
 	local nodeCT = ActorManager.getCTNode(rTarget);
 	if not nodeCT then

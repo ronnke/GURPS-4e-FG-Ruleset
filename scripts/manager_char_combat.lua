@@ -34,6 +34,19 @@ function addItem(nodeItem)
 	return bAdded;
 end
 
+-- Combat entries link back to their inventory item with a relative path, stored from the
+-- shortcut field: shortcut > entry > list > combat > charsheet.id, so five dots.
+-- Absolute paths and the older four-dot form are also accepted.
+function isLinkedToItem(sRecord, nodeItem)
+	if not sRecord or sRecord == "" or not nodeItem then
+		return false;
+	end
+	local sName = DB.getName(nodeItem);
+	return sRecord == DB.getPath(nodeItem)
+		or sRecord == (".....inventorylist." .. sName)
+		or sRecord == ("....inventorylist." .. sName);
+end
+
 function removeItem(nodeItem)
 	if not nodeItem then
 		return false;
@@ -41,11 +54,10 @@ function removeItem(nodeItem)
 
 	-- Check to see if any of the weapon nodes linked to this item node should be deleted
 	local sItemNode = nodeItem.getPath();
-	local sItemNode2 = "....inventorylist." .. nodeItem.getName();
 	local bFound = false;
 	for _,v in pairs(DB.getChildren(nodeItem, "...combat.defenseslist")) do
 		local sClass, sRecord = DB.getValue(v, "shortcut", "", "");
-		if sRecord == sItemNode or sRecord == sItemNode2 then
+		if isLinkedToItem(sRecord, nodeItem) then
 			bFound = true;
 			v.delete();
 		end
@@ -53,7 +65,7 @@ function removeItem(nodeItem)
 
 	for _,v in pairs(DB.getChildren(nodeItem, "...combat.meleecombatlist")) do
 		local sClass, sRecord = DB.getValue(v, "shortcut", "", "");
-		if sRecord == sItemNode or sRecord == sItemNode2 then
+		if isLinkedToItem(sRecord, nodeItem) then
 			bFound = true;
 			v.delete();
 		end
@@ -61,7 +73,7 @@ function removeItem(nodeItem)
 
 	for _,v in pairs(DB.getChildren(nodeItem, "...combat.rangedcombatlist")) do
 		local sClass, sRecord = DB.getValue(v, "shortcut", "", "");
-		if sRecord == sItemNode or sRecord == sItemNode2 then
+		if isLinkedToItem(sRecord, nodeItem) then
 			bFound = true;
 			v.delete();
 		end
@@ -76,22 +88,22 @@ function onItemIDChanged(nodeField)
 
 	for _,v in pairs(DB.getChildren(nodeItem, "...combat.defenseslist")) do
 		local sClass, sRecord = DB.getValue(v, "shortcut", "", "");
-		if sRecord == sItemNode then
-			itemIDChange(v);
+		if isLinkedToItem(sRecord, nodeItem) then
+			itemIDChange(v, nodeItem);
 		end
 	end
 
 	for _,v in pairs(DB.getChildren(nodeItem, "...combat.meleecombatlist")) do
 		local sClass, sRecord = DB.getValue(v, "shortcut", "", "");
-		if sRecord == sItemNode then
-			itemIDChange(v);
+		if isLinkedToItem(sRecord, nodeItem) then
+			itemIDChange(v, nodeItem);
 		end
 	end
 
 	for _,v in pairs(DB.getChildren(nodeItem, "...combat.rangedcombatlist")) do
 		local sClass, sRecord = DB.getValue(v, "shortcut", "", "");
-		if sRecord == sItemNode then
-			itemIDChange(v);
+		if isLinkedToItem(sRecord, nodeItem) then
+			itemIDChange(v, nodeItem);
 		end
 	end
 end
@@ -102,7 +114,7 @@ function onCarriedChanged(nodeField)
 	
 	for _,v in pairs(DB.getChildren(nodeItem, "...combat.defenseslist")) do
 		local sClass, sRecord = DB.getValue(v, "shortcut", "", "");
-		if sRecord == sItemNode then
+		if isLinkedToItem(sRecord, nodeItem) then
 			if DB.getValue(nodeItem, "carried", 0) == 2 then
 				DB.setValue(v, "isHidden", "number", 0);
 			else
@@ -113,7 +125,7 @@ function onCarriedChanged(nodeField)
 
 	for _,v in pairs(DB.getChildren(nodeItem, "...combat.meleecombatlist")) do
 		local sClass, sRecord = DB.getValue(v, "shortcut", "", "");
-		if sRecord == sItemNode then
+		if isLinkedToItem(sRecord, nodeItem) then
 			if DB.getValue(nodeItem, "carried", 0) == 2 then
 				DB.setValue(v, "isHidden", "number", 0);
 			else
@@ -124,7 +136,7 @@ function onCarriedChanged(nodeField)
 
 	for _,v in pairs(DB.getChildren(nodeItem, "...combat.rangedcombatlist")) do
 		local sClass, sRecord = DB.getValue(v, "shortcut", "", "");
-		if sRecord == sItemNode then
+		if isLinkedToItem(sRecord, nodeItem) then
 			if DB.getValue(nodeItem, "carried", 0) == 2 then
 				DB.setValue(v, "isHidden", "number", 0);
 			else
@@ -134,17 +146,21 @@ function onCarriedChanged(nodeField)
 	end
 end
 
-function itemIDChange(nodeCombatItem)
-	local _,sRecord = DB.getValue(nodeCombatItem, "shortcut", "", "");
-	if sRecord == "" then
-		return;
-	end
-	local nodeItem = DB.findNode(sRecord);
+function itemIDChange(nodeCombatItem, nodeItem)
 	if not nodeItem then
-		return;
+		-- The stored link is usually relative, which DB.findNode cannot resolve,
+		-- so callers should pass the item node they already have.
+		local _,sRecord = DB.getValue(nodeCombatItem, "shortcut", "", "");
+		if sRecord == "" then
+			return;
+		end
+		nodeItem = DB.findNode(sRecord);
+		if not nodeItem then
+			return;
+		end
 	end
 	
-	local bItemID = LibraryData.getIDState("item", DB.findNode(sRecord), true);
+	local bItemID = LibraryData.getIDState("item", nodeItem, true);
 	
 	local sName;
 	if bItemID then
@@ -432,8 +448,8 @@ function addRangedWeapon(nodeItem)
                     
 						local useST = DB.getValue(nodeItem, "weaponst", charST);			  		  
 						useST = (useST ~= "" and useST or charST);
-						useThrust = ManagerGURPS4e.getItemThrust(useST);
-						useSwing = ManagerGURPS4e.getItemSwing(useST);
+						local useThrust = ManagerGURPS4e.getItemThrust(useST);
+						local useSwing = ManagerGURPS4e.getItemSwing(useST);
 
 						if (string.find(DB.getValue(idk, "damage", ""), "thr") or string.find(DB.getValue(idk, "damage", ""), "thrust")) then
 							newDmg = ManagerGURPS4e.calculateDam(useThrust, DB.getValue(idk, "damage", "") );

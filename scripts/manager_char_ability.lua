@@ -4,7 +4,8 @@
 --
 
 local MIN_ABILITY_NAME_LENGTH = 3;
-local DEFAULT_BASIS_NAME = "Attribute";
+-- Not local: ActorManagerGURPS4e reads it as CharAbilityManager.DEFAULT_BASIS_NAME.
+DEFAULT_BASIS_NAME = "Attribute";
 local DEFAULT_NEW_ABILITY_POINTS = 1;
 
 function onInit()
@@ -448,7 +449,7 @@ function calculateAbilityInfo(nodeChar, abilityType, totalCP, abilityName, defau
 		end
 	end
 
-	result = {};
+	local result = {};
 	result.basis = basis;
 	result.level = level;
 	result.relativelevel = relativelevel;

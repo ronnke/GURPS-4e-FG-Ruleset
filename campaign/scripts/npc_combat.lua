@@ -207,8 +207,8 @@ function addRangedWeapon(nodeNPC, nodeItem)
 
 						local useST = DB.getValue(nodeItem, "weaponst", charST);
 						useST = (useST ~= "" and useST or charST);
-						useThrust = ManagerGURPS4e.getItemThrust(useST);
-						useSwing = ManagerGURPS4e.getItemSwing(useST);
+						local useThrust = ManagerGURPS4e.getItemThrust(useST);
+						local useSwing = ManagerGURPS4e.getItemSwing(useST);
 
 						local sResolvedName, sResolvedDamage = getModeNameAndDamage(DB.getValue(idk, "damage", ""), useThrust, useSwing);
 						DB.setValue(nodeMode, "damage", "string", sResolvedDamage);
