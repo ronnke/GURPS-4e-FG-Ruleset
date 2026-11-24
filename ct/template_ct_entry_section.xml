@@ -37,20 +37,6 @@
     </basicstring>
   </template>
   
-  <template name="number_ct_effect_units">
-    <button_stringcycler name="units">
-      <anchored to="rightanchor" height="20" width="30">
-        <top />
-        <right anchor="left" relation="relative" offset="-10" />
-      </anchored>
-      <parameters>
-        <labelsres>effect_label_durunitsec+|effect_label_durunitsec|effect_label_durunitmin|effect_label_durunithr|effect_label_durunitday</labelsres>
-        <values>sec+|sec|min|hr|day</values>
-      </parameters>
-      <tooltip textres="ct_tooltip_effectunit" />
-    </button_stringcycler>
-  </template>
-
   <!-- Section - Stats -->
   <template name="button_ct_section_stats">
     <button_ct_section>

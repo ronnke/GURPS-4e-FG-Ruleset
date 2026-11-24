@@ -7,9 +7,9 @@
 
 <root>
 	<windowclass name="ct_effect" merge="join">
+		<script file="ct/scripts/ct_effect_GURPS4e.lua" />
 		<sheetdata>
       <number_ct_effect_init name="init" merge="delete" />
-      <number_ct_effect_units name="units" insertbefore="duration" />
 		</sheetdata>
 	</windowclass>
 

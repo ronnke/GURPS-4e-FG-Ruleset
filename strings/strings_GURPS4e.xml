@@ -94,7 +94,6 @@
 	<string name="ct_tooltip_skip">Skip</string>
 	<string name="ct_tooltip_stats">Stats</string>
 	<string name="ct_tooltip_combat">Combat</string>
-	<string name="ct_tooltip_effectunit">Unit</string>
   <string name="ct_tooltip_modes">Modes</string>
   <string name="ct_tooltip_modifiers">Modifiers</string>
   <string name="ct_toolip_damage_apply">Apply Damage</string>
@@ -411,11 +410,12 @@
 	<!-- Modifiers -->
 	
 	<!-- Effects -->
-	<string name="effect_label_durunitsec+">SEC+</string>
-	<string name="effect_label_durunitsec">SEC</string>
-	<string name="effect_label_durunitmin">MIN</string>
-	<string name="effect_label_durunithr">HR</string>
-	<string name="effect_label_durunitday">DAY</string>
+	<string name="effect_label_durunitrnd">SEC</string>
+	<string name="effect_tooltip_expiration_incstart">Increment Duration at Start of Turn</string>
+	<string name="effect_tooltip_expiration_incend">Increment Duration at End of Turn</string>
+	<string name="effect_tooltip_expiration_hour">Duration in Hours</string>
+	<string name="effect_tooltip_expiration_day">Duration in Days</string>
+	<string name="effect_tooltip_expiration_perm">Never Expires</string>
   
   <!-- Resources -->
   <string name="resource_level_label">Resource Level</string>

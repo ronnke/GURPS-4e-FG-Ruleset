@@ -327,6 +327,21 @@ conditions = {
 	"Unready",
 };
 
+-- Timing for the condition buttons in the Effects window, by condition name (as listed above).
+-- sExpiration: "" (-STA), "end" (-END), "endnext", "incstart" (+STA), "incend" (+END), "perm".
+-- Same values as EffectManagerGURPS4e.EXPIRATION_*; written out because this file loads first.
+-- Conditions not listed are added with no duration (PERM).
+conditionpresets = {
+	["All Out Attack"] = { nDuration = 1, sExpiration = "" },
+	["All Out Defense"] = { nDuration = 1, sExpiration = "" },
+	["Committed"] = { nDuration = 1, sExpiration = "" },
+	["Shock"] = { nDuration = 0, sExpiration = "endnext" },
+	["On Fire"] = { nDuration = 0, sExpiration = "incend" },
+	["Spell"] = { nDuration = 0, sExpiration = "incend" },
+	["Stunned"] = { nDuration = 0, sExpiration = "incend" },
+	["Surprised"] = { nDuration = 0, sExpiration = "incend" },
+};
+
 -- Bonus/penalty effect types for token widgets
 bonuscomps = {
 };

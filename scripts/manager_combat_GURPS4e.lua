@@ -24,6 +24,99 @@ function onInit()
 	if Session.IsHost and ImageDeathMarkerManager.isEnabled() then
 		CombatManager.setCustomPreDeleteCombatantHandler(CombatManagerGURPS4e.onPreCombatantDelete);
 	end
+
+	CombatManagerGURPS4e.initTurnOrderSync();
+end
+
+local _tSortKeyFields = { "speed", "attributes.dexterity", "friendfoe", "name" };
+local _bSyncing = false;
+
+function initTurnOrderSync()
+	EffectManager.setInitAscending(true);
+
+	if not Session.IsHost then
+		return;
+	end
+
+	for _,sField in ipairs(_tSortKeyFields) do
+		CombatManager.addAllCombatantFieldChangeHandler(sField, "onUpdate", CombatManagerGURPS4e.onSortKeyChanged);
+	end
+	DB.addHandler(CombatManager.CT_LIST, "onChildAdded", CombatManagerGURPS4e.onSortKeyChanged);
+	DB.addHandler(CombatManager.CT_LIST, "onChildDeleted", CombatManagerGURPS4e.onSortKeyChanged);
+
+	CombatManager.addAllCombatantEffectFieldChangeHandler("duration", "onUpdate", CombatManagerGURPS4e.onCombatantEffectDurationChanged);
+	CombatManager.addAllCombatantEffectFieldChangeHandler("initsource", "onUpdate", CombatManagerGURPS4e.onCombatantEffectInitSourceChanged);
+end
+
+function onTabletopInit()
+	CombatManagerGURPS4e.syncTurnOrder(true);
+end
+
+function onSortKeyChanged()
+	CombatManagerGURPS4e.syncTurnOrder(false);
+end
+
+function onCombatantEffectDurationChanged(nodeField)
+	local nodeEffect = DB.getParent(nodeField);
+	if EffectVarManager.getEffectVarFromNode(nodeEffect, "nInit", 0) == 0 then
+		CombatManagerGURPS4e.updateEffectInit(nodeEffect, DB.getChild(nodeEffect, "..."));
+	end
+end
+function onCombatantEffectInitSourceChanged(nodeField)
+	local nodeEffect = DB.getParent(nodeField);
+	CombatManagerGURPS4e.updateEffectInit(nodeEffect, DB.getChild(nodeEffect, "..."));
+end
+
+function syncTurnOrder(bForce)
+	if not Session.IsHost or _bSyncing then
+		return;
+	end
+	_bSyncing = true;
+	local bOK, sError = pcall(CombatManagerGURPS4e.syncTurnOrderMain, bForce);
+	_bSyncing = false;
+	if not bOK then
+		error(sError, 0);
+	end
+end
+function syncTurnOrderMain(bForce)
+	local tEntries = {};
+	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
+		table.insert(tEntries, nodeCT);
+	end
+	table.sort(tEntries, CombatManagerGURPS4e.sortfuncGURPS);
+	for nPosition,nodeCT in ipairs(tEntries) do
+		if DB.getValue(nodeCT, "initresult", 0) ~= nPosition then
+			DB.setValue(nodeCT, "initresult", "number", nPosition);
+		end
+	end
+
+	if bForce then
+		CombatManager.callForEachCombatantEffect(CombatManagerGURPS4e.updateEffectInit);
+		CombatManager.callForEachGlobalEffect(CombatManagerGURPS4e.updateEffectInit);
+	end
+end
+
+function updateEffectInit(nodeEffect, nodeCT)
+	if not nodeEffect then
+		return;
+	end
+
+	local sInitSource = EffectVarManager.getEffectVarFromNode(nodeEffect, "sInitSource", "");
+	local nodeInitCT = nil;
+	if sInitSource == "" then
+		local rSource = EffectManager.getSourceActor(nodeEffect);
+		nodeInitCT = (rSource and ActorManager.getCTNode(rSource)) or nodeCT;
+	elseif sInitSource == "target" then
+		nodeInitCT = nodeCT;
+	end
+	if not nodeInitCT then
+		return;
+	end
+
+	local nInit = DB.getValue(nodeInitCT, "initresult", 0);
+	if EffectVarManager.getEffectVarFromNode(nodeEffect, "nInit", 0) ~= nInit then
+		EffectVarManager.setEffectVarToNode(nodeEffect, "nInit", nInit);
+	end
 end
 
 function onPreCombatantDelete(nodeCT)
@@ -302,31 +395,26 @@ end
 --
 
 function resetCombat()
-    local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
-	function resetCombat(nodeCT)
+	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
+	local function resetCombatant(nodeCT)
 		if sOptRNDINIT ~= "" then
-		    DB.setValue(nodeCT, "speed", "number", 0);
+			DB.setValue(nodeCT, "speed", "number", 0);
 		end
+		TargetingManager.clearCTTargets(nodeCT);
 	end
-	CombatManager.callForEachCombatant(resetCombat);
+	CombatManager.callForEachCombatant(resetCombatant);
 
-    CombatManagerGURPS4e.clearExpiringEffects();
-end
-
-function resetEffects()
-	function clearEffect(nodeEffect)
-		nodeEffect.delete();
-	end
-	CombatManager.callForEachCombatantEffect(clearEffect);
+	CombatManagerGURPS4e.syncTurnOrder(false);
 end
 
 function clearExpiringEffects()
-	function checkEffectExpire(nodeEffect)
-		local sUnits = DB.getValue(nodeEffect, "units", "");
-
-		if sUnits == "sec" or sUnits == "min" or sUnits == "hr" or sUnits == "day" then
-			nodeEffect.delete();
+	local function checkEffectExpire(nodeEffect)
+		if not EffectManagerGURPS4e.isCounterEffect(nodeEffect) then
+			if not EffectManager.hasDuration(nodeEffect) or EffectManagerGURPS4e.isNoTickEffect(nodeEffect) then
+				return;
+			end
 		end
+		DB.deleteNode(nodeEffect);
 	end
 	CombatManager.callForEachCombatantEffect(checkEffectExpire);
 end

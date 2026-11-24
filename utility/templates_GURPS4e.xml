@@ -5,21 +5,25 @@
 -->
 
 <root>
-  <template name="button_effect_units">
-    <button_stringcycler name="unit">
-      <anchored to="rightanchor" width="30">
-        <top />
-        <right anchor="left" relation="relative" offset="-5" postoffset="-5" />
-      </anchored>
+  <template name="button_effect_expiration" merge="join">
+    <button_iconcycler name="expiration">
       <parameters>
-        <labelsres>effect_label_durunitsec+|effect_label_durunitsec|effect_label_durunitmin|effect_label_durunithr|effect_label_durunitday</labelsres>
-        <values>sec+|sec|min|hr|day</values>
+        <icons>button_toggle_decend|button_toggle_endnext|button_toggle_incstart|button_toggle_incend|button_toggle_perm</icons>
+        <values>end|endnext|incstart|incend|perm</values>
+        <tooltipsres>effect_tooltip_expiration_end|effect_tooltip_expiration_endnext|effect_tooltip_expiration_incstart|effect_tooltip_expiration_incend|effect_tooltip_expiration_perm</tooltipsres>
+        <defaulticon>button_toggle_decstart</defaulticon>
+        <defaulttooltipres>effect_tooltip_expiration_start</defaulttooltipres>
       </parameters>
-      <script>
-        function onDragStart(button, x, y, draginfo)
-          return window.actionDrag(draginfo);
-        end
-      </script>
-    </button_stringcycler>
+    </button_iconcycler>
+  </template>
+
+  <template name="button_ct_effect_expiration">
+    <button_effect_expiration>
+      <parameters>
+        <icons>button_toggle_decend|button_toggle_incstart|button_toggle_incend|button_toggle_hour|button_toggle_day|button_toggle_perm</icons>
+        <values>end|incstart|incend|hour|day|perm</values>
+        <tooltipsres>effect_tooltip_expiration_end|effect_tooltip_expiration_incstart|effect_tooltip_expiration_incend|effect_tooltip_expiration_hour|effect_tooltip_expiration_day|effect_tooltip_expiration_perm</tooltipsres>
+      </parameters>
+    </button_effect_expiration>
   </template>
 </root>

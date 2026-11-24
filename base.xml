@@ -5,7 +5,7 @@
   attribution and copyright information.
 -->
 
-<root version="3.0" release="10" logo="logo.png">
+<root version="3.0" release="11" logo="logo.png">
 	<announcement text="GURPS 4E core ruleset v3.19.2 for Fantasy Grounds." font="emotefont" />
 	<announcement text="Produced with the permission of Steve Jackson Games." font="emotefont" />
 	<announcement text="This work is based on GURPS 4E System and is the accumulated effort of several members of the Fantasy Grounds community. This release was authored by Brian Ronnle, building on previous releases by Eric Hilerio and Graham Brand. Contributors: Jesse Meigs (Jaxilon), Charles Durham (Baoghal), Ray Lunceford (Gigermann), Marlene Lim" font="emotefont" />
@@ -117,8 +117,8 @@
   <includefile source="ct/ct_client_entry.xml" />
 
   <!-- Utilities -->
-  <includefile source="utility/utility_effects.xml" />
   <includefile source="utility/templates_GURPS4e.xml" />
+  <includefile source="utility/utility_effects_GURPS4e.xml" />
 
   <!-- High-level scripts -->
   <script name="DataCommon" file="scripts/data_common.lua" />

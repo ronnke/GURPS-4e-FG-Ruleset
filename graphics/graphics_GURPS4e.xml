@@ -18,6 +18,31 @@
 	<icon name="desktopdecal_dfrpg" file="graphics/decals/desktopdecal_dfrpg.png"/>
 
 	<!-- Buttons -->
+  <icon name="button_toggle_decstart" file="graphics/buttons/button_toggle_decstart.png" />
+  <icon name="button_toggle_decend" file="graphics/buttons/button_toggle_decend.png" />
+  <icon name="button_toggle_incstart" file="graphics/buttons/button_toggle_incstart.png" />
+  <icon name="button_toggle_incend" file="graphics/buttons/button_toggle_incend.png" />
+  <icon name="button_toggle_hour" file="graphics/buttons/button_toggle_hour.png" />
+  <icon name="button_toggle_day" file="graphics/buttons/button_toggle_day.png" />
+  <icon name="button_toggle_perm" file="graphics/buttons/button_toggle_perm.png" />
+  <!-- CoreRPG effect option buttons, recoloured by purpose -->
+  <icon name="button_toggle_endnext" file="graphics/buttons/button_toggle_endnext.png" />
+  <icon name="button_toggle_source" file="graphics/buttons/button_toggle_source.png" />
+  <icon name="button_toggle_self" file="graphics/buttons/button_toggle_self.png" />
+  <icon name="button_toggle_trgt" file="graphics/buttons/button_toggle_trgt.png" />
+  <icon name="button_toggle_turn" file="graphics/buttons/button_toggle_turn.png" />
+  <icon name="button_toggle_self_trgt" file="graphics/buttons/button_toggle_self_trgt.png" />
+  <icon name="button_toggle_trgt_self" file="graphics/buttons/button_toggle_trgt_self.png" />
+  <icon name="button_toggle_all" file="graphics/buttons/button_toggle_all.png" />
+  <icon name="button_toggle_turn_once" file="graphics/buttons/button_toggle_turn_once.png" />
+  <icon name="button_toggle_round_once" file="graphics/buttons/button_toggle_round_once.png" />
+  <icon name="button_toggle_round_twice" file="graphics/buttons/button_toggle_round_twice.png" />
+  <icon name="button_toggle_action" file="graphics/buttons/button_toggle_action.png" />
+  <icon name="button_toggle_roll" file="graphics/buttons/button_toggle_roll.png" />
+  <icon name="button_toggle_single" file="graphics/buttons/button_toggle_single.png" />
+  <icon name="button_toggle_visible" file="graphics/buttons/button_toggle_visible.png" />
+  <icon name="button_toggle_gm" file="graphics/buttons/button_toggle_gm.png" />
+
   <icon name="button_action_parry" file="graphics/buttons/button_action_parry.png" />
   <icon name="button_action_parry_down" file="graphics/buttons/button_action_parry_down.png" />
 
