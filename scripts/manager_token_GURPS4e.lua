@@ -1,16 +1,9 @@
 function onInit()
 	TokenManager.addDefaultHealthFeatures(TokenManagerGURPS4e.getTokenHealthInfo, {"injury", "fatigue"});
 
-	TokenManager.addEffectTagIconConditional("IF", TokenManagerGURPS4e.handleIFEffectTag);
-	TokenManager.addEffectTagIconSimple("IFT", "");
-	TokenManager.addEffectTagIconBonus(DataCommon.bonuscomps);
-	TokenManager.addEffectTagIconSimple(DataCommon.othercomps);
-	TokenManager.addEffectConditionIcon(DataCommon.condcomps);
-	TokenManager.addDefaultEffectFeatures(nil, EffectManagerGURPS4e.parseEffectComp);
-end
-
-function handleIFEffectTag(rActor, nodeEffect, vComp)
-	return EffectManagerGURPS4e.checkConditional(rActor, nodeEffect, vComp.remainder);
+	-- CoreRPG's default effect icons: condition, bonus and other icons from DataCommon, with IF:/IFT:
+	-- handled by CoreRPG's effect queries.
+	TokenManager.addDefaultEffectFeatures();
 end
 
 function getTokenHealthInfo(v)

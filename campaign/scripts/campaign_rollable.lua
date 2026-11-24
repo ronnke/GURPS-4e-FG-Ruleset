@@ -110,23 +110,23 @@ function action(draginfo)
     elseif rollable_skill or rollable_button_skill then 
       sTargetDesc = DB.getValue(node, "name", "");
       nTarget = DB.getValue(node, "level", "");
-      ActionAbility.performSkillRoll(draginfo, rActor, sTargetDesc, nTarget);
+      ActionAbility.performSkillRoll(draginfo, rActor, sTargetDesc, nTarget, DB.getPath(node));
     elseif rollable_spell or rollable_button_spell then
       sTargetDesc = DB.getValue(node, "name", "");
       nTarget = DB.getValue(node, "level", "");
-      ActionAbility.performSpellRoll(draginfo, rActor, sTargetDesc, nTarget);
+      ActionAbility.performSpellRoll(draginfo, rActor, sTargetDesc, nTarget, DB.getPath(node));
     elseif rollable_power or rollable_button_power then
       sTargetDesc = DB.getValue(node, "name", "");
       nTarget = DB.getValue(node, "level", "");
-      ActionAbility.performPowerRoll(draginfo, rActor, sTargetDesc, nTarget);
+      ActionAbility.performPowerRoll(draginfo, rActor, sTargetDesc, nTarget, DB.getPath(node));
     elseif rollable_other or rollable_button_other then
       sTargetDesc = DB.getValue(node, "name", "");
       nTarget = DB.getValue(node, "level", "");
-      ActionAbility.performOtherRoll(draginfo, rActor, sTargetDesc, nTarget);
+      ActionAbility.performOtherRoll(draginfo, rActor, sTargetDesc, nTarget, DB.getPath(node));
     elseif rollable_ability or rollable_button_ability then
       sTargetDesc = DB.getValue(node, "name", "");
       nTarget = DB.getValue(node, "level", "");
-      ActionAbility.performAbilityRoll(draginfo, rActor, sTargetDesc, nTarget);
+      ActionAbility.performAbilityRoll(draginfo, rActor, sTargetDesc, nTarget, DB.getPath(node));
     elseif rollable_melee or rollable_button_melee then
       sNode = node.getPath();
       ActionMelee.performRoll(draginfo, rActor, sNode);
@@ -152,12 +152,12 @@ function action(draginfo)
       sWeapon = DB.getValue(node.getChild("..."), "name", "");
       sMode = DB.getValue(node, "name", "");
       sDamage = DB.getValue(node, "damage", "");
-      ActionDamage.performRoll(draginfo, rActor, sWeapon, sMode, sDamage, false);
+      ActionDamage.performRoll(draginfo, rActor, sWeapon, sMode, sDamage, false, DB.getPath(node));
     elseif rollable_halfdamage or rollable_button_halfdamage then
       sWeapon = DB.getValue(node.getChild("..."), "name", "");
       sMode = DB.getValue(node, "name", "");
       sDamage = DB.getValue(node, "damage", "");
-      ActionDamage.performRoll(draginfo, rActor, sWeapon, sMode, sDamage, true);
+      ActionDamage.performRoll(draginfo, rActor, sWeapon, sMode, sDamage, true, DB.getPath(node));
     elseif rollable_thrust or rollable_button_thrust then
       sDamage = DB.getValue(node.getChild("attributes"), "thrust", "");
       ActionDamage.performThrustRoll(draginfo, rActor, sDamage);
@@ -197,7 +197,7 @@ function onDrop(x, y, draginfo)
       local sTargetDesc = string.format("%s [%s%s%s]", DB.getValue(node, "name", ""), stat[1], sOperator, nNum);
       local nTarget = getValue() + tonumber(string.format("%s%s", sOperator, nNum));
 
-      ActionAbility.performRelativeSkillRoll(nil, rActor, sTargetDesc, nTarget);
+      ActionAbility.performRelativeSkillRoll(nil, rActor, sTargetDesc, nTarget, DB.getPath(node), stat[1]);
   end
 
   return true;

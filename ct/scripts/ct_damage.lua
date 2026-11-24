@@ -109,6 +109,12 @@ function updateInjury()
 		end
 	end
 
+	-- Effects on the target: DR adds to the DR above; VULN, DMGRED and IMMUNE change the injury below.
+	local rSource = ActorManager.resolveActor(DB.getValue(node, "sourcenode", ""));
+	local tEffects = ActionDamage.getDamageTakenEffects(rActor, rSource, sDamageType, sHitLocation);
+	nDR = nDR + tEffects.nDR;
+	DB.setValue(node, "effectnotes", "string", table.concat(tEffects.tNotes, "; "));
+
 	nDivisor = ActionDamage.applyHardened(nDivisor, sHardened);
 
 	if nDivisor == 0 then
@@ -126,6 +132,15 @@ function updateInjury()
 		local nIncInjury = math.max(0, 1 - nDR) * nIncMultiplier;
 		nIncInjury = (nIncInjury > 0 and nIncInjury <= 1) and 1 or math.floor(nIncInjury);
 		nInjury = nInjury + nIncInjury;
+	end
+
+	if tEffects.bImmune then
+		nInjury = 0;
+	elseif nInjury > 0 then
+		nInjury = math.floor(nInjury * tEffects.nVuln);
+		if tEffects.nReduce > 1 then
+			nInjury = math.max(1, math.floor(nInjury / tEffects.nReduce));
+		end
 	end
 
 	if nMaxDamage ~= 0 and nInjury >= nMaxDamage then
@@ -186,6 +201,10 @@ function updateInjuryMessage()
 	end
 
 	local sMessageText = buildInjuryMessage(sHitLocation, sDamageType, nInjury, nHP, nKnockback);
+	local sEffectNotes = DB.getValue(node, "effectnotes", "");
+	if sEffectNotes ~= "" then
+		sMessageText = sEffectNotes .. "; " .. sMessageText;
+	end
 	messagetext.setValue(sMessageText);
 	DB.setValue(node, "message", "string", sMessageText);
 end

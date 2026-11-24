@@ -9,6 +9,11 @@ function onInit()
 end
 
 function modRoll(rSource, rTarget, rRoll)
+    ActionsManagerGURPS4e.applyAttackEffects(rSource, rTarget, rRoll, "ranged");
+    ActionRanged.applyRangeModifier(rSource, rTarget, rRoll);
+end
+
+function applyRangeModifier(rSource, rTarget, rRoll)
     local sOptAUTORANGE = OptionsManager.getOption("AUTORANGE");
     if sOptAUTORANGE ~= "on" then
         return;

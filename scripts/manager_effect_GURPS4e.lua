@@ -15,6 +15,8 @@
 --     GURPS expiration "hour" or "day", which CoreRPG's countdown ignores.
 --   * Permanent effects use the GURPS expiration "perm": duration 0, never counted or expired.
 --   * All hooks are CoreRPG's GameManager hooks, chained to any handler set before them.
+--
+-- Effect modifiers on rolls (see "Effect modifiers on rolls" below) use CoreRPG's effect queries.
 
 -- CoreRPG's own values for counting down; CoreRPG's countdown only recognises these.
 EXPIRATION_DECSTART = "";
@@ -27,6 +29,8 @@ EXPIRATION_PERM = "perm";
 
 function onInit()
 	EffectVarManager.setUnitDurationMult("minute", 60);
+
+	EffectManagerGURPS4e.registerEffectQueries();
 
 	-- Show GURPS expirations in effect summaries, next to CoreRPG's own.
 	local tExpirationVar = EffectVarManager.getEffectVar("sExpiration");
@@ -124,6 +128,7 @@ end
 
 function onActorStartTurn(rActor)
 	EffectManagerGURPS4e.incrementCounters(rActor, EXPIRATION_INCSTART);
+	EffectManagerGURPS4e.applyOngoingEffects(rActor);
 end
 function onActorEndTurn(rActor)
 	EffectManagerGURPS4e.incrementCounters(rActor, EXPIRATION_INCEND);
@@ -190,6 +195,14 @@ function incrementCounter(nodeEffect)
 end
 
 function onEffectPreAdd(rActor, rEffect)
+	if EffectManagerGURPS4e.isImmuneToEffect(rActor, rEffect) then
+		if not rEffect.bSkipAnnounce then
+			local sMsg = string.format("%s ['%s'] -> [%s]", Interface.getString("effect_label"), rEffect.sName or "", Interface.getString("effect_status_targetimmune"));
+			EffectManager.message(sMsg, rActor, ((rEffect.nGMOnly or 0) == 1));
+		end
+		return false;
+	end
+
 	if rEffect.sExpiration == EXPIRATION_PERM then
 		rEffect.nDuration = 0;
 	elseif EffectManagerGURPS4e.isCountDownExpiration(rEffect.sExpiration) and ((rEffect.nDuration or 0) <= 0) then
@@ -317,160 +330,297 @@ function onEffectTextDecode(sEffect, rEffect)
 	return s;
 end
 
-function parseEffectComp(s)
-	local sType = nil;
-	local aDice = {};
-	local nMod = 0;
-	local aRemainder = {};
-	local nRemainderIndex = 1;
+-- Effect parsing and IF:/IFT: conditionals come from CoreRPG (EffectManager.parseEffectCompSimple and
+-- EffectQueryManager), registered in registerEffectQueries below.
 
-	local aWords, aWordStats = StringManager.parseWords(s, "/\\%.%[%]%(%):{}");
-	if #aWords > 0 then
-		sType = aWords[1]:match("^([^:]+):");
-		if sType then
-			nRemainderIndex = 2;
+--
+-- Effect modifiers on rolls
+--
+-- Rolls read effect tags through CoreRPG's effect queries (EffectManager.getBonusMod), so IF:/IFT:
+-- conditionals, targeted effects and expiration on use work as in other rulesets. All matching
+-- effects stack. Numbers are modifiers to the roll (to effective skill for success rolls).
+--
+-- Words after the number limit which rolls a tag applies to, matched without regard to case:
+--   SKILL: +2 Stealth       only Stealth rolls ("Guns (Pistol)" is also matched by "Guns")
+--   ATK: +4 melee           only melee attacks
+--   DEF: +3 dodge           only dodge rolls
+--   DX: -2 !attack          DX-based rolls except attacks ("!" excludes)
+-- A tag with no words applies to every roll that reads it.
+--
+-- Tags and the rolls that read them:
+--   ST, DX, IQ, HT, WILL, PER   rolls against that attribute only. They don't reach skills, attacks
+--                               or Will and Per from IQ: chain tags in one effect for that, such as
+--                               "DX: -2; ATK: -2".
+--   CHECK                       attribute, skill, spell, power, attack and defense rolls. Words filter
+--                               as for the roll's own tag, so "CHECK: -2 dx" skips attacks and defenses.
+--   SKILL                       skill rolls (and NPC ability rolls), by name
+--   SPELL                       spell rolls, by name
+--   POWER                       power and other ability rolls, by name
+--   ATK                         melee and ranged attack rolls ("melee", "ranged", weapon or mode name)
+--   @ATK                        on the target: attacks made against it
+--   DEF                         dodge, parry and block rolls ("dodge", "parry", "block", weapon name)
+--   @DEF                        on the attacker (when the defender targets it): defenses against it
+--   REACT                       reaction rolls
+--   INIT                        initiative rolls
+--   DMG                         damage rolls: dice and modifier join the roll's formula ("DMG: 1d6+1",
+--                               "DMG: +2 cut", "DMG: +1 melee"; weapon, mode and damage types filter)
+--
+-- Damage taken, read by the CT damage window (words filter by hit location and damage type):
+--   DR                          adds to DR ("DR: 3", "DR: 2 skull", "DR: 5 burn")
+--   VULN                        multiplies injury; the highest counts ("VULN: 2 burn")
+--   DMGRED                      divides injury, minimum 1; the highest counts ("DMGRED: 2")
+--   IMMUNE                      no injury from matching damage; words filter by damage type only,
+--                               not hit location ("IMMUNE: tox")
+--
+-- IMMUNE also blocks effects by name: an effect is not added to a bearer of "IMMUNE: <name>" when one
+-- of its untagged parts matches, without regard to case ("IMMUNE: stunned" blocks "Stunned" and
+-- "Stunned; DEF: -4"; "IMMUNE: shock" blocks Shock). Only named immunities block effects.
+--
+-- Ongoing, at the start of the bearer's turn:
+--   DMGO                        rolls damage onto the bearer, which lands in the CT damage list like a
+--                               hit ("DMGO: 1d6-1 burn")
+--   FATO                        fatigue the same way ("FATO: 1")
+--   HEALO                       heals HP, or FP with the word "FP" ("HEALO: 1", "HEALO: 1 FP")
 
-			local sValueCheck = aWords[1]:sub(#sType + 2);
-			if sValueCheck ~= "" then
-				table.insert(aWords, 2, sValueCheck);
-				table.insert(aWordStats, 2, { startpos = aWordStats[1].startpos + #sType + 1, endpos = aWordStats[1].endpos });
-				aWords[1] = aWords[1]:sub(1, #sType + 1);
-				aWordStats[1].endpos = #sType + 1;
-			end
+TAG_CHECK = "CHECK";
+TAG_SKILL = "SKILL";
+TAG_SPELL = "SPELL";
+TAG_POWER = "POWER";
+TAG_ATTACK = "ATK";
+TAG_ATTACK_AGAINST = "@ATK";
+TAG_DEFENSE = "DEF";
+TAG_DEFENSE_AGAINST = "@DEF";
+TAG_REACTION = "REACT";
+TAG_INIT = "INIT";
+TAG_DAMAGE = "DMG";
+TAG_DR = "DR";
+TAG_VULN = "VULN";
+TAG_DMGRED = "DMGRED";
+TAG_IMMUNE = "IMMUNE";
+TAG_DAMAGE_ONGOING = "DMGO";
+TAG_FATIGUE_ONGOING = "FATO";
+TAG_HEAL_ONGOING = "HEALO";
 
-			if #aWords > 1 then
-				if StringManager.isDiceString(aWords[2]) then
-					aDice, nMod = StringManager.convertStringToDice(aWords[2]);
-					nRemainderIndex = 3;
-				end
-			end
+-- Attribute effect tags, by attribute name or abbreviation in lower case.
+local _tAttributeTags = {
+	["st"] = "ST", ["strength"] = "ST",
+	["dx"] = "DX", ["dexterity"] = "DX",
+	["iq"] = "IQ", ["intelligence"] = "IQ",
+	["ht"] = "HT", ["health"] = "HT",
+	["will"] = "WILL",
+	["per"] = "PER", ["perception"] = "PER",
+};
+-- Key under which GURPS roll descriptors travel in CoreRPG's effect query filter data.
+local FILTER_KEY = "gurps";
+
+function registerEffectQueries()
+	-- IF:/IFT: conditionals (CONDITION, FACTION, RANGE, STATUS, NAME, TAG, CUSTOM), with GURPS conditions
+	-- recognised by name, as in "IF: Prone".
+	EffectManager.registerBasicConditionals();
+	local tConditions = {};
+	for _,s in ipairs(DataCommon.conditions or {}) do
+		table.insert(tConditions, s:lower());
+	end
+	EffectQueryManager.setConditionalCheckDescriptors("CONDITION", tConditions);
+
+	-- Queries made with GURPS roll descriptors filter effect components by those descriptors; all other
+	-- queries keep the filter set before this one.
+	local fnPrevCompFilter = GameManager.getFunction("onEffectCheckCompFilter");
+	GameManager.setFunction("onEffectCheckCompFilter", function(tCompData, tCheckData)
+		local tDescriptors = tCheckData and tCheckData.tFilters and tCheckData.tFilters[FILTER_KEY];
+		if tDescriptors then
+			return EffectManagerGURPS4e.checkCompDescriptors(tCompData, tCheckData, tDescriptors);
 		end
-
-		if nRemainderIndex <= #aWords then
-			while nRemainderIndex <= #aWords and aWords[nRemainderIndex]:match("^%[[%+%-]?%w+%]$") do
-				table.insert(aRemainder, aWords[nRemainderIndex]);
-				nRemainderIndex = nRemainderIndex + 1;
-			end
+		if fnPrevCompFilter then
+			return fnPrevCompFilter(tCompData, tCheckData);
 		end
+		return true;
+	end);
+end
 
-		if nRemainderIndex <= #aWords then
-			local sRemainder = s:sub(aWordStats[nRemainderIndex].startpos);
-			local nStartRemainderPhrase = 1;
-			local i = 1;
-			while i < #sRemainder do
-				local sCheck = sRemainder:sub(i, i);
-				if sCheck == "," then
-					local sRemainderPhrase = sRemainder:sub(nStartRemainderPhrase, i - 1);
-					if sRemainderPhrase and sRemainderPhrase ~= "" then
-						sRemainderPhrase = StringManager.trim(sRemainderPhrase);
-						table.insert(aRemainder, sRemainderPhrase);
-					end
-					nStartRemainderPhrase = i + 1;
-				elseif sCheck == "(" then
-					while i < #sRemainder do
-						if sRemainder:sub(i, i) == ")" then
-							break;
-						end
-						i = i + 1;
-					end
-				elseif sCheck == "[" then
-					while i < #sRemainder do
-						if sRemainder:sub(i, i) == "]" then
-							break;
-						end
-						i = i + 1;
-					end
-				end
-				i = i + 1;
-			end
-			local sRemainderPhrase = sRemainder:sub(nStartRemainderPhrase, #sRemainder);
-			if sRemainderPhrase and sRemainderPhrase ~= "" then
-				sRemainderPhrase = StringManager.trim(sRemainderPhrase);
-				table.insert(aRemainder, sRemainderPhrase);
+-- The effect tag for an attribute roll against sAttribute ("DX", "Will", "Perception"), as a list.
+function getAttributeTags(sAttribute)
+	local tTags = {};
+	local sTag = _tAttributeTags[StringManager.trim(sAttribute or ""):lower()];
+	if sTag then
+		table.insert(tTags, sTag);
+	end
+	return tTags;
+end
+
+-- A set of lower-case words describing a roll. A name with a specialization, such as "Guns (Pistol)",
+-- also adds the name without it ("guns").
+function buildDescriptorSet(tDescriptors)
+	local tSet = {};
+	for _,v in ipairs(tDescriptors or {}) do
+		local sWord = StringManager.trim(tostring(v or "")):lower();
+		if sWord ~= "" then
+			tSet[sWord] = true;
+			local sBase = StringManager.trim(sWord:match("^([^%(]+)%(") or "");
+			if sBase ~= "" then
+				tSet[sBase] = true;
 			end
 		end
 	end
+	return tSet;
+end
 
-	return {
-		type = sType or "",
-		mod = nMod,
-		dice = aDice,
-		remainder = aRemainder,
-		original = StringManager.trim(s),
+-- Whether an effect component applies to a roll with these descriptors. Words after the number must
+-- include one of the roll's descriptors; "!word" excludes rolls with that descriptor; "self" and
+-- "!self" work as in CoreRPG.
+function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
+	local bRequired = false;
+	local bMatched = false;
+	for _,s in ipairs(tCompData and tCompData.remainder or {}) do
+		local sWord = StringManager.trim(s or ""):lower();
+		local bNegated = StringManager.startsWith(sWord, "!");
+		if bNegated then
+			sWord = StringManager.trim(sWord:sub(2));
+		end
+		if sWord == "self" then
+			if ActorManager.isEqual(tCheckData.rActor, tCheckData.rTarget) == bNegated then
+				return false;
+			end
+		elseif sWord ~= "" then
+			if bNegated then
+				if tDescriptors[sWord] then
+					return false;
+				end
+			else
+				bRequired = true;
+				if tDescriptors[sWord] then
+					bMatched = true;
+				end
+			end
+		end
+	end
+	return (not bRequired) or bMatched;
+end
+
+-- Effect query data for a roll with these descriptors. rTarget is the other party of the roll, for IFT:
+-- and targeted effects. tExtra adds CoreRPG query options, such as bIgnoreExpire.
+function buildQueryData(tDescriptors, rTarget, tExtra)
+	local tData = {
+		rTarget = rTarget,
+		tFilter = { [FILTER_KEY] = EffectManagerGURPS4e.buildDescriptorSet(tDescriptors) },
 	};
+	for k,v in pairs(tExtra or {}) do
+		tData[k] = v;
+	end
+	return tData;
 end
 
-function checkConditional(rActor, nodeEffect, aConditions, rTarget, aIgnore)
-	local bReturn = true;
-
-	if not aIgnore then
-		aIgnore = {};
+-- The total modifier of rActor's sTag effects that apply to a roll with these descriptors, and the
+-- number of effects counted.
+function getEffectModifier(rActor, sTag, tDescriptors, rTarget, tExtra)
+	if not rActor or ((sTag or "") == "") then
+		return 0, 0;
 	end
-	table.insert(aIgnore, DB.getPath(nodeEffect));
+	return EffectManager.getBonusMod(rActor, sTag, EffectManagerGURPS4e.buildQueryData(tDescriptors, rTarget, tExtra));
+end
 
-	for _,v in ipairs(aConditions) do
-		local sLower = v:lower();
-		if StringManager.contains(DataCommon.conditions, sLower) then
-			if not EffectManagerGURPS4e.checkConditionalHelper(rActor, sLower, rTarget, aIgnore) then
-				bReturn = false;
-				break;
+-- As getEffectModifier, with the dice too: returns dice, modifier and count.
+function getEffectDiceModifier(rActor, sTag, tDescriptors, rTarget, tExtra)
+	if not rActor or ((sTag or "") == "") then
+		return {}, 0, 0;
+	end
+	return EffectManager.getBonusDiceMod(rActor, sTag, EffectManagerGURPS4e.buildQueryData(tDescriptors, rTarget, tExtra));
+end
+
+-- The effect components of rActor's sTag effects that apply to a roll with these descriptors.
+function getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra)
+	if not rActor or ((sTag or "") == "") then
+		return {};
+	end
+	return EffectManager.getCompsDataByTag(rActor, sTag, EffectManagerGURPS4e.buildQueryData(tDescriptors, rTarget, tExtra));
+end
+
+-- The names in an effect: its untagged parts, in lower case ("prone" in "Prone; ATK: -4 melee").
+function getEffectNames(sEffect)
+	local tNames = {};
+	for _,sComp in ipairs(EffectManager.parseEffect(sEffect or "")) do
+		local tCompData = EffectManager.parseEffectCompSimple(sComp);
+		if (tCompData.type or "") == "" then
+			local sName = StringManager.trim(sComp):lower();
+			if sName ~= "" then
+				table.insert(tNames, sName);
 			end
-		elseif StringManager.contains(DataCommon.conditionaltags, sLower) then
-			if not EffectManagerGURPS4e.checkConditionalHelper(rActor, sLower, rTarget, aIgnore) then
-				bReturn = false;
-				break;
-			end
-		else
 		end
 	end
-
-	table.remove(aIgnore);
-
-	return bReturn;
+	return tNames;
 end
 
-function checkConditionalHelper(rActor, sEffect, rTarget, aIgnore)
-	if not rActor then
+-- Whether rActor has an IMMUNE effect naming one of the effect's names. An IMMUNE without words (immune
+-- to all damage) doesn't block effects.
+function isImmuneToEffect(rActor, rEffect)
+	if not rActor or not rEffect then
 		return false;
 	end
-
-	for _,v in ipairs(DB.getChildList(ActorManager.getCTNode(rActor), "effects")) do
-		local nActive = DB.getValue(v, "isactive", 0);
-		if nActive ~= 0 and not StringManager.contains(aIgnore, DB.getPath(v)) then
-			-- Parse each effect label
-			local sLabel = DB.getValue(v, "label", "");
-			local aEffectComps = EffectManager.parseEffect(sLabel);
-
-			-- Iterate through each effect component looking for a type match
-			for _,sEffectComp in ipairs(aEffectComps) do
-				local rEffectComp = EffectManagerGURPS4e.parseEffectComp(sEffectComp);
-
-				-- CHECK CONDITIONALS
-				if rEffectComp.type == "IF" then
-					if not EffectManagerGURPS4e.checkConditional(rActor, v, rEffectComp.remainder, nil, aIgnore) then
-						break;
-					end
-				elseif rEffectComp.type == "IFT" then
-					if not rTarget then
-						break;
-					end
-					if not EffectManagerGURPS4e.checkConditional(rTarget, v, rEffectComp.remainder, rActor, aIgnore) then
-						break;
-					end
-
-				-- CHECK FOR AN ACTUAL EFFECT MATCH
-				elseif rEffectComp.original:lower() == sEffect then
-					if EffectManager.isTargetedEffect(v) then
-						if EffectManager.isEffectTarget(v, rTarget) then
-							return true;
-						end
-					else
-						return true;
-					end
-				end
+	local tNames = EffectManagerGURPS4e.getEffectNames(rEffect.sName);
+	if #tNames == 0 then
+		return false;
+	end
+	local tNameSet = EffectManagerGURPS4e.buildDescriptorSet(tNames);
+	local rSource = ((rEffect.sSource or "") ~= "") and EffectManager.getSourceActor(rEffect) or nil;
+	for _,tCompData in ipairs(EffectManagerGURPS4e.getEffectComps(rActor, TAG_IMMUNE, tNames, rSource, { bIgnoreExpire = true })) do
+		for _,s in ipairs(tCompData.remainder or {}) do
+			if tNameSet[StringManager.trim(s):lower()] then
+				return true;
 			end
 		end
 	end
-
 	return false;
+end
+
+--
+-- Ongoing effects (start of the bearer's turn)
+--
+
+function applyOngoingEffects(rActor)
+	if not Session.IsHost then
+		return;
+	end
+	EffectManager.applyTurnChangeEffect(rActor, TAG_DAMAGE_ONGOING, EffectManagerGURPS4e.applyOngoingDamage);
+	EffectManager.applyTurnChangeEffect(rActor, TAG_FATIGUE_ONGOING, EffectManagerGURPS4e.applyOngoingFatigue);
+	EffectManager.applyTurnChangeEffect(rActor, TAG_HEAL_ONGOING, EffectManagerGURPS4e.applyOngoingHealing);
+end
+
+-- The text after a component's tag ("1d6-1 burn" in "DMGO: 1d6-1 burn"), and the effect's name (the
+-- label's first part) to show as the source.
+local function getOngoingText(tCompData)
+	local sText = StringManager.trim((tCompData.original or ""):match("^@?%w+:%s*(.*)$") or "");
+	local sName = EffectManager.parseEffect(EffectVarManager.getEffectVarFromNode(tCompData.node, "sName", ""))[1] or "";
+	return sText, sName;
+end
+
+function applyOngoingDamage(rActor, tCompData)
+	local sDamage, sName = getOngoingText(tCompData);
+	if sDamage ~= "" then
+		ActionDamage.performOngoingRoll(rActor, sDamage, sName);
+	end
+end
+function applyOngoingFatigue(rActor, tCompData)
+	local sDamage, sName = getOngoingText(tCompData);
+	if sDamage == "" then
+		return;
+	end
+	if not sDamage:lower():match("%f[%w]fat%f[%W]") then
+		sDamage = sDamage .. " fat";
+	end
+	ActionDamage.performOngoingRoll(rActor, sDamage, sName);
+end
+function applyOngoingHealing(rActor, tCompData)
+	local nHeal = tCompData.mod or 0;
+	if nHeal <= 0 then
+		return;
+	end
+	local sPool = "HP";
+	for _,s in ipairs(tCompData.remainder or {}) do
+		local sLower = s:lower();
+		if (sLower == "fp") or (sLower == "fat") then
+			sPool = "FP";
+		end
+	end
+	local _, sName = getOngoingText(tCompData);
+	ActionDamage.applyHealing(rActor, sPool, nHeal, sName);
 end

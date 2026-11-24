@@ -327,19 +327,27 @@ conditions = {
 	"Unready",
 };
 
--- Timing for the condition buttons in the Effects window, by condition name (as listed above).
+-- Condition buttons in the Effects window, by condition name (as listed above).
 -- sExpiration: "" (-STA), "end" (-END), "endnext", "incstart" (+STA), "incend" (+END), "perm".
 -- Same values as EffectManagerGURPS4e.EXPIRATION_*; written out because this file loads first.
--- Conditions not listed are added with no duration (PERM).
+-- sTags: effect tags the button adds after the condition's name, as in "Prone; ATK: -4 melee".
+-- Conditions not listed are added by name only, with no duration (PERM).
+-- Posture modifiers follow the Basic Set posture table: attack applies to melee attacks, defense to
+-- active defenses, target to ranged attacks against the bearer.
 conditionpresets = {
 	["All Out Attack"] = { nDuration = 1, sExpiration = "" },
-	["All Out Defense"] = { nDuration = 1, sExpiration = "" },
+	["All Out Defense"] = { nDuration = 1, sExpiration = "", sTags = "DEF: +2" },
 	["Committed"] = { nDuration = 1, sExpiration = "" },
 	["Shock"] = { nDuration = 0, sExpiration = "endnext" },
 	["On Fire"] = { nDuration = 0, sExpiration = "incend" },
 	["Spell"] = { nDuration = 0, sExpiration = "incend" },
-	["Stunned"] = { nDuration = 0, sExpiration = "incend" },
+	["Stunned"] = { nDuration = 0, sExpiration = "incend", sTags = "DEF: -4" },
 	["Surprised"] = { nDuration = 0, sExpiration = "incend" },
+	["Crouched"] = { sTags = "ATK: -2 melee; @ATK: -2 ranged" },
+	["Kneeling"] = { sTags = "ATK: -2 melee; DEF: -2; @ATK: -2 ranged" },
+	["Seated"] = { sTags = "ATK: -2 melee; DEF: -2; @ATK: -2 ranged" },
+	["Prone"] = { sTags = "ATK: -4 melee; DEF: -3; @ATK: -2 ranged" },
+	["Supine"] = { sTags = "ATK: -4 melee; DEF: -3; @ATK: -2 ranged" },
 };
 
 -- Bonus/penalty effect types for token widgets

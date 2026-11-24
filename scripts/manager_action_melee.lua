@@ -9,6 +9,7 @@ function onInit()
 end
 
 function modRoll(rSource, rTarget, rRoll)
+    ActionsManagerGURPS4e.applyAttackEffects(rSource, rTarget, rRoll, "melee");
 end
 
 function onRoll(rSource, rTarget, rRoll)

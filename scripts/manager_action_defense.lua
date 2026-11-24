@@ -14,7 +14,12 @@ function onInit()
   ActionsManager.registerResultHandler("block", ActionDefense.onRoll);
 end
 
+-- Effects on active defenses: DEF from the defender, @DEF from the attacker when the defender targets it.
+-- rRoll.sType is "dodge", "parry" or "block", which effects can filter on, as can the weapon's name.
 function modRoll(rSource, rTarget, rRoll)
+    ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll,
+            { EffectManagerGURPS4e.TAG_CHECK, EffectManagerGURPS4e.TAG_DEFENSE }, { "defense", rRoll.sType, rRoll.sWeapon, rRoll.sMode },
+            { EffectManagerGURPS4e.TAG_DEFENSE_AGAINST });
 end
 
 function onRoll(rSource, rTarget, rRoll)
