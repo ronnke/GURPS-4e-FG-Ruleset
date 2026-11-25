@@ -291,22 +291,29 @@ function applyDamage()
 		return;
 	end
 
-	local rSourceNode = DB.getValue(node, "sourcenode", "");
-	local rTargetNode = DB.getValue(node, "targetnode", "");
+	local sSourceNode = DB.getValue(node, "sourcenode", "");
+	local sTargetNode = DB.getValue(node, "targetnode", "");
 	local nInjury = DB.getValue(node, "injury", 0);
 	local sDamageType = DB.getValue(node, "damagetype", "");
 	local sMessage = DB.getValue(node, "message", "");
-	
-    local msgOOB = {};
-    msgOOB.type = ActionDamage.OOB_MSGTYPE_APPLYINJ;
-    msgOOB.sSourceNode = rSourceNode;
-    msgOOB.sTargetNode = rTargetNode;
-	msgOOB.nInjury = nInjury;
-	msgOOB.sDamageType = sDamageType;
-	msgOOB.sMessage = sMessage;
 
-    -- Send the OOB message
-    Comm.deliverOOBMessage(msgOOB);
+	if Session.IsHost then
+		-- The CT runs on the host, so apply directly.
+		local rTarget = ActorManager.resolveActor(sTargetNode);
+		if rTarget then
+			ActionDamage.applyInjuryToPools(ActorManager.resolveActor(sSourceNode), rTarget, sDamageType, nInjury, sMessage);
+		end
+	else
+		local msgOOB = {
+			type = ActionDamage.OOB_MSGTYPE_APPLYINJ,
+			sSourceNode = sSourceNode,
+			sTargetNode = sTargetNode,
+			nInjury = nInjury,
+			sDamageType = sDamageType,
+			sMessage = sMessage,
+		};
+		Comm.deliverOOBMessage(msgOOB, "");
+	end
 
 	removeEntry();
 end

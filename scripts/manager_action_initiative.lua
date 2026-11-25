@@ -65,7 +65,7 @@ function onRoll(rSource, rTarget, rRoll)
     -- Send the chat message
     rMessage.text = string.format("%s %s", rMessage.text, string.format("[ %+g ]", nTotal));
 
-    Comm.deliverChatMessage(rMessage);
+    ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
 function performRoll(draginfo, rActor)

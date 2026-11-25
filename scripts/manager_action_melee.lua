@@ -38,7 +38,7 @@ function onRoll(rSource, rTarget, rRoll)
         ManagerGURPS4e.rollResult(nTotal, nTarget + nMod)
     );
     
-    Comm.deliverChatMessage(rMessage);
+    ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
 function performRoll(draginfo, rActor, sNode)

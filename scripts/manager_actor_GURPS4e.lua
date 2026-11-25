@@ -40,6 +40,13 @@ function onInit()
 	ActorHealthManager.registerStatusHealthColor(ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED, ActorManagerGURPS4e.COLOR_HEALTH_DESTROYED);
 
 	ActorHealthManager.getWoundPercent = ActorManagerGURPS4e.getInjuryPercent;
+
+	-- CoreRPG counts only Dying, Dead and Destroyed as dying or dead. GURPS also counts Critical
+	-- (-1xHP or worse), so CoreRPG's dead-enemy turn skipping (CTSD), death markers and condition
+	-- clearing agree with the ruleset. CoreRPG calls both through ActorHealthManager at call time,
+	-- so replacing them here reaches every caller.
+	ActorHealthManager.isDyingOrDead = ActorManagerGURPS4e.isDyingOrDead;
+	ActorHealthManager.isDyingOrDeadStatus = ActorManagerGURPS4e.isDyingOrDeadStatus;
 end
 
 function getInjuryPercent(v)
@@ -199,7 +206,8 @@ end
 function isDyingOrDeadStatus(sStatus)
 	return ((sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED) or
 			(sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DEAD) or
-			(sStatus == ActorManagerGURPS4e.STATUS_HEALTH_CRITICAL));
+			(sStatus == ActorManagerGURPS4e.STATUS_HEALTH_CRITICAL) or
+			(sStatus == ActorHealthManager.STATUS_DYING));
 end
 
 function hasMeleeWeapons(rActor)

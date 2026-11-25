@@ -21,17 +21,9 @@ function applyRangeModifier(rSource, rTarget, rRoll)
     end
 
     local function getRangeModifier(rSource, rTarget)
-        local nodeCTSource = ActorManager.getCTNode(rSource);
-        local nodeCTTarget = ActorManager.getCTNode(rTarget);
-
-        if nodeCTSource and nodeCTTarget then
-            local tokenSource = CombatManager.getTokenFromCT(nodeCTSource);
-            local tokenTarget = CombatManager.getTokenFromCT(nodeCTTarget);
-            local nDistance = TokenManagerGURPS4e.getDistance(tokenSource, tokenTarget);
-
-            if nDistance and nDistance > 0 then
-                return ManagerGURPS4e.calcRangeMod(nDistance);
-            end
+        local nDistance = TokenManagerGURPS4e.getDistanceBetween(rSource, rTarget);
+        if nDistance and nDistance > 0 then
+            return ManagerGURPS4e.calcRangeMod(nDistance);
         end
         return 0;
     end
@@ -76,7 +68,7 @@ function onRoll(rSource, rTarget, rRoll)
         nHits > 0 and string.format(" [Maximum %d hit%s]", nHits, nHits > 1 and "s" or "") or ""
     );
     
-    Comm.deliverChatMessage(rMessage);
+    ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
 -- Runs once per roll (the result handler runs once per target), so ammo is only spent once.
