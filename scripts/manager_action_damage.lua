@@ -16,42 +16,48 @@ function onInit()
 	ActionsManager.registerResultHandler("damage", ActionDamage.onRoll);
 end
 
+-- Both OOB messages are sent to the host only; the host check guards against older senders that broadcast.
 function handleApplyDamage(msgOOB)
+	if not Session.IsHost then
+		return;
+	end
+
 	local rSource = ActorManager.resolveActor(msgOOB.sSourceNode);
 	local rTarget = ActorManager.resolveActor(msgOOB.sTargetNode);
 	if not rTarget then
-        return;
+		return;
 	end
 
-    if Session.IsHost then
-	    local rRoll = UtilityManager.decodeRollFromOOB(msgOOB);
-
-        ActionDamage.applyDamage(rSource, rTarget, rRoll);
-    end
+	local rRoll = UtilityManager.decodeRollFromOOB(msgOOB);
+	ActionDamage.applyDamage(rSource, rTarget, rRoll);
 end
 
 function handleApplyInjury(msgOOB)
+	if not Session.IsHost then
+		return;
+	end
+
 	local rSource = ActorManager.resolveActor(msgOOB.sSourceNode);
 	local rTarget = ActorManager.resolveActor(msgOOB.sTargetNode);
 	if not rTarget then
-        return;
+		return;
 	end
 
-    if Session.IsHost then
-        local nInjury = tonumber(msgOOB.nInjury) or 0;
-        local sMessage = msgOOB.sMessage or "";
+	ActionDamage.applyInjuryToPools(rSource, rTarget, msgOOB.sDamageType, tonumber(msgOOB.nInjury) or 0, msgOOB.sMessage or "");
+end
 
-        local tPools = ActionDamage.getInjuryPools(msgOOB.sDamageType);
-        if tPools.HP then
-            ActionDamage.applyInjury(rSource, rTarget, "HP", nInjury, sMessage);
-        end
-        if tPools.FP then
-            ActionDamage.applyInjury(rSource, rTarget, "FP", nInjury, sMessage);
-        end
-        if tPools.CP then
-            ActionDamage.applyInjury(rSource, rTarget, "CP", nInjury, sMessage);
-        end
-    end
+-- Applies injury to each pool (HP, FP, CP) the damage type names. Host only.
+function applyInjuryToPools(rSource, rTarget, sDamageType, nInjury, sMessage)
+	local tPools = ActionDamage.getInjuryPools(sDamageType);
+	if tPools.HP then
+		ActionDamage.applyInjury(rSource, rTarget, "HP", nInjury, sMessage);
+	end
+	if tPools.FP then
+		ActionDamage.applyInjury(rSource, rTarget, "FP", nInjury, sMessage);
+	end
+	if tPools.CP then
+		ActionDamage.applyInjury(rSource, rTarget, "CP", nInjury, sMessage);
+	end
 end
 
 -- Damage type tags that change how a hit works but don't name an injury pool.
@@ -168,7 +174,7 @@ function onRoll(rSource, rTarget, rRoll)
 	    end
 
         -- Send the chat message
-		Comm.deliverChatMessage(rMessage);
+		ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
     end
 
     if rTarget then
@@ -183,7 +189,7 @@ function onRoll(rSource, rTarget, rRoll)
             );
             rMessage.nTotal = rRoll.nTotal;
             -- Send the chat message
-		    Comm.deliverChatMessage(rMessage);
+		    ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
         end
 
         local msgOOB = UtilityManager.encodeRollToOOB(rRoll);
@@ -191,8 +197,8 @@ function onRoll(rSource, rTarget, rRoll)
         msgOOB.sSourceNode = ActorManager.getCreatureNodeName(rSource);
         msgOOB.sTargetNode = ActorManager.getCreatureNodeName(rTarget);
         
-        -- Send the OOB message
-        Comm.deliverOOBMessage(msgOOB);
+        -- Send the OOB message to the host only
+        Comm.deliverOOBMessage(msgOOB, "");
     end
 end
 

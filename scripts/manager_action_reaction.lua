@@ -42,7 +42,7 @@ function onRoll(rSource, rTarget, rRoll)
     
     rMessage.text = string.format("%s\n%s", string.format("%s%s",(rTarget and string.format("%s, ",rTarget.sName) or ""), rMessage.text), sResult);
   	
-    Comm.deliverChatMessage(rMessage);
+    ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
 function performRoll(draginfo, rActor)

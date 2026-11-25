@@ -16,21 +16,28 @@ end
 -- Distance
 --
 
+-- Distance between two tokens on the same map, in map units, and whether they are adjacent.
+-- Nil when a token is missing or they are on different maps. Uses Token.getDistanceBetween (as
+-- CoreRPG's ActorManager.getDistanceBetween does), so no image window has to be opened.
 function getDistance(tokenSource, tokenTarget)
-	if tokenSource and tokenTarget then
-		local nodeSourceContainer = tokenSource.getContainerNode()
-		local nodeTargetContainer = tokenTarget.getContainerNode()
-		if DB.getPath(nodeSourceContainer) == DB.getPath(nodeTargetContainer) then
-			local ctrlImage, winImage, bWindowOpened = ImageManager.getImageControl(tokenSource, true)
-			if ctrlImage and winImage then
-				local nDistance, bAdjacent = getTokenDistance(ctrlImage, tokenSource, tokenTarget)
-				if bWindowOpened then
-					winImage.close()
-				end
-				return nDistance, bAdjacent
-			end
-		end
+	if not tokenSource or not tokenTarget then
+		return nil;
 	end
+	if DB.getPath(tokenSource.getContainerNode()) ~= DB.getPath(tokenTarget.getContainerNode()) then
+		return nil;
+	end
+
+	local nDistance = Token.getDistanceBetween(tokenSource, tokenTarget);
+	if not nDistance then
+		return nil;
+	end
+	local nAdjacentThreshold = math.max(Interface.getDistanceDiagMult(), 1);
+	return nDistance, nDistance <= nAdjacentThreshold;
+end
+
+-- Distance between two actors' tokens (see getDistance).
+function getDistanceBetween(rSource, rTarget)
+	return TokenManagerGURPS4e.getDistance(ActorManager.getToken(rSource), ActorManager.getToken(rTarget));
 end
 
 

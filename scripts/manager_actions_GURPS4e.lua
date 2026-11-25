@@ -36,12 +36,44 @@ function actionIcon(rRoll)
 	return GameSystem.actions[rRoll.sType] and GameSystem.actions[rRoll.sType].sIcon or "action_roll";
 end
 
+-- Ctrl rolls in secret. For the GM the roll is hidden from players. A player's Ctrl + double-click goes
+-- to the dice tower (seen by the GM only), as a roll dropped on the tower does, when the GM has the tower
+-- turned on (TBOX). With the tower off, a player's Ctrl roll is a normal roll.
 function performAction(draginfo, rActor, rRoll)
+	if not rRoll then
+		return;
+	end
 	if Input.isControlPressed() then
-	    rRoll.bSecret = true;
-	    rRoll.bTower = true;
-	end 
+		if Session.IsHost then
+			rRoll.bSecret = true;
+		elseif not draginfo and OptionsManager.isOption("TBOX", "on") then
+			ActionsManagerGURPS4e.sendRollToTower(rActor, rRoll);
+			return;
+		end
+	end
 	ActionsManager.performAction(draginfo, rActor, rRoll);
+end
+
+-- Applies modifiers (mod stack and effects, no target) and sends the roll to the dice tower,
+-- as CoreRPG's DiceTowerManager.onDrop does. The host rolls it and resolves it with bTower set.
+function sendRollToTower(rActor, rRoll)
+	local rRolls = { rRoll };
+	ActionsManager.lockModifiers();
+	local bModStackUsed = ActionsManager.applyModifiersToRolls(rActor, nil, rRolls);
+	ActionsManager.unlockModifiers(bModStackUsed);
+	DiceTowerManager.sendRoll(rRoll, rActor);
+end
+
+-- Sends a result handler's chat message. Dice tower rolls go to the GM only, as CoreRPG's
+-- ActionsManager.outputResult does; other rolls go to everyone (a secret message is still shown
+-- to the GM only).
+function outputRollMessage(rRoll, rMessage)
+	if rRoll and rRoll.bTower then
+		rMessage.secret = true;
+		Comm.deliverChatMessage(rMessage, "");
+	else
+		Comm.deliverChatMessage(rMessage);
+	end
 end
 
 -- Adds effect modifiers to a roll from its mod handler. tTags are read from the roller's effects;

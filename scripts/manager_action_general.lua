@@ -13,5 +13,5 @@ end
 
 function onRoll(rSource, rTarget, rRoll)
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-	Comm.deliverChatMessage(rMessage);
+	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
