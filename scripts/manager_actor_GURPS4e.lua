@@ -203,14 +203,6 @@ function isDyingOrDead(rActor)
 	return ActorManagerGURPS4e.isDyingOrDeadStatus(sStatus);
 end
 
--- Dead or Destroyed (-5xHP or worse). Combatants at Critical still act in GURPS, so only these
--- statuses have their turns skipped by the "skip dead enemies" option (CTSD).
-function isDead(rActor)
-	local _, sStatus = ActorManagerGURPS4e.getInjuryPercent(rActor);
-	return (sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DEAD) or
-			(sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED);
-end
-
 function isDyingOrDeadStatus(sStatus)
 	return ((sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED) or
 			(sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DEAD) or

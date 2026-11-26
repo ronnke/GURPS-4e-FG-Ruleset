@@ -137,8 +137,8 @@ end
 
 -- Replaces CoreRPG's CombatManager.isActorToSkipTurn, which nextActor checks for each combatant
 -- as the turn advances. Skipped: combatants with the CT skip button on, the SKIPTURN condition,
--- enemies that are Dead or Destroyed when CTSD is on, and hidden enemies when CTSH is on.
--- Unlike CoreRPG, Critical (-1xHP or worse) is not skipped: in GURPS they keep acting.
+-- and hidden enemies when CTSH is on. Injury never skips a turn (CoreRPG's "skip dead enemies"
+-- option, CTSD, is ignored): in GURPS the GM decides, with the skip button.
 function isActorToSkipTurn(nodeEntry)
 	if CombatManagerGURPS4e.isCTSkipped(nodeEntry) then
 		return true;
@@ -151,9 +151,6 @@ function isActorToSkipTurn(nodeEntry)
 
 	if ActorManager.getFaction(rActor) == "friend" then
 		return false;
-	end
-	if OptionsManager.isOption("CTSD", "on") and ActorManagerGURPS4e.isDead(rActor) then
-		return true;
 	end
 	if OptionsManager.isOption("CTSH", "on") and CombatManager.isCTHidden(nodeEntry) then
 		return true;
