@@ -324,31 +324,4 @@
 		</list_text>
 	</template>
 
-	<template name="list_charmodifier">
-		<list_text>
-			<datasource>.modifierlist</datasource>
-			<class>basic_modifier</class>
-			<sortby><control>name</control></sortby>
-			<newfocus>name</newfocus>
-		</list_text>
-	</template>
-
-	<template name="list_charmeleemode">
-		<list_text>
-			<datasource>.meleemodelist</datasource>
-			<class>char_meleemode</class>
-			<sortby><control>name</control></sortby>
-			<newfocus>name</newfocus>
-		</list_text>
-	</template>
-
-	<template name="list_charrangedmode">
-		<list_text>
-			<datasource>.rangedmodelist</datasource>
-			<class>char_rangemode</class>
-			<sortby><control>name</control></sortby>
-			<newfocus>name</newfocus>
-		</list_text>
-	</template>
-
 </root>

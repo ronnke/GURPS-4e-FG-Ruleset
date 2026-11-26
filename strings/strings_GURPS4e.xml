@@ -49,6 +49,7 @@
 
   <string name="ct_label_speed">Spd</string>
 	<string name="ct_label_hps">HP</string>
+	<string name="ct_label_damage">Damage</string>
 	<string name="ct_label_fps">FP</string>
   <string name="ct_label_condition">Cnd.</string>
   <string name="ct_label_injury">Inj.</string>
@@ -211,6 +212,7 @@
 	<string name="char_label_range">RANGE</string>
 	<string name="char_label_rof">ROF</string>
 	<string name="char_label_rcl">RCL</string>
+	<string name="char_label_skill">SKILL</string>
 	<string name="char_label_shots">SHOTS</string>
 	<string name="char_label_bulk">BULK</string>
 	<string name="char_label_reach">REACH</string>
@@ -224,6 +226,10 @@
 	<string name="char_tooltip_modes">Modes</string>
   <string name="char_tooltip_details">Details</string>
   <string name="char_tooltip_modifiers">Modifiers</string>
+  <string name="char_tooltip_weaponmodes">Weapon modes</string>
+  <string name="char_tooltip_modedetails">Mode details</string>
+  <string name="char_tooltip_weaponskill">Skill used with this mode, with alternatives and defaults (for example: Broadsword, DX-5). The level follows the best of them. Leave empty to type the level yourself.</string>
+  <string name="char_tooltip_weapondamage">Damage. thr and sw damage (for example: sw+2 cut) uses the current thrust or swing when rolled.</string>
   <string name="char_tooltip_roll_attack">Attack</string>
   <string name="char_tooltip_roll_parry">Parry</string>
   <string name="char_tooltip_roll_damage">Damage</string>
@@ -301,6 +307,8 @@
 	<string name="item_label_don">Don</string>
 	<string name="item_label_holdout">Holdout</string>
 
+	<string name="item_label_skill">Skill</string>
+	<string name="item_tooltip_skill">Skill used with the weapon, with alternatives and defaults (for example: Broadsword, DX-5). Separate modes with |, as in Damage.</string>
 	<string name="item_label_damage">Damage</string>
 	<string name="item_label_reach">Reach</string>
 	<string name="item_label_parry">Parry</string>
@@ -428,6 +436,8 @@
   <string name="ability_type_label">Type</string>
   <string name="ability_subtype_label">Subtype</string>
   <string name="ability_points_label">Points</string>
+  <string name="ability_spellcost_label">Cost</string>
+  <string name="item_unidentified">Unidentified</string>
   <string name="ability_level_label">Level</string>
   <string name="ability_page_label">Page</string>
   <string name="ability_relativelevel">Relative Level</string>

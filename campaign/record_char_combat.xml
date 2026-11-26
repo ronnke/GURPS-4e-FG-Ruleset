@@ -116,7 +116,7 @@
 
       <!--Modes Section-->
       <sub_content_section_top name="modes">
-        <class>npc_list_meleeweaponmode</class>
+        <class>char_list_meleeweaponmode</class>
       </sub_content_section_top>
 
     </sheetdata>

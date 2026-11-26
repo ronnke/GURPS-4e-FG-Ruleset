@@ -98,6 +98,13 @@
 			</label_column>
 			<string_columnh name="holdout" />
 
+			<label_column name="skill_label">
+				<static textres="item_label_skill" />
+			</label_column>
+			<string_columnh name="skill">
+				<tooltip textres="item_tooltip_skill" />
+			</string_columnh>
+
 			<label_column name="damage_label">
 				<static textres="item_label_damage" />
 			</label_column>
