@@ -11,6 +11,9 @@ function onInit()
 	CombatManager.setCustomTurnEnd(CombatManagerGURPS4e.onTurnEnd);
 	CombatManager.setCustomCombatReset(CombatManagerGURPS4e.resetCombat);
 
+	-- CoreRPG has no hook for this, but nextActor calls it through CombatManager each time.
+	CombatManager.isActorToSkipTurn = CombatManagerGURPS4e.isActorToSkipTurn;
+
 	CombatRecordManager.addStandardVehicleCombatRecordType();
 
 	ActorCommonManager.setRecordTypeSpaceReachCallback("charsheet", CombatManagerGURPS4e.getSpaceReachFromActor);
@@ -132,6 +135,32 @@ function isCTSkipped(vEntry)
 	return true;
 end
 
+-- Replaces CoreRPG's CombatManager.isActorToSkipTurn, which nextActor checks for each combatant
+-- as the turn advances. Skipped: combatants with the CT skip button on, the SKIPTURN condition,
+-- enemies that are Dead or Destroyed when CTSD is on, and hidden enemies when CTSH is on.
+-- Unlike CoreRPG, Critical (-1xHP or worse) is not skipped: in GURPS they keep acting.
+function isActorToSkipTurn(nodeEntry)
+	if CombatManagerGURPS4e.isCTSkipped(nodeEntry) then
+		return true;
+	end
+
+	local rActor = ActorManager.resolveActor(nodeEntry);
+	if EffectManager.hasCondition(rActor, "SKIPTURN") then
+		return true;
+	end
+
+	if ActorManager.getFaction(rActor) == "friend" then
+		return false;
+	end
+	if OptionsManager.isOption("CTSD", "on") and ActorManagerGURPS4e.isDead(rActor) then
+		return true;
+	end
+	if OptionsManager.isOption("CTSH", "on") and CombatManager.isCTHidden(nodeEntry) then
+		return true;
+	end
+	return false;
+end
+
 function isCTAllSkipped()
   	for _,v in pairs(CombatManager.getCombatantNodes()) do
 		if not isCTSkipped(v) then
@@ -144,18 +173,12 @@ end
 function onRoundStart(nCurrent)
 end
 
+-- Skipped combatants are passed over by isActorToSkipTurn as the turn advances, so this no longer
+-- calls nextActor, which re-entered the turn flow (also during nextRound's fast turns).
 function onTurnStart(nodeEntry)
 	if not nodeEntry then
 		return;
 	end
-    
-    if isCTAllSkipped() then
-        return;
-    end
-    
-    if isCTSkipped(nodeEntry) then
-        CombatManager.nextActor();
-    end
 end
 
 function onTurnEnd(nodeEntry)
