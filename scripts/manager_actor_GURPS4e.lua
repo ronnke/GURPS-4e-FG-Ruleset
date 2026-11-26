@@ -39,7 +39,9 @@ function onInit()
 	ActorHealthManager.registerStatusHealthColor(ActorManagerGURPS4e.STATUS_HEALTH_DEAD, ActorManagerGURPS4e.COLOR_HEALTH_DEAD);
 	ActorHealthManager.registerStatusHealthColor(ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED, ActorManagerGURPS4e.COLOR_HEALTH_DESTROYED);
 
-	ActorHealthManager.getWoundPercent = ActorManagerGURPS4e.getInjuryPercent;
+	-- CoreRPG's ActorHealthManager.getWoundPercent calls this hook for health status, token colours
+	-- and wound percentages.
+	GameManager.setFunction("onActorGetHealthStatus", ActorManagerGURPS4e.getInjuryPercent);
 
 	-- CoreRPG counts only Dying, Dead and Destroyed as dying or dead. GURPS also counts Critical
 	-- (-1xHP or worse), so CoreRPG's death markers and condition clearing agree with the ruleset.
@@ -49,23 +51,40 @@ function onInit()
 	ActorHealthManager.isDyingOrDeadStatus = ActorManagerGURPS4e.isDyingOrDeadStatus;
 end
 
+-- HP, FP, injury and fatigue of an actor. PCs are read from the character sheet, where damage and
+-- fatigue are applied; the CT copies of those fields only follow the sheet while the CT is open.
+-- NPCs and vehicles are read from their combat tracker entry.
+local function getActorPoolValue(rActor, sPCField, sCTField)
+	if not rActor then
+		return 0;
+	end
+	if ActorManager.isPC(rActor) then
+		return DB.getValue(ActorManager.getCreatureNode(rActor), sPCField, 0);
+	end
+	local nodeCT = ActorManager.getCTNode(rActor);
+	if not nodeCT then
+		return 0;
+	end
+	return DB.getValue(nodeCT, sCTField, 0);
+end
+function getHitPoints(rActor)
+	return getActorPoolValue(rActor, "attributes.hitpoints", "attributes.hitpoints");
+end
+function getInjury(rActor)
+	return getActorPoolValue(rActor, "attributes.injury", "injury");
+end
+function getFatiguePoints(rActor)
+	return getActorPoolValue(rActor, "attributes.fatiguepoints", "attributes.fatiguepoints");
+end
+function getFatigue(rActor)
+	return getActorPoolValue(rActor, "attributes.fatigue", "fatigue");
+end
+
 function getInjuryPercent(v)
 	local rActor = ActorManager.resolveActor(v);
 
-	local nHP = 0;
-	local nInjury = 0;
-	
-	local nodeCT = ActorManager.getCTNode(rActor);
-	if nodeCT then
-		nHP = DB.getValue(nodeCT, "attributes.hitpoints", 0);
-		nInjury = DB.getValue(nodeCT, "injury", 0);
-	elseif ActorManager.isPC(rActor) then
-		local nodePC = ActorManager.getCreatureNode(rActor);
-		if nodePC then
-			nHP = DB.getValue(nodePC, "attributes.hitpoints", 0);
-			nInjury = DB.getValue(nodePC, "attributes.injury", 0);
-		end
-	end
+	local nHP = ActorManagerGURPS4e.getHitPoints(rActor);
+	local nInjury = ActorManagerGURPS4e.getInjury(rActor);
 
 	local nPercentInjured = 0;
 	if nHP > 0 then
@@ -113,20 +132,8 @@ end
 function getFatiguePercent(v)
 	local rActor = ActorManager.resolveActor(v);
 	
-	local nFP = 0;
-	local nFatigue = 0;
-	
-	local nodeCT = ActorManager.getCTNode(rActor);
-	if nodeCT then
-		nFP = DB.getValue(nodeCT, "attributes.fatiguepoints", 0);
-		nFatigue = DB.getValue(nodeCT, "fatigue", 0);
-	elseif ActorManager.isPC(rActor) then
-		local nodePC = ActorManager.getCreatureNode(rActor);
-		if nodePC then
-			nFP = DB.getValue(nodePC, "attributes.fatiguepoints", 0);
-			nFatigue = DB.getValue(nodePC, "attributes.fatigue", 0);
-		end
-	end
+	local nFP = ActorManagerGURPS4e.getFatiguePoints(rActor);
+	local nFatigue = ActorManagerGURPS4e.getFatigue(rActor);
 
 	local nPercentFatigued = 0;
 	if nFP> 0 then
@@ -138,7 +145,8 @@ function getFatiguePercent(v)
 		sStatus = ActorManagerGURPS4e.STATUS_FATIGUE_UNCONSCIOUS;
 	elseif nPercentFatigued >= 1 then
 		sStatus = ActorManagerGURPS4e.STATUS_FATIGUE_SERIOUS;
-	elseif nPercentFatigued >= 1/3 then
+	elseif nPercentFatigued >= 2/3 then
+		-- Less than 1/3 FP left: half Move, Dodge and ST (B426).
 		sStatus = ActorManagerGURPS4e.STATUS_FATIGUE_FATIGUED;
 	else
 		sStatus = ActorManagerGURPS4e.STATUS_FATIGUE_NORMAL;

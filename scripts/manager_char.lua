@@ -204,8 +204,9 @@ function onResourceChanged(nodeField)
 		return;
 	end
 
+	-- A maximum of 0 (or one not above the minimum) means the resource has no maximum.
 	local max = DB.getValue(nodeResource, "max_level", 0);
-	if max and resourceLevel > max then
+	if max > min and resourceLevel > max then
 		DB.setValue(nodeResource, "resource_level", "number", max);
 		return;
 	end
@@ -224,16 +225,18 @@ end
 function getResourceColor(nodeResource)
 	if not nodeResource then return end;
 
-	local resourceLevel = DB.getValue(nodeResource, "resource_level");
+	local resourceLevel = DB.getValue(nodeResource, "resource_level", 0);
 
-	local min = DB.getValue(nodeResource, "min_level");
-	if min and resourceLevel <= min then
-		return COLOR_RESOURCE_MIN
+	local min = DB.getValue(nodeResource, "min_level", 0);
+	local max = DB.getValue(nodeResource, "max_level", 0);
+	local bHasMax = max > min;
+
+	if bHasMax and resourceLevel >= max then
+		return COLOR_RESOURCE_MAX
 	end
 
-	local max = DB.getValue(nodeResource, "max_level");
-	if max and resourceLevel >= max then
-		return COLOR_RESOURCE_MAX
+	if resourceLevel <= min then
+		return COLOR_RESOURCE_MIN
 	end
 
 	return COLOR_RESOURCE_USED;

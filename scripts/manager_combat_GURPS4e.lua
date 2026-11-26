@@ -371,6 +371,19 @@ function updateMoveDodge(nodeActor)
 	end
 end
 
+-- Reach in grid units from a GURPS reach string: the largest number ("C,1" is 1, "1-3" is 3).
+-- Close-combat only ("C") or blank is 1, so the actor still threatens adjacent squares.
+function parseReach(vReach)
+	local nReach = nil;
+	for sNum in tostring(vReach or ""):gmatch("%d+%.?%d*") do
+		local n = tonumber(sNum);
+		if n and (not nReach or n > nReach) then
+			nReach = n;
+		end
+	end
+	return nReach or 1;
+end
+
 function getSpaceReachFromActor(rActor)
 	local nSpace = GameSystem.getDistanceUnitsPerGrid();
 	local nReach = nSpace;
@@ -378,7 +391,7 @@ function getSpaceReachFromActor(rActor)
 	local nodeActor = ActorManager.getCreatureNode(rActor);
 	if nodeActor then
         nSpace = tonumber(ManagerGURPS4e.calcSizeModifierGridUnits(DB.getValue(nodeActor, "traits.sizemodifier", "0")));
-        nReach = tonumber(DB.getValue(nodeActor, "traits.reach", "0"));
+        nReach = CombatManagerGURPS4e.parseReach(DB.getValue(nodeActor, "traits.reach", ""));
 	end
 
 	return nSpace, nReach;
@@ -404,7 +417,7 @@ function updateSpaceReach(rActor)
 	end
 
     local nSpace = ManagerGURPS4e.calcSizeModifierGridUnits(DB.getValue(nodeActor, "traits.sizemodifier", "0"));
-	local nReach = tonumber(DB.getValue(nodeActor, "traits.reach", "0"));
+	local nReach = CombatManagerGURPS4e.parseReach(DB.getValue(nodeActor, "traits.reach", ""));
 
 	DB.setValue(nodeActor, "space", "number", nSpace);
     DB.setValue(nodeActor, "reach", "number", nReach);
