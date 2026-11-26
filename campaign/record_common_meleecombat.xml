@@ -215,6 +215,10 @@
       <anchor_list_content_label_right_sm />
       <spacer_list_content_idelete_label_left name="idelete_header" />
 
+      <spacer_list_content_button_label_right name="spacer_details">
+        <anchored width="22" />
+      </spacer_list_content_button_label_right>
+
       <label_listitem_string_narrow_right_sm name="label_parry">
         <anchored width="30" />
         <center />
@@ -231,12 +235,6 @@
         <anchored width="100" />
         <center />
         <static textres="char_label_damage" />
-      </label_listitem_string_narrow_right_sm>
-
-      <label_listitem_string_narrow_right_sm name="label_skill">
-        <anchored width="90" />
-        <center />
-        <static textres="char_label_skill" />
       </label_listitem_string_narrow_right_sm>
 
       <label_listitem_number_narrow_right_sm name="label_lvl">
@@ -257,13 +255,13 @@
   </windowclass>
 
   <windowclass name="common_listitem_meleeweaponmode">
-    <margins control="0,0,0,2" />
+    <margins control="0,0,2,2" />
     <script>
       function onInit()
         self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
       end
       function onLockModeChanged(bReadOnly)
-        WindowManager.callSafeControlsSetLockMode(self, { "name", "skill", "level", "damage", "reach", "parry", "idelete" }, bReadOnly);
+        WindowManager.callSafeControlsSetLockMode(self, { "name", "level", "damage", "reach", "parry", "idelete" }, bReadOnly);
       end
     </script>
     <sheetdata>
@@ -273,10 +271,17 @@
 
       <button_listitem_idelete_left name="idelete" />
 
+      <button_listitem_isection_right name="idetails">
+        <state icon="button_details" tooltipres="char_tooltip_modedetails" merge="resetandadd" />
+        <state icon="button_details_down" merge="add" />
+        <target>details</target>
+        <tabtarget prev="parry" />
+      </button_listitem_isection_right>
+
       <string_listitem_narrow_right name="parry">
         <anchored width="30" />
         <center />
-        <tabtarget prev="reach" />
+        <tabtarget next="idetails" prev="reach" />
       </string_listitem_narrow_right>
 
       <string_listitem_narrow_right name="reach">
@@ -288,18 +293,12 @@
       <string_listitem_narrow_right name="damage">
         <anchored width="100" />
         <tooltip textres="char_tooltip_weapondamage" />
-        <tabtarget next="reach" prev="skill" />
-      </string_listitem_narrow_right>
-
-      <string_listitem_narrow_right name="skill">
-        <anchored width="90" />
-        <tooltip textres="char_tooltip_weaponskill" />
-        <tabtarget next="damage" prev="level" />
+        <tabtarget next="reach" prev="level" />
       </string_listitem_narrow_right>
 
       <number_listitem_narrow_right name="level">
         <anchored width="20" />
-        <tabtarget next="skill" prev="button_parry" />
+        <tabtarget next="damage" prev="button_parry" />
       </number_listitem_narrow_right>
 
       <button_listitem_rollable_right name="button_parry">
@@ -327,6 +326,65 @@
         <delaykeyupdate />
         <tabtarget next="button_attack" />
       </string_listitem_narrow_center>
+
+      <spacer_content_top name="spacer_section">
+        <anchored height="20" />
+      </spacer_content_top>
+
+      <!--Details Section-->
+      <sub_content_top name="details">
+        <class>common_meleeweaponmode_detail</class>
+      </sub_content_top>
+
+      <spacer_content_top name="spacer_bottom" />
+
+    </sheetdata>
+  </windowclass>
+
+  <windowclass name="common_meleeweaponmode_detail">
+    <margins control="0,0,2,2" />
+    <script>
+      function onInit()
+        self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+      end
+      function onLockModeChanged(bReadOnly)
+        WindowManager.callSafeControlsSetLockMode(self, { "basedamage", "skill", "notes" }, bReadOnly);
+      end
+    </script>
+    <sheetdata>
+      <anchor_listitem_left_vlg />
+      <anchor_listitem_right_vlg />
+
+      <string_listitem_narrow_left name="basedamage">
+        <anchored width="100" />
+        <tooltip textres="char_tooltip_weaponbasedamage" />
+        <tabtarget next="skill" />
+      </string_listitem_narrow_left>
+      <label_fieldtop>
+        <anchored to="basedamage" />
+        <font>sheetlabelsmall</font>
+        <static textres="char_label_basedamage" />
+      </label_fieldtop>
+
+      <string_listitem_narrow_left name="skill">
+        <anchored width="140" />
+        <tooltip textres="char_tooltip_weaponskill" />
+        <tabtarget next="notes" prev="basedamage" />
+      </string_listitem_narrow_left>
+      <label_fieldtop>
+        <anchored to="skill" />
+        <font>sheetlabelsmall</font>
+        <static textres="char_label_skill" />
+      </label_fieldtop>
+
+      <string_listitem_center name="notes">
+        <tabtarget prev="skill" />
+      </string_listitem_center>
+      <label_fieldtop>
+        <anchored to="notes" />
+        <font>sheetlabelsmall</font>
+        <static textres="char_label_notes" />
+      </label_fieldtop>
 
     </sheetdata>
   </windowclass>

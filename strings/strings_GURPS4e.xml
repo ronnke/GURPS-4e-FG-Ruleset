@@ -213,6 +213,7 @@
 	<string name="char_label_rof">ROF</string>
 	<string name="char_label_rcl">RCL</string>
 	<string name="char_label_skill">SKILL</string>
+	<string name="char_label_basedamage">BASE DAMAGE</string>
 	<string name="char_label_shots">SHOTS</string>
 	<string name="char_label_bulk">BULK</string>
 	<string name="char_label_reach">REACH</string>
@@ -229,7 +230,8 @@
   <string name="char_tooltip_weaponmodes">Weapon modes</string>
   <string name="char_tooltip_modedetails">Mode details</string>
   <string name="char_tooltip_weaponskill">Skill used with this mode, with alternatives and defaults (for example: Broadsword, DX-5). The level follows the best of them. Leave empty to type the level yourself.</string>
-  <string name="char_tooltip_weapondamage">Damage. thr and sw damage (for example: sw+2 cut) uses the current thrust or swing when rolled.</string>
+  <string name="char_tooltip_weapondamage">Damage rolled. With a base damage in the mode details, this follows the current thrust or swing.</string>
+  <string name="char_tooltip_weaponbasedamage">Damage as the weapon lists it (for example: sw+2 cut or thr+1 imp). The damage dice follow the current thrust or swing. Leave empty to type the dice yourself.</string>
   <string name="char_tooltip_roll_attack">Attack</string>
   <string name="char_tooltip_roll_parry">Parry</string>
   <string name="char_tooltip_roll_damage">Damage</string>
