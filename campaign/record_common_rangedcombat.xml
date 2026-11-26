@@ -386,7 +386,7 @@
         self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
       end
       function onLockModeChanged(bReadOnly)
-        WindowManager.callSafeControlsSetLockMode(self, { "range", "rof", "shots", "rcl", "skill", "notes" }, bReadOnly);
+        WindowManager.callSafeControlsSetLockMode(self, { "range", "rof", "shots", "rcl", "basedamage", "skill", "notes" }, bReadOnly);
       end
     </script>
     <sheetdata>
@@ -437,10 +437,21 @@
         <static textres="char_label_rcl" />
       </label_fieldtop>
 
+      <string_listitem_narrow_left name="basedamage">
+        <anchored width="90" />
+        <tooltip textres="char_tooltip_weaponbasedamage" />
+        <tabtarget next="skill" prev="rcl" />
+      </string_listitem_narrow_left>
+      <label_fieldtop>
+        <anchored to="basedamage" />
+        <font>sheetlabelsmall</font>
+        <static textres="char_label_basedamage" />
+      </label_fieldtop>
+
       <string_listitem_narrow_left name="skill">
         <anchored width="110" />
         <tooltip textres="char_tooltip_weaponskill" />
-        <tabtarget next="notes" prev="rcl" />
+        <tabtarget next="notes" prev="basedamage" />
       </string_listitem_narrow_left>
       <label_fieldtop>
         <anchored to="skill" />
