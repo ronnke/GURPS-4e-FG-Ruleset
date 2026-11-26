@@ -332,7 +332,7 @@ function applyShock(rActor, nInjury)
         return;
     end
 
-    local nHP = DB.getValue(nodeCT, "attributes.hitpoints", 0);
+    local nHP = ActorManagerGURPS4e.getHitPoints(rActor);
     local nPerPenalty = (nHP >= 20) and math.floor(nHP / 10) or 1;
     local nShock = math.floor((nInjury or 0) / nPerPenalty);
     if nShock <= 0 then

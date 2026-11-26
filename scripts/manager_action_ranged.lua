@@ -54,8 +54,12 @@ function onRoll(rSource, rTarget, rRoll)
     local nRoFMultiplier = tonumber(rRoll.nRoFMultiplier) or 1;
     local nRcl = tonumber(rRoll.nRcl) or 1;
 
-    local nHits = 1 + math.floor((nTarget + nMod - nTotal) / nRcl);
-    nHits = (nHits > (nRoF*nRoFMultiplier) and (nRoF*nRoFMultiplier) or nHits);
+    -- Rapid fire (B373): a hit, plus one per full Rcl of margin, up to RoF. None on a failure.
+    local nHits = 0;
+    if ManagerGURPS4e.isRollSuccess(nTotal, nTarget + nMod) then
+        nHits = 1 + math.floor(math.max(0, nTarget + nMod - nTotal) / nRcl);
+        nHits = math.min(nHits, nRoF * nRoFMultiplier);
+    end
 
     rMessage.text = string.format("%s%s\n%s%s %s(%d)\n%s%s",
         rTarget and rTarget.sName and rTarget.sName .. ", " or "",

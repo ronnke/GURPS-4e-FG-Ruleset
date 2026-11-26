@@ -5,10 +5,15 @@
 
 -- GURPS Utility Functions
 
+-- Whether a 3d6 success roll of nTotal succeeds against nTarget: 3-4 always succeed, 17-18 always fail.
+function isRollSuccess(nTotal, nTarget)
+  return nTotal <= 4 or (nTotal <= 16 and nTotal <= nTarget);
+end
+
 function rollResult(nTotal, nTarget)
   local sResult = "";
   
-  if nTotal <= 4 or (nTotal <= 16 and nTotal <= nTarget) then
+  if ManagerGURPS4e.isRollSuccess(nTotal, nTarget) then
     if nTotal <= 4 then
       sResult = string.format("[ Critical Success! ] by %s", math.abs(nTotal - (nTarget < 4 and nTotal or nTarget)));
     elseif nTarget - nTotal >= 10 and nTotal <= 6 then
