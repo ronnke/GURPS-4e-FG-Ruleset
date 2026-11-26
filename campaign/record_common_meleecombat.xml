@@ -233,6 +233,12 @@
         <static textres="char_label_damage" />
       </label_listitem_string_narrow_right_sm>
 
+      <label_listitem_string_narrow_right_sm name="label_skill">
+        <anchored width="90" />
+        <center />
+        <static textres="char_label_skill" />
+      </label_listitem_string_narrow_right_sm>
+
       <label_listitem_number_narrow_right_sm name="label_lvl">
         <anchored width="20" />
         <static textres="char_label_level" />
@@ -257,7 +263,7 @@
         self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
       end
       function onLockModeChanged(bReadOnly)
-        WindowManager.callSafeControlsSetLockMode(self, { "name", "level", "damage", "reach", "parry", "idelete" }, bReadOnly);
+        WindowManager.callSafeControlsSetLockMode(self, { "name", "skill", "level", "damage", "reach", "parry", "idelete" }, bReadOnly);
       end
     </script>
     <sheetdata>
@@ -281,12 +287,19 @@
 
       <string_listitem_narrow_right name="damage">
         <anchored width="100" />
-        <tabtarget next="reach" prev="level" />
+        <tooltip textres="char_tooltip_weapondamage" />
+        <tabtarget next="reach" prev="skill" />
+      </string_listitem_narrow_right>
+
+      <string_listitem_narrow_right name="skill">
+        <anchored width="90" />
+        <tooltip textres="char_tooltip_weaponskill" />
+        <tabtarget next="damage" prev="level" />
       </string_listitem_narrow_right>
 
       <number_listitem_narrow_right name="level">
         <anchored width="20" />
-        <tabtarget next="damage" prev="button_parry" />
+        <tabtarget next="skill" prev="button_parry" />
       </number_listitem_narrow_right>
 
       <button_listitem_rollable_right name="button_parry">

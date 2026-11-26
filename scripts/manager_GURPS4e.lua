@@ -384,6 +384,21 @@ function strsplit(delimiter, text)
   return list;
 end
 
+-- Skill and technique bases as the character sheet stores them (the type cycler's values).
+local _tSkillBasis = {
+	["st"] = "ST", ["dx"] = "DX", ["iq"] = "IQ", ["ht"] = "HT",
+	["will"] = "Will", ["per"] = "Per", ["perception"] = "Per",
+	["tech"] = "Tech", ["technique"] = "Tech",
+};
+-- The sheet's spelling of a skill basis: "WILL" and "will" are "Will", "dx" is "DX". Unknown bases are
+-- returned unchanged.
+function normalizeSkillBasis(sBasis)
+	local sTrimmed = StringManager.trim(sBasis or "");
+	return _tSkillBasis[sTrimmed:lower()] or sTrimmed;
+end
+
+-- A skill type in the sheet's form ("Will/H", "Tech/A") from library or imported text such as
+-- "WILL/Hard" or "IQ/VH". Returns nil when the text isn't a type, and "" for an unknown difficulty.
 function getSkillType(sType)
 	if not sType then return end
 
@@ -393,7 +408,7 @@ function getSkillType(sType)
 	end
 
 	local sResult = "";
-	sAttribute = StringManager.trim(sAttribute):upper();
+	sAttribute = ManagerGURPS4e.normalizeSkillBasis(sAttribute);
 	sDifficulty = StringManager.trim(sDifficulty):lower();
 
 	if sDifficulty == "easy" or sDifficulty == "e" then

@@ -146,8 +146,12 @@ function addAbility(nodeChar, nodeAbility)
 	CharAbilityManager.addAbility(nodeChar, nodeAbility);
 end
 
+-- A new inventory item is carried, as in CoreRPG, so it counts toward encumbrance. An item that adds
+-- combat entries (a weapon, armor or shield) is equipped, so those entries show on the Combat tab.
 function onCharItemAdd(nodeItem)
-	CharCombatManager.addItem(nodeItem);
+	local bCombat = CharCombatManager.addItem(nodeItem);
+	DB.setValue(nodeItem, "carried", "number", bCombat and 2 or 1);
+	CharCombatManager.onCarriedChanged(DB.getChild(nodeItem, "carried"));
 end
 
 function onCharItemDelete(nodeItem)

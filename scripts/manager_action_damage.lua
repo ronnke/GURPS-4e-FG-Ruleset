@@ -393,6 +393,8 @@ end
 
 -- sNode is the weapon mode rolled, if any; it tells melee from ranged for effects.
 function performRoll(draginfo, rActor, sWeapon, sMode, sDamage, bHalfDamage, sNode)
+    -- Weapon damage written as "thr" or "sw" ("sw+2 cut") uses the roller's current thrust or swing.
+    sDamage = CharCombatManager.resolveActorDamage(rActor and ActorManager.getCreatureNode(rActor), sDamage);
     local sResult, tResult = ActionDamage.parseDamageString(sDamage);
 
     local sAttackType = "";

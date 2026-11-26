@@ -12,7 +12,9 @@
 --     "incstart" (start of turn) and "incend" (end of turn), on the bearer's turn, or for a
 --     global effect on its source's turn (once per round with no source).
 --   * Hour and day effects keep their number and never count down. They are stored with the
---     GURPS expiration "hour" or "day", which CoreRPG's countdown ignores.
+--     GURPS expiration "hour" or "day", which CoreRPG's countdown ignores. An effect added with
+--     CoreRPG's "hour" or "day" unit (library effects) is given that expiration instead of being
+--     converted to seconds (see onEffectAddSetupDuration).
 --   * Permanent effects use the GURPS expiration "perm": duration 0, never counted or expired.
 --   * All hooks are CoreRPG's GameManager hooks, chained to any handler set before them.
 --
@@ -29,6 +31,16 @@ EXPIRATION_PERM = "perm";
 
 function onInit()
 	EffectVarManager.setUnitDurationMult("minute", 60);
+
+	-- CoreRPG converts every unit to rounds when an effect is added. Hours and days must not tick,
+	-- so they keep their number under the GURPS hour or day expiration.
+	local fnPrevSetupDuration = EffectVarManager.onEffectAddSetupDuration;
+	EffectVarManager.onEffectAddSetupDuration = function(rActor, rEffect)
+		if EffectManagerGURPS4e.setupNoTickUnits(rEffect) then
+			return;
+		end
+		fnPrevSetupDuration(rActor, rEffect);
+	end;
 
 	EffectManagerGURPS4e.registerEffectQueries();
 
@@ -192,6 +204,28 @@ end
 function incrementCounter(nodeEffect)
 	local nCount = EffectVarManager.getEffectVarFromNode(nodeEffect, "nDuration", 0);
 	EffectVarManager.setEffectVarToNode(nodeEffect, "nDuration", nCount + 1);
+end
+
+-- CoreRPG's "hour" and "day" units: the effect keeps its number and gets the matching GURPS
+-- expiration, which never counts down. Returns true when it handled the effect.
+local _tNoTickUnits = { ["hour"] = EXPIRATION_HOUR, ["day"] = EXPIRATION_DAY };
+function setupNoTickUnits(rEffect)
+	if not rEffect then
+		return false;
+	end
+	local sExpiration = _tNoTickUnits[rEffect.sUnits or ""];
+	if not sExpiration then
+		return false;
+	end
+	if EffectManagerGURPS4e.isCounterExpiration(rEffect.sExpiration) or (rEffect.sExpiration == EXPIRATION_PERM) then
+		-- Counters and permanent effects ignore units.
+		rEffect.sUnits = "";
+		return false;
+	end
+	rEffect.nDuration = rEffect.nDuration or 0;
+	rEffect.sExpiration = sExpiration;
+	rEffect.sUnits = "";
+	return true;
 end
 
 function onEffectPreAdd(rActor, rEffect)

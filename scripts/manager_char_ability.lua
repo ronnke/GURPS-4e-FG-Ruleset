@@ -323,7 +323,8 @@ function getBasisAndDiffFromType(sAbilityType)
 	end
 
 	local result = {};
-	result.basis = basis;
+	-- Older library imports stored the basis in capitals ("WILL/E"); compare in the sheet's spelling.
+	result.basis = ManagerGURPS4e.normalizeSkillBasis(basis);
 	result.difficulty = difficulty;
 
 	if difficulty:lower() == "easy" then

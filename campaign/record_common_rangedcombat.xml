@@ -303,7 +303,7 @@
       <button_listitem_idelete_left name="idelete" />
 
       <button_listitem_isection_right name="idetails">
-        <state icon="button_details" tooltipres="char_tooltip_weaponmodes" merge="resetandadd" />
+        <state icon="button_details" tooltipres="char_tooltip_modedetails" merge="resetandadd" />
         <state icon="button_details_down" merge="add" />
         <target>details</target>
         <tabtarget prev="acc" />
@@ -322,6 +322,7 @@
 
       <string_listitem_narrow_right name="damage">
         <anchored width="120" />
+        <tooltip textres="char_tooltip_weapondamage" />
         <tabtarget next="acc" prev="level" />
       </string_listitem_narrow_right>
 
@@ -385,7 +386,7 @@
         self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
       end
       function onLockModeChanged(bReadOnly)
-        WindowManager.callSafeControlsSetLockMode(self, { "range", "rof", "shots", "rcl", "notes" }, bReadOnly);
+        WindowManager.callSafeControlsSetLockMode(self, { "range", "rof", "shots", "rcl", "skill", "notes" }, bReadOnly);
       end
     </script>
     <sheetdata>
@@ -434,6 +435,17 @@
         <anchored to="rcl" />
         <font>sheetlabelsmall</font>
         <static textres="char_label_rcl" />
+      </label_fieldtop>
+
+      <string_listitem_narrow_left name="skill">
+        <anchored width="110" />
+        <tooltip textres="char_tooltip_weaponskill" />
+        <tabtarget next="notes" prev="rcl" />
+      </string_listitem_narrow_left>
+      <label_fieldtop>
+        <anchored to="skill" />
+        <font>sheetlabelsmall</font>
+        <static textres="char_label_skill" />
       </label_fieldtop>
 
       <string_listitem_center name="notes">

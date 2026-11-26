@@ -54,6 +54,7 @@ function update()
 	if WindowManager.callSafeControlUpdate(self, "don", bReadOnly, not bID or not bDefense) then bSection4 = true; end
 	if WindowManager.callSafeControlUpdate(self, "holdout", bReadOnly, not bID or not bDefense) then bSection4 = true; end
 
+	if WindowManager.callSafeControlUpdate(self, "skill", bReadOnly, not bID or (not bMeleeWeapon and not bRangedWeapon)) then bSection4 = true; end
 	if WindowManager.callSafeControlUpdate(self, "damage", bReadOnly, not bID or (not bMeleeWeapon and not bRangedWeapon)) then bSection4 = true; end
 	if WindowManager.callSafeControlUpdate(self, "reach", bReadOnly, not bID or not bMeleeWeapon) then bSection4 = true; end
 	if WindowManager.callSafeControlUpdate(self, "parry", bReadOnly, not bID or not bMeleeWeapon) then bSection4 = true; end

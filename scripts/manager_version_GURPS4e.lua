@@ -70,6 +70,9 @@ function updateChar(nodePC, nVersion)
     if nVersion < 10 then
         migrateChar10(nodePC);
     end
+    if nVersion < 12 then
+        migrateChar12(nodePC);
+    end
 end
 
 function updateCampaign()
@@ -78,7 +81,7 @@ function updateCampaign()
 	if not major then
 		return;
 	end
-	if major > 0 and major < 11 then
+	if major > 0 and major < 12 then
 		print("Migrating campaign database to latest data version. (" .. rsname ..")");
 		DB.backup();
 		
@@ -108,6 +111,9 @@ function updateCampaign()
         end
         if major < 11 then
           convertEffects11();
+        end
+        if major < 12 then
+          convertChars12();
         end
 	end
 end
@@ -168,6 +174,12 @@ end
 function convertChars10()
   for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
     migrateChar10(nodeChar);
+  end
+end
+
+function convertChars12()
+  for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
+    migrateChar12(nodeChar);
   end
 end
 
@@ -743,6 +755,20 @@ function migrateChar10(nodeChar)
   if DB.getChild(nodeChar, "abilities.otherlist") then
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.otherlist")) do
         DB.setValue(nodeOld, "otherlevel", "number", DB.getValue(nodeOld, "level", 0));
+    end
+  end
+end
+
+-- Skill, spell and power types added from the library were stored with the basis in capitals
+-- ("WILL/E", "TECH/A"). Store them in the sheet's spelling ("Will/E", "Tech/A").
+function migrateChar12(nodeChar)
+  for _,sList in ipairs({ "abilities.skilllist", "abilities.spelllist", "abilities.powerlist" }) do
+    for _,nodeAbility in ipairs(DB.getChildList(nodeChar, sList)) do
+      local sType = DB.getValue(nodeAbility, "type", "");
+      local sNormal = ManagerGURPS4e.getSkillType(sType);
+      if (sNormal or "") ~= "" and sNormal ~= sType then
+        DB.setValue(nodeAbility, "type", "string", sNormal);
+      end
     end
   end
 end
