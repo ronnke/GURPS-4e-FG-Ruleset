@@ -14,14 +14,14 @@ function onClose()
 end
 
 function onHitPointsChanged(nodeField)
-    DB.setValue(getDatabaseNode(), "hps", "number", nodeField.getValue());
+    DB.setValue(getDatabaseNode(), "hps", "number", DB.getValue(nodeField));
 
     ActionDamage.updateDamage(getDatabaseNode());
     ActionFatigue.updateFatigue(getDatabaseNode());
 end
 
 function onFatiguePointsChanged(nodeField)
-    DB.setValue(getDatabaseNode(), "fps", "number", nodeField.getValue());
+    DB.setValue(getDatabaseNode(), "fps", "number", DB.getValue(nodeField));
 
     ActionDamage.updateDamage(getDatabaseNode());
     ActionFatigue.updateFatigue(getDatabaseNode());

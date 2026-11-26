@@ -32,34 +32,30 @@ function rollResult(nTotal, nTarget)
   return sResult;
 end
 
-function calcRangeMod(nRange)
-  local rangeMod = -1;
-  local factor = 0;
-  local scale = GameSystem.getDistanceUnitsPerGrid();
-  
-  if nRange == nil then 
-    nRange = 0;
+-- Range penalty (Size and Speed/Range Table, B550) for a distance in yards: 0 to 2 yd is 0, 3 yd is -1,
+-- 5 yd is -2, and so on, -6 per tenfold distance.
+function getRangePenaltyYards(nYards)
+  nYards = tonumber(nYards) or 0;
+  if nYards <= 2 or nYards ~= nYards or nYards == math.huge then
+    return 0;
   end
-  
-  while rangeMod < 0 do
-    if (nRange*scale) <= (2 * math.pow(10,factor)) then
-      rangeMod = ((factor * 6) + 0);
-    elseif (nRange*scale) <= (3 * math.pow(10,factor)) then
-      rangeMod = ((factor * 6) + 1);
-    elseif (nRange*scale) <= (5 * math.pow(10,factor)) then
-      rangeMod = ((factor * 6) + 2);
-    elseif (nRange*scale) <= (7 * math.pow(10,factor)) then
-      rangeMod = ((factor * 6) + 3);
-    elseif (nRange*scale) <= (10 * math.pow(10,factor)) then
-      rangeMod = ((factor * 6) + 4);
-    elseif (nRange*scale) <= (15 * math.pow(10,factor)) then
-      rangeMod = ((factor * 6) + 5);
-    else
-      factor = factor + 1;
+  local tSteps = { 2, 3, 5, 7, 10, 15 };
+  local nScale = 1;
+  local nFactor = 0;
+  while true do
+    for i, nStep in ipairs(tSteps) do
+      if nYards <= nStep * nScale then
+        return -((nFactor * 6) + (i - 1));
+      end
     end
+    nScale = nScale * 10;
+    nFactor = nFactor + 1;
   end
-  
-  return (rangeMod <= 0 and 0 or -rangeMod);
+end
+
+-- Range penalty for a distance in map units (GameSystem.getDistanceUnitsPerGrid per grid; taken as yards).
+function calcRangeMod(nRange)
+  return ManagerGURPS4e.getRangePenaltyYards((tonumber(nRange) or 0) * GameSystem.getDistanceUnitsPerGrid());
 end
 
 function calcSizeModifierGridUnits(nSM)
@@ -95,54 +91,23 @@ function calcSizeModifierGridUnits(nSM)
   return nSize;
 end
 
-function calcRangeModifier(length,unit)
-  local rangeMod = -1;
-  local factor = 0;
-  local scale = 1;
-  
-  if unit == "ft" then
-    scale = 0.333333333;
-  elseif unit == "yd" then
-    scale = 1;
-  elseif unit == "mi" then
-    scale = 1760;
-  elseif unit == "m" then
-    scale = 1.0936133;
-  elseif unit == "km" then
-    scale = 1093.6133;
-  elseif unit == "nmi" then
-    scale = 2025.37;
-  elseif unit == "AU" then
-    scale = 0;
-  elseif unit == "ly" then
-    scale = 0;
-  elseif unit == "pc" then
-    scale = 0;
-  else
-    scale = 0;
-  end
+-- Yards per unit for the distance suffixes FG maps use.
+local _tYardsPerUnit = {
+  ["ft"] = 1/3,
+  ["yd"] = 1,
+  ["mi"] = 1760,
+  ["m"] = 1.0936133,
+  ["km"] = 1093.6133,
+  ["nmi"] = 2025.37,
+};
 
-  factor = math.log10((length * scale));
-  if math.fmod(factor,1) <= math.fmod(math.log10(15),1) then
-    factor = factor - 1;
+-- Range penalty for a length in the given unit ("ft", "yd", "m" and so on). Other units give 0.
+function calcRangeModifier(length, unit)
+  local nYardsPerUnit = _tYardsPerUnit[unit or ""];
+  if not nYardsPerUnit then
+    return 0;
   end
-  factor = math.floor(factor);
-  
-  if (length*scale) <= (2 * math.pow(10,factor)) then
-    rangeMod = ((factor * 6) + 0);
-  elseif (length*scale) <= (3 * math.pow(10,factor)) then
-    rangeMod = ((factor * 6) + 1);
-  elseif (length*scale) <= (5 * math.pow(10,factor)) then
-    rangeMod = ((factor * 6) + 2);
-  elseif (length*scale) <= (7 * math.pow(10,factor)) then
-    rangeMod = ((factor * 6) + 3);
-  elseif (length*scale) <= (10 * math.pow(10,factor)) then
-    rangeMod = ((factor * 6) + 4);
-  elseif (length*scale) <= (15 * math.pow(10,factor)) then
-    rangeMod = ((factor * 6) + 5);
-  end
-  
-  return (rangeMod <= 0 and 0 or -rangeMod);
+  return ManagerGURPS4e.getRangePenaltyYards((tonumber(length) or 0) * nYardsPerUnit);
 end
 
 function normalizeGURPSDice(s)
@@ -345,6 +310,27 @@ end
 -- Returns the weapon mode's parry value as written on the item (e.g. "0", "-1", "0F", "No").
 function calculateParry(sParry)
 	return StringManager.trim(tostring(sParry or ""));
+end
+
+-- The Parry to roll against for a weapon mode, and its flags ("F" fencing, "U" unbalanced).
+-- sParry is either a modifier as written on a weapon table ("0", "-1", "+1", "0F") or a final
+-- Parry score ("10", "9U"): an unsigned number of 3 or more is taken as the score; anything else is a
+-- modifier to 3 + half the weapon's skill level (B376). Returns nil for "No" or a blank parry.
+function getParryTarget(sParry, nLevel)
+	local s = StringManager.trim(tostring(sParry or ""));
+	local sSign, sNumber = s:match("^([%+%-]?)%s*(%d+)");
+	if not sNumber then
+		return nil, "";
+	end
+	local sFlags = (s:match("%d+%s*([FfUu]+)") or ""):upper();
+	local nValue = tonumber(sNumber) or 0;
+	if sSign == "" and nValue >= 3 then
+		return nValue, sFlags;
+	end
+	if sSign == "-" then
+		nValue = -nValue;
+	end
+	return 3 + math.floor((tonumber(nLevel) or 0) / 2) + nValue, sFlags;
 end
 
 function calculateDam(charDmg, itemDmg)

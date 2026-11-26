@@ -16,7 +16,7 @@ end
 function update()
 	local nodeRecord = getDatabaseNode();
 	local bReadOnly = WindowManager.getReadOnlyState(nodeRecord);
-	local bID = LibraryData.getIDState("item", nodeRecord);
+	local bID = RecordDataManager.getIDState("item", nodeRecord);
 	
 	local bDefense = LibraryDataGURPS4e.isDefense(nodeRecord);
 	local bMeleeWeapon = LibraryDataGURPS4e.isMeleeWeapon(nodeRecord);

@@ -21,7 +21,7 @@ function registerOptions()
 
 	OptionsManager.registerOptionData({	
 		sKey = "AUTORANGE", sGroupRes = "option_header_combat", bLocal = true,
-		tCustom = { labelsres = "option_val_on|option_val_off", values = "on|off", baselabelres = "option_val_off", baseval = "off", default = "off", },
+		tCustom = { labelsres = "option_val_on", values = "on", baselabelres = "option_val_off", baseval = "off", default = "off", },
 	});
 
 	OptionsManager.registerOptionData({	

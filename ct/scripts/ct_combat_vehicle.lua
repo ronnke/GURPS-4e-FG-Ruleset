@@ -15,10 +15,10 @@ end
 
 function onSMChanged(nodeField)
     local node = getDatabaseNode();
-    DB.setValue(node, "traits.sizemodifier", "string", nodeField.getValue());
+    DB.setValue(node, "traits.sizemodifier", "string", DB.getValue(nodeField));
 end
 
 function onDRChanged(nodeField)
     local node = getDatabaseNode();
-    DB.setValue(node, "combat.dr", "string", nodeField.getValue());
+    DB.setValue(node, "combat.dr", "string", DB.getValue(nodeField));
 end

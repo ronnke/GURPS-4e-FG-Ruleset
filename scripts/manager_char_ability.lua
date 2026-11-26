@@ -180,7 +180,7 @@ function reconcileDependentSkills(changedSkill)
 		return;
 	end
 
-	for _,skill in pairs(list.getChildren()) do
+	for _,skill in pairs(DB.getChildren(list)) do
 		if changedSkill ~= skill then
 			for _, defaultName in ipairs(parseAbilityDefaultNames(DB.getValue(skill, "defaults", ""))) do
 				if defaultName == changedName then
@@ -462,9 +462,9 @@ function reconcileAbilitiesBasedOn(nodeActor, sBasis)
 	end
 
 	-- this is a pc.
-	local list = nodeActor.getChild("abilities.skilllist");
+	local list = DB.getChild(nodeActor, "abilities.skilllist");
 	if list then
-		for _,nodeSkill in pairs(list.getChildren()) do
+		for _,nodeSkill in pairs(DB.getChildren(list)) do
 			local typeInfo = getBasisAndDiffFromType(DB.getValue(nodeSkill, "type", ""));
 			if typeInfo and typeInfo.basis == sBasis then
 				CharAbilityManager.reconcileSkill(nodeSkill);
@@ -472,9 +472,9 @@ function reconcileAbilitiesBasedOn(nodeActor, sBasis)
 		end
 	end
 
-	list = nodeActor.getChild("abilities.spelllist");
+	list = DB.getChild(nodeActor, "abilities.spelllist");
 	if list then
-		for _,nodeSpell in pairs(list.getChildren()) do
+		for _,nodeSpell in pairs(DB.getChildren(list)) do
 			local typeInfo = getBasisAndDiffFromType(DB.getValue(nodeSpell, "type", ""));
 			if typeInfo and typeInfo.basis == sBasis then
 				CharAbilityManager.reconcileSpell(nodeSpell);
@@ -482,9 +482,9 @@ function reconcileAbilitiesBasedOn(nodeActor, sBasis)
 		end
 	end
 
-	list = nodeActor.getChild("abilities.powerlist");
+	list = DB.getChild(nodeActor, "abilities.powerlist");
 	if list then
-		for _,nodePower in pairs(list.getChildren()) do
+		for _,nodePower in pairs(DB.getChildren(list)) do
 			local typeInfo = getBasisAndDiffFromType(DB.getValue(nodePower, "type", ""));
 			if typeInfo and typeInfo.basis == sBasis then
 				CharAbilityManager.reconcileSkill(nodePower);
@@ -492,9 +492,9 @@ function reconcileAbilitiesBasedOn(nodeActor, sBasis)
 		end
 	end
 
-	list = nodeActor.getChild("abilities.otherlist");
+	list = DB.getChild(nodeActor, "abilities.otherlist");
 	if list then
-		for _,nodeOther in pairs(list.getChildren()) do
+		for _,nodeOther in pairs(DB.getChildren(list)) do
 			CharAbilityManager.reconcileOther(nodeOther);
 		end
 	end

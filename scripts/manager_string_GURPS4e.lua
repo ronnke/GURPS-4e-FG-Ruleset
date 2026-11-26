@@ -29,33 +29,6 @@ function splitDamageTypes(damageString)
     return types
 end
 
-function convertStringToDice(s)
-	-- SETUP
-	local aDice = {};
-	local nDieCount = 0;
-	local nDice = 0;
-	
-	local nDefaultDice = 6;
-	
-	-- PARSING
-	if s then
-		local aRulesetDice = Interface.getDice();
-		
-    nDieCount, nDice  = s:match("^(%d*)[dD]([%dF]*)");
-    
-    if nDieCount then
-      local sDie = string.format("d%d", (tonumber(nDice) or nDefaultDice));
-      
-      for i = 1, nDieCount do
-        table.insert(aDice, sDie);
-      end
-    end
-	end
-	
-	-- RESULTS
-	return aDice;
-end
-
 function convertRelativeLevel(s)
   -- SETUP
   local sOperator = "+";

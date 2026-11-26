@@ -5,6 +5,14 @@
 
 local rsname = "GURPS";
 
+-- Prefer the running ruleset's own name, then fall back to the legacy key.
+local function getMajorVersion(aMajor)
+	if not aMajor then
+		return nil;
+	end
+	return aMajor[Session.RulesetName] or aMajor[rsname];
+end
+
 function onInit()
 	if Session.IsHost then
 		updateCampaign();
@@ -17,14 +25,14 @@ end
 
 function onCharImport(nodePC)
 	local _, _, aMajor, _ = DB.getImportRulesetVersion();
-	updateChar(nodePC, aMajor[rsname]);
+	updateChar(nodePC, getMajorVersion(aMajor));
 end
 
 function onImport(node)
-	local aPath = StringManager.split(node.getNodeName(), ".");
+	local aPath = StringManager.split(DB.getPath(node), ".");
 	if #aPath == 2 and aPath[1] == "charsheet" then
 		local _, _, aMajor, _ = DB.getImportRulesetVersion();
-		updateChar(node, aMajor[rsname]);
+		updateChar(node, getMajorVersion(aMajor));
 	end
 end
 
@@ -66,7 +74,7 @@ end
 
 function updateCampaign()
 	local _, _, aMajor, aMinor = DB.getRulesetVersion();
-	local major = aMajor[rsname];
+	local major = getMajorVersion(aMajor);
 	if not major then
 		return;
 	end

@@ -40,11 +40,3 @@ function getDistanceBetween(rSource, rTarget)
 	return TokenManagerGURPS4e.getDistance(ActorManager.getToken(rSource), ActorManager.getToken(rTarget));
 end
 
-
-function getTokenDistance(ctrlImage, tokenSource, tokenTarget)
-	if ctrlImage and tokenSource and tokenTarget then
-		local nDistance = ctrlImage.getDistanceBetween(tokenSource, tokenTarget)
-		local nAdjacentThreshold = math.max(Interface.getDistanceDiagMult(), 1)
-		return nDistance, nDistance <= nAdjacentThreshold
-	end
-end
