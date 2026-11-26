@@ -4,7 +4,7 @@
 --
 
 function getItemIsIdentified(vRecord, vDefault)
-	return LibraryData.getIDState("item", vRecord, true);
+	return RecordDataManager.getIDState("item", vRecord, true);
 end
 
 function isDefense(vRecord)
@@ -814,12 +814,12 @@ aListViews = {
 };
 
 function onInit()
-	LibraryData.setCustomFilterHandler("item_isidentified", getItemIsIdentified);
+	RecordIndexViewManager.setCustomFilterHandler("item_isidentified", getItemIsIdentified);
 	
-    LibraryData.setCustomFilterHandler("item_isdefense", isDefense);
-	LibraryData.setCustomFilterHandler("item_ismeleeweapon", isMeleeWeapon);
-	LibraryData.setCustomFilterHandler("item_israngedweapon", isRangedWeapon);
+    RecordIndexViewManager.setCustomFilterHandler("item_isdefense", isDefense);
+	RecordIndexViewManager.setCustomFilterHandler("item_ismeleeweapon", isMeleeWeapon);
+	RecordIndexViewManager.setCustomFilterHandler("item_israngedweapon", isRangedWeapon);
 
-	LibraryData.overrideRecordTypes(aRecordOverrides);
-	LibraryData.setRecordViews(aListViews);
+	RecordDataManager.overrideRecordData(aRecordOverrides);
+	RecordIndexViewManager.setRecordViews(aListViews);
 end

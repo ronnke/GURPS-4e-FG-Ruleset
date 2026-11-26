@@ -143,26 +143,30 @@ function action(draginfo)
       nTarget = getValue();
       ActionDefense.performBlockRoll(draginfo, rActor, nTarget);
     elseif rollable_weaponparry or rollable_button_weaponparry then
-      sWeapon = DB.getValue(node.getChild("..."), "name", "");
+      sWeapon = DB.getValue(DB.getChild(node, "..."), "name", "");
       sMode = DB.getValue(node, "name", "");
       sTargetDesc = DB.getValue(node, "name", "");
-      nTarget = string.match(DB.getValue(node, "parry", "0"), "%d+") or "0";
-      ActionDefense.performWeaponParryRoll(draginfo, rActor, sWeapon, sMode, sTargetDesc, nTarget);
+      local nParry, sFlags = ManagerGURPS4e.getParryTarget(DB.getValue(node, "parry", ""), DB.getValue(node, "level", 0));
+      if not nParry then
+        -- The weapon can't parry ("No") or has no parry set.
+        return;
+      end
+      ActionDefense.performWeaponParryRoll(draginfo, rActor, sWeapon, sMode, sTargetDesc, tostring(nParry) .. sFlags);
     elseif rollable_damage or rollable_button_damage then
-      sWeapon = DB.getValue(node.getChild("..."), "name", "");
+      sWeapon = DB.getValue(DB.getChild(node, "..."), "name", "");
       sMode = DB.getValue(node, "name", "");
       sDamage = DB.getValue(node, "damage", "");
       ActionDamage.performRoll(draginfo, rActor, sWeapon, sMode, sDamage, false, DB.getPath(node));
     elseif rollable_halfdamage or rollable_button_halfdamage then
-      sWeapon = DB.getValue(node.getChild("..."), "name", "");
+      sWeapon = DB.getValue(DB.getChild(node, "..."), "name", "");
       sMode = DB.getValue(node, "name", "");
       sDamage = DB.getValue(node, "damage", "");
       ActionDamage.performRoll(draginfo, rActor, sWeapon, sMode, sDamage, true, DB.getPath(node));
     elseif rollable_thrust or rollable_button_thrust then
-      sDamage = DB.getValue(node.getChild("attributes"), "thrust", "");
+      sDamage = DB.getValue(DB.getChild(node, "attributes"), "thrust", "");
       ActionDamage.performThrustRoll(draginfo, rActor, sDamage);
     elseif rollable_swing or rollable_button_swing then
-      sDamage = DB.getValue(node.getChild("attributes"), "swing", "");
+      sDamage = DB.getValue(DB.getChild(node, "attributes"), "swing", "");
       ActionDamage.performSwingRoll(draginfo, rActor, sDamage);
     elseif rollable_reaction or rollable_button_reaction then
       ActionReaction.performRoll(draginfo, rActor);

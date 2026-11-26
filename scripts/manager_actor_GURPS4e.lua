@@ -260,7 +260,9 @@ function resolveActor(node)
 	while node do
 		local nodeParent = DB.getParent(node);
 		if CombatManager.isTrackerCT(node) then
-			if nodeParent and CombatManager.getTrackerKeyFromPath(nodeParent) ~= "" then
+			-- Only a combatant record itself (a direct child of a tracker list) is an actor. Child
+			-- nodes such as a CT weapon or attack line are also under the tracker, so keep walking up.
+			if nodeParent and DB.getPath(nodeParent) == CombatManager.getTrackerPath(CombatManager.getTrackerKeyFromPath(nodeParent)) then
 				return ActorManager.resolveActor(node);
 			end
 		else
@@ -288,37 +290,37 @@ function getStat(rActor, sName)
 
 	local stat;
 	if ActorManager.isPC(rActor) then
-		stat = getAttributeStatFromList(nodeActor.getChild("attributes"), sName, "pc");
+		stat = getAttributeStatFromList(DB.getChild(nodeActor, "attributes"), sName, "pc");
 		if stat then 
 			return stat;
 		end
 
-		stat = getAbilityStatFromList(nodeActor.getChild("abilities.skilllist"), sName, "pc", "skill");
+		stat = getAbilityStatFromList(DB.getChild(nodeActor, "abilities.skilllist"), sName, "pc", "skill");
 		if stat then 
 			return stat;
 		end
 
-		stat = getAbilityStatFromList(nodeActor.getChild("abilities.spelllist"), sName, "pc", "spell");
+		stat = getAbilityStatFromList(DB.getChild(nodeActor, "abilities.spelllist"), sName, "pc", "spell");
 		if stat then 
 			return stat;
 		end
 
-		stat = getAbilityStatFromList(nodeActor.getChild("abilities.powerlist"), sName, "pc", "power");
+		stat = getAbilityStatFromList(DB.getChild(nodeActor, "abilities.powerlist"), sName, "pc", "power");
 		if stat then 
 			return stat;
 		end
 
-		stat = getAbilityStatFromList(nodeActor.getChild("abilities.otherlist"), sName, "pc", "ability");
+		stat = getAbilityStatFromList(DB.getChild(nodeActor, "abilities.otherlist"), sName, "pc", "ability");
 		if stat then 
 			return stat;
 		end
 	elseif ActorManager.isRecordType(rActor, "npc") then
-		stat = getAttributeStatFromList(nodeActor.getChild("attributes"), sName, "npc");
+		stat = getAttributeStatFromList(DB.getChild(nodeActor, "attributes"), sName, "npc");
 		if stat then 
 			return stat;
 		end
 
-		stat = getAbilityStatFromList(nodeActor.getChild("abilities.abilitieslist"), sName, "npc", "ability");
+		stat = getAbilityStatFromList(DB.getChild(nodeActor, "abilities.abilitieslist"), sName, "npc", "ability");
 		if stat then 
 			return stat;
 		end
@@ -345,7 +347,7 @@ function getAttributeStatFromList(nAttributeList, sName, sActorType)
         name = "perception";
     end
 
-	local node = nAttributeList.getChild(name);
+	local node = DB.getChild(nAttributeList, name);
 	if not node then
 		return;
 	end
@@ -368,7 +370,7 @@ function getAbilityStatFromList(nodeList, sName, sActorType, sStatType)
 		return;
 	end
 
-	for _, node in pairs(nodeList.getChildren()) do
+	for _, node in pairs(DB.getChildren(nodeList)) do
 		local name = DB.getValue(node, "name", "");
 		if name == sName then
 			local result = {};

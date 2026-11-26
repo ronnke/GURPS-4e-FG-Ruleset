@@ -4,7 +4,7 @@
 --
 
 function onInit()
-	if User.isHost() then
+	if Session.IsHost then
 		CharacterListManager.registerDropHandler("number", onNumberDrop)
 	end
 end

@@ -340,7 +340,8 @@ end
 -- conditionals, targeted effects and expiration on use work as in other rulesets. All matching
 -- effects stack. Numbers are modifiers to the roll (to effective skill for success rolls).
 --
--- Words after the number limit which rolls a tag applies to, matched without regard to case:
+-- Words or names after the number, separated by commas, limit which rolls a tag applies to,
+-- matched without regard to case (e.g. "SKILL: +2 Stealth, Climbing"):
 --   SKILL: +2 Stealth       only Stealth rolls ("Guns (Pistol)" is also matched by "Guns")
 --   ATK: +4 melee           only melee attacks
 --   DEF: +3 dodge           only dodge rolls

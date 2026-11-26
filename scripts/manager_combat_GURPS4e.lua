@@ -6,9 +6,6 @@
 function onInit()
 	CombatManager.setCustomSort(CombatManagerGURPS4e.sortfuncGURPS);
 
-	CombatManager.setCustomRoundStart(CombatManagerGURPS4e.onRoundStart);
-	CombatManager.setCustomTurnStart(CombatManagerGURPS4e.onTurnStart);
-	CombatManager.setCustomTurnEnd(CombatManagerGURPS4e.onTurnEnd);
 	CombatManager.setCustomCombatReset(CombatManagerGURPS4e.resetCombat);
 
 	-- CoreRPG has no hook for this, but nextActor calls it through CombatManager each time.
@@ -158,39 +155,13 @@ function isActorToSkipTurn(nodeEntry)
 	return false;
 end
 
-function isCTAllSkipped()
-  	for _,v in pairs(CombatManager.getCombatantNodes()) do
-		if not isCTSkipped(v) then
-          return false;
-		end
-	end
-	return true;
-end
-
-function onRoundStart(nCurrent)
-end
-
--- Skipped combatants are passed over by isActorToSkipTurn as the turn advances, so this no longer
--- calls nextActor, which re-entered the turn flow (also during nextRound's fast turns).
-function onTurnStart(nodeEntry)
-	if not nodeEntry then
-		return;
-	end
-end
-
-function onTurnEnd(nodeEntry)
-	if not nodeEntry then
-		return;
-	end
-end
-
 --
 -- COMBAT TRACKER SORT
 --
 
 -- NOTE: Lua sort function expects the opposite boolean value compared to built-in FG sorting
 function sortfuncGURPS(node1, node2)
-  local bHost = User.isHost();
+  local bHost = Session.IsHost;
   local sOptCTSI = OptionsManager.getOption("CTSI");
   
   local sFaction1 = DB.getValue(node1, "friendfoe", "");
@@ -244,7 +215,7 @@ function sortfuncGURPS(node1, node2)
     return sValue1 < sValue2;
   end
 
-  return node1.getNodeName() < node2.getNodeName();
+  return DB.getPath(node1) < DB.getPath(node2);
 end
 
 --
@@ -344,9 +315,9 @@ function onVehiclePostAdd(tCustom)
     DB.setValue(tCustom.nodeCT, "fps", "number", 0);
     DB.setValue(tCustom.nodeCT, "attributes.hitpoints", "number", ManagerGURPS4e.getVehicleHP(tCustom.nodeRecord));
     DB.setValue(tCustom.nodeCT, "attributes.fatiguepoints", "number", 0);
-    DB.setValue(tCustom.nodeCT, "traits.sizemodifier", "string", DB.getValue(tCustom.nodeRecord, "sm", 0));
-    DB.setValue(tCustom.nodeCT, "traits.reach", "string", 0);
-    DB.setValue(tCustom.nodeCT, "combat.dr", "string", DB.getValue(tCustom.nodeRecord, "dr", 0));
+    DB.setValue(tCustom.nodeCT, "traits.sizemodifier", "string", tostring(DB.getValue(tCustom.nodeRecord, "sm", "0")));
+    DB.setValue(tCustom.nodeCT, "traits.reach", "string", "0");
+    DB.setValue(tCustom.nodeCT, "combat.dr", "string", tostring(DB.getValue(tCustom.nodeRecord, "dr", "0")));
 
     ActionDamage.updateDamage(tCustom.nodeCT);
     ActionFatigue.updateFatigue(tCustom.nodeCT);
@@ -360,13 +331,13 @@ function updateMoveDodge(nodeActor)
 	local move = tonumber(string.match(DB.getValue(nodeActor, "basemove", "0"), "%d+") or 0);
 	local dodge = DB.getValue(nodeActor, "basedodge", 0);
 
-	DB.setValue(nodeActor, "attributes.move", "string", move);  
+	DB.setValue(nodeActor, "attributes.move", "string", tostring(move));  
 	DB.setValue(nodeActor, "combat.dodge", "number", dodge);  
 
 	if DB.getValue(nodeActor, "attributes.halfmovedodge", 0) == 1 then 
 		local halfMove = math.ceil(tonumber(string.match(DB.getValue(nodeActor, "attributes.move", "0"), "%d+") or 0) / 2);
 		local halfDodge = math.ceil(DB.getValue(nodeActor, "combat.dodge", 0) / 2);
-		DB.setValue(nodeActor, "attributes.move", "string", halfMove);  
+		DB.setValue(nodeActor, "attributes.move", "string", tostring(halfMove));  
 		DB.setValue(nodeActor, "combat.dodge", "number", halfDodge);  
 	end
 end

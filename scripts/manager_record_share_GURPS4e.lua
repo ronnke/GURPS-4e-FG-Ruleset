@@ -44,7 +44,7 @@ function handleAbilityShare(node, tOutput)
 		return;
 	end
 
-	table.insert(tOutput, string.format("%s - %s", LibraryData.getSingleDisplayText("ability"), DB.getText(node, "name", "")));
+	table.insert(tOutput, string.format("%s - %s", RecordDataManager.getRecordTypeDisplayTextSingle("ability"), DB.getText(node, "name", "")));
 	table.insert(tOutput, "");
 
 	if DB.getText(node, "page", "") ~= "" then
@@ -223,7 +223,7 @@ function handleTraitShare(node, tOutput)
 end
 
 function handleItemShare(node, tOutput)
-	if LibraryData.getIDState("item", node, true) then
+	if RecordDataManager.getIDState("item", node, true) then
 		local sItemType = StringManager.trim(DB.getText(node, "type", ""));
 
 		table.insert(tOutput, string.format("%s - %s", sItemType, DB.getText(node, "name", "")));

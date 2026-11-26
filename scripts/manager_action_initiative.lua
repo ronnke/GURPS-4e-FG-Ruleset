@@ -13,6 +13,9 @@ function onInit()
 end
 
 function handleApplyInit(msgOOB)
+	if not Session.IsHost then
+		return;
+	end
 	local rSource = ActorManager.resolveActor(msgOOB.sSourceNode);
 	local nTotal = tonumber(msgOOB.nTotal) or 0;
 
@@ -25,10 +28,10 @@ function handleApplyInit(msgOOB)
 	if ActorManager.isPC(rSource) then
 		local nodePC = ActorManager.getCreatureNode(rSource);
 		if nodePC then
-            nSpeed = nSpeed + tonumber(DB.getValue(nodePC, "attributes.basicspeed", "0"));
+            nSpeed = nSpeed + (tonumber(DB.getValue(nodePC, "attributes.basicspeed", 0)) or 0);
 		end
     else
-        nSpeed = nSpeed + tonumber(DB.getValue(nodeCT, "attributes.basicspeed", "0"));
+        nSpeed = nSpeed + (tonumber(DB.getValue(nodeCT, "attributes.basicspeed", 0)) or 0);
 	end
 
     DB.setValue(nodeCT, "speed", "number", nSpeed);
@@ -48,7 +51,9 @@ function onRoll(rSource, rTarget, rRoll)
     
     local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
     if sOptRNDINIT == "d4x" or sOptRNDINIT == "d6x" then
-        nTotal = nTotal * 0.25;
+        -- Only the dice are scaled; flat modifiers (e.g. effects) apply in full.
+        local nMod = rRoll.nMod or 0;
+        nTotal = (nTotal - nMod) * 0.25 + nMod;
     end
 
     local msgOOB = UtilityManager.encodeRollToOOB(rRoll);

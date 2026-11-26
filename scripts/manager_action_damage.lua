@@ -12,7 +12,6 @@ function onInit()
 	OOBManager.registerOOBMsgHandler(ActionDamage.OOB_MSGTYPE_APPLYINJ, ActionDamage.handleApplyInjury);
 
 	ActionsManager.registerModHandler("damage", ActionDamage.modRoll);
-	ActionsManager.registerPostRollHandler("damage", ActionDamage.onPostRoll);
 	ActionsManager.registerResultHandler("damage", ActionDamage.onRoll);
 end
 
@@ -126,9 +125,6 @@ function applyDamageEffects(rSource, rTarget, rRoll)
     if rRoll.nEffectMod then
         ActionCore.applyModRollEffect(rRoll, tDice, nMod, nCount);
     end
-end
-
-function onPostRoll(_, rRoll)
 end
 
 function onRoll(rSource, rTarget, rRoll)
@@ -280,7 +276,11 @@ function applyInjury(rSource, rTarget, sType, nInjury, sMessage)
         DB.setValue(nodeTarget, "injury", "number", (nHP < 0 and 0 or nHP));
         DB.setValue(nodeTarget, "fatigue", "number", (nFP < 0 and 0 or nFP));
     elseif ActorManager.isRecordType(rTarget, "vehicle") then
-        -- TODO: Vehicle Damage
+        -- TODO: Vehicle Damage. Until then, tell the GM rather than dropping the hit silently.
+        -- (Injury is applied on the host, so this local message is GM only.)
+        ChatManager.SystemMessage(string.format("[INJURY] %d %s on %s not applied: vehicle damage is not automated.",
+                nInjury, sType, ActorManager.resolveDisplayName(rTarget)));
+        return;
     else
         return;
     end
@@ -556,6 +556,67 @@ function decodeDamageRoll(s)
     return name, mode, damage;
 end
 
+-- Lookup tables for parseDamageString, built once from DataCommon on first use rather than on every call.
+local _tDamageParseTables = nil;
+
+local function trimDamageToken(str)
+    return (str:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function getDamageParseTables()
+    if not _tDamageParseTables then
+        local tTypeSet, tTypesSorted, tDivisorSet = {}, {}, {}
+        for _, v in ipairs(DataCommon.aDamageTypeData) do
+            local sType = trimDamageToken(v)
+            tTypeSet[sType] = true
+            table.insert(tTypesSorted, sType)
+        end
+        table.sort(tTypesSorted, function(a, b)
+            if #a == #b then
+                return a > b
+            end
+            return #a > #b
+        end)
+        for _, v in ipairs(DataCommon.aArmorDivisorData) do
+            tDivisorSet[trimDamageToken(v)] = true
+        end
+        _tDamageParseTables = { tTypeSet, tTypesSorted, tDivisorSet }
+    end
+    return _tDamageParseTables[1], _tDamageParseTables[2], _tDamageParseTables[3]
+end
+
+local _tArmorDivisorNormalize = {
+    ["(1/5)"] = "(0.2)",
+    ["(0.2)"] = "(0.2)",
+    ["(1/2)"] = "(0.5)",
+    ["(0.5)"] = "(0.5)",
+    ["(1)"] = "(1)",
+    ["(2)"] = "(2)",
+    ["(3)"] = "(3)",
+    ["(5)"] = "(5)",
+    ["(10)"] = "(10)",
+    ["(100)"] = "(100)",
+    ["(inf)"] = "(∞)",
+    ["(inf.)"] = "(∞)",
+    ["(∞)"] = "(∞)",
+}
+
+local _tArmorDivisorValue = {
+    ["(1/5)"] = 0.2,
+    ["(0.2)"] = 0.2,
+    ["(1/2)"] = 0.5,
+    ["(0.5)"] = 0.5,
+    ["(1)"] = 1,
+    ["(2)"] = 2,
+    ["(3)"] = 3,
+    ["(5)"] = 5,
+    ["(10)"] = 10,
+    ["(100)"] = 100,
+    ["(inf)"] = 0,
+    ["(inf.)"] = 0,
+    ["(∞)"] = 0,
+}
+
 function parseDamageString(s)
     local function trim(str)
         return (str:gsub("^%s+", ""):gsub("%s+$", ""))
@@ -565,65 +626,7 @@ function parseDamageString(s)
         return str:gsub("([%%%^%$%(%)%.%[%]%*%+%-%?])", "%%%1")
     end
 
-    local function buildLookupSet(list)
-        local set = {}
-        for _, v in ipairs(list) do
-            set[trim(v)] = true
-        end
-        return set
-    end
-
-    local function buildSortedCopyByLengthDesc(list)
-        local out = {}
-        for _, v in ipairs(list) do
-            table.insert(out, trim(v))
-        end
-
-        table.sort(out, function(a, b)
-            if #a == #b then
-                return a > b
-            end
-            return #a > #b
-        end)
-
-        return out
-    end
-
-    local tDamageTypeSet = buildLookupSet(DataCommon.aDamageTypeData)
-    local tDamageTypesSorted = buildSortedCopyByLengthDesc(DataCommon.aDamageTypeData)
-    local tArmorDivisorSet = buildLookupSet(DataCommon.aArmorDivisorData)
-
-    local tArmorDivisorNormalize = {
-        ["(1/5)"] = "(0.2)",
-        ["(0.2)"] = "(0.2)",
-        ["(1/2)"] = "(0.5)",
-        ["(0.5)"] = "(0.5)",
-        ["(1)"] = "(1)",
-        ["(2)"] = "(2)",
-        ["(3)"] = "(3)",
-        ["(5)"] = "(5)",
-        ["(10)"] = "(10)",
-        ["(100)"] = "(100)",
-        ["(inf)"] = "(∞)",
-        ["(inf.)"] = "(∞)",
-        ["(∞)"] = "(∞)",
-    }
-
-    local tArmorDivisorValue = {
-        ["(1/5)"] = 0.2,
-        ["(0.2)"] = 0.2,
-        ["(1/2)"] = 0.5,
-        ["(0.5)"] = 0.5,
-        ["(1)"] = 1,
-        ["(2)"] = 2,
-        ["(3)"] = 3,
-        ["(5)"] = 5,
-        ["(10)"] = 10,
-        ["(100)"] = 100,
-        ["(inf)"] = 0,
-        ["(inf.)"] = 0,
-        ["(∞)"] = 0,
-    }
+    local tDamageTypeSet, tDamageTypesSorted, tArmorDivisorSet = getDamageParseTables()
 
     local function normalizeDamageInput(str)
         str = str or ""
@@ -690,8 +693,8 @@ function parseDamageString(s)
                     token = token,
                     startPos = startPos,
                     endPos = endPos,
-                    display = tArmorDivisorNormalize[token],
-                    value = tArmorDivisorValue[token],
+                    display = _tArmorDivisorNormalize[token],
+                    value = _tArmorDivisorValue[token],
                 })
             end
 
@@ -894,4 +897,4 @@ function applyHardened(nDivisor, sHardened)
 	end
 
 	return nDivisor
-end
+end

@@ -3,10 +3,14 @@
 -- attribution and copyright information.
 --
 
+-- Replaces CoreRPG's GameSystem script (scripts/manager_gamesystem.lua). Other CoreRPG managers read
+-- these tables while loading, so they are defined here rather than added later. Keep CoreRPG's entries
+-- (actions, languages, currencies, functions) in step when CoreRPG changes.
+
 -- Ruleset action types
 actions = {
   ["dice"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = true },
-  ["table"] = { },
+  ["table"] = { sIcon = "action_table", },
   ["effect"] = { sIcon = "action_effect", sTargeting = "all" },
   ["ability"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = false },
   ["melee"] = { sIcon = "action_melee", bUseModStack = true, bAddMod = false, sTargeting = "each" },
@@ -30,6 +34,8 @@ targetactions = {
   "block",
   "reaction",
 };
+
+languages = { };
 
 currencies = { 
 	{ name = "$", weight = 0.0, value = 1 },

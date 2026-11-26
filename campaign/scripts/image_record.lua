@@ -13,7 +13,7 @@ function onInit()
 end
 
 function onGridStateChanged(sGridType)
-	if User.isHost() then
+	if Session.IsHost then
 		if sGridType == "hexcolumn" or sGridType == "hexrow" then
 			setTokenOrientationCount(12);
 		else

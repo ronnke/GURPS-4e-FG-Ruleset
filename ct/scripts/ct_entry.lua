@@ -120,11 +120,11 @@ function linkPCFields()
 	
 	halfmovedodge.setLink(DB.createChild(nodeChar, "attributes.halfmovedodge", "number"));
 
-    hps.setLink(nodeChar.createChild("attributes.hps", "number"), true);
-    fps.setLink(nodeChar.createChild("attributes.fps", "number"), true);
-    injury.setLink(nodeChar.createChild("attributes.injury", "number"));
-    fatigue.setLink(nodeChar.createChild("attributes.fatigue", "number"));
-    hpstatus.setLink(nodeChar.createChild("attributes.hpstatus", "string"));
-    fpstatus.setLink(nodeChar.createChild("attributes.fpstatus", "string"));
+    hps.setLink(DB.createChild(nodeChar, "attributes.hps", "number"), true);
+    fps.setLink(DB.createChild(nodeChar, "attributes.fps", "number"), true);
+    injury.setLink(DB.createChild(nodeChar, "attributes.injury", "number"));
+    fatigue.setLink(DB.createChild(nodeChar, "attributes.fatigue", "number"));
+    hpstatus.setLink(DB.createChild(nodeChar, "attributes.hpstatus", "string"));
+    fpstatus.setLink(DB.createChild(nodeChar, "attributes.fpstatus", "string"));
   end
 end

@@ -132,11 +132,9 @@
 	<script name="LanguageManager2" file="scripts/manager_language_GURPS4e.lua" />
 	<script name="ActionsManagerGURPS4e" file="scripts/manager_actions_GURPS4e.lua" />
 	<script name="ActorManagerGURPS4e" file="scripts/manager_actor_GURPS4e.lua" />
-	<script name="CampaignDataManagerGURPS4e" file="scripts/manager_campaigndata_GURPS4e.lua" />
 	<script name="CombatManagerGURPS4e" file="scripts/manager_combat_GURPS4e.lua" />
 	<script name="StringManagerGURPS4e" file="scripts/manager_string_GURPS4e.lua" />
 	<script name="VersionManagerGURPS4e" file="scripts/manager_version_GURPS4e.lua" />
-	<script name="ImageManagerGURPS4e" file="scripts/manager_image_GURPS4e.lua" />
   <script name="RecordShareManagerGURPS4e" file="scripts/manager_record_share_GURPS4e.lua" />
   <script name="CharEncumbranceManagerGURPS4e" file="scripts/manager_encumbrance_GURPS4e.lua" />
   <script name="DiceManagerGURPS4e" file="scripts/manager_dice_GURPS4e.lua" />
@@ -159,4 +157,4 @@
 
   <script name="ModifierStack" file="scripts/manager_modifierstack.lua" />		
 
-</root>
+</root>
