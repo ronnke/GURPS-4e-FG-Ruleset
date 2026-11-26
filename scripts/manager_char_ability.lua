@@ -207,21 +207,27 @@ function getBestDefaultLevel(nodeChar, defaults)
 	return result;
 end
 
+-- Splits a trailing numeric modifier off an ability expression: "DX-5" is "DX" and -5,
+-- "Guns (Pistol)-2" is "Guns (Pistol)" and -2. A hyphen that isn't followed by a number is part of
+-- the name, so "Fast-Talk" stays whole. Returns the name and the modifier (nil when there is none).
+function splitAbilityModifier(sExpression)
+	local sTrimmed = StringManager.trim(sExpression or "");
+	local sName, sModifier = sTrimmed:match("^(.-)%s*([+-]%s*%d+)$");
+	if sName and sName ~= "" then
+		return StringManager.trim(sName), tonumber((sModifier:gsub("%s+", "")));
+	end
+	return sTrimmed, nil;
+end
+
 function parseAbilityExpression(sAbilityExpression)
 	if not sAbilityExpression or sAbilityExpression == '' then 
 		return; 
 	end
 
     local result = {};
-    local sRemainder = StringManager.trim(sAbilityExpression);
-    local lhs, rhs = sRemainder:match("(.+)([+-].*)$");
-    if rhs then
-        local modifier = tonumber(rhs);
-        if modifier then
-            result.modifier = modifier;
-        end
-        sRemainder = StringManager.trim(lhs);
-    end
+    local sRemainder, nModifier = CharAbilityManager.splitAbilityModifier(sAbilityExpression);
+    result.modifier = nModifier;
+    local lhs, rhs;
 
 	result.name = sRemainder;
     lhs, rhs = sRemainder:match("(.+)%((.+)%)$");
@@ -255,15 +261,8 @@ function parseAbilityDefaultNames(sCommaSeparatedDefaultsLine)
 	end
 
 	for _,defExp in ipairs(StringManager.split(sCommaSeparatedDefaultsLine, ",", true)) do
-		local lhs, rhs = defExp:match("(.+)([+-].*)$");
-		local str = "";
-		if rhs then
-			str = StringManager.trim(lhs);
-		else
-			str = StringManager.trim(defExp);
-		end
-
-		table.insert(results, str);
+		local sName = CharAbilityManager.splitAbilityModifier(defExp);
+		table.insert(results, sName);
 	end
 
 	return results;
