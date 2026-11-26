@@ -26,6 +26,36 @@ function onInit()
 	end
 
 	CombatManagerGURPS4e.initTurnOrderSync();
+	CombatManagerGURPS4e.initSizeSync();
+end
+
+-- CT space and reach follow SM and Reach. CoreRPG's ActorCommonManager.onSizeChanged recalculates them
+-- through the space/reach callbacks registered above, writes them to the CT entry and raises the
+-- onActorSizeChanged event. PC sheets are watched directly, so a change made while the CT is closed
+-- still reaches the CT; CT entries cover NPCs, vehicles and PCs whose CT window is open.
+function initSizeSync()
+	if not Session.IsHost then
+		return;
+	end
+	for _,sField in ipairs({ "traits.sizemodifier", "traits.reach", "sm" }) do
+		CombatManager.addAllCombatantFieldChangeHandler(sField, "onUpdate", CombatManagerGURPS4e.onCombatantSizeFieldChanged);
+	end
+	DB.addHandler("charsheet.*.traits.sizemodifier", "onUpdate", CombatManagerGURPS4e.onCharSizeFieldChanged);
+	DB.addHandler("charsheet.*.traits.reach", "onUpdate", CombatManagerGURPS4e.onCharSizeFieldChanged);
+end
+function onCombatantSizeFieldChanged(nodeField)
+	-- "sm" sits on the CT entry; "traits.*" one level further down.
+	local nodeCT = DB.getParent(nodeField);
+	if DB.getName(nodeCT) == "traits" then
+		nodeCT = DB.getParent(nodeCT);
+	end
+	ActorCommonManager.onSizeChanged(nodeCT);
+end
+function onCharSizeFieldChanged(nodeField)
+	local nodeChar = DB.getChild(nodeField, "...");
+	if nodeChar and CombatManager.getCTFromNode(nodeChar) then
+		ActorCommonManager.onSizeChanged(nodeChar);
+	end
 end
 
 local _tSortKeyFields = { "speed", "attributes.dexterity", "friendfoe", "name" };
@@ -383,19 +413,6 @@ function getSpaceReachFromVehicle(rVehicle)
 	end
 
 	return nSpace, nReach;
-end
-
-function updateSpaceReach(rActor)
-	local nodeActor = ActorManager.getCreatureNode(rActor);
-	if not nodeActor then
-		return 0;
-	end
-
-    local nSpace = ManagerGURPS4e.calcSizeModifierGridUnits(DB.getValue(nodeActor, "traits.sizemodifier", "0"));
-	local nReach = CombatManagerGURPS4e.parseReach(DB.getValue(nodeActor, "traits.reach", ""));
-
-	DB.setValue(nodeActor, "space", "number", nSpace);
-    DB.setValue(nodeActor, "reach", "number", nReach);
 end
 
 --

@@ -43,11 +43,15 @@ function onInit()
 	-- and wound percentages.
 	GameManager.setFunction("onActorGetHealthStatus", ActorManagerGURPS4e.getInjuryPercent);
 
+	-- HP summary ("current / max") for CoreRPG's ActorHealthManager.getHealthSummary, which otherwise
+	-- reads the d20 fields hp.total and hp.wounds.
+	GameManager.setFunction("onActorGetHealthSummary", ActorManagerGURPS4e.getHealthSummary);
+
 	-- CoreRPG counts only Dying, Dead and Destroyed as dying or dead. GURPS also counts Critical
 	-- (-1xHP or worse), so CoreRPG's death markers and condition clearing agree with the ruleset.
-	-- CoreRPG calls both through ActorHealthManager at call time, so replacing them here reaches
-	-- every caller. Turn skipping does not use these: see CombatManagerGURPS4e.isActorToSkipTurn.
-	ActorHealthManager.isDyingOrDead = ActorManagerGURPS4e.isDyingOrDead;
+	-- CoreRPG's ActorHealthManager.isDyingOrDead reads the status through the onActorGetHealthStatus
+	-- hook above and then calls isDyingOrDeadStatus through the table, so replacing that one function
+	-- reaches every caller. Turn skipping does not use it: see CombatManagerGURPS4e.isActorToSkipTurn.
 	ActorHealthManager.isDyingOrDeadStatus = ActorManagerGURPS4e.isDyingOrDeadStatus;
 end
 
@@ -111,22 +115,20 @@ function getInjuryPercent(v)
 	return nPercentInjured, sStatus, nHP;
 end
 
+-- Injury percent, status and colour. The status comes from getInjuryPercent (CoreRPG's
+-- onActorGetHealthStatus hook) and the colour from the status colours registered in onInit.
 function getInjuryStatus(v)
-	local nPercent, sStatus = ActorManagerGURPS4e.getInjuryPercent(v);
+	return ActorHealthManager.getHealthInfo(v);
+end
 
-	local aColorMap = {
-		[ActorManagerGURPS4e.STATUS_HEALTH_HEALTHY] = ActorManagerGURPS4e.COLOR_HEALTH_HEALTHY,
-		[ActorManagerGURPS4e.STATUS_HEALTH_GOOD] = ActorManagerGURPS4e.COLOR_HEALTH_GOOD,
-		[ActorManagerGURPS4e.STATUS_HEALTH_FAIR] = ActorManagerGURPS4e.COLOR_HEALTH_FAIR,
-		[ActorManagerGURPS4e.STATUS_HEALTH_SERIOUS] = ActorManagerGURPS4e.COLOR_HEALTH_SERIOUS,
-		[ActorManagerGURPS4e.STATUS_HEALTH_CRITICAL] = ActorManagerGURPS4e.COLOR_HEALTH_CRITICAL,
-		[ActorManagerGURPS4e.STATUS_HEALTH_DEAD] = ActorManagerGURPS4e.COLOR_HEALTH_DEAD,
-		[ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED] = ActorManagerGURPS4e.COLOR_HEALTH_DESTROYED,
-	};
-
-	local sColor = aColorMap[sStatus] or ActorManagerGURPS4e.COLOR_HEALTH_HEALTHY;
-
-	return nPercent, sStatus, sColor;
+-- "current / max" HP. Current HP is HP minus injury and goes below 0, as in GURPS.
+function getHealthSummary(v)
+	local rActor = ActorManager.resolveActor(v);
+	if not rActor then
+		return "";
+	end
+	local nHP = ActorManagerGURPS4e.getHitPoints(rActor);
+	return string.format("%d / %d", nHP - ActorManagerGURPS4e.getInjury(rActor), nHP);
 end
 
 function getFatiguePercent(v)

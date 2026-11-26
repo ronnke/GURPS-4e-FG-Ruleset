@@ -1,14 +1,12 @@
 function onInit()
-	TokenManager.addDefaultHealthFeatures(TokenManagerGURPS4e.getTokenHealthInfo, {"injury", "fatigue"});
+	-- CoreRPG's default token health info (ActorHealthManager.getTokenHealthInfo) reads the GURPS
+	-- status through the onActorGetHealthStatus hook and its colour from the registered status colours
+	-- (see ActorManagerGURPS4e.onInit).
+	TokenManager.addDefaultHealthFeatures(nil, {"injury", "fatigue"});
 
 	-- CoreRPG's default effect icons: condition, bonus and other icons from DataCommon, with IF:/IFT:
 	-- handled by CoreRPG's effect queries.
 	TokenManager.addDefaultEffectFeatures();
-end
-
-function getTokenHealthInfo(v)
-	local nPercent, sStatus, sColor = ActorManagerGURPS4e.getInjuryStatus(v);
-	return nPercent, sStatus, sColor;
 end
 
 

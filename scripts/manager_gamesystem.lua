@@ -23,17 +23,8 @@ actions = {
   ["initiative"] = { bUseModStack = true, bAddMod = true },
 };
 
-targetactions = {
-  "effect",
-  "ability",
-  "melee",
-  "ranged",
-  "damage",
-  "dodge",
-  "parry",
-  "block",
-  "reaction",
-};
+-- CoreRPG no longer reads a targetactions list: every action above can be dropped on a CT entry
+-- or token, and sTargeting sets which actions pick up the current targets.
 
 languages = { };
 
