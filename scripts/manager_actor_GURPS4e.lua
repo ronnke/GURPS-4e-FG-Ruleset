@@ -42,9 +42,9 @@ function onInit()
 	ActorHealthManager.getWoundPercent = ActorManagerGURPS4e.getInjuryPercent;
 
 	-- CoreRPG counts only Dying, Dead and Destroyed as dying or dead. GURPS also counts Critical
-	-- (-1xHP or worse), so CoreRPG's dead-enemy turn skipping (CTSD), death markers and condition
-	-- clearing agree with the ruleset. CoreRPG calls both through ActorHealthManager at call time,
-	-- so replacing them here reaches every caller.
+	-- (-1xHP or worse), so CoreRPG's death markers and condition clearing agree with the ruleset.
+	-- CoreRPG calls both through ActorHealthManager at call time, so replacing them here reaches
+	-- every caller. Turn skipping does not use these: see CombatManagerGURPS4e.isActorToSkipTurn.
 	ActorHealthManager.isDyingOrDead = ActorManagerGURPS4e.isDyingOrDead;
 	ActorHealthManager.isDyingOrDeadStatus = ActorManagerGURPS4e.isDyingOrDeadStatus;
 end
@@ -201,6 +201,14 @@ end
 function isDyingOrDead(rActor)
 	local _, sStatus = ActorManagerGURPS4e.getInjuryPercent(rActor);
 	return ActorManagerGURPS4e.isDyingOrDeadStatus(sStatus);
+end
+
+-- Dead or Destroyed (-5xHP or worse). Combatants at Critical still act in GURPS, so only these
+-- statuses have their turns skipped by the "skip dead enemies" option (CTSD).
+function isDead(rActor)
+	local _, sStatus = ActorManagerGURPS4e.getInjuryPercent(rActor);
+	return (sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DEAD) or
+			(sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED);
 end
 
 function isDyingOrDeadStatus(sStatus)
