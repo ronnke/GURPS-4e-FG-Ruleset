@@ -37,6 +37,52 @@ function onTabletopInit()
 
 		DB.addHandler("charsheet.*.attributes.injury", "onUpdate", CharManager.onInjuryChanged);
 		DB.addHandler("charsheet.*.attributes.fatigue", "onUpdate", CharManager.onFatigueChanged);
+
+		CharManager.registerPointHandlers();
+	end
+end
+
+-- Point fields that count toward the character's point totals.
+local _tPointFields = {
+	"attributes.strength_points", "attributes.dexterity_points", "attributes.intelligence_points",
+	"attributes.health_points", "attributes.hitpoints_points", "attributes.will_points",
+	"attributes.perception_points", "attributes.fatiguepoints_points", "attributes.basicspeed_points",
+	"attributes.basicmove_points", "traits.tl_points",
+};
+-- Lists whose entries' points count toward the totals. Skill, spell, power and other point changes
+-- are handled by CharAbilityManager, which also recalculates levels; deleting an entry is handled here.
+local _tTraitPointLists = {
+	"traits.adslist", "traits.perkslist", "traits.disadslist", "traits.quirkslist",
+	"traits.languagelist", "traits.culturalfamiliaritylist",
+};
+local _tAbilityPointLists = {
+	"abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist",
+};
+
+-- Host only: keep the point totals current when any point value changes or an entry is removed.
+function registerPointHandlers()
+	for _,sField in ipairs(_tPointFields) do
+		DB.addHandler("charsheet.*." .. sField, "onUpdate", CharManager.onPointsChanged);
+	end
+	for _,sList in ipairs(_tTraitPointLists) do
+		DB.addHandler("charsheet.*." .. sList .. ".*.points", "onUpdate", CharManager.onPointsChanged);
+		DB.addHandler("charsheet.*." .. sList, "onChildDeleted", CharManager.onPointsChanged);
+	end
+	for _,sList in ipairs(_tAbilityPointLists) do
+		DB.addHandler("charsheet.*." .. sList, "onChildDeleted", CharManager.onPointsChanged);
+	end
+end
+
+-- The charsheet record a node belongs to (charsheet.<id>), or nil.
+function getCharNodeFromChild(node)
+	local sCharPath = DB.getPath(node):match("^(charsheet%.[^%.]+)");
+	return sCharPath and DB.findNode(sCharPath);
+end
+
+function onPointsChanged(node)
+	local nodeChar = CharManager.getCharNodeFromChild(node);
+	if nodeChar then
+		CharManager.updatePointsTotal(nodeChar);
 	end
 end
 
@@ -248,6 +294,8 @@ function updatePointsTotal(nodeChar)
 		temp = temp + DB.getValue(node,"points",0);
 	end
 	DB.setValue(nodeChar,"pointtotals.disads","number",temp);
+	-- Total disadvantages: the disadvantage list, plus quirks and negative attributes below.
+	tempdisadvantages = tempdisadvantages + temp;
 	total = total + temp;
 
 	temp = 0;
