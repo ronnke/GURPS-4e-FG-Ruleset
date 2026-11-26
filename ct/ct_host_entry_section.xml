@@ -7,7 +7,7 @@
 
 <root>
 	<windowclass name="ct_effect" merge="join">
-		<script file="ct/scripts/ct_effect_GURPS4e.lua" />
+		<script file="utility/scripts/effect_GURPS4e.lua" />
 		<sheetdata>
       <number_ct_effect_init name="init" merge="delete" />
 		</sheetdata>
@@ -918,7 +918,7 @@
         <anchored to="damagetype" position="right" offset="20" />
         <static>Hit Location:</static>
       </label>
-      <comboboxc name="hitlocation">
+      <combobox name="hitlocation">
         <anchored to="label_hitlocation" position="right" offset="10" width="80" height="20" />
         <listdirection>down</listdirection>
         <script>
@@ -927,7 +927,10 @@
 		          super.onInit();
 	          end
             addItems(DataCommon.aHitLocationData);
-            setValue("Torso");
+            -- Stored on the damage entry, so the choice survives the window closing.
+            if getValue() == "" then
+              setValue("Torso");
+            end
           end
 
           function onValueChanged()
@@ -935,7 +938,7 @@
           end
 				</script>
         <center />
-      </comboboxc>
+      </combobox>
 
       <label name="label_dr">
         <anchored to="anchor_section">
@@ -960,7 +963,7 @@
         <anchored to="dr" position="right" offset="20" />
         <static>Hardened:</static>
       </label>
-      <comboboxc name="hardened">
+      <combobox name="hardened">
         <anchored to="label_hardened" position="right" offset="10" width="80" height="20" />
         <listdirection>down</listdirection>
         <script>
@@ -969,7 +972,10 @@
 		          super.onInit();
 	          end
 						addItems(DataCommon.aHardenedData);
-            setValue("None");
+            -- Stored on the damage entry, so the choice survives the window closing.
+            if getValue() == "" then
+              setValue("None");
+            end
 					end
 
           function onValueChanged()
@@ -977,7 +983,7 @@
           end
         </script>
         <center />
-      </comboboxc>
+      </combobox>
 
       <label name="label_armordivisor">
         <anchored to="hardened" position="right" offset="20" />
@@ -996,7 +1002,7 @@
         </anchored>
         <static>Injury Tolerance:</static>
       </label>
-      <comboboxc name="injurytolerance">
+      <combobox name="injurytolerance">
         <anchored to="label_injurytolerance" position="right" offset="10" width="120" height="20" />
         <listdirection>down</listdirection>
         <script>
@@ -1005,7 +1011,10 @@
 		          super.onInit();
 	          end
 						addItems(DataCommon.aInjuryToleranceData);
-            setValue("None");
+            -- Stored on the damage entry, so the choice survives the window closing.
+            if getValue() == "" then
+              setValue("None");
+            end
 					end
 
           function onValueChanged()
@@ -1013,7 +1022,7 @@
           end
         </script>
         <center />
-      </comboboxc>
+      </combobox>
       
       <label name="label_injury">
         <anchored to="injurytolerance" position="right" offset="20" />

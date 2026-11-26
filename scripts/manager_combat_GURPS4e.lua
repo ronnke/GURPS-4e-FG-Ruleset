@@ -83,7 +83,9 @@ function syncTurnOrderMain(bForce)
 	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
 		table.insert(tEntries, nodeCT);
 	end
+	_sSortOptCTSI = OptionsManager.getOption("CTSI");
 	table.sort(tEntries, CombatManagerGURPS4e.sortfuncGURPS);
+	_sSortOptCTSI = nil;
 	for nPosition,nodeCT in ipairs(tEntries) do
 		if DB.getValue(nodeCT, "initresult", 0) ~= nPosition then
 			DB.setValue(nodeCT, "initresult", "number", nPosition);
@@ -160,9 +162,11 @@ end
 --
 
 -- NOTE: Lua sort function expects the opposite boolean value compared to built-in FG sorting
+-- The CTSI option for the sort in progress: read once per sort, not once per comparison.
+local _sSortOptCTSI = nil;
 function sortfuncGURPS(node1, node2)
   local bHost = Session.IsHost;
-  local sOptCTSI = OptionsManager.getOption("CTSI");
+  local sOptCTSI = _sSortOptCTSI or OptionsManager.getOption("CTSI");
   
   local sFaction1 = DB.getValue(node1, "friendfoe", "");
   local sFaction2 = DB.getValue(node2, "friendfoe", "");

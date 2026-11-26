@@ -458,6 +458,14 @@ function registerEffectQueries()
 	end
 	EffectQueryManager.setConditionalCheckDescriptors("CONDITION", tConditions);
 
+	-- STATUS uses the GURPS health statuses ("IF: Serious"), not CoreRPG's percentage bands.
+	local tStatus = {};
+	for _,s in ipairs(EffectManagerGURPS4e.getHealthStatusNames()) do
+		table.insert(tStatus, s:lower());
+	end
+	table.insert(tStatus, "wounded");
+	EffectManager.setConditionalCheck("STATUS", EffectManagerGURPS4e.onStatusCheck, tStatus);
+
 	-- Queries made with GURPS roll descriptors filter effect components by those descriptors; all other
 	-- queries keep the filter set before this one.
 	local fnPrevCompFilter = GameManager.getFunction("onEffectCheckCompFilter");
@@ -471,6 +479,28 @@ function registerEffectQueries()
 		end
 		return true;
 	end);
+end
+
+function getHealthStatusNames()
+	return {
+		ActorManagerGURPS4e.STATUS_HEALTH_HEALTHY, ActorManagerGURPS4e.STATUS_HEALTH_GOOD,
+		ActorManagerGURPS4e.STATUS_HEALTH_FAIR, ActorManagerGURPS4e.STATUS_HEALTH_SERIOUS,
+		ActorManagerGURPS4e.STATUS_HEALTH_CRITICAL, ActorManagerGURPS4e.STATUS_HEALTH_DEAD,
+		ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED,
+	};
+end
+-- IF: STATUS check: true when the actor's GURPS health status is the one named ("Serious"), or for
+-- "Wounded" when it has any injury.
+function onStatusCheck(rActor, sCheck)
+	local sCheckLower = StringManager.trim(sCheck or ""):lower();
+	if sCheckLower == "" then
+		return false;
+	end
+	local nPercent, sStatus = ActorManagerGURPS4e.getInjuryPercent(rActor);
+	if sCheckLower == "wounded" then
+		return (nPercent > 0);
+	end
+	return (sCheckLower == (sStatus or ""):lower());
 end
 
 -- The effect tag for an attribute roll against sAttribute ("DX", "Will", "Perception"), as a list.

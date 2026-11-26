@@ -32,7 +32,7 @@ function onRoll(rSource, rTarget, rRoll)
     local nTotal = ActionsManagerGURPS4e.total(rRoll);
 
     local nTarget = tonumber(string.match(tostring(rRoll.nTarget or ""), "%-?%d+") or "0") or 0;
-    local sExtra = string.match(rRoll.nTarget, "[uUfF]") or "";
+    local sExtra = string.match(tostring(rRoll.nTarget or ""), "[uUfF]") or "";
 
     rMessage.text = string.format("%s\n%s%s%s %s(%d%s)\n%s",
         (string.format("%s%s",(rTarget and string.format("%s, ",rTarget.sName) or ""), rMessage.text)),

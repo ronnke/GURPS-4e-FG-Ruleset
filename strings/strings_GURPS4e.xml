@@ -50,6 +50,7 @@
   <string name="ct_label_speed">Spd</string>
 	<string name="ct_label_hps">HP</string>
 	<string name="ct_label_damage">Damage</string>
+	<string name="damage_message_nodice">%s: %s has no damage dice to roll.</string>
 	<string name="ct_label_fps">FP</string>
   <string name="ct_label_condition">Cnd.</string>
   <string name="ct_label_injury">Inj.</string>

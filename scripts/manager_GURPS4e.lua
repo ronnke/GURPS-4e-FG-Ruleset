@@ -10,26 +10,32 @@ function isRollSuccess(nTotal, nTarget)
   return nTotal <= 4 or (nTotal <= 16 and nTotal <= nTarget);
 end
 
+-- Chat text for a 3d6 success roll: the result and its margin. The margin is left out where it
+-- isn't meaningful (an automatic success on 3 or 4 against a lower target, or an automatic
+-- failure on 17 or 18 against a higher one).
 function rollResult(nTotal, nTarget)
-  local sResult = "";
-  
-  if ManagerGURPS4e.isRollSuccess(nTotal, nTarget) then
+  local bSuccess = ManagerGURPS4e.isRollSuccess(nTotal, nTarget);
+  local nMargin = bSuccess and (nTarget - nTotal) or (nTotal - nTarget);
+  local sLabel;
+  if bSuccess then
     if nTotal <= 4 then
-      sResult = string.format("[ Critical Success! ] by %s", math.abs(nTotal - (nTarget < 4 and nTotal or nTarget)));
+      sLabel = "[ Critical Success! ]";
     elseif nTarget - nTotal >= 10 and nTotal <= 6 then
-      sResult = string.format("[ Margin Critical! ] by %s", math.abs(nTotal - nTarget));
+      sLabel = "[ Margin Critical! ]";
     else
-      sResult = string.format("[ Success! ] by %s", math.abs(nTotal - nTarget));
+      sLabel = "[ Success! ]";
     end
   else
     if nTotal == 18 or (nTotal == 17 and nTarget <= 15) or nTotal - nTarget >= 10 then
-      sResult = string.format("[ Critical Failure! ] by %s", math.abs(nTotal - (nTarget > 18 and 18 or nTarget)));
+      sLabel = "[ Critical Failure! ]";
     else
-      sResult = string.format("[ Failure! ] by %s", math.abs(nTotal - (nTarget > 18 and 18 or nTarget)));
+      sLabel = "[ Failure! ]";
     end
   end
-  
-  return sResult;
+  if (bSuccess and nMargin < 0) or (not bSuccess and nMargin <= 0) then
+    return sLabel;
+  end
+  return string.format("%s by %d", sLabel, nMargin);
 end
 
 -- Range penalty (Size and Speed/Range Table, B550) for a distance in yards: 0 to 2 yd is 0, 3 yd is -1,
@@ -249,16 +255,19 @@ local function lookupBasicDamage(tTable, vST)
 	if not nST then
 		return "";
 	end
-	nST = math.max(1, math.ceil(nST));
+	nST = math.max(1, math.floor(nST));
 
+	-- Above 100: +1d per full +10 ST (B16).
 	if nST > 100 then
 		local sDice, sRest = tTable[100]:match("^(%d+)d(.*)$");
-		local nExtra = math.ceil((nST - 100) / 10);
+		local nExtra = math.floor((nST - 100) / 10);
 		return tostring(tonumber(sDice) + nExtra) .. "d" .. sRest;
 	end
 
+	-- Between the table's rows (41 to 44, 46 to 49 and so on), use the row below: ST 44 does
+	-- ST 40 damage until it reaches 45.
 	while not tTable[nST] do
-		nST = nST + 1;
+		nST = nST - 1;
 	end
 	return tTable[nST];
 end
@@ -271,41 +280,30 @@ function getItemSwing(useST)
 	return lookupBasicDamage(swingDmg, useST);
 end
 
-function calculateRange(charSt, itemRange)   	
-	local newRange = "";
-	local minmax = {};
-	local symbol ="";
-	local sep = "/";
-	local pattern = string.format("([^%s]+)", sep);
-	if not string.match(itemRange, "[%+-*]") then	    
-		string.gsub(itemRange, pattern, function(c) minmax[#minmax + 1] = c end)
-		if not tonumber(minmax[1]) then
-			newRange = itemRange;
+-- Range for a weapon mode from the item's range text and the wielder's ST. Each "/"-separated part
+-- may be a number of yards ("100"), a multiple of ST ("STx10", "x10", "ST*1.5", "x1.5"), or ST plus or
+-- minus a number ("ST+5"). Parts that are none of these are kept as written. Results round up.
+function calculateRange(charSt, itemRange)
+	local nST = tonumber(charSt) or 0;
+	local tOut = {};
+	for _,sPart in ipairs(StringManager.split(tostring(itemRange or ""), "/", true)) do
+		local s = sPart:lower():gsub("%s+", "");
+		local sMult = s:match("^s?t?[x%*]([%d%.]+)$");
+		local sOp, sNum = s:match("^st([%+%-])(%d+)$");
+		local vResult;
+		if sMult and (s:sub(1, 1) == "x" or s:sub(1, 1) == "*" or s:sub(1, 2) == "st") and tonumber(sMult) then
+			vResult = math.ceil(nST * tonumber(sMult));
+		elseif sOp then
+			vResult = (sOp == "+") and (nST + tonumber(sNum)) or (nST - tonumber(sNum));
+		elseif s == "st" then
+			vResult = nST;
 		else
-			newRange = itemRange;
+			vResult = sPart;
 		end
-	else
-		local temp = {}
-		string.gsub(itemRange, pattern, function(c) minmax[#minmax + 1] = c end)
-		for _, k in ipairs(minmax) do
-			local calc = string.gsub(k, string.match(itemRange, "(%a+)"), charSt);			
-			symbol = string.match(calc, "[%+-*]");						
-			local res = strsplit(symbol, calc);
-			local result;
-			if symbol == "*" then result = tonumber(res[1] * res[2]);
-			elseif symbol == "+" then result = tonumber(res[1]) + tonumber(res[2]);
-			elseif symbol == "-" then result = tonumber(res[1]) - tonumber(res[2]);
-			else result = itemRange;
-			end			
-			table.insert(temp, result);
-		end		
-		for i = 1, #temp do			
-			newRange = newRange .. math.ceil(temp[i]);
-			if (i < #temp) then newRange = newRange .. "/"; end
-		end
-	end	
-	return newRange
-end 
+		table.insert(tOut, tostring(vResult));
+	end
+	return table.concat(tOut, "/");
+end
 
 -- Returns the weapon mode's parry value as written on the item (e.g. "0", "-1", "0F", "No").
 function calculateParry(sParry)
@@ -456,16 +454,3 @@ function getVehicleHP(nodeVehicle)
 	return 0;
 end
 
-function getVehicleHT(nodeVehicle)
-    if not nodeVehicle then
-		return 0;
-	end
-
-	local sHT = DB.getValue(nodeVehicle, "ht", "0");
-
-	if StringManager.isNumberString(sHT) then
-		return tonumber(sHT);
-	end
-
-	return 0;
-end

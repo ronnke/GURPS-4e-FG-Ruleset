@@ -10,6 +10,14 @@
     <windowclass name="common_content_injuryandfatigue">
     <margins control="10,15,10,7" />
     <script>
+      function onInit()
+        if super and super.onInit then
+          super.onInit();
+        end
+        -- Colour the status text for the stored values, not only when they change.
+        self.onHealthChanged();
+        self.onFatigueChanged();
+      end
       function onHealthChanged()
         local rActor = ActorManager.resolveActor(getDatabaseNode())
         local _, _, sColor = ActorManagerGURPS4e.getInjuryStatus(rActor);

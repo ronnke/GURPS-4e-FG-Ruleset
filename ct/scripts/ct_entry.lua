@@ -11,7 +11,6 @@ function onInit()
     self.onInjuryChanged();
     self.onFatigueChanged();
 
-	self.onSkipChanged();
     
     local node = getDatabaseNode();
     DB.addHandler(DB.getPath(node, "injury"), "onUpdate", self.onInjuryChanged);
@@ -86,11 +85,6 @@ end
 function onSMReachChanged()
     local node = getDatabaseNode();
     CombatManagerGURPS4e.updateSpaceReach(node);
-end
-
-function onSkipChanged()
-  local nodeRecord = getDatabaseNode();
-  DB.setValue(nodeRecord, "skip", "number", skip.getValue());
 end
 
 function linkPCFields()

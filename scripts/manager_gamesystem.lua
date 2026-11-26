@@ -43,7 +43,7 @@ currencies = {
 currencyDefault = "$";
 
 function onInit()
-	CharEncumbranceManager.addStandardCalc();
+	-- Encumbrance uses CharEncumbranceManagerGURPS4e's own calculation (CoreRPG keeps one).
 	CombatListManager.registerStandardInitSupport();
 
 	GameSystem.registerStandardDeathMarkersGURPS()
