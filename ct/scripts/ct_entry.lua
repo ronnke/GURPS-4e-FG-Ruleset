@@ -15,16 +15,12 @@ function onInit()
     local node = getDatabaseNode();
     DB.addHandler(DB.getPath(node, "injury"), "onUpdate", self.onInjuryChanged);
     DB.addHandler(DB.getPath(node, "fatigue"), "onUpdate", self.onFatigueChanged);
-    DB.addHandler(DB.getPath(node, "traits.sizemodifier"), "onUpdate", self.onSMReachChanged);
-    DB.addHandler(DB.getPath(node, "traits.reach"), "onUpdate", self.onSMReachChanged);
 end
 
 function onClose()
     local node = getDatabaseNode();
     DB.removeHandler(DB.getPath(node, "injury"), "onUpdate", self.onInjuryChanged);
     DB.removeHandler(DB.getPath(node, "fatigue"), "onUpdate", self.onFatigueChanged);
-    DB.removeHandler(DB.getPath(node, "traits.sizemodifier"), "onUpdate", self.onSMReachChanged);
-    DB.removeHandler(DB.getPath(node, "traits.reach"), "onUpdate", self.onSMReachChanged);
 end
 
 function onActiveChanged()
@@ -80,11 +76,6 @@ function onFatigueChanged()
 
     fps.setColor(sColor);
     ctstatus.subwindow.fpstatus.setColor(sColor);
-end
-
-function onSMReachChanged()
-    local node = getDatabaseNode();
-    CombatManagerGURPS4e.updateSpaceReach(node);
 end
 
 function linkPCFields()

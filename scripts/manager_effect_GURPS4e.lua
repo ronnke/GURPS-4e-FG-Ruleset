@@ -155,7 +155,7 @@ function incrementCounters(rActor, sExpiration)
 		return;
 	end
 
-	for _,nodeEffect in ipairs(DB.getChildList(nodeCT, "effects")) do
+	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
 		if EffectManagerGURPS4e.isActiveCounter(nodeEffect, sExpiration) then
 			EffectManagerGURPS4e.incrementCounter(nodeEffect);
 		end
