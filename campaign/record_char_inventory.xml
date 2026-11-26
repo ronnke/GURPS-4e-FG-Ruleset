@@ -260,8 +260,4 @@
       </sheetdata>
   </windowclass>-->
 
-  <!--<windowclass name="char_invitem" merge="join">
-    <script file="campaign/scripts/char_invitem.lua" />
-  </windowclass>-->
-  
 </root>

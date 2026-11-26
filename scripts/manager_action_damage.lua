@@ -405,13 +405,28 @@ function performRoll(draginfo, rActor, sWeapon, sMode, sDamage, bHalfDamage, sNo
     end
 
     local sDesc = bHalfDamage and "[HALF DAMAGE]" or "[DAMAGE]";
-    local sExpr = bHalfDamage and ("(" .. tResult.sDamage .. ")/2") or tResult.sDamage;
+    local sBase = tResult.sDamage or "";
+    local aDice, nMod = {}, 0;
+    if sBase:match("%d[dD]") or sBase:match("^[dD]") then
+        local sExpr = bHalfDamage and ("(" .. sBase .. ")/2") or sBase;
+        aDice = { expr = ManagerGURPS4e.normalizeGURPSDice(sExpr) };
+    elseif tonumber((sBase:gsub("%s+", ""))) then
+        -- Fixed damage ("3 cr").
+        nMod = tonumber((sBase:gsub("%s+", "")));
+        if bHalfDamage then
+            nMod = math.floor(nMod / 2);
+        end
+    else
+        -- Not damage dice, such as an affliction ("HT-3 aff"): nothing to roll.
+        ChatManager.SystemMessage(string.format(Interface.getString("damage_message_nodice"), sWeapon or "", sDamage or ""));
+        return;
+    end
 
     local rRoll = {
         sType = "damage",
         sDesc = sDesc,
-        aDice = { expr = ManagerGURPS4e.normalizeGURPSDice(sExpr) },
-        nMod = 0,
+        aDice = aDice,
+        nMod = nMod,
 
         sWeapon = sWeapon,
         sMode = sMode,
@@ -791,6 +806,8 @@ function parseDamageString(s)
         }
     end
 
+    -- Follow-up and linked damage after a comma ("2d cut, 1d cr") is not part of this roll.
+    s = s:match("^([^,]*)") or s
     s = normalizeDamageInput(s)
     s = normalizeDamageExpressionNotation(s)
 

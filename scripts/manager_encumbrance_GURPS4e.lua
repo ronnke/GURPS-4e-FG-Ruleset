@@ -101,7 +101,7 @@ function updateEncumbranceLevel(nodeChar)
 	if DB.getValue(nodeChar, "attributes.halfmovedodge", 0) == 1 then 
 		local halfMove = math.ceil(tonumber(string.match(DB.getValue(nodeChar, "attributes.move", "0"), "%d+") or 0) / 2);
 		local halfDodge = math.ceil(DB.getValue(nodeChar, "combat.dodge", 0) / 2);
-		DB.setValue(nodeChar, "attributes.move", "string", halfMove);  
+		DB.setValue(nodeChar, "attributes.move", "string", tostring(halfMove));  
 		DB.setValue(nodeChar, "combat.dodge", "number", halfDodge);  
 	end
 end

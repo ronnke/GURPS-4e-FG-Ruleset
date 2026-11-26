@@ -149,21 +149,15 @@
   </template>
 
   <template name="button_ctentry_skip">
-		<buttoncontrol name="activateskip">
+		<!-- Stored in the entry's "skip" field (the control's name), so it survives the CT closing. -->
+		<buttonfield name="activateskip">
 			<anchored to="rightanchor" width="20" height="20">
 				<top />
 				<right anchor="left" relation="relative"  offset="-5"/>
 			</anchored>
 			<state icon="button_skip" tooltipres="ct_tooltip_skip" />
 			<state icon="button_skip_down" />
-			<script>
-        function onValueChanged()
-          if window.onSkipChanged() then
-            window.onSkipChanged();
-          end
-        end
-      </script>
-		</buttoncontrol>
+		</buttonfield>
 	</template>
 
   <!-- Player combat tracker entry -->

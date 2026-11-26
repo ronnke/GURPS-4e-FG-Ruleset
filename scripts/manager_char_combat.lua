@@ -271,10 +271,6 @@ end
 -- Creating combat entries from items (character sheets and NPCs)
 --
 
-function hasWeaponModes(nodeItem)
-	return (DB.getChild(nodeItem, "meleemodelist") ~= nil) or (DB.getChild(nodeItem, "rangedmodelist") ~= nil);
-end
-
 -- A number from an item field that may be text ("2", "+1", ""); nDefault when there is none.
 local function toNumber(v, nDefault)
 	return tonumber(string.match(tostring(v or ""), "[%+%-]?%d+%.?%d*") or "") or (nDefault or 0);
@@ -398,7 +394,7 @@ function addMeleeEntry(nodeActor, nodeItem, bPC)
 		return false;
 	end
 	DB.setValue(nodeEntry, "st", "string", DB.getValue(nodeItem, "st", ""));
-	DB.setValue(nodeEntry, "weight", "string", DB.getValue(nodeItem, "weight", ""));
+	DB.setValue(nodeEntry, "weight", "string", tostring(DB.getValue(nodeItem, "weight", "")));
 	DB.setValue(nodeEntry, "cost", "string", DB.getValue(nodeItem, "cost", ""));
 	DB.setValue(nodeEntry, "tl", "string", DB.getValue(nodeItem, "tl", ""));
 

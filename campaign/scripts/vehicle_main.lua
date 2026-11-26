@@ -16,7 +16,7 @@ end
 function update()
 	local nodeRecord = getDatabaseNode();
 	local bReadOnly = WindowManager.getReadOnlyState(nodeRecord);
-	local bID = RecordDataManager.getIDState("npc", nodeRecord);
+	local bID = RecordDataManager.getIDState("vehicle", nodeRecord);
 
 	local bGroundVehicle = LibraryDataGURPS4e.isGroundVehicle(nodeRecord);
 	local bWatercraft = LibraryDataGURPS4e.isWatercraft(nodeRecord);

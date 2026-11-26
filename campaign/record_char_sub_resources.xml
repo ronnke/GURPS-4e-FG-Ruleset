@@ -80,6 +80,12 @@
       
       <number_listitem_right name="resource_level">
         <script>
+          function onInit()
+            if super and super.onInit then
+              super.onInit();
+            end
+            onValueChanged();
+          end
           function onValueChanged()
 						local nodeResource = DB.getChild(getDatabaseNode(), "..");
 						setColor(CharManager.getResourceColor(nodeResource));
