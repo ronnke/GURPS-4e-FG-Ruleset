@@ -137,6 +137,32 @@ function normalizeGURPSDice(s)
     return s
 end
 
+-- Damage dice written as plain dice plus a modifier ("2d+1", "1d-2", "3d", "2d6+1") as a die count, die
+-- sides and modifier, so they can be rolled as separate dice. Anything else (a multiplier such as "3dx2",
+-- a division, a fixed number) gives nil, and is rolled as a formula.
+SIMPLE_DICE_MAX = 100;
+function parseSimpleDice(sExpr)
+    local s = ManagerGURPS4e.normalizeGURPSDice((sExpr or ""):lower());
+    local sCount, sSides, sMods = s:match("^(%d*)d(%d+)(.*)$");
+    if not sSides then
+        return nil;
+    end
+    local nCount = (sCount == "") and 1 or tonumber(sCount);
+    local nSides = tonumber(sSides);
+    if not nCount or (nCount < 1) or (nCount > ManagerGURPS4e.SIMPLE_DICE_MAX) or not nSides or (nSides < 1) then
+        return nil;
+    end
+    local nMod = 0;
+    local sRest = sMods:gsub("([%+%-])(%d+)", function(sSign, sNum)
+        nMod = nMod + ((sSign == "-") and -1 or 1) * tonumber(sNum);
+        return "";
+    end);
+    if sRest ~= "" then
+        return nil;
+    end
+    return nCount, nSides, nMod;
+end
+
 local thrustDmg = {
 [1]="1d-6",
 [2]="1d-6",
