@@ -20,4 +20,6 @@ function registerDiceRolls()
 	DiceRollManager.registerDamageTypeKey("cor");
 	DiceRollManager.registerDamageTypeKey("tox");
 	DiceRollManager.registerDamageTypeKey("fat");
+	DiceRollManager.registerDamageTypeKey("con");
+	DiceRollManager.registerDamageTypeKey("rad");
 end

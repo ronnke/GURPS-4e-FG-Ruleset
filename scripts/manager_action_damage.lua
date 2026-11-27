@@ -86,17 +86,23 @@ function getInjuryPools(sDamageType)
     return tPools;
 end
 
--- Damage rolls use a dice formula (aDice.expr). CoreRPG's ActionsManager.applyModifiers clears the
--- formula unless the mod handler returns true, so this handler always does.
+-- Damage rolls are separate dice (aDice list) when the damage is plain dice, or a dice formula
+-- (aDice.expr) otherwise. CoreRPG's ActionsManager.applyModifiers clears a formula unless the mod handler
+-- returns true, so this handler always does.
 function modRoll(rSource, rTarget, rRoll)
     ActionDamage.applyDamageEffects(rSource, rTarget, rRoll);
     return true;
 end
 
--- DMG effects on the attacker: their dice and modifier join the roll's formula (inside the halving
--- for half damage). Effects can filter on the weapon, mode, melee or ranged, and damage types.
+-- DMG effects on the attacker: their dice and modifier join the roll's dice and are part of the damage,
+-- so half damage halves them too. Effects can filter on the weapon, mode, melee or ranged, and damage types.
+-- Fixed damage (no dice) takes no DMG effects.
 function applyDamageEffects(rSource, rTarget, rRoll)
-    if not rSource or not rRoll.aDice or not rRoll.aDice.expr then
+    if not rSource or not rRoll.aDice then
+        return;
+    end
+    local bFormula = ((rRoll.aDice.expr or "") ~= "");
+    if not bFormula and (#rRoll.aDice == 0) then
         return;
     end
 
@@ -110,7 +116,18 @@ function applyDamageEffects(rSource, rTarget, rRoll)
         return;
     end
 
-    if (#tDice > 0) or (nMod ~= 0) then
+    if not bFormula then
+        -- Separate dice: the effect dice join the list with the damage type's skin, tinted as effect dice.
+        if #tDice > 0 then
+            local tEffectDice = {};
+            for _, sDie in ipairs(tDice) do
+                table.insert(tEffectDice, ManagerGURPS4e.normalizeGURPSDice(sDie));
+            end
+            DiceRollManager.addRollDamageDice(rSource, rRoll, tEffectDice, ActionDamage.getDiceSkinData(rRoll, true));
+        end
+        rRoll.nMod = (rRoll.nMod or 0) + nMod;
+        rRoll.nDamageMod = (tonumber(rRoll.nDamageMod) or 0) + nMod;
+    elseif (#tDice > 0) or (nMod ~= 0) then
         local sBonus = ManagerGURPS4e.normalizeGURPSDice(StringManager.convertDiceToString(tDice, nMod, true));
         if sBonus ~= "" and not sBonus:match("^[%+%-]") then
             sBonus = "+" .. sBonus;
@@ -125,6 +142,46 @@ function applyDamageEffects(rSource, rTarget, rRoll)
     if rRoll.nEffectMod then
         ActionCore.applyModRollEffect(rRoll, tDice, nMod, nCount);
     end
+end
+
+-- Which dice skin a damage roll uses: CoreRPG takes the first of the roll's damage types that has a skin
+-- set in the dice skin settings ("cut imp" uses the cut skin, then imp), else the general damage skin.
+-- bEffect tints the dice as effect dice.
+function getDiceSkinData(rRoll, bEffect)
+    local tData = { dmgtype = table.concat(StringManagerGURPS4e.splitDamageTypes(rRoll.sDamageType or ""), ",") };
+    if bEffect then
+        tData.iconcolor = "FF00FF";
+    end
+    return tData;
+end
+
+-- Plain damage dice ("2d+1 cut") become separate dice with the damage type's skin. The modifier goes in
+-- nMod, and nDamageMod records how much of nMod is part of the damage (for halving and the chat text).
+-- Returns false, changing nothing, for damage that must stay a formula ("3dx2").
+function addSimpleDamageDice(rRoll, sExpr)
+    local nCount, nSides, nMod = ManagerGURPS4e.parseSimpleDice(sExpr);
+    if not nCount then
+        return false;
+    end
+    local tDice = {};
+    for _ = 1, nCount do
+        table.insert(tDice, "d" .. nSides);
+    end
+    rRoll.aDice = {};
+    DiceRollManager.addRollDamageDice(nil, rRoll, tDice, ActionDamage.getDiceSkinData(rRoll));
+    rRoll.nMod = (rRoll.nMod or 0) + nMod;
+    rRoll.nDamageMod = nMod;
+    return true;
+end
+
+-- Half damage rolled as separate dice is halved after the roll: the damage dice, their modifier and DMG
+-- effects are halved and rounded down, as the formula "(dice+mod)/2" was. Modifiers from the modifier box
+-- are not part of the damage and are added after, as before.
+function getHalfDamageTotal(rRoll)
+    local nMod = tonumber(rRoll.nMod) or 0;
+    local nDamageMod = tonumber(rRoll.nDamageMod) or 0;
+    local nDice = (tonumber(rRoll.nTotal) or 0) - nMod;
+    return math.floor((nDice + nDamageMod) / 2) + (nMod - nDamageMod);
 end
 
 function onRoll(rSource, rTarget, rRoll)
@@ -147,6 +204,15 @@ function onRoll(rSource, rTarget, rRoll)
     rRoll.sFragmentation = tResult.sFragmentation;
     rRoll.sDamageType = tResult.sDamageType;
 
+    local bHalved = false;
+    if rRoll.bHalfDamage then
+        rRoll.nTotal = ActionDamage.getHalfDamageTotal(rRoll);
+        rRoll.bHalfDamage = nil;
+        bHalved = true;
+    end
+    -- The modifier shown in chat leaves out the part that is in the damage itself ("2d+1").
+    local nShownMod = (tonumber(rRoll.nMod) or 0) - (tonumber(rRoll.nDamageMod) or 0);
+
     if rSource then
         local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
         rRoll.nTotal = ActionsManagerGURPS4e.total(rRoll);
@@ -157,9 +223,12 @@ function onRoll(rSource, rTarget, rRoll)
             rRoll.sWeapon or "",
             rRoll.sMode and rRoll.sMode ~= "" and ((rRoll.sWeapon and rRoll.sWeapon ~= "") and " (" .. rRoll.sMode .. ")" or rRoll.sMode) or "",
             rRoll.sDamage or "",
-            rRoll.nMod ~= 0 and string.format(" : [%+d]", rRoll.nMod) or ""
+            nShownMod ~= 0 and string.format(" : [%+d]", nShownMod) or ""
         );
         rMessage.nTotal = rRoll.nTotal;
+        if bHalved then
+            rMessage.text = rMessage.text .. string.format("\n[HALVED TO %d]", rRoll.nTotal);
+        end
 
 	    if rRoll.nTotal <= 0 and StringManagerGURPS4e.containsAny({ "cr" }, rRoll.sDamageType) then
 		    rMessage.text = rMessage.text .. "\n[NO DAMAGE]";
@@ -184,6 +253,9 @@ function onRoll(rSource, rTarget, rRoll)
                 string.format(" : %s", rRoll.sDamage or "")
             );
             rMessage.nTotal = rRoll.nTotal;
+            if bHalved then
+                rMessage.text = rMessage.text .. string.format("\n[HALVED TO %d]", rRoll.nTotal);
+            end
             -- Send the chat message
 		    ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
         end
@@ -406,27 +478,11 @@ function performRoll(draginfo, rActor, sWeapon, sMode, sDamage, bHalfDamage, sNo
 
     local sDesc = bHalfDamage and "[HALF DAMAGE]" or "[DAMAGE]";
     local sBase = tResult.sDamage or "";
-    local aDice, nMod = {}, 0;
-    if sBase:match("%d[dD]") or sBase:match("^[dD]") then
-        local sExpr = bHalfDamage and ("(" .. sBase .. ")/2") or sBase;
-        aDice = { expr = ManagerGURPS4e.normalizeGURPSDice(sExpr) };
-    elseif tonumber((sBase:gsub("%s+", ""))) then
-        -- Fixed damage ("3 cr").
-        nMod = tonumber((sBase:gsub("%s+", "")));
-        if bHalfDamage then
-            nMod = math.floor(nMod / 2);
-        end
-    else
-        -- Not damage dice, such as an affliction ("HT-3 aff"): nothing to roll.
-        ChatManager.SystemMessage(string.format(Interface.getString("damage_message_nodice"), sWeapon or "", sDamage or ""));
-        return;
-    end
-
     local rRoll = {
         sType = "damage",
         sDesc = sDesc,
-        aDice = aDice,
-        nMod = nMod,
+        aDice = {},
+        nMod = 0,
 
         sWeapon = sWeapon,
         sMode = sMode,
@@ -434,6 +490,27 @@ function performRoll(draginfo, rActor, sWeapon, sMode, sDamage, bHalfDamage, sNo
         sDamageType = tResult.sDamageType,
         sAttackType = sAttackType,
     };
+
+    if ActionDamage.addSimpleDamageDice(rRoll, sBase) then
+        -- Separate dice with the damage type's skin; half damage is halved after the roll (onRoll).
+        if bHalfDamage then
+            rRoll.bHalfDamage = true;
+        end
+    elseif sBase:match("%d[dD]") or sBase:match("^[dD]") then
+        -- Other dice ("3dx2") stay a formula, with no skin.
+        local sExpr = bHalfDamage and ("(" .. sBase .. ")/2") or sBase;
+        rRoll.aDice = { expr = ManagerGURPS4e.normalizeGURPSDice(sExpr) };
+    elseif tonumber((sBase:gsub("%s+", ""))) then
+        -- Fixed damage ("3 cr").
+        rRoll.nMod = tonumber((sBase:gsub("%s+", "")));
+        if bHalfDamage then
+            rRoll.nMod = math.floor(rRoll.nMod / 2);
+        end
+    else
+        -- Not damage dice, such as an affliction ("HT-3 aff"): nothing to roll.
+        ChatManager.SystemMessage(string.format(Interface.getString("damage_message_nodice"), sWeapon or "", sDamage or ""));
+        return;
+    end
 
     ActionsManagerGURPS4e.performAction(draginfo, rActor, rRoll);
 end
@@ -454,10 +531,12 @@ function performOngoingRoll(rActor, sDamage, sLabel)
         sDamage = sResult,
         sDamageType = tResult.sDamageType,
     };
-    if sExpr:lower():match("d") then
-        rRoll.aDice = { expr = ManagerGURPS4e.normalizeGURPSDice(sExpr) };
-    else
-        rRoll.nMod = tonumber((sExpr:gsub("%s+", ""))) or 0;
+    if not ActionDamage.addSimpleDamageDice(rRoll, sExpr) then
+        if sExpr:lower():match("d") then
+            rRoll.aDice = { expr = ManagerGURPS4e.normalizeGURPSDice(sExpr) };
+        else
+            rRoll.nMod = tonumber((sExpr:gsub("%s+", ""))) or 0;
+        end
     end
 
     ActionsManager.actionDirect(nil, "damage", { rRoll }, rActor);
