@@ -286,7 +286,7 @@ function updatePointsTotal(nodeChar)
 	for _,node in pairs(DB.getChildren(nodeChar,"traits.adslist")) do
 		temp = temp + DB.getValue(node,"points",0);
 	end
-	DB.setValue(nodeChar,"pointtotals.ads","number",temp);
+	local tempadvantages = temp;
 	total = total + temp;
 
 	temp = 0;
@@ -294,6 +294,8 @@ function updatePointsTotal(nodeChar)
 		temp = temp + DB.getValue(node,"points",0);
 	end
 	DB.setValue(nodeChar,"pointtotals.perks","number",temp);
+	-- Perks count towards the advantages total.
+	DB.setValue(nodeChar,"pointtotals.ads","number",tempadvantages + temp);
 	total = total + temp;
 
 	temp = 0;
