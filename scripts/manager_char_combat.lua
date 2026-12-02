@@ -38,6 +38,9 @@ function onTabletopInit()
 			DB.addHandler(sActors .. ".combat.rangedcombatlist.*.rangedmodelist.*.basedamage", "onUpdate", CharCombatManager.onModeBaseDamageChanged);
 			DB.addHandler(sActors .. ".attributes.thrust", "onUpdate", CharCombatManager.onBasicDamageChanged);
 			DB.addHandler(sActors .. ".attributes.swing", "onUpdate", CharCombatManager.onBasicDamageChanged);
+
+			-- ST-based ranged weapon ranges ("x10/x15", "ST+5") follow ST.
+			DB.addHandler(sActors .. ".attributes.strength", "onUpdate", CharCombatManager.onRangeSTChanged);
 		end
 	end
 end
@@ -162,6 +165,44 @@ function onWeaponAttributeChanged(nodeField)
 end
 function onModeSkillChanged(nodeField)
 	CharCombatManager.updateModeLevel(DB.getParent(nodeField));
+end
+
+--
+-- Ranged weapon ranges: a mode's "baserange" keeps the range as written on the item. When it is
+-- based on ST ("x10/x15", "ST+5"), "range" is worked out from the wielder's ST, or from the
+-- weapon's own ST ("rangest", such as a bow's) when it has one. Modes added before baserange
+-- existed keep the range they have.
+--
+
+function isSTRange(sRange)
+	return ManagerGURPS4e.calculateRange(1, sRange) ~= ManagerGURPS4e.calculateRange(2, sRange);
+end
+
+function updateModeRange(nodeMode, nodeActor)
+	local sBase = DB.getValue(nodeMode, "baserange", "");
+	if (sBase == "") or not CharCombatManager.isSTRange(sBase) then
+		return;
+	end
+	local nST = DB.getValue(nodeMode, "rangest", 0);
+	if nST <= 0 then
+		nST = DB.getValue(nodeActor, "attributes.strength", 0);
+	end
+	CharManager.setValueIfChanged(nodeMode, "range", "string", ManagerGURPS4e.calculateRange(nST, sBase));
+end
+
+function updateWeaponRanges(nodeActor)
+	if not nodeActor then
+		return;
+	end
+	for _,nodeWeapon in ipairs(DB.getChildList(nodeActor, "combat.rangedcombatlist")) do
+		for _,nodeMode in ipairs(DB.getChildList(nodeWeapon, "rangedmodelist")) do
+			CharCombatManager.updateModeRange(nodeMode, nodeActor);
+		end
+	end
+end
+
+function onRangeSTChanged(nodeField)
+	CharCombatManager.updateWeaponRanges(DB.getChild(nodeField, "..."));
 end
 
 -- Adds the combat entries an inventory item provides (defense, melee and ranged). Returns true when
@@ -488,6 +529,7 @@ function addRangedEntry(nodeActor, nodeItem, bPC)
 			DB.setValue(nodeMode, "damage", "string", sDamage);
 			CharCombatManager.updateModeDamage(nodeMode, nodeActor);
 			DB.setValue(nodeMode, "acc", "number", toNumber(getPart("acc", i), 0));
+			DB.setValue(nodeMode, "baserange", "string", getPart("range", i));
 			DB.setValue(nodeMode, "range", "string", ManagerGURPS4e.calculateRange(nST, getPart("range", i)));
 			DB.setValue(nodeMode, "rof", "string", getPart("rof", i));
 			DB.setValue(nodeMode, "shots", "string", getPart("shots", i));
@@ -525,6 +567,10 @@ function addRangedEntry(nodeActor, nodeItem, bPC)
 				DB.setValue(nodeMode, "damage", "string", sResolvedDamage);
 				CharCombatManager.updateModeDamage(nodeMode, nodeActor);
 				DB.setValue(nodeMode, "acc", "number", toNumber(tAcc[1], 0));
+				DB.setValue(nodeMode, "baserange", "string", DB.getValue(nodeItemMode, "range", ""));
+				if bOwnST then
+					DB.setValue(nodeMode, "rangest", "number", nUseST);
+				end
 				DB.setValue(nodeMode, "range", "string", ManagerGURPS4e.calculateRange(nUseST, DB.getValue(nodeItemMode, "range", "")));
 				DB.setValue(nodeMode, "rof", "string", DB.getValue(nodeItemMode, "rof", ""));
 				DB.setValue(nodeMode, "shots", "string", DB.getValue(nodeItemMode, "shots", ""));

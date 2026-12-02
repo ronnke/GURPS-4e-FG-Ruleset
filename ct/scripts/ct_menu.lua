@@ -45,12 +45,12 @@ function onRNDINITOptionChanged()
 	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
 	if sOptRNDINIT == "" and Session.IsHost then
 		local function resetSpeeds(nodeCT)
-			local nSpeed = tonumber(DB.getValue(nodeCT, "attributes.basicspeed", "0"));
+			local nSpeed = ManagerGURPS4e.getBasicSpeed(nodeCT);
 
 			local rActor = ActorManager.resolveActor(nodeCT);
 			if ActorManager.isPC(rActor) then
 				local nodePC = ActorManager.getCreatureNode(rActor);
-				nSpeed = tonumber(DB.getValue(nodePC, "attributes.basicspeed", "0"));
+				nSpeed = ManagerGURPS4e.getBasicSpeed(nodePC);
 			end
 
 			DB.setValue(nodeCT, "speed", "number", nSpeed);

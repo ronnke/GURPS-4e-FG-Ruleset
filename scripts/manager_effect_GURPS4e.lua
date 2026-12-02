@@ -456,6 +456,15 @@ function registerEffectQueries()
 	for _,s in ipairs(DataCommon.conditions or {}) do
 		table.insert(tConditions, s:lower());
 	end
+	-- Conditions added under another name by a preset button, such as "All Out Defense".
+	local tAdded = {};
+	for _,tPreset in pairs(DataCommon.conditionpresets or {}) do
+		local s = (tPreset.sEffectName or ""):lower();
+		if (s ~= "") and not tAdded[s] then
+			tAdded[s] = true;
+			table.insert(tConditions, s);
+		end
+	end
 	EffectQueryManager.setConditionalCheckDescriptors("CONDITION", tConditions);
 
 	-- STATUS uses the GURPS health statuses ("IF: Serious"), not CoreRPG's percentage bands.

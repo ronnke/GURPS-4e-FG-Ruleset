@@ -28,10 +28,10 @@ function handleApplyInit(msgOOB)
 	if ActorManager.isPC(rSource) then
 		local nodePC = ActorManager.getCreatureNode(rSource);
 		if nodePC then
-            nSpeed = nSpeed + (tonumber(DB.getValue(nodePC, "attributes.basicspeed", 0)) or 0);
+            nSpeed = nSpeed + ManagerGURPS4e.getBasicSpeed(nodePC);
 		end
     else
-        nSpeed = nSpeed + (tonumber(DB.getValue(nodeCT, "attributes.basicspeed", 0)) or 0);
+        nSpeed = nSpeed + ManagerGURPS4e.getBasicSpeed(nodeCT);
 	end
 
     DB.setValue(nodeCT, "speed", "number", nSpeed);

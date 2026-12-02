@@ -33,8 +33,15 @@ function getDistance(tokenSource, tokenTarget)
 	return nDistance, nDistance <= nAdjacentThreshold;
 end
 
--- Distance between two actors' tokens (see getDistance).
+-- Distance between two actors' tokens (see getDistance), and the map's distance suffix ("ft", "yd",
+-- "m" and so on; "" when the map sets none).
 function getDistanceBetween(rSource, rTarget)
-	return TokenManagerGURPS4e.getDistance(ActorManager.getToken(rSource), ActorManager.getToken(rTarget));
+	local tokenSource = ActorManager.getToken(rSource);
+	local nDistance, bAdjacent = TokenManagerGURPS4e.getDistance(tokenSource, ActorManager.getToken(rTarget));
+	if not nDistance then
+		return nil;
+	end
+	local _, sUnits = TokenManager.getImageGridUnits(tokenSource);
+	return nDistance, bAdjacent, StringManager.trim(sUnits or ""):lower();
 end
 

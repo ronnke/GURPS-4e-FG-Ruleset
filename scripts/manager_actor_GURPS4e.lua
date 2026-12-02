@@ -84,6 +84,56 @@ function getFatigue(rActor)
 	return getActorPoolValue(rActor, "attributes.fatigue", "fatigue");
 end
 
+-- Half Move and Dodge: below 1/3 of HP or FP left [B419, B426]. The box is ticked or cleared only when
+-- the actor crosses that line, so a GM can still change it by hand in between.
+-- attributes.halfmovedodge_auto keeps the last state worked out here.
+function onTabletopInit()
+	if Session.IsHost then
+		DB.addHandler(CombatManager.CT_LIST .. ".*.injury", "onUpdate", ActorManagerGURPS4e.onCTPoolChanged);
+		DB.addHandler(CombatManager.CT_LIST .. ".*.fatigue", "onUpdate", ActorManagerGURPS4e.onCTPoolChanged);
+	end
+end
+
+function onCTPoolChanged(nodeField)
+	ActorManagerGURPS4e.updateHalfMoveDodge(DB.getParent(nodeField));
+end
+
+function isBelowOneThird(nMax, nLost)
+	return (nMax > 0) and ((nLost * 3) > (nMax * 2));
+end
+
+function updateHalfMoveDodge(v)
+	local rActor = ActorManager.resolveActor(v);
+	if not rActor or ActorManager.isRecordType(rActor, "vehicle") then
+		return;
+	end
+	local bPC = ActorManager.isPC(rActor);
+	local nodeActor = bPC and ActorManager.getCreatureNode(rActor) or ActorManager.getCTNode(rActor);
+	if not nodeActor or not DB.isOwner(nodeActor) then
+		return;
+	end
+
+	local bHalf = ActorManagerGURPS4e.isBelowOneThird(ActorManagerGURPS4e.getHitPoints(rActor), ActorManagerGURPS4e.getInjury(rActor))
+			or ActorManagerGURPS4e.isBelowOneThird(ActorManagerGURPS4e.getFatiguePoints(rActor), ActorManagerGURPS4e.getFatigue(rActor));
+	local nHalf = bHalf and 1 or 0;
+	local nLast = DB.getValue(nodeActor, "attributes.halfmovedodge_auto", -1);
+	if nLast == nHalf then
+		return;
+	end
+	DB.setValue(nodeActor, "attributes.halfmovedodge_auto", "number", nHalf);
+	if (nLast == -1) and not bHalf then
+		-- First check for this actor: leave a box that was ticked by hand.
+		return;
+	end
+	if DB.getValue(nodeActor, "attributes.halfmovedodge", 0) ~= nHalf then
+		-- A PC's sheet follows through the encumbrance handler; a CT entry is updated here.
+		DB.setValue(nodeActor, "attributes.halfmovedodge", "number", nHalf);
+		if not bPC then
+			CombatManagerGURPS4e.updateMoveDodge(nodeActor);
+		end
+	end
+end
+
 function getInjuryPercent(v)
 	local rActor = ActorManager.resolveActor(v);
 

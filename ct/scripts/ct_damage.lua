@@ -11,6 +11,26 @@ function onInit()
 	updateInjury();
 end
 
+-- The target's DR for the chosen hit location, then the injury.
+function onHitLocationChanged()
+	local node = getDatabaseNode();
+	local rActor = node and ActorManager.resolveActor(DB.getChild(node, "..."));
+	if rActor then
+		DB.setValue(node, "dr", "number", ActionDamage.getLocationDR(rActor, hitlocation.getValue()));
+	end
+	updateInjury();
+end
+
+-- Injury Tolerance and Hardened belong to the target, so the next hit on it starts with the same choice.
+function saveTargetDefaults()
+	local node = getDatabaseNode();
+	local nodeCT = node and DB.getChild(node, "...");
+	if nodeCT then
+		DB.setValue(nodeCT, "damage_injurytolerance", "string", injurytolerance.getValue());
+		DB.setValue(nodeCT, "damage_hardened", "string", hardened.getValue());
+	end
+end
+
 function updateInjury()
 	local node = getDatabaseNode();
 	if not node then return end
