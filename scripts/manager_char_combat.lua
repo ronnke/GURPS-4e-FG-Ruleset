@@ -146,14 +146,59 @@ end
 function onModeBaseDamageChanged(nodeField)
 	CharCombatManager.updateModeDamage(DB.getParent(nodeField));
 end
--- Thrust or swing changed: actor.attributes.field.
+-- Thrust or swing changed: actor.attributes.field. While setBasicDamage writes both, the update
+-- waits and runs once at the end.
+local _bBasicDamageBatch = false;
+local _bBasicDamagePending = false;
 function onBasicDamageChanged(nodeField)
+	if _bBasicDamageBatch then
+		_bBasicDamagePending = true;
+		return;
+	end
 	CharCombatManager.updateWeaponDamage(DB.getChild(nodeField, "..."));
 end
 
--- An ability's level or name changed: charsheet.id.abilities.list.id.field.
+-- Writes an actor's thrust and swing, then updates its weapon damage once if either changed.
+function setBasicDamage(nodeActor, sThrust, sSwing)
+	_bBasicDamageBatch = true;
+	_bBasicDamagePending = false;
+	CharManager.setValueIfChanged(nodeActor, "attributes.thrust", "string", sThrust);
+	CharManager.setValueIfChanged(nodeActor, "attributes.swing", "string", sSwing);
+	_bBasicDamageBatch = false;
+	if _bBasicDamagePending then
+		_bBasicDamagePending = false;
+		CharCombatManager.updateWeaponDamage(nodeActor);
+	end
+end
+
+-- True when a weapon mode's skill text ("Broadsword, DX-5") names sName.
+function modeNamesSkill(sModeSkill, sName)
+	if ((sModeSkill or "") == "") or ((sName or "") == "") then
+		return false;
+	end
+	for _,sExpr in ipairs(StringManager.split(sModeSkill, ",", true)) do
+		if CharAbilityManager.splitAbilityModifier(sExpr) == sName then
+			return true;
+		end
+	end
+	return false;
+end
+
+-- An ability's level or name changed: charsheet.id.abilities.list.id.field. A level change only
+-- touches the modes that name that ability, so a DX change that moves many skills doesn't recheck
+-- every mode once per skill. A rename rechecks every mode, as the old name isn't known.
 function onWeaponSkillFieldChanged(nodeField)
-	CharCombatManager.updateWeaponLevels(DB.getChild(nodeField, "....."));
+	local nodeActor = DB.getChild(nodeField, ".....");
+	if DB.getName(nodeField) == "name" then
+		CharCombatManager.updateWeaponLevels(nodeActor);
+		return;
+	end
+	local sName = DB.getValue(DB.getParent(nodeField), "name", "");
+	CharCombatManager.forEachWeaponMode(nodeActor, function(nodeMode)
+		if CharCombatManager.modeNamesSkill(DB.getValue(nodeMode, "skill", ""), sName) then
+			CharCombatManager.updateModeLevel(nodeMode, nodeActor);
+		end
+	end);
 end
 -- An ability was deleted: charsheet.id.abilities.list.
 function onWeaponSkillDeleted(nodeList)
@@ -455,7 +500,7 @@ function addMeleeEntry(nodeActor, nodeItem, bPC)
 		DB.setValue(nodeMode, "damage", "string", sDamage or "");
 		CharCombatManager.updateModeDamage(nodeMode, nodeActor);
 		DB.setValue(nodeMode, "reach", "string", sReach or "");
-		DB.setValue(nodeMode, "parry", "string", ManagerGURPS4e.calculateParry(sParry));
+		DB.setValue(nodeMode, "parry", "string", StringManager.trim(sParry or ""));
 		CharCombatManager.updateModeLevel(nodeMode, nodeActor);
 	end
 

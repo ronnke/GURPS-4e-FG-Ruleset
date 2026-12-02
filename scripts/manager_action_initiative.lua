@@ -63,10 +63,6 @@ function onRoll(rSource, rTarget, rRoll)
 
 	Comm.deliverOOBMessage(msgOOB, "");
 
-    if not rSource then
-        return;
-    end
-
     -- Send the chat message
     rMessage.text = string.format("%s %s", rMessage.text, string.format("[ %+g ]", nTotal));
 
@@ -82,6 +78,8 @@ function performRoll(draginfo, rActor)
     elseif sOptRNDINIT == "d6" or sOptRNDINIT == "d6x" then
         aDice = { "d6" };
     else
+        -- With random initiative off, turn order is Basic Speed and there is nothing to roll.
+        ChatManager.SystemMessage(Interface.getString("init_message_randomoff"));
         return;
     end
 

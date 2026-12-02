@@ -31,8 +31,10 @@ function applyRangeModifier(rSource, rTarget, rRoll)
 
     if rSource and rTarget then
         local nRangeModifier = getRangeModifier(rSource, rTarget);
-        rRoll.nMod = (rRoll.nMod or 0) + nRangeModifier;
-        rRoll.sDesc = string.format("%s(%+d)", rRoll.sDesc or "", nRangeModifier);
+        if nRangeModifier ~= 0 then
+            rRoll.nMod = (rRoll.nMod or 0) + nRangeModifier;
+            rRoll.sDesc = string.format("%s(%+d)", rRoll.sDesc or "", nRangeModifier);
+        end
     end
 end
 

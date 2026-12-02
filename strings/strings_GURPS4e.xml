@@ -51,6 +51,23 @@
 	<string name="ct_label_hps">HP</string>
 	<string name="ct_label_damage">Damage</string>
 	<string name="damage_message_nodice">%s: %s has no damage dice to roll.</string>
+	<string name="damage_message_notinct">[DAMAGE] %s is not in the combat tracker, so the damage was not applied.</string>
+	<string name="damage_message_vehicle">[INJURY] %d %s on %s not applied: vehicle damage is not automated.</string>
+	<string name="damage_message_healing_gm">[HEALING] %d %s restored to: %s</string>
+	<string name="damage_message_healing">[HEALING] applied to: %s</string>
+	<string name="damage_message_injury_gm">[INJURY] %d %s applied to: %s</string>
+	<string name="damage_message_injury">[INJURY] applied to: %s</string>
+	<string name="damage_message_cp_gm">[CONTROL POINTS] %d CP acquired on: %s</string>
+	<string name="damage_message_cp">[CONTROL POINTS] acquired on: %s</string>
+	<string name="ct_damage_label_damage">Damage:</string>
+	<string name="ct_damage_label_type">Type:</string>
+	<string name="ct_damage_label_hitlocation">Hit Location:</string>
+	<string name="ct_damage_label_dr">DR:</string>
+	<string name="ct_damage_label_hardened">Hardened:</string>
+	<string name="ct_damage_label_armordivisor">Armor Divisor:</string>
+	<string name="ct_damage_label_injurytolerance">Injury Tolerance:</string>
+	<string name="ct_damage_label_injury">Injury</string>
+	<string name="init_message_randomoff">Random initiative is off, so there is nothing to roll. Turn order follows Basic Speed (Options: Random Initiative).</string>
 	<string name="ct_label_fps">FP</string>
   <string name="ct_label_condition">Cnd.</string>
   <string name="ct_label_injury">Inj.</string>
@@ -217,7 +234,6 @@
 	<string name="char_label_basedamage">BASE DAMAGE</string>
 	<string name="char_label_shots">SHOTS</string>
 	<string name="char_label_bulk">BULK</string>
-	<string name="char_label_reach">REACH</string>
 	<string name="char_label_damage">DAMAGE</string>
 	<string name="char_label_mod">MOD</string>
 	<string name="char_label_mode">MODE</string>
@@ -270,7 +286,6 @@
 	<string name="npc_label_move">Move</string>
 	<string name="npc_label_sizemodifier">SM</string>
 	<string name="npc_label_reach">Reach</string>
-	<string name="npc_label_move">Move</string>
 	<string name="npc_label_swing">Swing</string>
 	<string name="npc_label_thrust">Thrust</string>
 	<string name="npc_label_reaction">Reaction +/-</string>
@@ -342,7 +357,6 @@
 	<string name="item_grouped_label_reach">Reach</string>
 	<string name="item_grouped_label_parry">Parry</string>
 	<string name="item_grouped_label_st">ST</string>
-	<string name="item_grouped_label_dr">DR</string>
 	<string name="item_grouped_label_acc">Acc</string>
 	<string name="item_grouped_label_range">Range</string>
 	<string name="item_grouped_label_rof">RoF</string>
@@ -545,7 +559,6 @@
   <string name="library_recordtype_label_quirk">Quirks</string>
   <string name="library_recordtype_single_quirk">Quirk</string>
 
-  <string name="library_recordtype_label_ability">Abilities</string>
   <string name="library_recordtype_single_ability">Ability</string>
 
   <string name="library_recordtype_label_skill">Skills</string>

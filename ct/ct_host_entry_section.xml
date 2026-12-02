@@ -890,7 +890,7 @@
           <top anchor="bottom" relation="relative" offset="10" />
           <left offset="5" />
         </anchored>
-        <static>Damage:</static>
+        <static textres="ct_damage_label_damage" />
       </label>
       <number_ct name="damage">
         <anchored to="label_damage" position="right" offset="5" width="40" height="20" />
@@ -907,7 +907,7 @@
 
       <label name="label_type">
         <anchored to="damage" position="right" offset="20" />
-        <static>Type:</static>
+        <static textres="ct_damage_label_type" />
       </label>
       <simplestring name="damagetype">
         <anchored to="label_type" position="right" offset="5" width="70" height="20" />
@@ -916,7 +916,7 @@
 
       <label name="label_hitlocation">
         <anchored to="damagetype" position="right" offset="20" />
-        <static>Hit Location:</static>
+        <static textres="ct_damage_label_hitlocation" />
       </label>
       <combobox name="hitlocation">
         <anchored to="label_hitlocation" position="right" offset="10" width="80" height="20" />
@@ -945,7 +945,7 @@
           <top anchor="bottom" relation="relative" offset="5" />
           <left offset="5" />
         </anchored>
-        <static>DR:</static>
+        <static textres="ct_damage_label_dr" />
       </label>
       <number_ct name="dr">
         <anchored to="label_dr" position="right" offset="5" width="50" height="20" />
@@ -961,7 +961,7 @@
 
       <label name="label_hardened">
         <anchored to="dr" position="right" offset="20" />
-        <static>Hardened:</static>
+        <static textres="ct_damage_label_hardened" />
       </label>
       <combobox name="hardened">
         <anchored to="label_hardened" position="right" offset="10" width="80" height="20" />
@@ -988,7 +988,7 @@
 
       <label name="label_armordivisor">
         <anchored to="hardened" position="right" offset="20" />
-        <static>Armor Divisor:</static>
+        <static textres="ct_damage_label_armordivisor" />
       </label>
       <simplestring name="armordivisortext">
         <anchored to="label_armordivisor" position="right" offset="5" width="40" height="20" />
@@ -1001,7 +1001,7 @@
           <top anchor="bottom" relation="relative" offset="5" />
           <left offset="5" />
         </anchored>
-        <static>Injury Tolerance:</static>
+        <static textres="ct_damage_label_injurytolerance" />
       </label>
       <combobox name="injurytolerance">
         <anchored to="label_injurytolerance" position="right" offset="10" width="120" height="20" />
@@ -1028,7 +1028,7 @@
       
       <label name="label_injury">
         <anchored to="injurytolerance" position="right" offset="20" />
-        <static>Injury</static>
+        <static textres="ct_damage_label_injury" />
       </label>
       <number_ct name="injury">
         <anchored to="label_injury" position="right" offset="10" width="40" height="20" />
