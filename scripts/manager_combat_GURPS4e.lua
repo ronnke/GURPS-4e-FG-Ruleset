@@ -268,7 +268,7 @@ function onPCPostAdd(tCustom)
     -- Setup
     local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
 
-    local nSpeed = tonumber(DB.getValue(tCustom.nodeRecord, "attributes.basicspeed", "0"));
+    local nSpeed = ManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord);
     if sOptRNDINIT ~= "" then
         nSpeed = 0;
     end
@@ -292,7 +292,7 @@ function onNPCPostAdd(tCustom)
     -- Setup
     local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
 
-    local nSpeed = tonumber(DB.getValue(tCustom.nodeRecord, "attributes.basicspeed", "0"));
+    local nSpeed = ManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord);
     if sOptRNDINIT ~= "" then
 		local sOptINIT = OptionsManager.getOption("INIT");
 		if sOptINIT == "group" then
@@ -461,7 +461,7 @@ function getEntryInitRecord(nodeEntry)
 	end
 
 	local tInit = { nodeEntry = nodeEntry };
-	tInit.nBasicSpeed = tonumber(DB.getValue(nodeEntry, "attributes.basicspeed", "0"));
+	tInit.nBasicSpeed = ManagerGURPS4e.getBasicSpeed(nodeEntry);
 	tInit.nBonus = 0;
     tInit.fnRollRandom = CombatManagerGURPS4e.rollRandomInit;
 
@@ -533,7 +533,7 @@ function rollStandardEntryInit(tInit)
 	local rActor = ActorManager.resolveActor(tInit.nodeEntry);
 	if ActorManager.isPC(rActor) then
 		local nodeActor = ActorManager.getCreatureNode(rActor);
-		tInit.nBasicSpeed = tonumber(DB.getValue(nodeActor, "attributes.basicspeed", "0"));
+		tInit.nBasicSpeed = ManagerGURPS4e.getBasicSpeed(nodeActor);
 		CombatManagerGURPS4e.helperRollEntryInit(tInit);
 		return;
 	end

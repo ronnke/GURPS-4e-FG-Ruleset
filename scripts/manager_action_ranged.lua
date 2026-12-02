@@ -21,9 +21,10 @@ function applyRangeModifier(rSource, rTarget, rRoll)
     end
 
     local function getRangeModifier(rSource, rTarget)
-        local nDistance = TokenManagerGURPS4e.getDistanceBetween(rSource, rTarget);
+        -- The distance is in the map's own units (feet, metres, yards...), so convert it to yards.
+        local nDistance, _, sUnits = TokenManagerGURPS4e.getDistanceBetween(rSource, rTarget);
         if nDistance and nDistance > 0 then
-            return ManagerGURPS4e.calcRangeMod(nDistance);
+            return ManagerGURPS4e.calcRangeModForUnits(nDistance, sUnits);
         end
         return 0;
     end

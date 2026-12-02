@@ -302,8 +302,8 @@ function applyDamage(rSource, rTarget, rRoll)
         return;
     end
 
-	local sDR = string.match(DB.getValue(nodeCT, "combat.dr", "0"), "%-?%d+%.?%d*");
-	local nDR = tonumber(sDR) or 0;
+	local sHitLocation = "Torso";
+	local nDR = ActionDamage.getLocationDR(rTarget, sHitLocation);
 
 	local nodeDamage = DB.createChild(DB.createChild(nodeCT, "damage"));
     DB.setValue(nodeDamage, "sourcenode", "string", ActorManager.getCreatureNodeName(rSource));
@@ -312,6 +312,55 @@ function applyDamage(rSource, rTarget, rRoll)
 	DB.setValue(nodeDamage, "armordivisor", "number", tonumber(rRoll.nDivisor) or 1);
 	DB.setValue(nodeDamage, "damagetype", "string", rRoll.sDamageType or "");
 	DB.setValue(nodeDamage, "dr", "number", nDR);
+	DB.setValue(nodeDamage, "hitlocation", "string", sHitLocation);
+	-- The target's Injury Tolerance and Hardened, as last chosen in its damage window.
+	DB.setValue(nodeDamage, "injurytolerance", "string", DB.getValue(nodeCT, "damage_injurytolerance", "None"));
+	DB.setValue(nodeDamage, "hardened", "string", DB.getValue(nodeCT, "damage_hardened", "None"));
+end
+
+-- Words in a defense's locations that cover each hit location. "Body" is torso, vitals and groin
+-- [B283]; "all" is every location but the eyes.
+local _tLocationWords = {
+	Eye = { "eye", "eyes" },
+	Skull = { "skull", "head", "all" },
+	Face = { "face", "head", "all" },
+	Neck = { "neck", "all" },
+	Torso = { "torso", "body", "chest", "all" },
+	Vitals = { "vitals", "torso", "body", "chest", "all" },
+	Groin = { "groin", "body", "all" },
+	Arm = { "arm", "arms", "limbs", "all" },
+	Leg = { "leg", "legs", "limbs", "all" },
+	Hand = { "hand", "hands", "extremities", "all" },
+	Foot = { "foot", "feet", "extremities", "all" },
+};
+
+-- DR at a hit location. When any equipped defense lists the locations it covers, the DR is the sum of
+-- the defenses covering that location (layered armour adds [B286]). Otherwise it is the actor's single
+-- DR value, as before.
+function getLocationDR(rActor, sHitLocation)
+	local nodeCT = ActorManager.getCTNode(rActor);
+	local nGeneral = tonumber(string.match(DB.getValue(nodeCT, "combat.dr", "0"), "%-?%d+%.?%d*") or "") or 0;
+
+	local tWords = {};
+	for _,s in ipairs(_tLocationWords[sHitLocation or ""] or {}) do
+		tWords[s] = true;
+	end
+
+	local bHasLocations = false;
+	local nDR = 0;
+	for _,nodeDefense in ipairs(DB.getChildList(ActorManager.getCreatureNode(rActor), "combat.defenseslist")) do
+		local sLocations = DB.getValue(nodeDefense, "locations", ""):lower();
+		if (DB.getValue(nodeDefense, "isHidden", 0) == 0) and sLocations:match("%a") then
+			bHasLocations = true;
+			for sWord in sLocations:gmatch("%a+") do
+				if tWords[sWord] then
+					nDR = nDR + (tonumber(string.match(DB.getValue(nodeDefense, "dr", ""), "%d+") or "") or 0);
+					break;
+				end
+			end
+		end
+	end
+	return bHasLocations and nDR or nGeneral;
 end
 
 function applyInjury(rSource, rTarget, sType, nInjury, sMessage)
@@ -458,9 +507,12 @@ function updateDamage(rActor)
         DB.setValue(nodeActor, "hpstatus", "string", ActorManagerGURPS4e.getHPStatusThreshold(rActor));
     elseif ActorManager.isRecordType(rActor, "vehicle") then
     -- TODO: Vehicle Damage
+		return;
 	else
 		return;
     end
+
+	ActorManagerGURPS4e.updateHalfMoveDodge(rActor);
 end
 
 -- sNode is the weapon mode rolled, if any; it tells melee from ranged for effects.

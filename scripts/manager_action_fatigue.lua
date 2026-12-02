@@ -60,4 +60,6 @@ function updateFatigue(rActor)
 	else
 		return;
 	end
+
+	ActorManagerGURPS4e.updateHalfMoveDodge(rActor);
 end

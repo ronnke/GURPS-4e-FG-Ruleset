@@ -24,7 +24,7 @@ function onInit()
 		local rEffect = w.getEffect and w.getEffect();
 		if rEffect then
 			local tPreset = tPresets[(rEffect.sName or "")] or {};
-			local sName = rEffect.sName;
+			local sName = tPreset.sEffectName or rEffect.sName;
 			if (tPreset.sTags or "") ~= "" then
 				sName = sName .. "; " .. tPreset.sTags;
 			end

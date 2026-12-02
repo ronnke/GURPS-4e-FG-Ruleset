@@ -116,6 +116,22 @@ function calcRangeModifier(length, unit)
   return ManagerGURPS4e.getRangePenaltyYards((tonumber(length) or 0) * nYardsPerUnit);
 end
 
+-- Range penalty for a distance measured on a map whose distance suffix is sUnits ("ft", "m", "yd" and so
+-- on). A blank or unrecognised suffix is taken as yards.
+function calcRangeModForUnits(nDistance, sUnits)
+  if _tYardsPerUnit[sUnits or ""] then
+    return ManagerGURPS4e.calcRangeModifier(nDistance, sUnits);
+  end
+  return ManagerGURPS4e.calcRangeMod(nDistance);
+end
+
+-- Basic Speed of an actor record as a number. The field is text, so it may be blank or carry extra text
+-- ("5.25 (5)"); anything without a number gives 0.
+function getBasicSpeed(nodeActor)
+  local vSpeed = DB.getValue(nodeActor, "attributes.basicspeed", "");
+  return tonumber(string.match(tostring(vSpeed or ""), "%-?%d+%.?%d*")) or 0;
+end
+
 function normalizeGURPSDice(s)
     -- Remove all whitespace and convert 'x' to '*'
     s = s:gsub("%s+", ""):gsub("x", "*")

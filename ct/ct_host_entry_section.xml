@@ -934,7 +934,7 @@
           end
 
           function onValueChanged()
-            window.updateInjury();
+            window.onHitLocationChanged();
           end
 				</script>
         <center />
@@ -979,6 +979,7 @@
 					end
 
           function onValueChanged()
+            window.saveTargetDefaults();
             window.updateInjury();
           end
         </script>
@@ -1018,6 +1019,7 @@
 					end
 
           function onValueChanged()
+            window.saveTargetDefaults();
             window.updateInjury();
           end
         </script>

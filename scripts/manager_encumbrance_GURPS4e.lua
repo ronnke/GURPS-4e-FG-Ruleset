@@ -12,12 +12,21 @@ function onTabletopInit()
 		DB.addHandler("charsheet.*.attributes.basiclift", "onUpdate", CharEncumbranceManagerGURPS4e.onBasicLiftChange);
 		DB.addHandler("charsheet.*.attributes.basicmove", "onUpdate", CharEncumbranceManagerGURPS4e.onBasicMoveChange);
 		DB.addHandler("charsheet.*.attributes.halfmovedodge", "onUpdate", CharEncumbranceManagerGURPS4e.onHalfMoveDodgeChange);
+		DB.addHandler("charsheet.*.attributes.basicspeed", "onUpdate", CharEncumbranceManagerGURPS4e.onBasicSpeedChange);
 
-		DB.addHandler("charsheet.*.encumbrance.enc0_weight", "onUpdate", CharEncumbranceManagerGURPS4e.onEncumbranceFieldChange);
-		DB.addHandler("charsheet.*.encumbrance.enc1_weight", "onUpdate", CharEncumbranceManagerGURPS4e.onEncumbranceFieldChange);
-		DB.addHandler("charsheet.*.encumbrance.enc2_weight", "onUpdate", CharEncumbranceManagerGURPS4e.onEncumbranceFieldChange);
-		DB.addHandler("charsheet.*.encumbrance.enc3_weight", "onUpdate", CharEncumbranceManagerGURPS4e.onEncumbranceFieldChange);
-		DB.addHandler("charsheet.*.encumbrance.enc4_weight", "onUpdate", CharEncumbranceManagerGURPS4e.onEncumbranceFieldChange);
+		-- Weight, Move and Dodge at each level: the current Move and Dodge follow any of them. Dodge at
+		-- None also sets Dodge at the other levels.
+		for i = 0, 4 do
+			for _,sField in ipairs({ "_weight", "_move", "_dodge" }) do
+				local fn = CharEncumbranceManagerGURPS4e.onEncumbranceFieldChange;
+				if (i == 0) and (sField == "_dodge") then
+					fn = CharEncumbranceManagerGURPS4e.onNoEncumbranceDodgeChange;
+				end
+				DB.addHandler("charsheet.*.encumbrance.enc" .. i .. sField, "onUpdate", fn);
+			end
+		end
+
+		CharEncumbranceManagerGURPS4e.initDodgeBase();
 	end
 end
 
@@ -81,6 +90,58 @@ end
 
 function onEncumbranceFieldChange(nodeField)
 	local nodeChar = DB.getChild(nodeField, "...");
+	CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
+end
+
+-- Dodge is Basic Speed + 3, dropping fractions [B17]. Bonuses such as Combat Reflexes are typed into
+-- Dodge at None on top of that. encumbrance.dodgebase keeps the Basic Speed part, so a Basic Speed
+-- change moves Dodge by the same amount and keeps the bonus.
+function getDodgeBase(nodeChar)
+	local nBasicSpeed = ManagerGURPS4e.getBasicSpeed(nodeChar);
+	if nBasicSpeed <= 0 then
+		return nil;
+	end
+	return math.floor(nBasicSpeed) + 3;
+end
+
+-- Characters saved before dodgebase existed: their Dodge was typed for their current Basic Speed.
+function initDodgeBase()
+	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
+		if not DB.getChild(nodeChar, "encumbrance.dodgebase") then
+			local nBase = CharEncumbranceManagerGURPS4e.getDodgeBase(nodeChar);
+			if nBase and (DB.getValue(nodeChar, "encumbrance.enc0_dodge", 0) ~= 0) then
+				DB.setValue(nodeChar, "encumbrance.dodgebase", "number", nBase);
+			end
+		end
+	end
+end
+
+function onBasicSpeedChange(nodeField)
+	local nodeChar = DB.getChild(nodeField, "...");
+	local nBase = CharEncumbranceManagerGURPS4e.getDodgeBase(nodeChar);
+	if not nBase then
+		return;
+	end
+	local nDodge = DB.getValue(nodeChar, "encumbrance.enc0_dodge", 0);
+	local nodeOldBase = DB.getChild(nodeChar, "encumbrance.dodgebase");
+	if not nodeOldBase and (nDodge ~= 0) then
+		-- Dodge was typed (or imported) before Basic Speed: keep it, and follow Basic Speed from now on.
+		DB.setValue(nodeChar, "encumbrance.dodgebase", "number", nBase);
+		return;
+	end
+	local nBonus = nodeOldBase and (nDodge - DB.getValue(nodeOldBase, "", 0)) or 0;
+	CharManager.setValueIfChanged(nodeChar, "encumbrance.dodgebase", "number", nBase);
+	-- onNoEncumbranceDodgeChange then sets the other levels and the current Dodge.
+	CharManager.setValueIfChanged(nodeChar, "encumbrance.enc0_dodge", "number", nBase + nBonus);
+end
+
+-- Dodge at each encumbrance level is Dodge at None minus the level [B17].
+function onNoEncumbranceDodgeChange(nodeField)
+	local nodeChar = DB.getChild(nodeField, "...");
+	local nDodge = DB.getValue(nodeField, "", 0);
+	for i = 1, 4 do
+		CharManager.setValueIfChanged(nodeChar, "encumbrance.enc" .. i .. "_dodge", "number", nDodge - i);
+	end
 	CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
 end
 
