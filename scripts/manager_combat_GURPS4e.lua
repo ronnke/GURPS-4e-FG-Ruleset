@@ -60,6 +60,9 @@ end
 
 local _tSortKeyFields = { "speed", "attributes.dexterity", "friendfoe", "name" };
 local _bSyncing = false;
+-- The CTSI option for the sort in progress: read once per sort, not once per comparison. Declared
+-- here, above syncTurnOrderMain, so that function sets this local rather than a global.
+local _sSortOptCTSI = nil;
 
 function initTurnOrderSync()
 	EffectManager.setInitAscending(true);
@@ -192,8 +195,6 @@ end
 --
 
 -- NOTE: Lua sort function expects the opposite boolean value compared to built-in FG sorting
--- The CTSI option for the sort in progress: read once per sort, not once per comparison.
-local _sSortOptCTSI = nil;
 function sortfuncGURPS(node1, node2)
   local bHost = Session.IsHost;
   local sOptCTSI = _sSortOptCTSI or OptionsManager.getOption("CTSI");
@@ -529,8 +530,8 @@ function rollStandardEntryInit(tInit)
 	end
 	
 	-- For PCs, we always roll unique initiative
-	if CombatManager.isPlayerCT(tInit.nodeEntry) then
-		local rActor = ActorManager.resolveActor(tInit.nodeEntry);
+	local rActor = ActorManager.resolveActor(tInit.nodeEntry);
+	if ActorManager.isPC(rActor) then
 		local nodeActor = ActorManager.getCreatureNode(rActor);
 		tInit.nBasicSpeed = tonumber(DB.getValue(nodeActor, "attributes.basicspeed", "0"));
 		CombatManagerGURPS4e.helperRollEntryInit(tInit);

@@ -92,10 +92,6 @@ function action(draginfo)
     local sWeapon = "";
     local sDamage = "";
     local sMode = "";
-    local nRoF = 1;
-    local nRcl = 1;
-    local sOperator = "";
-    local nNum = 0
     
     local rRoll = { sType = sType, sDesc = sDesc, aDice = aDice, nMod = nMod };
 

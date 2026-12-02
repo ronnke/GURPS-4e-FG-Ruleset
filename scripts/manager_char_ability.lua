@@ -25,9 +25,6 @@ function onTabletopInit()
 		DB.addHandler("charsheet.*.abilities.spelllist.*.points", "onUpdate", CharAbilityManager.onSpellDataChanged);
 		DB.addHandler("charsheet.*.abilities.spelllist.*.level_adj", "onUpdate", CharAbilityManager.onSpellDataChanged);
 		DB.addHandler("charsheet.*.abilities.spelllist.*.points_adj", "onUpdate", CharAbilityManager.onSpellDataChanged);
-		DB.addHandler("charsheet.*.traits.adslist.*.name", "onUpdate", CharAbilityManager.onAdvantageChanged);
-		DB.addHandler("charsheet.*.traits.adslist.*.points", "onUpdate", CharAbilityManager.onAdvantageChanged);
-		DB.addHandler("charsheet.*.traits.adslist", "onChildDeleted", CharAbilityManager.onAdvantageDeleted);
 
 		DB.addHandler("charsheet.*.abilities.powerlist.*.type", "onUpdate", CharAbilityManager.onPowerDataChanged);
 		DB.addHandler("charsheet.*.abilities.powerlist.*.points", "onUpdate", CharAbilityManager.onPowerDataChanged);
@@ -150,14 +147,8 @@ function reconcileSpell(nodeSpell)
 
 	local abilityInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, abilityType, totalCP, abilityName, "", adjustmentLevel);
 	if abilityInfo then
-		-- IQ-based spells add Magery (B235).
-		local nLevel = abilityInfo.level;
-		local typeInfo = CharAbilityManager.getBasisAndDiffFromType(abilityType);
-		if typeInfo and typeInfo.basis == "IQ" then
-			nLevel = nLevel + CharAbilityManager.getMageryLevel(nodeChar);
-		end
-		if nLevel ~= currentLevel then
-			DB.setValue(nodeSpell, "level", "number", nLevel);
+		if abilityInfo.level ~= currentLevel then
+			DB.setValue(nodeSpell, "level", "number", abilityInfo.level);
 		end
 		return;
 	end
@@ -165,40 +156,6 @@ function reconcileSpell(nodeSpell)
 	if adjustmentLevel ~= currentLevel then
 		DB.setValue(nodeSpell, "level", "number", adjustmentLevel);
 	end
-end
-
--- The character's Magery level from an advantage named "Magery" or "Magery N": N, or worked out from
--- its points (5 points for Magery 0, +10 per level). Limited Magery ("Magery 2 (Fire only)") is left
--- out, since it only applies to some spells.
-function getMageryLevel(nodeChar)
-	local nBest = 0;
-	for _,nodeTrait in ipairs(DB.getChildList(nodeChar, "traits.adslist")) do
-		local sName = StringManager.trim(DB.getValue(nodeTrait, "name", ""));
-		local sLevel = sName:match("^[Mm]agery%s*(%d*)$");
-		if sLevel then
-			local nLevel = tonumber(sLevel);
-			if not nLevel then
-				nLevel = math.max(0, math.floor((DB.getValue(nodeTrait, "points", 0) - 5) / 10));
-			end
-			nBest = math.max(nBest, nLevel);
-		end
-	end
-	return nBest;
-end
-
--- Reconciles every spell of a character (when Magery changes).
-function reconcileAllSpells(nodeChar)
-	for _,nodeSpell in ipairs(DB.getChildList(nodeChar, "abilities.spelllist")) do
-		CharAbilityManager.reconcileSpell(nodeSpell);
-	end
-end
--- An advantage's name or points changed: charsheet.id.traits.adslist.id.field.
-function onAdvantageChanged(nodeField)
-	CharAbilityManager.reconcileAllSpells(DB.getChild(nodeField, "....."));
-end
--- An advantage was deleted: charsheet.id.traits.adslist.
-function onAdvantageDeleted(nodeList)
-	CharAbilityManager.reconcileAllSpells(DB.getChild(nodeList, "..."));
 end
 
 function reconcileOther(nodeOther)

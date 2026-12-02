@@ -32,7 +32,8 @@ function onTabletopInit()
 			DB.addHandler(sActors .. ".combat.meleecombatlist.*.meleemodelist.*.skill", "onUpdate", CharCombatManager.onModeSkillChanged);
 			DB.addHandler(sActors .. ".combat.rangedcombatlist.*.rangedmodelist.*.skill", "onUpdate", CharCombatManager.onModeSkillChanged);
 
-			-- Weapon damage dice follow the mode's base damage and the actor's thrust and swing.
+			-- Weapon damage dice follow the mode's base damage and the actor's thrust and swing. Thrust and
+			-- swing follow ST (CharManager writes them when ST changes), so ST needs no handler of its own.
 			DB.addHandler(sActors .. ".combat.meleecombatlist.*.meleemodelist.*.basedamage", "onUpdate", CharCombatManager.onModeBaseDamageChanged);
 			DB.addHandler(sActors .. ".combat.rangedcombatlist.*.rangedmodelist.*.basedamage", "onUpdate", CharCombatManager.onModeBaseDamageChanged);
 			DB.addHandler(sActors .. ".attributes.thrust", "onUpdate", CharCombatManager.onBasicDamageChanged);
@@ -311,14 +312,14 @@ function getModeName(sDamage)
 end
 
 
--- Thrust, swing and ST for an actor: the sheet's own values, or from vST when it differs from the
--- actor's ST (a weapon's own ST).
+-- Thrust, swing and ST for an actor, worked out from ST with the basic damage table [B16]: the
+-- actor's current ST, or vST when given (a weapon's own ST). An actor with no ST keeps the thrust
+-- and swing written on its sheet.
 local function getActorBasicDamage(nodeActor, vST)
 	local nST = DB.getValue(nodeActor, "attributes.strength", 0);
 	local nUseST = toNumber(vST, nST);
-	if nUseST == nST then
-		return DB.getValue(nodeActor, "attributes.thrust", ManagerGURPS4e.getItemThrust(nST)),
-				DB.getValue(nodeActor, "attributes.swing", ManagerGURPS4e.getItemSwing(nST)), nST;
+	if nUseST <= 0 then
+		return DB.getValue(nodeActor, "attributes.thrust", ""), DB.getValue(nodeActor, "attributes.swing", ""), nST;
 	end
 	return ManagerGURPS4e.getItemThrust(nUseST), ManagerGURPS4e.getItemSwing(nUseST), nUseST;
 end

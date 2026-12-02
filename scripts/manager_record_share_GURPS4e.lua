@@ -235,11 +235,19 @@ function handleItemShare(node, tOutput)
 			table.insert(tOutput, string.format("%s: %s", Interface.getString("trait_page_label"), DB.getText(node, "page", "")));
 		end
 
+		local bDefense = LibraryDataGURPS4e.isDefense(node);
+		local bMeleeWeapon = LibraryDataGURPS4e.isMeleeWeapon(node);
+		local bRangedWeapon = LibraryDataGURPS4e.isRangedWeapon(node);
 		if bDefense then
+			addItemShareFields(node, tOutput, { "db", "dr", "locations" });
 		end
 		if bMeleeWeapon then
+			addItemShareFields(node, tOutput, { "skill", "damage", "reach", "parry", "st" });
+			addItemShareModes(node, tOutput, "meleemodelist", { "damage", "reach", "parry" });
 		end
 		if bRangedWeapon then
+			addItemShareFields(node, tOutput, { "skill", "damage", "acc", "range", "rof", "shots", "st", "bulk", "rcl" });
+			addItemShareModes(node, tOutput, "rangedmodelist", { "damage", "acc", "range", "rof", "shots", "rcl" });
 		end
 
 		if DB.getText(node, "notes", "") ~= "" then
@@ -251,6 +259,33 @@ function handleItemShare(node, tOutput)
 
 		if DB.getText(node, "nonid_notes", "") ~= "" then
 			table.insert(tOutput, DB.getText(node, "nonid_notes", ""));
+		end
+	end
+end
+
+-- Adds "Label: value" for each of an item's fields that has a value, labelled with item_label_<field>.
+function addItemShareFields(node, tOutput, tFields)
+	for _,sField in ipairs(tFields) do
+		local sValue = StringManager.trim(DB.getText(node, sField, ""));
+		if sValue ~= "" then
+			table.insert(tOutput, string.format("%s: %s", Interface.getString("item_label_" .. sField), sValue));
+		end
+	end
+end
+
+-- Adds one line per named weapon mode record (such as an import's modes): "Mode: field values".
+function addItemShareModes(node, tOutput, sList, tFields)
+	for _,nodeMode in ipairs(DB.getChildList(node, sList)) do
+		local sModeName = StringManager.trim(DB.getText(nodeMode, "modename", ""));
+		if sModeName ~= "" then
+			local tParts = {};
+			for _,sField in ipairs(tFields) do
+				local sValue = StringManager.trim(DB.getText(nodeMode, sField, ""));
+				if sValue ~= "" then
+					table.insert(tParts, string.format("%s %s", Interface.getString("item_label_" .. sField), sValue));
+				end
+			end
+			table.insert(tOutput, string.format("%s: %s", sModeName, table.concat(tParts, ", ")));
 		end
 	end
 end

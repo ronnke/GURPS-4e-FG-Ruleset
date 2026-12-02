@@ -275,7 +275,7 @@ local swingDmg = {
 
 -- Looks up basic damage for a given ST in a thrust or swing table.
 -- ST between table entries rounds up to the next entry.
--- Above ST 100, adds +1d per full or partial 10 ST (B17).
+-- Above ST 100, adds +1d per full 10 ST (B16).
 local function lookupBasicDamage(tTable, vST)
 	local nST = tonumber(vST);
 	if not nST then

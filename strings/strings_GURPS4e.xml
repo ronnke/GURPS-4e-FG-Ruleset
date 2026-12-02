@@ -359,6 +359,8 @@
 	<string name="item_grouped_tooltip_acc">Accuracy</string>
 	<string name="item_grouped_tooltip_rof">Rate of Fire</string>
 	<string name="item_grouped_tooltip_rcl">Recoil Modifier</string>
+	<string name="item_grouped_tooltip_shots">Shots</string>
+	<string name="item_grouped_tooltip_bulk">Bulk Penalty</string>
 
 	<!-- Vehicles -->
 	<string name="vehicle_label_type">Type</string>
@@ -412,6 +414,8 @@
 	<string name="vehicle_grouped_tooltip_ht">Health</string>
 	<string name="vehicle_grouped_tooltip_lwt">Loaded Weight</string>
 	<string name="vehicle_grouped_tooltip_occ">Occupants</string>
+	<string name="vehicle_grouped_tooltip_sm">Size Modifier</string>
+	<string name="vehicle_grouped_tooltip_dr">Damage Resistance</string>
 
 	<!-- Parcels -->
 
