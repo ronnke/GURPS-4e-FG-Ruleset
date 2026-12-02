@@ -347,11 +347,6 @@ function calculateRange(charSt, itemRange)
 	return table.concat(tOut, "/");
 end
 
--- Returns the weapon mode's parry value as written on the item (e.g. "0", "-1", "0F", "No").
-function calculateParry(sParry)
-	return StringManager.trim(tostring(sParry or ""));
-end
-
 -- The Parry to roll against for a weapon mode, and its flags ("F" fencing, "U" unbalanced).
 -- sParry is either a modifier as written on a weapon table ("0", "-1", "+1", "0F") or a final
 -- Parry score ("10", "9U"): an unsigned number of 3 or more is taken as the score; anything else is a
@@ -462,20 +457,6 @@ function getSkillType(sType)
 	end
 
 	return sResult;
-end
-
-function getVehicleST(nodeVehicle)
-    if not nodeVehicle then
-		return 0;
-	end
-
-	local sST,sHP = DB.getValue(nodeVehicle, "sthp", "0/0"):match("^%s*([0-9]+)[%s\\/|,]*([0-9]*)");
-
-	if StringManager.isNumberString(sST) then
-		return tonumber(sST);
-	end
-
-	return 0;
 end
 
 function getVehicleHP(nodeVehicle)

@@ -4,6 +4,7 @@
 --
 
 function onInit()
+	-- The speed reset lives in CombatManagerGURPS4e, so it runs with this window closed too.
 	OptionsManager.registerCallback("RNDINIT", onRNDINITOptionChanged);
 
 	setColor(ColorManager.getButtonTextColor());
@@ -41,22 +42,6 @@ end
 
 function onRNDINITOptionChanged()
 	registerCTMenu();
-
-	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
-	if sOptRNDINIT == "" and Session.IsHost then
-		local function resetSpeeds(nodeCT)
-			local nSpeed = ManagerGURPS4e.getBasicSpeed(nodeCT);
-
-			local rActor = ActorManager.resolveActor(nodeCT);
-			if ActorManager.isPC(rActor) then
-				local nodePC = ActorManager.getCreatureNode(rActor);
-				nSpeed = ManagerGURPS4e.getBasicSpeed(nodePC);
-			end
-
-			DB.setValue(nodeCT, "speed", "number", nSpeed);
-		end
-		CombatManager.callForEachCombatant(resetSpeeds);
-	end
 end
 
 function onClickDown(button, x, y)

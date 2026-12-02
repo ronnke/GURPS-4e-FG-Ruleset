@@ -288,6 +288,10 @@ end
 function applyDamage(rSource, rTarget, rRoll)
 	local nodeCT = ActorManager.getCTNode(rTarget);
 	if not nodeCT then
+		-- Damage is worked out in the combat tracker, so tell the GM instead of dropping it.
+		if rTarget and Session.IsHost then
+			ChatManager.SystemMessage(string.format(Interface.getString("damage_message_notinct"), ActorManager.resolveDisplayName(rTarget)));
+		end
 		return;
 	end
 
@@ -399,7 +403,7 @@ function applyInjury(rSource, rTarget, sType, nInjury, sMessage)
     elseif ActorManager.isRecordType(rTarget, "vehicle") then
         -- TODO: Vehicle Damage. Until then, tell the GM rather than dropping the hit silently.
         -- (Injury is applied on the host, so this local message is GM only.)
-        ChatManager.SystemMessage(string.format("[INJURY] %d %s on %s not applied: vehicle damage is not automated.",
+        ChatManager.SystemMessage(string.format(Interface.getString("damage_message_vehicle"),
                 nInjury, sType, ActorManager.resolveDisplayName(rTarget)));
         return;
     else
@@ -410,20 +414,20 @@ function applyInjury(rSource, rTarget, sType, nInjury, sMessage)
     local rMessagePlayer = { font = "sheetlabel", icon = "action_damage" };
 
     if (sType == "HP" or sType == "FP") and nInjury < 0 then
-	    rMessageGM.text = string.format("[HEALING] %d %s restored to: %s", -nInjury, sType, ActorManager.resolveDisplayName(rTarget));
-        rMessagePlayer.text = string.format("[HEALING] applied to: %s", ActorManager.resolveDisplayName(rTarget));
+	    rMessageGM.text = string.format(Interface.getString("damage_message_healing_gm"), -nInjury, sType, ActorManager.resolveDisplayName(rTarget));
+        rMessagePlayer.text = string.format(Interface.getString("damage_message_healing"), ActorManager.resolveDisplayName(rTarget));
         if sMessage and sMessage ~= "" then
             rMessageGM.text = rMessageGM.text .. string.format("\n( %s)",sMessage);
         end
     elseif sType == "HP" or sType == "FP" then
-	    rMessageGM.text = string.format("[INJURY] %d %s applied to: %s", nInjury, sType, ActorManager.resolveDisplayName(rTarget));
-        rMessagePlayer.text = string.format("[INJURY] applied to: %s", ActorManager.resolveDisplayName(rTarget));
+	    rMessageGM.text = string.format(Interface.getString("damage_message_injury_gm"), nInjury, sType, ActorManager.resolveDisplayName(rTarget));
+        rMessagePlayer.text = string.format(Interface.getString("damage_message_injury"), ActorManager.resolveDisplayName(rTarget));
         if sMessage and sMessage ~= "" then
             rMessageGM.text = rMessageGM.text .. string.format("\n( %s)",sMessage);
         end
     elseif sType == "CP" then
-	    rMessageGM.text = string.format("[CONTROL POINTS] %d CP acquired on: %s", nInjury, ActorManager.resolveDisplayName(rTarget));
-        rMessagePlayer.text = string.format("[CONTROL POINTS] acquired on: %s", ActorManager.resolveDisplayName(rTarget));
+	    rMessageGM.text = string.format(Interface.getString("damage_message_cp_gm"), nInjury, ActorManager.resolveDisplayName(rTarget));
+        rMessagePlayer.text = string.format(Interface.getString("damage_message_cp"), ActorManager.resolveDisplayName(rTarget));
         if sMessage and sMessage ~= "" then
             rMessageGM.text = rMessageGM.text .. string.format("\n( %s)",sMessage);
         end

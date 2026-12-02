@@ -108,26 +108,6 @@ function hasFeatures(nodeChar)
 	return DB.getChildCount(nodeChar, "traits.featureslist") > 0
 end
 
-function hasSkills(nodeChar)
-	return DB.getChildCount(nodeChar, "abilities.skilllist") > 0
-end
-
-function hasSpells(nodeChar)
-	return DB.getChildCount(nodeChar, "abilities.spelllist") > 0
-end
-
-function hasPowers(nodeChar)
-	return DB.getChildCount(nodeChar, "abilities.powerlist") > 0
-end
-
-function hasOther(nodeChar)
-	return DB.getChildCount(nodeChar, "abilities.otherlist") > 0
-end
-
-function hasAbilities(nodeChar)
-	return DB.getChildCount(nodeChar, "abilities.abilitieslist") > 0
-end
-
 function hasMeleeWeapons(nodeChar)
 	return DB.getChildCount(nodeChar, "combat.meleecombatlist") > 0
 end
@@ -172,8 +152,7 @@ function setBasicDamageFromST(nodeActor, nST)
 	if (nST or 0) <= 0 then
 		return false;
 	end
-	CharManager.setValueIfChanged(nodeActor, "attributes.thrust", "string", ManagerGURPS4e.getItemThrust(nST));
-	CharManager.setValueIfChanged(nodeActor, "attributes.swing", "string", ManagerGURPS4e.getItemSwing(nST));
+	CharCombatManager.setBasicDamage(nodeActor, ManagerGURPS4e.getItemThrust(nST), ManagerGURPS4e.getItemSwing(nST));
 	return true;
 end
 

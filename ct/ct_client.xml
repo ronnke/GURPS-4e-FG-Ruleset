@@ -20,7 +20,7 @@
   <windowclass name="sub_ct_header_client" merge="join">
     <script file="ct/scripts/clientct_header.lua" />
     <sheetdata>
-      <label_ct_header_init name="label_init" merge="delete" />
+      <label_ct_header_initresult name="label_init" merge="delete" />
 
       <spacer_ct_header_status name="label_status_spacer" insertbefore="label_name" />
       <label_ct_header_status name="label_status" insertbefore="label_name" />

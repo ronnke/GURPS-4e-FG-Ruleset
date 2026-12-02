@@ -35,6 +35,8 @@ function onTabletopInit()
 		DB.addHandler("charsheet.*.abilities.otherlist.*.otherlevel", "onUpdate", CharAbilityManager.onOtherDataChanged);
 		DB.addHandler("charsheet.*.abilities.otherlist.*.points", "onUpdate", CharAbilityManager.onOtherDataChanged);
 		DB.addHandler("charsheet.*.abilities.otherlist.*.defaults", "onUpdate", CharAbilityManager.onOtherDataChanged);
+
+		CharAbilityManager.initSkillNames();
 	end
 end
 
@@ -44,14 +46,42 @@ function onSkillDataChanged(nodeField)
 	CharManager.updatePointsTotal(DB.getChild(nodeField, "....."));
 end
 
+-- Skill names by node path, so a rename knows the old name. Filled when the tabletop opens and kept
+-- current on each rename.
+local _tSkillNames = {};
+function initSkillNames()
+	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
+		for _,nodeSkill in ipairs(DB.getChildList(nodeChar, "abilities.skilllist")) do
+			_tSkillNames[DB.getPath(nodeSkill)] = DB.getValue(nodeSkill, "name", "");
+		end
+	end
+end
+
 function onSkillNameChanged(nodeField)
 	local nodeSkill = DB.getChild(nodeField, "..");
+	local sPath = DB.getPath(nodeSkill);
+	local sOldName = _tSkillNames[sPath];
+	local sNewName = DB.getValue(nodeField, "", "");
+	_tSkillNames[sPath] = sNewName;
+
 	CharAbilityManager.reconcileSkill(nodeSkill);
-	-- Skills that defaulted to the old name must be refreshed too, and the old name isn't known
-	-- here, so every skill with defaults is reconciled.
+	-- Skills that default to the old or the new name are refreshed. A skill added since the tabletop
+	-- opened has no known old name, so then every skill with defaults is reconciled.
 	for _,skill in ipairs(DB.getChildList(DB.getParent(nodeSkill))) do
-		if skill ~= nodeSkill and DB.getValue(skill, "defaults", "") ~= "" then
-			CharAbilityManager.reconcileSkill(skill);
+		local sDefaults = DB.getValue(skill, "defaults", "");
+		if skill ~= nodeSkill and sDefaults ~= "" then
+			local bDependent = (sOldName == nil);
+			if not bDependent then
+				for _,sName in ipairs(CharAbilityManager.parseAbilityDefaultNames(sDefaults)) do
+					if (sName == sOldName) or (sName == sNewName) then
+						bDependent = true;
+						break;
+					end
+				end
+			end
+			if bDependent then
+				CharAbilityManager.reconcileSkill(skill);
+			end
 		end
 	end
 end
@@ -543,7 +573,9 @@ function makeRelativeLevelString(sBasis, numRelative)
 	return basis .. tostring(numRelative);
 end
 
-function isBasedOnAbility(nodeChar, abilityName, abilityNameToFind)
+-- tVisited holds the names already followed, so a basis loop left by renamed skills (A based on B,
+-- B based on A) ends instead of recursing forever.
+function isBasedOnAbility(nodeChar, abilityName, abilityNameToFind, tVisited)
 	if not nodeChar then
 		return false;
 	elseif not abilityName or abilityName == '' then
@@ -556,6 +588,12 @@ function isBasedOnAbility(nodeChar, abilityName, abilityNameToFind)
 		return true;
 	end
 
+	tVisited = tVisited or {};
+	if tVisited[abilityName] then
+		return false;
+	end
+	tVisited[abilityName] = true;
+
 	local statInfo = ActorManagerGURPS4e.getStat(nodeChar, abilityName);
 	if not statInfo then
 		return false;
@@ -567,7 +605,7 @@ function isBasedOnAbility(nodeChar, abilityName, abilityNameToFind)
 		return false;
 	end
 
-	return isBasedOnAbility(nodeChar, statInfo.basis, abilityNameToFind);
+	return isBasedOnAbility(nodeChar, statInfo.basis, abilityNameToFind, tVisited);
 end
 
 function addAbility(nodeChar, nodeAbility)

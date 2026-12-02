@@ -83,6 +83,24 @@ end
 
 function onTabletopInit()
 	CombatManagerGURPS4e.syncTurnOrder(true);
+	if Session.IsHost then
+		OptionsManager.registerCallback("RNDINIT", CombatManagerGURPS4e.onRandomInitOptionChanged);
+	end
+end
+
+-- Random initiative turned off: every combatant's speed goes back to its Basic Speed.
+function onRandomInitOptionChanged()
+	if not Session.IsHost or (OptionsManager.getOption("RNDINIT") ~= "") then
+		return;
+	end
+	CombatManager.callForEachCombatant(function(nodeCT)
+		local nodeActor = nodeCT;
+		local rActor = ActorManager.resolveActor(nodeCT);
+		if ActorManager.isPC(rActor) then
+			nodeActor = ActorManager.getCreatureNode(rActor) or nodeCT;
+		end
+		DB.setValue(nodeCT, "speed", "number", ManagerGURPS4e.getBasicSpeed(nodeActor));
+	end);
 end
 
 function onSortKeyChanged()

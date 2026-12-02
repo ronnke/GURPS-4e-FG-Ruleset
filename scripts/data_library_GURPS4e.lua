@@ -7,346 +7,59 @@ function getItemIsIdentified(vRecord, vDefault)
 	return RecordDataManager.getIDState("item", vRecord, true);
 end
 
-function isDefense(vRecord)
-  local bIsDefense = false;
-
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-  
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-  local sSubtypeLower = StringManager.trim(DB.getValue(nodeItem, "subtype", "")):lower();
-
-  if string.find(sTypeLower, "defense") then    
-    bIsDefense = true;
-  end
-  
-  return bIsDefense, sTypeLower, sSubtypeLower;
+-- Record type checks. Each reads the record's "type" field, trimmed and in lower case. vRecord is a
+-- database node or a node path.
+local function getRecordNode(vRecord)
+	if type(vRecord) == "string" then
+		return DB.findNode(vRecord);
+	elseif type(vRecord) == "databasenode" then
+		return vRecord;
+	end
+	return nil;
 end
 
-function isMeleeWeapon(vRecord)
-  local bIsMeleeWeapon = false;
-
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-  
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-  local sSubtypeLower = StringManager.trim(DB.getValue(nodeItem, "subtype", "")):lower();
-    
-  if string.find(sTypeLower, "melee") then
-    bIsMeleeWeapon = true;
-  end
-  
-  return bIsMeleeWeapon, sTypeLower, sSubtypeLower;
+-- Items: true when the type contains sWord, followed by the item's type and subtype.
+function itemTypeContains(vRecord, sWord)
+	local nodeItem = getRecordNode(vRecord);
+	if not nodeItem then
+		return false, "", "";
+	end
+	local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
+	local sSubtypeLower = StringManager.trim(DB.getValue(nodeItem, "subtype", "")):lower();
+	return (string.find(sTypeLower, sWord, 1, true) ~= nil), sTypeLower, sSubtypeLower;
 end
 
-function isRangedWeapon(vRecord)
-  local bIsRangedWeapon = false;
-
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-  local sSubtypeLower = StringManager.trim(DB.getValue(nodeItem, "subtype", "")):lower();
-  
-  if string.find(sTypeLower, "ranged") then
-    bIsRangedWeapon = true;
-  end
-  
-  return bIsRangedWeapon, sTypeLower, sSubtypeLower;
+-- Abilities and traits: true when the type contains sWord, or equals it when bExact.
+function recordTypeMatches(vRecord, sWord, bExact)
+	local nodeRecord = getRecordNode(vRecord);
+	if not nodeRecord then
+		return false, "", "";
+	end
+	local sTypeLower = StringManager.trim(DB.getValue(nodeRecord, "type", "")):lower();
+	if bExact then
+		return (sTypeLower == sWord);
+	end
+	return (string.find(sTypeLower, sWord, 1, true) ~= nil);
 end
 
-function isGroundVehicle(vRecord)
-  local bIsGroundVehicle = false;
+function isDefense(vRecord) return LibraryDataGURPS4e.itemTypeContains(vRecord, "defense"); end
+function isMeleeWeapon(vRecord) return LibraryDataGURPS4e.itemTypeContains(vRecord, "melee"); end
+function isRangedWeapon(vRecord) return LibraryDataGURPS4e.itemTypeContains(vRecord, "ranged"); end
+function isGroundVehicle(vRecord) return LibraryDataGURPS4e.itemTypeContains(vRecord, "ground vehicle"); end
+function isWatercraft(vRecord) return LibraryDataGURPS4e.itemTypeContains(vRecord, "watercraft"); end
+function isAircraft(vRecord) return LibraryDataGURPS4e.itemTypeContains(vRecord, "aircraft"); end
+function isSpacecraft(vRecord) return LibraryDataGURPS4e.itemTypeContains(vRecord, "spacecraft"); end
 
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-  
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-  local sSubtypeLower = StringManager.trim(DB.getValue(nodeItem, "subtype", "")):lower();
+function isSkill(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "skill"); end
+function isSpell(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "spell"); end
+function isPower(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "power"); end
+function isOther(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "other"); end
 
-  if string.find(sTypeLower, "ground vehicle") then
-    bIsGroundVehicle = true;
-  end
-  
-  return bIsGroundVehicle, sTypeLower, sSubtypeLower;
-end
-
-function isWatercraft(vRecord)
-  local bIsWatercraft = false;
-
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-  
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-  local sSubtypeLower = StringManager.trim(DB.getValue(nodeItem, "subtype", "")):lower();
-
-  if string.find(sTypeLower, "watercraft") then
-    bIsWatercraft = true;
-  end
-  
-  return bIsWatercraft, sTypeLower, sSubtypeLower;
-end
-
-function isAircraft(vRecord)
-  local bIsAircraft = false;
-
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-  
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-  local sSubtypeLower = StringManager.trim(DB.getValue(nodeItem, "subtype", "")):lower();
-
-  if string.find(sTypeLower, "aircraft") then
-    bIsAircraft = true;
-  end
-  
-  return bIsAircraft, sTypeLower, sSubtypeLower;
-end
-
-function isSpacecraft(vRecord)
-  local bIsSpacecraft = false;
-
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-  
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-  local sSubtypeLower = StringManager.trim(DB.getValue(nodeItem, "subtype", "")):lower();
-
-  if string.find(sTypeLower, "spacecraft") then
-    bIsSpacecraft = true;
-  end
-  
-  return bIsSpacecraft, sTypeLower, sSubtypeLower;
-end
-
-function isSkill(vRecord)
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-  
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-
-  if string.find(sTypeLower, "skill") then    
-    return true;
-  end
-  
-  return false;
-end
-
-function isSpell(vRecord)
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-  
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-
-  if string.find(sTypeLower, "spell") then    
-    return true;
-  end
-  
-  return false;
-end
-
-function isPower(vRecord)
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-  
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-  
-  if string.find(sTypeLower, "power") then    
-    return true;
-  end
-  
-  return false;
-end
-
-function isOther(vRecord)
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-  
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-
-  if string.find(sTypeLower, "other") then    
-    return true;
-  end
-  
-  return false;
-end
-
-function isAdvantage(vRecord)
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-  
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-
-  if sTypeLower == "advantage" then    
-    return true;
-  end
-  
-  return false;
-end
-
-function isDisadvantage(vRecord)
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-  
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-
-  if sTypeLower == "disadvantage" then    
-    return true;
-  end
-  
-  return false;
-end
-
-function isPerk(vRecord)
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-  
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-
-  if sTypeLower == "perk" then    
-    return true;
-  end
-  
-  return false;
-end
-
-function isQuirk(vRecord)
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-  
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-
-  if sTypeLower == "quirk" then    
-    return true;
-  end
-  
-  return false;
-end
-
-function isFeature(vRecord)
-  local nodeItem;
-  if type(vRecord) == "string" then
-    nodeItem = DB.findNode(vRecord);
-  elseif type(vRecord) == "databasenode" then
-    nodeItem = vRecord;
-  end
-  if not nodeItem then
-    return false, "", "";
-  end
-  
-  local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-
-  if sTypeLower == "feature" then    
-    return true;
-  end
-  
-  return false;
-end
+function isAdvantage(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "advantage", true); end
+function isDisadvantage(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "disadvantage", true); end
+function isPerk(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "perk", true); end
+function isQuirk(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "quirk", true); end
+function isFeature(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "feature", true); end
 
 aRecordOverrides = {
 -- Core Overrides
