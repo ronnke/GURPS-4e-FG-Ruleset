@@ -995,4 +995,4 @@ function applyHardened(nDivisor, sHardened)
 	end
 
 	return nDivisor
-end
+end

@@ -1,0 +1,16 @@
+# Line endings: text files are stored with LF in the repository. On Windows, Git (core.autocrlf)
+# checks them out with CRLF, which Fantasy Grounds reads fine.
+* text=auto
+*.lua text
+*.xml text
+*.md text
+*.txt text
+*.html text
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.webp binary
+*.fgf binary
+*.pak binary
+*.ttf binary

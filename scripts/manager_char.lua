@@ -23,6 +23,8 @@ end
 function onTabletopInit()
 	if Session.IsHost then
 		DB.addHandler("charsheet.*.attributes.strength", "onUpdate", CharManager.onStrengthChanged);
+		DB.addHandler("npc.*.attributes.strength", "onUpdate", CharManager.onNPCStrengthChanged);
+		DB.addHandler(CombatManager.CT_LIST .. ".*.attributes.strength", "onUpdate", CharManager.onNPCStrengthChanged);
 		DB.addHandler("charsheet.*.attributes.dexterity", "onUpdate", CharManager.onDexterityChanged);
 		DB.addHandler("charsheet.*.attributes.intelligence", "onUpdate", CharManager.onIntelligenceChanged);
 		DB.addHandler("charsheet.*.attributes.health", "onUpdate", CharManager.onHealthChanged);
@@ -158,8 +160,40 @@ function onCharItemDelete(nodeItem)
 	CharCombatManager.removeItem(nodeItem);
 end
 
+-- Writes a field only when its value changes, so update handlers don't fire for nothing.
+function setValueIfChanged(node, sField, sType, vValue)
+	if DB.getValue(node, sField) ~= vValue then
+		DB.setValue(node, sField, sType, vValue);
+	end
+end
+
+-- Thrust and swing follow ST [B16]. An actor with no ST keeps what is written on its sheet.
+function setBasicDamageFromST(nodeActor, nST)
+	if (nST or 0) <= 0 then
+		return false;
+	end
+	CharManager.setValueIfChanged(nodeActor, "attributes.thrust", "string", ManagerGURPS4e.getItemThrust(nST));
+	CharManager.setValueIfChanged(nodeActor, "attributes.swing", "string", ManagerGURPS4e.getItemSwing(nST));
+	return true;
+end
+
+-- ST changed on an NPC record or a combat tracker entry. A PC's CT entry shows the character
+-- sheet's ST, which onStrengthChanged handles.
+function onNPCStrengthChanged(nodeField)
+	local nodeActor = DB.getChild(nodeField, "...");
+	if ActorManager.isPC(ActorManager.resolveActor(nodeActor)) then
+		return;
+	end
+	CharManager.setBasicDamageFromST(nodeActor, DB.getValue(nodeField, "", 0));
+end
+
 function onStrengthChanged(nodeField)
 	local nodeChar = DB.getChild(nodeField, "...");
+	local nST = DB.getValue(nodeField, "", 0);
+	if CharManager.setBasicDamageFromST(nodeChar, nST) then
+		-- Basic Lift is ST x ST / 5, rounded to a whole number when 10 or more [B15].
+		CharManager.setValueIfChanged(nodeChar, "attributes.basiclift", "string", CharEncumbranceManagerGURPS4e.formatWeight(CharEncumbranceManagerGURPS4e.calcBasicLift(nST)));
+	end
 	CharAbilityManager.reconcileAbilitiesBasedOn(nodeChar, "ST");
 end
 
