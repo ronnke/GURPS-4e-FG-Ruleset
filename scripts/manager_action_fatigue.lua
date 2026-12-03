@@ -3,9 +3,6 @@
 -- attribution and copyright information.
 --
 
-function onInit()
-end
-
 function applyFatigue(rSource, rTarget, bSecret, sDamage, nTotal)
 	local nodeTarget;
 	if ActorManager.isPC(rTarget) then
@@ -62,4 +59,5 @@ function updateFatigue(rActor)
 	end
 
 	ActorManagerGURPS4e.updateHalfMoveDodge(rActor);
+	ActorManagerGURPS4e.updateLowFatigue(rActor);
 end

@@ -3,31 +3,6 @@
 -- attribution and copyright information.
 --
 
-function onInit()
--- TODO: Implement Trait Management
-end
-
-function onTabletopInit()
-	if Session.IsHost then
---		DB.addHandler(DB.getPath("charsheet.*.traits.adslist.*.*"), "onUpdate", self.onAdvantageUpdated);
---		DB.addHandler(DB.getPath("charsheet.*.traits.perkslist.*.*"), "onUpdate", self.onPerkUpdated);
---		DB.addHandler(DB.getPath("charsheet.*.traits.disadslist.*.*"), "onUpdate", self.onDisadvantageUpdated);
---		DB.addHandler(DB.getPath("charsheet.*.traits.quirkslist.*.*"), "onUpdate", self.onQuirkUpdated);
-	end
-end
-
-function onAdvantageUpdated(nodeField)
-end
-
-function onPerkUpdated(nodeField)
-end
-
-function onDisadvantageUpdated(nodeField)
-end
-
-function onQuirkUpdated(nodeField)
-end
-
 function addTrait(nodeChar, nodeTrait)
 	if not nodeChar or not nodeTrait then  
 		return false;
@@ -66,7 +41,7 @@ function addTrait(nodeChar, nodeTrait)
 	end
 
 	if ActorManager.isPC(nodeChar) then
-		local traitList = "";
+		local traitList;
 		if bAdvantage then
 			traitList = "traits.adslist";
 		elseif bPerk then

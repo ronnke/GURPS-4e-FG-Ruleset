@@ -57,6 +57,16 @@ function handleAbilityShare(node, tOutput)
 	end
 end
 
+-- The type field of a skill, spell or power on a character sheet. On a library record that field holds
+-- the record's category ("Skill"), which the heading already shows, so it is left out.
+local function getSheetAbilityType(node, sCategory, sLibraryField)
+	local sType = StringManager.trim(DB.getText(node, "type", ""));
+	if (sType:lower() == sCategory) or (DB.getText(node, sLibraryField, "") ~= "") then
+		return "";
+	end
+	return sType;
+end
+
 function handleAbilitySkillShare(node, tOutput)
 	table.insert(tOutput, string.format("%s - %s", Interface.getString("library_recordtype_single_skill"), DB.getText(node, "name", "")));
 	table.insert(tOutput, "");
@@ -71,8 +81,9 @@ function handleAbilitySkillShare(node, tOutput)
 		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_prerequisite_label"), DB.getText(node, "skillprerequisite", "")));
 	end
 
-	if DB.getText(node, "type", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_type_label"), DB.getText(node, "type", "")));
+	local sSheetType = getSheetAbilityType(node, "skill", "skilltype");
+	if sSheetType ~= "" then
+		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_type_label"), sSheetType));
 	end
 	if DB.getText(node, "defaults", "") ~= "" then
 		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_default_label"), DB.getText(node, "defaults", "")));
@@ -125,8 +136,9 @@ function handleAbilitySpellShare(node, tOutput)
 	if DB.getText(node, "class", "") ~= "" then
 		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spellclass_label"), DB.getText(node, "class", "")));
 	end
-	if DB.getText(node, "type", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spelltype_label"), DB.getText(node, "type", "")));
+	local sSheetType = getSheetAbilityType(node, "spell", "spelltype");
+	if sSheetType ~= "" then
+		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spelltype_label"), sSheetType));
 	end
 	if DB.getText(node, "resist", "") ~= "" then
 		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spellresist_label"), DB.getText(node, "resist", "")));
@@ -165,8 +177,9 @@ function handleAbilityPowerShare(node, tOutput)
 		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_default_label"), DB.getText(node, "powerdefault", "")));
 	end
 
-	if DB.getText(node, "type", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_type_label"), DB.getText(node, "type", "")));
+	local sSheetType = getSheetAbilityType(node, "power", "powerskill");
+	if sSheetType ~= "" then
+		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_type_label"), sSheetType));
 	end
 	if DB.getText(node, "defaults", "") ~= "" then
 		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_default_label"), DB.getText(node, "defaults", "")));

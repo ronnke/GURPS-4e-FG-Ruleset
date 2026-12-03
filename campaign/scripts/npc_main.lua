@@ -23,7 +23,7 @@ function onDrop(x, y, draginfo)
     	return true;
 	end
 
-	if draginfo.isType("shortcut") and not bReadOnly then
+	if draginfo.isType("shortcut") then
 		local sClass = draginfo.getShortcutData();
 		local nodeSource = draginfo.getDatabaseNode();
 

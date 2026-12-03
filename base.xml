@@ -32,9 +32,6 @@
 	<!-- Graphics -->	
 	<includefile source="graphics/graphics_GURPS4e.xml" />
 
-  <!-- Common -->
-  <includefile source="common/template_GURPS4e.xml" />
-
   <!-- Campaign Records -->
   <includefile source="campaign/template_campaign.xml" />
 	<includefile source="campaign/campaign_classes.xml" />

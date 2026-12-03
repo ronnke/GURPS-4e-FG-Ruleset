@@ -6,9 +6,6 @@
 -- Combat lists that inventory items add entries to.
 local _tCombatLists = { "combat.defenseslist", "combat.meleecombatlist", "combat.rangedcombatlist" };
 
-function onInit()
-end
-
 -- Ability lists and attributes a weapon mode's skill can name.
 local _tWeaponSkillLists = { "skilllist", "spelllist", "powerlist", "otherlist" };
 local _tWeaponSkillAttributes = { "strength", "dexterity", "intelligence", "health", "perception", "will" };
@@ -18,10 +15,10 @@ function onTabletopInit()
 		DB.addHandler("charsheet.*.inventorylist.*.isidentified", "onUpdate", CharCombatManager.onItemIDChanged);
 		DB.addHandler("charsheet.*.inventorylist.*.carried", "onUpdate", CharCombatManager.onCarriedChanged);
 
-		-- Weapon mode levels follow the skill they name.
+		-- Weapon mode levels follow the skill they name. "level" is the worked-out level for every
+		-- ability type ("other" abilities type theirs into "otherlevel", and defaults can raise it).
 		for _,sList in ipairs(_tWeaponSkillLists) do
-			local sLevelField = (sList == "otherlist") and "otherlevel" or "level";
-			DB.addHandler("charsheet.*.abilities." .. sList .. ".*." .. sLevelField, "onUpdate", CharCombatManager.onWeaponSkillFieldChanged);
+			DB.addHandler("charsheet.*.abilities." .. sList .. ".*.level", "onUpdate", CharCombatManager.onWeaponSkillFieldChanged);
 			DB.addHandler("charsheet.*.abilities." .. sList .. ".*.name", "onUpdate", CharCombatManager.onWeaponSkillFieldChanged);
 			DB.addHandler("charsheet.*.abilities." .. sList, "onChildDeleted", CharCombatManager.onWeaponSkillDeleted);
 		end
@@ -411,14 +408,29 @@ local function getActorBasicDamage(nodeActor, vST)
 end
 
 -- Damage to roll for an actor: "thr" and "sw" damage is resolved with the actor's current thrust or
--- swing, so weapon damage follows ST. Other damage is returned unchanged.
+-- swing, so weapon damage follows ST. Other damage is returned unchanged. Damage in parts
+-- ("sw+2 cut, thr imp") is resolved part by part.
 function resolveActorDamage(nodeActor, sDamage)
-	if not nodeActor or not CharCombatManager.getDamageBase(sDamage) then
+	if not nodeActor or not (sDamage or ""):lower():match("%f[%a][st][hw]") then
 		return sDamage or "";
 	end
-	local sThrust, sSwing = getActorBasicDamage(nodeActor);
-	local _, sResolved = CharCombatManager.getModeNameAndDamage(sDamage, sThrust, sSwing);
-	return sResolved;
+	local tParts = ActionDamage.splitDamageParts(sDamage);
+	local bResolved = false;
+	local sThrust, sSwing;
+	for k, sPart in ipairs(tParts) do
+		if CharCombatManager.getDamageBase(sPart) then
+			if not sThrust then
+				sThrust, sSwing = getActorBasicDamage(nodeActor);
+			end
+			local _, sResolved = CharCombatManager.getModeNameAndDamage(sPart, sThrust, sSwing);
+			tParts[k] = sResolved;
+			bResolved = true;
+		end
+	end
+	if not bResolved then
+		return sDamage or "";
+	end
+	return table.concat(tParts, ", ");
 end
 
 -- Creates a combat entry in sList for an item. bPC adds the inventory link and identification.

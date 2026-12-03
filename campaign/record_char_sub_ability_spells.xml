@@ -7,57 +7,6 @@
 
 <root>
 
-  <template name="string_spelldetail_right">
-    <simplestring>
-      <frame mergerule="replace" name="fielddark" offset="10,5,10,5" hidereadonly="true" />
-      <stateframe>
-        <keyedit name="fieldfocus" offset="10,5,10,5" />
-        <hover name="fieldfocus" offset="10,5,10,5" hidereadonly="true" />
-        <drophilight name="fieldfocus" offset="10,5,10,5" hidereadonly="true" />
-      </stateframe>
-      <nodrag />
-      <center />
-      <delaykeyupdate />
-      <noscroll />
-    </simplestring>
-  </template>
-
-    <template name="string_spelldetail_left">
-    <simplestring>
-      <frame mergerule="replace" name="fielddark" offset="10,5,10,5" hidereadonly="true" />
-      <stateframe>
-        <keyedit name="fieldfocus" offset="10,5,10,5" />
-        <hover name="fieldfocus" offset="10,5,10,5" hidereadonly="true" />
-        <drophilight name="fieldfocus" offset="10,5,10,5" hidereadonly="true" />
-      </stateframe>
-      <nodrag />
-      <center />
-      <delaykeyupdate />
-    </simplestring>
-  </template>
-
-  <template name="string_spelldetail_center">
-    <simplestring>
-      <frame mergerule="replace" name="fielddark" offset="10,5,10,5" hidereadonly="true" />
-      <stateframe>
-        <keyedit name="fieldfocus" offset="10,5,10,5" />
-        <hover name="fieldfocus" offset="10,5,10,5" hidereadonly="true" />
-        <drophilight name="fieldfocus" offset="10,5,10,5" hidereadonly="true" />
-      </stateframe>
-      <multilinespacing>20</multilinespacing>
-      <nodrag />
-      <center />
-      <delaykeyupdate />
-    </simplestring>
-  </template>
-
-  <template name="label_fieldtop_bold_underline">
-    <label_fieldtop name="label">
-      <font>sheetlabel</font>
-      <underline />
-    </label_fieldtop>
-  </template>
-
 
   <windowclass name="charsheet_sub_ability_spells">
     <script>

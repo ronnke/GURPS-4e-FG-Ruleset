@@ -85,13 +85,9 @@ function action(draginfo)
     local rActor = ActorManagerGURPS4e.resolveActor(node);
     local sType = "dice";
     local sDesc = "[ROLL]";
-    local sTargetDesc = ""
-    local nTarget = 0;
+    local sTargetDesc, nTarget, sWeapon, sDamage, sMode;
     local aDice = { "d6","d6","d6" };
     local nMod = 0;
-    local sWeapon = "";
-    local sDamage = "";
-    local sMode = "";
     
     local rRoll = { sType = sType, sDesc = sDesc, aDice = aDice, nMod = nMod };
 

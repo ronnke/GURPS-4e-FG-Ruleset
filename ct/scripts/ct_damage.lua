@@ -62,8 +62,8 @@ function updateInjury()
 		return 0;
 	end
 
-	local nHP = DB.getValue(nodeCT, "attributes.hitpoints", 0);
-	local nST = DB.getValue(nodeCT, "attributes.strength", 0);
+	local nHP = ActorManagerGURPS4e.getHitPoints(rActor);
+	local nST = DB.getValue(ActorManager.getCreatureNode(rActor), "attributes.strength", 0);
 
 	local nDamage = math.max(0, tonumber(DB.getValue(node, "damage", 0)) or 0);
 	local sDamageType = DB.getValue(node, "damagetype", "");
@@ -129,16 +129,29 @@ function updateInjury()
 		end
 	end
 
-	-- Effects on the target: DR adds to the DR above; VULN, DMGRED and IMMUNE change the injury below.
 	local rSource = ActorManager.resolveActor(DB.getValue(node, "sourcenode", ""));
-	local tEffects = ActionDamage.getDamageTakenEffects(rActor, rSource, sDamageType, sHitLocation);
+	local tHit = {
+		sWeapon = DB.getValue(node, "weapon", ""),
+		sMode = DB.getValue(node, "mode", ""),
+		sAttackType = DB.getValue(node, "attacktype", ""),
+	};
+	local tEffects = ActionDamage.getDamageTakenEffects(rActor, rSource, sDamageType, sHitLocation, tHit);
 	nDR = nDR + tEffects.nDR;
-	DB.setValue(node, "effectnotes", "string", table.concat(tEffects.tNotes, "; "));
+
+	if nDamage > 0 then
+		local nAdded;
+		nDamage, nAdded = ActionDamage.addEffectAmount(node, rActor, nDamage, tEffects.nDamage, tEffects.tDamageDice);
+		if nAdded then
+			table.insert(tEffects.tNotes, 1, string.format("Damage %+g (effect)", nAdded));
+		end
+	end
 
 	nDivisor = ActionDamage.applyHardened(nDivisor, sHardened);
 
 	if nDivisor == 0 then
 		nDR = 0;
+	elseif (nDivisor < 1) and ((nDR + nDRModifier) <= 0) then
+		nDR = 1;
 	else
 		nDR = math.floor((nDR + nDRModifier) / nDivisor);
 	end
@@ -163,11 +176,21 @@ function updateInjury()
 		end
 	end
 
+	local bNoInjury = (nInjury == 0);
+	if not bNoInjury then
+		local nAdded;
+		nInjury, nAdded = ActionDamage.addEffectAmount(node, rActor, nInjury, tEffects.nInjury, tEffects.tInjuryDice);
+		if nAdded then
+			table.insert(tEffects.tNotes, string.format("Injury %+g (effect)", nAdded));
+		end
+	end
+	DB.setValue(node, "effectnotes", "string", table.concat(tEffects.tNotes, "; "));
+
 	if nMaxDamage ~= 0 and nInjury >= nMaxDamage then
 		nInjury = nMaxDamage;
 	end
 
-	if not bNoKnockback and ((bCr and nDamage > 0) or (bCut and nInjury == 0)) then
+	if not bNoKnockback and ((bCr and nDamage > 0) or (bCut and bNoInjury)) then
 		local nKBST = math.max(3, (nST > 0 and nST or nHP));
 		local nKBDamage = bDoubleKnockback and (nDamage * 2) or nDamage;
 		nKnockback = math.floor(nKBDamage / (nKBST - 2));
@@ -193,7 +216,7 @@ function updateInjuryMessage()
 		return;
 	end
 
-	local nHP = DB.getValue(nodeCT, "attributes.hitpoints", 0);
+	local nHP = ActorManagerGURPS4e.getHitPoints(rActor);
 	local sDamageType = DB.getValue(node, "damagetype", "");
 	local nInjury = DB.getValue(node, "injury", 0);
 	local nKnockback = DB.getValue(node, "knockback", 0);
@@ -318,7 +341,6 @@ function applyDamage()
 	local sMessage = DB.getValue(node, "message", "");
 
 	if Session.IsHost then
-		-- The CT runs on the host, so apply directly.
 		local rTarget = ActorManager.resolveActor(sTargetNode);
 		if rTarget then
 			ActionDamage.applyInjuryToPools(ActorManager.resolveActor(sSourceNode), rTarget, sDamageType, nInjury, sMessage);

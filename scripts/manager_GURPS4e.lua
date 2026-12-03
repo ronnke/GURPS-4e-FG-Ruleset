@@ -65,7 +65,7 @@ function calcRangeMod(nRange)
 end
 
 function calcSizeModifierGridUnits(nSM)
-  local nSize = 1;
+  local nSize;
   local nSizeModifier = tonumber(nSM and nSM or 0);
   
  if nSizeModifier == nil or nSizeModifier <= 0 then
@@ -290,7 +290,7 @@ local swingDmg = {
 };
 
 -- Looks up basic damage for a given ST in a thrust or swing table.
--- ST between table entries rounds up to the next entry.
+-- ST between table entries uses the entry below (ST 44 does ST 40 damage).
 -- Above ST 100, adds +1d per full 10 ST (B16).
 local function lookupBasicDamage(tTable, vST)
 	local nST = tonumber(vST);
@@ -392,12 +392,10 @@ function calculateDam(charDmg, itemDmg)
 		armDivOut = "("..armDiv[2];		
 	end
 	itemMod = tonumber(itemMod); if (itemMod == nil) then itemMod = 0; end				
-	local newDmg = itemDmg;	
 	local newMod = nMod + itemMod;
-	if (newMod > 0) then newMod = "+" .. tostring(newMod); end 
-	if (newMod == 0) then newMod = ""; end		
-	newDmg = nDieCount .. "d" .. newMod .. armDivOut .. dmgType;	
-	return newDmg
+	if (newMod > 0) then newMod = "+" .. tostring(newMod); end
+	if (newMod == 0) then newMod = ""; end
+	return nDieCount .. "d" .. newMod .. armDivOut .. dmgType;
 end
 
 function strsplit(delimiter, text)

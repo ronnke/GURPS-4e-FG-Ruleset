@@ -491,19 +491,26 @@ function rollRandomInit(tInit)
 	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
 
 	local nInitResult = 0;
-    if sOptRNDINIT == "d4" then
-        nInitResult = math.random(4);
-		tInit.nBonus = nInitResult
-    elseif sOptRNDINIT == "d6" then
-        nInitResult = math.random(6);
-		tInit.nBonus = nInitResult
-    elseif sOptRNDINIT == "d4x" then
-        nInitResult = math.random(4);
-		tInit.nBonus = nInitResult * 0.25
-    elseif sOptRNDINIT == "d6x" then
-        nInitResult = math.random(6);
-		tInit.nBonus = nInitResult * 0.25
-    end
+	if sOptRNDINIT == "d4" or sOptRNDINIT == "d4x" then
+		nInitResult = math.random(4);
+	elseif sOptRNDINIT == "d6" or sOptRNDINIT == "d6x" then
+		nInitResult = math.random(6);
+	end
+
+	-- The combatant's INIT effects apply as they do to an initiative roll from the sheet. With random
+	-- initiative off there is no roll, and turn order stays Basic Speed.
+	local nMod, sHalving = 0, nil;
+	if nInitResult > 0 then
+		nMod, sHalving = ActionInitiative.getInitEffects(ActorManager.resolveActor(tInit.nodeEntry));
+	end
+	tInit.nBonus = ActionInitiative.getInitBonus(nInitResult, nMod, sHalving);
+
+	if nMod ~= 0 then
+		table.insert(tSuffix, EffectManager.buildEffectOutput(nMod));
+	end
+	if sHalving then
+		table.insert(tSuffix, ActionsManagerGURPS4e.HALVED_DICE_TEXT);
+	end
 	table.insert(tSuffix, string.format("[ %+g ]", tInit.nBonus));
 	tInit.sSuffix = table.concat(tSuffix, " ");
 

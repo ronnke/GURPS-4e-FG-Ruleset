@@ -23,14 +23,22 @@
 -- CoreRPG's own values for counting down; CoreRPG's countdown only recognises these.
 EXPIRATION_DECSTART = "";
 EXPIRATION_DECEND = "end";
+EXPIRATION_DECENDNEXT = "endnext";
 EXPIRATION_INCSTART = "incstart";
 EXPIRATION_INCEND = "incend";
 EXPIRATION_HOUR = "hour";
 EXPIRATION_DAY = "day";
 EXPIRATION_PERM = "perm";
 
+-- CoreRPG's parser of an effect part, kept when onInit puts parseEffectCompSimple in its place.
+local _fnParseEffectCompSimple = nil;
+
 function onInit()
 	EffectVarManager.setUnitDurationMult("minute", 60);
+
+	-- GURPS dice in effects: "DMG: 1d" and "INJ: 4d+2" are read as 1d6 and 4d6+2.
+	_fnParseEffectCompSimple = EffectManager.parseEffectCompSimple;
+	EffectManager.parseEffectCompSimple = EffectManagerGURPS4e.parseEffectCompSimple;
 
 	-- CoreRPG converts every unit to rounds when an effect is added. Hours and days must not tick,
 	-- so they keep their number under the GURPS hour or day expiration.
@@ -228,12 +236,50 @@ function setupNoTickUnits(rEffect)
 	return true;
 end
 
+-- The nGMOnly value for an effect the ruleset adds by itself (Shock, Low FP). On a combatant that is
+-- not friendly these are for the GM only, unless the AUTOEFFVIS option shows them to all. A friendly
+-- combatant's are always shown.
+function getAutoEffectGMOnly(rActor)
+	if OptionsManager.isOption("AUTOEFFVIS", "all") or ActorManager.isFaction(rActor, "friend") then
+		return 0;
+	end
+	return 1;
+end
+-- Adds an effect the ruleset applies by itself, with no duration of its own.
+function addAutoEffect(rActor, sEffect, sExpiration)
+	EffectManager.addEffectByTable(rActor, {
+		sName = sEffect,
+		nDuration = 0,
+		sExpiration = sExpiration,
+		nGMOnly = EffectManagerGURPS4e.getAutoEffectGMOnly(rActor),
+	});
+end
+-- The effects on rActor's CT entry whose name, the first part of the label, is sName ("Shock").
+function getEffectNodesByName(rActor, sName)
+	local tNodes = {};
+	local nodeCT = ActorManager.getCTNode(rActor);
+	if nodeCT then
+		for _,nodeEffect in ipairs(DB.getChildList(nodeCT, "effects")) do
+			if EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))[1] == sName then
+				table.insert(tNodes, nodeEffect);
+			end
+		end
+	end
+	return tNodes;
+end
+
+-- Says in chat why an effect was not added, worded as CoreRPG words its own.
+local function announceNotAdded(rActor, rEffect, sStatusRes)
+	if rEffect.bSkipAnnounce then
+		return;
+	end
+	local sMsg = string.format("%s ['%s'] -> [%s]", Interface.getString("effect_label"), rEffect.sName or "", Interface.getString(sStatusRes));
+	EffectManager.message(sMsg, rActor, ((rEffect.nGMOnly or 0) == 1));
+end
+
 function onEffectPreAdd(rActor, rEffect)
 	if EffectManagerGURPS4e.isImmuneToEffect(rActor, rEffect) then
-		if not rEffect.bSkipAnnounce then
-			local sMsg = string.format("%s ['%s'] -> [%s]", Interface.getString("effect_label"), rEffect.sName or "", Interface.getString("effect_status_targetimmune"));
-			EffectManager.message(sMsg, rActor, ((rEffect.nGMOnly or 0) == 1));
-		end
+		announceNotAdded(rActor, rEffect, "effect_status_targetimmune");
 		return false;
 	end
 
@@ -255,16 +301,14 @@ function onEffectPreAdd(rActor, rEffect)
 		end
 	end
 
+	-- A counter is not added twice: one of the same name already counts.
 	if not EffectManagerGURPS4e.isCounterExpiration(rEffect.sExpiration) then
 		return true;
 	end
 	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
 		if (EffectVarManager.getEffectVarFromNode(nodeEffect, "sName", "") == (rEffect.sName or "")) and
 				EffectManagerGURPS4e.isCounterEffect(nodeEffect) then
-			if not rEffect.bSkipAnnounce then
-				local sMsg = string.format("%s ['%s'] -> [%s]", Interface.getString("effect_label"), rEffect.sName, Interface.getString("effect_status_exists"));
-				EffectManager.message(sMsg, rActor, ((rEffect.nGMOnly or 0) == 1));
-			end
+			announceNotAdded(rActor, rEffect, "effect_status_exists");
 			return false;
 		end
 	end
@@ -297,19 +341,16 @@ function getExpirationSummary(nodeEffect)
 	end
 	return EffectManagerGURPS4e.getExpirationTag({ sExpiration = EffectVarManager.getEffectVarFromNode(nodeEffect, "sExpiration", "") });
 end
+-- How the GURPS expirations are written in effect text and summaries. CoreRPG writes its own.
+local _tExpirationTags = {
+	[EXPIRATION_INCSTART] = "[INCSTART]",
+	[EXPIRATION_INCEND] = "[INCEND]",
+	[EXPIRATION_HOUR] = "[UNITS HR]",
+	[EXPIRATION_DAY] = "[UNITS DAY]",
+	[EXPIRATION_PERM] = "[PERM]",
+};
 function getExpirationTag(rEffect)
-	if rEffect.sExpiration == EXPIRATION_INCSTART then
-		return "[INCSTART]";
-	elseif rEffect.sExpiration == EXPIRATION_INCEND then
-		return "[INCEND]";
-	elseif rEffect.sExpiration == EXPIRATION_HOUR then
-		return "[UNITS HR]";
-	elseif rEffect.sExpiration == EXPIRATION_DAY then
-		return "[UNITS DAY]";
-	elseif rEffect.sExpiration == EXPIRATION_PERM then
-		return "[PERM]";
-	end
-	return "";
+	return _tExpirationTags[rEffect.sExpiration or ""] or "";
 end
 
 local function removeTag(s, sTag)
@@ -364,8 +405,9 @@ function onEffectTextDecode(sEffect, rEffect)
 	return s;
 end
 
--- Effect parsing and IF:/IFT: conditionals come from CoreRPG (EffectManager.parseEffectCompSimple and
--- EffectQueryManager), registered in registerEffectQueries below.
+-- Effect parsing and IF:/IFT: conditionals are CoreRPG's (EffectManager and EffectQueryManager).
+-- registerEffectQueries below adds the GURPS conditions and filter words to them, and
+-- parseEffectCompSimple the GURPS dice.
 
 --
 -- Effect modifiers on rolls
@@ -397,15 +439,23 @@ end
 --   @DEF                        on the attacker (when the defender targets it): defenses against it
 --   REACT                       reaction rolls
 --   INIT                        initiative rolls
---   DMG                         damage rolls: dice and modifier join the roll's formula ("DMG: 1d6+1",
+--   DMG                         damage rolls: dice and modifier join the roll's formula ("DMG: 1d+1",
 --                               "DMG: +2 cut", "DMG: +1 melee"; weapon, mode and damage types filter)
 --
--- Damage taken, read by the CT damage window (words filter by hit location and damage type):
+-- Damage taken, read by the CT damage window (words filter by hit location, damage type, weapon and
+-- mode name, and "melee" or "ranged"):
+--   @DMG                        on the target: adds to the damage of hits on it, before DR
+--                               ("@DMG: +2", "@DMG: 1d burn"); dice are rolled once for a hit
 --   DR                          adds to DR ("DR: 3", "DR: 2 skull", "DR: 5 burn")
 --   VULN                        multiplies injury; the highest counts ("VULN: 2 burn")
 --   DMGRED                      divides injury, minimum 1; the highest counts ("DMGRED: 2")
 --   IMMUNE                      no injury from matching damage; words filter by damage type only,
 --                               not hit location ("IMMUNE: tox")
+--
+-- Injury, read by the CT damage window too. The number is added to the injury itself, after DR, the
+-- wound modifier, VULN and DMGRED, and only when the hit does injury. Dice are rolled once for a hit:
+--   INJ                         on the attacker: injury its hits do ("INJ: +1", "INJ: 1d cut")
+--   @INJ                        on the target: injury done to it ("@INJ: -1")
 --
 -- IMMUNE also blocks effects by name: an effect is not added to a bearer of "IMMUNE: <name>" when one
 -- of its untagged parts matches, without regard to case ("IMMUNE: stunned" blocks "Stunned" and
@@ -413,7 +463,7 @@ end
 --
 -- Ongoing, at the start of the bearer's turn:
 --   DMGO                        rolls damage onto the bearer, which lands in the CT damage list like a
---                               hit ("DMGO: 1d6-1 burn")
+--                               hit ("DMGO: 1d-1 burn")
 --   FATO                        fatigue the same way ("FATO: 1")
 --   HEALO                       heals HP, or FP with the word "FP" ("HEALO: 1", "HEALO: 1 FP")
 
@@ -428,10 +478,13 @@ TAG_DEFENSE_AGAINST = "@DEF";
 TAG_REACTION = "REACT";
 TAG_INIT = "INIT";
 TAG_DAMAGE = "DMG";
+TAG_DAMAGE_AGAINST = "@DMG";
 TAG_DR = "DR";
 TAG_VULN = "VULN";
 TAG_DMGRED = "DMGRED";
 TAG_IMMUNE = "IMMUNE";
+TAG_INJURY = "INJ";
+TAG_INJURY_AGAINST = "@INJ";
 TAG_DAMAGE_ONGOING = "DMGO";
 TAG_FATIGUE_ONGOING = "FATO";
 TAG_HEAL_ONGOING = "HEALO";
@@ -490,6 +543,31 @@ function registerEffectQueries()
 	end);
 end
 
+-- An effect part with GURPS dice written out for CoreRPG: a "d" with no number of sides is a d6, so
+-- "DMG: 1d burn" is "DMG: 1d6 burn" and "INJ: 4d+2" is "INJ: 4d6+2". Dice with their sides ("1d4+2")
+-- and parts with no dice are returned unchanged. Only the dice right after the tag are read, as CoreRPG
+-- reads them, so filter words are never changed.
+function normalizeEffectDice(s)
+	local sHead, sDice, sTail = (s or ""):match("^(%s*@?%w+:%s*)([%.%w%+%-]+)(.*)$");
+	if not sDice or not sDice:match("[dD]") then
+		return s;
+	end
+	local sNew = sDice:gsub("%f[%w](%d*)[dD]%f[^%w]", "%1d6");
+	if (sNew == sDice) or not DiceManager.isDiceString(sNew) then
+		return s;
+	end
+	return sHead .. sNew .. sTail;
+end
+
+-- CoreRPG's parser of an effect part, reading GURPS dice. The part's text ("original") stays as written.
+function parseEffectCompSimple(s)
+	local tCompData = _fnParseEffectCompSimple(EffectManagerGURPS4e.normalizeEffectDice(s));
+	if s and tCompData then
+		tCompData.original = StringManager.trim(s) or "";
+	end
+	return tCompData;
+end
+
 function getHealthStatusNames()
 	return {
 		ActorManagerGURPS4e.STATUS_HEALTH_HEALTHY, ActorManagerGURPS4e.STATUS_HEALTH_GOOD,
@@ -523,10 +601,11 @@ function getAttributeTags(sAttribute)
 end
 
 -- A set of lower-case words describing a roll. A name with a specialization, such as "Guns (Pistol)",
--- also adds the name without it ("guns").
+-- also adds the name without it ("guns"). The list is read with pairs, so a word that is missing (nil)
+-- doesn't hide the words after it.
 function buildDescriptorSet(tDescriptors)
 	local tSet = {};
-	for _,v in ipairs(tDescriptors or {}) do
+	for _,v in pairs(tDescriptors or {}) do
 		local sWord = StringManager.trim(tostring(v or "")):lower();
 		if sWord ~= "" then
 			tSet[sWord] = true;
@@ -541,12 +620,22 @@ end
 
 -- Whether an effect component applies to a roll with these descriptors. Words after the number must
 -- include one of the roll's descriptors; "!word" excludes rolls with that descriptor; "self" and
--- "!self" work as in CoreRPG.
+-- "!self" work as in CoreRPG. CoreRPG splits the words after the number at commas only, so a halving
+-- word (see HALVING_WORDS) comes with its filter ("half-up dodge"): such a part applies only to a
+-- halving query (one that has the halving words among its descriptors), and its filter is checked as
+-- any other.
 function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
 	local bRequired = false;
 	local bMatched = false;
 	for _,s in ipairs(tCompData and tCompData.remainder or {}) do
 		local sWord = StringManager.trim(s or ""):lower();
+		local sHalf, sRest = EffectManagerGURPS4e.splitHalving(sWord, tCompData);
+		if sHalf then
+			if not tDescriptors[sHalf] then
+				return false;
+			end
+			sWord = sRest;
+		end
 		local bNegated = StringManager.startsWith(sWord, "!");
 		if bNegated then
 			sWord = StringManager.trim(sWord:sub(2));
@@ -569,6 +658,27 @@ function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
 		end
 	end
 	return (not bRequired) or bMatched;
+end
+
+-- The halving words, written in place of a number in a roll modifier tag, and how each one rounds
+-- (see Halving in ActionsManagerGURPS4e).
+HALVING_WORDS = { ["half-up"] = "up", ["half"] = "nearest", ["half-down"] = "down" };
+-- "half" is an ordinary word too ("Half Sword"), so it has a rule of its own in splitHalving.
+local HALVING_PLAIN = "half";
+
+-- A part after the number that starts with a halving word: that word and the rest of the part
+-- ("half-up dodge" gives "half-up", "dodge"). nil for any other part. "half" only counts when its
+-- component tCompData has no number or dice: "ATK: half Rapier" halves, and "ATK: +1 Half Sword" is a
+-- +1 with the filter "Half Sword".
+function splitHalving(sPart, tCompData)
+	local sFirst, sRest = StringManager.trim(sPart or ""):lower():match("^(%S+)%s*(.-)%s*$");
+	if not sFirst or not HALVING_WORDS[sFirst] then
+		return nil, nil;
+	end
+	if (sFirst == HALVING_PLAIN) and not (tCompData and ((tCompData.mod or 0) == 0) and (#(tCompData.dice or {}) == 0)) then
+		return nil, nil;
+	end
+	return sFirst, sRest;
 end
 
 -- Effect query data for a roll with these descriptors. rTarget is the other party of the roll, for IFT:
@@ -659,7 +769,7 @@ function applyOngoingEffects(rActor)
 	EffectManager.applyTurnChangeEffect(rActor, TAG_HEAL_ONGOING, EffectManagerGURPS4e.applyOngoingHealing);
 end
 
--- The text after a component's tag ("1d6-1 burn" in "DMGO: 1d6-1 burn"), and the effect's name (the
+-- The text after a component's tag ("1d-1 burn" in "DMGO: 1d-1 burn"), and the effect's name (the
 -- label's first part) to show as the source.
 local function getOngoingText(tCompData)
 	local sText = StringManager.trim((tCompData.original or ""):match("^@?%w+:%s*(.*)$") or "");
@@ -684,7 +794,7 @@ function applyOngoingFatigue(rActor, tCompData)
 	ActionDamage.performOngoingRoll(rActor, sDamage, sName);
 end
 function applyOngoingHealing(rActor, tCompData)
-	local nHeal = tCompData.mod or 0;
+	local nHeal = DiceManager.evalDice(tCompData.dice, tCompData.mod or 0);
 	if nHeal <= 0 then
 		return;
 	end

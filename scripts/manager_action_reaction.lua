@@ -20,6 +20,13 @@ function onRoll(rSource, rTarget, rRoll)
     -- Send the chat message
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
 	local nTotal = ActionsManagerGURPS4e.total(rRoll);
+	-- REACT effects with half-up, half-down or half halve the dice; the modifiers are added after.
+	local bHalved = false;
+	if (rRoll.sHalving or "") ~= "" then
+		local nMod = tonumber(rRoll.nMod) or 0;
+		nTotal = ActionsManagerGURPS4e.halveValue(nTotal - nMod, rRoll.sHalving) + nMod;
+		bHalved = true;
+	end
 
     local sResult = "";
     if nTotal <= 0 then
@@ -41,6 +48,9 @@ function onRoll(rSource, rTarget, rRoll)
     end
     
     rMessage.text = string.format("%s\n%s", string.format("%s%s",(rTarget and string.format("%s, ",rTarget.sName) or ""), rMessage.text), sResult);
+    if bHalved then
+        rMessage.text = rMessage.text .. string.format("\n%s [TOTAL %d]", ActionsManagerGURPS4e.HALVED_DICE_TEXT, nTotal);
+    end
   	
     ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end

@@ -36,37 +36,58 @@ function actionIcon(rRoll)
 	return GameSystem.actions[rRoll.sType] and GameSystem.actions[rRoll.sType].sIcon or "action_roll";
 end
 
--- Ctrl rolls in secret. For the GM the roll is hidden from players. A player's Ctrl + double-click goes
--- to the dice tower (seen by the GM only), as a roll dropped on the tower does, when the GM has the tower
--- turned on (TBOX). With the tower off, a player's Ctrl roll is a normal roll.
-function performAction(draginfo, rActor, rRoll)
-	if not rRoll then
-		return;
+local function handleSecretRolls(draginfo, rActor, tRolls)
+	if not Input.isControlPressed() then
+		return false;
 	end
-	if Input.isControlPressed() then
-		if Session.IsHost then
+	if Session.IsHost then
+		for _,rRoll in ipairs(tRolls) do
 			rRoll.bSecret = true;
-		elseif not draginfo and OptionsManager.isOption("TBOX", "on") then
-			ActionsManagerGURPS4e.sendRollToTower(rActor, rRoll);
-			return;
 		end
+		return false;
+	end
+	if draginfo or not OptionsManager.isOption("TBOX", "on") then
+		return false;
+	end
+	ActionsManagerGURPS4e.sendRollsToTower(rActor, tRolls);
+	return true;
+end
+
+function performAction(draginfo, rActor, rRoll)
+	if not rRoll or handleSecretRolls(draginfo, rActor, { rRoll }) then
+		return;
 	end
 	ActionsManager.performAction(draginfo, rActor, rRoll);
 end
 
--- Applies modifiers (mod stack and effects, no target) and sends the roll to the dice tower,
--- as CoreRPG's DiceTowerManager.onDrop does. The host rolls it and resolves it with bTower set.
-function sendRollToTower(rActor, rRoll)
-	local rRolls = { rRoll };
-	ActionsManager.lockModifiers();
-	local bModStackUsed = ActionsManager.applyModifiersToRolls(rActor, nil, rRolls);
-	ActionsManager.unlockModifiers(bModStackUsed);
-	DiceTowerManager.sendRoll(rRoll, rActor);
+function performMultiAction(draginfo, rActor, sType, tRolls)
+	if not tRolls or (#tRolls == 0) then
+		return;
+	end
+	if #tRolls == 1 then
+		ActionsManagerGURPS4e.performAction(draginfo, rActor, tRolls[1]);
+		return;
+	end
+	if handleSecretRolls(draginfo, rActor, tRolls) then
+		return;
+	end
+	if Session.IsHost and CombatManager.isCTHidden(ActorManager.getCTNode(rActor)) then
+		for _,rRoll in ipairs(tRolls) do
+			rRoll.bSecret = true;
+		end
+	end
+	ActionsManager.performMultiAction(draginfo, rActor, sType, tRolls);
 end
 
--- Sends a result handler's chat message. Dice tower rolls go to the GM only, as CoreRPG's
--- ActionsManager.outputResult does; other rolls go to everyone (a secret message is still shown
--- to the GM only).
+function sendRollsToTower(rActor, tRolls)
+	ActionsManager.lockModifiers();
+	local bModStackUsed = ActionsManager.applyModifiersToRolls(rActor, nil, tRolls);
+	ActionsManager.unlockModifiers(bModStackUsed);
+	for _,rRoll in ipairs(tRolls) do
+		DiceTowerManager.sendRoll(rRoll, rActor);
+	end
+end
+
 function outputRollMessage(rRoll, rMessage)
 	if rRoll and rRoll.bTower then
 		rMessage.secret = true;
@@ -76,10 +97,6 @@ function outputRollMessage(rRoll, rMessage)
 	end
 end
 
--- Adds effect modifiers to a roll from its mod handler. tTags are read from the roller's effects;
--- tTargetTags (such as "@ATK") from the target's, for effects that change actions against their bearer.
--- tDescriptors are words describing the roll that effects can filter on (see EffectManagerGURPS4e).
--- CoreRPG's ActionCore.finalizeModRoll then adds the total to rRoll.nMod and notes [EFFECTS] on the roll.
 function applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors, tTargetTags)
 	if not rRoll then
 		return;
@@ -87,34 +104,131 @@ function applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors, tTar
 
 	local nTotal = 0;
 	local nTotalCount = 0;
-	if rSource then
-		for _,sTag in ipairs(tTags or {}) do
-			local nMod, nCount = EffectManagerGURPS4e.getEffectModifier(rSource, sTag, tDescriptors, rTarget);
+	local function addModifiers(rActor, tActorTags, rOther)
+		if not rActor then
+			return;
+		end
+		for _,sTag in ipairs(tActorTags or {}) do
+			local nMod, nCount = EffectManagerGURPS4e.getEffectModifier(rActor, sTag, tDescriptors, rOther);
 			nTotal = nTotal + nMod;
 			nTotalCount = nTotalCount + nCount;
 		end
 	end
-	if rTarget then
-		for _,sTag in ipairs(tTargetTags or {}) do
-			local nMod, nCount = EffectManagerGURPS4e.getEffectModifier(rTarget, sTag, tDescriptors, rSource);
-			nTotal = nTotal + nMod;
-			nTotalCount = nTotalCount + nCount;
+	addModifiers(rSource, tTags, rTarget);
+	addModifiers(rTarget, tTargetTags, rSource);
+
+	local sHalving = ActionsManagerGURPS4e.getRollHalving(rSource, rTarget, tTags, tDescriptors, tTargetTags);
+	if sHalving then
+		if rRoll.nTarget ~= nil then
+			local nBase = ActionsManagerGURPS4e.getRollTargetNumber(rRoll);
+			local nHalfMod = ActionsManagerGURPS4e.getHalvingMod(nBase, sHalving);
+			if nHalfMod ~= 0 then
+				nTotal = nTotal + nHalfMod;
+				nTotalCount = nTotalCount + 1;
+			end
+		else
+			rRoll.sHalving = sHalving;
 		end
 	end
+
 	if nTotalCount <= 0 then
 		return;
 	end
+	ActionsManagerGURPS4e.applyRollEffectModifier(rRoll, nTotal, nTotalCount);
+end
 
+function applyRollEffectModifier(rRoll, nMod, nCount)
 	if rRoll.nEffectMod then
-		ActionCore.applyModRollEffect(rRoll, nil, nTotal, nTotalCount);
+		ActionCore.applyModRollEffect(rRoll, nil, nMod, nCount);
 	else
-		-- Not called from ActionsManager.applyModifiers: apply directly.
-		rRoll.nMod = (rRoll.nMod or 0) + nTotal;
-		rRoll.sDesc = string.format("%s %s", rRoll.sDesc or "", EffectManager.buildEffectOutput(nTotal));
+		rRoll.nMod = (rRoll.nMod or 0) + nMod;
+		rRoll.sDesc = string.format("%s %s", rRoll.sDesc or "", EffectManager.buildEffectOutput(nMod));
 	end
 end
 
--- Effects on melee and ranged attack rolls: ATK from the attacker, @ATK from the target.
+function getRollTargetNumber(rRoll)
+	return tonumber(string.match(tostring(rRoll and rRoll.nTarget or ""), "%-?%d+") or "") or 0;
+end
+
+HALVED_DICE_TEXT = "[DICE HALVED]";
+
+local _tHalvingOrder = { "up", "nearest", "down" };
+local function pickHalving(tFound)
+	for _,sHalving in ipairs(_tHalvingOrder) do
+		if tFound[sHalving] then
+			return sHalving;
+		end
+	end
+	return nil;
+end
+
+function getHalving(rActor, rOther, sTag, tDescriptors)
+	if not rActor or ((sTag or "") == "") then
+		return nil;
+	end
+	local tQuery = {};
+	for sWord in pairs(EffectManagerGURPS4e.HALVING_WORDS) do
+		table.insert(tQuery, sWord);
+	end
+	for _,s in pairs(tDescriptors or {}) do
+		table.insert(tQuery, s);
+	end
+
+	local tFound = {};
+	for _,tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rActor, sTag, tQuery, rOther)) do
+		local sWord = nil;
+		for _,s in ipairs(tComp.remainder or {}) do
+			sWord = sWord or EffectManagerGURPS4e.splitHalving(s, tComp);
+		end
+		if sWord then
+			tFound[EffectManagerGURPS4e.HALVING_WORDS[sWord]] = true;
+		end
+	end
+	return pickHalving(tFound);
+end
+
+function getRollHalving(rSource, rTarget, tTags, tDescriptors, tTargetTags)
+	local tFound = {};
+	local function addHalving(rActor, tActorTags, rOther)
+		if not rActor then
+			return;
+		end
+		for _,sTag in ipairs(tActorTags or {}) do
+			local sHalving = ActionsManagerGURPS4e.getHalving(rActor, rOther, sTag, tDescriptors);
+			if sHalving then
+				tFound[sHalving] = true;
+			end
+		end
+	end
+	addHalving(rSource, tTags, rTarget);
+	addHalving(rTarget, tTargetTags, rSource);
+	return pickHalving(tFound);
+end
+
+function getHalvingMod(nBase, sHalving)
+	nBase = nBase or 0;
+	return ActionsManagerGURPS4e.halveValue(nBase, sHalving) - nBase;
+end
+
+local _tHalvingRound = {
+	["up"] = function(nHalf) return math.ceil(nHalf); end,
+	["down"] = function(nHalf) return math.floor(nHalf); end,
+	["nearest"] = function(nHalf) return math.floor(nHalf + 0.5); end,
+};
+
+function halveValue(n, sHalving)
+	n = n or 0;
+	local fnRound = _tHalvingRound[sHalving or ""];
+	if not fnRound then
+		return n;
+	end
+	local nHalf = n / 2;
+	if n == math.floor(n) then
+		nHalf = fnRound(nHalf);
+	end
+	return nHalf;
+end
+
 function applyAttackEffects(rSource, rTarget, rRoll, sAttackType)
 	local nodeMode = DB.findNode(rRoll.sNode or "");
 	local sMode = nodeMode and DB.getValue(nodeMode, "name", "") or "";
@@ -139,17 +253,15 @@ function messageDamageResult(rSource, rTarget, rMessageGM, rMessagePlayer)
 
 	local bShowGMToPlayers = bTargetFriendly and not bIsTargetHidden;
 
-	-- GM always sees GM message
 	if bShowGMToPlayers then
 		rMessageGM.secret = false;
 		Comm.deliverChatMessage(rMessageGM);
-		return; -- already shown to everyone
+		return;
 	end
 
 	rMessageGM.secret = true;
 	Comm.deliverChatMessage(rMessageGM, "");
 
-	-- Players see player message only when GM message is secret/hidden
 	if Session.IsHost then
 		local tUsers = User.getActiveUsers();
 		if #tUsers > 0 then

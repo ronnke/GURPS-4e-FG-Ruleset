@@ -176,7 +176,7 @@ aListViews = {
         ["byletter"] = {
             aColumns = {
 	            { sName = "name", sType = "string", sHeadingRes = "npc_grouped_label_name", nWidth=250 },
-	            { sName = "pts", sType = "number", sHeadingRes = "npc_grouped_label_pts", sTooltipRe = "npc_grouped_tooltip_pts", bCentered=true },
+	            { sName = "pts", sType = "number", sHeadingRes = "npc_grouped_label_pts", sTooltipRes = "npc_grouped_tooltip_pts", bCentered=true },
             },
             aFilters = {},
             aGroups = { 
@@ -187,7 +187,7 @@ aListViews = {
         ["bytype"] = {
             aColumns = {
 	            { sName = "name", sType = "string", sHeadingRes = "npc_grouped_label_name", nWidth=250 },
-	            { sName = "pts", sType = "number", sHeadingRes = "npc_grouped_label_pts", sTooltipRe = "npc_grouped_tooltip_pts", bCentered=true },
+	            { sName = "pts", sType = "number", sHeadingRes = "npc_grouped_label_pts", sTooltipRes = "npc_grouped_tooltip_pts", bCentered=true },
             },
             aFilters = {},
             aGroups = { 
