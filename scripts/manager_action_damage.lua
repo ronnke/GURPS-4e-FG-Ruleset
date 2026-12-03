@@ -116,7 +116,7 @@ function applyDamageEffects(rSource, rTarget, rRoll)
     rRoll.sHalving = ActionsManagerGURPS4e.getRollHalving(rSource, rTarget, { EffectManagerGURPS4e.TAG_DAMAGE }, tDescriptors);
     if rRoll.sHalving and bFormula then
         -- Half damage written into the formula is taken out and applied after the roll, as it is for
-        -- separate dice, so that the effect halves first.
+        -- separate dice: (damage)/2 first, then the effect's halving (see getHalvedDamageTotal).
         local sHalfInner = rRoll.aDice.expr:match("^%((.*)%)/2$");
         if sHalfInner then
             rRoll.aDice.expr = sHalfInner;
@@ -196,25 +196,106 @@ function addSimpleDamageDice(rRoll, sExpr)
     return true;
 end
 
--- A damage roll's total when it is halved after the roll.
---   * "DMG: half-up", "half-down" or "half" (rRoll.sHalving) halves the damage itself first: the dice, with any
---     DMG effect dice, and the weapon's own adds ("2d+1"). Bonuses from DMG effects are added after.
---   * Half damage (rRoll.bHalfDamage, past 1/2D) then halves all of that, DMG effects too, rounding down,
---     as the formula "(dice+mod)/2" does.
+-- A damage roll that is halved after the roll, worked out from the roll's total.
+--   * Half damage (rRoll.bHalfDamage, the half damage button, past 1/2D) comes first: (damage)/2, rounding
+--     down, as the formula "(dice+mod)/2" does. The damage is the dice, the weapon's own adds ("2d+1") and
+--     the dice and bonuses of DMG effects. "DMG: half-up", "half-down" or "half" (rRoll.sHalving) then
+--     halves that result.
+--   * With no half damage, "DMG: half-up", "half-down" or "half" halves the damage itself: the dice, with
+--     any DMG effect dice, and the weapon's own adds. Bonuses from DMG effects are added after.
 --   * Modifiers from the modifier box are not part of the damage and are added last, in full.
-function getHalvedDamageTotal(rRoll)
+-- Returns the steps: nInside is the part of the roll's modifier that is in the damage halved, nBase that
+-- damage, nHalf what half damage leaves of it, nHalved what the effect's halving leaves of that, and
+-- nTotal the roll's new total.
+function getHalvedDamage(rRoll)
     local nMod = tonumber(rRoll.nMod) or 0;
     local nDamageMod = tonumber(rRoll.nDamageMod) or 0;
     local nEffectMod = tonumber(rRoll.nDamageEffectMod) or 0;
-    local nDamage = (tonumber(rRoll.nTotal) or 0) - nMod + (nDamageMod - nEffectMod);
-    if (rRoll.sHalving or "") ~= "" then
-        nDamage = ActionsManagerGURPS4e.halveValue(nDamage, rRoll.sHalving);
+    local tHalved = {
+        bHalfDamage = rRoll.bHalfDamage and true or false,
+        sHalving = ((rRoll.sHalving or "") ~= "") and rRoll.sHalving or nil,
+    };
+    tHalved.nInside = tHalved.bHalfDamage and nDamageMod or (nDamageMod - nEffectMod);
+    tHalved.nBase = (tonumber(rRoll.nTotal) or 0) - nMod + tHalved.nInside;
+    tHalved.nHalf = tHalved.bHalfDamage and math.floor(tHalved.nBase / 2) or tHalved.nBase;
+    tHalved.nHalved = tHalved.sHalving and ActionsManagerGURPS4e.halveValue(tHalved.nHalf, tHalved.sHalving) or tHalved.nHalf;
+    tHalved.nTotal = tHalved.nHalved + (nMod - tHalved.nInside);
+    return tHalved;
+end
+function getHalvedDamageTotal(rRoll)
+    return ActionDamage.getHalvedDamage(rRoll).nTotal;
+end
+
+-- A roll's dice as the chat writes them: the formula of a formula roll, or the dice of a list ("2d6").
+function getDiceLabel(tDice)
+    if (tDice.expr or "") ~= "" then
+        return tDice.expr;
     end
-    nDamage = nDamage + nEffectMod;
-    if rRoll.bHalfDamage then
-        nDamage = math.floor(nDamage / 2);
+    local tTypes, tCount = {}, {};
+    for _, vDie in ipairs(tDice) do
+        local sType = tostring((type(vDie) == "table") and vDie.type or vDie);
+        if not tCount[sType] then
+            table.insert(tTypes, sType);
+            tCount[sType] = 0;
+        end
+        tCount[sType] = tCount[sType] + 1;
     end
-    return nDamage + (nMod - nDamageMod);
+    local sLabel = "";
+    for _, sType in ipairs(tTypes) do
+        local sSign, sDie = sType:match("^(%-?)(.*)$");
+        if (sSign == "") and (sLabel ~= "") then
+            sSign = "+";
+        end
+        sLabel = sLabel .. sSign .. tCount[sType] .. sDie;
+    end
+    return sLabel;
+end
+
+-- Shows a halved damage roll in its chat message. tHalved is the roll's getHalvedDamage.
+-- The message's result is the halved total, and its formula line shows how the roll got there:
+--   half damage                      (6d6*3+18)/2
+--   a halving effect                 (6d6*3+18)-(46)       the damage, less what the halving took off
+--   half damage and a halving effect ((6d6*3+18)/2)-(20)
+-- Fantasy Grounds writes the line from the dice's formula and works the result out from it, so the
+-- formula is rewritten on a copy of the dice. Whether a rewritten formula is worked out again is checked
+-- first: if it isn't, the dice are left as rolled. Either way the
+-- message's modifier is set to what takes the dice to the halved total, so the result is right, and the
+-- modifier box and DMG bonuses added after the halving follow the formula as a modifier.
+function showHalvedTotal(rMessage, rRoll, tHalved)
+    rMessage.text = rMessage.text .. string.format("\n[HALVED TO %d]", tHalved.nTotal);
+
+    local tDice = UtilityManager.copyDeep(rRoll.aDice);
+    local sRolled = tDice.expr;
+    local nRolled = Utility.getDiceTotal(tDice);
+    local sBase = ActionDamage.getDiceLabel(tDice);
+    if tHalved.nInside ~= 0 then
+        sBase = sBase .. string.format("%+d", tHalved.nInside);
+    end
+
+    -- The check: a formula that comes to 1 less than the dice as rolled.
+    tDice.expr = string.format("(%s)-(%d)", sBase, tHalved.nInside + 1);
+    if (sBase ~= "") and (Utility.getDiceTotal(tDice) == nRolled - 1) then
+        local sFormula = string.format("(%s)", sBase);
+        local nFrom = tHalved.nBase;
+        if tHalved.bHalfDamage then
+            sFormula = sFormula .. "/2";
+            if tHalved.sHalving then
+                -- What Fantasy Grounds makes of the half, so that what is taken off it leaves the result.
+                tDice.expr = sFormula;
+                nFrom = Utility.getDiceTotal(tDice);
+                sFormula = string.format("(%s)", sFormula);
+            end
+        end
+        if tHalved.sHalving then
+            sFormula = string.format("%s-(%s)", sFormula, tostring(nFrom - tHalved.nHalved));
+        end
+        tDice.expr = sFormula;
+    else
+        tDice.expr = sRolled;
+    end
+
+    rMessage.dice = tDice;
+    rMessage.diemodifier = tHalved.nTotal - Utility.getDiceTotal(tDice);
 end
 
 function onRoll(rSource, rTarget, rRoll)
@@ -238,12 +319,12 @@ function onRoll(rSource, rTarget, rRoll)
     rRoll.sDamageType = tResult.sDamageType;
 
     -- Half damage past 1/2D, and DMG effects with half-up, half-down or half.
-    local bHalved = false;
+    local tHalved = nil;
     if rRoll.bHalfDamage or ((rRoll.sHalving or "") ~= "") then
-        rRoll.nTotal = ActionDamage.getHalvedDamageTotal(rRoll);
+        tHalved = ActionDamage.getHalvedDamage(rRoll);
+        rRoll.nTotal = tHalved.nTotal;
         rRoll.bHalfDamage = nil;
         rRoll.sHalving = nil;
-        bHalved = true;
     end
     -- The modifier shown in chat leaves out the part that is in the damage itself ("2d+1").
     local nShownMod = (tonumber(rRoll.nMod) or 0) - (tonumber(rRoll.nDamageMod) or 0);
@@ -261,8 +342,8 @@ function onRoll(rSource, rTarget, rRoll)
             nShownMod ~= 0 and string.format(" : [%+d]", nShownMod) or ""
         );
         rMessage.nTotal = rRoll.nTotal;
-        if bHalved then
-            rMessage.text = rMessage.text .. string.format("\n[HALVED TO %d]", rRoll.nTotal);
+        if tHalved then
+            ActionDamage.showHalvedTotal(rMessage, rRoll, tHalved);
         end
 
 	    if rRoll.nTotal <= 0 and StringManagerGURPS4e.containsAny({ "cr" }, rRoll.sDamageType) then
@@ -288,8 +369,8 @@ function onRoll(rSource, rTarget, rRoll)
                 string.format(" : %s", rRoll.sDamage or "")
             );
             rMessage.nTotal = rRoll.nTotal;
-            if bHalved then
-                rMessage.text = rMessage.text .. string.format("\n[HALVED TO %d]", rRoll.nTotal);
+            if tHalved then
+                ActionDamage.showHalvedTotal(rMessage, rRoll, tHalved);
             end
             -- Send the chat message
 		    ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
