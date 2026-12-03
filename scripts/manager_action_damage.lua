@@ -13,6 +13,7 @@ function onInit()
 
 	ActionsManager.registerModHandler("damage", ActionDamage.modRoll);
 	ActionsManager.registerResultHandler("damage", ActionDamage.onRoll);
+	ActionsManager.registerResultHandler("effectdice", ActionDamage.onEffectDiceRoll);
 end
 
 -- Both OOB messages are sent to the host only; the host check guards against older senders that broadcast.
@@ -90,14 +91,27 @@ end
 -- (aDice.expr) otherwise. CoreRPG's ActionsManager.applyModifiers clears a formula unless the mod handler
 -- returns true, so this handler always does.
 function modRoll(rSource, rTarget, rRoll)
+    -- A dragged roll arrives with both a formula and a list of dice. A formula roll (bDiceFormula) keeps
+    -- only its formula, and any other roll only its dice, so that what effects add below is rolled.
+    if rRoll.aDice then
+        if rRoll.bDiceFormula then
+            for i = #rRoll.aDice, 1, -1 do
+                table.remove(rRoll.aDice, i);
+            end
+        else
+            rRoll.aDice.expr = nil;
+        end
+    end
     ActionDamage.applyDamageEffects(rSource, rTarget, rRoll);
+    ActionDamage.applyTargetDamageDice(rSource, rTarget, rRoll);
     return true;
 end
 
--- DMG effects on the attacker: their dice and modifier join the roll's dice and are part of the damage,
--- so half damage halves them too. Effects can filter on the weapon, mode, melee or ranged, and damage types.
--- Fixed damage (no dice) takes no DMG effects. nDamageEffectMod records how much of nDamageMod came from
--- DMG effects, as "DMG: half-up" halves the damage before they are added (see getHalvedDamageTotal).
+-- DMG effects on the attacker, the first step of the damage sequence. Their numbers and dice are added
+-- to the roll: the dice join it as effect dice, and the numbers are added up and rounded. Their
+-- multipliers ("DMG: x2", "/5") are multiplied together and go with the roll, which is
+-- multiplied when it lands (see getAdjustedDamage). Effects can filter on the weapon, mode, melee or
+-- ranged, and damage types. Fixed damage (no dice) takes no DMG effects.
 function applyDamageEffects(rSource, rTarget, rRoll)
     if not rSource or not rRoll.aDice then
         return;
@@ -112,57 +126,130 @@ function applyDamageEffects(rSource, rTarget, rRoll)
         table.insert(tDescriptors, dt);
     end
 
-    -- "DMG: half-up", "half-down" or "half" halves the damage after the roll (see getHalvedDamageTotal).
-    rRoll.sHalving = ActionsManagerGURPS4e.getRollHalving(rSource, rTarget, { EffectManagerGURPS4e.TAG_DAMAGE }, tDescriptors);
-    if rRoll.sHalving and bFormula then
-        -- Half damage written into the formula is taken out and applied after the roll, as it is for
-        -- separate dice: (damage)/2 first, then the effect's halving (see getHalvedDamageTotal).
-        local sHalfInner = rRoll.aDice.expr:match("^%((.*)%)/2$");
-        if sHalfInner then
-            rRoll.aDice.expr = sHalfInner;
-            rRoll.bHalfDamage = true;
-        end
-    end
-
-    local tDice, nMod, nCount = EffectManagerGURPS4e.getEffectDiceModifier(rSource, EffectManagerGURPS4e.TAG_DAMAGE, tDescriptors, rTarget);
-    if nCount <= 0 then
+    local tAmounts = EffectManagerGURPS4e.getEffectAmounts(rSource, EffectManagerGURPS4e.TAG_DAMAGE, tDescriptors, rTarget);
+    if tAmounts.nCount <= 0 then
         return;
     end
 
-    if not bFormula then
-        -- Separate dice: the effect dice join the list with the damage type's skin, tinted as effect dice.
-        if #tDice > 0 then
-            local tEffectDice = {};
-            for _, sDie in ipairs(tDice) do
-                table.insert(tEffectDice, ManagerGURPS4e.normalizeGURPSDice(sDie));
+    if #tAmounts.tAdd > 0 then
+        local tDice = {};
+        for _, tComp in ipairs(tAmounts.tAdd) do
+            for _, sDie in ipairs(tComp.dice or {}) do
+                table.insert(tDice, sDie);
             end
-            DiceRollManager.addRollDamageDice(rSource, rRoll, tEffectDice, ActionDamage.getDiceSkinData(rRoll, true));
         end
-        rRoll.nMod = (rRoll.nMod or 0) + nMod;
-        rRoll.nDamageMod = (tonumber(rRoll.nDamageMod) or 0) + nMod;
-        rRoll.nDamageEffectMod = (tonumber(rRoll.nDamageEffectMod) or 0) + nMod;
-    elseif (#tDice > 0) or (nMod ~= 0) then
-        local nFormulaMod = nMod;
-        if rRoll.sHalving then
-            -- Halved damage: the bonus stays out of the formula, and is added after the halving.
+        local nMod = EffectManagerGURPS4e.roundValue(tAmounts.nAdd, tAmounts.sAddRound);
+        if bFormula then
+            rRoll.aDice.expr = rRoll.aDice.expr .. ActionDamage.getFormulaEffectBonus(tDice, nMod);
+        else
+            -- Separate dice: the effect dice join the list with the damage type's skin, tinted as effect dice.
+            if #tDice > 0 then
+                local tEffectDice = {};
+                for _, sDie in ipairs(tDice) do
+                    table.insert(tEffectDice, ManagerGURPS4e.normalizeGURPSDice(sDie));
+                end
+                DiceRollManager.addRollDamageDice(rSource, rRoll, tEffectDice, ActionDamage.getDiceSkinData(rRoll, true));
+            end
             rRoll.nMod = (rRoll.nMod or 0) + nMod;
             rRoll.nDamageMod = (tonumber(rRoll.nDamageMod) or 0) + nMod;
-            rRoll.nDamageEffectMod = (tonumber(rRoll.nDamageEffectMod) or 0) + nMod;
-            nFormulaMod = 0;
         end
-        local sBonus = ManagerGURPS4e.normalizeGURPSDice(StringManager.convertDiceToString(tDice, nFormulaMod, true));
-        if sBonus ~= "" and not sBonus:match("^[%+%-]") then
-            sBonus = "+" .. sBonus;
-        end
-        local sInner = rRoll.aDice.expr:match("^%((.*)%)/2$");
-        if sInner then
-            rRoll.aDice.expr = "(" .. sInner .. sBonus .. ")/2";
-        else
-            rRoll.aDice.expr = rRoll.aDice.expr .. sBonus;
+        if rRoll.nEffectMod then
+            ActionCore.applyModRollEffect(rRoll, tDice, nMod, #tAmounts.tAdd);
         end
     end
+
+    if #tAmounts.tMult > 0 then
+        rRoll.nMultiplier = tAmounts.nMult;
+        rRoll.sMultiplier = EffectManagerGURPS4e.getAmountsMultiplierText(tAmounts);
+        rRoll.sMultRound = tAmounts.sMultRound or "down";
+        if rRoll.tNotifications then
+            table.insert(rRoll.tNotifications, EffectManager.buildEffectOutput(rRoll.sMultiplier));
+        end
+    end
+end
+
+-- What effects add to a dice formula, such as "+2p6+1": their dice are written as effect dice (p6).
+function getFormulaEffectBonus(tDice, nMod)
+    local sBonus = ManagerGURPS4e.normalizeGURPSDice(StringManager.convertDiceToString(tDice, nMod, true));
+    sBonus = sBonus:gsub("(%d*)d(%d+)", "%1p%2");
+    if sBonus ~= "" and not sBonus:match("^[%+%-]") then
+        sBonus = "+" .. sBonus;
+    end
+    return sBonus;
+end
+
+-- What tells one effect part from another, for the parts counted for a hit.
+function getEffectCompKey(tComp)
+    return string.format("%s|%d|%s", tComp.node and DB.getPath(tComp.node) or "", tComp.kComp or 0, tComp.original or "");
+end
+
+-- Whether an effect part filters on a hit location, which is only chosen in the damage window.
+local function hasLocationFilter(tComp)
+    for _, s in ipairs(tComp.remainder or {}) do
+        local sWord = StringManager.trim(s):lower():gsub("^!%s*", "");
+        for _, sLocation in ipairs(DataCommon.aHitLocationData) do
+            if sWord == sLocation:lower() then
+                return true;
+            end
+        end
+    end
+    return false;
+end
+
+-- @DMG effects on the target of a damage roll made at it: the parts with dice join the roll as effect
+-- dice, with their number, so they are thrown with the damage. They are listed in rRoll.sTargetEffects,
+-- and the damage window then leaves them out (see getDamageTakenEffects).
+-- The damage window still adds the rest, as it does for damage that arrives with no roll at the target:
+--   * parts with no dice, and parts that take damage off (a negative die or number), which can take a
+--     hit down to 0;
+--   * parts that filter on a hit location;
+--   * parts that multiply, and parts whose number has a fraction, which is rounded with the others;
+--   * every part when the roll is halved or multiplied (half damage, or a DMG multiplier), as @DMG
+--     is added to the damage after that.
+function applyTargetDamageDice(rSource, rTarget, rRoll)
+    if not rTarget or not rRoll.aDice or rRoll.bHalfDamage or rRoll.nMultiplier then
+        return;
+    end
+    local bFormula = ((rRoll.aDice.expr or "") ~= "");
+
+    local tDescriptors = { "", rRoll.sAttackType or "", rRoll.sWeapon or "", rRoll.sMode or "" };
+    for _, dt in ipairs(StringManagerGURPS4e.splitDamageTypes(rRoll.sDamageType or "")) do
+        table.insert(tDescriptors, dt);
+    end
+
+    local tDice, nMod, tKeys = {}, 0, {};
+    for _, tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rTarget, EffectManagerGURPS4e.TAG_DAMAGE_AGAINST, tDescriptors, rSource, { bIgnoreExpire = true })) do
+        local nCompMod = tComp.mod or 0;
+        local bJoins = not tComp.nMult and (#(tComp.dice or {}) > 0) and (nCompMod >= 0)
+                and (nCompMod == math.floor(nCompMod)) and not hasLocationFilter(tComp);
+        for _, sDie in ipairs(tComp.dice or {}) do
+            if sDie:match("^%-") then
+                bJoins = false;
+            end
+        end
+        if bJoins then
+            for _, sDie in ipairs(tComp.dice) do
+                table.insert(tDice, ManagerGURPS4e.normalizeGURPSDice(sDie));
+            end
+            nMod = nMod + (tComp.mod or 0);
+            table.insert(tKeys, ActionDamage.getEffectCompKey(tComp));
+        end
+    end
+    if #tKeys == 0 then
+        return;
+    end
+
+    if bFormula then
+        local sBonus = ActionDamage.getFormulaEffectBonus(tDice, nMod);
+        rRoll.aDice.expr = rRoll.aDice.expr .. sBonus;
+    else
+        DiceRollManager.addRollDamageDice(rSource, rRoll, tDice, ActionDamage.getDiceSkinData(rRoll, true));
+        rRoll.nMod = (rRoll.nMod or 0) + nMod;
+    end
+    -- An effect part has no ";" in it, so the keys are joined with one.
+    rRoll.sTargetEffects = table.concat(tKeys, ";");
     if rRoll.nEffectMod then
-        ActionCore.applyModRollEffect(rRoll, tDice, nMod, nCount);
+        ActionCore.applyModRollEffect(rRoll, tDice, nMod, #tKeys);
     end
 end
 
@@ -178,9 +265,11 @@ function getDiceSkinData(rRoll, bEffect)
 end
 
 -- Plain damage dice ("2d+1 cut") become separate dice with the damage type's skin. The modifier goes in
--- nMod, and nDamageMod records how much of nMod is part of the damage (for halving and the chat text).
--- Returns false, changing nothing, for damage that must stay a formula ("3dx2").
-function addSimpleDamageDice(rRoll, sExpr)
+-- nMod, and nDamageMod records how much of nMod is the weapon's own adds and DMG effects: the rest is
+-- the modifier box, which the chat text shows on its own.
+-- Returns false, changing nothing, for damage that must stay a formula ("3dx2"). bEffect tints the dice
+-- as effect dice, for damage an effect rolls (DMGO, FATO).
+function addSimpleDamageDice(rRoll, sExpr, bEffect)
     local nCount, nSides, nMod = ManagerGURPS4e.parseSimpleDice(sExpr);
     if not nCount then
         return false;
@@ -190,40 +279,38 @@ function addSimpleDamageDice(rRoll, sExpr)
         table.insert(tDice, "d" .. nSides);
     end
     rRoll.aDice = {};
-    DiceRollManager.addRollDamageDice(nil, rRoll, tDice, ActionDamage.getDiceSkinData(rRoll));
+    DiceRollManager.addRollDamageDice(nil, rRoll, tDice, ActionDamage.getDiceSkinData(rRoll, bEffect));
     rRoll.nMod = (rRoll.nMod or 0) + nMod;
     rRoll.nDamageMod = nMod;
     return true;
 end
 
--- A damage roll that is halved after the roll, worked out from the roll's total.
---   * Half damage (rRoll.bHalfDamage, the half damage button, past 1/2D) comes first: (damage)/2, rounding
---     down, as the formula "(dice+mod)/2" does. The damage is the dice, the weapon's own adds ("2d+1") and
---     the dice and bonuses of DMG effects. "DMG: half-up", "half-down" or "half" (rRoll.sHalving) then
---     halves that result.
---   * With no half damage, "DMG: half-up", "half-down" or "half" halves the damage itself: the dice, with
---     any DMG effect dice, and the weapon's own adds. Bonuses from DMG effects are added after.
---   * Modifiers from the modifier box are not part of the damage and are added last, in full.
--- Returns the steps: nInside is the part of the roll's modifier that is in the damage halved, nBase that
--- damage, nHalf what half damage leaves of it, nHalved what the effect's halving leaves of that, and
--- nTotal the roll's new total.
-function getHalvedDamage(rRoll)
-    local nMod = tonumber(rRoll.nMod) or 0;
-    local nDamageMod = tonumber(rRoll.nDamageMod) or 0;
-    local nEffectMod = tonumber(rRoll.nDamageEffectMod) or 0;
-    local tHalved = {
+-- A damage roll that is halved or multiplied when it lands, worked out from the roll's total.
+--   * The damage is everything rolled and added: the dice, the weapon's own adds ("2d+1"), the dice and
+--     numbers of DMG effects, and the modifier box.
+--   * Half damage (rRoll.bHalfDamage, the half damage button, past 1/2D) comes first: (damage)/2,
+--     rounding down.
+--   * The multipliers of DMG effects (rRoll.nMultiplier) then multiply that, and the result is rounded
+--     as they say (rRoll.sMultRound), down when they don't.
+-- Returns the steps: nBase is the damage, nHalf what half damage leaves of it, and nTotal the roll's
+-- new total.
+function getAdjustedDamage(rRoll)
+    local tAdjusted = {
         bHalfDamage = rRoll.bHalfDamage and true or false,
-        sHalving = ((rRoll.sHalving or "") ~= "") and rRoll.sHalving or nil,
+        nMult = tonumber(rRoll.nMultiplier),
+        sMult = rRoll.sMultiplier or "",
+        sRound = rRoll.sMultRound,
     };
-    tHalved.nInside = tHalved.bHalfDamage and nDamageMod or (nDamageMod - nEffectMod);
-    tHalved.nBase = (tonumber(rRoll.nTotal) or 0) - nMod + tHalved.nInside;
-    tHalved.nHalf = tHalved.bHalfDamage and math.floor(tHalved.nBase / 2) or tHalved.nBase;
-    tHalved.nHalved = tHalved.sHalving and ActionsManagerGURPS4e.halveValue(tHalved.nHalf, tHalved.sHalving) or tHalved.nHalf;
-    tHalved.nTotal = tHalved.nHalved + (nMod - tHalved.nInside);
-    return tHalved;
+    tAdjusted.nBase = tonumber(rRoll.nTotal) or 0;
+    tAdjusted.nHalf = tAdjusted.bHalfDamage and math.floor(tAdjusted.nBase / 2) or tAdjusted.nBase;
+    tAdjusted.nTotal = tAdjusted.nHalf;
+    if tAdjusted.nMult then
+        tAdjusted.nTotal = EffectManagerGURPS4e.roundValue(tAdjusted.nHalf * tAdjusted.nMult, tAdjusted.sRound);
+    end
+    return tAdjusted;
 end
-function getHalvedDamageTotal(rRoll)
-    return ActionDamage.getHalvedDamage(rRoll).nTotal;
+function getAdjustedDamageTotal(rRoll)
+    return ActionDamage.getAdjustedDamage(rRoll).nTotal;
 end
 
 -- A roll's dice as the chat writes them: the formula of a formula roll, or the dice of a list ("2d6").
@@ -251,51 +338,73 @@ function getDiceLabel(tDice)
     return sLabel;
 end
 
--- Shows a halved damage roll in its chat message. tHalved is the roll's getHalvedDamage.
--- The message's result is the halved total, and its formula line shows how the roll got there:
---   half damage                      (6d6*3+18)/2
---   a halving effect                 (6d6*3+18)-(46)       the damage, less what the halving took off
---   half damage and a halving effect ((6d6*3+18)/2)-(20)
+-- A DMG multiplier as a dice formula writes it: "x2.5 /2 up" is "*2.5/2".
+local function getMultiplierFormula(sMult)
+    return (sMult:gsub("%s+%a+$", ""):gsub("%s+", ""):gsub("[xX]", "*"));
+end
+
+-- Shows a halved or multiplied damage roll in its chat message. tAdjusted is the roll's
+-- getAdjustedDamage. The message's result is the new total, and its formula line shows how the roll got
+-- there:
+--   half damage                     (6d6*3+18)/2
+--   a multiplier                    (6d6*3+18)*2.5
+--   half damage and a multiplier    ((6d6*3+18)/2)*2.5
 -- Fantasy Grounds writes the line from the dice's formula and works the result out from it, so the
 -- formula is rewritten on a copy of the dice. Whether a rewritten formula is worked out again is checked
--- first: if it isn't, the dice are left as rolled. Either way the
--- message's modifier is set to what takes the dice to the halved total, so the result is right, and the
--- modifier box and DMG bonuses added after the halving follow the formula as a modifier.
-function showHalvedTotal(rMessage, rRoll, tHalved)
-    rMessage.text = rMessage.text .. string.format("\n[HALVED TO %d]", tHalved.nTotal);
+-- first: if it isn't, the dice are left as rolled. When Fantasy Grounds makes something else of the
+-- formula than the new total (it rounds its own way), the line shows what was added or taken off
+-- instead, as in (6d6*3+18)-(46). Either way the message's modifier is set to what takes the dice to the
+-- new total, so the result is right.
+function showAdjustedTotal(rMessage, rRoll, tAdjusted)
+    local tSteps = {};
+    if tAdjusted.bHalfDamage then
+        table.insert(tSteps, "HALVED");
+    end
+    if tAdjusted.nMult then
+        table.insert(tSteps, tAdjusted.sMult);
+    end
+    rMessage.text = rMessage.text .. string.format("\n[%s TO %d]", table.concat(tSteps, ", "), tAdjusted.nTotal);
 
     local tDice = UtilityManager.copyDeep(rRoll.aDice);
     local sRolled = tDice.expr;
     local nRolled = Utility.getDiceTotal(tDice);
+    local nMod = tonumber(rRoll.nMod) or 0;
     local sBase = ActionDamage.getDiceLabel(tDice);
-    if tHalved.nInside ~= 0 then
-        sBase = sBase .. string.format("%+d", tHalved.nInside);
+    if nMod ~= 0 then
+        sBase = sBase .. string.format("%+d", nMod);
     end
 
     -- The check: a formula that comes to 1 less than the dice as rolled.
-    tDice.expr = string.format("(%s)-(%d)", sBase, tHalved.nInside + 1);
+    tDice.expr = string.format("(%s)-(%d)", sBase, nMod + 1);
     if (sBase ~= "") and (Utility.getDiceTotal(tDice) == nRolled - 1) then
-        local sFormula = string.format("(%s)", sBase);
-        local nFrom = tHalved.nBase;
-        if tHalved.bHalfDamage then
-            sFormula = sFormula .. "/2";
-            if tHalved.sHalving then
-                -- What Fantasy Grounds makes of the half, so that what is taken off it leaves the result.
-                tDice.expr = sFormula;
-                nFrom = Utility.getDiceTotal(tDice);
+        local sInner = string.format("(%s)", sBase);
+        if tAdjusted.bHalfDamage then
+            sInner = sInner .. "/2";
+        end
+        local sFormula = sInner;
+        if tAdjusted.nMult then
+            if tAdjusted.bHalfDamage then
                 sFormula = string.format("(%s)", sFormula);
             end
-        end
-        if tHalved.sHalving then
-            sFormula = string.format("%s-(%s)", sFormula, tostring(nFrom - tHalved.nHalved));
+            sFormula = sFormula .. getMultiplierFormula(tAdjusted.sMult);
         end
         tDice.expr = sFormula;
+        if Utility.getDiceTotal(tDice) ~= tAdjusted.nTotal then
+            if tAdjusted.nMult and tAdjusted.bHalfDamage then
+                sInner = string.format("(%s)", sInner);
+            end
+            tDice.expr = sInner;
+            local nDifference = tAdjusted.nTotal - Utility.getDiceTotal(tDice);
+            if nDifference ~= 0 then
+                tDice.expr = string.format("%s%s(%d)", sInner, (nDifference < 0) and "-" or "+", math.abs(nDifference));
+            end
+        end
     else
         tDice.expr = sRolled;
     end
 
     rMessage.dice = tDice;
-    rMessage.diemodifier = tHalved.nTotal - Utility.getDiceTotal(tDice);
+    rMessage.diemodifier = tAdjusted.nTotal - Utility.getDiceTotal(tDice);
 end
 
 function onRoll(rSource, rTarget, rRoll)
@@ -318,13 +427,15 @@ function onRoll(rSource, rTarget, rRoll)
     rRoll.sFragmentation = tResult.sFragmentation;
     rRoll.sDamageType = tResult.sDamageType;
 
-    -- Half damage past 1/2D, and DMG effects with half-up, half-down or half.
-    local tHalved = nil;
-    if rRoll.bHalfDamage or ((rRoll.sHalving or "") ~= "") then
-        tHalved = ActionDamage.getHalvedDamage(rRoll);
-        rRoll.nTotal = tHalved.nTotal;
+    -- Half damage past 1/2D, and the multipliers of DMG effects.
+    local tAdjusted = nil;
+    if rRoll.bHalfDamage or rRoll.nMultiplier then
+        tAdjusted = ActionDamage.getAdjustedDamage(rRoll);
+        rRoll.nTotal = tAdjusted.nTotal;
         rRoll.bHalfDamage = nil;
-        rRoll.sHalving = nil;
+        rRoll.nMultiplier = nil;
+        rRoll.sMultiplier = nil;
+        rRoll.sMultRound = nil;
     end
     -- The modifier shown in chat leaves out the part that is in the damage itself ("2d+1").
     local nShownMod = (tonumber(rRoll.nMod) or 0) - (tonumber(rRoll.nDamageMod) or 0);
@@ -342,8 +453,8 @@ function onRoll(rSource, rTarget, rRoll)
             nShownMod ~= 0 and string.format(" : [%+d]", nShownMod) or ""
         );
         rMessage.nTotal = rRoll.nTotal;
-        if tHalved then
-            ActionDamage.showHalvedTotal(rMessage, rRoll, tHalved);
+        if tAdjusted then
+            ActionDamage.showAdjustedTotal(rMessage, rRoll, tAdjusted);
         end
 
 	    if rRoll.nTotal <= 0 and StringManagerGURPS4e.containsAny({ "cr" }, rRoll.sDamageType) then
@@ -369,8 +480,8 @@ function onRoll(rSource, rTarget, rRoll)
                 string.format(" : %s", rRoll.sDamage or "")
             );
             rMessage.nTotal = rRoll.nTotal;
-            if tHalved then
-                ActionDamage.showHalvedTotal(rMessage, rRoll, tHalved);
+            if tAdjusted then
+                ActionDamage.showAdjustedTotal(rMessage, rRoll, tAdjusted);
             end
             -- Send the chat message
 		    ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
@@ -436,6 +547,8 @@ function applyDamage(rSource, rTarget, rRoll)
 	DB.setValue(nodeDamage, "weapon", "string", rRoll.sWeapon or "");
 	DB.setValue(nodeDamage, "mode", "string", rRoll.sMode or "");
 	DB.setValue(nodeDamage, "attacktype", "string", rRoll.sAttackType or "");
+	-- The target's @DMG parts whose dice were thrown with the damage roll (see applyTargetDamageDice).
+	DB.setValue(nodeDamage, "rolledeffects", "string", rRoll.sTargetEffects or "");
 	-- The target's Injury Tolerance and Hardened, as last chosen in its damage window.
 	DB.setValue(nodeDamage, "injurytolerance", "string", DB.getValue(nodeCT, "damage_injurytolerance", "None"));
 	DB.setValue(nodeDamage, "hardened", "string", DB.getValue(nodeCT, "damage_hardened", "None"));
@@ -702,15 +815,15 @@ function buildDamageRoll(rActor, sWeapon, sMode, sDamage, bHalfDamage, sAttackTy
         sAttackType = sAttackType,
     };
 
+    -- Half damage of dice is halved after the roll (onRoll), with everything that was added to it.
     if ActionDamage.addSimpleDamageDice(rRoll, sBase) then
-        -- Separate dice with the damage type's skin; half damage is halved after the roll (onRoll).
-        if bHalfDamage then
-            rRoll.bHalfDamage = true;
-        end
+        -- Separate dice with the damage type's skin.
+        rRoll.bHalfDamage = bHalfDamage and true or nil;
     elseif sBase:match("%d[dD]") or sBase:match("^[dD]") then
         -- Other dice ("3dx2") stay a formula, with no skin.
-        local sExpr = bHalfDamage and ("(" .. sBase .. ")/2") or sBase;
-        rRoll.aDice = { expr = ManagerGURPS4e.normalizeGURPSDice(sExpr) };
+        rRoll.aDice = { expr = ManagerGURPS4e.normalizeGURPSDice(sBase) };
+        rRoll.bDiceFormula = true;
+        rRoll.bHalfDamage = bHalfDamage and true or nil;
     elseif tonumber((sBase:gsub("%s+", ""))) then
         -- Fixed damage ("3 cr").
         rRoll.nMod = tonumber((sBase:gsub("%s+", "")));
@@ -751,8 +864,9 @@ function performRoll(draginfo, rActor, sWeapon, sMode, sDamage, bHalfDamage, sNo
 end
 
 -- Rolls damage onto rActor with no attacker, for ongoing effects (DMGO, FATO). The result lands in the
--- CT damage list like any hit. sLabel names the source in chat.
-function performOngoingRoll(rActor, sDamage, sLabel)
+-- CT damage list like any hit. sLabel names the source in chat. Plain dice are thrown as effect dice.
+-- bSecret rolls in secret.
+function performOngoingRoll(rActor, sDamage, sLabel, bSecret)
     local sResult, tResult = ActionDamage.parseDamageString(sDamage);
     local sExpr = tResult.sDamage or "";
 
@@ -765,10 +879,12 @@ function performOngoingRoll(rActor, sDamage, sLabel)
         sMode = "",
         sDamage = sResult,
         sDamageType = tResult.sDamageType,
+        bSecret = bSecret and true or nil,
     };
-    if not ActionDamage.addSimpleDamageDice(rRoll, sExpr) then
+    if not ActionDamage.addSimpleDamageDice(rRoll, sExpr, true) then
         if sExpr:lower():match("d") then
             rRoll.aDice = { expr = ManagerGURPS4e.normalizeGURPSDice(sExpr) };
+            rRoll.bDiceFormula = true;
         else
             rRoll.nMod = tonumber((sExpr:gsub("%s+", ""))) or 0;
         end
@@ -777,17 +893,22 @@ function performOngoingRoll(rActor, sDamage, sLabel)
     ActionsManager.actionDirect(nil, "damage", { rRoll }, rActor);
 end
 
--- Effects on rTarget that change damage taken, for the CT damage window. DR adds to DR, VULN multiplies
--- injury and DMGRED divides it (the highest of each counts), IMMUNE stops injury. Effects can filter on
--- the hit location, the damage types and what made the hit (tHit); rSource is the attacker, for IFT:
--- and targeted effects.
--- nDamage is added to the damage of the hit, before DR: the numbers of @DMG effects on the target.
--- nInjury is added to the injury itself: the numbers of INJ effects on the attacker plus @INJ effects on
--- the target. The parts of these that have dice are listed in tDamageDice and tInjuryDice (see
--- getEffectDiceTotal).
--- These checks run each time the window recalculates, so they don't use up effects.
+-- Effects that change the damage and injury of a hit, for the CT damage window. They can filter on the
+-- hit location, the damage types and what made the hit (tHit); rSource is the attacker, for IFT: and
+-- targeted effects.
+--   tDamage   @DMG effects on the target, which change the damage of the hit before DR (see
+--             EffectManagerGURPS4e.getEffectAmounts). @DMG parts that were thrown with the damage roll
+--             are in the damage already, and are left out: they are listed in tHit.sRolledEffects (see
+--             applyTargetDamageDice).
+--   nDR       DR effects on the target, added to its DR.
+--   bImmune   IMMUNE on the target stops injury.
+--   nVuln     VULN multiplies the injury and nReduce (DMGRED) divides it. The highest of each counts,
+--             and sVulnRound and sReduceRound are how it rounds.
+--   tInjury   INJ effects on the attacker and @INJ effects on the target, which change the injury itself.
+-- These checks run each time the window recalculates, so they don't use up effects, and dice are not
+-- rolled here: the window rolls each part once for a hit (see getEffectDiceTotal).
 function getDamageTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tHit)
-    local tResult = { nDR = 0, nVuln = 1, nReduce = 1, nDamage = 0, tDamageDice = {}, nInjury = 0, tInjuryDice = {}, bImmune = false, tNotes = {} };
+    local tResult = { nDR = 0, nVuln = 1, nReduce = 1, bImmune = false, tNotes = {} };
     if not rTarget then
         return tResult;
     end
@@ -802,29 +923,38 @@ function getDamageTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tHit
     end
     local tExtra = { bIgnoreExpire = true };
 
-    -- The numbers of a tag's effects add up in tResult[sNumber], and their parts with dice are listed in
-    -- tResult[sDice]. The window recalculates, so dice are not rolled here: the window rolls each part
-    -- once for a hit.
-    local function addEffectComps(rActor, sTag, rOther, sNumber, sDice)
-        for _, tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rActor, sTag, tDescriptors, rOther, tExtra)) do
-            tResult[sNumber] = tResult[sNumber] + (tComp.mod or 0);
-            if #(tComp.dice or {}) > 0 then
-                table.insert(tResult[sDice], tComp);
+    -- The highest multiplier (VULN) or divisor (DMGRED) above 1 among the target's sTag effects goes in
+    -- tResult[sNumber], and how it rounds in tResult[sRound], with a note. "VULN: 2" and "VULN: x2" are
+    -- the same, as are "DMGRED: 2" and "DMGRED: /2".
+    local function setHighestEffect(sTag, sNumber, sRound, sOp, sNoteFormat)
+        for _, tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rTarget, sTag, tDescriptors, rSource, tExtra)) do
+            local nValue = tComp.mod or 1;
+            if tComp.sMultOp then
+                nValue = (tComp.sMultOp == sOp) and tComp.nMultValue or (1 / tComp.nMultValue);
+            end
+            if nValue > tResult[sNumber] then
+                tResult[sNumber] = nValue;
+                tResult[sRound] = tComp.sRound;
+            elseif (nValue == tResult[sNumber]) and (nValue > 1) then
+                tResult[sRound] = EffectManagerGURPS4e.pickRounding(tResult[sRound], tComp.sRound);
             end
         end
-    end
-    -- The highest number above 1 among the target's sTag effects goes in tResult[sNumber], with a note.
-    local function setHighestEffect(sTag, sNumber, sNoteFormat)
-        for _, tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rTarget, sTag, tDescriptors, rSource, tExtra)) do
-            tResult[sNumber] = math.max(tResult[sNumber], tComp.mod or 1);
-        end
         if tResult[sNumber] > 1 then
-            table.insert(tResult.tNotes, string.format(sNoteFormat, tResult[sNumber]));
+            local sNote = string.format(sNoteFormat, tResult[sNumber]);
+            if tResult[sRound] and (tResult[sRound] ~= "down") then
+                sNote = sNote:gsub(" %(effect%)$", string.format(" %s (effect)", tResult[sRound]));
+            end
+            table.insert(tResult.tNotes, sNote);
         end
     end
 
     -- @DMG counts for a target that is immune too, as knockback is worked out from the damage.
-    addEffectComps(rTarget, EffectManagerGURPS4e.TAG_DAMAGE_AGAINST, rSource, "nDamage", "tDamageDice");
+    local tRolled = {};
+    for sKey in (tHit.sRolledEffects or ""):gmatch("[^;]+") do
+        tRolled[sKey] = true;
+    end
+    tResult.tDamage = EffectManagerGURPS4e.getEffectAmounts(rTarget, EffectManagerGURPS4e.TAG_DAMAGE_AGAINST, tDescriptors, rSource, tExtra, nil,
+        function(tComp) return tRolled[ActionDamage.getEffectCompKey(tComp)]; end);
 
     if #EffectManagerGURPS4e.getEffectComps(rTarget, EffectManagerGURPS4e.TAG_IMMUNE, tTypeDescriptors, rSource, tExtra) > 0 then
         tResult.bImmune = true;
@@ -838,60 +968,210 @@ function getDamageTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tHit
         table.insert(tResult.tNotes, string.format("DR %+g (effect)", nDR));
     end
 
-    setHighestEffect(EffectManagerGURPS4e.TAG_VULN, "nVuln", "Vulnerable x%s (effect)");
-    setHighestEffect(EffectManagerGURPS4e.TAG_DMGRED, "nReduce", "Damage Reduction /%s (effect)");
+    setHighestEffect(EffectManagerGURPS4e.TAG_VULN, "nVuln", "sVulnRound", "x", "Vulnerable x%s (effect)");
+    setHighestEffect(EffectManagerGURPS4e.TAG_DMGRED, "nReduce", "sReduceRound", "/", "Damage Reduction /%s (effect)");
 
+    -- INJ needs an attacker, which ongoing damage does not have.
+    tResult.tInjury = EffectManagerGURPS4e.getEffectAmounts(rTarget, EffectManagerGURPS4e.TAG_INJURY_AGAINST, tDescriptors, rSource, tExtra);
     if rSource then
-        addEffectComps(rSource, EffectManagerGURPS4e.TAG_INJURY, rTarget, "nInjury", "tInjuryDice");
+        EffectManagerGURPS4e.getEffectAmounts(rSource, EffectManagerGURPS4e.TAG_INJURY, tDescriptors, rTarget, tExtra, tResult.tInjury);
     end
-    addEffectComps(rTarget, EffectManagerGURPS4e.TAG_INJURY_AGAINST, rSource, "nInjury", "tInjuryDice");
 
     return tResult;
 end
 
--- The total of the dice in @DMG, INJ or @INJ effects (tDamageDice or tInjuryDice from
--- getDamageTakenEffects) for one hit. nodeDamage is the hit's entry in the CT damage window. Each effect
--- part is rolled once for a hit, when the window first counts it, and the roll is kept under the entry's
--- "effectdice", so the injury stays the same when the window recalculates or the hit location changes.
--- The GM is told each roll.
-function getEffectDiceTotal(nodeDamage, tDiceComps, rTarget)
-    local nTotal = 0;
-    if not nodeDamage then
-        return nTotal;
+--
+-- Effect dice
+--
+-- The dice of HEALO, @DMG, INJ and @INJ effects are thrown on the table as effect dice, by the host,
+-- as a roll of their own ("effectdice"). What the roll is for goes with it (sEffectRoll), and is done
+-- when the dice land (onEffectDiceRoll). DMG dice join the damage roll, and DMGO and FATO are damage
+-- rolls (performOngoingRoll).
+--
+
+EFFECTDICE_HEAL = "heal";
+EFFECTDICE_HIT = "hit";
+
+-- Throws the dice of an effect part (tCompData.dice, with nMod added) at rTarget, the combatant the
+-- result is for. tRoll holds what the roll is for, and is sent with it.
+function throwEffectDice(rTarget, tCompData, nMod, tRoll)
+    local rRoll = {
+        sType = "effectdice",
+        sDesc = "[EFFECT]",
+        aDice = {},
+        nMod = nMod or 0,
+        sEffect = tCompData.original or "",
+        bSecret = EffectManagerGURPS4e.isEffectCompSecret(tCompData) and true or nil,
+    };
+    for k, v in pairs(tRoll or {}) do
+        rRoll[k] = v;
     end
-    for _, tComp in ipairs(tDiceComps or {}) do
-        local sKey = string.format("%s|%d|%s", tComp.node and DB.getPath(tComp.node) or "", tComp.kComp or 0, tComp.original or "");
-        local nRoll = nil;
-        for _, nodeRoll in ipairs(DB.getChildList(nodeDamage, "effectdice")) do
-            if DB.getValue(nodeRoll, "key", "") == sKey then
-                nRoll = DB.getValue(nodeRoll, "roll", 0);
-                break;
-            end
-        end
-        if not nRoll then
-            nRoll = DiceManager.evalDice(tComp.dice, 0);
-            local nodeRoll = DB.createChild(DB.createChild(nodeDamage, "effectdice"));
-            DB.setValue(nodeRoll, "key", "string", sKey);
-            DB.setValue(nodeRoll, "roll", "number", nRoll);
-            ChatManager.SystemMessage(string.format(Interface.getString("damage_message_effectdice"),
-                tComp.original or "", nRoll, ActorManager.resolveDisplayName(rTarget)));
-        end
-        nTotal = nTotal + nRoll;
-    end
-    return nTotal;
+    DiceRollManager.addRollEffectDice(nil, rRoll, tCompData.dice, {});
+    ActionsManager.actionDirect(nil, "effectdice", { rRoll }, rTarget);
 end
 
--- nValue, the damage or the injury of a hit, with the number (nNumber) and dice (tDiceComps) of the
--- effects that change it added: a whole number, not below 0. Also returns what was added, or nil when
--- no effect counted. nodeDamage and rTarget are as for getEffectDiceTotal.
-function addEffectAmount(nodeDamage, rTarget, nValue, nNumber, tDiceComps)
-    local nAdded = nNumber or 0;
-    if #(tDiceComps or {}) > 0 then
-        nAdded = nAdded + ActionDamage.getEffectDiceTotal(nodeDamage, tDiceComps, rTarget);
-    elseif nAdded == 0 then
-        return nValue, nil;
+-- The dice of an effect have landed: shows the roll, then heals (HEALO) or stores the roll for the hit
+-- it is part of (@DMG, INJ, @INJ).
+function onEffectDiceRoll(_, rTarget, rRoll)
+    local nTotal = tonumber(rRoll.nTotal) or 0;
+    local bHeal = (rRoll.sEffectRoll == ActionDamage.EFFECTDICE_HEAL);
+
+    local rMessage = ActionsManagerGURPS4e.createActionMessage(nil, rRoll);
+    rMessage.sender = nil;
+    if bHeal then
+        rMessage.icon = "action_heal";
     end
-    return math.max(0, math.floor(nValue + nAdded)), nAdded;
+    rMessage.text = string.format(Interface.getString(bHeal and "effectdice_message_heal" or "effectdice_message_hit"),
+        rRoll.sEffect or "", rTarget and ActorManager.resolveDisplayName(rTarget) or "");
+    ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+
+    if bHeal then
+        if rTarget and (nTotal > 0) then
+            ActionDamage.applyHealing(rTarget, rRoll.sPool or "HP", nTotal, rRoll.sLabel);
+        end
+    elseif rRoll.sEffectRoll == ActionDamage.EFFECTDICE_HIT then
+        ActionDamage.storeHitEffectDice(rRoll.sDamageNode or "", rRoll.sEffectKey or "", nTotal);
+    end
+end
+
+-- Heals rActor by an ongoing effect (HEALO), whose part is tCompData. A number heals at once. Dice are
+-- thrown, and the healing follows when they land. Nothing is rolled for a bearer with nothing to heal.
+function performOngoingHealing(rActor, sPool, tCompData, sLabel)
+    local nMod = tCompData.mod or 0;
+    if #(tCompData.dice or {}) == 0 then
+        if nMod > 0 then
+            ActionDamage.applyHealing(rActor, sPool, nMod, sLabel);
+        end
+        return;
+    end
+    if ActionDamage.getCurrentInjury(rActor, sPool) <= 0 then
+        return;
+    end
+    ActionDamage.throwEffectDice(rActor, tCompData, nMod, {
+        sEffectRoll = ActionDamage.EFFECTDICE_HEAL,
+        sPool = sPool,
+        sLabel = sLabel,
+    });
+end
+
+-- The dice of @DMG, INJ and @INJ effects that are on the table for a hit, by the hit's entry and the
+-- effect part's key, with when they were thrown. A throw that has not landed after
+-- EFFECTDICE_TIMEOUT seconds is given up, and its dice are thrown again when the hit is next worked out.
+local _tPendingEffectDice = {};
+local EFFECTDICE_TIMEOUT = 60;
+
+local function getTime()
+    return (os and os.time and os.time()) or 0;
+end
+local function isEffectDicePending(sPending)
+    local nSince = _tPendingEffectDice[sPending];
+    if not nSince then
+        return false;
+    end
+    if (getTime() - nSince) > EFFECTDICE_TIMEOUT then
+        _tPendingEffectDice[sPending] = nil;
+        return false;
+    end
+    return true;
+end
+-- The roll kept for an effect part (sKey) under a hit's entry, or nil.
+local function getStoredEffectDice(nodeDamage, sKey)
+    for _, nodeRoll in ipairs(DB.getChildList(nodeDamage, "effectdice")) do
+        if DB.getValue(nodeRoll, "key", "") == sKey then
+            return DB.getValue(nodeRoll, "roll", 0);
+        end
+    end
+    return nil;
+end
+
+-- Keeps the roll of an effect part's dice under the hit's entry (sDamagePath), unless the hit has gone
+-- or already has a roll for the part. The key is written last: the damage window works the hit out
+-- again when it changes.
+function storeHitEffectDice(sDamagePath, sKey, nRoll)
+    _tPendingEffectDice[sDamagePath .. "|" .. sKey] = nil;
+    local nodeDamage = (sDamagePath ~= "") and DB.findNode(sDamagePath) or nil;
+    if not nodeDamage or getStoredEffectDice(nodeDamage, sKey) then
+        return;
+    end
+    local nodeRoll = DB.createChild(DB.createChild(nodeDamage, "effectdice"));
+    DB.setValue(nodeRoll, "roll", "number", nRoll);
+    DB.setValue(nodeRoll, "key", "string", sKey);
+end
+
+-- The total of the dice in @DMG, INJ or @INJ effects (tDiceComps, the parts that have dice) for one
+-- hit. nodeDamage is the hit's entry in the CT damage window. Each effect
+-- part is rolled once for a hit: its dice are thrown when the window first counts it, and the roll is
+-- kept under the entry's "effectdice" when they land, so the injury stays the same when the window
+-- recalculates or the hit location changes.
+-- Also returns whether any of the dice are still on the table. Those count as 0 until they land.
+function getEffectDiceTotal(nodeDamage, tDiceComps, rTarget)
+    local nTotal, bPending = 0, false;
+    if not nodeDamage then
+        return nTotal, bPending;
+    end
+    local sDamagePath = DB.getPath(nodeDamage);
+    for _, tComp in ipairs(tDiceComps or {}) do
+        local sKey = ActionDamage.getEffectCompKey(tComp);
+        local nRoll = getStoredEffectDice(nodeDamage, sKey);
+        if nRoll then
+            nTotal = nTotal + nRoll;
+        else
+            bPending = true;
+            local sPending = sDamagePath .. "|" .. sKey;
+            if not isEffectDicePending(sPending) then
+                _tPendingEffectDice[sPending] = getTime();
+                ActionDamage.throwEffectDice(rTarget, tComp, 0, {
+                    sEffectRoll = ActionDamage.EFFECTDICE_HIT,
+                    sDamageNode = sDamagePath,
+                    sEffectKey = sKey,
+                });
+            end
+        end
+    end
+    return nTotal, bPending;
+end
+
+-- nValue, the damage or the injury of a hit, changed by the effects in tAmounts (see
+-- EffectManagerGURPS4e.getEffectAmounts). Their numbers and dice are added and the sum rounded, not
+-- below 0. Their multipliers then multiply that, and the result is rounded, not below nMin (the least
+-- that dividing leaves of damage or injury there is). Returns:
+--   the new value;
+--   what was added, or nil when no part that adds counted;
+--   the multipliers as written ("x2.5"), or nil when there are none;
+--   whether dice of these effects are still on the table (see getEffectDiceTotal).
+-- nodeDamage and rTarget are as for getEffectDiceTotal.
+function applyEffectAmounts(nodeDamage, rTarget, nValue, tAmounts, nMin)
+    local nAdded, sMult, bPending = nil, nil, false;
+    if not tAmounts then
+        return nValue, nAdded, sMult, bPending;
+    end
+
+    local tDiceComps = {};
+    for _, tComp in ipairs(tAmounts.tAdd) do
+        if #(tComp.dice or {}) > 0 then
+            table.insert(tDiceComps, tComp);
+        end
+    end
+    if (#tDiceComps > 0) or (tAmounts.nAdd ~= 0) then
+        local nDice = 0;
+        if #tDiceComps > 0 then
+            nDice, bPending = ActionDamage.getEffectDiceTotal(nodeDamage, tDiceComps, rTarget);
+        end
+        nAdded = EffectManagerGURPS4e.roundValue(nValue + tAmounts.nAdd + nDice, tAmounts.sAddRound) - nValue;
+        nValue = math.max(0, nValue + nAdded);
+        -- A fraction that rounds away ("+0.4") adds nothing.
+        if (nAdded == 0) and (#tDiceComps == 0) then
+            nAdded = nil;
+        end
+    end
+
+    if #tAmounts.tMult > 0 then
+        sMult = EffectManagerGURPS4e.getAmountsMultiplierText(tAmounts);
+        if nValue > 0 then
+            nValue = math.max(nMin or 0, EffectManagerGURPS4e.roundValue(nValue * tAmounts.nMult, tAmounts.sMultRound));
+        end
+    end
+    return nValue, nAdded, sMult, bPending;
 end
 
 -- Current injury (HP) or fatigue (FP) of an actor.

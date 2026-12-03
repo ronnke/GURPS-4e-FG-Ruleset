@@ -7,7 +7,28 @@
 -- Actions
 --
 
+-- Dice of @DMG, INJ or @INJ effects for this hit are still on the table.
+local _bDicePending = false;
+local _bUpdating = false;
+local _bUpdateAgain = false;
+local _sEffectDicePath = nil;
+
 function onInit()
+	-- A roll of effect dice for this hit is stored under the entry when it lands.
+	local node = getDatabaseNode();
+	if node then
+		_sEffectDicePath = DB.getPath(node, "effectdice.*.key");
+		DB.addHandler(_sEffectDicePath, "onUpdate", onEffectDiceLanded);
+	end
+	updateInjury();
+end
+function onClose()
+	if _sEffectDicePath then
+		DB.removeHandler(_sEffectDicePath, "onUpdate", onEffectDiceLanded);
+		_sEffectDicePath = nil;
+	end
+end
+function onEffectDiceLanded()
 	updateInjury();
 end
 
@@ -31,7 +52,21 @@ function saveTargetDefaults()
 	end
 end
 
+-- A call made while one is running, as when effect dice land at once, runs after it.
 function updateInjury()
+	if _bUpdating then
+		_bUpdateAgain = true;
+		return;
+	end
+	_bUpdating = true;
+	repeat
+		_bUpdateAgain = false;
+		calculateInjury();
+	until not _bUpdateAgain;
+	_bUpdating = false;
+end
+
+function calculateInjury()
 	local node = getDatabaseNode();
 	if not node then return end
 
@@ -134,14 +169,21 @@ function updateInjury()
 		sWeapon = DB.getValue(node, "weapon", ""),
 		sMode = DB.getValue(node, "mode", ""),
 		sAttackType = DB.getValue(node, "attacktype", ""),
+		sRolledEffects = DB.getValue(node, "rolledeffects", ""),
 	};
 	local tEffects = ActionDamage.getDamageTakenEffects(rActor, rSource, sDamageType, sHitLocation, tHit);
 	nDR = nDR + tEffects.nDR;
 
+	-- @DMG: added to the damage, which is then multiplied. Dividing leaves at least 1 damage, or 0 for crushing.
+	local bDicePending = false;
 	if nDamage > 0 then
-		local nAdded;
-		nDamage, nAdded = ActionDamage.addEffectAmount(node, rActor, nDamage, tEffects.nDamage, tEffects.tDamageDice);
-		if nAdded then
+		local nAdded, sMult, bPending;
+		nDamage, nAdded, sMult, bPending = ActionDamage.applyEffectAmounts(node, rActor, nDamage, tEffects.tDamage, bCr and 0 or 1);
+		bDicePending = bPending;
+		if sMult then
+			table.insert(tEffects.tNotes, 1, string.format("Damage %s (effect)", sMult));
+		end
+		if nAdded and not bPending then
 			table.insert(tEffects.tNotes, 1, string.format("Damage %+g (effect)", nAdded));
 		end
 	end
@@ -170,20 +212,32 @@ function updateInjury()
 	if tEffects.bImmune then
 		nInjury = 0;
 	elseif nInjury > 0 then
-		nInjury = math.floor(nInjury * tEffects.nVuln);
+		nInjury = EffectManagerGURPS4e.roundValue(nInjury * tEffects.nVuln, tEffects.sVulnRound);
 		if tEffects.nReduce > 1 then
-			nInjury = math.max(1, math.floor(nInjury / tEffects.nReduce));
+			nInjury = math.max(1, EffectManagerGURPS4e.roundValue(nInjury / tEffects.nReduce, tEffects.sReduceRound));
 		end
 	end
 
+	-- INJ and @INJ dice wait for @DMG dice still on the table, as the damage is not known until they land.
+	-- They are added to the injury, which is then multiplied. Dividing leaves at least 1 injury.
 	local bNoInjury = (nInjury == 0);
-	if not bNoInjury then
-		local nAdded;
-		nInjury, nAdded = ActionDamage.addEffectAmount(node, rActor, nInjury, tEffects.nInjury, tEffects.tInjuryDice);
-		if nAdded then
+	if not bNoInjury and not bDicePending then
+		local nAdded, sMult, bPending;
+		nInjury, nAdded, sMult, bPending = ActionDamage.applyEffectAmounts(node, rActor, nInjury, tEffects.tInjury, 1);
+		bDicePending = bPending;
+		if nAdded and not bPending then
 			table.insert(tEffects.tNotes, string.format("Injury %+g (effect)", nAdded));
 		end
+		if sMult then
+			table.insert(tEffects.tNotes, string.format("Injury %s (effect)", sMult));
+		end
 	end
+	-- The hit can't be applied until its effect dice land.
+	if bDicePending then
+		table.insert(tEffects.tNotes, 1, Interface.getString("ct_damage_note_dicepending"));
+	end
+	_bDicePending = bDicePending;
+	apply.setVisible(not bDicePending);
 	DB.setValue(node, "effectnotes", "string", table.concat(tEffects.tNotes, "; "));
 
 	if nMaxDamage ~= 0 and nInjury >= nMaxDamage then
@@ -331,6 +385,10 @@ end
 function applyDamage()
 	local node = getDatabaseNode();
 	if not node then
+		return;
+	end
+	if _bDicePending then
+		ChatManager.SystemMessage(Interface.getString("ct_damage_message_dicepending"));
 		return;
 	end
 

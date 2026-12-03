@@ -48,7 +48,10 @@
 	<string name="ct_label_damage">Damage</string>
 	<string name="damage_message_nodice">%s: %s has no damage dice to roll.</string>
 	<string name="damage_message_notinct">[DAMAGE] %s is not in the combat tracker, so the damage was not applied.</string>
-	<string name="damage_message_effectdice">[DAMAGE] Effect "%s": the dice rolled %d for the hit on %s.</string>
+	<string name="effectdice_message_hit">[EFFECT] %s\nHit on %s</string>
+	<string name="effectdice_message_heal">[EFFECT] %s\nHealing %s</string>
+	<string name="ct_damage_note_dicepending">Rolling effect dice</string>
+	<string name="ct_damage_message_dicepending">[DAMAGE] The effect dice for this hit are still rolling. Apply it once they land.</string>
 	<string name="damage_message_vehicle">[INJURY] %d %s on %s not applied: vehicle damage is not automated.</string>
 	<string name="damage_message_healing_gm">[HEALING] %d %s restored to: %s</string>
 	<string name="damage_message_healing">[HEALING] applied to: %s</string>
