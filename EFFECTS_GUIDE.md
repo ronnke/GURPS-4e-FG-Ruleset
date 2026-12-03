@@ -149,7 +149,7 @@ Halving a whole number leaves a whole number or one that ends in .5, so `half` a
 | `DEF`, `@DEF` | The dodge, parry or block score. |
 | `REACT` | The reaction dice. Modifiers from other effects and the modifier box are added after. |
 | `INIT` | The initiative die, before the d4x and d6x options scale it. Other `INIT` modifiers, the modifier box and Basic Speed are added after. |
-| `DMG` | The damage itself: the dice, any `DMG` effect dice, and the weapon's own adds (the +1 in 2d+1). `DMG` numbers are added after. Half damage at range then halves all of that, and the modifier box is added last. |
+| `DMG` | The damage itself: the dice, any `DMG` effect dice, and the weapon's own adds (the +1 in 2d+1). `DMG` numbers are added after, and the modifier box last. A roll from the half damage button is worked out first as (damage)/2, `DMG` numbers included and rounding down, and the halving then applies to that result. |
 
 - Filters work as for other modifiers: `SKILL: half-down Stealth`, `Exhausted; DEF: half-up`, `Weakened; DMG: half-down melee`.
 - Each tag halves only its own rolls.
