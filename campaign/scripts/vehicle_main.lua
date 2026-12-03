@@ -6,17 +6,10 @@
 function onInit()
 	update();
 end
-function VisDataCleared()
-	update();
-end
-function InvisDataAdded()
-	update();
-end
 
 function update()
 	local nodeRecord = getDatabaseNode();
 	local bReadOnly = WindowManager.getReadOnlyState(nodeRecord);
-	local bID = RecordDataManager.getIDState("vehicle", nodeRecord);
 
 	local bGroundVehicle = LibraryDataGURPS4e.isGroundVehicle(nodeRecord);
 	local bWatercraft = LibraryDataGURPS4e.isWatercraft(nodeRecord);

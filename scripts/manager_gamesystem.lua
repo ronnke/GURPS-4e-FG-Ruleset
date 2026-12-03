@@ -65,14 +65,6 @@ function receiveCharSelectDetailClient(vDetails)
   return vDetails[1], "Points: " .. vDetails[2] .. "\n" .. "Unspent Points: " .. vDetails[3];
 end
 
-function getCharSelectDetailLocal(nodeLocal)
-  local vDetails = {};
-  table.insert(vDetails, DB.getValue(nodeLocal, "name", ""));
-  table.insert(vDetails, DB.getValue(nodeLocal, "pointtotals.totalpoints", 0));
-  table.insert(vDetails, DB.getValue(nodeLocal, "pointtotals.unspentpoints", 0));
-  return receiveCharSelectDetailClient(vDetails);
-end
-
 function getDistanceUnitsPerGrid()
   return 1;
 end

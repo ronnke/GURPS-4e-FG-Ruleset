@@ -15,9 +15,6 @@
       function onLockModeChanged(bReadOnly)
         WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
       end
-			function onDrop(x, y, draginfo)
---				return list.onDrop(x, y, draginfo);
-			end			
 		</script>
     <sheetdata>
       <anchor_content_top />

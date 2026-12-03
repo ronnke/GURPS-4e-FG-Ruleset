@@ -20,7 +20,6 @@ function onInit()
 
 	DB.addEventHandler("onAuxCharLoad", onCharImport);
 	DB.addEventHandler("onImport", onImport);
---	Module.addEventHandler("onModuleLoad", onModuleLoad);
 end
 
 function onCharImport(nodePC)
@@ -35,11 +34,6 @@ function onImport(node)
 		updateChar(node, getMajorVersion(aMajor));
 	end
 end
-
---function onModuleLoad(sModule)
---	local _, _, aMajor, _ = DB.getRulesetVersion(sModule);
---	updateModule(sModule, aMajor[rsname]);
---end
 
 function updateChar(nodePC, nVersion)
 	if not nVersion then
@@ -76,7 +70,7 @@ function updateChar(nodePC, nVersion)
 end
 
 function updateCampaign()
-	local _, _, aMajor, aMinor = DB.getRulesetVersion();
+	local _, _, aMajor = DB.getRulesetVersion();
 	local major = getMajorVersion(aMajor);
 	if not major then
 		return;
@@ -117,17 +111,6 @@ function updateCampaign()
         end
 	end
 end
-
---function updateModule(sModule, nVersion)
---	if not nVersion then
---		nVersion = 0;
---	end
---	
---	local nodeRoot = DB.getRoot(sModule);
---	if nVersion < 10 then
---		convertPregenCharacters10(nodeRoot);
---	end
---end
 
 function convertChars3()
   for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
@@ -182,12 +165,6 @@ function convertChars12()
     migrateChar12(nodeChar);
   end
 end
-
---function convertPregenCharacters10(nodeRoot)
---	for _,nodeChar in ipairs(DB.getChildList(nodeRoot, "pregencharsheet")) do
---		migrateChar10(nodeChar);
---	end
---end
 
 function migrateChar3(nodeChar)
   if DB.getChild(nodeChar, "stats") then

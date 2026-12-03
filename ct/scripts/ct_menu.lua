@@ -34,7 +34,7 @@ function registerCTMenu()
 		registerMenuItem(Interface.getString("ct_menu_itemdeletefoe"), "delete", 3, 3);
 		registerMenuItem(Interface.getString("ct_menu_itemdeleteall"), "delete", 3, 5);
 
-		registerMenuItem(Interface.getString("ct_menu_effectdelete"), "hand", 5);
+		registerMenuItem(Interface.getString("ct_menu_effectdelete"), "radial_effect", 5);
 		registerMenuItem(Interface.getString("ct_menu_effectdeleteall"), "pointer_circle", 5, 7);
 		registerMenuItem(Interface.getString("ct_menu_effectdeleteexpiring"), "pointer_cone", 5, 5);
 	end

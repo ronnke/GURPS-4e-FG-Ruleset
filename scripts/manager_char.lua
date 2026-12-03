@@ -14,9 +14,6 @@ function onInit()
 	if Session.IsHost then
 		CharInventoryManager.enableInventoryUpdates();
 		CharInventoryManager.enableSimpleLocationHandling();
-
---	TODO	CharInventoryManager.registerFieldUpdateCallback("carried", CharManager.onCharInventoryArmorCalc);
---	TODO	CharInventoryManager.registerFieldUpdateCallback("isidentified", CharManager.onCharInventoryArmorCalcIfCarried);
 	end
 end
 
@@ -262,7 +259,6 @@ end
 function updatePointsTotal(nodeChar)
 	local total = 0;
 	local temp = 0;
-	local tempquirks = 0;
 	local tempdisadvantages = 0;
 
 	local attributes = {};

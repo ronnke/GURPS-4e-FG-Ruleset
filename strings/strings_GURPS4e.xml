@@ -24,19 +24,15 @@
   <string name="tab_powers">Powers</string>
   <string name="tab_other">Other</string>
 
-  <string name="tab_meleecombat">Melee</string>
-  <string name="tab_rangedcombat">Ranged</string>
-  <string name="tab_defenses">Defenses</string>
   
   <string name="tab_systems">Systems</string>
 
   <!-- Options -->
-	<string name="option_val_DDCL_gurps">GURPS</string>
-	<string name="option_val_DDCL_dfrpg">DFRPG</string>
-
   <string name="option_label_AUTORANGE">Combat: Apply Range Penalties</string>
   <string name="option_label_AUTOSHOCK">Combat: Add Shock when injured</string>
+  <string name="option_label_AUTOEFFVIS">Combat: Show non-friendly auto effects</string>
   <string name="option_label_RNDINIT">Combat: Randomize Turn/Initiative order</string>
+  <string name="option_val_gm">GM</string>
 
   <!-- Combat Tracker -->
   <string name="ct_menu_resetmenu">Reset</string>
@@ -52,6 +48,7 @@
 	<string name="ct_label_damage">Damage</string>
 	<string name="damage_message_nodice">%s: %s has no damage dice to roll.</string>
 	<string name="damage_message_notinct">[DAMAGE] %s is not in the combat tracker, so the damage was not applied.</string>
+	<string name="damage_message_effectdice">[DAMAGE] Effect "%s": the dice rolled %d for the hit on %s.</string>
 	<string name="damage_message_vehicle">[INJURY] %d %s on %s not applied: vehicle damage is not automated.</string>
 	<string name="damage_message_healing_gm">[HEALING] %d %s restored to: %s</string>
 	<string name="damage_message_healing">[HEALING] applied to: %s</string>
@@ -74,13 +71,6 @@
   <string name="ct_label_fatigue">Fat.</string>
   <string name="ct_label_status">Status</string>
 
-  <string name="ct_tooltip_speed">Basic Speed</string>
-  <string name="ct_tooltip_hps">Hit Points</string>
-  <string name="ct_tooltip_fps">Fatigue Points</string>
-  <string name="ct_tooltip_condition">Condition</string>
-  <string name="ct_tooltip_injury">Injury</string>
-  <string name="ct_tooltip_fatigue">Fatigue</string>
-  <string name="ct_tooltip_status">Status</string>
 
   <string name="ct_label_strength">ST</string>
 	<string name="ct_label_dexterity">DX</string>
@@ -106,16 +96,10 @@
   <string name="ct_label_meleecombat">Melee</string>
   <string name="ct_label_rangedcombat">Ranged</string>
 
-  <string name="ct_label_st">ST</string>
-	<string name="ct_label_weight">Weight</string>
-	<string name="ct_label_bulk">Bulk</string>
-	<string name="ct_label_ammo">Ammo</string>
 
 	<string name="ct_tooltip_skip">Skip</string>
 	<string name="ct_tooltip_stats">Stats</string>
 	<string name="ct_tooltip_combat">Combat</string>
-  <string name="ct_tooltip_modes">Modes</string>
-  <string name="ct_tooltip_modifiers">Modifiers</string>
   <string name="ct_toolip_damage_apply">Apply Damage</string>
   <string name="ct_toolip_damage_clear">Remove</string>
 
@@ -194,12 +178,6 @@
   <string name="char_label_abilities_type">TYPE</string>
   <string name="char_label_abilities_relativelevel">REL LVL</string>
   <string name="char_label_abilities_class">CLASS</string>
-  <string name="char_label_abilities_college">COLLEGE</string>
-  <string name="char_label_abilities_costmaintain">COST/MAINTAIN</string>
-  <string name="char_label_abilities_time">TIME</string>
-  <string name="char_label_abilities_duration">DURATION</string>
-  <string name="char_label_abilities_resist">RESIST</string>
-  <string name="char_label_abilities_page">PAGE</string>
 
   <string name="char_tooltip_skill">Roll Skill</string>
   <string name="char_tooltip_spell">Roll Spell</string>
@@ -235,13 +213,11 @@
 	<string name="char_label_shots">SHOTS</string>
 	<string name="char_label_bulk">BULK</string>
 	<string name="char_label_damage">DAMAGE</string>
-	<string name="char_label_mod">MOD</string>
 	<string name="char_label_mode">MODE</string>
 	<string name="char_label_modifier">MODIFIERS</string>
 	<string name="char_label_armorshield">ARMOR/SHIELD</string>
 	<string name="char_label_location">LOCATION</string>
 
-	<string name="char_tooltip_modes">Modes</string>
   <string name="char_tooltip_details">Details</string>
   <string name="char_tooltip_modifiers">Modifiers</string>
   <string name="char_tooltip_weaponmodes">Weapon modes</string>
@@ -277,8 +253,6 @@
   <!-- NPCs -->
   <string name="npc_label_traits">TRAITS</string>
   <string name="npc_label_abilities">ABILITIES</string>
-  <string name="npc_label_melee">MELEE COMBAT</string>
-  <string name="npc_label_ranged">RANGED COMBAT</string>
 
   <string name="npc_label_type">Type</string>
 	<string name="npc_label_pts">Points</string>
@@ -294,10 +268,6 @@
   <string name="npc_tooltip_thrust">Roll Thrust</string>
   <string name="npc_tooltip_ability">Roll Ability</string>
   
-  <string name="npc_label_st">ST</string>
-	<string name="npc_label_weight">Weight</string>
-	<string name="npc_label_bulk">Bulk</string>
-	<string name="npc_label_ammo">Ammo</string>
 
   <string name="library_recordview_label_npc_byletter">By Letter</string>
   <string name="library_recordview_label_npc_bytype">By Type</string>
@@ -317,7 +287,6 @@
 	<string name="item_label_lc">Legality Class</string>
 	<string name="item_label_cost">Cost</string>
 	<string name="item_label_weight">Weight</string>
-	<string name="item_label_notes">Notes</string>
 
 	<string name="item_label_locations">Locations</string>
 	<string name="item_label_db">DB</string>
@@ -381,7 +350,6 @@
 	<string name="vehicle_label_subtype">Subtype</string>
 
 	<string name="vehicle_label_tl">Tech Level</string>
-	<string name="vehicle_label_lc">Legality Class</string>
 	<string name="vehicle_label_cost">Cost</string>
 	<string name="vehicle_label_sthp">ST/HP</string>
 	<string name="vehicle_label_hndsr">Hnd/SR</string>
@@ -404,7 +372,6 @@
   <string name="library_recordview_label_vehicle_spacecraft">Spacecraft</string>
 
   <string name="vehicle_grouped_label_tl">TL</string>
-	<string name="vehicle_grouped_label_lc">LC</string>
 	<string name="vehicle_grouped_label_cost">Cost</string>
 	<string name="vehicle_grouped_label_sthp">ST/HP</string>
 	<string name="vehicle_grouped_label_hndsr">Hnd/SR</string>
@@ -422,7 +389,6 @@
 	<string name="vehicle_grouped_label_stall">Stall</string>
 
 	<string name="vehicle_grouped_tooltip_tl">Tech Level</string>
-	<string name="vehicle_grouped_tooltip_lc">Legality Class</string>
 	<string name="vehicle_grouped_tooltip_sthp">Strength/Hit Points</string>
 	<string name="vehicle_grouped_tooltip_hndsr">Handling/Stability Rating</string>
 	<string name="vehicle_grouped_tooltip_ht">Health</string>
@@ -461,7 +427,6 @@
   <string name="item_unidentified">Unidentified</string>
   <string name="ability_level_label">Level</string>
   <string name="ability_page_label">Page</string>
-  <string name="ability_relativelevel">Relative Level</string>
   <string name="ability_level_adjustment_label">Level Bonus</string>
   <string name="ability_points_adjustment_label">Point Bonus</string>
   <string name="ability_basis_label">Basis</string>
@@ -524,8 +489,6 @@
   <!-- Images -->
   <string name="image_tooltip_rangemodifier">Range Modifier</string>
 
-	<string name="range_on">Range ON</string>
-	<string name="range_off">Range OFF</string>
 
 	<!-- General -->
 	<string name="no_units">- -</string>
@@ -547,11 +510,17 @@
   <string name="library_recordtype_label_trait">Traits</string>
   <string name="library_recordtype_empty_trait">&#171; New Trait &#187;</string>
 
-  <string name="library_recordtype_label_advantage">Advantages</string>
-  <string name="library_recordtype_single_advantage">Advantage</string>
+  <string name="library_recordtype_label_trait_advantage">Advantages</string>
+  <string name="library_recordtype_single_trait_advantage">Advantage</string>
+  <string name="library_recordtype_empty_trait_advantage">&#171; New Advantage &#187;</string>
 
-  <string name="library_recordtype_label_disadvantage">Disadvantages</string>
-  <string name="library_recordtype_single_disadvantage">Disadvantage</string>
+  <string name="library_recordtype_label_trait_disadvantage">Disadvantages</string>
+  <string name="library_recordtype_single_trait_disadvantage">Disadvantage</string>
+  <string name="library_recordtype_empty_trait_disadvantage">&#171; New Disadvantage &#187;</string>
+
+  <string name="library_recordtype_label_trait_feature">Features</string>
+  <string name="library_recordtype_single_trait_feature">Feature</string>
+  <string name="library_recordtype_empty_trait_feature">&#171; New Feature &#187;</string>
 
   <string name="library_recordtype_label_perk">Perks</string>
   <string name="library_recordtype_single_perk">Perk</string>

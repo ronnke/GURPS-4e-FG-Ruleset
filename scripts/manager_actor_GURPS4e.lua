@@ -91,11 +91,23 @@ function onTabletopInit()
 	if Session.IsHost then
 		DB.addHandler(CombatManager.CT_LIST .. ".*.injury", "onUpdate", ActorManagerGURPS4e.onCTPoolChanged);
 		DB.addHandler(CombatManager.CT_LIST .. ".*.fatigue", "onUpdate", ActorManagerGURPS4e.onCTPoolChanged);
+
+		-- Combatants already in the CT are checked once on load, for a campaign last saved by a version
+		-- without these rules. A combatant added later is checked as it is added (CombatManagerGURPS4e).
+		CombatManager.callForEachCombatant(ActorManagerGURPS4e.updatePoolThresholds);
 	end
+end
+
+function updatePoolThresholds(v)
+	ActorManagerGURPS4e.updateHalfMoveDodge(v);
+	ActorManagerGURPS4e.updateLowFatigue(v);
 end
 
 function onCTPoolChanged(nodeField)
 	ActorManagerGURPS4e.updateHalfMoveDodge(DB.getParent(nodeField));
+	if DB.getName(nodeField) == "fatigue" then
+		ActorManagerGURPS4e.updateLowFatigue(DB.getParent(nodeField));
+	end
 end
 
 function isBelowOneThird(nMax, nLost)
@@ -131,6 +143,43 @@ function updateHalfMoveDodge(v)
 		if not bPC then
 			CombatManagerGURPS4e.updateMoveDodge(nodeActor);
 		end
+	end
+end
+
+-- Below 1/3 of FP left, ST is halved, rounding up [B426]. This only changes ST rolls, not damage, so it is
+-- a "Low FP; ST: half-up" effect on the CT entry, kept while the actor is below 1/3 FP (see
+-- Halving in ActionsManagerGURPS4e). An actor not in the CT gets none.
+LOW_FATIGUE_EFFECT = "Low FP";
+LOW_FATIGUE_EFFECT_TEXT = "Low FP; ST: half-up";
+
+function isLowFatigue(rActor)
+	return ActorManagerGURPS4e.isBelowOneThird(ActorManagerGURPS4e.getFatiguePoints(rActor), ActorManagerGURPS4e.getFatigue(rActor));
+end
+
+-- Host only. Called when FP or fatigue change. Keeps one Low FP effect while below 1/3 FP, and none otherwise.
+function updateLowFatigue(v)
+	if not Session.IsHost then
+		return;
+	end
+	local rActor = ActorManager.resolveActor(v);
+	if not rActor or ActorManager.isRecordType(rActor, "vehicle") then
+		return;
+	end
+	if not ActorManager.getCTNode(rActor) then
+		return;
+	end
+
+	local sWanted = ActorManagerGURPS4e.isLowFatigue(rActor) and ActorManagerGURPS4e.LOW_FATIGUE_EFFECT_TEXT or "";
+	local bFound = false;
+	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, ActorManagerGURPS4e.LOW_FATIGUE_EFFECT)) do
+		if (DB.getValue(nodeEffect, "label", "") == sWanted) and not bFound then
+			bFound = true;
+		else
+			EffectManager.removeEffectByNode(rActor, nodeEffect);
+		end
+	end
+	if (sWanted ~= "") and not bFound then
+		EffectManagerGURPS4e.addAutoEffect(rActor, sWanted, EffectManagerGURPS4e.EXPIRATION_PERM);
 	end
 end
 
@@ -197,7 +246,7 @@ function getFatiguePercent(v)
 		sStatus = ActorManagerGURPS4e.STATUS_FATIGUE_UNCONSCIOUS;
 	elseif nPercentFatigued >= 1 then
 		sStatus = ActorManagerGURPS4e.STATUS_FATIGUE_SERIOUS;
-	elseif nPercentFatigued >= 2/3 then
+	elseif ActorManagerGURPS4e.isBelowOneThird(nFP, nFatigue) then
 		-- Less than 1/3 FP left: half Move, Dodge and ST (B426).
 		sStatus = ActorManagerGURPS4e.STATUS_FATIGUE_FATIGUED;
 	else
@@ -233,7 +282,8 @@ function getHPStatusThreshold(v)
 		return string.format("-%dxHP", math.floor(nPercent - 1));
 	elseif nPercent >= 1 then
 		return "0 HP";
-	elseif nPercent >= 2/3 then
+	elseif ActorManagerGURPS4e.isBelowOneThird(nHP, ActorManagerGURPS4e.getInjury(ActorManager.resolveActor(v))) then
+		-- Less than 1/3 HP left (B419).
 		return "1/3 HP";
 	else
 		return "";
@@ -251,7 +301,8 @@ function getFPStatusThreshold(v)
 		return string.format("-%dxFP", math.floor(nPercent - 1));
 	elseif nPercent >= 1 then
 		return "0 FP";
-	elseif nPercent >= 2/3 then
+	elseif ActorManagerGURPS4e.isBelowOneThird(nFP, ActorManagerGURPS4e.getFatigue(ActorManager.resolveActor(v))) then
+		-- Less than 1/3 FP left (B426).
 		return "1/3 FP";
 	else
 		return "";
@@ -268,44 +319,6 @@ function isDyingOrDeadStatus(sStatus)
 			(sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DEAD) or
 			(sStatus == ActorManagerGURPS4e.STATUS_HEALTH_CRITICAL) or
 			(sStatus == ActorHealthManager.STATUS_DYING));
-end
-
-function hasMeleeWeapons(rActor)
-	local nodeActor;
-	if ActorManager.isPC(rActor) then
-		nodeActor = ActorManager.getCreatureNode(rActor);
-	else
-		nodeActor = ActorManager.getCTNode(rActor);
-	end
-	if not nodeActor then
-		return;
-	end
-
-	local nCount = DB.getChildCount(nodeActor, "combat.meleecombatlist");
-	if nCount > 0 then
-		return true;
-	end
-  
-	return false
-end
-
-function hasRangedWeapons(rActor)
-	local nodeActor;
-	if ActorManager.isPC(rActor) then
-		nodeActor = ActorManager.getCreatureNode(rActor);
-	else
-		nodeActor = ActorManager.getCTNode(rActor);
-	end
-	if not nodeActor then
-		return;
-	end
-
-	local nCount = DB.getChildCount(nodeActor, "combat.rangedcombatlist");
-	if nCount > 0 then
-		return true;
-	end
-  
-	return false
 end
 
 function resolveActor(node)

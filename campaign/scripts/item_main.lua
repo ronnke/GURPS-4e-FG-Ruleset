@@ -6,12 +6,6 @@
 function onInit()
 	update();
 end
-function VisDataCleared()
-	update();
-end
-function InvisDataAdded()
-	update();
-end
 
 function update()
 	local nodeRecord = getDatabaseNode();
@@ -67,11 +61,6 @@ function update()
 	if WindowManager.callSafeControlUpdate(self, "rcl", bReadOnly, not bID or not bRangedWeapon) then bSection4 = true; end
 	divider4.setVisible(bSection4);
 
-	local bSection5 = bID;
 	notes.setVisible(bID);
 	notes.setReadOnly(bReadOnly);
-		
---	divider1.setVisible(bSection1 and bSection2);
---	divider2.setVisible((bSection1 or bSection2) and bSection3);
---	divider3.setVisible((bSection1 or bSection2 or bSection3) and bSection4);
 end

@@ -1,51 +1,81 @@
 # GURPS 4e Ruleset v3.20.0 (FG Unity only)
 
-Changes since v3.19.2.
+Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examples.
 
 ## New features
-- Effect modifiers on rolls: ATK, DEF, DMG, INIT, REACT, CHECK and attribute/skill/spell/power tags, with filters by name, weapon, melee/ranged and damage type.
-- Damage-taken effects: DR, VULN, DMGRED and IMMUNE, applied in the CT damage window.
-- Ongoing effects: DMGO (damage), FATO (fatigue) and HEALO (healing).
-- Automatic Shock when injured (Basic Set rules, max -4). It can be turned off in Options, and IMMUNE: shock stops it.
-- New effect expirations: count up at start or end of turn, hours, days and permanent.
-- Condition buttons add their GURPS modifiers and duration (e.g. Prone, Kneeling, All-Out Defense, Stunned).
-- Control Points (CP) field in the combat tracker for Technical Grappling.
-- Weapon modes have a Skill field (defaults like "Broadsword, DX-5" work), and the mode level follows the character's skills.
-- Melee modes have a details section with base damage (e.g. "sw+2 cut"). The damage column shows dice from the current thrust or swing.
-- Damage dice roll with the dice skin set for their damage type.
-- Thrust, swing and Basic Lift are worked out from ST when ST changes, on character sheets and on NPCs (B15-16). Encumbrance weights follow Basic Lift, and Move at each encumbrance level follows Basic Move (B17).
-- Sharing an item to chat shows its armour and weapon stats.
+
+### Effects
+- **Roll modifiers:** `ATK`, `DEF`, `DMG`, `INIT`, `REACT`, `CHECK`, attribute tags, `SKILL`, `SPELL` and `POWER`, plus `@ATK` and `@DEF` for rolls against the bearer. Filter by name, weapon, melee or ranged, and damage type.
+- **Damage taken:** `DR`, `VULN`, `DMGRED`, `IMMUNE` and `@DMG` (added to each hit before DR), applied in the CT damage window. Filter by hit location, damage type, weapon and mode, and melee or ranged.
+- **Injury:** `INJ` on the attacker and `@INJ` on the target add to injury after DR and wound modifiers.
+- **GURPS dice:** `DMG: 1d` is 1d6 and `INJ: 4d+2` is 4d6+2. `1d4+2` still works. Dice in `@DMG`, `INJ` and `@INJ` roll once per hit.
+- **Halving:** `half-up`, `half-down` or `half` (nearest) in place of a number, as in `DEF: half-up dodge`.
+- **Ongoing:** `DMGO`, `FATO` and `HEALO` apply at the start of the bearer's turn.
+- **Conditionals:** `IF:` and `IFT:` recognise GURPS conditions and health statuses (`IF: Prone`, `IF: Serious`).
+- **Immunity:** `IMMUNE: stunned` stops an effect of that name being added.
+- **Expirations:** count up at start or end of turn, hours, days and permanent.
+- **Condition buttons** add their GURPS modifiers and duration.
+
+### Automatic effects
+- **Shock** when injured (maximum -4). Turn it off in Options, or stop it with `IMMUNE: shock`.
+- **Low FP:** below 1/3 FP, ST rolls use half ST, rounded up (B426).
+- **Half Move and Dodge** is ticked below 1/3 HP or FP (B419, B426) and cleared on recovery.
+- Option "Combat: Show non-friendly auto effects" (GM or All, default GM) sets who sees Shock and Low FP on non-friendly combatants.
+
+### Combat and damage
+- Damage in parts, such as "1d imp, 2d cut", rolls each part as its own hit instead of one combined roll.
+- The CT damage window works out DR by hit location from equipped defenses. Layered armor adds (B286).
+- Damage dice use the dice skin for their damage type.
+- Weapon modes have a Skill field with defaults ("Broadsword, DX-5"), and the level follows the character's skills.
+- Melee modes store base damage ("sw+2 cut") and show dice from current thrust or swing.
+- Control Points (CP) field in the CT for Technical Grappling.
+
+### Characters and items
+- Thrust, swing, Basic Lift, encumbrance weights and Move follow ST and Basic Move on sheets and NPCs (B15-17).
+- Sharing an item to chat shows its armor and weapon stats.
 
 ## Changes
-- thr/sw damage is worked out at roll time from current ST.
-- CT space and reach stay in step with SM and weapon reach.
-- Injury never skips a turn. Use the CT skip button instead, and Critical still counts as dying for death markers.
-- New inventory items start carried, and items that add combat entries start equipped.
-- Advantages total now includes perks.
+- thr and sw damage is worked out at roll time from current ST.
+- Basic damage between table rows and above ST 100 follows the Basic Set.
 - Ranges accept STx10, x10, ST*1.5 and ST+5.
-- Basic damage for ST between table rows, and above ST 100, follows the Basic Set.
-- The Ctrl roll is secret for the GM. For a player it goes to the dice tower when the tower is on.
+- CT space and reach follow SM and weapon reach.
+- Injury never skips a turn, and "skip dead enemies" has no effect. Use the CT skip button.
+- Condition buttons time their duration on the bearer's turn.
+- A Ctrl roll is secret for the GM. A player's goes to the dice tower when it is on.
+- Magery is no longer added to spells automatically. Add it as an effect, such as `Magery 2; SPELL: +2 iq`.
+- New inventory items start carried, and items with combat entries start equipped.
+- The Advantages total includes perks.
 - Updated for the current CoreRPG health, size and effect hooks.
-- Condition buttons (Prone, All-Out Defense, Stunned and so on) time their duration on the bearer's turn, whoever's turn it was when they were added.
-- Magery is no longer added to spells automatically. Add it as an effect instead, such as `Magery 2; SPELL: +2 iq` (see the effects guide). Spell levels on the sheet show the level without Magery.
 - Existing campaigns update on load (data version 12).
 
 ## Fixes
-- Rolls from CT weapon and attack lines (including NPCs from modules) now post results and apply damage.
-- Point totals include all disadvantages and refresh when values change.
-- Hyphenated skill names (e.g. Fast-Talk) are no longer cut short.
+
+### Rolls and combat
+- Rolls from CT weapon and attack lines, including module NPCs, post results and apply damage.
 - Weapon parry uses 3 + half skill, and "No" can't parry.
-- Ammo is spent once per roll, not once per target.
+- Ammo is spent once per roll, not per target.
 - Rapid fire reports hits only on a success.
-- PC wound status and Fatigued status read correctly.
-- Will, Per and Tech skills recalculate.
+- Ranged rolls no longer open the map to measure distance.
+- Damage dropped on the CT applies correctly. Vehicle hits tell the GM they weren't applied.
 - Hour and day effects from the library no longer tick down as seconds.
+
+### Damage window
+- Injury is worked out when the window first opens for a target with DR 0.
+- A PC's HP and ST are read from the character sheet.
+- A fractional armor divisor, such as (0.5), treats DR 0 as DR 1 (B378).
+
+### Characters
+- Point totals include all disadvantages and refresh on change.
+- Hyphenated skill names (Fast-Talk) are no longer cut short.
+- Will, Per and Tech skills recalculate.
+- PC wound and Fatigued statuses read correctly, and start below 1/3, not at exactly 1/3 (B419, B426).
 - Resources default to 0, and a maximum of 0 means no maximum.
-- Dropping damage onto the CT applies correctly, and vehicle hits tell the GM they weren't applied.
-- Ranged rolls no longer open the map window to measure distance.
-- Missing tooltips on the item and vehicle library lists.
+
+### Interface
+- The item, vehicle and NPC library lists have their tooltips.
+- Minimized advantage, disadvantage and feature windows show their type in the tooltip.
+- The "Delete Effect" CT menu entry shows its icon.
+- Sharing a library skill, spell or power to chat no longer repeats the "Type" line.
 
 ## Removed
 - The effect unit button (SEC+/SEC/MIN/HR/DAY), replaced by the expiration button.
-- CoreRPG's "skip dead enemies" option has no effect in GURPS.
-- Follow-up damage after a comma (e.g. "2d cut, 1d cr") is no longer rolled with the main damage.

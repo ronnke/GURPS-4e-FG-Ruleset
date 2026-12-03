@@ -76,7 +76,7 @@ function onRoll(rSource, rTarget, rRoll)
     local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
     local nTotal = ActionsManagerGURPS4e.total(rRoll);
 
-    local nTarget = tonumber(string.match(tostring(rRoll.nTarget or ""), "%-?%d+") or "0") or 0;
+    local nTarget = ActionsManagerGURPS4e.getRollTargetNumber(rRoll);
   
     rMessage.text = string.format("%s\n%s%s%s %s(%d)\n%s",
         (string.format("%s%s",(rTarget and string.format("%s, ",rTarget.sName) or ""), rMessage.text)),
@@ -109,7 +109,6 @@ function performSkillRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode)
     ActionsManagerGURPS4e.performAction(draginfo, rActor, rRoll);
 end
 
--- sAttribute is the attribute the skill is rolled against.
 function performRelativeSkillRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode, sAttribute)
     local rRoll = { sType = "ability", sDesc = "[RELATIVE SKILL]", aDice = { "d6","d6","d6" }, nMod = 0, sTargetDesc = sTargetDesc, nTarget = nTarget, sAbilityNode = sAbilityNode, sAttribute = sAttribute };
 

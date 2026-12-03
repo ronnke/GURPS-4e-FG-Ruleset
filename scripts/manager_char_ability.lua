@@ -8,9 +8,6 @@ local MIN_ABILITY_NAME_LENGTH = 3;
 DEFAULT_BASIS_NAME = "Attribute";
 local DEFAULT_NEW_ABILITY_POINTS = 1;
 
-function onInit()
-end
-
 function onTabletopInit()
 	if Session.IsHost then
 		DB.addHandler("charsheet.*.abilities.skilllist.*.type", "onUpdate", CharAbilityManager.onSkillDataChanged);
@@ -393,23 +390,17 @@ function calculateAbilityInfo(nodeChar, abilityType, totalCP, abilityName, defau
 
 	local defaultsInfo = parseAbilityDefaults(nodeChar, defaultsLine);
 
-	local type = typeInfo.basis .. "/" .. typeInfo.difficulty;
 	local name = nameInfo.name;
 	local basis = DEFAULT_BASIS_NAME;
 	local level = level_adj;
 	local relativelevel = "";
 
---	basis = "Unknown";
---	relativelevel = makeRelativeLevelString("Unk", level - 10);
-
 	-- figure out the best default in the table.
-	local bestDefaultExpression = "";
 	local bestDefaultLevel = 0;
 	local bestDefault = nil;
-	for expr, statInfo in pairs(defaultsInfo) do
+	for _, statInfo in pairs(defaultsInfo) do
 		if statInfo.defaultInfo.level > bestDefaultLevel and not isBasedOnAbility(nodeChar, statInfo.name, name) then
 			bestDefaultLevel = statInfo.defaultInfo.level;
-			bestDefaultExpression = expr;
 			bestDefault = statInfo;
 		end
 	end
