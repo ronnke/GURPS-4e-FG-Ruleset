@@ -559,13 +559,79 @@ function normalizeEffectDice(s)
 	return sHead .. sNew .. sTail;
 end
 
--- CoreRPG's parser of an effect part, reading GURPS dice. The part's text ("original") stays as written.
+-- The amount tags: the damage and injury tags, which can multiply and say how they round.
+--   "DMG: x2.5" multiplies and "DMG: /5" divides, in place of the number.
+--   The halving words are not read in these tags: "DMG: /2 [up]" is written in place of "DMG: half-up".
+--   "[up]", "[down]" or "[nearest]" rounds a fraction that way, as in "DMG: +2.4 [up]". Down when not given.
+local _tAmountTags = { ["DMG"] = true, ["@DMG"] = true, ["INJ"] = true, ["@INJ"] = true, ["VULN"] = true, ["DMGRED"] = true };
+local _tRoundingWords = { ["up"] = "up", ["down"] = "down", ["nearest"] = "nearest" };
+-- When parts round differently, the first of these that any of them asks for is used.
+local _tRoundingOrder = { "up", "nearest", "down" };
+
+-- An effect part of an amount tag, with its multiplier and rounding taken out for CoreRPG's parser
+-- ("DMG: x2.5 [up] melee" gives "DMG: melee"), and what was taken out: nMult (the multiplier), sMultOp
+-- ("x" or "/") and nMultValue (the number written), and sRound. Any other part is returned unchanged,
+-- with nil.
+function splitEffectAmount(s)
+	local sTag, sBody = (s or ""):match("^%s*(@?%w+):%s*(.*)$");
+	if not sTag or not _tAmountTags[sTag:upper()] then
+		return s, nil;
+	end
+
+	local tAmount = {};
+	sBody = sBody:gsub("%[%s*(%a+)%s*%]", function(sWord)
+		local sRound = _tRoundingWords[sWord:lower()];
+		if sRound and not tAmount.sRound then
+			tAmount.sRound = sRound;
+			return " ";
+		end
+	end);
+	sBody = StringManager.trim(sBody);
+
+	local sOp, sNumber, sRest = sBody:match("^([xX%*/])%s*(%d*%.?%d+)(.*)$");
+	local nValue = tonumber(sNumber or "") or 0;
+	if sOp and (nValue > 0) and ((sRest == "") or sRest:match("^[%s,]")) then
+		tAmount.sMultOp = (sOp == "/") and "/" or "x";
+		tAmount.nMultValue = nValue;
+		tAmount.nMult = (sOp == "/") and (1 / nValue) or nValue;
+		sBody = sRest;
+	end
+	return sTag .. ": " .. StringManager.trim(sBody), tAmount;
+end
+
+-- CoreRPG's parser of an effect part, reading GURPS dice, and the multiplier and rounding of an amount
+-- tag. The part's text ("original") stays as written.
 function parseEffectCompSimple(s)
-	local tCompData = _fnParseEffectCompSimple(EffectManagerGURPS4e.normalizeEffectDice(s));
+	local sParse, tAmount = EffectManagerGURPS4e.splitEffectAmount(s);
+	local tCompData = _fnParseEffectCompSimple(EffectManagerGURPS4e.normalizeEffectDice(sParse));
 	if s and tCompData then
 		tCompData.original = StringManager.trim(s) or "";
+		for k,v in pairs(tAmount or {}) do
+			tCompData[k] = v;
+		end
 	end
 	return tCompData;
+end
+
+-- n rounded to a whole number: "up", "nearest" (a half goes up) or down.
+function roundValue(n, sRound)
+	-- 2.4 x 5 is not exactly 12 in floating point.
+	n = math.floor((n or 0) * 1000000 + 0.5) / 1000000;
+	if sRound == "up" then
+		return math.ceil(n);
+	elseif sRound == "nearest" then
+		return math.floor(n + 0.5);
+	end
+	return math.floor(n);
+end
+-- Which of two ways to round is used (either may be nil).
+function pickRounding(sRound1, sRound2)
+	for _,sRound in ipairs(_tRoundingOrder) do
+		if (sRound1 == sRound) or (sRound2 == sRound) then
+			return sRound;
+		end
+	end
+	return nil;
 end
 
 function getHealthStatusNames()
@@ -703,20 +769,52 @@ function getEffectModifier(rActor, sTag, tDescriptors, rTarget, tExtra)
 	return EffectManager.getBonusMod(rActor, sTag, EffectManagerGURPS4e.buildQueryData(tDescriptors, rTarget, tExtra));
 end
 
--- As getEffectModifier, with the dice too: returns dice, modifier and count.
-function getEffectDiceModifier(rActor, sTag, tDescriptors, rTarget, tExtra)
-	if not rActor or ((sTag or "") == "") then
-		return {}, 0, 0;
-	end
-	return EffectManager.getBonusDiceMod(rActor, sTag, EffectManagerGURPS4e.buildQueryData(tDescriptors, rTarget, tExtra));
-end
-
 -- The effect components of rActor's sTag effects that apply to a roll with these descriptors.
 function getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra)
 	if not rActor or ((sTag or "") == "") then
 		return {};
 	end
 	return EffectManager.getCompsDataByTag(rActor, sTag, EffectManagerGURPS4e.buildQueryData(tDescriptors, rTarget, tExtra));
+end
+
+-- What rActor's effects of an amount tag come to, for a roll or hit with these descriptors. Each step
+-- of the damage sequence adds first and then multiplies:
+--   tAdd    the parts that add a number or dice; nAdd is their numbers added up, before rounding, and
+--           sAddRound how the sum is rounded
+--   tMult   the parts that multiply; nMult is their multipliers multiplied together, and sMultRound how
+--           the result is rounded
+--   nCount  how many parts counted
+-- tAmounts continues an earlier call, for a step that reads two tags (INJ and @INJ). fnSkip(tComp)
+-- leaves a part out.
+function getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts, fnSkip)
+	tAmounts = tAmounts or { tAdd = {}, nAdd = 0, tMult = {}, nMult = 1, nCount = 0 };
+	for _,tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra)) do
+		if not (fnSkip and fnSkip(tComp)) then
+			tAmounts.nCount = tAmounts.nCount + 1;
+			if tComp.nMult then
+				table.insert(tAmounts.tMult, tComp);
+				tAmounts.nMult = tAmounts.nMult * tComp.nMult;
+				tAmounts.sMultRound = EffectManagerGURPS4e.pickRounding(tAmounts.sMultRound, tComp.sRound);
+			else
+				table.insert(tAmounts.tAdd, tComp);
+				tAmounts.nAdd = tAmounts.nAdd + (tComp.mod or 0);
+				tAmounts.sAddRound = EffectManagerGURPS4e.pickRounding(tAmounts.sAddRound, tComp.sRound);
+			end
+		end
+	end
+	return tAmounts;
+end
+-- The multipliers of tAmounts as written in notes and chat: "x2.5", or "x2 /5 up" for two that round up.
+function getAmountsMultiplierText(tAmounts)
+	local tText = {};
+	for _,tComp in ipairs(tAmounts.tMult or {}) do
+		table.insert(tText, string.format("%s%s", tComp.sMultOp, tostring(tComp.nMultValue)));
+	end
+	local sText = table.concat(tText, " ");
+	if tAmounts.sMultRound and (tAmounts.sMultRound ~= "down") then
+		sText = string.format("%s %s", sText, tAmounts.sMultRound);
+	end
+	return sText;
 end
 
 -- The names in an effect: its untagged parts, in lower case ("prone" in "Prone; ATK: -4 melee").
@@ -777,10 +875,23 @@ local function getOngoingText(tCompData)
 	return sText, sName;
 end
 
+-- Whether the dice of an effect part are rolled in secret: the effect is for the GM only, or its bearer
+-- is hidden on the CT.
+function isEffectCompSecret(tCompData)
+	local nodeEffect = tCompData and tCompData.node;
+	if not nodeEffect then
+		return false;
+	end
+	if EffectVarManager.getEffectVarFromNode(nodeEffect, "nGMOnly", 0) == 1 then
+		return true;
+	end
+	return CombatManager.isCTHidden(DB.getChild(nodeEffect, "..."));
+end
+
 function applyOngoingDamage(rActor, tCompData)
 	local sDamage, sName = getOngoingText(tCompData);
 	if sDamage ~= "" then
-		ActionDamage.performOngoingRoll(rActor, sDamage, sName);
+		ActionDamage.performOngoingRoll(rActor, sDamage, sName, EffectManagerGURPS4e.isEffectCompSecret(tCompData));
 	end
 end
 function applyOngoingFatigue(rActor, tCompData)
@@ -791,13 +902,9 @@ function applyOngoingFatigue(rActor, tCompData)
 	if not sDamage:lower():match("%f[%w]fat%f[%W]") then
 		sDamage = sDamage .. " fat";
 	end
-	ActionDamage.performOngoingRoll(rActor, sDamage, sName);
+	ActionDamage.performOngoingRoll(rActor, sDamage, sName, EffectManagerGURPS4e.isEffectCompSecret(tCompData));
 end
 function applyOngoingHealing(rActor, tCompData)
-	local nHeal = DiceManager.evalDice(tCompData.dice, tCompData.mod or 0);
-	if nHeal <= 0 then
-		return;
-	end
 	local sPool = "HP";
 	for _,s in ipairs(tCompData.remainder or {}) do
 		local sLower = s:lower();
@@ -806,5 +913,5 @@ function applyOngoingHealing(rActor, tCompData)
 		end
 	end
 	local _, sName = getOngoingText(tCompData);
-	ActionDamage.applyHealing(rActor, sPool, nHeal, sName);
+	ActionDamage.performOngoingHealing(rActor, sPool, tCompData, sName);
 end

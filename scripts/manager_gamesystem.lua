@@ -21,6 +21,8 @@ actions = {
   ["damage"] = { sIcon = "action_damage", bUseModStack = true, bAddMod = true, sTargeting = "each"},
   ["reaction"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = true },
   ["initiative"] = { bUseModStack = true, bAddMod = true },
+  -- The dice of an effect, thrown by the ruleset (see ActionDamage.throwEffectDice). No modifier box.
+  ["effectdice"] = { sIcon = "action_effect", bAddMod = true },
 };
 
 -- CoreRPG no longer reads a targetactions list: every action above can be dropped on a CT entry

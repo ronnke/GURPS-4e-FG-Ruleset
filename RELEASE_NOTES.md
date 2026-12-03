@@ -9,7 +9,9 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Damage taken:** `DR`, `VULN`, `DMGRED`, `IMMUNE` and `@DMG` (added to each hit before DR), applied in the CT damage window. Filter by hit location, damage type, weapon and mode, and melee or ranged.
 - **Injury:** `INJ` on the attacker and `@INJ` on the target add to injury after DR and wound modifiers.
 - **GURPS dice:** `DMG: 1d` is 1d6 and `INJ: 4d+2` is 4d6+2. `1d4+2` still works. Dice in `@DMG`, `INJ` and `@INJ` roll once per hit.
-- **Halving:** `half-up`, `half-down` or `half` (nearest) in place of a number, as in `DEF: half-up dodge`.
+- **Effect dice on the table:** the dice of `DMG`, `@DMG`, `INJ`, `@INJ`, `DMGO`, `FATO` and `HEALO` are thrown as effect dice. `@DMG` dice join a damage roll made at the target. A hit waits for its dice before it can be applied.
+- **Halving:** `half-up`, `half-down` or `half` (nearest) in place of a number in the success, reaction and initiative tags, as in `DEF: half-up dodge`. The damage and injury tags use `/2` instead.
+- **Multipliers and rounding:** `DMG`, `@DMG`, `INJ`, `@INJ`, `VULN` and `DMGRED` take `x` or `/` in place of a number, as in `DMG: x2.5` or `@DMG: /2`, and decimals such as `+2.4`. Each tag adds first, then multiplies. `[up]`, `[down]` or `[nearest]` sets the rounding, and down is the default.
 - **Ongoing:** `DMGO`, `FATO` and `HEALO` apply at the start of the bearer's turn.
 - **Conditionals:** `IF:` and `IFT:` recognise GURPS conditions and health statuses (`IF: Prone`, `IF: Serious`).
 - **Immunity:** `IMMUNE: stunned` stops an effect of that name being added.
