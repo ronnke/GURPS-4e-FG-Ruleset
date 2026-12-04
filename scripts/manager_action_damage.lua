@@ -120,7 +120,7 @@ function applyDamageEffects(rSource, rTarget, rRoll)
         table.insert(tDescriptors, dt);
     end
 
-    local tAmounts = EffectManagerGURPS4e.getEffectAmounts(rSource, EffectManagerGURPS4e.TAG_DAMAGE, tDescriptors, rTarget);
+    local tAmounts = EffectManagerGURPS4e.getEffectAmounts(rSource, EffectManagerGURPS4e.TAG_DAMAGE, tDescriptors, rTarget, ActionsManagerGURPS4e.getRollQueryOptions(rRoll));
     if tAmounts.nCount <= 0 then
         return;
     end
@@ -791,9 +791,10 @@ function buildDamageRoll(rActor, sWeapon, sMode, sDamage, bHalfDamage, sAttackTy
     return rRoll;
 end
 
--- sNode is the weapon mode rolled, which tells melee from ranged for effects. Each comma-separated
--- part is its own roll and hit.
-function performRoll(draginfo, rActor, sWeapon, sMode, sDamage, bHalfDamage, sNode)
+-- Builds the damage rolls without rolling them; the tooltip builds the same rolls. sNode is the weapon
+-- mode rolled, which tells melee from ranged for effects. Each comma-separated part is its own roll
+-- and hit, and a part with nothing to roll is left out.
+function getRolls(rActor, sWeapon, sMode, sDamage, bHalfDamage, sNode)
     local sAttackType = "";
     if (sNode or ""):match("rangedmodelist") then
         sAttackType = "ranged";
@@ -808,6 +809,11 @@ function performRoll(draginfo, rActor, sWeapon, sMode, sDamage, bHalfDamage, sNo
             table.insert(tRolls, rRoll);
         end
     end
+    return tRolls;
+end
+
+function performRoll(draginfo, rActor, sWeapon, sMode, sDamage, bHalfDamage, sNode)
+    local tRolls = ActionDamage.getRolls(rActor, sWeapon, sMode, sDamage, bHalfDamage, sNode);
     if #tRolls == 0 then
         -- Nothing to roll, such as an affliction.
         ChatManager.SystemMessage(string.format(Interface.getString("damage_message_nodice"), sWeapon or "", sDamage or ""));
@@ -1120,12 +1126,53 @@ function applyHealing(rActor, sPool, nHeal, sLabel)
     ActionDamage.applyInjury(nil, rActor, sPool, -nApply, sLabel);
 end
 
+-- What a roll of basic thrust or swing damage is called.
+THRUST_NAME = "Basic Thrust";
+SWING_NAME = "Basic Swing";
+
 function performThrustRoll(draginfo, rActor, sDamage)
-    ActionDamage.performRoll(draginfo, rActor, "Basic Thrust", "", sDamage);
+    ActionDamage.performRoll(draginfo, rActor, ActionDamage.THRUST_NAME, "", sDamage);
 end
 
 function performSwingRoll(draginfo, rActor, sDamage)
-    ActionDamage.performRoll(draginfo, rActor, "Basic Swing", "", sDamage);
+    ActionDamage.performRoll(draginfo, rActor, ActionDamage.SWING_NAME, "", sDamage);
+end
+
+-- A roll's damage as a tooltip writes it, in GURPS dice: "2d+3", "3dx2+1d", "(2d+3) x2".
+function getDamageText(rRoll)
+    local sText = ActionDamage.getDiceLabel(rRoll.aDice or {});
+    local nMod = tonumber(rRoll.nMod) or 0;
+    if sText == "" then
+        sText = tostring(nMod);
+    elseif nMod ~= 0 then
+        sText = sText .. string.format("%+d", nMod);
+    end
+    -- A formula writes effect dice as "p6" and multiplies with "*".
+    sText = sText:gsub("p(%d)", "d%1"):gsub("d6%f[%D]", "d"):gsub("%*", "x");
+    if (rRoll.sMultiplier or "") ~= "" then
+        if sText:match("[%+%-x/]") then
+            sText = "(" .. sText .. ")";
+        end
+        sText = sText .. " " .. rRoll.sMultiplier;
+    end
+    return sText;
+end
+
+-- Tooltip line for damage rolls (ActionDamage.getRolls) after rActor's DMG effects:
+-- "Broadsword (Swing): 2d+3 after effects". nil when they don't change the damage.
+function getPreviewText(rActor, tRolls)
+    if not tRolls or (#tRolls == 0) then
+        return nil;
+    end
+    local tBase, tAfter = {}, {};
+    for _, rRoll in ipairs(tRolls) do
+        table.insert(tBase, ActionDamage.getDamageText(rRoll));
+        if not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
+            return nil;
+        end
+        table.insert(tAfter, ActionDamage.getDamageText(rRoll));
+    end
+    return ActionsManagerGURPS4e.getPreviewText(ActionsManagerGURPS4e.getRollLabel(tRolls[1]), table.concat(tAfter, ", "), table.concat(tBase, ", "));
 end
 
 -- Helper functions

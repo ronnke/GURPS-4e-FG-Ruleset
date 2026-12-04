@@ -56,8 +56,21 @@ function onRoll(rSource, rTarget, rRoll)
     ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
+-- Builds the roll without rolling it; the tooltip builds the same roll.
+function getRoll(rActor)
+    return { sType = "reaction", sDesc = "[REACTION]", aDice = { "d6","d6","d6" }, nMod = 0 };
+end
+
 function performRoll(draginfo, rActor)
-    local rRoll = { sType = "reaction", sDesc = "[REACTION]", aDice = { "d6","d6","d6" }, nMod = 0 };
-    
-    ActionsManagerGURPS4e.performAction(draginfo, rActor, rRoll);
+    ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionReaction.getRoll(rActor));
+end
+
+-- Tooltip line for the reaction roll after rActor's REACT effects: "Reaction: 3d+2 after effects".
+-- nil when they don't change it.
+function getPreviewText(rActor)
+    local rRoll = ActionReaction.getRoll(rActor);
+    if not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
+        return nil;
+    end
+    return ActionsManagerGURPS4e.getPreviewText("Reaction", ActionsManagerGURPS4e.getDicePreviewText(rRoll, "3d"), "3d");
 end
