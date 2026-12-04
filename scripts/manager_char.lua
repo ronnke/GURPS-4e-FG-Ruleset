@@ -25,17 +25,12 @@ function onTabletopInit()
 		DB.addHandler("charsheet.*.attributes.dexterity", "onUpdate", CharManager.onDexterityChanged);
 		DB.addHandler("charsheet.*.attributes.intelligence", "onUpdate", CharManager.onIntelligenceChanged);
 		DB.addHandler("charsheet.*.attributes.health", "onUpdate", CharManager.onHealthChanged);
-		DB.addHandler("charsheet.*.attributes.hitpoints", "onUpdate", CharManager.onHitPointsChanged);
 		DB.addHandler("charsheet.*.attributes.will", "onUpdate", CharManager.onWillChanged);
 		DB.addHandler("charsheet.*.attributes.perception", "onUpdate", CharManager.onPerceptionChanged);
-		DB.addHandler("charsheet.*.attributes.fatiguepoints", "onUpdate", CharManager.onFatiguePointsChanged);
 
 		DB.addHandler("charsheet.*.traits.resourcelist.*.min_level", "onUpdate", CharManager.onResourceChanged);
 		DB.addHandler("charsheet.*.traits.resourcelist.*.max_level", "onUpdate", CharManager.onResourceChanged);
 		DB.addHandler("charsheet.*.traits.resourcelist.*.resource_level", "onUpdate", CharManager.onResourceChanged);
-
-		DB.addHandler("charsheet.*.attributes.injury", "onUpdate", CharManager.onInjuryChanged);
-		DB.addHandler("charsheet.*.attributes.fatigue", "onUpdate", CharManager.onFatigueChanged);
 
 		CharManager.registerPointHandlers();
 	end
@@ -127,7 +122,7 @@ end
 function onCharItemAdd(nodeItem)
 	local bCombat = CharCombatManager.addItem(nodeItem);
 	DB.setValue(nodeItem, "carried", "number", bCombat and 2 or 1);
-	CharCombatManager.onCarriedChanged(DB.getChild(nodeItem, "carried"));
+	CharCombatManager.onCarriedChanged(nodeItem);
 end
 
 function onCharItemDelete(nodeItem)
@@ -193,16 +188,6 @@ function onWillChanged(nodeField)
 	CharAbilityManager.reconcileAbilitiesBasedOn(nodeChar, "Will");
 end
 
-function onHitPointsChanged(nodeField)
-	local nodeChar = DB.getChild(nodeField, "...");
-	InjuryManagerGURPS4e.updateHitPoints(nodeChar);
-end
-
-function onFatiguePointsChanged(nodeField)
-	local nodeChar = DB.getChild(nodeField, "...");
-	ActionFatigue.updateFatigue(nodeChar);
-end
-
 function onResourceChanged(nodeField)
 	local nodeResource = DB.getChild(nodeField, "..");
 	local resourceLevel = DB.getValue(nodeResource, "resource_level", 0);
@@ -219,16 +204,6 @@ function onResourceChanged(nodeField)
 		DB.setValue(nodeResource, "resource_level", "number", max);
 		return;
 	end
-end
-
-function onInjuryChanged(nodeField)
-	local nodeChar = DB.getChild(nodeField, "...");
-	InjuryManagerGURPS4e.updateHitPoints(nodeChar);
-end
-
-function onFatigueChanged(nodeField)
-	local nodeChar = DB.getChild(nodeField, "...");
-	ActionFatigue.updateFatigue(nodeChar);
 end
 
 function getResourceColor(nodeResource)

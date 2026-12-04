@@ -3,12 +3,26 @@
 -- attribution and copyright information.
 --
 
--- From a hit to injury: the GURPS rules that work it out, what the target brings to a hit, and injury, Shock and healing applied to combatants.
+-- From a hit to injury: the GURPS rules that work it out, what the target brings to a hit, injury, Shock and healing applied to combatants, and the upkeep of their HP and FP.
 
 OOB_MSGTYPE_APPLYINJ = "applyinj";
 
 function onInit()
 	OOBManager.registerOOBMsgHandler(InjuryManagerGURPS4e.OOB_MSGTYPE_APPLYINJ, InjuryManagerGURPS4e.handleApplyInjury);
+end
+
+function onTabletopInit()
+	if not Session.IsHost then
+		return;
+	end
+	for _,sField in ipairs({ "hitpoints", "injury", "fatiguepoints", "fatigue" }) do
+		DB.addHandler("charsheet.*.attributes." .. sField, "onUpdate", InjuryManagerGURPS4e.onPoolFieldChanged);
+	end
+	-- An entry's injury and fatigue are first written when it is first hurt.
+	for _,sField in ipairs({ "attributes.hitpoints", "injury", "attributes.fatiguepoints", "fatigue" }) do
+		CombatManager.addAllCombatantFieldChangeHandler(sField, "onAdd", InjuryManagerGURPS4e.onPoolFieldChanged);
+		CombatManager.addAllCombatantFieldChangeHandler(sField, "onUpdate", InjuryManagerGURPS4e.onPoolFieldChanged);
+	end
 end
 
 function handleApplyInjury(msgOOB)
@@ -526,39 +540,13 @@ function applyInjury(rSource, rTarget, sType, nInjury, sMessage)
 		return;
 	end
 
-	local nodeTarget;
-	if ActorManager.isPC(rTarget) then
-		nodeTarget = ActorManager.getCreatureNode(rTarget);
-	else
-		nodeTarget = ActorManager.getCTNode(rTarget);
-	end
-	if not nodeTarget then
-		return;
-	end
-
-	local nHP, nFP;
 	if sType == "CP" then
 		local nodeCT = ActorManager.getCTNode(rTarget);
 		if not nodeCT then
 			return;
 		end
-		local nCP = DB.getValue(nodeCT, "controlpoints", 0) + nInjury;
-		DB.setValue(nodeCT, "controlpoints", "number", (nCP < 0 and 0 or nCP));
-	elseif ActorManager.isPC(rTarget) then
-		nHP = DB.getValue(nodeTarget, "attributes.injury", 0) + (sType == "HP" and nInjury or 0);
-		nFP = DB.getValue(nodeTarget, "attributes.fatigue", 0) + (sType == "FP" and nInjury or 0);
-		DB.setValue(nodeTarget, "attributes.injury", "number", (nHP < 0 and 0 or nHP));
-		DB.setValue(nodeTarget, "attributes.fatigue", "number", (nFP < 0 and 0 or nFP));
-	elseif ActorManager.isRecordType(rTarget, "vehicle") and (sType ~= "HP") then
-		-- A vehicle has no FP to lose.
-		return;
-	elseif ActorManager.isRecordType(rTarget, "npc") or ActorManager.isRecordType(rTarget, "vehicle") then
-		-- NPCs and vehicles keep injury on their CT entry.
-		nHP = DB.getValue(nodeTarget, "injury", 0) + (sType == "HP" and nInjury or 0);
-		nFP = DB.getValue(nodeTarget, "fatigue", 0) + (sType == "FP" and nInjury or 0);
-		DB.setValue(nodeTarget, "injury", "number", (nHP < 0 and 0 or nHP));
-		DB.setValue(nodeTarget, "fatigue", "number", (nFP < 0 and 0 or nFP));
-	else
+		DB.setValue(nodeCT, "controlpoints", "number", math.max(DB.getValue(nodeCT, "controlpoints", 0) + nInjury, 0));
+	elseif not InjuryManagerGURPS4e.addToPool(rTarget, sType, nInjury) then
 		return;
 	end
 
@@ -631,43 +619,91 @@ function applyShock(rActor, nInjury)
 		EffectManagerGURPS4e.EXPIRATION_DECENDNEXT);
 end
 
-function updateHitPoints(rActor)
-	local nodeActor;
-	if ActorManager.isPC(rActor) then
-		nodeActor = ActorManager.getCreatureNode(rActor);
-	else
-		nodeActor = ActorManager.getCTNode(rActor);
+-- The HP and FP pools, by field map key (ActorManagerGURPS4e.onInit).
+local _tPools = {
+	HP = { sMax = "hitpoints", sLost = "injury", sCurrent = "hps", sStatus = "hpstatus" },
+	FP = { sMax = "fatiguepoints", sLost = "fatigue", sCurrent = "fps", sStatus = "fpstatus" },
+};
+local _tFieldPools = { hitpoints = "HP", injury = "HP", fatiguepoints = "FP", fatigue = "FP" };
+
+-- An NPC or vehicle only has pools as a combatant.
+local function hasPool(rActor, sPool)
+	if not _tPools[sPool] then
+		return false;
 	end
-	if not nodeActor then
+	if ActorManager.isPC(rActor) then
+		return true;
+	end
+	if not ActorManager.getCTNode(rActor) then
+		return false;
+	end
+	if ActorManager.isRecordType(rActor, "vehicle") then
+		-- A vehicle has no FP.
+		return (sPool == "HP");
+	end
+	return ActorManager.isRecordType(rActor, "npc");
+end
+
+local function setPoolField(rActor, sKey, sType, vValue)
+	if GameManager.getRecordFieldValue(rActor, sKey) ~= vValue then
+		GameManager.setRecordFieldValue(rActor, sKey, sType, vValue);
+	end
+end
+
+local function getPoolThreshold(rActor, sPool)
+	if sPool == "FP" then
+		return ActorManagerGURPS4e.getFPStatusThreshold(rActor);
+	end
+	return ActorManagerGURPS4e.getHPStatusThreshold(rActor);
+end
+
+-- A negative amount heals. False when the actor has no such pool.
+function addToPool(rActor, sPool, nAmount)
+	if not hasPool(rActor, sPool) then
+		return false;
+	end
+	local sLost = _tPools[sPool].sLost;
+	setPoolField(rActor, sLost, "number", math.max(GameManager.getRecordFieldValue(rActor, sLost, 0) + nAmount, 0));
+	return true;
+end
+
+-- Host only. Keeps what is left of a pool, its threshold text and the effects that depend on it.
+function updatePool(v, sPool)
+	local rActor = ActorManager.resolveActor(v);
+	if not hasPool(rActor, sPool) then
 		return;
 	end
 
-	local nHP, nInjury;
-	if ActorManager.isPC(rActor) then
-		nHP = DB.getValue(nodeActor, "attributes.hitpoints", 0);
-		nInjury = DB.getValue(nodeActor, "attributes.injury", 0);
-		DB.setValue(nodeActor, "attributes.hps", "number", nHP - (nInjury < 0 and 0 or nInjury));
-		DB.setValue(nodeActor, "attributes.hpstatus", "string", ActorManagerGURPS4e.getHPStatusThreshold(rActor));
-	elseif ActorManager.isRecordType(rActor, "npc") or ActorManager.isRecordType(rActor, "vehicle") then
-		-- A vehicle's HP on its CT entry is the HP of its ST/HP (ManagerGURPS4e.getVehicleHP).
-		nHP = DB.getValue(nodeActor, "attributes.hitpoints", 0);
-		nInjury = DB.getValue(nodeActor, "injury", 0);
-		DB.setValue(nodeActor, "hps", "number", nHP - (nInjury < 0 and 0 or nInjury));
-		DB.setValue(nodeActor, "hpstatus", "string", ActorManagerGURPS4e.getHPStatusThreshold(rActor));
-	else
-		return;
-	end
+	local tPool = _tPools[sPool];
+	local nMax = GameManager.getRecordFieldValue(rActor, tPool.sMax, 0);
+	local nLost = math.max(GameManager.getRecordFieldValue(rActor, tPool.sLost, 0), 0);
+	setPoolField(rActor, tPool.sCurrent, "number", nMax - nLost);
+	setPoolField(rActor, tPool.sStatus, "string", getPoolThreshold(rActor, sPool));
 
 	ActorManagerGURPS4e.updateHalfMoveDodge(rActor);
+	if sPool == "FP" then
+		ActorManagerGURPS4e.updateLowFatigue(rActor);
+	end
+end
+function updatePools(v)
+	InjuryManagerGURPS4e.updatePool(v, "HP");
+	InjuryManagerGURPS4e.updatePool(v, "FP");
+end
+
+function onPoolFieldChanged(nodeField)
+	-- Every pool field is under "attributes", except a CT entry's injury and fatigue.
+	local nodeActor = DB.getParent(nodeField);
+	if DB.getName(nodeActor) == "attributes" then
+		nodeActor = DB.getParent(nodeActor);
+	end
+	InjuryManagerGURPS4e.updatePool(nodeActor, _tFieldPools[DB.getName(nodeField)]);
 end
 
 function getCurrentInjury(rActor, sPool)
-	if ActorManager.isPC(rActor) then
-		local nodeChar = ActorManager.getCreatureNode(rActor);
-		return DB.getValue(nodeChar, (sPool == "FP") and "attributes.fatigue" or "attributes.injury", 0);
+	if sPool == "FP" then
+		return ActorManagerGURPS4e.getFatigue(rActor);
 	end
-	local nodeCT = ActorManager.getCTNode(rActor);
-	return DB.getValue(nodeCT, (sPool == "FP") and "fatigue" or "injury", 0);
+	return ActorManagerGURPS4e.getInjury(rActor);
 end
 
 -- Does nothing when unhurt.

@@ -50,9 +50,8 @@
 			<script>
 				function handleDrop(draginfo)
 					if draginfo.getType() == "number" then
-						local node = window.getDatabaseNode();
-						local rActor = ActorManager.resolveActor(node);
-						ActionFatigue.applyFatigue(nil, rActor, CombatManager.isCTHidden(node), draginfo.getDescription(), draginfo.getNumberData());
+						local rActor = ActorManager.resolveActor(window.getDatabaseNode());
+						InjuryManagerGURPS4e.addToPool(rActor, "FP", draginfo.getNumberData());
 					end
 				end
 			</script>
@@ -130,9 +129,8 @@
 			<script>
 				function handleDrop(draginfo)
 					if draginfo.getType() == "number" then
-						local node = window.getDatabaseNode();
-						local rActor = ActorManager.resolveActor(node);
-						ActionFatigue.applyFatigue(nil, rActor, CombatManager.isCTHidden(node), draginfo.getDescription(), draginfo.getNumberData());
+						local rActor = ActorManager.resolveActor(window.getDatabaseNode());
+						InjuryManagerGURPS4e.addToPool(rActor, "FP", draginfo.getNumberData());
 					end
 				end
 			</script>

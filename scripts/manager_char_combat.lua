@@ -13,8 +13,8 @@ local _tNPCAbilityLists = { "abilitieslist" };
 
 function onTabletopInit()
 	if Session.IsHost then
-		DB.addHandler("charsheet.*.inventorylist.*.isidentified", "onUpdate", CharCombatManager.onItemIDChanged);
-		DB.addHandler("charsheet.*.inventorylist.*.carried", "onUpdate", CharCombatManager.onCarriedChanged);
+		CharInventoryManager.registerFieldUpdateCallback("isidentified", CharCombatManager.onItemIDChanged);
+		CharInventoryManager.registerFieldUpdateCallback("carried", CharCombatManager.onCarriedChanged);
 
 		local tActorAbilityLists = {
 			["charsheet.*"] = _tPCAbilityLists,
@@ -277,16 +277,14 @@ function removeItem(nodeItem)
 	return (#tDelete > 0);
 end
 
-function onItemIDChanged(nodeField)
-	local nodeItem = DB.getParent(nodeField);
+function onItemIDChanged(nodeItem)
 	CharCombatManager.forEachLinkedEntry(nodeItem, function(nodeEntry)
 		CharCombatManager.itemIDChange(nodeEntry, nodeItem);
 	end);
 end
 
 -- Only equipped items (carried = 2) show in the combat lists.
-function onCarriedChanged(nodeField)
-	local nodeItem = DB.getParent(nodeField);
+function onCarriedChanged(nodeItem)
 	local nHidden = (DB.getValue(nodeItem, "carried", 0) == 2) and 0 or 1;
 	CharCombatManager.forEachLinkedEntry(nodeItem, function(nodeEntry)
 		DB.setValue(nodeEntry, "isHidden", "number", nHidden);

@@ -145,7 +145,6 @@
 	</windowclass>
 	<!-- The PC stats section with its fields left editable -->
 	<windowclass name="ct_section_stats_npc" copy="ct_section_stats">
-		<script file="ct/scripts/ct_stats_npc.lua" />
 		<sheetdata>
 			<number_ct_ability name="strength"><readonly merge="delete" /></number_ct_ability>
 			<number_ct_ability name="dexterity"><readonly merge="delete" /></number_ct_ability>
@@ -158,7 +157,6 @@
 		</sheetdata>
 	</windowclass>
 	<windowclass name="ct_section_stats_vehicle">
-		<script file="ct/scripts/ct_stats_vehicle.lua" />
 		<sheetdata>
 			<icon_ct_section name="icon_section">
 				<icon>button_section_stats_down</icon>
@@ -411,7 +409,6 @@
 		</sheetdata>
 	</windowclass>
 	<windowclass name="ct_section_combat_vehicle">
-		<script file="ct/scripts/ct_combat_vehicle.lua" />
 		<sheetdata>
 			<icon_ct_section name="icon_section">
 				<icon>button_section_combat_down</icon>

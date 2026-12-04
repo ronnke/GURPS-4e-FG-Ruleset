@@ -152,7 +152,6 @@
 	<script name="ActionRanged" file="scripts/manager_action_ranged.lua" />
 	<script name="ActionDefense" file="scripts/manager_action_defense.lua" />
 	<script name="ActionDamage" file="scripts/manager_action_damage.lua" />
-	<script name="ActionFatigue" file="scripts/manager_action_fatigue.lua" />
 	<script name="ActionReaction" file="scripts/manager_action_reaction.lua" />
 	<script name="ActionInitiative" file="scripts/manager_action_initiative.lua" />
 

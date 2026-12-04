@@ -36,7 +36,9 @@ function onInit()
 end
 
 function update(bReadOnly)
-	setReadOnly(bReadOnly);
+	if bReadOnly ~= nil then
+		setReadOnly(bReadOnly);
+	end
 end
 
 function isRollable()
