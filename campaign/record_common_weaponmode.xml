@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<!-- 
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
+-->
+
+<!--What melee and ranged weapon modes share. Each kind copies these classes and adds its own columns, buttons and fields with insertbefore.-->
+<root>
+
+	<windowclass name="common_list_weaponmode">
+		<script>
+			function onInit()
+				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+			end
+			function onLockModeChanged(bReadOnly)
+				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", }, bReadOnly);
+			end
+		</script>
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_content_bottom />
+
+			<frame_char name="frame">
+				<anchored position="over" />
+			</frame_char>
+
+			<!--Each kind sets the datasource and class-->
+			<list_content_noscroll_top name="list">
+				<anchored>
+					<top position="relative" offset="10" />
+				</anchored>
+				<sortby><control>name</control></sortby>
+				<newfocus>name</newfocus>
+			</list_content_noscroll_top>
+
+			<button_iadd name="list_iadd">
+				<anchored to="list" position="belowright" offset="5,5" />
+				<target>list</target>
+			</button_iadd>
+
+			<anchor_list_content_label_left_sm />
+			<anchor_list_content_label_right_sm />
+			<!--Column labels follow the 7px inset of the mode cards-->
+			<spacer_list_content_label_left name="spacer_card_left">
+				<anchored width="7" />
+			</spacer_list_content_label_left>
+			<spacer_list_content_label_right name="spacer_card_right">
+				<anchored width="7" />
+			</spacer_list_content_label_right>
+			<spacer_list_content_idelete_label_left name="idelete_header" />
+
+			<!--Right to left, matching the card: details, the kind's columns, damage, level, the kind's buttons, damage roll, attack roll-->
+			<spacer_list_content_button_label_right name="spacer_details">
+				<anchored width="22" />
+			</spacer_list_content_button_label_right>
+
+			<!--Each kind sets the damage width-->
+			<label_listitem_string_narrow_right_sm name="label_damage">
+				<center />
+				<static textres="char_label_damage" />
+			</label_listitem_string_narrow_right_sm>
+
+			<label_listitem_number_narrow_right_sm name="label_lvl">
+				<anchored width="20" />
+				<static textres="char_label_level" />
+			</label_listitem_number_narrow_right_sm>
+
+			<spacer_list_content_button_label_right name="spacer_damage" />
+			<spacer_list_content_button_label_right name="spacer_attack" />
+
+			<label_listitem_string_narrow_noframe_sm name="label_modes">
+				<center />
+				<static textres="char_label_mode" />
+			</label_listitem_string_narrow_noframe_sm>
+
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="common_listitem_weaponmode">
+		<frame>modecard</frame>
+		<script>
+			function onInit()
+				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+			end
+			function onLockModeChanged(bReadOnly)
+				WindowManager.callSafeControlsSetLockMode(self, { "name", "level", "damage", "idelete" }, bReadOnly);
+			end
+		</script>
+		<sheetdata>
+			<anchor_content_top />
+
+			<frame_modecard_header name="header_band" />
+
+			<anchor_listitem_left_card />
+			<anchor_listitem_right_card />
+
+			<button_listitem_idelete_left name="idelete" />
+
+			<!--Right to left: details, the kind's columns, damage, level, the kind's buttons, damage roll, attack roll-->
+			<button_listitem_isection_right name="idetails">
+				<state icon="button_details" tooltipres="char_tooltip_modedetails" merge="resetandadd" />
+				<state icon="button_details_down" merge="add" />
+				<target>details</target>
+			</button_listitem_isection_right>
+
+			<!--Each kind sets the damage width-->
+			<string_listitem_narrow_right name="damage">
+				<tooltip textres="char_tooltip_weapondamage" />
+			</string_listitem_narrow_right>
+
+			<number_listitem_narrow_right name="level">
+				<anchored width="20" />
+			</number_listitem_narrow_right>
+
+			<button_listitem_rollable_right name="button_damage">
+				<rollable_button_damage />
+				<icon normal="button_action_damage" pressed="button_action_damage_down" />
+				<tooltip textres="char_tooltip_roll_damage" />
+			</button_listitem_rollable_right>
+
+			<!--Each kind names its attack roll-->
+			<button_listitem_rollable_right name="button_attack">
+				<icon normal="button_action_attack" pressed="button_action_attack_down" />
+				<tooltip textres="char_tooltip_roll_attack" />
+				<tabtarget next="button_damage" prev="name" />
+			</button_listitem_rollable_right>
+
+			<!--Name and details are in the card's vertical flow-->
+			<string_listitem_modename name="name">
+				<delaykeyupdate />
+				<tabtarget next="button_attack" />
+			</string_listitem_modename>
+
+			<!--Each kind sets the details class-->
+			<sub_content_top name="details">
+				<anchored>
+					<left offset="6" />
+					<right offset="-10" />
+				</anchored>
+			</sub_content_top>
+
+			<spacer_content_top name="spacer_bottom">
+				<anchored height="4" />
+			</spacer_content_top>
+
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="common_weaponmode_detail">
+		<margins control="0,0,0,2" />
+		<script file="campaign/scripts/weaponmode_detail.lua" />
+		<sheetdata>
+			<anchor_content_top />
+
+			<spacer_content_top name="spacer_top">
+				<anchored height="3" />
+			</spacer_content_top>
+
+			<!--Notes line-->
+			<string_modedetail_notes name="notes">
+				<tabtarget next="skill" />
+			</string_modedetail_notes>
+			<label_modedetail_notes name="notes_label">
+				<static textres="char_label_notes" />
+			</label_modedetail_notes>
+
+			<!--Skill and base damage line-->
+			<line_modedetail name="line_skill" />
+			<anchor_modedetail_line name="line_skill_left">
+				<anchored to="line_skill" position="insidetopleft" offset="0,2" width="0" height="0" />
+			</anchor_modedetail_line>
+
+			<label_modedetail name="skill_label">
+				<anchored to="line_skill_left" width="40" height="20">
+					<top />
+					<left relation="relative" offset="4" postoffset="2" />
+				</anchored>
+				<static textres="char_label_skill" />
+			</label_modedetail>
+			<string_modedetail name="skill">
+				<anchored to="line_skill_left" width="150" height="20">
+					<top />
+					<left relation="relative" offset="5" postoffset="10" />
+				</anchored>
+				<tooltip textres="char_tooltip_weaponskill" />
+				<tabtarget next="basedamage" prev="notes" />
+			</string_modedetail>
+
+			<label_modedetail name="basedamage_label">
+				<anchored to="line_skill_left" width="74" height="20">
+					<top />
+					<left relation="relative" offset="4" postoffset="2" />
+				</anchored>
+				<static textres="char_label_basedamage" />
+			</label_modedetail>
+			<string_modedetail name="basedamage">
+				<anchored to="line_skill_left" height="20">
+					<top />
+					<left relation="current" offset="5" />
+					<right parent="line_skill" offset="-5" />
+				</anchored>
+				<tooltip textres="char_tooltip_weaponbasedamage" />
+				<tabtarget prev="skill" />
+			</string_modedetail>
+
+		</sheetdata>
+	</windowclass>
+
+</root>

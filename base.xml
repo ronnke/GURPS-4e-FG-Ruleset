@@ -38,6 +38,7 @@
 	<includefile source="campaign/template_char.xml" />
 
 	<includefile source="campaign/record_common_defenses.xml" />
+	<includefile source="campaign/record_common_weaponmode.xml" />
 	<includefile source="campaign/record_common_meleecombat.xml" />
 	<includefile source="campaign/record_common_rangedcombat.xml" />
 	<includefile source="campaign/record_common_injuryandfatigue.xml" />

@@ -170,7 +170,7 @@
 			<string_listitem_right name="st">
 				<anchored width="20" />
 				<center />
-				<tabtarget next="buttton_bulk" prev="imodifier" />
+				<tabtarget next="button_bulk" prev="imodifier" />
 			</string_listitem_right>
 
 			<button_listitem_isection_right name="imodifier">
@@ -211,91 +211,36 @@
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="common_list_rangedweaponmode">
-		<script>
-			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-			end
-			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", }, bReadOnly);
-			end
-		</script>
+	<windowclass name="common_list_rangedweaponmode" copy="common_list_weaponmode">
 		<sheetdata>
-			<anchor_content_top />
-			<anchor_content_bottom />
-
-			<frame_char name="frame">
-				<anchored position="over" />
-			</frame_char>
-
 			<list_content_noscroll_top name="list">
-				<anchored>
-					<top position="relative" offset="10" />
-				</anchored>
 				<datasource>.rangedmodelist</datasource>
 				<class>common_listitem_rangedweaponmode</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
 			</list_content_noscroll_top>
 
-			<button_iadd name="list_iadd">
-				<anchored to="list" position="belowright" offset="5,5" />
-				<target>list</target>
-			</button_iadd>
-
-			<anchor_list_content_label_left_sm />
-			<anchor_list_content_label_right_sm />
-			<!--Column labels follow the 7px inset of the mode cards-->
-			<spacer_list_content_label_left name="spacer_card_left">
-				<anchored width="7" />
-			</spacer_list_content_label_left>
-			<spacer_list_content_label_right name="spacer_card_right">
-				<anchored width="7" />
-			</spacer_list_content_label_right>
-			<spacer_list_content_idelete_label_left name="idelete_header" />
-
-			<spacer_list_content_button_label_right name="spacer_details">
-				<anchored width="22" />
-			</spacer_list_content_button_label_right>
-
-			<label_listitem_number_narrow_right_sm name="label_acc">
+			<label_listitem_number_narrow_right_sm name="label_acc" insertbefore="label_damage">
 				<anchored width="25" />
 				<static textres="char_label_acc" />
 			</label_listitem_number_narrow_right_sm>
 
 			<label_listitem_string_narrow_right_sm name="label_damage">
 				<anchored width="120" />
-				<center />
-				<static textres="char_label_damage" />
 			</label_listitem_string_narrow_right_sm>
 
-			<label_listitem_number_narrow_right_sm name="label_lvl">
-				<anchored width="20" />
-				<static textres="char_label_level" />
-			</label_listitem_number_narrow_right_sm>
-
-			<spacer_list_content_button_label_right name="spacer_acc" />
-			<spacer_list_content_button_label_right name="spacer_halfdamage" />
-			<spacer_list_content_button_label_right name="spacer_damage" />
-			<spacer_list_content_button_label_right name="spacer_attack" />
-
-			<label_listitem_string_narrow_noframe_sm name="label_modes">
-				<center />
-				<static textres="char_label_mode" />
-			</label_listitem_string_narrow_noframe_sm>
-
+			<spacer_list_content_button_label_right name="spacer_acc" insertbefore="spacer_damage" />
+			<spacer_list_content_button_label_right name="spacer_halfdamage" insertbefore="spacer_damage" />
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="common_listitem_rangedweaponmode">
-		<frame>modecard</frame>
+	<windowclass name="common_listitem_rangedweaponmode" copy="common_listitem_weaponmode">
 		<script>
 			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-				self.onAccChanged()
+				super.onInit();
+				self.onAccChanged();
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "name", "level", "damage", "acc", "idelete" }, bReadOnly);
+				super.onLockModeChanged(bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "acc" }, bReadOnly);
 			end
 			function onAccChanged()
 				local value = tonumber(acc.getValue()) or 0;
@@ -303,26 +248,14 @@
 			end
 		</script>
 		<sheetdata>
-			<anchor_content_top />
-
-			<frame_modecard_header name="header_band" />
-
-			<anchor_listitem_left_card />
-			<anchor_listitem_right_card />
-
-			<button_listitem_idelete_left name="idelete" />
-
 			<button_listitem_isection_right name="idetails">
-				<state icon="button_details" tooltipres="char_tooltip_modedetails" merge="resetandadd" />
-				<state icon="button_details_down" merge="add" />
-				<target>details</target>
 				<tabtarget prev="acc" />
 			</button_listitem_isection_right>
-      
-			<number_listitem_narrow_right name="acc">
+
+			<number_listitem_narrow_right name="acc" insertbefore="damage">
 				<anchored width="25" />
 				<displaysign />
-				<tabtarget next="imodes" prev="damage" />
+				<tabtarget next="idetails" prev="damage" />
 				<script>
 					function onValueChanged()
 						window.onAccChanged();
@@ -332,16 +265,14 @@
 
 			<string_listitem_narrow_right name="damage">
 				<anchored width="120" />
-				<tooltip textres="char_tooltip_weapondamage" />
 				<tabtarget next="acc" prev="level" />
 			</string_listitem_narrow_right>
 
 			<number_listitem_narrow_right name="level">
-				<anchored width="20" />
 				<tabtarget next="damage" prev="button_acc" />
 			</number_listitem_narrow_right>
 
-			<button_listitem_mod_right name="button_acc">
+			<button_listitem_mod_right name="button_acc" insertbefore="button_damage">
 				<icon normal="button_action_modifier" pressed="button_action_modifier_down" />
 				<tooltip textres="char_tooltip_apply_acc" />
 				<targetname>Acc</targetname>
@@ -349,7 +280,7 @@
 				<tabtarget next="level" prev="button_halfdamage" />
 			</button_listitem_mod_right>
 
-			<button_listitem_rollable_right name="button_halfdamage">
+			<button_listitem_rollable_right name="button_halfdamage" insertbefore="button_damage">
 				<rollable_button_halfdamage />
 				<icon normal="button_action_halfdamage" pressed="button_action_halfdamage_down" />
 				<tooltip textres="char_tooltip_roll_halfdamage" />
@@ -357,66 +288,35 @@
 			</button_listitem_rollable_right>
 
 			<button_listitem_rollable_right name="button_damage">
-				<rollable_button_damage />
-				<icon normal="button_action_damage" pressed="button_action_damage_down" />
-				<tooltip textres="char_tooltip_roll_damage" />
 				<tabtarget next="button_halfdamage" prev="button_attack" />
 			</button_listitem_rollable_right>
 
 			<button_listitem_rollable_right name="button_attack">
 				<rollable_button_ranged />
-				<icon normal="button_action_attack" pressed="button_action_attack_down" />
-				<tooltip textres="char_tooltip_roll_attack" />
-				<tabtarget next="button_damage" prev="name" />
 			</button_listitem_rollable_right>
 
-
-			<!--Name and details are in the card's vertical flow-->
-			<string_listitem_modename name="name">
-				<delaykeyupdate />
-				<tabtarget next="button_attack" />
-			</string_listitem_modename>
-
-			<!--Details Section-->
 			<sub_content_top name="details">
-				<anchored>
-					<left offset="6" />
-					<right offset="-10" />
-				</anchored>
 				<class>common_rangedweaponmode_detail</class>
 			</sub_content_top>
-
-			<spacer_content_top name="spacer_bottom">
-				<anchored height="4" />
-			</spacer_content_top>
-
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="common_rangedweaponmode_detail">
-		<margins control="0,0,0,2" />
-		<script file="campaign/scripts/weaponmode_detail.lua" />
+	<windowclass name="common_rangedweaponmode_detail" copy="common_weaponmode_detail">
 		<sheetdata>
-			<anchor_content_top />
-
-			<spacer_content_top name="spacer_top">
-				<anchored height="3" />
-			</spacer_content_top>
-
-			<!--Range, RoF, shots and recoil line-->
-			<line_modedetail name="line_stats" />
-			<anchor_modedetail_line name="line_stats_left">
+			<!--Range, RoF, shots and recoil line, above the notes-->
+			<line_modedetail name="line_stats" insertbefore="notes" />
+			<anchor_modedetail_line name="line_stats_left" insertbefore="notes">
 				<anchored to="line_stats" position="insidetopleft" offset="0,2" width="0" height="0" />
 			</anchor_modedetail_line>
 
-			<label_modedetail name="range_label">
+			<label_modedetail name="range_label" insertbefore="notes">
 				<anchored to="line_stats_left" width="40" height="20">
 					<top />
 					<left relation="relative" offset="4" postoffset="2" />
 				</anchored>
 				<static textres="char_label_range" />
 			</label_modedetail>
-			<string_modedetail name="range">
+			<string_modedetail name="range" insertbefore="notes">
 				<anchored to="line_stats_left" width="70" height="20">
 					<top />
 					<left relation="relative" offset="5" postoffset="10" />
@@ -424,14 +324,14 @@
 				<tabtarget next="rof" prev="acc" />
 			</string_modedetail>
 
-			<label_modedetail name="rof_label">
+			<label_modedetail name="rof_label" insertbefore="notes">
 				<anchored to="line_stats_left" width="26" height="20">
 					<top />
 					<left relation="relative" offset="4" postoffset="2" />
 				</anchored>
 				<static textres="char_label_rof" />
 			</label_modedetail>
-			<string_modedetail name="rof">
+			<string_modedetail name="rof" insertbefore="notes">
 				<anchored to="line_stats_left" width="20" height="20">
 					<top />
 					<left relation="relative" offset="5" postoffset="10" />
@@ -439,14 +339,14 @@
 				<tabtarget next="shots" prev="range" />
 			</string_modedetail>
 
-			<label_modedetail name="shots_label">
+			<label_modedetail name="shots_label" insertbefore="notes">
 				<anchored to="line_stats_left" width="38" height="20">
 					<top />
 					<left relation="relative" offset="4" postoffset="2" />
 				</anchored>
 				<static textres="char_label_shots" />
 			</label_modedetail>
-			<string_modedetail name="shots">
+			<string_modedetail name="shots" insertbefore="notes">
 				<anchored to="line_stats_left" width="45" height="20">
 					<top />
 					<left relation="relative" offset="5" postoffset="10" />
@@ -454,14 +354,14 @@
 				<tabtarget next="rcl" prev="rof" />
 			</string_modedetail>
 
-			<label_modedetail name="rcl_label">
+			<label_modedetail name="rcl_label" insertbefore="notes">
 				<anchored to="line_stats_left" width="24" height="20">
 					<top />
 					<left relation="relative" offset="4" postoffset="2" />
 				</anchored>
 				<static textres="char_label_rcl" />
 			</label_modedetail>
-			<number_modedetail name="rcl">
+			<number_modedetail name="rcl" insertbefore="notes">
 				<anchored to="line_stats_left" width="25" height="20">
 					<top />
 					<left relation="relative" offset="5" postoffset="10" />
@@ -469,53 +369,9 @@
 				<tabtarget next="notes" prev="shots" />
 			</number_modedetail>
 
-			<!--Notes line-->
 			<string_modedetail_notes name="notes">
 				<tabtarget next="skill" prev="rcl" />
 			</string_modedetail_notes>
-			<label_modedetail_notes name="notes_label">
-				<static textres="char_label_notes" />
-			</label_modedetail_notes>
-
-			<!--Skill and base damage line-->
-			<line_modedetail name="line_skill" />
-			<anchor_modedetail_line name="line_skill_left">
-				<anchored to="line_skill" position="insidetopleft" offset="0,2" width="0" height="0" />
-			</anchor_modedetail_line>
-
-			<label_modedetail name="skill_label">
-				<anchored to="line_skill_left" width="40" height="20">
-					<top />
-					<left relation="relative" offset="4" postoffset="2" />
-				</anchored>
-				<static textres="char_label_skill" />
-			</label_modedetail>
-			<string_modedetail name="skill">
-				<anchored to="line_skill_left" width="150" height="20">
-					<top />
-					<left relation="relative" offset="5" postoffset="10" />
-				</anchored>
-				<tooltip textres="char_tooltip_weaponskill" />
-				<tabtarget next="basedamage" prev="notes" />
-			</string_modedetail>
-
-			<label_modedetail name="basedamage_label">
-				<anchored to="line_skill_left" width="74" height="20">
-					<top />
-					<left relation="relative" offset="4" postoffset="2" />
-				</anchored>
-				<static textres="char_label_basedamage" />
-			</label_modedetail>
-			<string_modedetail name="basedamage">
-				<anchored to="line_skill_left" height="20">
-					<top />
-					<left relation="current" offset="5" />
-					<right parent="line_skill" offset="-5" />
-				</anchored>
-				<tooltip textres="char_tooltip_weaponbasedamage" />
-				<tabtarget prev="skill" />
-			</string_modedetail>
-
 		</sheetdata>
 	</windowclass>
 

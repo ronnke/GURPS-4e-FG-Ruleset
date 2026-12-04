@@ -1082,14 +1082,6 @@ end
 THRUST_NAME = "Basic Thrust";
 SWING_NAME = "Basic Swing";
 
-function performThrustRoll(draginfo, rActor, sDamage)
-	ActionDamage.performRoll(draginfo, rActor, ActionDamage.THRUST_NAME, "", sDamage);
-end
-
-function performSwingRoll(draginfo, rActor, sDamage)
-	ActionDamage.performRoll(draginfo, rActor, ActionDamage.SWING_NAME, "", sDamage);
-end
-
 -- In GURPS dice: "2d+3", "3dx2+1d", "(2d+3) x2".
 function getDamageText(rRoll)
 	local sText = ActionDamage.getDiceLabel(rRoll.aDice or {});

@@ -56,27 +56,15 @@ end
 function getDodgeRoll(rActor, nTarget)
 	return buildRoll("dodge", "Dodge", nTarget);
 end
-function performDodgeRoll(draginfo, rActor, nTarget)
-	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionDefense.getDodgeRoll(rActor, nTarget));
-end
 
 function getBlockRoll(rActor, nTarget)
 	return buildRoll("block", "Block", nTarget);
-end
-function performBlockRoll(draginfo, rActor, nTarget)
-	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionDefense.getBlockRoll(rActor, nTarget));
 end
 
 function getParryRoll(rActor, nTarget)
 	return buildRoll("parry", "Parry", nTarget);
 end
-function performParryRoll(draginfo, rActor, nTarget)
-	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionDefense.getParryRoll(rActor, nTarget));
-end
 
 function getWeaponParryRoll(rActor, sWeapon, sMode, sTargetDesc, nTarget)
 	return buildRoll("parry", sTargetDesc, nTarget, sWeapon, sMode);
-end
-function performWeaponParryRoll(draginfo, rActor, sWeapon, sMode, sTargetDesc, nTarget)
-	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionDefense.getWeaponParryRoll(rActor, sWeapon, sMode, sTargetDesc, nTarget));
 end
