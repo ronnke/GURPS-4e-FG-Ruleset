@@ -55,7 +55,7 @@ end
 
 function onInjuryChanged()
 	local rActor = ActorManager.resolveActor(getDatabaseNode());
-	ActionDamage.updateDamage(rActor);
+	InjuryManagerGURPS4e.updateHitPoints(rActor);
 
 	local _, sStatus, sColor = ActorManagerGURPS4e.getInjuryStatus(rActor);
 

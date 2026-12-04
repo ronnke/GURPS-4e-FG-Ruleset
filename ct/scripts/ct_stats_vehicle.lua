@@ -17,6 +17,6 @@ function onHPSTChanged()
 	DB.setValue(node, "attributes.hitpoints", "number", nHP);
 	DB.setValue(node, "hps", "number", nHP);
 
-	ActionDamage.updateDamage(node);
+	InjuryManagerGURPS4e.updateHitPoints(node);
 	ActionFatigue.updateFatigue(node);
 end

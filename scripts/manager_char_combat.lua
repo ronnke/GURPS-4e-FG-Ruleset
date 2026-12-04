@@ -6,24 +6,31 @@
 -- Combat lists that inventory items add entries to.
 local _tCombatLists = { "combat.defenseslist", "combat.meleecombatlist", "combat.rangedcombatlist" };
 
--- Ability lists and attributes a weapon mode's skill can name.
-local _tWeaponSkillLists = { "skilllist", "spelllist", "powerlist", "otherlist" };
+-- Attributes a weapon mode's skill can name, and the ability lists of PCs and NPCs.
 local _tWeaponSkillAttributes = { "strength", "dexterity", "intelligence", "health", "perception", "will" };
+local _tPCAbilityLists = { "skilllist", "spelllist", "powerlist", "otherlist" };
+local _tNPCAbilityLists = { "abilitieslist" };
 
 function onTabletopInit()
 	if Session.IsHost then
 		DB.addHandler("charsheet.*.inventorylist.*.isidentified", "onUpdate", CharCombatManager.onItemIDChanged);
 		DB.addHandler("charsheet.*.inventorylist.*.carried", "onUpdate", CharCombatManager.onCarriedChanged);
 
-		for _,sList in ipairs(_tWeaponSkillLists) do
-			DB.addHandler("charsheet.*.abilities." .. sList .. ".*.level", "onUpdate", CharCombatManager.onWeaponSkillFieldChanged);
-			DB.addHandler("charsheet.*.abilities." .. sList .. ".*.name", "onUpdate", CharCombatManager.onWeaponSkillFieldChanged);
-			DB.addHandler("charsheet.*.abilities." .. sList, "onChildDeleted", CharCombatManager.onWeaponSkillDeleted);
-		end
-		for _,sAttribute in ipairs(_tWeaponSkillAttributes) do
-			DB.addHandler("charsheet.*.attributes." .. sAttribute, "onUpdate", CharCombatManager.onWeaponAttributeChanged);
-		end
-		for _,sActors in ipairs({ "charsheet.*", "npc.*", CombatManager.CT_LIST .. ".*" }) do
+		local tActorAbilityLists = {
+			["charsheet.*"] = _tPCAbilityLists,
+			["npc.*"] = _tNPCAbilityLists,
+			[CombatManager.CT_LIST .. ".*"] = _tNPCAbilityLists,
+		};
+		for sActors,tAbilityLists in pairs(tActorAbilityLists) do
+			for _,sList in ipairs(tAbilityLists) do
+				DB.addHandler(sActors .. ".abilities." .. sList .. ".*.level", "onUpdate", CharCombatManager.onWeaponSkillFieldChanged);
+				DB.addHandler(sActors .. ".abilities." .. sList .. ".*.name", "onUpdate", CharCombatManager.onWeaponSkillFieldChanged);
+				DB.addHandler(sActors .. ".abilities." .. sList, "onChildDeleted", CharCombatManager.onWeaponSkillDeleted);
+			end
+			for _,sAttribute in ipairs(_tWeaponSkillAttributes) do
+				DB.addHandler(sActors .. ".attributes." .. sAttribute, "onUpdate", CharCombatManager.onWeaponAttributeChanged);
+			end
+
 			DB.addHandler(sActors .. ".combat.meleecombatlist.*.meleemodelist.*.skill", "onUpdate", CharCombatManager.onModeSkillChanged);
 			DB.addHandler(sActors .. ".combat.rangedcombatlist.*.rangedmodelist.*.skill", "onUpdate", CharCombatManager.onModeSkillChanged);
 
@@ -361,7 +368,7 @@ function resolveActorDamage(nodeActor, sDamage)
 	if not nodeActor or not (sDamage or ""):lower():match("%f[%a][st][hw]") then
 		return sDamage or "";
 	end
-	local tParts = ActionDamage.splitDamageParts(sDamage);
+	local tParts = DamageManagerGURPS4e.splitDamageParts(sDamage);
 	local bResolved = false;
 	local sThrust, sSwing;
 	for k, sPart in ipairs(tParts) do

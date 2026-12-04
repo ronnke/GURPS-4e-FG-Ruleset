@@ -35,6 +35,7 @@ function onInit()
 	end;
 
 	EffectManagerGURPS4e.registerEffectQueries();
+	ActionsManager.registerResultHandler("effectdice", EffectManagerGURPS4e.onEffectDiceRoll);
 
 	local tExpirationVar = EffectVarManager.getEffectVar("sExpiration");
 	if tExpirationVar then
@@ -1075,5 +1076,121 @@ function applyOngoingHealing(rActor, tCompData)
 		end
 	end
 	local _, sName = getOngoingText(tCompData);
-	ActionDamage.performOngoingHealing(rActor, sPool, tCompData, sName);
+	InjuryManagerGURPS4e.performOngoingHealing(rActor, sPool, tCompData, sName);
+end
+
+-- Dice of effects (HEALO, @DMG, INJ, @INJ). The host throws them and acts when they land.
+
+EFFECTDICE_HEAL = "heal";
+EFFECTDICE_HIT = "hit";
+
+-- Names one part of an effect, on rolls and on the hits that wait for them.
+function getEffectCompKey(tComp)
+	return string.format("%s|%d|%s", tComp.node and DB.getPath(tComp.node) or "", tComp.kComp or 0, tComp.original or "");
+end
+
+-- tRoll says what the roll is for and is sent with it.
+function throwEffectDice(rTarget, tCompData, nMod, tRoll)
+	local rRoll = {
+		sType = "effectdice",
+		sDesc = "[EFFECT]",
+		aDice = {},
+		nMod = nMod or 0,
+		sEffect = tCompData.original or "",
+		bSecret = EffectManagerGURPS4e.isEffectCompSecret(tCompData) and true or nil,
+	};
+	for k, v in pairs(tRoll or {}) do
+		rRoll[k] = v;
+	end
+	DiceRollManager.addRollEffectDice(nil, rRoll, tCompData.dice, {});
+	ActionsManager.actionDirect(nil, "effectdice", { rRoll }, rTarget);
+end
+
+function onEffectDiceRoll(_, rTarget, rRoll)
+	local nTotal = tonumber(rRoll.nTotal) or 0;
+	local bHeal = (rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_HEAL);
+
+	local rMessage = ActionsManagerGURPS4e.createActionMessage(nil, rRoll);
+	rMessage.sender = nil;
+	if bHeal then
+		rMessage.icon = "action_heal";
+	end
+	rMessage.text = string.format(Interface.getString(bHeal and "effectdice_message_heal" or "effectdice_message_hit"),
+		rRoll.sEffect or "", rTarget and ActorManager.resolveDisplayName(rTarget) or "");
+	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+
+	if bHeal then
+		if rTarget and (nTotal > 0) then
+			InjuryManagerGURPS4e.applyHealing(rTarget, rRoll.sPool or "HP", nTotal, rRoll.sLabel);
+		end
+	elseif rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_HIT then
+		EffectManagerGURPS4e.storeHitEffectDice(rRoll.sDamageNode or "", rRoll.sEffectKey or "", nTotal);
+	end
+end
+
+-- By hit entry and effect part key, with the time thrown. Thrown again after EFFECTDICE_TIMEOUT seconds.
+local _tPendingEffectDice = {};
+local EFFECTDICE_TIMEOUT = 60;
+
+local function getTime()
+	return (os and os.time and os.time()) or 0;
+end
+local function isEffectDicePending(sPending)
+	local nSince = _tPendingEffectDice[sPending];
+	if not nSince then
+		return false;
+	end
+	if (getTime() - nSince) > EFFECTDICE_TIMEOUT then
+		_tPendingEffectDice[sPending] = nil;
+		return false;
+	end
+	return true;
+end
+local function getStoredEffectDice(nodeDamage, sKey)
+	for _, nodeRoll in ipairs(DB.getChildList(nodeDamage, "effectdice")) do
+		if DB.getValue(nodeRoll, "key", "") == sKey then
+			return DB.getValue(nodeRoll, "roll", 0);
+		end
+	end
+	return nil;
+end
+
+-- The key is written last, as the damage window recalculates on it.
+function storeHitEffectDice(sDamagePath, sKey, nRoll)
+	_tPendingEffectDice[sDamagePath .. "|" .. sKey] = nil;
+	local nodeDamage = (sDamagePath ~= "") and DB.findNode(sDamagePath) or nil;
+	if not nodeDamage or getStoredEffectDice(nodeDamage, sKey) then
+		return;
+	end
+	local nodeRoll = DB.createChild(DB.createChild(nodeDamage, "effectdice"));
+	DB.setValue(nodeRoll, "roll", "number", nRoll);
+	DB.setValue(nodeRoll, "key", "string", sKey);
+end
+
+-- Each part is rolled once and kept under the entry's "effectdice".
+function getEffectDiceTotal(nodeDamage, tDiceComps, rTarget)
+	local nTotal, bPending = 0, false;
+	if not nodeDamage then
+		return nTotal, bPending;
+	end
+	local sDamagePath = DB.getPath(nodeDamage);
+	for _, tComp in ipairs(tDiceComps or {}) do
+		local sKey = EffectManagerGURPS4e.getEffectCompKey(tComp);
+		local nRoll = getStoredEffectDice(nodeDamage, sKey);
+		if nRoll then
+			nTotal = nTotal + nRoll;
+		else
+			bPending = true;
+			local sPending = sDamagePath .. "|" .. sKey;
+			if not isEffectDicePending(sPending) then
+				_tPendingEffectDice[sPending] = getTime();
+				EffectManagerGURPS4e.throwEffectDice(rTarget, tComp, 0, {
+					sEffectRoll = EffectManagerGURPS4e.EFFECTDICE_HIT,
+					sDamageNode = sDamagePath,
+					sEffectKey = sKey,
+				});
+			end
+		end
+	end
+	return nTotal, bPending;
 end
