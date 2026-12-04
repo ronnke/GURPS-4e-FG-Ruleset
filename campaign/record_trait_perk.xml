@@ -11,7 +11,7 @@
 
   <windowclass name="trait_perk_main">
     <margins control="0,0,0,2" />
-    <script file="campaign/scripts/trait_perk_main.lua" />
+    <script file="campaign/scripts/trait_typed_main.lua" />
     <sheetdata>
       <anchor_column name="columnanchor" />
 

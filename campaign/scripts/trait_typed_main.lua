@@ -3,6 +3,7 @@
 -- attribution and copyright information.
 --
 
+-- Shared by the advantage, disadvantage, feature, perk and quirk records, whose type is fixed.
 function onInit()
 	update();
 end
