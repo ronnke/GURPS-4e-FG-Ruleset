@@ -82,7 +82,9 @@ function onRoll(rSource, rTarget, rRoll)
     ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
-function performRoll(draginfo, rActor)
+-- Builds the roll without rolling it; the tooltip builds the same roll. nil with random initiative
+-- off: turn order is Basic Speed and there is nothing to roll.
+function getRoll(rActor)
     local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
 
     local aDice;
@@ -91,12 +93,35 @@ function performRoll(draginfo, rActor)
     elseif sOptRNDINIT == "d6" or sOptRNDINIT == "d6x" then
         aDice = { "d6" };
     else
-        -- With random initiative off, turn order is Basic Speed and there is nothing to roll.
+        return nil;
+    end
+
+    return { sType = "initiative", sDesc = "[INIT]", aDice = aDice, nMod = 0 };
+end
+
+function performRoll(draginfo, rActor)
+    local rRoll = ActionInitiative.getRoll(rActor);
+    if not rRoll then
         ChatManager.SystemMessage(Interface.getString("init_message_randomoff"));
         return;
     end
 
-    local rRoll = { sType = "initiative", sDesc = "[INIT]", aDice = aDice, nMod = 0 };
-
     ActionsManagerGURPS4e.performAction(draginfo, rActor, rRoll);
+end
+
+-- Tooltip line for what the initiative roll adds to Basic Speed after rActor's INIT effects:
+-- "Initiative: 1d/4+1 after effects". nil when they don't change it.
+function getPreviewText(rActor)
+    local rRoll = ActionInitiative.getRoll(rActor);
+    if not rRoll then
+        return nil;
+    end
+    local sDice = (rRoll.aDice[1] == "d4") and "1d4" or "1d";
+    -- The d4x and d6x options count a quarter of the die (getInitBonus).
+    local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
+    local sQuarter = (sOptRNDINIT == "d4x" or sOptRNDINIT == "d6x") and "/4" or "";
+    if not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
+        return nil;
+    end
+    return ActionsManagerGURPS4e.getPreviewText("Initiative", ActionsManagerGURPS4e.getDicePreviewText(rRoll, sDice, sQuarter), sDice .. sQuarter);
 end

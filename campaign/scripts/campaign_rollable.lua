@@ -152,6 +152,31 @@ function getSuccessRoll(sKind, node, rActor)
     return nil;
 end
 
+-- The kind of damage roll this control makes, or nil.
+function getDamageRollKind()
+    if rollable_damage or rollable_button_damage then
+      return "damage";
+    elseif rollable_halfdamage or rollable_button_halfdamage then
+      return "halfdamage";
+    elseif rollable_thrust or rollable_button_thrust then
+      return "thrust";
+    elseif rollable_swing or rollable_button_swing then
+      return "swing";
+    end
+    return nil;
+end
+
+-- What this control's damage roll is made from: the weapon, mode, damage, whether it is halved, and the
+-- mode's path. action() rolls it (ActionDamage.performRoll) and the tooltip previews it (ActionDamage.getRolls).
+function getDamageRollArgs(sKind, node)
+    if sKind == "thrust" then
+      return ActionDamage.THRUST_NAME, "", DB.getValue(DB.getChild(node, "attributes"), "thrust", "");
+    elseif sKind == "swing" then
+      return ActionDamage.SWING_NAME, "", DB.getValue(DB.getChild(node, "attributes"), "swing", "");
+    end
+    return DB.getValue(DB.getChild(node, "..."), "name", ""), DB.getValue(node, "name", ""), DB.getValue(node, "damage", ""), (sKind == "halfdamage"), DB.getPath(node);
+end
+
 function action(draginfo)
     local  node = window.getDatabaseNode();
     if not node then
@@ -159,32 +184,18 @@ function action(draginfo)
     end
 
     local rActor = ActorManagerGURPS4e.resolveActor(node);
-    local sWeapon, sDamage, sMode;
 
     if draginfo then
       draginfo.setDatabaseNode(node);
     end
 
     local sKind = getSuccessRollKind();
+    local sDamageKind = getDamageRollKind();
     if sKind then
       -- Nothing is rolled for a weapon that can't parry.
       ActionsManagerGURPS4e.performAction(draginfo, rActor, getSuccessRoll(sKind, node, rActor));
-    elseif rollable_damage or rollable_button_damage then
-      sWeapon = DB.getValue(DB.getChild(node, "..."), "name", "");
-      sMode = DB.getValue(node, "name", "");
-      sDamage = DB.getValue(node, "damage", "");
-      ActionDamage.performRoll(draginfo, rActor, sWeapon, sMode, sDamage, false, DB.getPath(node));
-    elseif rollable_halfdamage or rollable_button_halfdamage then
-      sWeapon = DB.getValue(DB.getChild(node, "..."), "name", "");
-      sMode = DB.getValue(node, "name", "");
-      sDamage = DB.getValue(node, "damage", "");
-      ActionDamage.performRoll(draginfo, rActor, sWeapon, sMode, sDamage, true, DB.getPath(node));
-    elseif rollable_thrust or rollable_button_thrust then
-      sDamage = DB.getValue(DB.getChild(node, "attributes"), "thrust", "");
-      ActionDamage.performThrustRoll(draginfo, rActor, sDamage);
-    elseif rollable_swing or rollable_button_swing then
-      sDamage = DB.getValue(DB.getChild(node, "attributes"), "swing", "");
-      ActionDamage.performSwingRoll(draginfo, rActor, sDamage);
+    elseif sDamageKind then
+      ActionDamage.performRoll(draginfo, rActor, getDamageRollArgs(sDamageKind, node));
     elseif rollable_reaction or rollable_button_reaction then
       ActionReaction.performRoll(draginfo, rActor);
     elseif rollable_initiative or rollable_button_initiative then
@@ -195,8 +206,9 @@ function action(draginfo)
     end  
 end
 
--- Hovering over a success roll shows the value it would be made against after the roller's effects,
--- under the control's own tooltip. A field that already shows a defense after effects keeps its tooltip.
+-- Hovering over a roll shows it after the roller's effects, under the control's own tooltip: the value
+-- a success roll would be made against, or the dice of a damage, reaction or initiative roll. A field
+-- that already shows a defense after effects keeps its tooltip.
 local _sTooltip = nil;
 
 function onHover(bOnControl)
@@ -208,15 +220,29 @@ function onHover(bOnControl)
     end
 end
 
-function updateEffectTooltip()
+-- This control's roll after the roller's effects, or nil when they leave it as it is.
+function getEffectTooltip(node, rActor)
     local sKind = getSuccessRollKind();
-    local node = sKind and window.getDatabaseNode();
+    local sDamageKind = getDamageRollKind();
+    if sKind then
+      return ActionsManagerGURPS4e.getRollPreviewText(rActor, getSuccessRoll(sKind, node, rActor));
+    elseif sDamageKind then
+      return ActionDamage.getPreviewText(rActor, ActionDamage.getRolls(rActor, getDamageRollArgs(sDamageKind, node)));
+    elseif rollable_reaction or rollable_button_reaction then
+      return ActionReaction.getPreviewText(rActor);
+    elseif rollable_initiative or rollable_button_initiative then
+      return ActionInitiative.getPreviewText(rActor);
+    end
+    return nil;
+end
+
+function updateEffectTooltip()
+    local node = window.getDatabaseNode();
     if not node then
         return;
     end
 
-    local rActor = ActorManagerGURPS4e.resolveActor(node);
-    local sText = ActionsManagerGURPS4e.getRollPreviewText(rActor, getSuccessRoll(sKind, node, rActor));
+    local sText = getEffectTooltip(node, ActorManagerGURPS4e.resolveActor(node));
     if sText then
         -- The control's own tooltip is kept from before the first change.
         if not _sTooltip then

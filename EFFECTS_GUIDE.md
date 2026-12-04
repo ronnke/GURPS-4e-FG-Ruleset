@@ -106,7 +106,7 @@ Durations are in seconds, one per turn. The expiration button on the effect sets
 - **Stacking.** Matching numbers add together and multipliers multiply together. Only the highest `VULN` and `DMGRED` count.
 - **Targeted effects** apply only to rolls against their targets.
 - **Special names.** An effect named `SKIPTURN` makes the CT skip the combatant's turn. One named `Aim` shows an aim icon on the token.
-- **Only the roll changes**, not the scores on the sheet. The CT and the locked character sheet show Dodge, Parry and Block after `DEF` effects, and the tooltip of a success roll shows its value after effects.
+- **Only the roll changes**, not the scores on the sheet. The CT and the locked character sheet show Dodge, Parry and Block after `DEF` effects, and the tooltip of a roll shows it after effects.
 
 ## 6. Automatic effects
 

@@ -24,7 +24,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Low FP:** below 1/3 FP, ST rolls use half ST, rounded up (B426).
 - **Half Move and Dodge:** below 1/3 HP or FP, current Move and dodge rolls are halved, rounded up (B419, B426).
 - **Defenses after effects:** the GM's combat tracker and the locked character sheet show Dodge, Parry and Block after `DEF` effects, with the defense as written in the tooltip.
-- **Rolls after effects:** hovering over an attribute, skill, spell, power, attack, parry or defense roll shows the value it will be rolled against after the character's effects, when they change it. Effects that depend on a target or attacker are not counted until the roll is made, and one-use effects are not spent by looking.
+- **Rolls after effects:** hovering over a roll shows it after the character's effects, when they change it: the value an attribute, skill, spell, power, attack, parry or defense roll will be made against, or the dice of a damage, reaction or initiative roll. Effects that depend on a target or attacker are not counted until the roll is made, and one-use effects are not spent by looking.
 - Low FP and Half Move and Dodge are removed on recovery.
 - Option "Combat: Show non-friendly auto effects" (GM or All, default GM) sets who sees these on non-friendly combatants.
 
