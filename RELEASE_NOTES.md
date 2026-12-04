@@ -34,6 +34,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Damage dice use the dice skin for their damage type.
 - Weapon modes have a Skill field with defaults ("Broadsword, DX-5"), and the level follows the character's skills.
 - Melee modes store base damage ("sw+2 cut") and show dice from current thrust or swing.
+- Weapon modes show as cards on the Combat tab. Mode details have their labels beside the fields, and a locked sheet hides the empty ones.
 - Control Points (CP) field in the CT for Technical Grappling.
 
 ### Characters and items

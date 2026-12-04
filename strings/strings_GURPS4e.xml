@@ -6,543 +6,482 @@
 -->
 
 <root>
-	<!-- Common -->
-  <string name="tab_main">Main</string>
-  <string name="tab_traits">Traits</string>
-  <string name="tab_abilities">Abilities</string>
-  <string name="tab_combat">Combat</string>
-  <string name="tab_inventory">Inventory</string>
-  <string name="tab_notes">Notes</string>
+	<!-- Tabs -->
+	<string name="tab_abilities">Abilities</string>
+	<string name="tab_combat">Combat</string>
+	<string name="tab_encumbrance">Move/Enc</string>
+	<string name="tab_inventory">Inventory</string>
+	<string name="tab_main">Main</string>
+	<string name="tab_misc">Misc</string>
+	<string name="tab_notes">Notes</string>
+	<string name="tab_other">Other</string>
+	<string name="tab_powers">Powers</string>
+	<string name="tab_reactionmodifiers">Reaction</string>
+	<string name="tab_resources">Resources</string>
+	<string name="tab_skills">Skills</string>
+	<string name="tab_spells">Spells</string>
+	<string name="tab_systems">Systems</string>
+	<string name="tab_traits">Traits</string>
 
-  <string name="tab_encumbrance">Move/Enc</string>
-  <string name="tab_reactionmodifiers">Reaction</string>
-  <string name="tab_resources">Resources</string>
-  <string name="tab_misc">Misc</string>
+	<!-- Options -->
+	<string name="option_label_AUTOEFFVIS">Combat: Show non-friendly auto effects</string>
+	<string name="option_label_AUTORANGE">Combat: Apply Range Penalties</string>
+	<string name="option_label_AUTOSHOCK">Combat: Add Shock when injured</string>
+	<string name="option_label_RNDINIT">Combat: Randomize Turn/Initiative order</string>
+	<string name="option_val_gm">GM</string>
 
-  <string name="tab_skills">Skills</string>
-  <string name="tab_spells">Spells</string>
-  <string name="tab_powers">Powers</string>
-  <string name="tab_other">Other</string>
+	<!-- Library: record types -->
+	<string name="library_recordtype_empty_ability">&#171; New Ability &#187;</string>
+	<string name="library_recordtype_empty_trait">&#171; New Trait &#187;</string>
+	<string name="library_recordtype_empty_trait_advantage">&#171; New Advantage &#187;</string>
+	<string name="library_recordtype_empty_trait_disadvantage">&#171; New Disadvantage &#187;</string>
+	<string name="library_recordtype_empty_trait_feature">&#171; New Feature &#187;</string>
+	<string name="library_recordtype_label_ability">Abilities</string>
+	<string name="library_recordtype_label_trait">Traits</string>
+	<string name="library_recordtype_label_trait_advantage">Advantages</string>
+	<string name="library_recordtype_label_trait_disadvantage">Disadvantages</string>
+	<string name="library_recordtype_label_trait_feature">Features</string>
+	<string name="library_recordtype_single_ability">Ability</string>
+	<string name="library_recordtype_single_other">Other</string>
+	<string name="library_recordtype_single_power">Power</string>
+	<string name="library_recordtype_single_skill">Skill</string>
+	<string name="library_recordtype_single_spell">Spell</string>
+	<string name="library_recordtype_single_trait_advantage">Advantage</string>
+	<string name="library_recordtype_single_trait_disadvantage">Disadvantage</string>
+	<string name="library_recordtype_single_trait_feature">Feature</string>
 
-  
-  <string name="tab_systems">Systems</string>
-
-  <!-- Options -->
-  <string name="option_label_AUTORANGE">Combat: Apply Range Penalties</string>
-  <string name="option_label_AUTOSHOCK">Combat: Add Shock when injured</string>
-  <string name="option_label_AUTOEFFVIS">Combat: Show non-friendly auto effects</string>
-  <string name="option_label_RNDINIT">Combat: Randomize Turn/Initiative order</string>
-  <string name="option_val_gm">GM</string>
-
-  <!-- Combat Tracker -->
-  <string name="ct_menu_resetmenu">Reset</string>
-  <string name="ct_menu_resetcombat">Combat</string>
-  <string name="ct_menu_initall">Roll All Initiatives</string>
-  <string name="ct_menu_initnpc">Roll NPC Initiatives</string>
-  <string name="ct_menu_initpc">Roll PC Initiatives</string>
-  <string name="ct_menu_initclear">Clear All Initiatives</string>
-  <string name="ct_menu_itemdeleteall">Delete All</string>
-
-  <string name="ct_label_speed">Spd</string>
-	<string name="ct_label_hps">HP</string>
-	<string name="ct_label_damage">Damage</string>
-	<string name="damage_message_nodice">%s: %s has no damage dice to roll.</string>
-	<string name="damage_message_notinct">[DAMAGE] %s is not in the combat tracker, so the damage was not applied.</string>
-	<string name="effectdice_message_hit">[EFFECT] %s\nHit on %s</string>
-	<string name="effectdice_message_heal">[EFFECT] %s\nHealing %s</string>
-	<string name="ct_damage_note_dicepending">Rolling effect dice</string>
-	<string name="ct_damage_message_dicepending">[DAMAGE] The effect dice for this hit are still rolling. Apply it once they land.</string>
-	<string name="damage_message_healing_gm">[HEALING] %d %s restored to: %s</string>
-	<string name="damage_message_healing">[HEALING] applied to: %s</string>
-	<string name="damage_message_injury_gm">[INJURY] %d %s applied to: %s</string>
-	<string name="damage_message_injury">[INJURY] applied to: %s</string>
-	<string name="damage_message_cp_gm">[CONTROL POINTS] %d CP acquired on: %s</string>
-	<string name="damage_message_cp">[CONTROL POINTS] acquired on: %s</string>
-	<string name="ct_damage_label_damage">Damage:</string>
-	<string name="ct_damage_label_type">Type:</string>
-	<string name="ct_damage_label_hitlocation">Hit Location:</string>
-	<string name="ct_damage_label_dr">DR:</string>
-	<string name="ct_damage_label_hardened">Hardened:</string>
-	<string name="ct_damage_label_armordivisor">Armor Divisor:</string>
-	<string name="ct_damage_label_injurytolerance">Injury Tolerance:</string>
-	<string name="ct_damage_label_injury">Injury</string>
-	<string name="init_message_randomoff">Random initiative is off, so there is nothing to roll. Turn order follows Basic Speed (Options: Random Initiative).</string>
-	<string name="ct_label_fps">FP</string>
-  <string name="ct_label_condition">Cnd.</string>
-  <string name="ct_label_injury">Inj.</string>
-  <string name="ct_label_fatigue">Fat.</string>
-  <string name="ct_label_status">Status</string>
-
-
-  <string name="ct_label_strength">ST</string>
-	<string name="ct_label_dexterity">DX</string>
-	<string name="ct_label_intelligence">IQ</string>
-	<string name="ct_label_health">HT</string>
-	<string name="ct_label_hitpoints">HP</string>
-	<string name="ct_label_will">WILL</string>
-	<string name="ct_label_perception">PER</string>
-	<string name="ct_label_fatiguepoints">FP</string>
-	
-	<string name="ct_label_sizemodifier">SM</string>
-	<string name="ct_label_reach">Reach</string>
-	<string name="ct_label_move">Move</string>
-	<string name="ct_label_controlpoints">CP</string>
-	<string name="ct_tooltip_controlpoints">Control Points (Technical Grappling)</string>
-	<string name="ct_label_dodge">Dodge</string>
-	<string name="ct_tooltip_defense_aftereffects">%s (%d base)</string>
-	<string name="roll_tooltip_aftereffects">%s after effects</string>
-	<string name="ct_label_parry">Parry</string>
-	<string name="ct_label_block">Block</string>
-  <string name="ct_label_dr">DR</string>
-  <string name="ct_label_sthp">ST/HP</string>
-  <string name="ct_label_hndsr">Hnd/SR</string>
-
-  <string name="ct_label_meleecombat">Melee</string>
-  <string name="ct_label_rangedcombat">Ranged</string>
-
-
-	<string name="ct_tooltip_skip">Skip</string>
-	<string name="ct_tooltip_stats">Stats</string>
-	<string name="ct_tooltip_combat">Combat</string>
-  <string name="ct_toolip_damage_apply">Apply Damage</string>
-  <string name="ct_toolip_damage_clear">Remove</string>
-
-  <string name="button_apply">Apply</string>
-
-  <!-- Party Sheet -->
-
-	<!-- Character - General -->
-  <string name="char_label_basicattributes">BASIC ATTRIBUTES</string>
-
-	<string name="char_label_sizemodifier">SM</string>
+	<!-- Character sheet: labels shared between sections -->
+	<string name="char_label_dodge">DODGE</string>
+	<string name="char_label_modifier">MODIFIERS</string>
+	<string name="char_label_notes">NOTES</string>
+	<string name="char_label_parry">PARRY</string>
 	<string name="char_label_reach">REACH</string>
-	<string name="char_label_name">NAME</string>
-	
-	<string name="char_label_secondarycharacteristics">SECONDARY CHARACTERISTICS</string>
-	<string name="char_label_basiclift">Basic Lift</string>
-	<string name="char_label_thrust">Thrust</string>
-	<string name="char_label_swing">Swing</string>
-	<string name="char_label_basicspeed">Basic Speed</string>
-	<string name="char_label_basicmove">Basic Move</string>
-  <string name="char_label_init">INIT</string>
-  <string name="char_tooltip_swing">Roll Swing</string>
-  <string name="char_tooltip_thrust">Roll Thrust</string>
-  <string name="char_tooltip_initiative">Roll Initiative</string>
+	<string name="char_label_weight">WEIGHT</string>
+	<string name="char_tooltip_modifiers">Modifiers</string>
 
-  <string name="char_label_encumbrance">ENCUMBRANCE</string>
-	<string name="char_label_encumbrance_none">None</string>
+	<!-- Character sheet: attributes and characteristics -->
+	<string name="char_label_basicattributes">BASIC ATTRIBUTES</string>
+	<string name="char_label_basiclift">Basic Lift</string>
+	<string name="char_label_basicmove">Basic Move</string>
+	<string name="char_label_basicspeed">Basic Speed</string>
+	<string name="char_label_currentattributes">CURRENT ATTRIBUTES</string>
+	<string name="char_label_init">INIT</string>
+	<string name="char_label_secondarycharacteristics">SECONDARY CHARACTERISTICS</string>
+	<string name="char_label_sizemodifier">SM</string>
+	<string name="char_label_swing">Swing</string>
+	<string name="char_label_thrust">Thrust</string>
+	<string name="char_tooltip_initiative">Roll Initiative</string>
+	<string name="char_tooltip_swing">Roll Swing</string>
+	<string name="char_tooltip_thrust">Roll Thrust</string>
+
+	<!-- Character sheet: move and encumbrance -->
+	<string name="char_label_encumbrance">ENCUMBRANCE</string>
+	<string name="char_label_encumbrance_heavy">Hvy</string>
 	<string name="char_label_encumbrance_light">Light</string>
 	<string name="char_label_encumbrance_medium">Med</string>
-	<string name="char_label_encumbrance_heavy">Hvy</string>
+	<string name="char_label_encumbrance_none">None</string>
 	<string name="char_label_encumbrance_xheavy">X-Hvy</string>
-  <string name="char_label_encumbrancelevel">Encumbrance Level</string>
+	<string name="char_label_move">MOVE</string>
 
-  <string name="char_label_reactionmodifiers">REACTION MODIFIERS</string>
-  <string name="char_label_roll">ROLL</string>
-  <string name="char_tooltip_reaction">Roll Reaction</string>
+	<!-- Character sheet: reaction modifiers, resources and miscellaneous -->
+	<string name="char_label_miscellaneous">MISCELLANEOUS</string>
+	<string name="char_label_reactionmodifiers">REACTION MODIFIERS</string>
+	<string name="char_label_resources">RESOURCES</string>
+	<string name="char_label_roll">ROLL</string>
+	<string name="char_tooltip_reaction">Roll Reaction</string>
 
-  <string name="char_label_resources">RESOURCES</string>
-  <string name="char_label_miscellaneous">MISCELLANEOUS</string>
-
-  <string name="char_label_currentattributes">CURRENT ATTRIBUTES</string>
-  
-  <string name="char_label_languages">LANGUAGES</string>
-  <string name="char_label_languages_name">NAME</string>
-  <string name="char_label_languages_spoken">SPOKEN</string>
+	<!-- Character sheet: languages and cultural familiarities -->
+	<string name="char_label_culturalfamiliarities">CULTURAL FAMILIARITIES</string>
+	<string name="char_label_culturalfamiliarities_name">NAME</string>
+	<string name="char_label_culturalfamiliarities_points">PTS</string>
+	<string name="char_label_languages">LANGUAGES</string>
+	<string name="char_label_languages_name">NAME</string>
+	<string name="char_label_languages_points">PTS</string>
+	<string name="char_label_languages_spoken">SPOKEN</string>
 	<string name="char_label_languages_written">WRITTEN</string>
-  <string name="char_label_languages_points">PTS</string>
 
-  <string name="char_label_culturalfamiliarities">CULTURAL FAMILIARITIES</string>
-  <string name="char_label_culturalfamiliarities_name">NAME</string>
-  <string name="char_label_culturalfamiliarities_points">PTS</string>
+	<!-- Character sheet: traits -->
+	<string name="char_label_traits_advantages">ADVANTAGES</string>
+	<string name="char_label_traits_disadvantages">DISADVANTAGES</string>
+	<string name="char_label_traits_features">FEATURES</string>
+	<string name="char_label_traits_name">NAME</string>
+	<string name="char_label_traits_perks">PERKS</string>
+	<string name="char_label_traits_points">PTS</string>
+	<string name="char_label_traits_quirks">QUIRKS</string>
 
-  <!--Character - Common-->
-  <string name="char_label_level">LVL</string>
-  <string name="char_label_points">PTS</string>
+	<!-- Character sheet: abilities -->
+	<string name="char_label_abilities_class">CLASS</string>
+	<string name="char_label_abilities_level">LVL</string>
+	<string name="char_label_abilities_name">NAME</string>
+	<string name="char_label_abilities_other">OTHER ABILITIES</string>
+	<string name="char_label_abilities_points">PTS</string>
+	<string name="char_label_abilities_powers">POWERS</string>
+	<string name="char_label_abilities_relativelevel">REL LVL</string>
+	<string name="char_label_abilities_skills">SKILLS</string>
+	<string name="char_label_abilities_spells">SPELLS</string>
+	<string name="char_label_abilities_type">TYPE</string>
+	<string name="char_label_points">PTS</string>
+	<string name="char_tooltip_details">Details</string>
+	<string name="char_tooltip_other">Roll Other</string>
+	<string name="char_tooltip_power">Roll Power</string>
+	<string name="char_tooltip_skill">Roll Skill</string>
+	<string name="char_tooltip_spell">Roll Spell</string>
 
-  <!--Character - Traits-->
-  <string name="char_label_traits_advantages">ADVANTAGES</string>
-  <string name="char_label_traits_perks">PERKS</string>
-  <string name="char_label_traits_disadvantages">DISADVANTAGES</string>
-  <string name="char_label_traits_quirks">QUIRKS</string>
-  <string name="char_label_traits_features">FEATURES</string>
-
-  <string name="char_label_traits_name">NAME</string>
-  <string name="char_label_traits_points">PTS</string>
-
-  <string name="char_label_abilities_skills">SKILLS</string>
-  <string name="char_label_abilities_spells">SPELLS</string>
-  <string name="char_label_abilities_powers">POWERS</string>
-  <string name="char_label_abilities_other">OTHER ABILITIES</string>
-
-  <string name="char_label_abilities_name">NAME</string>
-  <string name="char_label_abilities_points">PTS</string>
-  <string name="char_label_abilities_level">LVL</string>
-  <string name="char_label_abilities_type">TYPE</string>
-  <string name="char_label_abilities_relativelevel">REL LVL</string>
-  <string name="char_label_abilities_class">CLASS</string>
-
-  <string name="char_tooltip_skill">Roll Skill</string>
-  <string name="char_tooltip_spell">Roll Spell</string>
-  <string name="char_tooltip_power">Roll Power</string>
-  <string name="char_tooltip_other">Roll Other</string>
-
-  <!--Character - Combat-->
-  <string name="char_label_combat_injuryandfatigue">INJURY &amp; FATIGUE</string>
-  <string name="char_label_combat_defenses">DEFENSES</string>
-	<string name="char_label_combat_melee">MELEE COMBAT</string>
-	<string name="char_label_combat_ranged">RANGED COMBAT</string>
-
-	<string name="char_label_dodge">DODGE</string>
-	<string name="char_label_parry">PARRY</string>
+	<!-- Character sheet: injury, fatigue and defenses -->
+	<string name="char_label_armorshield">ARMOR/SHIELD</string>
 	<string name="char_label_block">BLOCK</string>
+	<string name="char_label_combat_defenses">DEFENSES</string>
+	<string name="char_label_combat_injuryandfatigue">INJURY &amp; FATIGUE</string>
 	<string name="char_label_db">DB</string>
 	<string name="char_label_dr">DR</string>
-
-	<string name="char_label_weapon">WEAPON</string>
-	<string name="char_label_st">ST</string>
-  <string name="char_label_weight">WEIGHT</string>
-  <string name="char_label_move">MOVE</string>
-	<string name="char_label_cost">COST</string>
-	<string name="char_label_ammo">AMMO</string>
-	<string name="char_label_tl">TL</string>
-	<string name="char_label_lc">LC</string>
-	<string name="char_label_acc">ACC</string>
-	<string name="char_label_range">RANGE</string>
-	<string name="char_label_rof">ROF</string>
-	<string name="char_label_rcl">RCL</string>
-	<string name="char_label_skill">SKILL</string>
-	<string name="char_label_basedamage">BASE DAMAGE</string>
-	<string name="char_label_shots">SHOTS</string>
-	<string name="char_label_bulk">BULK</string>
-	<string name="char_label_damage">DAMAGE</string>
-	<string name="char_label_mode">MODE</string>
-	<string name="char_label_modifier">MODIFIERS</string>
-	<string name="char_label_armorshield">ARMOR/SHIELD</string>
 	<string name="char_label_location">LOCATION</string>
+	<string name="char_tooltip_apply_db">DB</string>
 
-  <string name="char_tooltip_details">Details</string>
-  <string name="char_tooltip_modifiers">Modifiers</string>
-  <string name="char_tooltip_weaponmodes">Weapon modes</string>
-  <string name="char_tooltip_modedetails">Mode details</string>
-  <string name="char_tooltip_weaponskill">Skill used with this mode, with alternatives and defaults (for example: Broadsword, DX-5). The level follows the best of them. Leave empty to type the level yourself.</string>
-  <string name="char_tooltip_weapondamage">Damage rolled. With a base damage in the mode details, this follows the current thrust or swing.</string>
-  <string name="char_tooltip_weaponbasedamage">Damage as the weapon lists it (for example: sw+2 cut or thr+1 imp). The damage dice follow the current thrust or swing. Leave empty to type the dice yourself.</string>
-  <string name="char_tooltip_roll_attack">Attack</string>
-  <string name="char_tooltip_roll_parry">Parry</string>
-  <string name="char_tooltip_roll_damage">Damage</string>
-  <string name="char_tooltip_roll_halfdamage">Half Damage</string>
-  <string name="char_tooltip_apply_acc">Acc</string>
-  <string name="char_tooltip_apply_bulk">Bulk</string>
-  <string name="char_tooltip_apply_db">DB</string>
+	<!-- Character sheet: melee and ranged weapons -->
+	<string name="char_label_acc">ACC</string>
+	<string name="char_label_ammo">AMMO</string>
+	<string name="char_label_basedamage">BASE DAMAGE</string>
+	<string name="char_label_bulk">BULK</string>
+	<string name="char_label_combat_melee">MELEE COMBAT</string>
+	<string name="char_label_combat_ranged">RANGED COMBAT</string>
+	<string name="char_label_cost">COST</string>
+	<string name="char_label_damage">DAMAGE</string>
+	<string name="char_label_lc">LC</string>
+	<string name="char_label_level">LVL</string>
+	<string name="char_label_mode">MODE</string>
+	<string name="char_label_range">RANGE</string>
+	<string name="char_label_rcl">RCL</string>
+	<string name="char_label_rof">ROF</string>
+	<string name="char_label_shots">SHOTS</string>
+	<string name="char_label_skill">SKILL</string>
+	<string name="char_label_st">ST</string>
+	<string name="char_label_tl">TL</string>
+	<string name="char_label_weapon">WEAPON</string>
+	<string name="char_tooltip_apply_acc">Acc</string>
+	<string name="char_tooltip_apply_bulk">Bulk</string>
+	<string name="char_tooltip_modedetails">Mode details</string>
+	<string name="char_tooltip_roll_attack">Attack</string>
+	<string name="char_tooltip_roll_damage">Damage</string>
+	<string name="char_tooltip_roll_halfdamage">Half Damage</string>
+	<string name="char_tooltip_roll_parry">Parry</string>
+	<string name="char_tooltip_weaponbasedamage">Base damage for this mode. Leave empty to type the dice yourself.</string>
+	<string name="char_tooltip_weapondamage">Damage rolled.</string>
+	<string name="char_tooltip_weaponmodes">Weapon modes</string>
+	<string name="char_tooltip_weaponskill">Skill used with this mode. Leave empty to type the level yourself.</string>
 
-  <string name="char_label_notes">NOTES</string>
+	<!-- Character sheet: inventory -->
+	<string name="char_label_encumbrancelevel">Encumbrance Level</string>
+	<string name="char_label_inventory">INVENTORY</string>
+	<string name="char_label_money">CURRENCY</string>
+
+	<!-- Character sheet: notes and points summary -->
+	<string name="char_label_description">DESCRIPTION</string>
 	<string name="char_label_summary">POINTS SUMMARY</string>
-  <string name="char_label_description">DESCRIPTION</string>
-  <string name="char_pointtotal_attributes">Attributes</string>
 	<string name="char_pointtotal_ads">Advantages</string>
+	<string name="char_pointtotal_attributes">Attributes</string>
 	<string name="char_pointtotal_disads">Disadvantages</string>
+	<string name="char_pointtotal_other">Other</string>
+	<string name="char_pointtotal_powers">Powers</string>
 	<string name="char_pointtotal_quirks">Quirks</string>
 	<string name="char_pointtotal_skills">Skills</string>
 	<string name="char_pointtotal_spells">Spells</string>
-	<string name="char_pointtotal_powers">Powers</string>
-	<string name="char_pointtotal_other">Other</string>
 	<string name="char_pointtotal_total">Total</string>
 	<string name="char_pointtotal_unspent">Unspent</string>
 
-  <string name="char_label_inventory">INVENTORY</string>
-  <string name="char_label_money">CURRENCY</string>
-
-  <!-- NPCs -->
-  <string name="npc_label_traits">TRAITS</string>
-  <string name="npc_label_abilities">ABILITIES</string>
-
-  <string name="npc_label_type">Type</string>
-	<string name="npc_label_pts">Points</string>
+	<!-- NPCs -->
+	<string name="npc_label_abilities">ABILITIES</string>
 	<string name="npc_label_basicspeed">Basic Speed</string>
 	<string name="npc_label_move">Move</string>
-	<string name="npc_label_sizemodifier">SM</string>
+	<string name="npc_label_pts">Points</string>
 	<string name="npc_label_reach">Reach</string>
+	<string name="npc_label_reaction">Reaction +/-</string>
+	<string name="npc_label_sizemodifier">SM</string>
 	<string name="npc_label_swing">Swing</string>
 	<string name="npc_label_thrust">Thrust</string>
-	<string name="npc_label_reaction">Reaction +/-</string>
-  
-  <string name="npc_tooltip_swing">Roll Swing</string>
-  <string name="npc_tooltip_thrust">Roll Thrust</string>
-  <string name="npc_tooltip_ability">Roll Ability</string>
-  
+	<string name="npc_label_traits">TRAITS</string>
+	<string name="npc_label_type">Type</string>
+	<string name="npc_tooltip_ability">Roll Ability</string>
+	<string name="npc_tooltip_swing">Roll Swing</string>
+	<string name="npc_tooltip_thrust">Roll Thrust</string>
 
-  <string name="library_recordview_label_npc_byletter">By Letter</string>
-  <string name="library_recordview_label_npc_bytype">By Type</string>
-
-  <string name="npc_grouped_label_name">Name</string>
+	<!-- NPCs: list views -->
+	<string name="library_recordview_label_npc_byletter">By Letter</string>
+	<string name="library_recordview_label_npc_bytype">By Type</string>
+	<string name="npc_grouped_label_name">Name</string>
 	<string name="npc_grouped_label_pts">Pts</string>
-	
 	<string name="npc_grouped_tooltip_pts">Points</string>
-	
-	<!-- Encounters -->
-	
+
+	<!-- Abilities -->
+	<string name="ability_basis_label">Basis</string>
+	<string name="ability_default_label">Defaults</string>
+	<string name="ability_level_adjustment_label">Level Bonus</string>
+	<string name="ability_level_label">Level</string>
+	<string name="ability_otherdefault_label">Defaults</string>
+	<string name="ability_otherlevel_label">Base Level</string>
+	<string name="ability_otherpoints_label">Points</string>
+	<string name="ability_page_label">Page</string>
+	<string name="ability_points_adjustment_label">Point Bonus</string>
+	<string name="ability_points_label">Points</string>
+	<string name="ability_powerdefault_label">Defaults</string>
+	<string name="ability_powerskill_label">Power Skill</string>
+	<string name="ability_prerequisite_label">Prerequisites</string>
+	<string name="ability_skilldefault_label">Defaults</string>
+	<string name="ability_skillprerequisite_label">Prerequisites</string>
+	<string name="ability_skilltype_label">Type</string>
+	<string name="ability_spellclass_label">Class</string>
+	<string name="ability_spellcollege_label">College</string>
+	<string name="ability_spellcost_label">Cost</string>
+	<string name="ability_spellcostmaintain_label">Cost/Maintain</string>
+	<string name="ability_spellduration_label">Duration</string>
+	<string name="ability_spellprerequisite_label">Prerequisites</string>
+	<string name="ability_spellresist_label">Resist</string>
+	<string name="ability_spelltimetocast_label">Time to Cast</string>
+	<string name="ability_spelltype_label">Type</string>
+	<string name="ability_subtype_label">Subtype</string>
+	<string name="ability_type_label">Type</string>
+
+	<!-- Abilities: list views -->
+	<string name="ability_grouped_label_class">Class</string>
+	<string name="ability_grouped_label_costmaintain">Cost/Maintain</string>
+	<string name="ability_grouped_label_default">Defaults</string>
+	<string name="ability_grouped_label_duration">Duration</string>
+	<string name="ability_grouped_label_level">Level</string>
+	<string name="ability_grouped_label_name">Name</string>
+	<string name="ability_grouped_label_page">Page</string>
+	<string name="ability_grouped_label_points">Points</string>
+	<string name="ability_grouped_label_prerequisite">Prerequisites</string>
+	<string name="ability_grouped_label_timetocast">Time to Cast</string>
+	<string name="ability_grouped_label_type">Type</string>
+	<string name="library_recordview_label_ability_other">Others</string>
+	<string name="library_recordview_label_ability_power">Powers</string>
+	<string name="library_recordview_label_ability_skill">Skills</string>
+	<string name="library_recordview_label_ability_spell">Spells</string>
+
+	<!-- Traits -->
+	<string name="trait_page_label">Page</string>
+	<string name="trait_points_label">Points</string>
+	<string name="trait_subtype_label">Subtype</string>
+	<string name="trait_type_label">Type</string>
+
+	<!-- Traits: list views -->
+	<string name="library_recordview_label_trait_advantage">Advantages</string>
+	<string name="library_recordview_label_trait_disadvantage">Disadvantages</string>
+	<string name="library_recordview_label_trait_feature">Features</string>
+	<string name="library_recordview_label_trait_perk">Perks</string>
+	<string name="library_recordview_label_trait_quirk">Quirks</string>
+	<string name="trait_grouped_label_name">Name</string>
+	<string name="trait_grouped_label_page">Page</string>
+	<string name="trait_grouped_label_points">Points</string>
+
 	<!-- Items -->
-  <string name="item_label_type">Type</string>
-	<string name="item_label_subtype">Subtype</string>
-
-	<string name="item_label_tl">Tech Level</string>
-	<string name="item_label_lc">Legality Class</string>
-	<string name="item_label_cost">Cost</string>
-	<string name="item_label_weight">Weight</string>
-
-	<string name="item_label_locations">Locations</string>
-	<string name="item_label_db">DB</string>
-	<string name="item_label_dr">DR</string>
-	<string name="item_label_don">Don</string>
-	<string name="item_label_holdout">Holdout</string>
-
-	<string name="item_label_skill">Skill</string>
-	<string name="item_tooltip_skill">Skill used with the weapon, with alternatives and defaults (for example: Broadsword, DX-5). Separate modes with |, as in Damage.</string>
-	<string name="item_label_damage">Damage</string>
-	<string name="item_label_reach">Reach</string>
-	<string name="item_label_parry">Parry</string>
-	<string name="item_label_st">Minimum ST</string>
 	<string name="item_label_acc">Accuracy</string>
+	<string name="item_label_bulk">Bulk Penalty</string>
+	<string name="item_label_cost">Cost</string>
+	<string name="item_label_damage">Damage</string>
+	<string name="item_label_db">DB</string>
+	<string name="item_label_don">Don</string>
+	<string name="item_label_dr">DR</string>
+	<string name="item_label_holdout">Holdout</string>
+	<string name="item_label_lc">Legality Class</string>
+	<string name="item_label_locations">Locations</string>
+	<string name="item_label_parry">Parry</string>
 	<string name="item_label_range">Range</string>
+	<string name="item_label_rcl">Recoil Modifier</string>
+	<string name="item_label_reach">Reach</string>
 	<string name="item_label_rof">Rate of Fire</string>
 	<string name="item_label_shots">Shots</string>
-	<string name="item_label_bulk">Bulk Penalty</string>
-	<string name="item_label_rcl">Recoil Modifier</string>
+	<string name="item_label_skill">Skill</string>
+	<string name="item_label_st">Minimum ST</string>
+	<string name="item_label_subtype">Subtype</string>
+	<string name="item_label_tl">Tech Level</string>
+	<string name="item_label_type">Type</string>
+	<string name="item_label_weight">Weight</string>
+	<string name="item_tooltip_skill">Skills and defaults for the weapon. Separate modes with the | symbol.</string>
+	<string name="item_unidentified">Unidentified</string>
 
-  <string name="library_recordview_label_item_bytype">By Type</string>
-  <string name="library_recordview_label_item_defense">Defenses</string>
-  <string name="library_recordview_label_item_meleeweapon">Melee Weapons</string>
-  <string name="library_recordview_label_item_rangedweapon">Ranged Weapons</string>
-
-  <string name="item_grouped_label_name">Name</string>
-	<string name="item_grouped_label_tl">TL</string>
-	<string name="item_grouped_label_lc">LC</string>
-	<string name="item_grouped_label_cost">Cost</string>
-	<string name="item_grouped_label_weight">Wt</string>
-	<string name="item_grouped_label_locations">Locations</string>
-	<string name="item_grouped_label_db">DB</string>
-	<string name="item_grouped_label_dr">DR</string>
-	<string name="item_grouped_label_don">Don</string>
-	<string name="item_grouped_label_holdout">Holdout</string>
-	<string name="item_grouped_label_damage">Damage</string>
-	<string name="item_grouped_label_reach">Reach</string>
-	<string name="item_grouped_label_parry">Parry</string>
-	<string name="item_grouped_label_st">ST</string>
+	<!-- Items: list views -->
 	<string name="item_grouped_label_acc">Acc</string>
+	<string name="item_grouped_label_bulk">Bulk</string>
+	<string name="item_grouped_label_cost">Cost</string>
+	<string name="item_grouped_label_damage">Damage</string>
+	<string name="item_grouped_label_db">DB</string>
+	<string name="item_grouped_label_don">Don</string>
+	<string name="item_grouped_label_dr">DR</string>
+	<string name="item_grouped_label_holdout">Holdout</string>
+	<string name="item_grouped_label_lc">LC</string>
+	<string name="item_grouped_label_locations">Locations</string>
+	<string name="item_grouped_label_name">Name</string>
+	<string name="item_grouped_label_parry">Parry</string>
 	<string name="item_grouped_label_range">Range</string>
+	<string name="item_grouped_label_rcl">Rcl</string>
+	<string name="item_grouped_label_reach">Reach</string>
 	<string name="item_grouped_label_rof">RoF</string>
 	<string name="item_grouped_label_shots">Shots</string>
-	<string name="item_grouped_label_bulk">Bulk</string>
-	<string name="item_grouped_label_rcl">Rcl</string>
-
-	<string name="item_grouped_tooltip_tl">Tech Level</string>
-	<string name="item_grouped_tooltip_lc">Legality Class</string>
-	<string name="item_grouped_tooltip_weight">Weight</string>
+	<string name="item_grouped_label_st">ST</string>
+	<string name="item_grouped_label_tl">TL</string>
+	<string name="item_grouped_label_weight">Wt</string>
+	<string name="item_grouped_tooltip_acc">Accuracy</string>
+	<string name="item_grouped_tooltip_bulk">Bulk Penalty</string>
 	<string name="item_grouped_tooltip_db">Defense Bonus</string>
 	<string name="item_grouped_tooltip_dr">Damage Resistance</string>
-	<string name="item_grouped_tooltip_st">Minimum Strength</string>
-	<string name="item_grouped_tooltip_acc">Accuracy</string>
-	<string name="item_grouped_tooltip_rof">Rate of Fire</string>
+	<string name="item_grouped_tooltip_lc">Legality Class</string>
 	<string name="item_grouped_tooltip_rcl">Recoil Modifier</string>
+	<string name="item_grouped_tooltip_rof">Rate of Fire</string>
 	<string name="item_grouped_tooltip_shots">Shots</string>
-	<string name="item_grouped_tooltip_bulk">Bulk Penalty</string>
+	<string name="item_grouped_tooltip_st">Minimum Strength</string>
+	<string name="item_grouped_tooltip_tl">Tech Level</string>
+	<string name="item_grouped_tooltip_weight">Weight</string>
+	<string name="library_recordview_label_item_bytype">By Type</string>
+	<string name="library_recordview_label_item_defense">Defenses</string>
+	<string name="library_recordview_label_item_meleeweapon">Melee Weapons</string>
+	<string name="library_recordview_label_item_rangedweapon">Ranged Weapons</string>
 
 	<!-- Vehicles -->
-	<string name="vehicle_label_type">Type</string>
-	<string name="vehicle_label_subtype">Subtype</string>
-
-	<string name="vehicle_label_tl">Tech Level</string>
 	<string name="vehicle_label_cost">Cost</string>
-	<string name="vehicle_label_sthp">ST/HP</string>
+	<string name="vehicle_label_dr">DR</string>
+	<string name="vehicle_label_draft">Draft</string>
 	<string name="vehicle_label_hndsr">Hnd/SR</string>
 	<string name="vehicle_label_ht">HT</string>
+	<string name="vehicle_label_load">Load</string>
+	<string name="vehicle_label_locations">Locations</string>
+	<string name="vehicle_label_lwt">LWt.</string>
 	<string name="vehicle_label_move">Move</string>
 	<string name="vehicle_label_moveg">Move (G)</string>
-	<string name="vehicle_label_lwt">LWt.</string>
-	<string name="vehicle_label_load">Load</string>
-	<string name="vehicle_label_sm">SM</string>
 	<string name="vehicle_label_occ">Occ.</string>
-	<string name="vehicle_label_dr">DR</string>
 	<string name="vehicle_label_range">Range</string>
-	<string name="vehicle_label_locations">Locations</string>
-	<string name="vehicle_label_draft">Draft</string>
+	<string name="vehicle_label_sm">SM</string>
 	<string name="vehicle_label_stall">Stall</string>
+	<string name="vehicle_label_sthp">ST/HP</string>
+	<string name="vehicle_label_subtype">Subtype</string>
+	<string name="vehicle_label_tl">Tech Level</string>
 
-  <string name="library_recordview_label_vehicle_groundvehicle">Ground Vehicle</string>
-  <string name="library_recordview_label_vehicle_watercraft">Watercraft</string>
-  <string name="library_recordview_label_vehicle_aircraft">Aircraft</string>
-  <string name="library_recordview_label_vehicle_spacecraft">Spacecraft</string>
-
-  <string name="vehicle_grouped_label_tl">TL</string>
+	<!-- Vehicles: list views -->
+	<string name="library_recordview_label_vehicle_aircraft">Aircraft</string>
+	<string name="library_recordview_label_vehicle_groundvehicle">Ground Vehicle</string>
+	<string name="library_recordview_label_vehicle_spacecraft">Spacecraft</string>
+	<string name="library_recordview_label_vehicle_watercraft">Watercraft</string>
 	<string name="vehicle_grouped_label_cost">Cost</string>
-	<string name="vehicle_grouped_label_sthp">ST/HP</string>
+	<string name="vehicle_grouped_label_dr">DR</string>
+	<string name="vehicle_grouped_label_draft">Draft</string>
 	<string name="vehicle_grouped_label_hndsr">Hnd/SR</string>
 	<string name="vehicle_grouped_label_ht">HT</string>
+	<string name="vehicle_grouped_label_load">Load</string>
+	<string name="vehicle_grouped_label_locations">Locations</string>
+	<string name="vehicle_grouped_label_lwt">LWt.</string>
 	<string name="vehicle_grouped_label_move">Move</string>
 	<string name="vehicle_grouped_label_moveg">Move (G)</string>
-	<string name="vehicle_grouped_label_lwt">LWt.</string>
-	<string name="vehicle_grouped_label_load">Load</string>
-	<string name="vehicle_grouped_label_sm">SM</string>
 	<string name="vehicle_grouped_label_occ">Occ.</string>
-	<string name="vehicle_grouped_label_dr">DR</string>
 	<string name="vehicle_grouped_label_range">Range</string>
-	<string name="vehicle_grouped_label_locations">Locations</string>
-	<string name="vehicle_grouped_label_draft">Draft</string>
+	<string name="vehicle_grouped_label_sm">SM</string>
 	<string name="vehicle_grouped_label_stall">Stall</string>
-
-	<string name="vehicle_grouped_tooltip_tl">Tech Level</string>
-	<string name="vehicle_grouped_tooltip_sthp">Strength/Hit Points</string>
+	<string name="vehicle_grouped_label_sthp">ST/HP</string>
+	<string name="vehicle_grouped_label_tl">TL</string>
+	<string name="vehicle_grouped_tooltip_dr">Damage Resistance</string>
 	<string name="vehicle_grouped_tooltip_hndsr">Handling/Stability Rating</string>
 	<string name="vehicle_grouped_tooltip_ht">Health</string>
 	<string name="vehicle_grouped_tooltip_lwt">Loaded Weight</string>
 	<string name="vehicle_grouped_tooltip_occ">Occupants</string>
 	<string name="vehicle_grouped_tooltip_sm">Size Modifier</string>
-	<string name="vehicle_grouped_tooltip_dr">Damage Resistance</string>
+	<string name="vehicle_grouped_tooltip_sthp">Strength/Hit Points</string>
+	<string name="vehicle_grouped_tooltip_tl">Tech Level</string>
 
-	<!-- Parcels -->
+	<!-- Resources -->
+	<string name="resource_level_label">Resource Level</string>
+	<string name="resource_max_label">Maximum</string>
+	<string name="resource_min_label">Minimum</string>
 
-	<!-- Quests -->
+	<!-- Images: range modifier and distance units -->
+	<string name="au">AU</string>
+	<string name="feet">Feet</string>
+	<string name="image_tooltip_rangemodifier">Range Modifier</string>
+	<string name="kilometers">Kilometers</string>
+	<string name="lightyears">Light Years</string>
+	<string name="meters">Meters</string>
+	<string name="miles">Miles</string>
+	<string name="nautical miles">Nautical Miles</string>
+	<string name="no_units">- -</string>
+	<string name="parsecs">Parsecs</string>
+	<string name="yards">Yards</string>
 
-	<!-- Powers -->
-	
-	<!-- Modifiers -->
-	
+	<!-- Combat tracker: menu -->
+	<string name="ct_menu_initall">Roll All Initiatives</string>
+	<string name="ct_menu_initnpc">Roll NPC Initiatives</string>
+	<string name="ct_menu_initpc">Roll PC Initiatives</string>
+	<string name="ct_menu_itemdeleteall">Delete All</string>
+	<string name="ct_menu_resetcombat">Combat</string>
+	<string name="ct_menu_resetmenu">Reset</string>
+
+	<!-- Combat tracker: labels -->
+	<string name="ct_label_block">Block</string>
+	<string name="ct_label_condition">Cnd.</string>
+	<string name="ct_label_controlpoints">CP</string>
+	<string name="ct_label_damage">Damage</string>
+	<string name="ct_label_dexterity">DX</string>
+	<string name="ct_label_dodge">Dodge</string>
+	<string name="ct_label_dr">DR</string>
+	<string name="ct_label_fatigue">Fat.</string>
+	<string name="ct_label_fatiguepoints">FP</string>
+	<string name="ct_label_fps">FP</string>
+	<string name="ct_label_health">HT</string>
+	<string name="ct_label_hitpoints">HP</string>
+	<string name="ct_label_hndsr">Hnd/SR</string>
+	<string name="ct_label_hps">HP</string>
+	<string name="ct_label_injury">Inj.</string>
+	<string name="ct_label_intelligence">IQ</string>
+	<string name="ct_label_meleecombat">Melee</string>
+	<string name="ct_label_move">Move</string>
+	<string name="ct_label_parry">Parry</string>
+	<string name="ct_label_perception">PER</string>
+	<string name="ct_label_rangedcombat">Ranged</string>
+	<string name="ct_label_reach">Reach</string>
+	<string name="ct_label_sizemodifier">SM</string>
+	<string name="ct_label_speed">Spd</string>
+	<string name="ct_label_status">Status</string>
+	<string name="ct_label_sthp">ST/HP</string>
+	<string name="ct_label_strength">ST</string>
+	<string name="ct_label_will">WILL</string>
+
+	<!-- Combat tracker: tooltips -->
+	<string name="ct_tooltip_combat">Combat</string>
+	<string name="ct_tooltip_controlpoints">Control Points (Technical Grappling)</string>
+	<string name="ct_tooltip_defense_aftereffects">%s (%d base)</string>
+	<string name="ct_tooltip_skip">Skip</string>
+	<string name="ct_tooltip_stats">Stats</string>
+
+	<!-- Combat tracker: damage -->
+	<string name="button_apply">Apply</string>
+	<string name="ct_damage_label_armordivisor">Armor Divisor:</string>
+	<string name="ct_damage_label_damage">Damage:</string>
+	<string name="ct_damage_label_dr">DR:</string>
+	<string name="ct_damage_label_hardened">Hardened:</string>
+	<string name="ct_damage_label_hitlocation">Hit Location:</string>
+	<string name="ct_damage_label_injury">Injury</string>
+	<string name="ct_damage_label_injurytolerance">Injury Tolerance:</string>
+	<string name="ct_damage_label_type">Type:</string>
+	<string name="ct_damage_message_dicepending">[DAMAGE] The effect dice are still rolling.</string>
+	<string name="ct_damage_note_dicepending">Rolling effect dice</string>
+	<string name="ct_toolip_damage_apply">Apply Damage</string>
+	<string name="ct_toolip_damage_clear">Remove</string>
+
+	<!-- Actions and chat messages -->
+	<string name="damage_message_cp">[CONTROL POINTS] acquired on: %s</string>
+	<string name="damage_message_cp_gm">[CONTROL POINTS] %d CP acquired on: %s</string>
+	<string name="damage_message_healing">[HEALING] applied to: %s</string>
+	<string name="damage_message_healing_gm">[HEALING] %d %s restored to: %s</string>
+	<string name="damage_message_injury">[INJURY] applied to: %s</string>
+	<string name="damage_message_injury_gm">[INJURY] %d %s applied to: %s</string>
+	<string name="damage_message_nodice">%s: %s has no damage dice to roll.</string>
+	<string name="damage_message_notinct">[DAMAGE] %s is not in the combat tracker, so the damage was not applied.</string>
+	<string name="effectdice_message_heal">[EFFECT] %s\nHealing %s</string>
+	<string name="effectdice_message_hit">[EFFECT] %s\nHit on %s</string>
+	<string name="init_message_randomoff">Random initiative is off, so there is nothing to roll.</string>
+	<string name="roll_tooltip_aftereffects">%s after effects</string>
+
 	<!-- Effects -->
 	<string name="effect_label_durunitrnd">SEC</string>
-	<string name="effect_tooltip_expiration_incstart">Increment Duration at Start of Turn</string>
-	<string name="effect_tooltip_expiration_incend">Increment Duration at End of Turn</string>
-	<string name="effect_tooltip_expiration_hour">Duration in Hours</string>
 	<string name="effect_tooltip_expiration_day">Duration in Days</string>
+	<string name="effect_tooltip_expiration_hour">Duration in Hours</string>
+	<string name="effect_tooltip_expiration_incend">Increment Duration at End of Turn</string>
+	<string name="effect_tooltip_expiration_incstart">Increment Duration at Start of Turn</string>
 	<string name="effect_tooltip_expiration_perm">Never Expires</string>
-  
-  <!-- Resources -->
-  <string name="resource_level_label">Resource Level</string>
-  <string name="resource_min_label">Minimum</string>
-  <string name="resource_max_label">Maximum</string>
-  <string name="resource_defaults_label">Default Value</string>
-  
-  <!-- Abilities -->
-  <string name="ability_type_label">Type</string>
-  <string name="ability_subtype_label">Subtype</string>
-  <string name="ability_points_label">Points</string>
-  <string name="ability_spellcost_label">Cost</string>
-  <string name="item_unidentified">Unidentified</string>
-  <string name="ability_level_label">Level</string>
-  <string name="ability_page_label">Page</string>
-  <string name="ability_level_adjustment_label">Level Bonus</string>
-  <string name="ability_points_adjustment_label">Point Bonus</string>
-  <string name="ability_basis_label">Basis</string>
-  <string name="ability_default_label">Defaults</string>
-  <string name="ability_prerequisite_label">Prerequisites</string>
-
-  <string name="ability_skilltype_label">Type</string>
-  <string name="ability_skilldefault_label">Defaults</string>
-  <string name="ability_skillprerequisite_label">Prerequisites</string>
-
-  <string name="ability_spellcollege_label">College</string>
-  <string name="ability_spellclass_label">Class</string>
-  <string name="ability_spelltype_label">Type</string>
-  <string name="ability_spellresist_label">Resist</string>
-  <string name="ability_spellduration_label">Duration</string>
-  <string name="ability_spellcostmaintain_label">Cost/Maintain</string>
-  <string name="ability_spelltimetocast_label">Time to Cast</string>
-  <string name="ability_spellprerequisite_label">Prerequisites</string>
-
-  <string name="ability_powerskill_label">Power Skill</string>
-  <string name="ability_powerdefault_label">Defaults</string>
-
-  <string name="ability_otherpoints_label">Points</string>
-  <string name="ability_otherlevel_label">Base Level</string>
-  <string name="ability_otherdefault_label">Defaults</string>
-
-  <string name="library_recordview_label_ability_skill">Skills</string>
-  <string name="library_recordview_label_ability_spell">Spells</string>
-  <string name="library_recordview_label_ability_power">Powers</string>
-  <string name="library_recordview_label_ability_other">Others</string>
-
-  <string name="ability_grouped_label_name">Name</string>
-  <string name="ability_grouped_label_type">Type</string>
-  <string name="ability_grouped_label_default">Defaults</string>
-  <string name="ability_grouped_label_page">Page</string>
-  <string name="ability_grouped_label_class">Class</string>
-  <string name="ability_grouped_label_duration">Duration</string>
-  <string name="ability_grouped_label_costmaintain">Cost/Maintain</string>
-  <string name="ability_grouped_label_timetocast">Time to Cast</string>
-  <string name="ability_grouped_label_prerequisite">Prerequisites</string>
-  <string name="ability_grouped_label_level">Level</string>
-  <string name="ability_grouped_label_points">Points</string>
-
-  <!-- Traits -->
-  <string name="trait_type_label">Type</string>
-  <string name="trait_subtype_label">Subtype</string>
-  <string name="trait_page_label">Page</string>
-  <string name="trait_points_label">Points</string>
-
-  <string name="library_recordview_label_trait_advantage">Advantages</string>
-  <string name="library_recordview_label_trait_disadvantage">Disadvantages</string>
-  <string name="library_recordview_label_trait_perk">Perks</string>
-  <string name="library_recordview_label_trait_quirk">Quirks</string>
-  <string name="library_recordview_label_trait_feature">Features</string>
-
-  <string name="trait_grouped_label_name">Name</string>
-  <string name="trait_grouped_label_points">Points</string>
-  <string name="trait_grouped_label_page">Page</string>
-
-  <!-- Images -->
-  <string name="image_tooltip_rangemodifier">Range Modifier</string>
-
-
-	<!-- General -->
-	<string name="no_units">- -</string>
-	<string name="feet">Feet</string>
-	<string name="yards">Yards</string>
-	<string name="miles">Miles</string>
-	<string name="meters">Meters</string>
-  <string name="kilometers">Kilometers</string>
-  <string name="nautical miles">Nautical Miles</string>
-  <string name="au">AU</string>
-	<string name="lightyears">Light Years</string>
-	<string name="parsecs">Parsecs</string>
-
-  <!-- Local Mode -->
-	
-	<!-- Reference -->
-  <string name="library_recordtype_label_ability">Abilities</string>
-  <string name="library_recordtype_empty_ability">&#171; New Ability &#187;</string>
-  <string name="library_recordtype_label_trait">Traits</string>
-  <string name="library_recordtype_empty_trait">&#171; New Trait &#187;</string>
-
-  <string name="library_recordtype_label_trait_advantage">Advantages</string>
-  <string name="library_recordtype_single_trait_advantage">Advantage</string>
-  <string name="library_recordtype_empty_trait_advantage">&#171; New Advantage &#187;</string>
-
-  <string name="library_recordtype_label_trait_disadvantage">Disadvantages</string>
-  <string name="library_recordtype_single_trait_disadvantage">Disadvantage</string>
-  <string name="library_recordtype_empty_trait_disadvantage">&#171; New Disadvantage &#187;</string>
-
-  <string name="library_recordtype_label_trait_feature">Features</string>
-  <string name="library_recordtype_single_trait_feature">Feature</string>
-  <string name="library_recordtype_empty_trait_feature">&#171; New Feature &#187;</string>
-
-  <string name="library_recordtype_label_perk">Perks</string>
-  <string name="library_recordtype_single_perk">Perk</string>
-
-  <string name="library_recordtype_label_quirk">Quirks</string>
-  <string name="library_recordtype_single_quirk">Quirk</string>
-
-  <string name="library_recordtype_single_ability">Ability</string>
-
-  <string name="library_recordtype_label_skill">Skills</string>
-  <string name="library_recordtype_single_skill">Skill</string>
-
-  <string name="library_recordtype_label_spell">Spells</string>
-  <string name="library_recordtype_single_spell">Spell</string>
-
-  <string name="library_recordtype_label_power">Powers</string>
-  <string name="library_recordtype_single_power">Power</string>
-
-  <string name="library_recordtype_label_other">Others</string>
-  <string name="library_recordtype_single_other">Other</string>
-
 </root>

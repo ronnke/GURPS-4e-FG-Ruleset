@@ -3,18 +3,13 @@
 -- attribution and copyright information.
 --
 
---
--- Actions
---
-
--- Dice of @DMG, INJ or @INJ effects for this hit are still on the table.
+-- Effect dice for this hit are still on the table.
 local _bDicePending = false;
 local _bUpdating = false;
 local _bUpdateAgain = false;
 local _sEffectDicePath = nil;
 
 function onInit()
-	-- A roll of effect dice for this hit is stored under the entry when it lands.
 	local node = getDatabaseNode();
 	if node then
 		_sEffectDicePath = DB.getPath(node, "effectdice.*.key");
@@ -32,7 +27,6 @@ function onEffectDiceLanded()
 	updateInjury();
 end
 
--- The target's DR for the chosen hit location, then the injury.
 function onHitLocationChanged()
 	local node = getDatabaseNode();
 	local rActor = node and ActorManager.resolveActor(DB.getChild(node, "..."));
@@ -42,7 +36,7 @@ function onHitLocationChanged()
 	updateInjury();
 end
 
--- Injury Tolerance and Hardened belong to the target, so the next hit on it starts with the same choice.
+-- Kept on the target, so its next hit starts with the same choice.
 function saveTargetDefaults()
 	local node = getDatabaseNode();
 	local nodeCT = node and DB.getChild(node, "...");
@@ -52,7 +46,7 @@ function saveTargetDefaults()
 	end
 end
 
--- A call made while one is running, as when effect dice land at once, runs after it.
+-- A call made while one is running runs after it.
 function updateInjury()
 	if _bUpdating then
 		_bUpdateAgain = true;
@@ -174,7 +168,7 @@ function calculateInjury()
 	local tEffects = ActionDamage.getDamageTakenEffects(rActor, rSource, sDamageType, sHitLocation, tHit);
 	nDR = nDR + tEffects.nDR;
 
-	-- @DMG adds to the damage, then multiplies. Dividing leaves at least 1 damage, or 0 for crushing.
+	-- @DMG adds, then multiplies. Dividing leaves at least 1 damage, or 0 for crushing.
 	local bDicePending = false;
 	if nDamage > 0 then
 		local nAdded, sMult, bPending;
@@ -218,7 +212,7 @@ function calculateInjury()
 		end
 	end
 
-	-- INJ and @INJ wait for @DMG dice still on the table. They add to the injury, then multiply (minimum 1).
+	-- INJ and @INJ wait for @DMG dice. They add, then multiply (minimum 1).
 	local bNoInjury = (nInjury == 0);
 	if not bNoInjury and not bDicePending then
 		local nAdded, sMult, bPending;
@@ -231,7 +225,6 @@ function calculateInjury()
 			table.insert(tEffects.tNotes, string.format("Injury %s (effect)", sMult));
 		end
 	end
-	-- The hit can't be applied until its effect dice land.
 	if bDicePending then
 		table.insert(tEffects.tNotes, 1, Interface.getString("ct_damage_note_dicepending"));
 	end

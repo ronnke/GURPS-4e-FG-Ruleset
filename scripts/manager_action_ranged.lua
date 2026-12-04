@@ -21,7 +21,7 @@ function applyRangeModifier(rSource, rTarget, rRoll)
     end
 
     local function getRangeModifier(rSource, rTarget)
-        -- The distance is in the map's own units (feet, metres, yards...), so convert it to yards.
+        -- Map units (feet, metres, yards...) are converted to yards.
         local nDistance, _, sUnits = TokenManagerGURPS4e.getDistanceBetween(rSource, rTarget);
         if nDistance and nDistance > 0 then
             return ManagerGURPS4e.calcRangeModForUnits(nDistance, sUnits);
@@ -43,11 +43,10 @@ function onRoll(rSource, rTarget, rRoll)
         return;
     end
 
-    -- Send the chat message
     local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
     local nTotal = ActionsManagerGURPS4e.total(rRoll);
 
-    -- Weapon details were captured in getRoll: the node may be gone or not visible here by now.
+    -- Captured in getRoll: the node may be gone or hidden by now.
     local sWeapon = rRoll.sWeapon or "";
     local sMode = rRoll.sMode or "";
     local nTarget = tonumber(rRoll.nTarget) or 0;
@@ -98,11 +97,9 @@ function onPostRoll(rSource, rRoll)
     DB.setValue(nodeWeapon, "ammo", "number", nAmmo);
 end
 
--- Builds the roll without rolling it; a tooltip builds the same roll (ActionsManagerGURPS4e.getRollPreview).
 function getRoll(rActor, sNode)
     local rRoll = { sType = "ranged", sDesc = "[RANGED]", aDice = { "d6","d6","d6" }, nMod = 0, sNode = sNode };
 
-    -- Capture the weapon details while the node is available.
     local node = DB.findNode(sNode or "");
     if node then
         rRoll.sWeapon = DB.getValue(DB.getChild(node, "..."), "name", "");

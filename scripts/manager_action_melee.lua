@@ -17,11 +17,10 @@ function onRoll(rSource, rTarget, rRoll)
         return;
     end
 
-    -- Send the chat message
     local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
     local nTotal = ActionsManagerGURPS4e.total(rRoll);
 
-    -- Weapon details were captured in getRoll: the node may be gone or not visible here by now.
+    -- Captured in getRoll: the node may be gone or hidden by now.
     local sWeapon = rRoll.sWeapon or "";
     local sMode = rRoll.sMode or "";
     local nTarget = tonumber(rRoll.nTarget) or 0;
@@ -40,11 +39,9 @@ function onRoll(rSource, rTarget, rRoll)
     ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
--- Builds the roll without rolling it; a tooltip builds the same roll (ActionsManagerGURPS4e.getRollPreview).
 function getRoll(rActor, sNode)
     local rRoll = { sType = "melee", sDesc = "[MELEE]", aDice = { "d6","d6","d6" }, nMod = 0, sNode = sNode };
 
-    -- Capture the weapon details while the node is available.
     local node = DB.findNode(sNode or "");
     if node then
         rRoll.sWeapon = DB.getValue(DB.getChild(node, "..."), "name", "");

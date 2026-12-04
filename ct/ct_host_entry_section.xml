@@ -786,22 +786,38 @@
 		</script>
     <sheetdata>
 
-      <list_content_labeled_alternating_top name="list">
+      <list_content_noscroll_top name="list">
         <datasource>.meleemodelist</datasource>
         <class>ct_listitem_meleeweaponmode</class>
         <sortby><control>name</control></sortby>
         <newfocus>name</newfocus>
-      </list_content_labeled_alternating_top>
+      </list_content_noscroll_top>
 
     </sheetdata>
   </windowclass>
 
   <windowclass name="ct_listitem_meleeweaponmode" copy="common_listitem_meleeweaponmode">
     <script>
-			function onInit()
+      function onInit()
         self.onLockModeChanged(true);
       end
-		</script>
+    </script>
+    <sheetdata>
+
+      <!--Details Section-->
+      <sub_content_top name="details">
+        <class>ct_meleeweaponmode_detail</class>
+      </sub_content_top>
+
+    </sheetdata>
+  </windowclass>
+
+  <windowclass name="ct_meleeweaponmode_detail" copy="common_meleeweaponmode_detail">
+    <script>
+      function onInit()
+        self.onLockModeChanged(true);
+      end
+    </script>
   </windowclass>
 
   <windowclass name="ct_listitem_rangedweapon" copy="common_listitem_rangedweapon">
@@ -859,14 +875,14 @@
     </script>
     <sheetdata>
 
-      <list_content_noscroll_alternating_top name="list">
+      <list_content_noscroll_top name="list">
         <datasource>.rangedmodelist</datasource>
         <class>ct_listitem_rangedweaponmode</class>
         <sortby>
           <control>name</control>
         </sortby>
         <newfocus>name</newfocus>
-      </list_content_noscroll_alternating_top>
+      </list_content_noscroll_top>
 
     </sheetdata>
   </windowclass>

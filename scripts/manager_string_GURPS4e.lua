@@ -3,10 +3,6 @@
 -- attribution and copyright information.
 --
 
------------------------
---  CONVERSION FUNCTIONS
------------------------
-
 -- NOTE: Ignores negative dice references
 
 function containsAny(a, s)
@@ -30,11 +26,9 @@ function splitDamageTypes(damageString)
 end
 
 function convertRelativeLevel(s)
-  -- SETUP
   local sOperator = "+";
   local nNum = 0
   
-  -- PARSING
   if s then
     sOperator, nNum = s:match("%a+([+-])%s*([%dF]*)%s*$");
     
@@ -45,6 +39,5 @@ function convertRelativeLevel(s)
     end
   end
   
-  -- RESULTS
   return sOperator, nNum;
 end

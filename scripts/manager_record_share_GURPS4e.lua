@@ -275,7 +275,6 @@ function handleItemShare(node, tOutput)
 	end
 end
 
--- Adds "Label: value" for each item field that has a value.
 function addItemShareFields(node, tOutput, tFields)
 	for _,sField in ipairs(tFields) do
 		local sValue = StringManager.trim(DB.getText(node, sField, ""));
@@ -285,7 +284,6 @@ function addItemShareFields(node, tOutput, tFields)
 	end
 end
 
--- Adds one line per named weapon mode.
 function addItemShareModes(node, tOutput, sList, tFields)
 	for _,nodeMode in ipairs(DB.getChildList(node, sList)) do
 		local sModeName = StringManager.trim(DB.getText(nodeMode, "modename", ""));

@@ -4,7 +4,6 @@
 --
 
 function onInit()
-	-- The speed reset itself lives in CombatManagerGURPS4e.
 	OptionsManager.registerCallback("RNDINIT", onRNDINITOptionChanged);
 
 	setColor(ColorManager.getButtonTextColor());

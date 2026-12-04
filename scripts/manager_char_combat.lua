@@ -15,7 +15,6 @@ function onTabletopInit()
 		DB.addHandler("charsheet.*.inventorylist.*.isidentified", "onUpdate", CharCombatManager.onItemIDChanged);
 		DB.addHandler("charsheet.*.inventorylist.*.carried", "onUpdate", CharCombatManager.onCarriedChanged);
 
-		-- Weapon mode levels follow the skill they name.
 		for _,sList in ipairs(_tWeaponSkillLists) do
 			DB.addHandler("charsheet.*.abilities." .. sList .. ".*.level", "onUpdate", CharCombatManager.onWeaponSkillFieldChanged);
 			DB.addHandler("charsheet.*.abilities." .. sList .. ".*.name", "onUpdate", CharCombatManager.onWeaponSkillFieldChanged);
@@ -28,25 +27,19 @@ function onTabletopInit()
 			DB.addHandler(sActors .. ".combat.meleecombatlist.*.meleemodelist.*.skill", "onUpdate", CharCombatManager.onModeSkillChanged);
 			DB.addHandler(sActors .. ".combat.rangedcombatlist.*.rangedmodelist.*.skill", "onUpdate", CharCombatManager.onModeSkillChanged);
 
-			-- Weapon damage dice follow the mode's base damage and the actor's thrust and swing.
 			DB.addHandler(sActors .. ".combat.meleecombatlist.*.meleemodelist.*.basedamage", "onUpdate", CharCombatManager.onModeBaseDamageChanged);
 			DB.addHandler(sActors .. ".combat.rangedcombatlist.*.rangedmodelist.*.basedamage", "onUpdate", CharCombatManager.onModeBaseDamageChanged);
 			DB.addHandler(sActors .. ".attributes.thrust", "onUpdate", CharCombatManager.onBasicDamageChanged);
 			DB.addHandler(sActors .. ".attributes.swing", "onUpdate", CharCombatManager.onBasicDamageChanged);
 
-			-- ST-based ranged weapon ranges ("x10/x15", "ST+5") follow ST.
 			DB.addHandler(sActors .. ".attributes.strength", "onUpdate", CharCombatManager.onRangeSTChanged);
 		end
 	end
 end
 
---
--- Weapon mode skills: "skill" names the skill or attribute used, with an optional modifier and
--- alternatives ("Broadsword, DX-5"). The level is the best of them. A mode with no skill the actor
--- has keeps the level typed into it.
---
+-- "skill" may list alternatives ("Broadsword, DX-5"); the level is the best. With none, the typed level stays.
 
--- The actor a weapon mode belongs to: mode > mode list > weapon > weapon list > combat > actor.
+-- mode > mode list > weapon > weapon list > combat > actor.
 function getModeActor(nodeMode)
 	local node = nodeMode;
 	for _ = 1, 5 do
@@ -58,7 +51,6 @@ function getModeActor(nodeMode)
 	return node;
 end
 
--- The best level for a skill text such as "Broadsword, DX-5", or nil when the actor has none of them.
 function getWeaponSkillLevel(nodeActor, sSkill)
 	if not nodeActor or ((sSkill or "") == "") then
 		return nil;
@@ -77,7 +69,6 @@ function getWeaponSkillLevel(nodeActor, sSkill)
 	return nBest;
 end
 
--- Sets a weapon mode's level from its skill. nodeActor is optional.
 function updateModeLevel(nodeMode, nodeActor)
 	local sSkill = DB.getValue(nodeMode, "skill", "");
 	if sSkill == "" then
@@ -89,7 +80,6 @@ function updateModeLevel(nodeMode, nodeActor)
 	end
 end
 
--- Calls fn(nodeMode) for every melee and ranged weapon mode of an actor.
 function forEachWeaponMode(nodeActor, fn)
 	if not nodeActor then
 		return;
@@ -107,12 +97,8 @@ function updateWeaponLevels(nodeActor)
 	CharCombatManager.forEachWeaponMode(nodeActor, function(nodeMode) CharCombatManager.updateModeLevel(nodeMode, nodeActor); end);
 end
 
---
--- Weapon mode damage: "basedamage" is the damage as listed ("sw+2 cut") and "damage" the dice rolled
--- ("2d+1 cut"). A mode with no base damage keeps the damage typed into it.
---
+-- "basedamage" is the damage as listed ("sw+2 cut") and "damage" the dice rolled ("2d+1 cut").
 
--- Sets a weapon mode's damage dice from its base damage. nodeActor is optional.
 function updateModeDamage(nodeMode, nodeActor)
 	local sBase = DB.getValue(nodeMode, "basedamage", "");
 	if sBase == "" then
@@ -148,7 +134,6 @@ function onBasicDamageChanged(nodeField)
 	CharCombatManager.updateWeaponDamage(DB.getChild(nodeField, "..."));
 end
 
--- Writes an actor's thrust and swing, then updates its weapon damage once if either changed.
 function setBasicDamage(nodeActor, sThrust, sSwing)
 	_bBasicDamageBatch = true;
 	_bBasicDamagePending = false;
@@ -161,7 +146,6 @@ function setBasicDamage(nodeActor, sThrust, sSwing)
 	end
 end
 
--- True when a weapon mode's skill text ("Broadsword, DX-5") names sName.
 function modeNamesSkill(sModeSkill, sName)
 	if ((sModeSkill or "") == "") or ((sName or "") == "") then
 		return false;
@@ -198,10 +182,7 @@ function onModeSkillChanged(nodeField)
 	CharCombatManager.updateModeLevel(DB.getParent(nodeField));
 end
 
---
--- Ranged weapon ranges: "baserange" is the range as written. An ST-based one ("x10/x15", "ST+5") is
--- worked out from the wielder's ST, or the weapon's own ST ("rangest").
---
+-- "baserange" is the range as written. An ST-based one uses the wielder's ST, or the weapon's own ("rangest").
 
 function isSTRange(sRange)
 	return ManagerGURPS4e.calculateRange(1, sRange) ~= ManagerGURPS4e.calculateRange(2, sRange);
@@ -234,7 +215,6 @@ function onRangeSTChanged(nodeField)
 	CharCombatManager.updateWeaponRanges(DB.getChild(nodeField, "..."));
 end
 
--- Adds the combat entries an inventory item provides. Returns true when any was added.
 function addItem(nodeItem)
 	if not nodeItem then
 		return false;
@@ -254,8 +234,7 @@ function addItem(nodeItem)
 	return bAdded;
 end
 
--- Combat entries link to their item by relative path (five dots from the shortcut field).
--- Absolute paths and the older four-dot form are also accepted.
+-- Links are relative paths (five dots from the shortcut field). Absolute and four-dot paths are also accepted.
 function isLinkedToItem(sRecord, nodeItem)
 	if not sRecord or sRecord == "" or not nodeItem then
 		return false;
@@ -266,7 +245,6 @@ function isLinkedToItem(sRecord, nodeItem)
 		or sRecord == ("....inventorylist." .. sName);
 end
 
--- Calls fn(nodeEntry) for each combat entry linked to an inventory item.
 function forEachLinkedEntry(nodeItem, fn)
 	local nodeChar = DB.getChild(nodeItem, "...");
 	for _,sList in ipairs(_tCombatLists) do
@@ -308,7 +286,6 @@ function onCarriedChanged(nodeField)
 	end);
 end
 
--- The name to show for an item: its name when identified, otherwise its unidentified name.
 function getItemDisplayName(nodeItem)
 	if RecordDataManager.getIDState("item", nodeItem, true) then
 		return DB.getValue(nodeItem, "name", "");
@@ -335,16 +312,10 @@ function itemIDChange(nodeCombatItem, nodeItem)
 	DB.setValue(nodeCombatItem, "name", "string", CharCombatManager.getItemDisplayName(nodeItem));
 end
 
---
--- Creating combat entries from items (character sheets and NPCs)
---
-
--- A number from an item field that may be text ("2", "+1", ""); nDefault when there is none.
 local function toNumber(v, nDefault)
 	return tonumber(string.match(tostring(v or ""), "[%+%-]?%d+%.?%d*") or "") or (nDefault or 0);
 end
 
--- "thr" or "sw" when damage is based on the wielder's thrust or swing ("sw+2 cut"), otherwise nil.
 function getDamageBase(sDamage)
 	local s = StringManager.trim(sDamage or ""):lower();
 	if s:match("^thr") then
@@ -355,7 +326,6 @@ function getDamageBase(sDamage)
 	return nil;
 end
 
--- Damage with "thr" and "sw" resolved from the wielder's thrust or swing.
 function resolveBasicDamage(sDamage, sThrust, sSwing)
 	local sBase = CharCombatManager.getDamageBase(sDamage);
 	if sBase == "thr" then
@@ -366,7 +336,6 @@ function resolveBasicDamage(sDamage, sThrust, sSwing)
 	return sDamage or "";
 end
 
--- The mode name for a damage text: "Thrust" or "Swing" for thr and sw damage, otherwise "".
 function getModeName(sDamage)
 	local sBase = CharCombatManager.getDamageBase(sDamage);
 	if sBase == "thr" then
@@ -378,8 +347,7 @@ function getModeName(sDamage)
 end
 
 
--- Thrust, swing and ST for an actor from the basic damage table (B16), using vST when given (a
--- weapon's own ST). An actor with no ST keeps the thrust and swing on its sheet.
+-- vST, when given, is a weapon's own ST. An actor with no ST keeps the thrust and swing on its sheet.
 local function getActorBasicDamage(nodeActor, vST)
 	local nST = DB.getValue(nodeActor, "attributes.strength", 0);
 	local nUseST = toNumber(vST, nST);
@@ -389,7 +357,6 @@ local function getActorBasicDamage(nodeActor, vST)
 	return ManagerGURPS4e.getItemThrust(nUseST), ManagerGURPS4e.getItemSwing(nUseST), nUseST;
 end
 
--- Damage to roll for an actor, with "thr" and "sw" resolved part by part from current thrust and swing.
 function resolveActorDamage(nodeActor, sDamage)
 	if not nodeActor or not (sDamage or ""):lower():match("%f[%a][st][hw]") then
 		return sDamage or "";
@@ -412,7 +379,7 @@ function resolveActorDamage(nodeActor, sDamage)
 	return table.concat(tParts, ", ");
 end
 
--- Creates a combat entry in sList for an item. bPC adds the inventory link and identification.
+-- bPC adds the inventory link and identification.
 local function createEntry(nodeActor, nodeItem, sList, bPC)
 	if not nodeActor or not nodeItem then
 		return nil;
@@ -449,7 +416,6 @@ local function getModesST(sItemST, nFirst, nLast)
 	return table.concat(tOut, "|");
 end
 
--- The skill level stored on an item's mode record, if any.
 local function getItemModeLevel(nodeItemMode)
 	return toNumber(DB.getValue(nodeItemMode, "level", nil) or DB.getValue(nodeItemMode, "Level", nil), 0);
 end
@@ -570,8 +536,7 @@ function addRangedEntry(nodeActor, nodeItem, bPC)
 			CharCombatManager.updateModeLevel(nodeMode, nodeActor);
 		end
 	else
-		-- Item with mode records (such as an import): one combat mode per named mode. A weapon with its
-		-- own ST (such as a bow) resolves thr and sw damage with that ST.
+		-- Item with mode records: one combat mode per named mode. A weapon's own ST (a bow) resolves thr and sw.
 		local sThrust, sSwing, nUseST = getActorBasicDamage(nodeActor, DB.getValue(nodeItem, "weaponst", ""));
 		local bOwnST = (nUseST ~= DB.getValue(nodeActor, "attributes.strength", 0));
 		local bAccBonusAdded = false;

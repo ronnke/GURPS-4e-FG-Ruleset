@@ -159,12 +159,6 @@
     </sub_content_framed_groupbox_top>
   </template>
 
-  <template name="icon_subsection">
-    <genericcontrol name="icon_subsection">
-      <anchored position="insidetopleft" offset="0,5" width="20" height="20" />
-    </genericcontrol>
-  </template>
-
   <!--Anchors and spacers for listitems-->
   <template name="anchor_list_content_label_left_sm">
     <anchor_list_content_label_left>
@@ -175,18 +169,6 @@
     <anchor_list_content_label_right>
       <anchored height="15" />
     </anchor_list_content_label_right>
-  </template>
-  <template name="anchor_listitem_left_vlg">
-    <genericcontrol name="leftanchor">
-      <anchored position="insidetopleft" offset="0,20" width="0" height="0" />
-      <disabled />
-    </genericcontrol>
-  </template>
-  <template name="anchor_listitem_right_vlg">
-    <genericcontrol name="rightanchor">
-      <anchored position="insidetopright" offset="0,20" width="0" height="0" />
-      <disabled />
-    </genericcontrol>
   </template>
 
   <!--Labels and listitems small-->
@@ -237,33 +219,12 @@
     </label_listitem_string_noframe_sm>
   </template>
 
-  <!--Listitems narrow (left)-->
-  <template name="string_listitem_narrow_left">
-    <string_listitem_left>
-      <anchored>
-        <left relation="relative" offset="10" postoffset="10" />
-      </anchored>
-      <!--<font>sheettext</font>-->
-      <nodrag />
-    </string_listitem_left>
-  </template>
-  <template name="number_listitem_narrow_left">
-    <number_listitem_left>
-      <anchored>
-        <left relation="relative" offset="5" postoffset="5" />
-      </anchored>
-      <frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
-      <!--<font>sheettext</font>-->
-      <nodrag />
-    </number_listitem_left>
-  </template>
   <!--Listitems narrow (right)-->
   <template name="string_listitem_narrow_right">
     <string_listitem_right>
       <anchored>
         <right relation="relative" offset="-10" postoffset="-10" />
       </anchored>
-      <!--<font>sheettext</font>-->
       <nodrag />
     </string_listitem_right>
   </template>
@@ -273,7 +234,6 @@
         <right relation="relative" offset="-5" postoffset="-5" />
       </anchored>
       <frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
-      <!--<font>sheettext</font>-->
       <nodrag />
     </number_listitem_right>
   </template>
@@ -332,4 +292,120 @@
       <icon normal="button_roll" pressed="button_roll_down" />
     </button_listitem_roll_right>
   </template>
+
+  <!-- Weapon mode cards: the "modecard" frame is set on the list item window class -->
+  <template name="anchor_listitem_left_card">
+    <genericcontrol name="leftanchor">
+      <anchored width="0" height="0">
+        <top offset="7" />
+        <left offset="7" />
+      </anchored>
+      <disabled />
+    </genericcontrol>
+  </template>
+  <template name="anchor_listitem_right_card">
+    <genericcontrol name="rightanchor">
+      <anchored width="0" height="0">
+        <top offset="7" />
+        <right offset="-7" />
+      </anchored>
+      <disabled />
+    </genericcontrol>
+  </template>
+  <!-- Declare first in the window class, so it draws behind the row controls -->
+  <template name="frame_modecard_header">
+    <genericcontrol>
+      <anchored height="26">
+        <top offset="4" />
+        <left offset="4" />
+        <right offset="-4" />
+      </anchored>
+      <frame name="rowshade" />
+      <disabled />
+    </genericcontrol>
+  </template>
+  <!-- Declare after the other row controls: a name that wraps makes the card taller -->
+  <template name="string_listitem_modename">
+    <string_listitem_base>
+      <anchored to="contentanchor">
+        <top relation="relative" offset="7" postoffset="3" />
+        <left parent="leftanchor" relation="current" offset="5" />
+        <right parent="rightanchor" relation="current" offset="-5" />
+      </anchored>
+      <multilinespacing>20</multilinespacing>
+      <font>sheetlabel</font>
+    </string_listitem_base>
+  </template>
+
+  <!-- Weapon mode details: a line's labels and fields chain off its zero-size anchor -->
+  <template name="line_modedetail">
+    <genericcontrol>
+      <anchored to="contentanchor" height="24">
+        <top relation="relative" offset="0" postoffset="0" />
+        <left />
+        <right />
+      </anchored>
+      <disabled />
+    </genericcontrol>
+  </template>
+  <template name="anchor_modedetail_line">
+    <genericcontrol>
+      <disabled />
+    </genericcontrol>
+  </template>
+  <template name="label_modedetail">
+    <stringcontrol>
+      <font>sheetlabelinline</font>
+      <nodrag />
+      <readonly />
+    </stringcontrol>
+  </template>
+  <template name="string_modedetail">
+    <string_listitem_base>
+      <script>
+        function onValueChanged()
+          if super and super.onValueChanged then
+            super.onValueChanged();
+          end
+          if window.updateDisplay then
+            window.updateDisplay();
+          end
+        end
+      </script>
+    </string_listitem_base>
+  </template>
+  <template name="number_modedetail">
+    <number_listitem_base>
+      <font>sheettext</font>
+      <frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
+      <nodrag />
+      <script>
+        function onValueChanged()
+          if super and super.onValueChanged then
+            super.onValueChanged();
+          end
+          if window.updateDisplay then
+            window.updateDisplay();
+          end
+        end
+      </script>
+    </number_listitem_base>
+  </template>
+  <!-- A multi-line note pushes the next line down -->
+  <template name="string_modedetail_notes">
+    <string_modedetail>
+      <anchored to="contentanchor">
+        <top relation="relative" offset="2" postoffset="2" />
+        <left offset="51" />
+        <right offset="-5" />
+      </anchored>
+      <multilinespacing>20</multilinespacing>
+    </string_modedetail>
+  </template>
+  <template name="label_modedetail_notes">
+    <label_modedetail>
+      <anchored to="notes" position="lefthigh" offset="7,0" width="40" height="20" />
+    </label_modedetail>
+  </template>
+
 </root>

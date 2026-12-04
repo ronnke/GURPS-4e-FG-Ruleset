@@ -3,21 +3,6 @@
 -- attribution and copyright information.
 --
 
---  ACTION FLOW
---
---	1. INITIATE ACTION (DRAG OR DOUBLE-CLICK)
---	2. DETERMINE TARGETS (DROP OR TARGETING SUBSYSTEM)
---	3. APPLY MODIFIERS
---	4. PERFORM ROLLS (IF ANY)
---	5. RESOLVE ACTION
-
--- ROLL
---		.sType
---		.sDesc
---		.aDice
---		.nMod
---		(Any other fields added as string -> string map, if possible)
-
 function total(rRoll)
 	local nTotal = rRoll and rRoll.nTotal or 0;
 	
@@ -53,8 +38,7 @@ local function handleSecretRolls(draginfo, rActor, tRolls)
 	return true;
 end
 
--- CoreRPG reads a roll's "n..." fields back as numbers, so a target written as text ("50/70", "11c",
--- "10U") would come back empty. Roll against its first number and keep the text in sTargetText.
+-- CoreRPG reads a roll's "n..." fields back as numbers, so a text target ("10U") keeps its text in sTargetText.
 function prepareRollTarget(rRoll)
 	if not rRoll or (type(rRoll.nTarget) ~= "string") then
 		return;
@@ -119,10 +103,7 @@ end
 -- Stands for the dice in the working of a dice roll.
 DICE_MARK = "#";
 
--- Applies effects to a roll. tTags are read from the roller and tTargetTags from the other side.
--- A roll against a value (rRoll.nTarget) has the value set, then multiplied. A roll of dice alone
--- (reaction, initiative) carries the set value and multiplier for after the roll (applyDiceAmounts).
--- Numbers added become the roll's modifier.
+-- tTags are read from the roller, tTargetTags from the other side.
 function applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors, tTargetTags)
 	if not rRoll then
 		return;
@@ -136,7 +117,7 @@ function applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors, tTar
 	local sValueText = EffectManagerGURPS4e.getAmountsValueText(tAmounts);
 	if sValueText ~= "" then
 		if rRoll.nTarget ~= nil then
-			-- vTargetSheet keeps the starting value, so effects are never applied to their own result.
+			-- vTargetSheet keeps the starting value, so effects never apply to their own result.
 			local vBase = rRoll.vTargetSheet or rRoll.nTarget;
 			rRoll.vTargetSheet = vBase;
 			local nBase = ActionsManagerGURPS4e.getRollTargetNumber({ nTarget = vBase });
@@ -160,7 +141,6 @@ function applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors, tTar
 	ActionsManagerGURPS4e.applyRollEffectNote(rRoll, sValueText, EffectManagerGURPS4e.roundValue(tAmounts.nAdd, tAmounts.sAddRound), #tAmounts.tAdd);
 end
 
--- Adds nAdd to the roll with its note: "[EFFECTS +2]" or "[EFFECTS ST/2 up, +2]".
 function applyRollEffectNote(rRoll, sValueText, nAdd, nAddCount)
 	if (sValueText or "") == "" then
 		if nAddCount > 0 then
@@ -181,7 +161,7 @@ function applyRollEffectNote(rRoll, sValueText, nAdd, nAddCount)
 	end
 end
 
--- The working of a roll's value for its chat line: "(12-2)=" or "(12/2+2)=". "" when nothing changed it.
+-- "(12-2)=" or "(12/2+2)="; "" when nothing changed the value.
 function getTargetWorkText(rRoll, nTarget)
 	local sWork = rRoll.sTargetWork or "";
 	local nMod = tonumber(rRoll.nMod) or 0;
@@ -198,7 +178,6 @@ function getTargetWorkText(rRoll, nTarget)
 	return string.format("(%s)=", sWork);
 end
 
--- tExtra adds CoreRPG query options.
 function getRollAmounts(rSource, rTarget, tTags, tDescriptors, tTargetTags, tExtra)
 	local tAmounts = nil;
 	local function addAmounts(rActor, tActorTags, rOther)
@@ -211,7 +190,6 @@ function getRollAmounts(rSource, rTarget, tTags, tDescriptors, tTargetTags, tExt
 	return tAmounts or EffectManagerGURPS4e.getEffectAmounts(nil, "", tDescriptors);
 end
 
--- The dice of a roll after its effects' set value and multiplier. Modifiers are added by the caller.
 function applyDiceAmounts(nDice, rRoll)
 	local nValue = tonumber(rRoll and rRoll.nDiceSet) or nDice or 0;
 	local nMult = tonumber(rRoll and rRoll.nDiceMult);
@@ -220,7 +198,7 @@ function applyDiceAmounts(nDice, rRoll)
 	end
 	return nValue;
 end
--- The working of a roll whose dice were set or multiplied: "(11/2+2)=(8)". "" for any other roll.
+-- "(11/2+2)=(8)"; "" unless the dice were set or multiplied.
 function getDiceWorkText(rRoll, nDice, nTotal)
 	local sWork = (rRoll and rRoll.sDiceWork) or "";
 	if sWork == "" then
@@ -247,21 +225,14 @@ function getRollTargetNumber(rRoll)
 	return tonumber(string.match(tostring(rRoll and rRoll.nTarget or ""), "%-?%d+") or "") or 0;
 end
 
---
--- Rolls after effects, for tooltips
---
--- A tooltip builds a roll as its get...Roll does and runs the roll type's own effect step on it, without
--- rolling. Nothing is targeted, so effects that depend on a target or attacker are not counted, and
--- neither is the modifier stack.
+-- Tooltip previews: nothing is targeted, and the modifier stack is not counted.
 
--- CoreRPG query options for a roll's effects: a roll built for a tooltip (rRoll.bPreview) leaves
--- one-shot effects unspent.
+-- A roll built for a tooltip (bPreview) leaves one-shot effects unspent.
 function getRollQueryOptions(rRoll)
 	return rRoll and rRoll.bPreview and { bIgnoreExpire = true } or nil;
 end
 
--- Runs rRoll's effect step for a tooltip. Returns false when there is nothing to run: effects live in
--- the combat tracker, so rActor must be in it.
+-- false when rActor is not in the combat tracker, where effects live.
 function applyPreviewEffects(rActor, rRoll)
 	if not rRoll or not rActor or not ActorManager.getCTNode(rActor) then
 		return false;
@@ -275,7 +246,6 @@ function applyPreviewEffects(rActor, rRoll)
 	return true;
 end
 
--- What a tooltip calls a roll: "Broadsword (Swing)", or the roll's own description ("DX", "Dodge").
 function getRollLabel(rRoll)
 	local sLabel = rRoll.sWeapon or "";
 	local sMode = rRoll.sMode or "";
@@ -287,8 +257,7 @@ function getRollLabel(rRoll)
 	return sLabel;
 end
 
--- Tooltip line for a roll that effects change: "Broadsword (Swing): 11 after effects". The wording
--- (roll_tooltip_aftereffects) can also show the roll before effects. nil when the two are the same.
+-- nil when the roll is the same before and after effects.
 function getPreviewText(sLabel, vValue, vBase)
 	local sValue, sBase = tostring(vValue), tostring(vBase);
 	if sValue == sBase then
@@ -301,8 +270,6 @@ function getPreviewText(sLabel, vValue, vBase)
 	return sText;
 end
 
--- The value a success roll would be made against after the roller's effects, and the value before.
--- nil when there is nothing to work from.
 function getRollPreview(rActor, rRoll)
 	if not rRoll then
 		return nil;
@@ -315,7 +282,6 @@ function getRollPreview(rActor, rRoll)
 	return ActionsManagerGURPS4e.getRollTargetNumber(rRoll) + (tonumber(rRoll.nMod) or 0), nBase;
 end
 
--- Tooltip line for a success roll, or nil when effects leave its value as it is.
 function getRollPreviewText(rActor, rRoll)
 	local nValue, nBase = ActionsManagerGURPS4e.getRollPreview(rActor, rRoll);
 	if not nValue or (nValue == nBase) then
@@ -326,8 +292,7 @@ function getRollPreviewText(rActor, rRoll)
 	return ActionsManagerGURPS4e.getPreviewText(ActionsManagerGURPS4e.getRollLabel(rRoll), tostring(nValue) .. sFlag, nBase);
 end
 
--- A roll of dice alone (reaction, initiative) after its effect step, as a tooltip writes it: "3d/2+2".
--- sDice names the dice thrown, and sAfter is what always follows them ("/4").
+-- sAfter is what always follows the dice ("/4").
 function getDicePreviewText(rRoll, sDice, sAfter)
 	local sText = sDice;
 	if (rRoll.sDiceWork or "") ~= "" then

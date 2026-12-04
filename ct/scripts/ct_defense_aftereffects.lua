@@ -3,9 +3,7 @@
 -- attribution and copyright information.
 --
 
--- A defense after effects (CT field "effdodge", "effparry" or "effblock"), shown in place of the
--- defense named in <aftereffects> while its flag ("dodgeeffects" and so on) is 1.
--- ActorManagerGURPS4e.updateEffectDefenses keeps both fields.
+-- Shows a CT defense after effects while its flag ("dodgeeffects" and so on) is 1.
 
 local _sDefense = nil;
 local _sFlagPath = nil;

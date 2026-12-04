@@ -14,7 +14,6 @@ function onInit()
   ActionsManager.registerResultHandler("block", ActionDefense.onRoll);
 end
 
--- The defender's effect tags and the descriptors effects can filter on (roll type, weapon, mode).
 function getEffectQuery(sType, sWeapon, sMode)
     return { EffectManagerGURPS4e.TAG_CHECK, EffectManagerGURPS4e.TAG_DEFENSE }, { "defense", sType, sWeapon, sMode };
 end
@@ -30,7 +29,6 @@ function onRoll(rSource, rTarget, rRoll)
         return;
     end
 
-    -- Send the chat message
     local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
     local nTotal = ActionsManagerGURPS4e.total(rRoll);
 
@@ -51,31 +49,33 @@ function onRoll(rSource, rTarget, rRoll)
     ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
--- Each roll is built by its get...Roll and rolled by its perform...Roll, so a tooltip can build the
--- same roll without rolling it (ActionsManagerGURPS4e.getRollPreview).
+local function buildRoll(sType, sTargetDesc, nTarget, sWeapon, sMode)
+    return { sType = sType, sDesc = "[" .. sType:upper() .. "]", aDice = { "d6","d6","d6" }, nMod = 0, sWeapon = sWeapon, sMode = sMode, sTargetDesc = sTargetDesc, nTarget = nTarget };
+end
+
 function getDodgeRoll(rActor, nTarget)
-    return { sType = "dodge", sDesc = "[DODGE]", aDice = { "d6","d6","d6" }, nMod = 0, sTargetDesc = "Dodge", nTarget = nTarget };
+    return buildRoll("dodge", "Dodge", nTarget);
 end
 function performDodgeRoll(draginfo, rActor, nTarget)
     ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionDefense.getDodgeRoll(rActor, nTarget));
 end
 
 function getBlockRoll(rActor, nTarget)
-    return { sType = "block", sDesc = "[BLOCK]", aDice = { "d6","d6","d6" }, nMod = 0, sTargetDesc = "Block", nTarget = nTarget };
+    return buildRoll("block", "Block", nTarget);
 end
 function performBlockRoll(draginfo, rActor, nTarget)
     ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionDefense.getBlockRoll(rActor, nTarget));
 end
 
 function getParryRoll(rActor, nTarget)
-    return { sType = "parry", sDesc = "[PARRY]", aDice = { "d6","d6","d6" }, nMod = 0, sTargetDesc = "Parry", nTarget = nTarget };
+    return buildRoll("parry", "Parry", nTarget);
 end
 function performParryRoll(draginfo, rActor, nTarget)
     ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionDefense.getParryRoll(rActor, nTarget));
 end
 
 function getWeaponParryRoll(rActor, sWeapon, sMode, sTargetDesc, nTarget)
-    return { sType = "parry", sDesc = "[PARRY]", aDice = { "d6","d6","d6" }, nMod = 0, sWeapon = sWeapon, sMode = sMode, sTargetDesc = sTargetDesc, nTarget = nTarget };
+    return buildRoll("parry", sTargetDesc, nTarget, sWeapon, sMode);
 end
 function performWeaponParryRoll(draginfo, rActor, sWeapon, sMode, sTargetDesc, nTarget)
     ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionDefense.getWeaponParryRoll(rActor, sWeapon, sMode, sTargetDesc, nTarget));

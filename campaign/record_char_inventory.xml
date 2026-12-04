@@ -77,11 +77,6 @@
         <anchored to="coinheader" position="insidetopright" offset="5,0" />
       </button_iadd_sub_charcurrency>
 
-      <!--<button_iadd_sub_charcurrency name="currency_iadd" merge="delete" />
-      <button_iadd_sub_charcurrency name="currency_iadd">
-        <anchored to="coinframe" position="insidetopright" offset="40,10" />
-      </button_iadd_sub_charcurrency>-->
-
 
     </sheetdata>
   </windowclass>

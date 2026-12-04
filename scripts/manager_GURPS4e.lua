@@ -3,14 +3,11 @@
 -- attribution and copyright information.
 --
 
--- GURPS Utility Functions
-
--- Whether a 3d6 success roll of nTotal succeeds against nTarget: 3-4 always succeed, 17-18 always fail.
+-- 3-4 always succeed, 17-18 always fail.
 function isRollSuccess(nTotal, nTarget)
   return nTotal <= 4 or (nTotal <= 16 and nTotal <= nTarget);
 end
 
--- Chat text for a 3d6 success roll: the result and its margin, where the margin is meaningful.
 function rollResult(nTotal, nTarget)
   local bSuccess = ManagerGURPS4e.isRollSuccess(nTotal, nTarget);
   local nMargin = bSuccess and (nTarget - nTotal) or (nTotal - nTarget);
@@ -36,7 +33,7 @@ function rollResult(nTotal, nTarget)
   return string.format("%s by %d", sLabel, nMargin);
 end
 
--- Range penalty (Size and Speed/Range Table, B550) for a distance in yards.
+-- Size and Speed/Range Table (B550), for a distance in yards.
 function getRangePenaltyYards(nYards)
   nYards = tonumber(nYards) or 0;
   if nYards <= 2 or nYards ~= nYards or nYards == math.huge then
@@ -56,12 +53,12 @@ function getRangePenaltyYards(nYards)
   end
 end
 
--- Range penalty for a distance in map units (GameSystem.getDistanceUnitsPerGrid per grid; taken as yards).
+-- Map units are taken as yards.
 function calcRangeMod(nRange)
   return ManagerGURPS4e.getRangePenaltyYards((tonumber(nRange) or 0) * GameSystem.getDistanceUnitsPerGrid());
 end
 
--- Grid units for SM +1 to +10. Larger sizes stop at 100 so the token scale doesn't become extreme.
+-- Grid units for SM +1 to +10. Larger sizes stop at 100.
 local _tSizeGridUnits = { 2, 3, 5, 7, 10, 15, 20, 30, 50, 70 };
 function calcSizeModifierGridUnits(nSM)
   local nSizeModifier = tonumber(nSM) or 0;
@@ -81,7 +78,6 @@ local _tYardsPerUnit = {
   ["nmi"] = 2025.37,
 };
 
--- Range penalty for a length in the given unit ("ft", "yd", "m" and so on). Other units give 0.
 function calcRangeModifier(length, unit)
   local nYardsPerUnit = _tYardsPerUnit[unit or ""];
   if not nYardsPerUnit then
@@ -90,7 +86,7 @@ function calcRangeModifier(length, unit)
   return ManagerGURPS4e.getRangePenaltyYards((tonumber(length) or 0) * nYardsPerUnit);
 end
 
--- Range penalty for a map distance with the suffix sUnits. A blank or unknown suffix is taken as yards.
+-- A blank or unknown suffix is taken as yards.
 function calcRangeModForUnits(nDistance, sUnits)
   if _tYardsPerUnit[sUnits or ""] then
     return ManagerGURPS4e.calcRangeModifier(nDistance, sUnits);
@@ -98,14 +94,13 @@ function calcRangeModForUnits(nDistance, sUnits)
   return ManagerGURPS4e.calcRangeMod(nDistance);
 end
 
--- Basic Speed as a number. The field is text and may be blank or carry extra text ("5.25 (5)").
+-- The field is text and may be blank or carry extra text ("5.25 (5)").
 function getBasicSpeed(nodeActor)
   local vSpeed = DB.getValue(nodeActor, "attributes.basicspeed", "");
   return tonumber(string.match(tostring(vSpeed or ""), "%-?%d+%.?%d*")) or 0;
 end
 
 function normalizeGURPSDice(s)
-    -- Remove all whitespace and convert 'x' to '*'
     s = s:gsub("%s+", ""):gsub("x", "*")
 
     -- Replace shorthand 'd' not followed by a digit (e.g., 'd+1', '2d+1') with 'd6'
@@ -125,8 +120,7 @@ function normalizeGURPSDice(s)
     return s
 end
 
--- Plain dice plus a modifier ("2d+1", "2d6+1") as die count, sides and modifier. Anything else
--- ("3dx2", a fixed number) gives nil and is rolled as a formula.
+-- nil for anything but plain dice plus a modifier ("3dx2", a fixed number).
 SIMPLE_DICE_MAX = 100;
 function parseSimpleDice(sExpr)
     local s = ManagerGURPS4e.normalizeGURPSDice((sExpr or ""):lower());
@@ -290,9 +284,7 @@ function getItemSwing(useST)
 	return lookupBasicDamage(swingDmg, useST);
 end
 
--- Range for a weapon mode from the item's range text and the wielder's ST. Each "/"-separated part
--- may be yards ("100"), a multiple of ST ("STx10", "x1.5") or ST plus a number ("ST+5"). Results
--- round up.
+-- Each "/" part is yards ("100"), a multiple of ST ("STx10", "x1.5") or ST plus a number ("ST+5"). Rounds up.
 function calculateRange(charSt, itemRange)
 	local nST = tonumber(charSt) or 0;
 	local tOut = {};
@@ -315,8 +307,7 @@ function calculateRange(charSt, itemRange)
 	return table.concat(tOut, "/");
 end
 
--- The Parry to roll against for a weapon mode, and its flags ("F", "U"). An unsigned number of 3 or
--- more is a final score; anything else modifies 3 + half skill (B376). nil for "No" or blank.
+-- A bare number of 3 or more is a final score; anything else modifies 3 + half skill (B376). nil for "No" or blank.
 function getParryTarget(sParry, nLevel)
 	local s = StringManager.trim(tostring(sParry or ""));
 	local sSign, sNumber = s:match("^([%+%-]?)%s*(%d+)");
@@ -346,7 +337,6 @@ function calculateDam(charDmg, itemDmg)
     local nMod = tonumber(string.match(charDmg, "[^d]-$"));
 	if (nMod == nil) then nMod = 0; end	
 	local dmgType = string.match(itemDmg, "%s.-$") or "";
-	-- Everything that is not a letter or a space.
 	local itemMod = string.match(itemDmg, "[^%a%s]+");
 	if not (itemMod) then
 		itemMod = itemDmg;
@@ -383,20 +373,18 @@ function strsplit(delimiter, text)
   return list;
 end
 
--- Skill and technique bases as the character sheet stores them (the type cycler's values).
+-- Bases as the sheet's type cycler stores them.
 local _tSkillBasis = {
 	["st"] = "ST", ["dx"] = "DX", ["iq"] = "IQ", ["ht"] = "HT",
 	["will"] = "Will", ["per"] = "Per", ["perception"] = "Per",
 	["tech"] = "Tech", ["technique"] = "Tech",
 };
--- The sheet's spelling of a skill basis ("WILL" is "Will"). Unknown bases are returned unchanged.
 function normalizeSkillBasis(sBasis)
 	local sTrimmed = StringManager.trim(sBasis or "");
 	return _tSkillBasis[sTrimmed:lower()] or sTrimmed;
 end
 
--- A skill type in the sheet's form ("Will/H") from text such as "WILL/Hard". nil when the text
--- isn't a type, and "" for an unknown difficulty.
+-- nil when the text isn't a type, and "" for an unknown difficulty.
 function getSkillType(sType)
 	if not sType then return end
 

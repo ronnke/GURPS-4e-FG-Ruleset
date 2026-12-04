@@ -228,7 +228,7 @@
       <anchored position="over" />
     </frame_char>
 
-    <list_content_noscroll_alternating_top name="list">
+    <list_content_noscroll_top name="list">
       <anchored>
         <top position="relative" offset="10" />
       </anchored>
@@ -236,7 +236,7 @@
       <class>common_listitem_rangedweaponmode</class>
       <sortby><control>name</control></sortby>
       <newfocus>name</newfocus>
-    </list_content_noscroll_alternating_top>
+    </list_content_noscroll_top>
 
     <button_iadd name="list_iadd">
       <anchored to="list" position="belowright" offset="5,5" />
@@ -245,6 +245,13 @@
 
     <anchor_list_content_label_left_sm />
     <anchor_list_content_label_right_sm />
+    <!--Column labels follow the 7px inset of the mode cards-->
+    <spacer_list_content_label_left name="spacer_card_left">
+      <anchored width="7" />
+    </spacer_list_content_label_left>
+    <spacer_list_content_label_right name="spacer_card_right">
+      <anchored width="7" />
+    </spacer_list_content_label_right>
     <spacer_list_content_idelete_label_left name="idelete_header" />
 
     <spacer_list_content_button_label_right name="spacer_details">
@@ -281,7 +288,7 @@
 </windowclass>
 
   <windowclass name="common_listitem_rangedweaponmode">
-    <margins control="0,0,2,2" />
+    <frame>modecard</frame>
     <script>
       function onInit()
         self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
@@ -297,8 +304,11 @@
     </script>
     <sheetdata>
       <anchor_content_top />
-      <anchor_listitem_left_sm />
-      <anchor_listitem_right_sm />
+
+      <frame_modecard_header name="header_band" />
+
+      <anchor_listitem_left_card />
+      <anchor_listitem_right_card />
 
       <button_listitem_idelete_left name="idelete" />
 
@@ -360,115 +370,153 @@
         <tabtarget next="button_damage" prev="name" />
       </button_listitem_rollable_right>
 
-      <string_listitem_narrow_center name="name">
+
+      <!--Name and details are in the card's vertical flow-->
+      <string_listitem_modename name="name">
         <delaykeyupdate />
         <tabtarget next="button_attack" />
-      </string_listitem_narrow_center>
-
-      <spacer_content_top name="spacer_section">
-        <anchored height="20" />
-      </spacer_content_top>
+      </string_listitem_modename>
 
       <!--Details Section-->
       <sub_content_top name="details">
+        <anchored>
+          <left offset="6" />
+          <right offset="-10" />
+        </anchored>
         <class>common_rangedweaponmode_detail</class>
       </sub_content_top>
 
-      <spacer_content_top name="spacer_bottom" />
+      <spacer_content_top name="spacer_bottom">
+        <anchored height="4" />
+      </spacer_content_top>
 
-		</sheetdata>
-	</windowclass>
+    </sheetdata>
+  </windowclass>
 
   <windowclass name="common_rangedweaponmode_detail">
-    <margins control="0,0,2,2" />
-    <script>
-      function onInit()
-        self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-      end
-      function onLockModeChanged(bReadOnly)
-        WindowManager.callSafeControlsSetLockMode(self, { "range", "rof", "shots", "rcl", "basedamage", "skill", "notes" }, bReadOnly);
-      end
-    </script>
+    <margins control="0,0,0,2" />
+    <script file="campaign/scripts/weaponmode_detail.lua" />
     <sheetdata>
-      <anchor_listitem_left_vlg />
-      <anchor_listitem_right_vlg />
+      <anchor_content_top />
 
-      <string_listitem_narrow_left name="range">
-        <anchored width="70" />
-        <center />
-        <tabtarget next="rof" prev="acc" />
-      </string_listitem_narrow_left>
-      <label_fieldtop>
-        <anchored to="range" />
-        <font>sheetlabelsmall</font>
+      <spacer_content_top name="spacer_top">
+        <anchored height="3" />
+      </spacer_content_top>
+
+      <!--Range, RoF, shots and recoil line-->
+      <line_modedetail name="line_stats" />
+      <anchor_modedetail_line name="line_stats_left">
+        <anchored to="line_stats" position="insidetopleft" offset="0,2" width="0" height="0" />
+      </anchor_modedetail_line>
+
+      <label_modedetail name="range_label">
+        <anchored to="line_stats_left" width="40" height="20">
+          <top />
+          <left relation="relative" offset="4" postoffset="2" />
+        </anchored>
         <static textres="char_label_range" />
-      </label_fieldtop>
-
-      <string_listitem_narrow_left name="rof">
-        <anchored width="20" />
-        <center />
-        <tabtarget next="shots" prev="range" />
-      </string_listitem_narrow_left>
-      <label_fieldtop>
-        <anchored to="rof" />
-        <font>sheetlabelsmall</font>
-        <static textres="char_label_rof" />
-      </label_fieldtop>
-
-      <string_listitem_narrow_left name="shots">
-        <anchored width="30" />
-        <center />
-        <tabtarget next="rcl" prev="rof" />
-      </string_listitem_narrow_left>
-      <label_fieldtop>
-        <anchored to="shots" />
-        <font>sheetlabelsmall</font>
-        <static textres="char_label_shots" />
-      </label_fieldtop>
-
-      <number_listitem_narrow_left name="rcl">
-        <anchored width="25" />
-        <frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
-        <tabtarget prev="shots" />
-      </number_listitem_narrow_left>
-      <label_fieldtop>
-        <anchored to="rcl" />
-        <font>sheetlabelsmall</font>
-        <static textres="char_label_rcl" />
-      </label_fieldtop>
-
-      <string_listitem_narrow_left name="basedamage">
-        <anchored width="90" />
-        <tooltip textres="char_tooltip_weaponbasedamage" />
-        <tabtarget next="skill" prev="rcl" />
-      </string_listitem_narrow_left>
-      <label_fieldtop>
-        <anchored to="basedamage" />
-        <font>sheetlabelsmall</font>
-        <static textres="char_label_basedamage" />
-      </label_fieldtop>
-
-      <string_listitem_narrow_left name="skill">
-        <anchored width="110" />
-        <tooltip textres="char_tooltip_weaponskill" />
-        <tabtarget next="notes" prev="basedamage" />
-      </string_listitem_narrow_left>
-      <label_fieldtop>
-        <anchored to="skill" />
-        <font>sheetlabelsmall</font>
-        <static textres="char_label_skill" />
-      </label_fieldtop>
-
-      <string_listitem_center name="notes">
+      </label_modedetail>
+      <string_modedetail name="range">
+        <anchored to="line_stats_left" width="70" height="20">
+          <top />
+          <left relation="relative" offset="5" postoffset="10" />
+        </anchored>
         <tabtarget next="rof" prev="acc" />
-      </string_listitem_center>
-      <label_fieldtop>
-        <anchored to="notes" />
-        <font>sheetlabelsmall</font>
+      </string_modedetail>
+
+      <label_modedetail name="rof_label">
+        <anchored to="line_stats_left" width="26" height="20">
+          <top />
+          <left relation="relative" offset="4" postoffset="2" />
+        </anchored>
+        <static textres="char_label_rof" />
+      </label_modedetail>
+      <string_modedetail name="rof">
+        <anchored to="line_stats_left" width="20" height="20">
+          <top />
+          <left relation="relative" offset="5" postoffset="10" />
+        </anchored>
+        <tabtarget next="shots" prev="range" />
+      </string_modedetail>
+
+      <label_modedetail name="shots_label">
+        <anchored to="line_stats_left" width="38" height="20">
+          <top />
+          <left relation="relative" offset="4" postoffset="2" />
+        </anchored>
+        <static textres="char_label_shots" />
+      </label_modedetail>
+      <string_modedetail name="shots">
+        <anchored to="line_stats_left" width="45" height="20">
+          <top />
+          <left relation="relative" offset="5" postoffset="10" />
+        </anchored>
+        <tabtarget next="rcl" prev="rof" />
+      </string_modedetail>
+
+      <label_modedetail name="rcl_label">
+        <anchored to="line_stats_left" width="24" height="20">
+          <top />
+          <left relation="relative" offset="4" postoffset="2" />
+        </anchored>
+        <static textres="char_label_rcl" />
+      </label_modedetail>
+      <number_modedetail name="rcl">
+        <anchored to="line_stats_left" width="25" height="20">
+          <top />
+          <left relation="relative" offset="5" postoffset="10" />
+        </anchored>
+        <tabtarget next="notes" prev="shots" />
+      </number_modedetail>
+
+      <!--Notes line-->
+      <string_modedetail_notes name="notes">
+        <tabtarget next="skill" prev="rcl" />
+      </string_modedetail_notes>
+      <label_modedetail_notes name="notes_label">
         <static textres="char_label_notes" />
-      </label_fieldtop>
-  
-  </sheetdata>
+      </label_modedetail_notes>
+
+      <!--Skill and base damage line-->
+      <line_modedetail name="line_skill" />
+      <anchor_modedetail_line name="line_skill_left">
+        <anchored to="line_skill" position="insidetopleft" offset="0,2" width="0" height="0" />
+      </anchor_modedetail_line>
+
+      <label_modedetail name="skill_label">
+        <anchored to="line_skill_left" width="40" height="20">
+          <top />
+          <left relation="relative" offset="4" postoffset="2" />
+        </anchored>
+        <static textres="char_label_skill" />
+      </label_modedetail>
+      <string_modedetail name="skill">
+        <anchored to="line_skill_left" width="150" height="20">
+          <top />
+          <left relation="relative" offset="5" postoffset="10" />
+        </anchored>
+        <tooltip textres="char_tooltip_weaponskill" />
+        <tabtarget next="basedamage" prev="notes" />
+      </string_modedetail>
+
+      <label_modedetail name="basedamage_label">
+        <anchored to="line_skill_left" width="74" height="20">
+          <top />
+          <left relation="relative" offset="4" postoffset="2" />
+        </anchored>
+        <static textres="char_label_basedamage" />
+      </label_modedetail>
+      <string_modedetail name="basedamage">
+        <anchored to="line_skill_left" height="20">
+          <top />
+          <left relation="current" offset="5" />
+          <right parent="line_skill" offset="-5" />
+        </anchored>
+        <tooltip textres="char_tooltip_weaponbasedamage" />
+        <tabtarget prev="skill" />
+      </string_modedetail>
+
+    </sheetdata>
   </windowclass>
 
 </root>

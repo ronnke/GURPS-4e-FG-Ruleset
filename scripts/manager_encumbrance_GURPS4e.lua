@@ -13,8 +13,7 @@ function onTabletopInit()
 		DB.addHandler("charsheet.*.attributes.basicmove", "onUpdate", CharEncumbranceManagerGURPS4e.onBasicMoveChange);
 		DB.addHandler("charsheet.*.attributes.basicspeed", "onUpdate", CharEncumbranceManagerGURPS4e.onBasicSpeedChange);
 
-		-- Current Move and Dodge follow the weight, Move and Dodge of each level. Dodge at None also sets
-		-- the other levels.
+		-- Dodge at None also sets the other levels.
 		for i = 0, 4 do
 			for _,sField in ipairs({ "_weight", "_move", "_dodge" }) do
 				local fn = CharEncumbranceManagerGURPS4e.onEncumbranceFieldChange;
@@ -29,7 +28,7 @@ function onTabletopInit()
 	end
 end
 
--- Basic Lift is ST x ST / 5 lbs. When it is 10 or more it is rounded to the nearest whole number [B15].
+-- Basic Lift is ST x ST / 5 lbs, rounded to a whole number at 10 or more (B15).
 function calcBasicLift(nST)
 	local nBL = (nST * nST) / 5;
 	if nBL >= 10 then
@@ -38,17 +37,15 @@ function calcBasicLift(nST)
 	return nBL;
 end
 
--- A weight as the sheet shows it: a whole number, or one decimal place.
 function formatWeight(nWeight)
 	return string.format("%g", math.floor(nWeight * 10 + 0.5) / 10);
 end
 
--- A weight from a sheet field, decimals included.
 function parseWeight(sWeight)
 	return tonumber(string.match(sWeight or "", "%d+%.?%d*")) or 0;
 end
 
--- Encumbrance levels as multiples of Basic Lift: None, Light, Medium, Heavy, Extra-Heavy (B17).
+-- Multiples of Basic Lift: None, Light, Medium, Heavy, Extra-Heavy (B17).
 local aEncumbranceMultipliers = { 1, 2, 3, 6, 10 };
 
 function onBasicLiftChange(nodeField)
@@ -85,8 +82,7 @@ function onEncumbranceFieldChange(nodeField)
 	CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
 end
 
--- Dodge is Basic Speed + 3, dropping fractions (B17). "dodgebase" keeps that part, so a Basic Speed
--- change moves Dodge by the same amount and keeps bonuses typed into Dodge at None.
+-- Dodge is Basic Speed + 3, dropping fractions (B17). "dodgebase" keeps that part, so typed bonuses survive.
 function getDodgeBase(nodeChar)
 	local nBasicSpeed = ManagerGURPS4e.getBasicSpeed(nodeChar);
 	if nBasicSpeed <= 0 then
@@ -144,7 +140,6 @@ function calcEncumbrance(nodeChar)
 	CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
 end
 
--- Encumbrance level names, by level 0 to 4, then overloaded.
 local _tEncumbranceLevelNames = { [0] = "None", "Light", "Medium", "Heavy", "X-Heavy", "Overloaded" };
 
 function updateEncumbranceLevel(nodeChar)
@@ -155,7 +150,7 @@ function updateEncumbranceLevel(nodeChar)
 	local nodeEnc = DB.getChild(nodeChar, "encumbrance");
 	local nTotal = DB.getValue(nodeEnc, "load", 0);
 
-	-- The level the load falls in: 0 (None) to 4 (X-Heavy), or nil when overloaded.
+	-- 0 (None) to 4 (X-Heavy), or nil when overloaded.
 	local nLevel = nil;
 	for i = 0, 4 do
 		if nTotal <= CharEncumbranceManagerGURPS4e.parseWeight(DB.getValue(nodeEnc, "enc" .. i .. "_weight", "0")) then

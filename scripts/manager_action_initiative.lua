@@ -41,15 +41,14 @@ function modRoll(rSource, rTarget, rRoll)
 	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, { EffectManagerGURPS4e.TAG_INIT }, { "initiative" });
 end
 
--- rActor's INIT effects as initiative roll fields, for initiative rolled from the CT menu.
+-- For initiative rolled from the CT menu.
 function getInitEffects(rActor)
 	local rRoll = { nMod = 0, sDesc = "" };
 	ActionInitiative.modRoll(rActor, nil, rRoll);
 	return rRoll;
 end
 
--- What an initiative die adds to Basic Speed: INIT effects set or multiply the die, the d4x and d6x
--- options count a quarter of it, then modifiers are added in full.
+-- INIT effects set or multiply the die, d4x and d6x count a quarter of it, then modifiers are added.
 function getInitBonus(nDie, nMod, rRoll)
 	local nBonus = ActionsManagerGURPS4e.applyDiceAmounts(nDie or 0, rRoll);
 	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
@@ -76,14 +75,12 @@ function onRoll(rSource, rTarget, rRoll)
 
 	Comm.deliverOOBMessage(msgOOB, "");
 
-    -- Send the chat message
     rMessage.text = string.format("%s %s", rMessage.text, string.format("[ %+g ]", nTotal));
 
     ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
--- Builds the roll without rolling it; the tooltip builds the same roll. nil with random initiative
--- off: turn order is Basic Speed and there is nothing to roll.
+-- nil when random initiative is off.
 function getRoll(rActor)
     local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
 
@@ -109,15 +106,12 @@ function performRoll(draginfo, rActor)
     ActionsManagerGURPS4e.performAction(draginfo, rActor, rRoll);
 end
 
--- Tooltip line for what the initiative roll adds to Basic Speed after rActor's INIT effects:
--- "Initiative: 1d/4+1 after effects". nil when they don't change it.
 function getPreviewText(rActor)
     local rRoll = ActionInitiative.getRoll(rActor);
     if not rRoll then
         return nil;
     end
     local sDice = (rRoll.aDice[1] == "d4") and "1d4" or "1d";
-    -- The d4x and d6x options count a quarter of the die (getInitBonus).
     local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
     local sQuarter = (sOptRNDINIT == "d4x" or sOptRNDINIT == "d6x") and "/4" or "";
     if not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then

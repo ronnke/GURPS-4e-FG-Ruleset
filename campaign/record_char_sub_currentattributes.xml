@@ -36,7 +36,7 @@
 
       <number_combat_attribute name="hps" source="attributes.hps">
         <anchored to="contentanchor" position="insidetopleft" offset="20,0" width="40">
-          <top relation="relative" offset="10" postoffset="5" />
+          <top relation="relative" offset="15" postoffset="5" />
         </anchored>
         <readonly />
       </number_combat_attribute>

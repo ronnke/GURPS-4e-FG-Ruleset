@@ -14,7 +14,7 @@
       end
       function onLockModeChanged(bReadOnly)
         WindowManager.callSafeControlsSetLockMode(self, { "parry", "block", "dr" }, bReadOnly);
-        -- Defenses after effects give way to the scores as written while the sheet is unlocked.
+        -- An unlocked sheet shows the scores as written.
         for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
           self[sDefense .. "_aftereffects"].setLocked(bReadOnly);
         end

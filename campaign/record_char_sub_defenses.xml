@@ -8,7 +8,7 @@
 <root>
   <template name="charsheet_sub_defenses">
     <subwindow>
-      <anchored position="insidetopleft" width="270" height="105" />
+      <anchored position="insidetopleft" width="270" height="90" />
       <class>char_header_defenses</class>
       <activate />
     </subwindow>
@@ -32,7 +32,8 @@
       </label_charframetop>
       
       <sub_content_top name="defenses">
-        <anchored>
+        <anchored to="header" position="below">
+          <top offset="5" />
           <left anchor="center" offset="-125" />
           <right anchor="center" offset="125" />
         </anchored>

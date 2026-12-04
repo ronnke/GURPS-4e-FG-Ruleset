@@ -16,7 +16,7 @@ function onInit()
 	ActionsManager.registerResultHandler("effectdice", ActionDamage.onEffectDiceRoll);
 end
 
--- Sent to the host only; the check guards against older senders that broadcast.
+-- The host check guards against older senders that broadcast.
 function handleApplyDamage(msgOOB)
 	if not Session.IsHost then
 		return;
@@ -46,7 +46,7 @@ function handleApplyInjury(msgOOB)
 	ActionDamage.applyInjuryToPools(rSource, rTarget, msgOOB.sDamageType, tonumber(msgOOB.nInjury) or 0, msgOOB.sMessage or "");
 end
 
--- Applies injury to each pool (HP, FP, CP) the damage type names. Host only.
+-- Host only.
 function applyInjuryToPools(rSource, rTarget, sDamageType, nInjury, sMessage)
 	local tPools = ActionDamage.getInjuryPools(sDamageType);
 	if tPools.HP then
@@ -104,8 +104,7 @@ function modRoll(rSource, rTarget, rRoll)
     return true;
 end
 
--- DMG effects on the attacker: dice and numbers join the roll, and multipliers travel with it and
--- apply when it lands (getAdjustedDamage). Fixed damage takes no DMG effects.
+-- Multipliers apply when the roll lands (getAdjustedDamage). Fixed damage takes no DMG effects.
 function applyDamageEffects(rSource, rTarget, rRoll)
     if not rSource or not rRoll.aDice then
         return;
@@ -161,7 +160,7 @@ function applyDamageEffects(rSource, rTarget, rRoll)
     end
 end
 
--- Effect bonus for a dice formula, with effect dice written as "p": "+2p6+1".
+-- Effect dice are written as "p": "+2p6+1".
 function getFormulaEffectBonus(tDice, nMod)
     local sBonus = ManagerGURPS4e.normalizeGURPSDice(StringManager.convertDiceToString(tDice, nMod, true));
     sBonus = sBonus:gsub("(%d*)d(%d+)", "%1p%2");
@@ -171,12 +170,11 @@ function getFormulaEffectBonus(tDice, nMod)
     return sBonus;
 end
 
--- Identifies an effect part among those counted for a hit.
 function getEffectCompKey(tComp)
     return string.format("%s|%d|%s", tComp.node and DB.getPath(tComp.node) or "", tComp.kComp or 0, tComp.original or "");
 end
 
--- Whether an effect part filters on a hit location (chosen only in the damage window).
+-- Hit locations are chosen only in the damage window.
 local function hasLocationFilter(tComp)
     for _, s in ipairs(tComp.remainder or {}) do
         local sWord = StringManager.trim(s):lower():gsub("^!%s*", "");
@@ -189,9 +187,7 @@ local function hasLocationFilter(tComp)
     return false;
 end
 
--- @DMG effects on the target: parts with dice join the roll and are listed in rRoll.sTargetEffects,
--- so the damage window leaves them out. The window still adds parts with no dice, negative parts,
--- location filters, multipliers and fractions, and every part when the roll is halved or multiplied.
+-- Parts with dice join the roll (rRoll.sTargetEffects); the damage window adds the others.
 function applyTargetDamageDice(rSource, rTarget, rRoll)
     if not rTarget or not rRoll.aDice or rRoll.bHalfDamage or rRoll.nMultiplier then
         return;
@@ -239,7 +235,7 @@ function applyTargetDamageDice(rSource, rTarget, rRoll)
     end
 end
 
--- Dice skin data: CoreRPG uses the first damage type with a skin set. bEffect tints the dice.
+-- CoreRPG uses the first damage type with a skin set. bEffect tints the dice.
 function getDiceSkinData(rRoll, bEffect)
     local tData = { dmgtype = table.concat(StringManagerGURPS4e.splitDamageTypes(rRoll.sDamageType or ""), ",") };
     if bEffect then
@@ -248,9 +244,7 @@ function getDiceSkinData(rRoll, bEffect)
     return tData;
 end
 
--- Plain dice ("2d+1 cut") become separate dice with the damage type's skin. nDamageMod records the
--- part of nMod that is the damage's own, so chat can show the modifier box separately. Returns
--- false for damage that must stay a formula ("3dx2").
+-- nDamageMod is the damage's own part of nMod. Returns false for damage that must stay a formula ("3dx2").
 function addSimpleDamageDice(rRoll, sExpr, bEffect)
     local nCount, nSides, nMod = ManagerGURPS4e.parseSimpleDice(sExpr);
     if not nCount then
@@ -267,8 +261,7 @@ function addSimpleDamageDice(rRoll, sExpr, bEffect)
     return true;
 end
 
--- A roll's total after half damage (rounded down), then DMG multipliers (rounded as they say).
--- Returns nBase, nHalf and nTotal.
+-- Half damage rounds down, then DMG multipliers round as they say.
 function getAdjustedDamage(rRoll)
     local tAdjusted = {
         bHalfDamage = rRoll.bHalfDamage and true or false,
@@ -288,7 +281,6 @@ function getAdjustedDamageTotal(rRoll)
     return ActionDamage.getAdjustedDamage(rRoll).nTotal;
 end
 
--- A roll's dice as chat writes them: its formula, or "2d6".
 function getDiceLabel(tDice)
     if (tDice.expr or "") ~= "" then
         return tDice.expr;
@@ -313,15 +305,12 @@ function getDiceLabel(tDice)
     return sLabel;
 end
 
--- A DMG multiplier as a dice formula writes it: "x2.5 /2 up" is "*2.5/2".
+-- "x2.5 /2 up" is "*2.5/2".
 local function getMultiplierFormula(sMult)
     return (sMult:gsub("%s+%a+$", ""):gsub("%s+", ""):gsub("[xX]", "*"));
 end
 
--- Shows a halved or multiplied roll in chat with a formula line such as ((6d6*3+18)/2)*2.5.
--- The formula is rewritten on a copy of the dice, and only if Fantasy Grounds evaluates rewritten
--- formulas. When its result differs from the new total (rounding), the line shows the difference
--- instead, and the message modifier makes up the result.
+-- Adds a formula line such as ((6d6*3+18)/2)*2.5 when FG evaluates rewritten formulas.
 function showAdjustedTotal(rMessage, rRoll, tAdjusted)
     local tSteps = {};
     if tAdjusted.bHalfDamage then
@@ -388,7 +377,6 @@ function onRoll(rSource, rTarget, rRoll)
 
     local sResult, tResult = ActionDamage.parseDamageString(sDamage)
 
-    -- Add damage details
     rRoll.sDamage = sResult;
     rRoll.nDivisor = tResult.nDivisor;
     rRoll.sFragmentation = tResult.sFragmentation;
@@ -432,7 +420,6 @@ function onRoll(rSource, rTarget, rRoll)
             rMessage.nTotal = 1;
 	    end
 
-        -- Send the chat message
 		ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
     end
 
@@ -441,7 +428,7 @@ function onRoll(rSource, rTarget, rRoll)
             local rMessage = ActionsManagerGURPS4e.createActionMessage(nil, rRoll);
             rRoll.nTotal = ActionsManagerGURPS4e.total(rRoll);
     
-            rMessage.sender = nil; -- No sender for target-only messages
+            rMessage.sender = nil;
             rMessage.text = string.format("[DAMAGE] %s%s",
                 rTarget and rTarget.sName or "",
                 string.format(" : %s", rRoll.sDamage or "")
@@ -450,7 +437,6 @@ function onRoll(rSource, rTarget, rRoll)
             if tAdjusted then
                 ActionDamage.showAdjustedTotal(rMessage, rRoll, tAdjusted);
             end
-            -- Send the chat message
 		    ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
         end
 
@@ -459,12 +445,11 @@ function onRoll(rSource, rTarget, rRoll)
         msgOOB.sSourceNode = ActorManager.getCreatureNodeName(rSource);
         msgOOB.sTargetNode = ActorManager.getCreatureNodeName(rTarget);
         
-        -- Send the OOB message to the host only
         Comm.deliverOOBMessage(msgOOB, "");
     end
 end
 
--- Applies a number or damage value dropped onto a combat tracker field (host only).
+-- Host only.
 function applyDamageFromDrop(rTarget, draginfo)
 	if not rTarget or not draginfo then
 		return;
@@ -510,21 +495,17 @@ function applyDamage(rSource, rTarget, rRoll)
 	DB.setValue(nodeDamage, "damagetype", "string", rRoll.sDamageType or "");
 	DB.setValue(nodeDamage, "dr", "number", nDR);
 	DB.setValue(nodeDamage, "hitlocation", "string", sHitLocation);
-	-- What made the hit, for effect filters.
 	DB.setValue(nodeDamage, "weapon", "string", rRoll.sWeapon or "");
 	DB.setValue(nodeDamage, "mode", "string", rRoll.sMode or "");
 	DB.setValue(nodeDamage, "attacktype", "string", rRoll.sAttackType or "");
-	-- @DMG parts already thrown with the roll.
 	DB.setValue(nodeDamage, "rolledeffects", "string", rRoll.sTargetEffects or "");
-	-- Injury Tolerance and Hardened as last chosen for the target.
 	DB.setValue(nodeDamage, "injurytolerance", "string", DB.getValue(nodeCT, "damage_injurytolerance", "None"));
 	DB.setValue(nodeDamage, "hardened", "string", DB.getValue(nodeCT, "damage_hardened", "None"));
 	-- Damage goes in last: an open damage window recalculates on it and needs the fields above.
 	DB.setValue(nodeDamage, "damage", "number", nTotal);
 end
 
--- Words in a defense's locations that cover each hit location. "Body" is torso, vitals and groin
--- [B283]; "all" is every location but the eyes.
+-- "Body" is torso, vitals and groin (B283); "all" is every location but the eyes.
 local _tLocationWords = {
 	Eye = { "eye", "eyes" },
 	Skull = { "skull", "head", "all" },
@@ -539,8 +520,7 @@ local _tLocationWords = {
 	Foot = { "foot", "feet", "extremities", "all" },
 };
 
--- DR of the equipped defenses covering a hit location (layers add, B286), and whether any defense
--- lists locations.
+-- Layers add (B286). Also returns whether any defense lists locations.
 local function getArmorDR(nodeActor, sHitLocation)
 	local tWords = {};
 	for _,s in ipairs(_tLocationWords[sHitLocation or ""] or {}) do
@@ -564,9 +544,7 @@ local function getArmorDR(nodeActor, sHitLocation)
 	return nDR, bHasLocations;
 end
 
--- DR at a hit location. With no locations on any equipped defense, the DR field applies everywhere.
--- Otherwise it is the armor covering the location plus the DR field's excess over torso armor (DR
--- from traits, which covers every location).
+-- With locations: the armor covering it plus the DR field's excess over torso armor (trait DR).
 function getLocationDR(rActor, sHitLocation)
 	local nodeActor = ActorManager.getCreatureNode(rActor);
 	local nGeneral = tonumber(string.match(DB.getValue(nodeActor, "combat.dr", "0"), "%-?%d+%.?%d*") or "") or 0;
@@ -651,8 +629,7 @@ function applyInjury(rSource, rTarget, sType, nInjury, sMessage)
     end
 end
 
--- Shock (B419): -1 per HP of injury (per HP/10 at 20+ HP) to DX and IQ rolls, to a maximum of -4,
--- until the end of the next turn. Adds to existing Shock. "IMMUNE: shock" and AUTOSHOCK stop it.
+-- Shock (B419): -1 per HP of injury (per HP/10 at 20+ HP) to DX and IQ, maximum -4.
 SHOCK_MAX = 4;
 SHOCK_EFFECT = "Shock";
 function applyShock(rActor, nInjury)
@@ -673,7 +650,6 @@ function applyShock(rActor, nInjury)
         return;
     end
 
-    -- Add to the penalty of a Shock effect already on the actor, and replace it.
     for _, nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, ActionDamage.SHOCK_EFFECT)) do
         for _, sComp in ipairs(EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))) do
             local tCompData = EffectManager.parseEffectCompSimple(sComp);
@@ -721,7 +697,7 @@ function updateDamage(rActor)
 	ActorManagerGURPS4e.updateHalfMoveDodge(rActor);
 end
 
--- Splits damage into separately rolled parts ("1d imp, 2d cut"). Commas inside brackets don't split.
+-- Commas inside brackets don't split.
 function splitDamageParts(sDamage)
     local tParts = {};
     local nDepth = 0;
@@ -751,7 +727,7 @@ function splitDamageParts(sDamage)
     return tResult;
 end
 
--- The damage roll for one part, or nil when it has nothing to roll ("HT-3 aff").
+-- nil when there is nothing to roll ("HT-3 aff").
 function buildDamageRoll(rActor, sWeapon, sMode, sDamage, bHalfDamage, sAttackType)
     -- "thr" and "sw" use the roller's current thrust or swing.
     sDamage = CharCombatManager.resolveActorDamage(rActor and ActorManager.getCreatureNode(rActor), sDamage);
@@ -791,9 +767,7 @@ function buildDamageRoll(rActor, sWeapon, sMode, sDamage, bHalfDamage, sAttackTy
     return rRoll;
 end
 
--- Builds the damage rolls without rolling them; the tooltip builds the same rolls. sNode is the weapon
--- mode rolled, which tells melee from ranged for effects. Each comma-separated part is its own roll
--- and hit, and a part with nothing to roll is left out.
+-- sNode is the weapon mode, which tells melee from ranged. Each comma-separated part is its own roll and hit.
 function getRolls(rActor, sWeapon, sMode, sDamage, bHalfDamage, sNode)
     local sAttackType = "";
     if (sNode or ""):match("rangedmodelist") then
@@ -815,7 +789,6 @@ end
 function performRoll(draginfo, rActor, sWeapon, sMode, sDamage, bHalfDamage, sNode)
     local tRolls = ActionDamage.getRolls(rActor, sWeapon, sMode, sDamage, bHalfDamage, sNode);
     if #tRolls == 0 then
-        -- Nothing to roll, such as an affliction.
         ChatManager.SystemMessage(string.format(Interface.getString("damage_message_nodice"), sWeapon or "", sDamage or ""));
         return;
     end
@@ -823,7 +796,7 @@ function performRoll(draginfo, rActor, sWeapon, sMode, sDamage, bHalfDamage, sNo
     ActionsManagerGURPS4e.performMultiAction(draginfo, rActor, "damage", tRolls);
 end
 
--- Rolls damage onto rActor with no attacker (DMGO, FATO). sLabel names the source in chat.
+-- No attacker (DMGO, FATO). sLabel names the source in chat.
 function performOngoingRoll(rActor, sDamage, sLabel, bSecret)
     local sResult, tResult = ActionDamage.parseDamageString(sDamage);
     local sExpr = tResult.sDamage or "";
@@ -851,13 +824,7 @@ function performOngoingRoll(rActor, sDamage, sLabel, bSecret)
     ActionsManager.actionDirect(nil, "damage", { rRoll }, rActor);
 end
 
--- Effects that change the damage and injury of a hit, for the CT damage window:
---   tDamage   @DMG on the target (parts thrown with the roll, tHit.sRolledEffects, are left out)
---   nDR       DR effects on the target
---   bImmune   IMMUNE on the target
---   nVuln, nReduce   the highest VULN and DMGRED, with sVulnRound and sReduceRound
---   tInjury   INJ on the attacker and @INJ on the target
--- Runs on every recalculation, so effects are not used up and no dice are rolled here.
+-- For the CT damage window. Runs on every recalculation, so effects are not used up and no dice are rolled here.
 function getDamageTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tHit)
     local tResult = { nDR = 0, nVuln = 1, nReduce = 1, bImmune = false, tNotes = {} };
     if not rTarget then
@@ -873,8 +840,7 @@ function getDamageTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tHit
     end
     local tExtra = { bIgnoreExpire = true };
 
-    -- Stores the highest VULN multiplier or DMGRED divisor above 1, its rounding and a note.
-    -- "VULN: 2" and "VULN: x2" are the same.
+    -- The highest VULN multiplier or DMGRED divisor above 1. "VULN: 2" and "VULN: x2" are the same.
     local function setHighestEffect(sTag, sNumber, sRound, sOp, sNoteFormat)
         for _, tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rTarget, sTag, tDescriptors, rSource, tExtra)) do
             local nValue = tComp.mod or 1;
@@ -929,17 +895,12 @@ function getDamageTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tHit
     return tResult;
 end
 
---
--- Effect dice
---
--- HEALO, @DMG, INJ and @INJ dice are thrown by the host as an "effectdice" roll, and acted on when
--- they land (onEffectDiceRoll).
---
+-- Effect dice (HEALO, @DMG, INJ, @INJ) are thrown by the host and acted on when they land (onEffectDiceRoll).
 
 EFFECTDICE_HEAL = "heal";
 EFFECTDICE_HIT = "hit";
 
--- Throws an effect part's dice at rTarget. tRoll says what the roll is for and is sent with it.
+-- tRoll says what the roll is for and is sent with it.
 function throwEffectDice(rTarget, tCompData, nMod, tRoll)
     local rRoll = {
         sType = "effectdice",
@@ -956,7 +917,6 @@ function throwEffectDice(rTarget, tCompData, nMod, tRoll)
     ActionsManager.actionDirect(nil, "effectdice", { rRoll }, rTarget);
 end
 
--- Shows the roll, then heals (HEALO) or stores it for its hit (@DMG, INJ, @INJ).
 function onEffectDiceRoll(_, rTarget, rRoll)
     local nTotal = tonumber(rRoll.nTotal) or 0;
     local bHeal = (rRoll.sEffectRoll == ActionDamage.EFFECTDICE_HEAL);
@@ -979,7 +939,7 @@ function onEffectDiceRoll(_, rTarget, rRoll)
     end
 end
 
--- HEALO: a number heals at once, dice heal when they land. Nothing is rolled for an unhurt bearer.
+-- A number heals at once, dice heal when they land. Nothing is rolled for an unhurt bearer.
 function performOngoingHealing(rActor, sPool, tCompData, sLabel)
     local nMod = tCompData.mod or 0;
     if #(tCompData.dice or {}) == 0 then
@@ -998,8 +958,7 @@ function performOngoingHealing(rActor, sPool, tCompData, sLabel)
     });
 end
 
--- Effect dice on the table for a hit, by hit entry and effect part key, with the time thrown.
--- A throw that has not landed after EFFECTDICE_TIMEOUT seconds is thrown again.
+-- By hit entry and effect part key, with the time thrown. Thrown again after EFFECTDICE_TIMEOUT seconds.
 local _tPendingEffectDice = {};
 local EFFECTDICE_TIMEOUT = 60;
 
@@ -1017,7 +976,6 @@ local function isEffectDicePending(sPending)
     end
     return true;
 end
--- The roll kept for an effect part (sKey) under a hit's entry, or nil.
 local function getStoredEffectDice(nodeDamage, sKey)
     for _, nodeRoll in ipairs(DB.getChildList(nodeDamage, "effectdice")) do
         if DB.getValue(nodeRoll, "key", "") == sKey then
@@ -1027,8 +985,7 @@ local function getStoredEffectDice(nodeDamage, sKey)
     return nil;
 end
 
--- Keeps a roll under the hit's entry unless the hit has gone or already has one. The key is written
--- last, as the damage window recalculates on it.
+-- The key is written last, as the damage window recalculates on it.
 function storeHitEffectDice(sDamagePath, sKey, nRoll)
     _tPendingEffectDice[sDamagePath .. "|" .. sKey] = nil;
     local nodeDamage = (sDamagePath ~= "") and DB.findNode(sDamagePath) or nil;
@@ -1040,8 +997,7 @@ function storeHitEffectDice(sDamagePath, sKey, nRoll)
     DB.setValue(nodeRoll, "key", "string", sKey);
 end
 
--- Total of the effect dice for one hit. Each part is rolled once: thrown when first counted and kept
--- under the entry's "effectdice". Also returns whether dice are still on the table (they count as 0).
+-- Each part is rolled once and kept under the entry's "effectdice".
 function getEffectDiceTotal(nodeDamage, tDiceComps, rTarget)
     local nTotal, bPending = 0, false;
     if not nodeDamage then
@@ -1069,9 +1025,7 @@ function getEffectDiceTotal(nodeDamage, tDiceComps, rTarget)
     return nTotal, bPending;
 end
 
--- Applies tAmounts to a hit's damage or injury: add and round (not below 0), then multiply and round
--- (not below nMin). Returns the value, what was added (or nil), the multipliers as text (or nil),
--- and whether effect dice are still on the table.
+-- Add and round (not below 0), then multiply and round (not below nMin).
 function applyEffectAmounts(nodeDamage, rTarget, nValue, tAmounts, nMin)
     local nAdded, sMult, bPending = nil, nil, false;
     if not tAmounts then
@@ -1106,7 +1060,6 @@ function applyEffectAmounts(nodeDamage, rTarget, nValue, tAmounts, nMin)
     return nValue, nAdded, sMult, bPending;
 end
 
--- Current injury (HP) or fatigue (FP) of an actor.
 function getCurrentInjury(rActor, sPool)
     if ActorManager.isPC(rActor) then
         local nodeChar = ActorManager.getCreatureNode(rActor);
@@ -1116,7 +1069,7 @@ function getCurrentInjury(rActor, sPool)
     return DB.getValue(nodeCT, (sPool == "FP") and "fatigue" or "injury", 0);
 end
 
--- Heals up to nHeal HP or FP, for ongoing effects (HEALO). Does nothing when unhurt.
+-- Does nothing when unhurt.
 function applyHealing(rActor, sPool, nHeal, sLabel)
     local nCurrent = ActionDamage.getCurrentInjury(rActor, sPool);
     local nApply = math.min(nHeal or 0, nCurrent);
@@ -1126,7 +1079,6 @@ function applyHealing(rActor, sPool, nHeal, sLabel)
     ActionDamage.applyInjury(nil, rActor, sPool, -nApply, sLabel);
 end
 
--- What a roll of basic thrust or swing damage is called.
 THRUST_NAME = "Basic Thrust";
 SWING_NAME = "Basic Swing";
 
@@ -1138,7 +1090,7 @@ function performSwingRoll(draginfo, rActor, sDamage)
     ActionDamage.performRoll(draginfo, rActor, ActionDamage.SWING_NAME, "", sDamage);
 end
 
--- A roll's damage as a tooltip writes it, in GURPS dice: "2d+3", "3dx2+1d", "(2d+3) x2".
+-- In GURPS dice: "2d+3", "3dx2+1d", "(2d+3) x2".
 function getDamageText(rRoll)
     local sText = ActionDamage.getDiceLabel(rRoll.aDice or {});
     local nMod = tonumber(rRoll.nMod) or 0;
@@ -1158,8 +1110,7 @@ function getDamageText(rRoll)
     return sText;
 end
 
--- Tooltip line for damage rolls (ActionDamage.getRolls) after rActor's DMG effects:
--- "Broadsword (Swing): 2d+3 after effects". nil when they don't change the damage.
+-- nil when DMG effects don't change the damage.
 function getPreviewText(rActor, tRolls)
     if not tRolls or (#tRolls == 0) then
         return nil;
@@ -1175,7 +1126,6 @@ function getPreviewText(rActor, tRolls)
     return ActionsManagerGURPS4e.getPreviewText(ActionsManagerGURPS4e.getRollLabel(tRolls[1]), table.concat(tAfter, ", "), table.concat(tBase, ", "));
 end
 
--- Helper functions
 function decodeDamageRoll(s)
     if type(s) ~= "string" then
         return nil, nil, nil;
@@ -1291,11 +1241,9 @@ function parseDamageString(s)
         str = str:gsub("&", " ")
         str = str:gsub(";", " ")
 
-        -- Remove characters not normally part of a standard damage string
-        -- Keep: letters, digits, spaces, (), [], + - . / x X * and ∞
+        -- Keep letters, digits, spaces, (), [], + - . / x X * and ∞.
         str = str:gsub("[^%a%d%s%(%)%[%]%+%-%./xX%*∞]", "")
 
-        -- Collapse whitespace
         str = trim(str:gsub("%s+", " "))
 
         return str

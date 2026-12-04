@@ -3,9 +3,7 @@
 -- attribution and copyright information.
 --
 
--- Condition buttons add the duration, expiration and tags from DataCommon.conditionpresets.
--- They time on the bearer's turn ("target" init source), so All-Out Defense lasts until the
--- bearer's next turn [B366].
+-- Timed on the bearer's turn ("target" init source), so All-Out Defense lasts until its next turn (B366).
 
 function onInit()
 	if super and super.onInit then
