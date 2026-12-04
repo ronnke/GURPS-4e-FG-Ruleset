@@ -89,7 +89,8 @@
 	<string name="ct_label_controlpoints">CP</string>
 	<string name="ct_tooltip_controlpoints">Control Points (Technical Grappling)</string>
 	<string name="ct_label_dodge">Dodge</string>
-	<string name="ct_tooltip_defense_aftereffects">%s after effects (%d before)</string>
+	<string name="ct_tooltip_defense_aftereffects">%s (%d base)</string>
+	<string name="roll_tooltip_aftereffects">%s after effects</string>
 	<string name="ct_label_parry">Parry</string>
 	<string name="ct_label_block">Block</string>
   <string name="ct_label_dr">DR</string>

@@ -393,6 +393,7 @@ TAG_CHECK = "CHECK";
 TAG_SKILL = "SKILL";
 TAG_SPELL = "SPELL";
 TAG_POWER = "POWER";
+TAG_OTHER = "OTHER";
 TAG_ATTACK = "ATK";
 TAG_ATTACK_AGAINST = "@ATK";
 TAG_DEFENSE = "DEF";
@@ -483,7 +484,7 @@ end
 local _tDamageTags = { ["DMG"] = true, ["@DMG"] = true, ["INJ"] = true, ["@INJ"] = true, ["VULN"] = true, ["DMGRED"] = true };
 local _tValueTags = {
 	["ST"] = true, ["DX"] = true, ["IQ"] = true, ["HT"] = true, ["WILL"] = true, ["PER"] = true,
-	["CHECK"] = true, ["SKILL"] = true, ["SPELL"] = true, ["POWER"] = true,
+	["CHECK"] = true, ["SKILL"] = true, ["SPELL"] = true, ["POWER"] = true, ["OTHER"] = true,
 	["ATK"] = true, ["@ATK"] = true, ["DEF"] = true, ["@DEF"] = true,
 	["REACT"] = true, ["INIT"] = true, ["MOVE"] = true,
 };

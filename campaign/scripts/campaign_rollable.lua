@@ -85,6 +85,73 @@ function getDefenseTarget(node)
     return getValue();
 end
 
+-- The kind of success roll (3d against a value) this control makes. nil for the rolls of dice alone:
+-- damage, reaction and initiative.
+function getSuccessRollKind()
+    if rollable_attribute or rollable_button_attribute then
+      return "attribute";
+    elseif rollable_skill or rollable_button_skill then
+      return "skill";
+    elseif rollable_spell or rollable_button_spell then
+      return "spell";
+    elseif rollable_power or rollable_button_power then
+      return "power";
+    elseif rollable_other or rollable_button_other then
+      return "other";
+    elseif rollable_ability or rollable_button_ability then
+      return "ability";
+    elseif rollable_melee or rollable_button_melee then
+      return "melee";
+    elseif rollable_ranged or rollable_button_ranged then
+      return "ranged";
+    elseif rollable_dodge or rollable_button_dodge then
+      return "dodge";
+    elseif rollable_parry or rollable_button_parry then
+      return "parry";
+    elseif rollable_block or rollable_button_block then
+      return "block";
+    elseif rollable_weaponparry or rollable_button_weaponparry then
+      return "weaponparry";
+    end
+    return nil;
+end
+
+-- Builds this control's success roll without rolling it: action() rolls it, and the tooltip previews it.
+-- nil for a weapon that can't parry.
+function getSuccessRoll(sKind, node, rActor)
+    if sKind == "attribute" then
+      return ActionAbility.getAttributeRoll(rActor, stat[1], getValue());
+    elseif sKind == "skill" then
+      return ActionAbility.getSkillRoll(rActor, DB.getValue(node, "name", ""), DB.getValue(node, "level", ""), DB.getPath(node));
+    elseif sKind == "spell" then
+      return ActionAbility.getSpellRoll(rActor, DB.getValue(node, "name", ""), DB.getValue(node, "level", ""), DB.getPath(node));
+    elseif sKind == "power" then
+      return ActionAbility.getPowerRoll(rActor, DB.getValue(node, "name", ""), DB.getValue(node, "level", ""), DB.getPath(node));
+    elseif sKind == "other" then
+      return ActionAbility.getOtherRoll(rActor, DB.getValue(node, "name", ""), DB.getValue(node, "level", ""), DB.getPath(node));
+    elseif sKind == "ability" then
+      return ActionAbility.getAbilityRoll(rActor, DB.getValue(node, "name", ""), DB.getValue(node, "level", ""), DB.getPath(node));
+    elseif sKind == "melee" then
+      return ActionMelee.getRoll(rActor, DB.getPath(node));
+    elseif sKind == "ranged" then
+      return ActionRanged.getRoll(rActor, DB.getPath(node));
+    elseif sKind == "dodge" then
+      return ActionDefense.getDodgeRoll(rActor, getDefenseTarget(node));
+    elseif sKind == "parry" then
+      return ActionDefense.getParryRoll(rActor, getDefenseTarget(node));
+    elseif sKind == "block" then
+      return ActionDefense.getBlockRoll(rActor, getDefenseTarget(node));
+    elseif sKind == "weaponparry" then
+      local nParry, sFlags = ManagerGURPS4e.getParryTarget(DB.getValue(node, "parry", ""), DB.getValue(node, "level", 0));
+      if not nParry then
+        return nil;
+      end
+      local sMode = DB.getValue(node, "name", "");
+      return ActionDefense.getWeaponParryRoll(rActor, DB.getValue(DB.getChild(node, "..."), "name", ""), sMode, sMode, tostring(nParry) .. sFlags);
+    end
+    return nil;
+end
+
 function action(draginfo)
     local  node = window.getDatabaseNode();
     if not node then
@@ -92,67 +159,16 @@ function action(draginfo)
     end
 
     local rActor = ActorManagerGURPS4e.resolveActor(node);
-    local sType = "dice";
-    local sDesc = "[ROLL]";
-    local sTargetDesc, nTarget, sWeapon, sDamage, sMode;
-    local aDice = { "d6","d6","d6" };
-    local nMod = 0;
-    
-    local rRoll = { sType = sType, sDesc = sDesc, aDice = aDice, nMod = nMod };
+    local sWeapon, sDamage, sMode;
 
     if draginfo then
       draginfo.setDatabaseNode(node);
     end
 
-    if rollable_attribute or rollable_button_attribute then
-      sTargetDesc = stat[1];
-      nTarget = getValue();
-      ActionAbility.performAttributeRoll(draginfo, rActor, sTargetDesc, nTarget);
-    elseif rollable_skill or rollable_button_skill then 
-      sTargetDesc = DB.getValue(node, "name", "");
-      nTarget = DB.getValue(node, "level", "");
-      ActionAbility.performSkillRoll(draginfo, rActor, sTargetDesc, nTarget, DB.getPath(node));
-    elseif rollable_spell or rollable_button_spell then
-      sTargetDesc = DB.getValue(node, "name", "");
-      nTarget = DB.getValue(node, "level", "");
-      ActionAbility.performSpellRoll(draginfo, rActor, sTargetDesc, nTarget, DB.getPath(node));
-    elseif rollable_power or rollable_button_power then
-      sTargetDesc = DB.getValue(node, "name", "");
-      nTarget = DB.getValue(node, "level", "");
-      ActionAbility.performPowerRoll(draginfo, rActor, sTargetDesc, nTarget, DB.getPath(node));
-    elseif rollable_other or rollable_button_other then
-      sTargetDesc = DB.getValue(node, "name", "");
-      nTarget = DB.getValue(node, "level", "");
-      ActionAbility.performOtherRoll(draginfo, rActor, sTargetDesc, nTarget, DB.getPath(node));
-    elseif rollable_ability or rollable_button_ability then
-      sTargetDesc = DB.getValue(node, "name", "");
-      nTarget = DB.getValue(node, "level", "");
-      ActionAbility.performAbilityRoll(draginfo, rActor, sTargetDesc, nTarget, DB.getPath(node));
-    elseif rollable_melee or rollable_button_melee then
-      local sNode = DB.getPath(node);
-      ActionMelee.performRoll(draginfo, rActor, sNode);
-    elseif rollable_ranged or rollable_button_ranged then
-      local sNode = DB.getPath(node);
-      ActionRanged.performRoll(draginfo, rActor, sNode);
-    elseif rollable_dodge or rollable_button_dodge then
-      nTarget = getDefenseTarget(node);
-      ActionDefense.performDodgeRoll(draginfo, rActor, nTarget);
-    elseif rollable_parry or rollable_button_parry then
-      nTarget = getDefenseTarget(node);
-      ActionDefense.performParryRoll(draginfo, rActor, nTarget);
-    elseif rollable_block or rollable_button_block then
-      nTarget = getDefenseTarget(node);
-      ActionDefense.performBlockRoll(draginfo, rActor, nTarget);
-    elseif rollable_weaponparry or rollable_button_weaponparry then
-      sWeapon = DB.getValue(DB.getChild(node, "..."), "name", "");
-      sMode = DB.getValue(node, "name", "");
-      sTargetDesc = DB.getValue(node, "name", "");
-      local nParry, sFlags = ManagerGURPS4e.getParryTarget(DB.getValue(node, "parry", ""), DB.getValue(node, "level", 0));
-      if not nParry then
-        -- No parry.
-        return;
-      end
-      ActionDefense.performWeaponParryRoll(draginfo, rActor, sWeapon, sMode, sTargetDesc, tostring(nParry) .. sFlags);
+    local sKind = getSuccessRollKind();
+    if sKind then
+      -- Nothing is rolled for a weapon that can't parry.
+      ActionsManagerGURPS4e.performAction(draginfo, rActor, getSuccessRoll(sKind, node, rActor));
     elseif rollable_damage or rollable_button_damage then
       sWeapon = DB.getValue(DB.getChild(node, "..."), "name", "");
       sMode = DB.getValue(node, "name", "");
@@ -174,8 +190,43 @@ function action(draginfo)
     elseif rollable_initiative or rollable_button_initiative then
       ActionInitiative.performRoll(draginfo, rActor);
     else
+      local rRoll = { sType = "dice", sDesc = "[ROLL]", aDice = { "d6","d6","d6" }, nMod = 0 };
       ActionsManagerGURPS4e.performAction(draginfo, rActor, rRoll);
     end  
+end
+
+-- Hovering over a success roll shows the value it would be made against after the roller's effects,
+-- under the control's own tooltip. A field that already shows a defense after effects keeps its tooltip.
+local _sTooltip = nil;
+
+function onHover(bOnControl)
+    if super and super.onHover then
+        super.onHover(bOnControl);
+    end
+    if bOnControl and not aftereffects then
+        updateEffectTooltip();
+    end
+end
+
+function updateEffectTooltip()
+    local sKind = getSuccessRollKind();
+    local node = sKind and window.getDatabaseNode();
+    if not node then
+        return;
+    end
+
+    local rActor = ActorManagerGURPS4e.resolveActor(node);
+    local sText = ActionsManagerGURPS4e.getRollPreviewText(rActor, getSuccessRoll(sKind, node, rActor));
+    if sText then
+        -- The control's own tooltip is kept from before the first change.
+        if not _sTooltip then
+            _sTooltip = getTooltipText and getTooltipText() or "";
+        end
+        setTooltipText((_sTooltip ~= "") and (_sTooltip .. "\r" .. sText) or sText);
+    elseif _sTooltip then
+        setTooltipText(_sTooltip);
+        _sTooltip = nil;
+    end
 end
 
 function onButtonPress()

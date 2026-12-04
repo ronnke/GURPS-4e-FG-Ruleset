@@ -5,7 +5,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 ## New features
 
 ### Effects
-- **Roll modifiers:** `ATK`, `DEF`, `DMG`, `INIT`, `REACT`, `CHECK`, attribute tags, `SKILL`, `SPELL` and `POWER`, plus `@ATK` and `@DEF` for rolls against the bearer. Filter by name, weapon, melee or ranged, and damage type.
+- **Roll modifiers:** `ATK`, `DEF`, `DMG`, `INIT`, `REACT`, `CHECK`, attribute tags, `SKILL`, `SPELL`, `POWER` and `OTHER`, plus `@ATK` and `@DEF` for rolls against the bearer. Filter by name, weapon, melee or ranged, and damage type.
 - **Damage taken:** `DR`, `VULN`, `DMGRED`, `IMMUNE` and `@DMG` (added to each hit before DR), applied in the CT damage window. Filter by hit location, damage type, weapon and mode, and melee or ranged.
 - **Injury:** `INJ` on the attacker and `@INJ` on the target add to injury after DR and wound modifiers.
 - **GURPS dice:** `DMG: 1d` is 1d6 and `INJ: 4d+2` is 4d6+2. `1d4+2` still works. Dice in `@DMG`, `INJ` and `@INJ` roll once per hit.
@@ -24,6 +24,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Low FP:** below 1/3 FP, ST rolls use half ST, rounded up (B426).
 - **Half Move and Dodge:** below 1/3 HP or FP, current Move and dodge rolls are halved, rounded up (B419, B426).
 - **Defenses after effects:** the GM's combat tracker and the locked character sheet show Dodge, Parry and Block after `DEF` effects, with the defense as written in the tooltip.
+- **Rolls after effects:** hovering over an attribute, skill, spell, power, attack, parry or defense roll shows the value it will be rolled against after the character's effects, when they change it. Effects that depend on a target or attacker are not counted until the roll is made, and one-use effects are not spent by looking.
 - Low FP and Half Move and Dodge are removed on recovery.
 - Option "Combat: Show non-friendly auto effects" (GM or All, default GM) sets who sees these on non-friendly combatants.
 

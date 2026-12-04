@@ -47,7 +47,7 @@ function onRoll(rSource, rTarget, rRoll)
     local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
     local nTotal = ActionsManagerGURPS4e.total(rRoll);
 
-    -- Weapon details were captured in performRoll: the node may be gone or not visible here by now.
+    -- Weapon details were captured in getRoll: the node may be gone or not visible here by now.
     local sWeapon = rRoll.sWeapon or "";
     local sMode = rRoll.sMode or "";
     local nTarget = tonumber(rRoll.nTarget) or 0;
@@ -98,7 +98,8 @@ function onPostRoll(rSource, rRoll)
     DB.setValue(nodeWeapon, "ammo", "number", nAmmo);
 end
 
-function performRoll(draginfo, rActor, sNode)
+-- Builds the roll without rolling it; a tooltip builds the same roll (ActionsManagerGURPS4e.getRollPreview).
+function getRoll(rActor, sNode)
     local rRoll = { sType = "ranged", sDesc = "[RANGED]", aDice = { "d6","d6","d6" }, nMod = 0, sNode = sNode };
 
     -- Capture the weapon details while the node is available.
@@ -116,5 +117,9 @@ function performRoll(draginfo, rActor, sNode)
         rRoll.nRcl = ((nRcl == nil or nRcl < 1) and 1 or nRcl);
     end
 
-    ActionsManagerGURPS4e.performAction(draginfo, rActor, rRoll);
+    return rRoll;
+end
+
+function performRoll(draginfo, rActor, sNode)
+    ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionRanged.getRoll(rActor, sNode));
 end
