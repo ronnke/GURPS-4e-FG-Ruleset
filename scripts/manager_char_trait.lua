@@ -1,74 +1,49 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
+local function getTraitList(nodeTrait)
+	if LibraryDataGURPS4e.isAdvantage(nodeTrait) then
+		return "traits.adslist";
+	elseif LibraryDataGURPS4e.isPerk(nodeTrait) then
+		return "traits.perkslist";
+	elseif LibraryDataGURPS4e.isDisadvantage(nodeTrait) then
+		return "traits.disadslist";
+	elseif LibraryDataGURPS4e.isQuirk(nodeTrait) then
+		return "traits.quirkslist";
+	elseif LibraryDataGURPS4e.isFeature(nodeTrait) then
+		return "traits.featureslist";
+	end
+	return nil;
+end
+
 function addTrait(nodeChar, nodeTrait)
-	if not nodeChar or not nodeTrait then  
+	if not nodeChar or not nodeTrait then
 		return false;
 	end
- 
-	local bAdvantage = LibraryDataGURPS4e.isAdvantage(nodeTrait);
-	local bDisadvantage = LibraryDataGURPS4e.isDisadvantage(nodeTrait);
-	local bPerk = LibraryDataGURPS4e.isPerk(nodeTrait);
-	local bQuirk = LibraryDataGURPS4e.isQuirk(nodeTrait);
-	local bFeature = LibraryDataGURPS4e.isFeature(nodeTrait);
-
-	if not (bAdvantage or bDisadvantage or bPerk or bQuirk or bFeature) then
-		return false;
-	end
-
-	local nodeActor = ActorManager.getCreatureNode(nodeChar);
-	if not nodeActor then
+	local sList = getTraitList(nodeTrait);
+	if not sList or not ActorManager.getCreatureNode(nodeChar) then
 		return false;
 	end
 
 	if ActorManager.isRecordType(nodeChar, "npc") then
-		local nodeNPCTraits = DB.getChild(nodeChar, "traits");
-		if not nodeNPCTraits then
-			nodeNPCTraits = DB.createChild(nodeChar, "traits");
+		local sTraits = DB.getValue(nodeChar, "traits.description", "");
+		if sTraits ~= "" then
+			sTraits = sTraits .. ", ";
 		end
-		
-		local traits = DB.getValue(nodeNPCTraits,"description","");  
-		if not (traits == nil or traits == "") then
-			traits = traits .. ", ";
-		end
-		traits = traits .. DB.getValue(nodeTrait,"name","");
-
-		DB.setValue(nodeNPCTraits, "description", "string", traits);  
-
+		DB.setValue(nodeChar, "traits.description", "string", sTraits .. DB.getValue(nodeTrait, "name", ""));
 		return true;
 	end
 
 	if ActorManager.isPC(nodeChar) then
-		local traitList;
-		if bAdvantage then
-			traitList = "traits.adslist";
-		elseif bPerk then
-			traitList = "traits.perkslist";
-		elseif bDisadvantage then
-			traitList = "traits.disadslist";
-		elseif bQuirk then
-			traitList = "traits.quirkslist";
-		elseif bFeature then
-			traitList = "traits.featureslist";
-		else
-			return false;
-		end
-
-		local nodeTraitList = DB.getChild(nodeChar, traitList);
-		if not nodeTraitList then
-			nodeTraitList = DB.createChild(nodeChar, traitList);
-		end
-
-		local nodeNewTrait = DB.createChild(nodeTraitList);
-		DB.setValue(nodeNewTrait, "type", "string", DB.getValue(nodeTrait,"type",""));  
-		DB.setValue(nodeNewTrait, "subtype", "string", DB.getValue(nodeTrait,"subtype",""));  
-		DB.setValue(nodeNewTrait, "name", "string", DB.getValue(nodeTrait,"name",""));  
-		DB.setValue(nodeNewTrait, "points", "number", DB.getValue(nodeTrait,"points",0));
+		local nodeNewTrait = DB.createChild(DB.createChild(nodeChar, sList));
+		DB.setValue(nodeNewTrait, "type", "string", DB.getValue(nodeTrait, "type", ""));
+		DB.setValue(nodeNewTrait, "subtype", "string", DB.getValue(nodeTrait, "subtype", ""));
+		DB.setValue(nodeNewTrait, "name", "string", DB.getValue(nodeTrait, "name", ""));
+		DB.setValue(nodeNewTrait, "points", "number", DB.getValue(nodeTrait, "points", 0));
 		DB.setValue(nodeNewTrait, "page", "string", DB.getValue(nodeTrait, "page", ""));
-		DB.setValue(nodeNewTrait, "text", "formattedtext", DB.getValue(nodeTrait,"text",""));
-
+		DB.setValue(nodeNewTrait, "text", "formattedtext", DB.getValue(nodeTrait, "text", ""));
 		return true;
 	end
 

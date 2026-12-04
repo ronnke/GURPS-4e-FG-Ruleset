@@ -140,6 +140,8 @@
 	<script name="CharEncumbranceManagerGURPS4e" file="scripts/manager_encumbrance_GURPS4e.lua" />
 	<script name="DiceManagerGURPS4e" file="scripts/manager_dice_GURPS4e.lua" />
 	<script name="TokenManagerGURPS4e" file="scripts/manager_token_GURPS4e.lua" />
+	<script name="ModifierStackManagerGURPS4e" file="scripts/manager_modifierstack_GURPS4e.lua" />
+	<script name="WindowManagerGURPS4e" file="scripts/manager_window_GURPS4e.lua" />
 
 	<script name="CharManager" file="scripts/manager_char.lua" />
 	<script name="CharTraitManager" file="scripts/manager_char_trait.lua" />
@@ -154,7 +156,5 @@
 	<script name="ActionDamage" file="scripts/manager_action_damage.lua" />
 	<script name="ActionReaction" file="scripts/manager_action_reaction.lua" />
 	<script name="ActionInitiative" file="scripts/manager_action_initiative.lua" />
-
-	<script name="ModifierStack" file="scripts/manager_modifierstack.lua" />		
 
 </root>

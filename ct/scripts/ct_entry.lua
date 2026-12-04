@@ -1,5 +1,5 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
@@ -11,7 +11,6 @@ function onInit()
 	self.onHealthChanged();
 	self.onFatigueChanged();
 
-	-- InjuryManagerGURPS4e keeps "hps" and "fps"; they change whenever a pool does.
 	local node = getDatabaseNode();
 	DB.addHandler(DB.getPath(node, "hps"), "onUpdate", self.onHealthChanged);
 	DB.addHandler(DB.getPath(node, "fps"), "onUpdate", self.onFatigueChanged);
@@ -29,18 +28,14 @@ function onActiveChanged()
 end
 
 function getSectionToggle(sKey)
-	local bResult = false;
-
-	local sButtonName = "button_section_" .. sKey;
-	local cButton = self[sButtonName];
-	if cButton then
-		bResult = (cButton.getValue() == 1);
-		if ((sKey == "stats") or (sKey == "combat")) and self.isActive() and not self.isPC() then
-			bResult = true;
-		end
+	local cButton = self["button_section_" .. sKey];
+	if not cButton then
+		return false;
 	end
-
-	return bResult;
+	if ((sKey == "stats") or (sKey == "combat")) and self.isActive() and not self.isPC() then
+		return true;
+	end
+	return (cButton.getValue() == 1);
 end
 
 function onHealthChanged()

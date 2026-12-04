@@ -251,9 +251,7 @@
 		<button_listitem_right name="isection">
 			<script>
 				function onInit()
-					if target[1] and window[target[1]] then
-						window[target[1]].setVisible(getValue() == 1);
-					end
+					onValueChanged();
 				end
 				function onValueChanged()
 					if target[1] and window[target[1]] then

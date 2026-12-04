@@ -14,17 +14,16 @@
 				if super and super.onInit then
 					super.onInit();
 				end
-				-- Colour the status text on open.
 				self.onHealthChanged();
 				self.onFatigueChanged();
 			end
 			function onHealthChanged()
-				local rActor = ActorManager.resolveActor(getDatabaseNode())
+				local rActor = ActorManager.resolveActor(getDatabaseNode());
 				local _, _, sColor = ActorManagerGURPS4e.getInjuryStatus(rActor);
 				hpstatus.setColor(sColor);
 			end
 			function onFatigueChanged()
-				local rActor = ActorManager.resolveActor(getDatabaseNode())
+				local rActor = ActorManager.resolveActor(getDatabaseNode());
 				local _, _, sColor = ActorManagerGURPS4e.getFatigueStatus(rActor);
 				fpstatus.setColor(sColor);
 			end

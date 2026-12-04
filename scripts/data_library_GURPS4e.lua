@@ -1,13 +1,12 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
-function getItemIsIdentified(vRecord, vDefault)
-	return RecordDataManager.getIDState("item", vRecord, true);
-end
+--
+-- Record types
+--
 
--- vRecord is a node or a node path.
 local function getRecordNode(vRecord)
 	if type(vRecord) == "string" then
 		return DB.findNode(vRecord);
@@ -17,27 +16,33 @@ local function getRecordNode(vRecord)
 	return nil;
 end
 
--- Returns: type contains sWord, type, subtype (lower case).
+local function getLowerField(nodeRecord, sField)
+	return StringManager.trim(DB.getValue(nodeRecord, sField, "")):lower();
+end
+
+function getItemIsIdentified(vRecord)
+	return RecordDataManager.getIDState("item", vRecord, true);
+end
+
 function itemTypeContains(vRecord, sWord)
 	local nodeItem = getRecordNode(vRecord);
 	if not nodeItem then
 		return false, "", "";
 	end
-	local sTypeLower = StringManager.trim(DB.getValue(nodeItem, "type", "")):lower();
-	local sSubtypeLower = StringManager.trim(DB.getValue(nodeItem, "subtype", "")):lower();
-	return (string.find(sTypeLower, sWord, 1, true) ~= nil), sTypeLower, sSubtypeLower;
+	local sTypeLower = getLowerField(nodeItem, "type");
+	return (sTypeLower:find(sWord, 1, true) ~= nil), sTypeLower, getLowerField(nodeItem, "subtype");
 end
 
 function recordTypeMatches(vRecord, sWord, bExact)
 	local nodeRecord = getRecordNode(vRecord);
 	if not nodeRecord then
-		return false, "", "";
+		return false;
 	end
-	local sTypeLower = StringManager.trim(DB.getValue(nodeRecord, "type", "")):lower();
+	local sTypeLower = getLowerField(nodeRecord, "type");
 	if bExact then
 		return (sTypeLower == sWord);
 	end
-	return (string.find(sTypeLower, sWord, 1, true) ~= nil);
+	return (sTypeLower:find(sWord, 1, true) ~= nil);
 end
 
 function isDefense(vRecord) return LibraryDataGURPS4e.itemTypeContains(vRecord, "defense"); end
@@ -59,6 +64,23 @@ function isPerk(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "p
 function isQuirk(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "quirk", true); end
 function isFeature(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "feature", true); end
 
+--
+-- Record data
+--
+
+local function getSheetTraitRecord()
+	return {
+		tOptions = {
+			bNoDuplicate = true,
+			bNoShare = true,
+			bHidden = true,
+		},
+		aCustom = {
+			tWindowMenu = { ["right"] = { "chat_output" } },
+		},
+	};
+end
+
 aRecordOverrides = {
 	-- Core Overrides
 	["charsheet"] = {
@@ -66,17 +88,17 @@ aRecordOverrides = {
 			bNoLock = false,
 		},
 	},
-	["npc"] = { 
-		aDataMap = { "npc", "reference.npcs", "reference.npc", "reference.npcdata" }, 
-		aGMListButtons = { "button_npc_byletter", "button_npc_bytype" };
+	["npc"] = {
+		aDataMap = { "npc", "reference.npcs", "reference.npc", "reference.npcdata" },
+		aGMListButtons = { "button_npc_byletter", "button_npc_bytype" },
 		aCustomFilters = {
 			["Type"] = { sField = "type" },
 		},
 	},
-	["item"] = { 
-		aDataMap = { "item", "reference.items", "reference.item", "reference.itemdata" }, 
-		aGMListButtons = { "button_item_bytype", "button_item_defense", "button_item_meleeweapon", "button_item_rangedweapon" };
-		aPlayerListButtons = { "button_item_bytype", "button_item_defense", "button_item_meleeweapon", "button_item_rangedweapon" };
+	["item"] = {
+		aDataMap = { "item", "reference.items", "reference.item", "reference.itemdata" },
+		aGMListButtons = { "button_item_bytype", "button_item_defense", "button_item_meleeweapon", "button_item_rangedweapon" },
+		aPlayerListButtons = { "button_item_bytype", "button_item_defense", "button_item_meleeweapon", "button_item_rangedweapon" },
 		aCustomFilters = {
 			["Type"] = { sField = "type" },
 			["Sub Type"] = { sField = "subtype" },
@@ -85,15 +107,15 @@ aRecordOverrides = {
 			tWindowMenu = { ["right"] = { "chat_output" } },
 		},
 	},
-	["note"] = { 
+	["note"] = {
 		aCustom = {
 			tWindowMenu = { ["right"] = { "chat_output" } },
 		},
 	},
-	["vehicle"] = { 
-		aDataMap = { "vehicle", "reference.vehicles", "reference.vehicle", "reference.vehicledata" }, 
-		aGMListButtons = { "button_vehicle_groundvehicle", "button_vehicle_watercraft", "button_vehicle_aircraft", "button_vehicle_spacecraft" };
-		aPlayerListButtons = { "button_vehicle_groundvehicle", "button_vehicle_watercraft", "button_vehicle_aircraft", "button_vehicle_spacecraft" };
+	["vehicle"] = {
+		aDataMap = { "vehicle", "reference.vehicles", "reference.vehicle", "reference.vehicledata" },
+		aGMListButtons = { "button_vehicle_groundvehicle", "button_vehicle_watercraft", "button_vehicle_aircraft", "button_vehicle_spacecraft" },
+		aPlayerListButtons = { "button_vehicle_groundvehicle", "button_vehicle_watercraft", "button_vehicle_aircraft", "button_vehicle_spacecraft" },
 		aCustomFilters = {
 			["Type"] = { sField = "type" },
 			["Sub Type"] = { sField = "subtype" },
@@ -104,11 +126,10 @@ aRecordOverrides = {
 	},
 
 	-- New Record Types
-
 	["ability"] = {
-		aDataMap = { "ability", "reference.abilities", "reference.ability", "reference.abilitydata" }, 
-		aGMListButtons = { "button_ability_skill", "button_ability_spell", "button_ability_power", "button_ability_other" };
-		aPlayerListButtons = { "button_ability_skill", "button_ability_spell", "button_ability_power", "button_ability_other" };
+		aDataMap = { "ability", "reference.abilities", "reference.ability", "reference.abilitydata" },
+		aGMListButtons = { "button_ability_skill", "button_ability_spell", "button_ability_power", "button_ability_other" },
+		aPlayerListButtons = { "button_ability_skill", "button_ability_spell", "button_ability_power", "button_ability_other" },
 		sSidebarCategory = "create",
 		tOptions = {
 			bExport = true,
@@ -122,9 +143,9 @@ aRecordOverrides = {
 		},
 	},
 	["trait"] = {
-		aDataMap = { "trait", "reference.traits", "reference.trait", "reference.traitdata" }, 
-		aGMListButtons = { "button_trait_advantage", "button_trait_disadvantage", "button_trait_perk", "button_trait_quirk", "button_trait_feature" };
-		aPlayerListButtons = { "button_trait_advantage", "button_trait_disadvantage", "button_trait_perk", "button_trait_quirk", "button_trait_feature" };
+		aDataMap = { "trait", "reference.traits", "reference.trait", "reference.traitdata" },
+		aGMListButtons = { "button_trait_advantage", "button_trait_disadvantage", "button_trait_perk", "button_trait_quirk", "button_trait_feature" },
+		aPlayerListButtons = { "button_trait_advantage", "button_trait_disadvantage", "button_trait_perk", "button_trait_quirk", "button_trait_feature" },
 		sSidebarCategory = "create",
 		tOptions = {
 			bExport = true,
@@ -137,37 +158,31 @@ aRecordOverrides = {
 			tWindowMenu = { ["right"] = { "chat_output" } },
 		},
 	},
-	["trait_advantage"] = {
-		tOptions = {
-			bNoDuplicate = true,
-			bNoShare = true,
-			bHidden = true,
-		},
-		aCustom = {
-			tWindowMenu = { ["right"] = { "chat_output" } },
-		},
-	}, 
-	["trait_disadvantage"] = {
-		tOptions = {
-			bNoDuplicate = true,
-			bNoShare = true,
-			bHidden = true,
-		},
-		aCustom = {
-			tWindowMenu = { ["right"] = { "chat_output" } },
-		},
-	},
-	["trait_feature"] = {
-		tOptions = {
-			bNoDuplicate = true,
-			bNoShare = true,
-			bHidden = true,
-		},
-		aCustom = {
-			tWindowMenu = { ["right"] = { "chat_output" } },
-		},
-	},
+	["trait_advantage"] = getSheetTraitRecord(),
+	["trait_disadvantage"] = getSheetTraitRecord(),
+	["trait_feature"] = getSheetTraitRecord(),
 };
+
+--
+-- List views
+--
+
+local function getTraitListView(sType)
+	return {
+		aColumns = {
+			{ sName = "name", sType = "string", sHeadingRes = "trait_grouped_label_name", nWidth=160 },
+			{ sName = "points", sType = "number", sHeadingRes = "trait_grouped_label_points", nWidth=80, bCentered=true },
+			{ sName = "page", sType = "string", sHeadingRes = "trait_grouped_label_page", nWidth=60, bCentered=true },
+		},
+		aFilters = {
+			{ sDBField = "type", vFilterValue = sType },
+		},
+		aGroups = {
+			{ sDBField = "subtype" }
+		},
+		aGroupValueOrder = {},
+	};
+end
 
 aListViews = {
 	["npc"] = {
@@ -177,10 +192,10 @@ aListViews = {
 				{ sName = "pts", sType = "number", sHeadingRes = "npc_grouped_label_pts", sTooltipRes = "npc_grouped_tooltip_pts", bCentered=true },
 			},
 			aFilters = {},
-			aGroups = { 
-				{ sDBField = "name", nLength = 1 } 
+			aGroups = {
+				{ sDBField = "name", nLength = 1 }
 			},
-			aGroupValueOrder = { },
+			aGroupValueOrder = {},
 		},
 		["bytype"] = {
 			aColumns = {
@@ -188,8 +203,8 @@ aListViews = {
 				{ sName = "pts", sType = "number", sHeadingRes = "npc_grouped_label_pts", sTooltipRes = "npc_grouped_tooltip_pts", bCentered=true },
 			},
 			aFilters = {},
-			aGroups = { 
-				{ sDBField = "type" } 
+			aGroups = {
+				{ sDBField = "type" }
 			},
 			aGroupValueOrder = {},
 		},
@@ -204,11 +219,11 @@ aListViews = {
 				{ sName = "skillprerequisite", sType = "string", sHeadingRes = "ability_grouped_label_prerequisite", nWidth=120 },
 				{ sName = "page", sType = "string", sHeadingRes = "ability_grouped_label_page", nWidth=60, bCentered=true },
 			},
-			aFilters = { 
-				{ sDBField = "type", vFilterValue = "Skill" }, 
+			aFilters = {
+				{ sDBField = "type", vFilterValue = "Skill" },
 			},
-			aGroups = { 
-				{ sDBField = "subtype" } 
+			aGroups = {
+				{ sDBField = "subtype" }
 			},
 			aGroupValueOrder = {},
 		},
@@ -222,12 +237,12 @@ aListViews = {
 				{ sName = "spellprerequisite", sType = "string", sHeadingRes = "ability_grouped_label_prerequisite", nWidth=120 },
 				{ sName = "page", sType = "string", sHeadingRes = "ability_grouped_label_page", nWidth=60, bCentered=true },
 			},
-			aFilters = { 
-				{ sDBField = "type", vFilterValue = "Spell" }, 
+			aFilters = {
+				{ sDBField = "type", vFilterValue = "Spell" },
 			},
-			aGroups = { 
+			aGroups = {
 				{ sDBField = "subtype" },
-				{ sDBField = "spellcollege" } 
+				{ sDBField = "spellcollege" }
 			},
 			aGroupValueOrder = {},
 		},
@@ -238,10 +253,10 @@ aListViews = {
 				{ sName = "powerdefault", sType = "string", sHeadingRes = "ability_grouped_label_default", nWidth=100 },
 				{ sName = "page", sType = "string", sHeadingRes = "ability_grouped_label_page", nWidth=60, bCentered=true },
 			},
-			aFilters = { 
-				{ sDBField = "type", vFilterValue = "Power" }, 
+			aFilters = {
+				{ sDBField = "type", vFilterValue = "Power" },
 			},
-			aGroups = { 
+			aGroups = {
 				{ sDBField = "subtype" },
 			},
 			aGroupValueOrder = {},
@@ -253,10 +268,10 @@ aListViews = {
 				{ sName = "otherpoints", sType = "number", sHeadingRes = "ability_grouped_label_points", nWidth=100, bCentered=true },
 				{ sName = "page", sType = "string", sHeadingRes = "ability_grouped_label_page", nWidth=60, bCentered=true },
 			},
-			aFilters = { 
-				{ sDBField = "type", vFilterValue = "Other" }, 
+			aFilters = {
+				{ sDBField = "type", vFilterValue = "Other" },
 			},
-			aGroups = { 
+			aGroups = {
 				{ sDBField = "subtype" },
 			},
 			aGroupValueOrder = {},
@@ -264,76 +279,11 @@ aListViews = {
 	},
 
 	["trait"] = {
-		["advantage"] = {
-			aColumns = {
-				{ sName = "name", sType = "string", sHeadingRes = "trait_grouped_label_name", nWidth=160 },
-				{ sName = "points", sType = "number", sHeadingRes = "trait_grouped_label_points", nWidth=80, bCentered=true },
-				{ sName = "page", sType = "string", sHeadingRes = "trait_grouped_label_page", nWidth=60, bCentered=true },
-			},
-			aFilters = { 
-				{ sDBField = "type", vFilterValue = "Advantage" }, 
-			},
-			aGroups = { 
-				{ sDBField = "subtype" } 
-			},
-			aGroupValueOrder = {},
-		},
-		["disadvantage"] = {
-			aColumns = {
-				{ sName = "name", sType = "string", sHeadingRes = "trait_grouped_label_name", nWidth=160 },
-				{ sName = "points", sType = "number", sHeadingRes = "trait_grouped_label_points", nWidth=80, bCentered=true },
-				{ sName = "page", sType = "string", sHeadingRes = "trait_grouped_label_page", nWidth=60, bCentered=true },
-			},
-			aFilters = { 
-				{ sDBField = "type", vFilterValue = "Disadvantage" }, 
-			},
-			aGroups = { 
-				{ sDBField = "subtype" } 
-			},
-			aGroupValueOrder = {},
-		},
-		["perk"] = {
-			aColumns = {
-				{ sName = "name", sType = "string", sHeadingRes = "trait_grouped_label_name", nWidth=160 },
-				{ sName = "points", sType = "number", sHeadingRes = "trait_grouped_label_points", nWidth=80, bCentered=true },
-				{ sName = "page", sType = "string", sHeadingRes = "trait_grouped_label_page", nWidth=60, bCentered=true },
-			},
-			aFilters = { 
-				{ sDBField = "type", vFilterValue = "Perk" }, 
-			},
-			aGroups = { 
-				{ sDBField = "subtype" } 
-			},
-			aGroupValueOrder = {},
-		},
-		["quirk"] = {
-			aColumns = {
-				{ sName = "name", sType = "string", sHeadingRes = "trait_grouped_label_name", nWidth=160 },
-				{ sName = "points", sType = "number", sHeadingRes = "trait_grouped_label_points", nWidth=80, bCentered=true },
-				{ sName = "page", sType = "string", sHeadingRes = "trait_grouped_label_page", nWidth=60, bCentered=true },
-			},
-			aFilters = { 
-				{ sDBField = "type", vFilterValue = "Quirk" }, 
-			},
-			aGroups = { 
-				{ sDBField = "subtype" } 
-			},
-			aGroupValueOrder = {},
-		},
-		["feature"] = {
-			aColumns = {
-				{ sName = "name", sType = "string", sHeadingRes = "trait_grouped_label_name", nWidth=160 },
-				{ sName = "points", sType = "number", sHeadingRes = "trait_grouped_label_points", nWidth=80, bCentered=true },
-				{ sName = "page", sType = "string", sHeadingRes = "trait_grouped_label_page", nWidth=60, bCentered=true },
-			},
-			aFilters = { 
-				{ sDBField = "type", vFilterValue = "Feature" }, 
-			},
-			aGroups = { 
-				{ sDBField = "subtype" } 
-			},
-			aGroupValueOrder = {},
-		},
+		["advantage"] = getTraitListView("Advantage"),
+		["disadvantage"] = getTraitListView("Disadvantage"),
+		["perk"] = getTraitListView("Perk"),
+		["quirk"] = getTraitListView("Quirk"),
+		["feature"] = getTraitListView("Feature"),
 	},
 
 	["item"] = {
@@ -346,11 +296,11 @@ aListViews = {
 				{ sName = "lc", sType = "string", sHeadingRes = "item_grouped_label_lc", nWidth=30, bCentered=true },
 			},
 			aFilters = {},
-			aGroups = { 
+			aGroups = {
 				{ sDBField = "type" },
-				{ sDBField = "subtype" } 
+				{ sDBField = "subtype" }
 			},
-			aGroupValueOrder = { },
+			aGroupValueOrder = {},
 		},
 		["defense"] = {
 			aColumns = {
@@ -365,11 +315,11 @@ aListViews = {
 				{ sName = "holdout", sType = "string", sHeadingRes = "item_grouped_label_holdout", nWidth=50, bCentered=true },
 				{ sName = "lc", sType = "string", sHeadingRes = "item_grouped_label_lc", nWidth=30, bCentered=true },
 			},
-			aFilters = { 
+			aFilters = {
 				{ sCustom = "item_isdefense" }
 			},
-			aGroups = { 
-				{ sDBField = "subtype" } 
+			aGroups = {
+				{ sDBField = "subtype" }
 			},
 			aGroupValueOrder = {},
 		},
@@ -385,11 +335,11 @@ aListViews = {
 				{ sName = "st", sType = "string", sHeadingRes = "item_grouped_label_st", sTooltipRes = "item_grouped_tooltip_st", nWidth=30, bCentered=true },
 				{ sName = "lc", sType = "string", sHeadingRes = "item_grouped_label_lc", nWidth=30, bCentered=true },
 			},
-			aFilters = { 
+			aFilters = {
 				{ sCustom = "item_ismeleeweapon" }
 			},
-			aGroups = { 
-				{ sDBField = "subtype" } 
+			aGroups = {
+				{ sDBField = "subtype" }
 			},
 			aGroupValueOrder = {},
 		},
@@ -409,11 +359,11 @@ aListViews = {
 				{ sName = "cost", sType = "string", sHeadingRes = "item_grouped_label_cost", bCentered=true },
 				{ sName = "lc", sType = "string", sHeadingRes = "item_grouped_label_lc", sTooltipRes = "item_grouped_tooltip_lc", nWidth=30, bCentered=true },
 			},
-			aFilters = { 
+			aFilters = {
 				{ sCustom = "item_israngedweapon" }
 			},
-			aGroups = { 
-				{ sDBField = "subtype" } 
+			aGroups = {
+				{ sDBField = "subtype" }
 			},
 			aGroupValueOrder = {},
 		},
@@ -437,11 +387,11 @@ aListViews = {
 				{ sName = "cost", sType = "string", sHeadingRes = "vehicle_grouped_label_cost", nWidth=80, bCentered=true },
 				{ sName = "locations", sType = "string", sHeadingRes = "vehicle_grouped_label_locations", nWidth=80, bCentered=true },
 			},
-			aFilters = { 
-				{ sDBField = "type", vFilterValue = "Ground Vehicle" }, 
+			aFilters = {
+				{ sDBField = "type", vFilterValue = "Ground Vehicle" },
 			},
-			aGroups = { 
-				{ sDBField = "subtype" } 
+			aGroups = {
+				{ sDBField = "subtype" }
 			},
 			aGroupValueOrder = {},
 		},
@@ -463,11 +413,11 @@ aListViews = {
 				{ sName = "locations", sType = "string", sHeadingRes = "vehicle_grouped_label_locations", nWidth=80, bCentered=true },
 				{ sName = "draft", sType = "string", sHeadingRes = "vehicle_grouped_label_draft", nWidth=40, bCentered=true },
 			},
-			aFilters = { 
-				{ sDBField = "type", vFilterValue = "Watercraft" }, 
+			aFilters = {
+				{ sDBField = "type", vFilterValue = "Watercraft" },
 			},
-			aGroups = { 
-				{ sDBField = "subtype" } 
+			aGroups = {
+				{ sDBField = "subtype" }
 			},
 			aGroupValueOrder = {},
 		},
@@ -489,11 +439,11 @@ aListViews = {
 				{ sName = "locations", sType = "string", sHeadingRes = "vehicle_grouped_label_locations", nWidth=80, bCentered=true },
 				{ sName = "stall", sType = "string", sHeadingRes = "vehicle_grouped_label_stall", nWidth=40, bCentered=true },
 			},
-			aFilters = { 
-				{ sDBField = "type", vFilterValue = "Aircraft" }, 
+			aFilters = {
+				{ sDBField = "type", vFilterValue = "Aircraft" },
 			},
-			aGroups = { 
-				{ sDBField = "subtype" } 
+			aGroups = {
+				{ sDBField = "subtype" }
 			},
 			aGroupValueOrder = {},
 		},
@@ -513,11 +463,11 @@ aListViews = {
 				{ sName = "cost", sType = "string", sHeadingRes = "vehicle_grouped_label_cost", nWidth=80, bCentered=true },
 				{ sName = "locations", sType = "string", sHeadingRes = "vehicle_grouped_label_locations", nWidth=80, bCentered=true },
 			},
-			aFilters = { 
-				{ sDBField = "type", vFilterValue = "Spacecraft" }, 
+			aFilters = {
+				{ sDBField = "type", vFilterValue = "Spacecraft" },
 			},
-			aGroups = { 
-				{ sDBField = "subtype" } 
+			aGroups = {
+				{ sDBField = "subtype" }
 			},
 			aGroupValueOrder = {},
 		},
@@ -525,11 +475,10 @@ aListViews = {
 };
 
 function onInit()
-	RecordIndexViewManager.setCustomFilterHandler("item_isidentified", getItemIsIdentified);
-	
-	RecordIndexViewManager.setCustomFilterHandler("item_isdefense", isDefense);
-	RecordIndexViewManager.setCustomFilterHandler("item_ismeleeweapon", isMeleeWeapon);
-	RecordIndexViewManager.setCustomFilterHandler("item_israngedweapon", isRangedWeapon);
+	RecordIndexViewManager.setCustomFilterHandler("item_isidentified", LibraryDataGURPS4e.getItemIsIdentified);
+	RecordIndexViewManager.setCustomFilterHandler("item_isdefense", LibraryDataGURPS4e.isDefense);
+	RecordIndexViewManager.setCustomFilterHandler("item_ismeleeweapon", LibraryDataGURPS4e.isMeleeWeapon);
+	RecordIndexViewManager.setCustomFilterHandler("item_israngedweapon", LibraryDataGURPS4e.isRangedWeapon);
 
 	RecordDataManager.overrideRecordData(aRecordOverrides);
 	RecordIndexViewManager.setRecordViews(aListViews);

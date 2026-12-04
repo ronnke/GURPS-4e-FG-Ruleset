@@ -1,5 +1,5 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
@@ -26,14 +26,16 @@ function onFactionChanged()
 	super.onFactionChanged();
 	updateHealthDisplay();
 end
+
 function onInjuryChanged()
-	local rActor = ActorManager.resolveActor(getDatabaseNode())
+	local rActor = ActorManager.resolveActor(getDatabaseNode());
 	local _, _, sColor = ActorManagerGURPS4e.getInjuryStatus(rActor);
 	hps.setColor(sColor);
 	status.setColor(sColor);
 end
+
 function onFatigueChanged()
-	local rActor = ActorManager.resolveActor(getDatabaseNode())
+	local rActor = ActorManager.resolveActor(getDatabaseNode());
 	local _, _, sColor = ActorManagerGURPS4e.getFatigueStatus(rActor);
 	fps.setColor(sColor);
 end

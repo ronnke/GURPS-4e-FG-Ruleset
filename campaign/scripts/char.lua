@@ -1,5 +1,5 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
@@ -8,7 +8,6 @@ function onInit()
 		super.onInit();
 	end
 
-	-- Only the owner can write the totals.
 	local nodeChar = getDatabaseNode();
 	if DB.isOwner(nodeChar) then
 		CharManager.updatePointsTotal(nodeChar);

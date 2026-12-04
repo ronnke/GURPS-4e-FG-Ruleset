@@ -1,9 +1,8 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
--- Effect dice for this hit are still on the table.
 local _bDicePending = false;
 local _bUpdating = false;
 local _bUpdateAgain = false;
@@ -15,21 +14,18 @@ function onInit()
 	local node = getDatabaseNode();
 	if node then
 		_sEffectDicePath = DB.getPath(node, "effectdice.*.key");
-		DB.addHandler(_sEffectDicePath, "onUpdate", onEffectDiceLanded);
+		DB.addHandler(_sEffectDicePath, "onUpdate", updateInjury);
 	end
-	updateInjury();
-end
-function onClose()
-	if _sEffectDicePath then
-		DB.removeHandler(_sEffectDicePath, "onUpdate", onEffectDiceLanded);
-		_sEffectDicePath = nil;
-	end
-end
-function onEffectDiceLanded()
 	updateInjury();
 end
 
--- nil unless the hit's target is in the combat tracker.
+function onClose()
+	if _sEffectDicePath then
+		DB.removeHandler(_sEffectDicePath, "onUpdate", updateInjury);
+		_sEffectDicePath = nil;
+	end
+end
+
 local function getTarget()
 	local node = getDatabaseNode();
 	local rActor = node and ActorManager.resolveActor(DB.getChild(node, "..."));
@@ -48,7 +44,6 @@ function onHitLocationChanged()
 	updateInjury();
 end
 
--- Kept on the target, so its next hit starts with the same choice.
 function saveTargetDefaults()
 	local node = getDatabaseNode();
 	local nodeCT = node and DB.getChild(node, "...");
@@ -58,7 +53,6 @@ function saveTargetDefaults()
 	end
 end
 
--- A call made while one is running runs after it.
 function updateInjury()
 	if _bUpdating then
 		_bUpdateAgain = true;
@@ -155,5 +149,5 @@ function applyDamage()
 end
 
 function removeEntry()
-	DB.deleteNode(getDatabaseNode())
+	DB.deleteNode(getDatabaseNode());
 end

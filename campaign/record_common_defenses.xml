@@ -14,7 +14,6 @@
 			end
 			function onLockModeChanged(bReadOnly)
 				WindowManager.callSafeControlsSetLockMode(self, { "parry", "block", "dr" }, bReadOnly);
-				-- An unlocked sheet shows the scores as written.
 				for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
 					self[sDefense .. "_aftereffects"].setLocked(bReadOnly);
 				end

@@ -1,25 +1,19 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
--- Shared by the advantage, disadvantage, feature, perk and quirk records, whose type is fixed.
 function onInit()
 	update();
 end
 
 function update()
-	local nodeRecord = getDatabaseNode();
-	local bReadOnly = WindowManager.getReadOnlyState(nodeRecord);
+	local bReadOnly = WindowManager.getReadOnlyState(getDatabaseNode());
 
-	local bSection1 = false;
-	if WindowManager.callSafeControlUpdate(self, "type", true) then bSection1 = true; end;
-	if WindowManager.callSafeControlUpdate(self, "page", bReadOnly) then bSection1 = true; end;
+	local bSection1 = WindowManagerGURPS4e.updateControls(self, { "type" }, true);
+	bSection1 = WindowManagerGURPS4e.updateControls(self, { "page" }, bReadOnly) or bSection1;
 	divider1.setVisible(bSection1);
-	
-	local bSection2 = false;
-	if WindowManager.callSafeControlUpdate(self, "points", bReadOnly) then bSection2 = true; end;
-	divider2.setVisible(bSection2);
-	
+	divider2.setVisible(WindowManagerGURPS4e.updateControls(self, { "points" }, bReadOnly));
+
 	text.setReadOnly(bReadOnly);
 end

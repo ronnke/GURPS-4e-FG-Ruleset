@@ -1,13 +1,11 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
--- Replaces CoreRPG's GameSystem script. Keep CoreRPG's entries in step when CoreRPG changes.
-
 actions = {
 	["dice"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = true },
-	["table"] = { sIcon = "action_table", },
+	["table"] = { sIcon = "action_table" },
 	["effect"] = { sIcon = "action_effect", sTargeting = "all" },
 	["ability"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = false },
 	["melee"] = { sIcon = "action_melee", bUseModStack = true, bAddMod = false, sTargeting = "each" },
@@ -15,16 +13,15 @@ actions = {
 	["dodge"] = { sIcon = "action_defense", bUseModStack = true, bAddMod = false },
 	["parry"] = { sIcon = "action_defense", bUseModStack = true, bAddMod = false },
 	["block"] = { sIcon = "action_defense", bUseModStack = true, bAddMod = false },
-	["damage"] = { sIcon = "action_damage", bUseModStack = true, bAddMod = true, sTargeting = "each"},
+	["damage"] = { sIcon = "action_damage", bUseModStack = true, bAddMod = true, sTargeting = "each" },
 	["reaction"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = true },
 	["initiative"] = { bUseModStack = true, bAddMod = true },
-	-- Effect dice thrown by the ruleset. No modifier box.
 	["effectdice"] = { sIcon = "action_effect", bAddMod = true },
 };
 
-languages = { };
+languages = {};
 
-currencies = { 
+currencies = {
 	{ name = "$", weight = 0.0, value = 1 },
 };
 currencyDefault = "$";
@@ -32,7 +29,7 @@ currencyDefault = "$";
 function onInit()
 	CombatListManager.registerStandardInitSupport();
 
-	GameSystem.registerStandardDeathMarkersGURPS()
+	GameSystem.registerStandardDeathMarkersGURPS();
 
 	VisionManager.addVisionType(Interface.getString("vision_nightvision"), "nightvision");
 end
@@ -44,7 +41,7 @@ function registerStandardDeathMarkersGURPS()
 	ImageDeathMarkerManager.registerCreatureTypes(DataCommon and DataCommon.creaturetype);
 end
 
-function getCreatureTypeGURPS(rActor)
+function getCreatureTypeGURPS()
 	return DataCommon.creaturedefaulttype;
 end
 

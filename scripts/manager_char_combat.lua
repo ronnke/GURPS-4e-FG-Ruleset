@@ -3,77 +3,100 @@
 -- attribution and copyright information.
 --
 
--- Combat lists that inventory items add entries to.
 local _tCombatLists = { "combat.defenseslist", "combat.meleecombatlist", "combat.rangedcombatlist" };
+local _tWeaponModeLists = {
+	{ sWeapons = "combat.meleecombatlist", sModes = "meleemodelist" },
+	{ sWeapons = "combat.rangedcombatlist", sModes = "rangedmodelist" },
+};
 
--- Attributes a weapon mode's skill can name, and the ability lists of PCs and NPCs.
 local _tWeaponSkillAttributes = { "strength", "dexterity", "intelligence", "health", "perception", "will" };
 local _tPCAbilityLists = { "skilllist", "spelllist", "powerlist", "otherlist" };
 local _tNPCAbilityLists = { "abilitieslist" };
 
 function onTabletopInit()
-	if Session.IsHost then
-		CharInventoryManager.registerFieldUpdateCallback("isidentified", CharCombatManager.onItemIDChanged);
-		CharInventoryManager.registerFieldUpdateCallback("carried", CharCombatManager.onCarriedChanged);
+	if not Session.IsHost then
+		return;
+	end
 
-		local tActorAbilityLists = {
-			["charsheet.*"] = _tPCAbilityLists,
-			["npc.*"] = _tNPCAbilityLists,
-			[CombatManager.CT_LIST .. ".*"] = _tNPCAbilityLists,
-		};
-		for sActors,tAbilityLists in pairs(tActorAbilityLists) do
-			for _,sList in ipairs(tAbilityLists) do
-				DB.addHandler(sActors .. ".abilities." .. sList .. ".*.level", "onUpdate", CharCombatManager.onWeaponSkillFieldChanged);
-				DB.addHandler(sActors .. ".abilities." .. sList .. ".*.name", "onUpdate", CharCombatManager.onWeaponSkillFieldChanged);
-				DB.addHandler(sActors .. ".abilities." .. sList, "onChildDeleted", CharCombatManager.onWeaponSkillDeleted);
-			end
-			for _,sAttribute in ipairs(_tWeaponSkillAttributes) do
-				DB.addHandler(sActors .. ".attributes." .. sAttribute, "onUpdate", CharCombatManager.onWeaponAttributeChanged);
-			end
+	CharInventoryManager.registerFieldUpdateCallback("isidentified", CharCombatManager.onItemIDChanged);
+	CharInventoryManager.registerFieldUpdateCallback("carried", CharCombatManager.onCarriedChanged);
 
-			DB.addHandler(sActors .. ".combat.meleecombatlist.*.meleemodelist.*.skill", "onUpdate", CharCombatManager.onModeSkillChanged);
-			DB.addHandler(sActors .. ".combat.rangedcombatlist.*.rangedmodelist.*.skill", "onUpdate", CharCombatManager.onModeSkillChanged);
-
-			DB.addHandler(sActors .. ".combat.meleecombatlist.*.meleemodelist.*.basedamage", "onUpdate", CharCombatManager.onModeBaseDamageChanged);
-			DB.addHandler(sActors .. ".combat.rangedcombatlist.*.rangedmodelist.*.basedamage", "onUpdate", CharCombatManager.onModeBaseDamageChanged);
-			DB.addHandler(sActors .. ".attributes.thrust", "onUpdate", CharCombatManager.onBasicDamageChanged);
-			DB.addHandler(sActors .. ".attributes.swing", "onUpdate", CharCombatManager.onBasicDamageChanged);
-
-			DB.addHandler(sActors .. ".attributes.strength", "onUpdate", CharCombatManager.onRangeSTChanged);
+	local tActorAbilityLists = {
+		["charsheet.*"] = _tPCAbilityLists,
+		["npc.*"] = _tNPCAbilityLists,
+		[CombatManager.CT_LIST .. ".*"] = _tNPCAbilityLists,
+	};
+	for sActors,tAbilityLists in pairs(tActorAbilityLists) do
+		for _,sList in ipairs(tAbilityLists) do
+			DB.addHandler(sActors .. ".abilities." .. sList .. ".*.level", "onUpdate", CharCombatManager.onWeaponSkillFieldChanged);
+			DB.addHandler(sActors .. ".abilities." .. sList .. ".*.name", "onUpdate", CharCombatManager.onWeaponSkillFieldChanged);
+			DB.addHandler(sActors .. ".abilities." .. sList, "onChildDeleted", CharCombatManager.onWeaponSkillDeleted);
 		end
+		for _,sAttribute in ipairs(_tWeaponSkillAttributes) do
+			DB.addHandler(sActors .. ".attributes." .. sAttribute, "onUpdate", CharCombatManager.onWeaponAttributeChanged);
+		end
+		for _,tLists in ipairs(_tWeaponModeLists) do
+			local sModes = sActors .. "." .. tLists.sWeapons .. ".*." .. tLists.sModes .. ".*";
+			DB.addHandler(sModes .. ".skill", "onUpdate", CharCombatManager.onModeSkillChanged);
+			DB.addHandler(sModes .. ".basedamage", "onUpdate", CharCombatManager.onModeBaseDamageChanged);
+		end
+		DB.addHandler(sActors .. ".attributes.thrust", "onUpdate", CharCombatManager.onBasicDamageChanged);
+		DB.addHandler(sActors .. ".attributes.swing", "onUpdate", CharCombatManager.onBasicDamageChanged);
+		DB.addHandler(sActors .. ".attributes.strength", "onUpdate", CharCombatManager.onRangeSTChanged);
 	end
 end
 
--- "skill" may list alternatives ("Broadsword, DX-5"); the level is the best. With none, the typed level stays.
+local function toNumber(v, nDefault)
+	return tonumber(string.match(tostring(v or ""), "[%+%-]?%d+%.?%d*") or "") or (nDefault or 0);
+end
 
--- mode > mode list > weapon > weapon list > combat > actor.
 function getModeActor(nodeMode)
-	local node = nodeMode;
-	for _ = 1, 5 do
-		node = node and DB.getParent(node);
-		if not node then
-			return nil;
+	return nodeMode and DB.getChild(nodeMode, "......");
+end
+
+function forEachWeaponMode(nodeActor, fn)
+	if not nodeActor then
+		return;
+	end
+	for _,tLists in ipairs(_tWeaponModeLists) do
+		for _,nodeWeapon in ipairs(DB.getChildList(nodeActor, tLists.sWeapons)) do
+			for _,nodeMode in ipairs(DB.getChildList(nodeWeapon, tLists.sModes)) do
+				fn(nodeMode);
+			end
 		end
 	end
-	return node;
 end
+
+--
+-- Weapon skill levels
+-- A mode's skill may list alternatives ("Broadsword, DX-5"): the level is the best of those the actor has
+--
 
 function getWeaponSkillLevel(nodeActor, sSkill)
 	if not nodeActor or ((sSkill or "") == "") then
 		return nil;
 	end
 	local nBest = nil;
-	for _,sExpr in ipairs(StringManager.split(sSkill, ",", true)) do
-		local sName, nMod = CharAbilityManager.splitAbilityModifier(sExpr);
-		local stat = ActorManagerGURPS4e.getStat(nodeActor, sName);
-		if stat and stat.level then
-			local nLevel = stat.level + (nMod or 0);
-			if not nBest or (nLevel > nBest) then
-				nBest = nLevel;
-			end
+	for _,sAlternative in ipairs(StringManager.split(sSkill, ",", true)) do
+		local sName, nMod = CharAbilityManager.splitAbilityModifier(sAlternative);
+		local tStat = ActorManagerGURPS4e.getStat(nodeActor, sName);
+		if tStat and tStat.level then
+			nBest = math.max(nBest or -math.huge, tStat.level + (nMod or 0));
 		end
 	end
 	return nBest;
+end
+
+function modeNamesSkill(sModeSkill, sName)
+	if ((sModeSkill or "") == "") or ((sName or "") == "") then
+		return false;
+	end
+	for _,sAlternative in ipairs(StringManager.split(sModeSkill, ",", true)) do
+		if CharAbilityManager.splitAbilityModifier(sAlternative) == sName then
+			return true;
+		end
+	end
+	return false;
 end
 
 function updateModeLevel(nodeMode, nodeActor)
@@ -82,21 +105,8 @@ function updateModeLevel(nodeMode, nodeActor)
 		return;
 	end
 	local nLevel = CharCombatManager.getWeaponSkillLevel(nodeActor or CharCombatManager.getModeActor(nodeMode), sSkill);
-	if nLevel and (DB.getValue(nodeMode, "level", 0) ~= nLevel) then
-		DB.setValue(nodeMode, "level", "number", nLevel);
-	end
-end
-
-function forEachWeaponMode(nodeActor, fn)
-	if not nodeActor then
-		return;
-	end
-	for _,sPair in ipairs({ { "combat.meleecombatlist", "meleemodelist" }, { "combat.rangedcombatlist", "rangedmodelist" } }) do
-		for _,nodeWeapon in ipairs(DB.getChildList(nodeActor, sPair[1])) do
-			for _,nodeMode in ipairs(DB.getChildList(nodeWeapon, sPair[2])) do
-				fn(nodeMode);
-			end
-		end
+	if nLevel then
+		CharManager.setValueIfChanged(nodeMode, "level", "number", nLevel);
 	end
 end
 
@@ -104,68 +114,6 @@ function updateWeaponLevels(nodeActor)
 	CharCombatManager.forEachWeaponMode(nodeActor, function(nodeMode) CharCombatManager.updateModeLevel(nodeMode, nodeActor); end);
 end
 
--- "basedamage" is the damage as listed ("sw+2 cut") and "damage" the dice rolled ("2d+1 cut").
-
-function updateModeDamage(nodeMode, nodeActor)
-	local sBase = DB.getValue(nodeMode, "basedamage", "");
-	if sBase == "" then
-		-- Modes written before base damage existed may hold "sw+2 cut" as their damage.
-		local sDamage = DB.getValue(nodeMode, "damage", "");
-		if not CharCombatManager.getDamageBase(sDamage) then
-			return;
-		end
-		sBase = sDamage;
-		DB.setValue(nodeMode, "basedamage", "string", sBase);
-	end
-	local sDamage = CharCombatManager.resolveActorDamage(nodeActor or CharCombatManager.getModeActor(nodeMode), sBase);
-	if DB.getValue(nodeMode, "damage", "") ~= sDamage then
-		DB.setValue(nodeMode, "damage", "string", sDamage);
-	end
-end
-
-function updateWeaponDamage(nodeActor)
-	CharCombatManager.forEachWeaponMode(nodeActor, function(nodeMode) CharCombatManager.updateModeDamage(nodeMode, nodeActor); end);
-end
-
-function onModeBaseDamageChanged(nodeField)
-	CharCombatManager.updateModeDamage(DB.getParent(nodeField));
-end
--- While setBasicDamage writes thrust and swing, the update waits and runs once.
-local _bBasicDamageBatch = false;
-local _bBasicDamagePending = false;
-function onBasicDamageChanged(nodeField)
-	if _bBasicDamageBatch then
-		_bBasicDamagePending = true;
-		return;
-	end
-	CharCombatManager.updateWeaponDamage(DB.getChild(nodeField, "..."));
-end
-
-function setBasicDamage(nodeActor, sThrust, sSwing)
-	_bBasicDamageBatch = true;
-	_bBasicDamagePending = false;
-	CharManager.setValueIfChanged(nodeActor, "attributes.thrust", "string", sThrust);
-	CharManager.setValueIfChanged(nodeActor, "attributes.swing", "string", sSwing);
-	_bBasicDamageBatch = false;
-	if _bBasicDamagePending then
-		_bBasicDamagePending = false;
-		CharCombatManager.updateWeaponDamage(nodeActor);
-	end
-end
-
-function modeNamesSkill(sModeSkill, sName)
-	if ((sModeSkill or "") == "") or ((sName or "") == "") then
-		return false;
-	end
-	for _,sExpr in ipairs(StringManager.split(sModeSkill, ",", true)) do
-		if CharAbilityManager.splitAbilityModifier(sExpr) == sName then
-			return true;
-		end
-	end
-	return false;
-end
-
--- A level change only rechecks the modes naming that ability. A rename rechecks every mode.
 function onWeaponSkillFieldChanged(nodeField)
 	local nodeActor = DB.getChild(nodeField, ".....");
 	if DB.getName(nodeField) == "name" then
@@ -179,20 +127,143 @@ function onWeaponSkillFieldChanged(nodeField)
 		end
 	end);
 end
+
 function onWeaponSkillDeleted(nodeList)
 	CharCombatManager.updateWeaponLevels(DB.getChild(nodeList, "..."));
 end
+
 function onWeaponAttributeChanged(nodeField)
 	CharCombatManager.updateWeaponLevels(DB.getChild(nodeField, "..."));
 end
+
 function onModeSkillChanged(nodeField)
 	CharCombatManager.updateModeLevel(DB.getParent(nodeField));
 end
 
--- "baserange" is the range as written. An ST-based one uses the wielder's ST, or the weapon's own ("rangest").
+--
+-- Weapon damage
+-- "basedamage" is the damage as listed ("sw+2 cut"), "damage" the dice rolled ("2d+1 cut")
+--
+
+function getModeName(sDamage)
+	local sBase = DamageManagerGURPS4e.getDamageBase(sDamage);
+	if sBase == "thr" then
+		return "Thrust";
+	elseif sBase == "sw" then
+		return "Swing";
+	end
+	return "";
+end
+
+local function getActorBasicDamage(nodeActor, vWeaponST)
+	local nST = DB.getValue(nodeActor, "attributes.strength", 0);
+	local nUseST = toNumber(vWeaponST, nST);
+	if nUseST <= 0 then
+		return DB.getValue(nodeActor, "attributes.thrust", ""), DB.getValue(nodeActor, "attributes.swing", ""), nST;
+	end
+	return DamageManagerGURPS4e.getThrust(nUseST), DamageManagerGURPS4e.getSwing(nUseST), nUseST;
+end
+
+function resolveActorDamage(nodeActor, sDamage)
+	if not nodeActor or not (sDamage or ""):lower():match("%f[%a][st][hw]") then
+		return sDamage or "";
+	end
+	local tParts = DamageManagerGURPS4e.splitDamageParts(sDamage);
+	local bResolved = false;
+	local sThrust, sSwing;
+	for k,sPart in ipairs(tParts) do
+		if DamageManagerGURPS4e.getDamageBase(sPart) then
+			if not sThrust then
+				sThrust, sSwing = getActorBasicDamage(nodeActor);
+			end
+			tParts[k] = DamageManagerGURPS4e.resolveBasicDamage(sPart, sThrust, sSwing);
+			bResolved = true;
+		end
+	end
+	if not bResolved then
+		return sDamage or "";
+	end
+	return table.concat(tParts, ", ");
+end
+
+function updateModeDamage(nodeMode, nodeActor)
+	local sBase = DB.getValue(nodeMode, "basedamage", "");
+	if sBase == "" then
+		-- Modes from before "basedamage" hold it as their damage
+		sBase = DB.getValue(nodeMode, "damage", "");
+		if not DamageManagerGURPS4e.getDamageBase(sBase) then
+			return;
+		end
+		DB.setValue(nodeMode, "basedamage", "string", sBase);
+	end
+	local sDamage = CharCombatManager.resolveActorDamage(nodeActor or CharCombatManager.getModeActor(nodeMode), sBase);
+	CharManager.setValueIfChanged(nodeMode, "damage", "string", sDamage);
+end
+
+function updateWeaponDamage(nodeActor)
+	CharCombatManager.forEachWeaponMode(nodeActor, function(nodeMode) CharCombatManager.updateModeDamage(nodeMode, nodeActor); end);
+end
+
+function onModeBaseDamageChanged(nodeField)
+	CharCombatManager.updateModeDamage(DB.getParent(nodeField));
+end
+
+-- Thrust and swing written together update the weapons once
+local _bSettingBasicDamage = false;
+local _bBasicDamageChanged = false;
+
+function onBasicDamageChanged(nodeField)
+	if _bSettingBasicDamage then
+		_bBasicDamageChanged = true;
+		return;
+	end
+	CharCombatManager.updateWeaponDamage(DB.getChild(nodeField, "..."));
+end
+
+function setBasicDamage(nodeActor, sThrust, sSwing)
+	_bSettingBasicDamage = true;
+	_bBasicDamageChanged = false;
+	CharManager.setValueIfChanged(nodeActor, "attributes.thrust", "string", sThrust);
+	CharManager.setValueIfChanged(nodeActor, "attributes.swing", "string", sSwing);
+	_bSettingBasicDamage = false;
+	if _bBasicDamageChanged then
+		_bBasicDamageChanged = false;
+		CharCombatManager.updateWeaponDamage(nodeActor);
+	end
+end
+
+--
+-- Weapon ranges
+-- "baserange" is the range as listed; each "/" part is yards ("100"), a multiple of ST ("STx10", "x1.5") or ST plus a number ("ST+5")
+--
+
+local function getRangePartForST(nST, sPart)
+	local s = sPart:lower():gsub("%s+", "");
+	if s == "st" then
+		return nST;
+	end
+	local nMultiplier = tonumber(s:match("^[x%*]([%d%.]+)$") or s:match("^st[x%*]([%d%.]+)$"));
+	if nMultiplier then
+		return math.ceil(nST * nMultiplier);
+	end
+	local sSign, sNumber = s:match("^st([%+%-])(%d+)$");
+	if sSign then
+		return (sSign == "+") and (nST + tonumber(sNumber)) or (nST - tonumber(sNumber));
+	end
+	return sPart;
+end
+
+function getRangeForST(nST, sRange)
+	nST = tonumber(nST) or 0;
+	local tParts = {};
+	for _,sPart in ipairs(StringManager.split(tostring(sRange or ""), "/", true)) do
+		table.insert(tParts, tostring(getRangePartForST(nST, sPart)));
+	end
+	return table.concat(tParts, "/");
+end
 
 function isSTRange(sRange)
-	return ManagerGURPS4e.calculateRange(1, sRange) ~= ManagerGURPS4e.calculateRange(2, sRange);
+	return CharCombatManager.getRangeForST(1, sRange) ~= CharCombatManager.getRangeForST(2, sRange);
 end
 
 function updateModeRange(nodeMode, nodeActor)
@@ -204,23 +275,20 @@ function updateModeRange(nodeMode, nodeActor)
 	if nST <= 0 then
 		nST = DB.getValue(nodeActor, "attributes.strength", 0);
 	end
-	CharManager.setValueIfChanged(nodeMode, "range", "string", ManagerGURPS4e.calculateRange(nST, sBase));
+	CharManager.setValueIfChanged(nodeMode, "range", "string", CharCombatManager.getRangeForST(nST, sBase));
 end
 
 function updateWeaponRanges(nodeActor)
-	if not nodeActor then
-		return;
-	end
-	for _,nodeWeapon in ipairs(DB.getChildList(nodeActor, "combat.rangedcombatlist")) do
-		for _,nodeMode in ipairs(DB.getChildList(nodeWeapon, "rangedmodelist")) do
-			CharCombatManager.updateModeRange(nodeMode, nodeActor);
-		end
-	end
+	CharCombatManager.forEachWeaponMode(nodeActor, function(nodeMode) CharCombatManager.updateModeRange(nodeMode, nodeActor); end);
 end
 
 function onRangeSTChanged(nodeField)
 	CharCombatManager.updateWeaponRanges(DB.getChild(nodeField, "..."));
 end
+
+--
+-- Combat entries linked to inventory items
+--
 
 function addItem(nodeItem)
 	if not nodeItem then
@@ -241,9 +309,9 @@ function addItem(nodeItem)
 	return bAdded;
 end
 
--- Links are relative paths (five dots from the shortcut field). Absolute and four-dot paths are also accepted.
+-- Links are stored relative to the shortcut field; older ones are absolute or one level shorter
 function isLinkedToItem(sRecord, nodeItem)
-	if not sRecord or sRecord == "" or not nodeItem then
+	if ((sRecord or "") == "") or not nodeItem then
 		return false;
 	end
 	local sName = DB.getName(nodeItem);
@@ -269,26 +337,12 @@ function removeItem(nodeItem)
 		return false;
 	end
 
-	local tDelete = {};
-	CharCombatManager.forEachLinkedEntry(nodeItem, function(nodeEntry) table.insert(tDelete, nodeEntry); end);
-	for _,nodeEntry in ipairs(tDelete) do
+	local tLinked = {};
+	CharCombatManager.forEachLinkedEntry(nodeItem, function(nodeEntry) table.insert(tLinked, nodeEntry); end);
+	for _,nodeEntry in ipairs(tLinked) do
 		DB.deleteNode(nodeEntry);
 	end
-	return (#tDelete > 0);
-end
-
-function onItemIDChanged(nodeItem)
-	CharCombatManager.forEachLinkedEntry(nodeItem, function(nodeEntry)
-		CharCombatManager.itemIDChange(nodeEntry, nodeItem);
-	end);
-end
-
--- Only equipped items (carried = 2) show in the combat lists.
-function onCarriedChanged(nodeItem)
-	local nHidden = (DB.getValue(nodeItem, "carried", 0) == 2) and 0 or 1;
-	CharCombatManager.forEachLinkedEntry(nodeItem, function(nodeEntry)
-		DB.setValue(nodeEntry, "isHidden", "number", nHidden);
-	end);
+	return (#tLinked > 0);
 end
 
 function getItemDisplayName(nodeItem)
@@ -304,12 +358,8 @@ end
 
 function itemIDChange(nodeCombatItem, nodeItem)
 	if not nodeItem then
-		-- The stored link is usually relative, which DB.findNode cannot resolve: pass the item node.
-		local _,sRecord = DB.getValue(nodeCombatItem, "shortcut", "", "");
-		if sRecord == "" then
-			return;
-		end
-		nodeItem = DB.findNode(sRecord);
+		local _, sRecord = DB.getValue(nodeCombatItem, "shortcut", "", "");
+		nodeItem = (sRecord ~= "") and DB.findNode(sRecord);
 		if not nodeItem then
 			return;
 		end
@@ -317,74 +367,25 @@ function itemIDChange(nodeCombatItem, nodeItem)
 	DB.setValue(nodeCombatItem, "name", "string", CharCombatManager.getItemDisplayName(nodeItem));
 end
 
-local function toNumber(v, nDefault)
-	return tonumber(string.match(tostring(v or ""), "[%+%-]?%d+%.?%d*") or "") or (nDefault or 0);
+function onItemIDChanged(nodeItem)
+	CharCombatManager.forEachLinkedEntry(nodeItem, function(nodeEntry)
+		CharCombatManager.itemIDChange(nodeEntry, nodeItem);
+	end);
 end
 
-function getDamageBase(sDamage)
-	local s = StringManager.trim(sDamage or ""):lower();
-	if s:match("^thr") then
-		return "thr";
-	elseif s:match("^sw") then
-		return "sw";
-	end
-	return nil;
+-- Only equipped items (carried = 2) show in the combat lists
+function onCarriedChanged(nodeItem)
+	local nHidden = (DB.getValue(nodeItem, "carried", 0) == 2) and 0 or 1;
+	CharCombatManager.forEachLinkedEntry(nodeItem, function(nodeEntry)
+		DB.setValue(nodeEntry, "isHidden", "number", nHidden);
+	end);
 end
 
-function resolveBasicDamage(sDamage, sThrust, sSwing)
-	local sBase = CharCombatManager.getDamageBase(sDamage);
-	if sBase == "thr" then
-		return ManagerGURPS4e.calculateDam(sThrust, sDamage);
-	elseif sBase == "sw" then
-		return ManagerGURPS4e.calculateDam(sSwing, sDamage);
-	end
-	return sDamage or "";
-end
+--
+-- Combat entries built from items
+-- A simple item separates its modes with "|" in each field; an imported item has a record per mode
+--
 
-function getModeName(sDamage)
-	local sBase = CharCombatManager.getDamageBase(sDamage);
-	if sBase == "thr" then
-		return "Thrust";
-	elseif sBase == "sw" then
-		return "Swing";
-	end
-	return "";
-end
-
-
--- vST, when given, is a weapon's own ST. An actor with no ST keeps the thrust and swing on its sheet.
-local function getActorBasicDamage(nodeActor, vST)
-	local nST = DB.getValue(nodeActor, "attributes.strength", 0);
-	local nUseST = toNumber(vST, nST);
-	if nUseST <= 0 then
-		return DB.getValue(nodeActor, "attributes.thrust", ""), DB.getValue(nodeActor, "attributes.swing", ""), nST;
-	end
-	return ManagerGURPS4e.getItemThrust(nUseST), ManagerGURPS4e.getItemSwing(nUseST), nUseST;
-end
-
-function resolveActorDamage(nodeActor, sDamage)
-	if not nodeActor or not (sDamage or ""):lower():match("%f[%a][st][hw]") then
-		return sDamage or "";
-	end
-	local tParts = DamageManagerGURPS4e.splitDamageParts(sDamage);
-	local bResolved = false;
-	local sThrust, sSwing;
-	for k, sPart in ipairs(tParts) do
-		if CharCombatManager.getDamageBase(sPart) then
-			if not sThrust then
-				sThrust, sSwing = getActorBasicDamage(nodeActor);
-			end
-			tParts[k] = CharCombatManager.resolveBasicDamage(sPart, sThrust, sSwing);
-			bResolved = true;
-		end
-	end
-	if not bResolved then
-		return sDamage or "";
-	end
-	return table.concat(tParts, ", ");
-end
-
--- bPC adds the inventory link and identification.
 local function createEntry(nodeActor, nodeItem, sList, bPC)
 	if not nodeActor or not nodeItem then
 		return nil;
@@ -406,23 +407,41 @@ local function createEntry(nodeActor, nodeItem, sList, bPC)
 	return nodeEntry;
 end
 
--- Minimum ST of the modes added (values nFirst to nLast of the "|"-separated ST), without repeats.
+-- The item's "|"-separated minimum ST values nFirst to nLast, without repeats
 local function getModesST(sItemST, nFirst, nLast)
-	local tValues = ManagerGURPS4e.strsplit("|", sItemST or "");
-	local tOut = {};
-	local sLast = "";
+	local tValues = StringManager.splitByPattern(sItemST, "|", false, true);
+	local tModesST = {};
+	local sPrevious = "";
 	for i = math.max(1, nFirst), nLast do
 		local s = tValues[i];
-		if s and (tonumber(s) ~= tonumber(sLast)) then
-			table.insert(tOut, s);
-			sLast = s;
+		if s and (tonumber(s) ~= tonumber(sPrevious)) then
+			table.insert(tModesST, s);
+			sPrevious = s;
 		end
 	end
-	return table.concat(tOut, "|");
+	return table.concat(tModesST, "|");
 end
 
 local function getItemModeLevel(nodeItemMode)
 	return toNumber(DB.getValue(nodeItemMode, "level", nil) or DB.getValue(nodeItemMode, "Level", nil), 0);
+end
+
+local function getItemModeSkill(nodeItemMode, tItemSkill, sItemSkill, nMode)
+	local sSkill = DB.getValue(nodeItemMode, "skill", "");
+	if sSkill == "" then
+		sSkill = StringManager.trim(tItemSkill[nMode] or sItemSkill);
+	end
+	return sSkill;
+end
+
+local function getNamedModes(tItemModes)
+	local tNamed = {};
+	for _,nodeItemMode in ipairs(tItemModes) do
+		if DB.getValue(nodeItemMode, "modename", "") ~= "" then
+			table.insert(tNamed, nodeItemMode);
+		end
+	end
+	return tNamed;
 end
 
 function addDefenseEntry(nodeActor, nodeItem, bPC)
@@ -450,48 +469,36 @@ function addMeleeEntry(nodeActor, nodeItem, bPC)
 	local sItemSkill = DB.getValue(nodeItem, "skill", "");
 	local tItemSkill = StringManager.split(sItemSkill, "|");
 
-	-- The damage as written is the mode's base damage.
 	local function addMode(sName, sDamage, sReach, sParry, nLevel, sSkill)
 		local nodeMode = DB.createChild(nodeModeList);
 		DB.setValue(nodeMode, "name", "string", (sName ~= "") and sName or CharCombatManager.getModeName(sDamage));
-		DB.setValue(nodeMode, "skill", "string", sSkill or "");
-		DB.setValue(nodeMode, "level", "number", nLevel or 0);
-		DB.setValue(nodeMode, "basedamage", "string", sDamage or "");
-		DB.setValue(nodeMode, "damage", "string", sDamage or "");
+		DB.setValue(nodeMode, "skill", "string", sSkill);
+		DB.setValue(nodeMode, "level", "number", nLevel);
+		DB.setValue(nodeMode, "basedamage", "string", sDamage);
+		DB.setValue(nodeMode, "damage", "string", sDamage);
 		CharCombatManager.updateModeDamage(nodeMode, nodeActor);
-		DB.setValue(nodeMode, "reach", "string", sReach or "");
-		DB.setValue(nodeMode, "parry", "string", StringManager.trim(sParry or ""));
+		DB.setValue(nodeMode, "reach", "string", sReach);
+		DB.setValue(nodeMode, "parry", "string", StringManager.trim(sParry));
 		CharCombatManager.updateModeLevel(nodeMode, nodeActor);
 	end
 
-	local tModes = DB.getChildList(nodeItem, "meleemodelist");
-	if #tModes == 0 then
-		-- Simple item: modes are "|"-separated in the damage, reach, parry and skill fields.
-		local sDamage = DB.getValue(nodeItem, "damage", "");
+	local tItemModes = DB.getChildList(nodeItem, "meleemodelist");
+	if #tItemModes == 0 then
 		local sReach = DB.getValue(nodeItem, "reach", "");
 		local sParry = DB.getValue(nodeItem, "parry", "");
 		local tReach = StringManager.split(sReach, "|");
 		local tParry = StringManager.split(sParry, "|");
-		for i,s in ipairs(StringManager.split(sDamage, "|")) do
-			addMode("", StringManager.trim(s), StringManager.trim(tReach[i] or sReach), StringManager.trim(tParry[i] or sParry), 0,
+		for i,sDamage in ipairs(StringManager.split(DB.getValue(nodeItem, "damage", ""), "|")) do
+			addMode("", StringManager.trim(sDamage), StringManager.trim(tReach[i] or sReach), tParry[i] or sParry, 0,
 					StringManager.trim(tItemSkill[i] or sItemSkill));
 		end
 	else
-		-- Item with mode records (such as an import): one combat mode per named mode.
-		local nCount = 0;
-		for _,nodeItemMode in ipairs(tModes) do
-			local sModeName = DB.getValue(nodeItemMode, "modename", "");
-			if sModeName ~= "" then
-				nCount = nCount + 1;
-				local sSkill = DB.getValue(nodeItemMode, "skill", "");
-				if sSkill == "" then
-					sSkill = StringManager.trim(tItemSkill[nCount] or sItemSkill);
-				end
-				addMode(sModeName, DB.getValue(nodeItemMode, "damage", ""), DB.getValue(nodeItemMode, "reach", ""),
-						DB.getValue(nodeItemMode, "parry", ""), getItemModeLevel(nodeItemMode), sSkill);
-			end
+		local tNamedModes = getNamedModes(tItemModes);
+		for i,nodeItemMode in ipairs(tNamedModes) do
+			addMode(DB.getValue(nodeItemMode, "modename", ""), DB.getValue(nodeItemMode, "damage", ""), DB.getValue(nodeItemMode, "reach", ""),
+					DB.getValue(nodeItemMode, "parry", ""), getItemModeLevel(nodeItemMode), getItemModeSkill(nodeItemMode, tItemSkill, sItemSkill, i));
 		end
-		DB.setValue(nodeEntry, "st", "string", getModesST(DB.getValue(nodeItem, "st", ""), 1, nCount));
+		DB.setValue(nodeEntry, "st", "string", getModesST(DB.getValue(nodeItem, "st", ""), 1, #tNamedModes));
 	end
 	return true;
 end
@@ -510,9 +517,28 @@ function addRangedEntry(nodeActor, nodeItem, bPC)
 	local sItemSkill = DB.getValue(nodeItem, "skill", "");
 	local tItemSkill = StringManager.split(sItemSkill, "|");
 
-	local tModes = DB.getChildList(nodeItem, "rangedmodelist");
-	if #tModes == 0 then
-		-- Simple item: modes are "|"-separated in each field.
+	local function addMode(tMode)
+		local nodeMode = DB.createChild(nodeModeList);
+		DB.setValue(nodeMode, "name", "string", tMode.sName);
+		DB.setValue(nodeMode, "skill", "string", tMode.sSkill);
+		DB.setValue(nodeMode, "level", "number", tMode.nLevel);
+		DB.setValue(nodeMode, "basedamage", "string", tMode.sDamage);
+		DB.setValue(nodeMode, "damage", "string", tMode.sDamage);
+		CharCombatManager.updateModeDamage(nodeMode, nodeActor);
+		DB.setValue(nodeMode, "acc", "number", toNumber(tMode.sAcc, 0));
+		DB.setValue(nodeMode, "baserange", "string", tMode.sRange);
+		if tMode.nOwnST then
+			DB.setValue(nodeMode, "rangest", "number", tMode.nOwnST);
+		end
+		DB.setValue(nodeMode, "range", "string", CharCombatManager.getRangeForST(tMode.nST, tMode.sRange));
+		DB.setValue(nodeMode, "rof", "string", tMode.sRoF);
+		DB.setValue(nodeMode, "shots", "string", tMode.sShots);
+		DB.setValue(nodeMode, "rcl", "number", toNumber(tMode.sRcl, 0));
+		CharCombatManager.updateModeLevel(nodeMode, nodeActor);
+	end
+
+	local tItemModes = DB.getChildList(nodeItem, "rangedmodelist");
+	if #tItemModes == 0 then
 		local _, _, nST = getActorBasicDamage(nodeActor);
 		local tFields = {};
 		for _,sField in ipairs({ "damage", "acc", "range", "rof", "shots", "rcl", "skill" }) do
@@ -520,76 +546,61 @@ function addRangedEntry(nodeActor, nodeItem, bPC)
 			tFields[sField] = { sAll = sValue, tParts = StringManager.split(sValue, "|") };
 		end
 		local function getPart(sField, i)
-			local t = tFields[sField];
-			return StringManager.trim(t.tParts[i] or t.sAll);
+			return StringManager.trim(tFields[sField].tParts[i] or tFields[sField].sAll);
 		end
-		for i,_ in ipairs(tFields.damage.tParts) do
+		for i in ipairs(tFields.damage.tParts) do
 			local sDamage = getPart("damage", i);
-			local nodeMode = DB.createChild(nodeModeList);
-			DB.setValue(nodeMode, "name", "string", CharCombatManager.getModeName(sDamage));
-			DB.setValue(nodeMode, "skill", "string", getPart("skill", i));
-			DB.setValue(nodeMode, "level", "number", 0);
-			DB.setValue(nodeMode, "basedamage", "string", sDamage);
-			DB.setValue(nodeMode, "damage", "string", sDamage);
-			CharCombatManager.updateModeDamage(nodeMode, nodeActor);
-			DB.setValue(nodeMode, "acc", "number", toNumber(getPart("acc", i), 0));
-			DB.setValue(nodeMode, "baserange", "string", getPart("range", i));
-			DB.setValue(nodeMode, "range", "string", ManagerGURPS4e.calculateRange(nST, getPart("range", i)));
-			DB.setValue(nodeMode, "rof", "string", getPart("rof", i));
-			DB.setValue(nodeMode, "shots", "string", getPart("shots", i));
-			DB.setValue(nodeMode, "rcl", "number", toNumber(getPart("rcl", i), 0));
-			CharCombatManager.updateModeLevel(nodeMode, nodeActor);
+			addMode({
+				sName = CharCombatManager.getModeName(sDamage),
+				sSkill = getPart("skill", i),
+				nLevel = 0,
+				sDamage = sDamage,
+				sAcc = getPart("acc", i),
+				sRange = getPart("range", i),
+				nST = nST,
+				sRoF = getPart("rof", i),
+				sShots = getPart("shots", i),
+				sRcl = getPart("rcl", i),
+			});
 		end
 	else
-		-- Item with mode records: one combat mode per named mode. A weapon's own ST (a bow) resolves thr and sw.
+		-- A weapon with its own ST (a bow) uses it for thr, sw and range
 		local sThrust, sSwing, nUseST = getActorBasicDamage(nodeActor, DB.getValue(nodeItem, "weaponst", ""));
 		local bOwnST = (nUseST ~= DB.getValue(nodeActor, "attributes.strength", 0));
-		local bAccBonusAdded = false;
-		local nCount = 0;
-		for _,nodeItemMode in ipairs(tModes) do
-			local sModeName = DB.getValue(nodeItemMode, "modename", "");
-			if sModeName ~= "" then
-				nCount = nCount + 1;
-				local sResolvedDamage = DB.getValue(nodeItemMode, "damage", "");
-				if bOwnST then
-					sResolvedDamage = CharCombatManager.resolveBasicDamage(sResolvedDamage, sThrust, sSwing);
-				end
-				local sSkill = DB.getValue(nodeItemMode, "skill", "");
-				if sSkill == "" then
-					sSkill = StringManager.trim(tItemSkill[nCount] or sItemSkill);
-				end
-				-- Accuracy may carry a scope bonus: "2+1" is Acc 2 with +1.
-				local tAcc = ManagerGURPS4e.strsplit("%+", DB.getValue(nodeItemMode, "acc", "0"));
-
-				local nodeMode = DB.createChild(nodeModeList);
-				DB.setValue(nodeMode, "name", "string", sModeName);
-				DB.setValue(nodeMode, "skill", "string", sSkill);
-				DB.setValue(nodeMode, "level", "number", getItemModeLevel(nodeItemMode));
-				DB.setValue(nodeMode, "basedamage", "string", sResolvedDamage);
-				DB.setValue(nodeMode, "damage", "string", sResolvedDamage);
-				CharCombatManager.updateModeDamage(nodeMode, nodeActor);
-				DB.setValue(nodeMode, "acc", "number", toNumber(tAcc[1], 0));
-				DB.setValue(nodeMode, "baserange", "string", DB.getValue(nodeItemMode, "range", ""));
-				if bOwnST then
-					DB.setValue(nodeMode, "rangest", "number", nUseST);
-				end
-				DB.setValue(nodeMode, "range", "string", ManagerGURPS4e.calculateRange(nUseST, DB.getValue(nodeItemMode, "range", "")));
-				DB.setValue(nodeMode, "rof", "string", DB.getValue(nodeItemMode, "rof", ""));
-				DB.setValue(nodeMode, "shots", "string", DB.getValue(nodeItemMode, "shots", ""));
-				DB.setValue(nodeMode, "rcl", "number", toNumber(DB.getValue(nodeItemMode, "rcl", ""), 0));
-				CharCombatManager.updateModeLevel(nodeMode, nodeActor);
-
-				if (#tAcc > 1) and not bAccBonusAdded then
-					bAccBonusAdded = true;
-					local nodeModifier = DB.createChild(DB.createChild(nodeEntry, "modifierlist"));
-					DB.setValue(nodeModifier, "name", "string", "Bonus Acc");
-					DB.setValue(nodeModifier, "modifier", "number", toNumber(tAcc[2], 0));
-				end
+		local sBonusAcc;
+		local tNamedModes = getNamedModes(tItemModes);
+		for i,nodeItemMode in ipairs(tNamedModes) do
+			local sDamage = DB.getValue(nodeItemMode, "damage", "");
+			if bOwnST then
+				sDamage = DamageManagerGURPS4e.resolveBasicDamage(sDamage, sThrust, sSwing);
 			end
+			-- "2+1" is Acc 2 with +1 for a scope
+			local sAcc = tostring(DB.getValue(nodeItemMode, "acc", "0"));
+			local sBaseAcc, sModeBonusAcc = sAcc:match("^([^%+]*)%+([^%+]*)");
+			sBonusAcc = sBonusAcc or sModeBonusAcc;
+			addMode({
+				sName = DB.getValue(nodeItemMode, "modename", ""),
+				sSkill = getItemModeSkill(nodeItemMode, tItemSkill, sItemSkill, i),
+				nLevel = getItemModeLevel(nodeItemMode),
+				sDamage = sDamage,
+				sAcc = sBaseAcc or sAcc,
+				sRange = DB.getValue(nodeItemMode, "range", ""),
+				nOwnST = bOwnST and nUseST or nil,
+				nST = nUseST,
+				sRoF = DB.getValue(nodeItemMode, "rof", ""),
+				sShots = DB.getValue(nodeItemMode, "shots", ""),
+				sRcl = DB.getValue(nodeItemMode, "rcl", ""),
+			});
 		end
+		if sBonusAcc then
+			local nodeModifier = DB.createChild(DB.createChild(nodeEntry, "modifierlist"));
+			DB.setValue(nodeModifier, "name", "string", "Bonus Acc");
+			DB.setValue(nodeModifier, "modifier", "number", toNumber(sBonusAcc, 0));
+		end
+
 		local sItemST = DB.getValue(nodeItem, "st", "");
-		local nValues = #ManagerGURPS4e.strsplit("|", sItemST);
-		DB.setValue(nodeEntry, "st", "string", getModesST(sItemST, nValues - nCount + 1, nValues));
+		local nValues = #StringManager.splitByPattern(sItemST, "|", false, true);
+		DB.setValue(nodeEntry, "st", "string", getModesST(sItemST, nValues - #tNamedModes + 1, nValues));
 	end
 	return true;
 end

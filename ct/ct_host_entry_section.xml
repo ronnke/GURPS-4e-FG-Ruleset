@@ -577,7 +577,7 @@
 		<script>
 			function onInit()
 				self.onLockModeChanged(true);
-				self.onBulkChanged()
+				self.onBulkChanged();
 			end
 		</script>
 		<sheetdata>
@@ -644,7 +644,7 @@
 		<script>
 			function onInit()
 				self.onLockModeChanged(true);
-				self.onAccChanged()
+				self.onAccChanged();
 			end
 		</script>
 		<sheetdata>

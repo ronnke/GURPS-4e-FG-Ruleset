@@ -1,5 +1,5 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
@@ -8,18 +8,10 @@ function onInit()
 end
 
 function update()
-	local nodeRecord = getDatabaseNode();
-	local bReadOnly = WindowManager.getReadOnlyState(nodeRecord);
+	local bReadOnly = WindowManager.getReadOnlyState(getDatabaseNode());
 
-	local bSection1 = false;
-	if WindowManager.callSafeControlUpdate(self, "type", bReadOnly) then bSection1 = true; end;
-	if WindowManager.callSafeControlUpdate(self, "subtype", bReadOnly) then bSection1 = true; end;
-	if WindowManager.callSafeControlUpdate(self, "page", bReadOnly) then bSection1 = true; end;
-	divider1.setVisible(bSection1);
-	
-	local bSection2 = false;
-	if WindowManager.callSafeControlUpdate(self, "points", bReadOnly) then bSection2 = true; end;
-	divider2.setVisible(bSection2);
-	
+	divider1.setVisible(WindowManagerGURPS4e.updateControls(self, { "type", "subtype", "page" }, bReadOnly));
+	divider2.setVisible(WindowManagerGURPS4e.updateControls(self, { "points" }, bReadOnly));
+
 	text.setReadOnly(bReadOnly);
 end

@@ -1,29 +1,47 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
+-- Roll kinds, by the tag that starts the roll description
+local _tAbilityKinds = {};
+
 function onInit()
+	_tAbilityKinds = {
+		["ATTRIBUTE"] = { tDescriptors = { "attribute" } },
+		["SKILL"] = { tDescriptors = { "skill" }, sTag = EffectManagerGURPS4e.TAG_SKILL },
+		["RELATIVE SKILL"] = { tDescriptors = { "skill" }, sTag = EffectManagerGURPS4e.TAG_SKILL },
+		["ABILITY"] = { tDescriptors = { "ability", "skill" }, sTag = EffectManagerGURPS4e.TAG_SKILL },
+		["SPELL"] = { tDescriptors = { "spell" }, sTag = EffectManagerGURPS4e.TAG_SPELL },
+		["POWER"] = { tDescriptors = { "power" }, sTag = EffectManagerGURPS4e.TAG_POWER },
+		["OTHER"] = { tDescriptors = { "other" }, sTag = EffectManagerGURPS4e.TAG_OTHER },
+	};
+
 	ActionsManager.registerModHandler("ability", ActionAbility.modRoll);
 	ActionsManager.registerResultHandler("ability", ActionAbility.onRoll);
 end
 
--- By the tag that starts the roll description.
-local _tAbilityKinds = {
-	["ATTRIBUTE"] = { tDescriptors = { "attribute" } },
-	["SKILL"] = { tDescriptors = { "skill" }, sTag = "SKILL" },
-	["RELATIVE SKILL"] = { tDescriptors = { "skill" }, sTag = "SKILL" },
-	["ABILITY"] = { tDescriptors = { "ability", "skill" }, sTag = "SKILL" },
-	["SPELL"] = { tDescriptors = { "spell" }, sTag = "SPELL" },
-	["POWER"] = { tDescriptors = { "power" }, sTag = "POWER" },
-	["OTHER"] = { tDescriptors = { "other" }, sTag = "OTHER" },
-};
+function getRoll(sKind, sTargetDesc, nTarget, sAbilityNode, sAttribute)
+	return {
+		sType = "ability",
+		sDesc = "[" .. sKind .. "]",
+		aDice = { "d6", "d6", "d6" },
+		nMod = 0,
+		sTargetDesc = sTargetDesc,
+		nTarget = nTarget,
+		sAbilityNode = sAbilityNode,
+		sAttribute = sAttribute,
+	};
+end
+
+function performRelativeSkillRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode, sAttribute)
+	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getRoll("RELATIVE SKILL", sTargetDesc, nTarget, sAbilityNode, sAttribute));
+end
 
 function modRoll(rSource, rTarget, rRoll)
 	ActionAbility.applyEffects(rSource, rTarget, rRoll);
 end
 
--- Attribute tags don't reach skills; a skill's attribute is only a filter word.
 function applyEffects(rSource, rTarget, rRoll)
 	local sKind = (rRoll.sDesc or ""):match("^%[([^%]]+)%]") or "";
 	local tKind = _tAbilityKinds[sKind];
@@ -56,7 +74,6 @@ function applyEffects(rSource, rTarget, rRoll)
 	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors);
 end
 
--- "DX/A" is DX.
 function getAbilityAttribute(nodeAbility)
 	if not nodeAbility then
 		return nil;
@@ -70,54 +87,6 @@ function onRoll(rSource, rTarget, rRoll)
 	end
 
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-	local nTotal = ActionsManagerGURPS4e.total(rRoll);
-
-	local nTarget = ActionsManagerGURPS4e.getRollTargetNumber(rRoll);
-  
-	rMessage.text = string.format("%s\n%s%s%s %s(%d)\n%s",
-		(string.format("%s%s",(rTarget and string.format("%s, ",rTarget.sName) or ""), rMessage.text)),
-		(rRoll.sWeapon or ""), 
-		((rRoll.sWeapon and rRoll.sWeapon ~= '' and rRoll.sTargetDesc and rRoll.sTargetDesc ~= '') and "\n" or ""), 
-		(rRoll.sTargetDesc or ""), 
-		ActionsManagerGURPS4e.getTargetWorkText(rRoll, nTarget),
-		nTarget + rRoll.nMod, 
-		ManagerGURPS4e.rollResult(nTotal, nTarget + rRoll.nMod)
-	);
- 	
+	ActionsManagerGURPS4e.setSuccessRollText(rMessage, rTarget, rRoll, rRoll.sTargetDesc or "");
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
-end
-
-local function buildRoll(sKind, sTargetDesc, nTarget, sAbilityNode, sAttribute)
-	return { sType = "ability", sDesc = "[" .. sKind .. "]", aDice = { "d6","d6","d6" }, nMod = 0, sTargetDesc = sTargetDesc, nTarget = nTarget, sAbilityNode = sAbilityNode, sAttribute = sAttribute };
-end
-
-function getAbilityRoll(rActor, sTargetDesc, nTarget, sAbilityNode)
-	return buildRoll("ABILITY", sTargetDesc, nTarget, sAbilityNode);
-end
-
-function getAttributeRoll(rActor, sTargetDesc, nTarget)
-	return buildRoll("ATTRIBUTE", sTargetDesc, nTarget);
-end
-
-function getSkillRoll(rActor, sTargetDesc, nTarget, sAbilityNode)
-	return buildRoll("SKILL", sTargetDesc, nTarget, sAbilityNode);
-end
-
-function getRelativeSkillRoll(rActor, sTargetDesc, nTarget, sAbilityNode, sAttribute)
-	return buildRoll("RELATIVE SKILL", sTargetDesc, nTarget, sAbilityNode, sAttribute);
-end
-function performRelativeSkillRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode, sAttribute)
-	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getRelativeSkillRoll(rActor, sTargetDesc, nTarget, sAbilityNode, sAttribute));
-end
-
-function getSpellRoll(rActor, sTargetDesc, nTarget, sAbilityNode)
-	return buildRoll("SPELL", sTargetDesc, nTarget, sAbilityNode);
-end
-
-function getPowerRoll(rActor, sTargetDesc, nTarget, sAbilityNode)
-	return buildRoll("POWER", sTargetDesc, nTarget, sAbilityNode);
-end
-
-function getOtherRoll(rActor, sTargetDesc, nTarget, sAbilityNode)
-	return buildRoll("OTHER", sTargetDesc, nTarget, sAbilityNode);
 end

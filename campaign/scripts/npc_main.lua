@@ -1,5 +1,5 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
@@ -13,23 +13,21 @@ function onLockModeChanged(bReadOnly)
 
 	WindowManager.callSafeControlsSetLockMode(self, { "strength", "dexterity", "intelligence", "health", "hitpoints", "will", "perception", "fatiguepoints" }, bReadOnly);
 	WindowManager.callSafeControlsSetLockMode(self, { "basicspeed", "move", "sizemodifier", "reach", "swing", "thrust", "reactionmodifiers" }, bReadOnly);
-  
-	WindowManager.callSafeControlsSetLockMode(self, {"traits"}, bReadOnly);
-	traits_label.setVisible(WindowManager.getAnyControlVisible(self, { "traits" }))
+
+	WindowManager.callSafeControlsSetLockMode(self, { "traits" }, bReadOnly);
+	traits_label.setVisible(WindowManager.getAnyControlVisible(self, { "traits" }));
 end
 
-function onDrop(x, y, draginfo)
+function onDrop(_, _, draginfo)
 	if WindowManager.getReadOnlyState(getDatabaseNode()) then
 		return true;
 	end
 
 	if draginfo.isType("shortcut") then
 		local sClass = draginfo.getShortcutData();
-		local nodeSource = draginfo.getDatabaseNode();
-
-		if sClass == "reference_trait" or sClass == "trait" then
-			CharManager.addTrait(getDatabaseNode(), nodeSource);
-		end;
+		if (sClass == "reference_trait") or (sClass == "trait") then
+			CharManager.addTrait(getDatabaseNode(), draginfo.getDatabaseNode());
+		end
 		return true;
 	end
 end

@@ -1,430 +1,75 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
--- 3-4 always succeed, 17-18 always fail.
-function isRollSuccess(nTotal, nTarget)
-	return nTotal <= 4 or (nTotal <= 16 and nTotal <= nTarget);
-end
+--
+-- Names from earlier releases, kept for extensions
+-- The ruleset itself calls the managers these forward to
+--
 
 function rollResult(nTotal, nTarget)
-	local bSuccess = ManagerGURPS4e.isRollSuccess(nTotal, nTarget);
-	local nMargin = bSuccess and (nTarget - nTotal) or (nTotal - nTarget);
-	local sLabel;
-	if bSuccess then
-		if nTotal <= 4 then
-			sLabel = "[ Critical Success! ]";
-		elseif nTarget - nTotal >= 10 and nTotal <= 6 then
-			sLabel = "[ Margin Critical! ]";
-		else
-			sLabel = "[ Success! ]";
-		end
-	else
-		if nTotal == 18 or (nTotal == 17 and nTarget <= 15) or nTotal - nTarget >= 10 then
-			sLabel = "[ Critical Failure! ]";
-		else
-			sLabel = "[ Failure! ]";
-		end
-	end
-	if (bSuccess and nMargin < 0) or (not bSuccess and nMargin <= 0) then
-		return sLabel;
-	end
-	return string.format("%s by %d", sLabel, nMargin);
+	return ActionsManagerGURPS4e.getRollResultText(nTotal, nTarget);
 end
 
--- Size and Speed/Range Table (B550), for a distance in yards.
-function getRangePenaltyYards(nYards)
-	nYards = tonumber(nYards) or 0;
-	if nYards <= 2 or nYards ~= nYards or nYards == math.huge then
-		return 0;
-	end
-	local tSteps = { 2, 3, 5, 7, 10, 15 };
-	local nScale = 1;
-	local nFactor = 0;
-	while true do
-		for i, nStep in ipairs(tSteps) do
-			if nYards <= nStep * nScale then
-				return -((nFactor * 6) + (i - 1));
-			end
-		end
-		nScale = nScale * 10;
-		nFactor = nFactor + 1;
-	end
-end
-
--- Map units are taken as yards.
 function calcRangeMod(nRange)
-	return ManagerGURPS4e.getRangePenaltyYards((tonumber(nRange) or 0) * GameSystem.getDistanceUnitsPerGrid());
+	return ActionRanged.getRangePenalty((tonumber(nRange) or 0) * GameSystem.getDistanceUnitsPerGrid());
 end
 
--- Grid units for SM +1 to +10. Larger sizes stop at 100.
-local _tSizeGridUnits = { 2, 3, 5, 7, 10, 15, 20, 30, 50, 70 };
-function calcSizeModifierGridUnits(nSM)
-	local nSizeModifier = tonumber(nSM) or 0;
-	if nSizeModifier <= 0 then
-		return 1;
-	end
-	return _tSizeGridUnits[nSizeModifier] or 100;
-end
-
--- Yards per unit for the distance suffixes FG maps use.
-local _tYardsPerUnit = {
-	["ft"] = 1/3,
-	["yd"] = 1,
-	["mi"] = 1760,
-	["m"] = 1.0936133,
-	["km"] = 1093.6133,
-	["nmi"] = 2025.37,
-};
-
-function calcRangeModifier(length, unit)
-	local nYardsPerUnit = _tYardsPerUnit[unit or ""];
+function calcRangeModifier(nLength, sUnits)
+	local nYardsPerUnit = ActionRanged.getYardsPerUnit(sUnits);
 	if not nYardsPerUnit then
 		return 0;
 	end
-	return ManagerGURPS4e.getRangePenaltyYards((tonumber(length) or 0) * nYardsPerUnit);
+	return ActionRanged.getRangePenalty((tonumber(nLength) or 0) * nYardsPerUnit);
 end
 
--- A blank or unknown suffix is taken as yards.
-function calcRangeModForUnits(nDistance, sUnits)
-	if _tYardsPerUnit[sUnits or ""] then
-		return ManagerGURPS4e.calcRangeModifier(nDistance, sUnits);
-	end
-	return ManagerGURPS4e.calcRangeMod(nDistance);
+function calcSizeModifierGridUnits(nSizeModifier)
+	return CombatManagerGURPS4e.getSizeGridUnits(nSizeModifier);
 end
 
--- The field is text and may be blank or carry extra text ("5.25 (5)").
-function getBasicSpeed(nodeActor)
-	local vSpeed = DB.getValue(nodeActor, "attributes.basicspeed", "");
-	return tonumber(string.match(tostring(vSpeed or ""), "%-?%d+%.?%d*")) or 0;
+function normalizeGURPSDice(sDice)
+	return DiceManagerGURPS4e.normalizeDice(sDice);
 end
 
-function normalizeGURPSDice(s)
-	s = s:gsub("%s+", ""):gsub("x", "*")
-
-	-- Replace shorthand 'd' not followed by a digit (e.g., 'd+1', '2d+1') with 'd6'
-	s = s:gsub("(%d*)d([^%d])", function(count, tail)
-		if count == "" then
-			return "d6" .. tail
-		else
-			return count .. "d6" .. tail
-		end
-	end)
-
-	-- Replace terminal 'd' (e.g., 'd', '2d') with 'd6'
-	s = s:gsub("(%d*)d$", function(count)
-		return (count == "" and "d6" or count .. "d6")
-	end)
-
-	return s
+function getItemThrust(nST)
+	return DamageManagerGURPS4e.getThrust(nST);
 end
 
--- nil for anything but plain dice plus a modifier ("3dx2", a fixed number).
-SIMPLE_DICE_MAX = 100;
-function parseSimpleDice(sExpr)
-	local s = ManagerGURPS4e.normalizeGURPSDice((sExpr or ""):lower());
-	local sCount, sSides, sMods = s:match("^(%d*)d(%d+)(.*)$");
-	if not sSides then
-		return nil;
-	end
-	local nCount = (sCount == "") and 1 or tonumber(sCount);
-	local nSides = tonumber(sSides);
-	if not nCount or (nCount < 1) or (nCount > ManagerGURPS4e.SIMPLE_DICE_MAX) or not nSides or (nSides < 1) then
-		return nil;
-	end
-	local nMod = 0;
-	local sRest = sMods:gsub("([%+%-])(%d+)", function(sSign, sNum)
-		nMod = nMod + ((sSign == "-") and -1 or 1) * tonumber(sNum);
-		return "";
-	end);
-	if sRest ~= "" then
-		return nil;
-	end
-	return nCount, nSides, nMod;
+function getItemSwing(nST)
+	return DamageManagerGURPS4e.getSwing(nST);
 end
 
-local thrustDmg = {
-	[1]="1d-6",
-	[2]="1d-6",
-	[3]="1d-5",
-	[4]="1d-5",
-	[5]="1d-4",
-	[6]="1d-4",
-	[7]="1d-3",
-	[8]="1d-3",
-	[9]="1d-2",
-	[10]="1d-2",
-	[11]="1d-1",
-	[12]="1d-1",
-	[13]="1d",
-	[14]="1d",
-	[15]="1d+1",
-	[16]="1d+1",
-	[17]="1d+2",
-	[18]="1d+2",
-	[19]="2d-1",
-	[20]="2d-1",
-	[21]="2d",
-	[22]="2d",
-	[23]="2d+1",
-	[24]="2d+1",
-	[25]="2d+2",
-	[26]="2d+2",
-	[27]="3d-1",
-	[28]="3d-1",
-	[29]="3d",
-	[30]="3d",
-	[31]="3d+1",
-	[32]="3d+1",
-	[33]="3d+2",
-	[34]="3d+2",
-	[35]="4d-1",
-	[36]="4d-1",
-	[37]="4d",
-	[38]="4d",
-	[39]="4d+1",
-	[40]="4d+1",
-	[45]="5d",
-	[50]="5d+2",
-	[55]="6d",
-	[60]="7d-1",
-	[65]="7d+1",
-	[70]="8d",
-	[75]="8d+2",
-	[80]="9d",
-	[85]="9d+2",
-	[90]="10d",
-	[95]="10d+2",
-	[100]="11d"
-};
-
-local swingDmg = {
-	[1]="1d-5",
-	[2]="1d-5",
-	[3]="1d-4",
-	[4]="1d-4",
-	[5]="1d-3",
-	[6]="1d-3",
-	[7]="1d-2",
-	[8]="1d-2",
-	[9]="1d-1",
-	[10]="1d",
-	[11]="1d+1",
-	[12]="1d+2",
-	[13]="2d-1",
-	[14]="2d",
-	[15]="2d+1",
-	[16]="2d+2",
-	[17]="3d-1",
-	[18]="3d",
-	[19]="3d+1",
-	[20]="3d+2",
-	[21]="4d-1",
-	[22]="4d",
-	[23]="4d+1",
-	[24]="4d+2",
-	[25]="5d-1",
-	[26]="5d",
-	[27]="5d+1",
-	[28]="5d+1",
-	[29]="5d+2",
-	[30]="5d+2",
-	[31]="6d-1",
-	[32]="6d-1",
-	[33]="6d",
-	[34]="6d",
-	[35]="6d+1",
-	[36]="6d+1",
-	[37]="6d+2",
-	[38]="6d+2",
-	[39]="7d-1",
-	[40]="7d-1",
-	[45]="7d+1",
-	[50]="8d-1",
-	[55]="8d+1",
-	[60]="9d",
-	[65]="9d+2",
-	[70]="10d",
-	[75]="10d+2",
-	[80]="11d",
-	[85]="11d+2",
-	[90]="12d",
-	[95]="12d+2",
-	[100]="13d"
-};
-
--- Basic damage for an ST from a thrust or swing table (B16).
-local function lookupBasicDamage(tTable, vST)
-	local nST = tonumber(vST);
-	if not nST then
-		return "";
-	end
-	nST = math.max(1, math.floor(nST));
-
-	-- Above 100: +1d per full +10 ST (B16).
-	if nST > 100 then
-		local sDice, sRest = tTable[100]:match("^(%d+)d(.*)$");
-		local nExtra = math.floor((nST - 100) / 10);
-		return tostring(tonumber(sDice) + nExtra) .. "d" .. sRest;
-	end
-
-	-- Between the table's rows, use the row below (ST 44 does ST 40 damage).
-	while not tTable[nST] do
-		nST = nST - 1;
-	end
-	return tTable[nST];
+function calculateRange(nST, sRange)
+	return CharCombatManager.getRangeForST(nST, sRange);
 end
 
-function getItemThrust(useST)
-	return lookupBasicDamage(thrustDmg, useST);
+function calculateDam(sBasicDamage, sDamage)
+	return DamageManagerGURPS4e.addToBasicDamage(sBasicDamage, sDamage);
 end
 
-function getItemSwing(useST)
-	return lookupBasicDamage(swingDmg, useST);
-end
-
--- Each "/" part is yards ("100"), a multiple of ST ("STx10", "x1.5") or ST plus a number ("ST+5"). Rounds up.
-function calculateRange(charSt, itemRange)
-	local nST = tonumber(charSt) or 0;
-	local tOut = {};
-	for _,sPart in ipairs(StringManager.split(tostring(itemRange or ""), "/", true)) do
-		local s = sPart:lower():gsub("%s+", "");
-		local sMult = s:match("^s?t?[x%*]([%d%.]+)$");
-		local sOp, sNum = s:match("^st([%+%-])(%d+)$");
-		local vResult;
-		if sMult and (s:sub(1, 1) == "x" or s:sub(1, 1) == "*" or s:sub(1, 2) == "st") and tonumber(sMult) then
-			vResult = math.ceil(nST * tonumber(sMult));
-		elseif sOp then
-			vResult = (sOp == "+") and (nST + tonumber(sNum)) or (nST - tonumber(sNum));
-		elseif s == "st" then
-			vResult = nST;
-		else
-			vResult = sPart;
-		end
-		table.insert(tOut, tostring(vResult));
-	end
-	return table.concat(tOut, "/");
-end
-
--- A bare number of 3 or more is a final score; anything else modifies 3 + half skill (B376). nil for "No" or blank.
-function getParryTarget(sParry, nLevel)
-	local s = StringManager.trim(tostring(sParry or ""));
-	local sSign, sNumber = s:match("^([%+%-]?)%s*(%d+)");
-	if not sNumber then
-		return nil, "";
-	end
-	local sFlags = (s:match("%d+%s*([FfUu]+)") or ""):upper();
-	local nValue = tonumber(sNumber) or 0;
-	if sSign == "" and nValue >= 3 then
-		return nValue, sFlags;
-	end
-	if sSign == "-" then
-		nValue = -nValue;
-	end
-	return 3 + math.floor((tonumber(nLevel) or 0) / 2) + nValue, sFlags;
-end
-
-function calculateDam(charDmg, itemDmg)
-	if not charDmg or not itemDmg then
-		return "";
-	end
-	charDmg = StringManager.trim(tostring(charDmg));
-	itemDmg = StringManager.trim(tostring(itemDmg));
-
-	local nDieCount = tonumber(string.match(charDmg, "([^d]+)"));			
-	if (nDieCount == nil) then nDieCount = 0; end	
-	local nMod = tonumber(string.match(charDmg, "[^d]-$"));
-	if (nMod == nil) then nMod = 0; end	
-	local dmgType = string.match(itemDmg, "%s.-$") or "";
-	local itemMod = string.match(itemDmg, "[^%a%s]+");
-	if not (itemMod) then
-		itemMod = itemDmg;
-	end
-	local armDivOut = "";
-	local armDiv = strsplit("%(", itemMod);
-	if (armDiv[2]) then
-		itemMod = armDiv[1];
-		armDivOut = "("..armDiv[2];		
-	end
-	itemMod = tonumber(itemMod); if (itemMod == nil) then itemMod = 0; end				
-	local newMod = nMod + itemMod;
-	if (newMod > 0) then newMod = "+" .. tostring(newMod); end
-	if (newMod == 0) then newMod = ""; end
-	return nDieCount .. "d" .. newMod .. armDivOut .. dmgType;
-end
-
-function strsplit(delimiter, text)
-	local list = {};
-	local pos = 1 ;
-	if string.find("", delimiter, 1) then
-		error("delimiter matches empty string!");
-	end
-	while 1 do
-		local first, last = string.find(text, delimiter, pos);
-		if first then 
-			table.insert(list, string.sub(text, pos, first-1));
-			pos = last+1;
-		else
-			table.insert(list, string.sub(text, pos));
-			break;
-		end
-	end
-	return list;
-end
-
--- Bases as the sheet's type cycler stores them.
-local _tSkillBasis = {
-	["st"] = "ST", ["dx"] = "DX", ["iq"] = "IQ", ["ht"] = "HT",
-	["will"] = "Will", ["per"] = "Per", ["perception"] = "Per",
-	["tech"] = "Tech", ["technique"] = "Tech",
-};
-function normalizeSkillBasis(sBasis)
-	local sTrimmed = StringManager.trim(sBasis or "");
-	return _tSkillBasis[sTrimmed:lower()] or sTrimmed;
-end
-
--- nil when the text isn't a type, and "" for an unknown difficulty.
 function getSkillType(sType)
-	if not sType then return end
-
-	local sAttribute, sDifficulty = sType:match("^(%a+)[/]([%a%s]+)");
-	if not sAttribute or not sDifficulty then
-		return;
-	end
-
-	local sResult = "";
-	sAttribute = ManagerGURPS4e.normalizeSkillBasis(sAttribute);
-	sDifficulty = StringManager.trim(sDifficulty):lower();
-
-	if sDifficulty == "easy" or sDifficulty == "e" then
-		sResult = sAttribute.."/".."E";
-	elseif sDifficulty == "average" or sDifficulty == "a" then
-		sResult = sAttribute.."/".."A";
-	elseif sDifficulty == "hard" or sDifficulty == "h" then
-		sResult = sAttribute.."/".."H";
-	elseif sDifficulty == "very hard" or sDifficulty == "vh" then
-		sResult = sAttribute.."/".."VH";
-	end
-
-	return sResult;
+	return CharAbilityManager.normalizeType(sType);
 end
 
 function getVehicleHP(nodeVehicle)
-	if not nodeVehicle then
-		return 0;
-	end
-
-	local sST,sHP = DB.getValue(nodeVehicle, "sthp", "0/0"):match("^%s*([0-9]+)[%s\\/|,]*([0-9]*)");
-
-	if StringManager.isNumberString(sHP) then
-		return tonumber(sHP);
-	end
-
-	if StringManager.isNumberString(sST) then
-		return tonumber(sST);
-	end
-
-	return 0;
+	return CombatManagerGURPS4e.getVehicleHP(nodeVehicle);
 end
 
+function strsplit(sDelimiterPattern, sText)
+	if string.find("", sDelimiterPattern, 1) then
+		error("delimiter matches empty string!");
+	end
+
+	local tParts = {};
+	local nStart = 1;
+	while true do
+		local nFirst, nLast = string.find(sText, sDelimiterPattern, nStart);
+		if not nFirst then
+			table.insert(tParts, string.sub(sText, nStart));
+			return tParts;
+		end
+		table.insert(tParts, string.sub(sText, nStart, nFirst - 1));
+		nStart = nLast + 1;
+	end
+end

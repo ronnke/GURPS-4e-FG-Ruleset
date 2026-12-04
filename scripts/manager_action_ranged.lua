@@ -1,5 +1,5 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
@@ -9,33 +9,89 @@ function onInit()
 	ActionsManager.registerResultHandler("ranged", ActionRanged.onRoll);
 end
 
+--
+-- Range penalties
+--
+
+-- Size and Speed/Range Table (B550): linear measurements in yards, repeating every factor of 10
+local _tRangeSteps = { 2, 3, 5, 7, 10, 15 };
+
+-- Yards per map distance unit
+local _tYardsPerUnit = {
+	["ft"] = 1/3,
+	["yd"] = 1,
+	["mi"] = 1760,
+	["m"] = 1.0936133,
+	["km"] = 1093.6133,
+	["nmi"] = 2025.37,
+};
+
+function getRangePenalty(nYards)
+	nYards = tonumber(nYards) or 0;
+	if nYards <= 2 or nYards ~= nYards or nYards == math.huge then
+		return 0;
+	end
+	local nScale = 1;
+	local nPenalty = 0;
+	while true do
+		for i, nStep in ipairs(_tRangeSteps) do
+			if nYards <= nStep * nScale then
+				return -(nPenalty + i - 1);
+			end
+		end
+		nScale = nScale * 10;
+		nPenalty = nPenalty + #_tRangeSteps;
+	end
+end
+
+function getYardsPerUnit(sUnits)
+	return _tYardsPerUnit[sUnits or ""];
+end
+
+function applyRangeModifier(rSource, rTarget, rRoll)
+	if not rSource or not rTarget or (OptionsManager.getOption("AUTORANGE") ~= "on") then
+		return;
+	end
+	local nDistance, _, sUnits = TokenManagerGURPS4e.getDistanceBetween(rSource, rTarget);
+	if not nDistance or (nDistance <= 0) then
+		return;
+	end
+
+	local nPenalty = ActionRanged.getRangePenalty(nDistance * (ActionRanged.getYardsPerUnit(sUnits) or 1));
+	if nPenalty ~= 0 then
+		rRoll.nMod = (rRoll.nMod or 0) + nPenalty;
+		rRoll.sDesc = string.format("%s(%+d)", rRoll.sDesc or "", nPenalty);
+	end
+end
+
+--
+-- Rolls
+--
+
+function getRoll(_, sNode)
+	local rRoll, nodeMode = ActionsManagerGURPS4e.getAttackRoll("ranged", sNode);
+	if nodeMode then
+		local sRoF, sRoFMultiplier = string.match(DB.getValue(nodeMode, "rof", ""), "(%d+)%s*[x]?%s*(%d*)");
+		rRoll.nRoF = tonumber(sRoF) or 0;
+		rRoll.nRoFMultiplier = tonumber(sRoFMultiplier) or 1;
+		rRoll.nRcl = math.max(1, tonumber(string.match(DB.getValue(nodeMode, "rcl", ""), "%d+")) or 1);
+	end
+	return rRoll;
+end
+
 function modRoll(rSource, rTarget, rRoll)
 	ActionsManagerGURPS4e.applyAttackEffects(rSource, rTarget, rRoll, "ranged");
 	ActionRanged.applyRangeModifier(rSource, rTarget, rRoll);
 end
 
-function applyRangeModifier(rSource, rTarget, rRoll)
-	local sOptAUTORANGE = OptionsManager.getOption("AUTORANGE");
-	if sOptAUTORANGE ~= "on" then
-		return;
-	end
-
-	local function getRangeModifier(rSource, rTarget)
-		-- Map units (feet, metres, yards...) are converted to yards.
-		local nDistance, _, sUnits = TokenManagerGURPS4e.getDistanceBetween(rSource, rTarget);
-		if nDistance and nDistance > 0 then
-			return ManagerGURPS4e.calcRangeModForUnits(nDistance, sUnits);
-		end
+-- Rapid fire (B373): one hit, plus one per full Rcl of margin, up to the shots fired
+function getRapidFireHits(rRoll, nTotal, nTarget)
+	if not ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget) then
 		return 0;
 	end
-
-	if rSource and rTarget then
-		local nRangeModifier = getRangeModifier(rSource, rTarget);
-		if nRangeModifier ~= 0 then
-			rRoll.nMod = (rRoll.nMod or 0) + nRangeModifier;
-			rRoll.sDesc = string.format("%s(%+d)", rRoll.sDesc or "", nRangeModifier);
-		end
-	end
+	local nShots = (tonumber(rRoll.nRoF) or 0) * (tonumber(rRoll.nRoFMultiplier) or 1);
+	local nHits = 1 + math.floor(math.max(0, nTarget - nTotal) / (tonumber(rRoll.nRcl) or 1));
+	return math.min(nHits, nShots);
 end
 
 function onRoll(rSource, rTarget, rRoll)
@@ -44,75 +100,24 @@ function onRoll(rSource, rTarget, rRoll)
 	end
 
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-	local nTotal = ActionsManagerGURPS4e.total(rRoll);
+	local nTotal, nTarget = ActionsManagerGURPS4e.setSuccessRollText(rMessage, rTarget, rRoll, ActionsManagerGURPS4e.getWeaponLabel(rRoll.sWeapon, rRoll.sMode));
 
-	-- Captured in getRoll: the node may be gone or hidden by now.
-	local sWeapon = rRoll.sWeapon or "";
-	local sMode = rRoll.sMode or "";
-	local nTarget = tonumber(rRoll.nTarget) or 0;
-	local nMod = tonumber(rRoll.nMod) or 0;
-	local nRoF = tonumber(rRoll.nRoF) or 0;
-	local nRoFMultiplier = tonumber(rRoll.nRoFMultiplier) or 1;
-	local nRcl = tonumber(rRoll.nRcl) or 1;
-
-	-- Rapid fire (B373): a hit, plus one per full Rcl of margin, up to RoF. None on a failure.
-	local nHits = 0;
-	if ManagerGURPS4e.isRollSuccess(nTotal, nTarget + nMod) then
-		nHits = 1 + math.floor(math.max(0, nTarget + nMod - nTotal) / nRcl);
-		nHits = math.min(nHits, nRoF * nRoFMultiplier);
+	local nHits = ActionRanged.getRapidFireHits(rRoll, nTotal, nTarget);
+	if nHits > 0 then
+		rMessage.text = rMessage.text .. string.format(" [Maximum %d hit%s]", nHits, nHits > 1 and "s" or "");
 	end
 
-	rMessage.text = string.format("%s%s\n%s%s %s(%d)\n%s%s",
-		rTarget and rTarget.sName and rTarget.sName .. ", " or "",
-		rMessage.text,
-		sWeapon,
-		sMode ~= "" and ((sWeapon ~= "") and " (" .. sMode .. ")" or sMode) or "",
-		ActionsManagerGURPS4e.getTargetWorkText(rRoll, nTarget),
-		nTarget + nMod,
-		ManagerGURPS4e.rollResult(nTotal, nTarget + nMod),
-		nHits > 0 and string.format(" [Maximum %d hit%s]", nHits, nHits > 1 and "s" or "") or ""
-	);
-    
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
--- Runs once per roll (the result handler runs once per target), so ammo is only spent once.
-function onPostRoll(rSource, rRoll)
-	local node = DB.findNode(rRoll.sNode or "");
-	if not node then
-		return;
-	end
-	if not Session.IsHost and not DB.isOwner(node) then
-		return;
-	end
-
-	local nodeWeapon = DB.getChild(node, "...");
-	if not nodeWeapon then
+-- Ammo is spent once per roll, not once per target
+function onPostRoll(_, rRoll)
+	local nodeMode = DB.findNode(rRoll.sNode or "");
+	local nodeWeapon = nodeMode and DB.getChild(nodeMode, "...");
+	if not nodeWeapon or not (Session.IsHost or DB.isOwner(nodeMode)) then
 		return;
 	end
 
-	local nRoF = tonumber(rRoll.nRoF) or 0;
-	local nAmmo = DB.getValue(nodeWeapon, "ammo", 0) - nRoF;
-	nAmmo = ((nAmmo < 0) and 0 or nAmmo);
-	DB.setValue(nodeWeapon, "ammo", "number", nAmmo);
-end
-
-function getRoll(rActor, sNode)
-	local rRoll = { sType = "ranged", sDesc = "[RANGED]", aDice = { "d6","d6","d6" }, nMod = 0, sNode = sNode };
-
-	local node = DB.findNode(sNode or "");
-	if node then
-		rRoll.sWeapon = DB.getValue(DB.getChild(node, "..."), "name", "");
-		rRoll.sMode = DB.getValue(node, "name", "");
-		rRoll.nTarget = DB.getValue(node, "level", 0);
-
-		local sRoF, sRoFMultiplier = string.match(DB.getValue(node, "rof", ""), "(%d+)%s*[x]?%s*(%d*)");
-		rRoll.nRoF = tonumber(sRoF) or 0;
-		rRoll.nRoFMultiplier = tonumber(sRoFMultiplier) or 1;
-
-		local nRcl = tonumber(string.match(DB.getValue(node, "rcl", ""), "%d+"));
-		rRoll.nRcl = ((nRcl == nil or nRcl < 1) and 1 or nRcl);
-	end
-
-	return rRoll;
+	local nAmmo = DB.getValue(nodeWeapon, "ammo", 0) - (tonumber(rRoll.nRoF) or 0);
+	DB.setValue(nodeWeapon, "ammo", "number", math.max(0, nAmmo));
 end

@@ -1,50 +1,75 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
-local MIN_ABILITY_NAME_LENGTH = 3;
--- Not local: ActorManagerGURPS4e reads it as CharAbilityManager.DEFAULT_BASIS_NAME.
 DEFAULT_BASIS_NAME = "Attribute";
+
+local MIN_ABILITY_NAME_LENGTH = 3;
 local DEFAULT_NEW_ABILITY_POINTS = 1;
 
+local _tBasisNames = {
+	["st"] = "ST", ["dx"] = "DX", ["iq"] = "IQ", ["ht"] = "HT",
+	["will"] = "Will", ["per"] = "Per", ["perception"] = "Per",
+	["tech"] = "Tech", ["technique"] = "Tech",
+};
+local _tDifficulties = {
+	["easy"] = "E", ["e"] = "E",
+	["average"] = "A", ["a"] = "A",
+	["hard"] = "H", ["h"] = "H",
+	["very hard"] = "VH", ["vh"] = "VH",
+};
+
+local _tSkillNames = {};
+
 function onTabletopInit()
-	if Session.IsHost then
-		DB.addHandler("charsheet.*.abilities.skilllist.*.type", "onUpdate", CharAbilityManager.onSkillDataChanged);
-		DB.addHandler("charsheet.*.abilities.skilllist.*.points", "onUpdate", CharAbilityManager.onSkillDataChanged);
-		DB.addHandler("charsheet.*.abilities.skilllist.*.defaults", "onUpdate", CharAbilityManager.onSkillDataChanged);
-		DB.addHandler("charsheet.*.abilities.skilllist.*.level_adj", "onUpdate", CharAbilityManager.onSkillDataChanged);
-		DB.addHandler("charsheet.*.abilities.skilllist.*.points_adj", "onUpdate", CharAbilityManager.onSkillDataChanged);
-		DB.addHandler("charsheet.*.abilities.skilllist.*.name", "onUpdate", CharAbilityManager.onSkillNameChanged);
-		DB.addHandler("charsheet.*.abilities.skilllist.*.level", "onUpdate", CharAbilityManager.onSkillLevelChanged);
-
-		DB.addHandler("charsheet.*.abilities.spelllist.*.type", "onUpdate", CharAbilityManager.onSpellDataChanged);
-		DB.addHandler("charsheet.*.abilities.spelllist.*.points", "onUpdate", CharAbilityManager.onSpellDataChanged);
-		DB.addHandler("charsheet.*.abilities.spelllist.*.level_adj", "onUpdate", CharAbilityManager.onSpellDataChanged);
-		DB.addHandler("charsheet.*.abilities.spelllist.*.points_adj", "onUpdate", CharAbilityManager.onSpellDataChanged);
-
-		DB.addHandler("charsheet.*.abilities.powerlist.*.type", "onUpdate", CharAbilityManager.onPowerDataChanged);
-		DB.addHandler("charsheet.*.abilities.powerlist.*.points", "onUpdate", CharAbilityManager.onPowerDataChanged);
-		DB.addHandler("charsheet.*.abilities.powerlist.*.defaults", "onUpdate", CharAbilityManager.onPowerDataChanged);
-		DB.addHandler("charsheet.*.abilities.powerlist.*.level_adj", "onUpdate", CharAbilityManager.onPowerDataChanged);
-		DB.addHandler("charsheet.*.abilities.powerlist.*.points_adj", "onUpdate", CharAbilityManager.onPowerDataChanged);
-
-		DB.addHandler("charsheet.*.abilities.otherlist.*.otherlevel", "onUpdate", CharAbilityManager.onOtherDataChanged);
-		DB.addHandler("charsheet.*.abilities.otherlist.*.points", "onUpdate", CharAbilityManager.onOtherDataChanged);
-		DB.addHandler("charsheet.*.abilities.otherlist.*.defaults", "onUpdate", CharAbilityManager.onOtherDataChanged);
-
-		CharAbilityManager.initSkillNames();
+	if not Session.IsHost then
+		return;
 	end
+
+	local tDataHandlers = {
+		["skilllist"] = { fn = CharAbilityManager.onSkillDataChanged, tFields = { "type", "points", "defaults", "level_adj", "points_adj" } },
+		["spelllist"] = { fn = CharAbilityManager.onSpellDataChanged, tFields = { "type", "points", "level_adj", "points_adj" } },
+		["powerlist"] = { fn = CharAbilityManager.onPowerDataChanged, tFields = { "type", "points", "defaults", "level_adj", "points_adj" } },
+		["otherlist"] = { fn = CharAbilityManager.onOtherDataChanged, tFields = { "otherlevel", "points", "defaults" } },
+	};
+	for sList,tHandler in pairs(tDataHandlers) do
+		for _,sField in ipairs(tHandler.tFields) do
+			DB.addHandler("charsheet.*.abilities." .. sList .. ".*." .. sField, "onUpdate", tHandler.fn);
+		end
+	end
+	DB.addHandler("charsheet.*.abilities.skilllist.*.name", "onUpdate", CharAbilityManager.onSkillNameChanged);
+	DB.addHandler("charsheet.*.abilities.skilllist.*.level", "onUpdate", CharAbilityManager.onSkillLevelChanged);
+
+	CharAbilityManager.initSkillNames();
 end
 
-function onSkillDataChanged(nodeField)
-	local nodeSkill = DB.getChild(nodeField, "..");
-	CharAbilityManager.reconcileSkill(nodeSkill);
+--
+-- Change handlers
+--
+
+local function onAbilityDataChanged(nodeField, fnReconcile)
+	fnReconcile(DB.getParent(nodeField));
 	CharManager.updatePointsTotal(DB.getChild(nodeField, "....."));
 end
 
--- Skill names by node path, so a rename knows the old name.
-local _tSkillNames = {};
+function onSkillDataChanged(nodeField)
+	onAbilityDataChanged(nodeField, CharAbilityManager.reconcileSkill);
+end
+
+function onSpellDataChanged(nodeField)
+	onAbilityDataChanged(nodeField, CharAbilityManager.reconcileSpell);
+end
+
+function onPowerDataChanged(nodeField)
+	onAbilityDataChanged(nodeField, CharAbilityManager.reconcileSkill);
+end
+
+function onOtherDataChanged(nodeField)
+	onAbilityDataChanged(nodeField, CharAbilityManager.reconcileOther);
+end
+
+-- Skill names by node path, so a rename knows the old name
 function initSkillNames()
 	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
 		for _,nodeSkill in ipairs(DB.getChildList(nodeChar, "abilities.skilllist")) do
@@ -53,190 +78,138 @@ function initSkillNames()
 	end
 end
 
+local function defaultsNameEither(sDefaults, sOldName, sNewName)
+	for _,sName in ipairs(CharAbilityManager.parseAbilityDefaultNames(sDefaults)) do
+		if (sName == sOldName) or (sName == sNewName) then
+			return true;
+		end
+	end
+	return false;
+end
+
 function onSkillNameChanged(nodeField)
-	local nodeSkill = DB.getChild(nodeField, "..");
+	local nodeSkill = DB.getParent(nodeField);
 	local sPath = DB.getPath(nodeSkill);
 	local sOldName = _tSkillNames[sPath];
 	local sNewName = DB.getValue(nodeField, "", "");
 	_tSkillNames[sPath] = sNewName;
 
 	CharAbilityManager.reconcileSkill(nodeSkill);
-	-- With no known old name, reconcile every skill with defaults.
-	for _,skill in ipairs(DB.getChildList(DB.getParent(nodeSkill))) do
-		local sDefaults = DB.getValue(skill, "defaults", "");
-		if skill ~= nodeSkill and sDefaults ~= "" then
-			local bDependent = (sOldName == nil);
-			if not bDependent then
-				for _,sName in ipairs(CharAbilityManager.parseAbilityDefaultNames(sDefaults)) do
-					if (sName == sOldName) or (sName == sNewName) then
-						bDependent = true;
-						break;
-					end
-				end
-			end
-			if bDependent then
-				CharAbilityManager.reconcileSkill(skill);
-			end
+	for _,nodeOther in ipairs(DB.getChildList(DB.getParent(nodeSkill))) do
+		local sDefaults = DB.getValue(nodeOther, "defaults", "");
+		if (nodeOther ~= nodeSkill) and (sDefaults ~= "") and (not sOldName or defaultsNameEither(sDefaults, sOldName, sNewName)) then
+			CharAbilityManager.reconcileSkill(nodeOther);
 		end
 	end
 end
 
 function onSkillLevelChanged(nodeField)
-	local nodeSkill = DB.getChild(nodeField, "..");
-	CharAbilityManager.reconcileDependentSkills(nodeSkill);
+	CharAbilityManager.reconcileDependentSkills(DB.getParent(nodeField));
 end
 
-function onSpellDataChanged(nodeField)
-	local nodeSpell = DB.getChild(nodeField, "..");
-	CharAbilityManager.reconcileSpell(nodeSpell);
-	CharManager.updatePointsTotal(DB.getChild(nodeField, "....."));
+--
+-- Levels
+--
+
+local function setIfChanged(node, sField, sType, vValue)
+	if DB.getValue(node, sField, (sType == "number") and 0 or "") ~= vValue then
+		DB.setValue(node, sField, sType, vValue);
+	end
 end
 
-function onPowerDataChanged(nodeField)
-	local nodePower = DB.getChild(nodeField, "..");
-	CharAbilityManager.reconcileSkill(nodePower);
-	CharManager.updatePointsTotal(DB.getChild(nodeField, "....."));
-end
-
-function onOtherDataChanged(nodeField)
-	local nodeOther = DB.getChild(nodeField, "..");
-	CharAbilityManager.reconcileOther(nodeOther);
-	CharManager.updatePointsTotal(DB.getChild(nodeField, "....."));
+local function getTotalPoints(nodeAbility)
+	return math.max(0, DB.getValue(nodeAbility, "points", 0) + DB.getValue(nodeAbility, "points_adj", 0));
 end
 
 function reconcileSkill(nodeSkill)
-	if not nodeSkill then 
-		return; 
+	if not nodeSkill then
+		return;
 	end
 
 	local nodeChar = DB.getChild(nodeSkill, "....");
-	local abilityType = DB.getValue(nodeSkill, "type", "");
-	local abilityName = DB.getValue(nodeSkill, "name", "");
-	local defaultsLine = DB.getValue(nodeSkill, "defaults", "");
-	local adjustmentLevel = DB.getValue(nodeSkill, "level_adj", 0);
-	local currentLevel = DB.getValue(nodeSkill, "level", 0);
+	local sDefaults = DB.getValue(nodeSkill, "defaults", "");
+	local nLevelAdj = DB.getValue(nodeSkill, "level_adj", 0);
 
-	local totalCP = DB.getValue(nodeSkill, "points", 0) + DB.getValue(nodeSkill, "points_adj", 0);
-	if totalCP < 0 then
-		totalCP = 0;
-	end
-
-	local abilityInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, abilityType, totalCP, abilityName, defaultsLine, adjustmentLevel);
-	-- Basis and relative level can change without the level changing.
-	local function setSkill(sBasis, sRelative, nLevel)
-		if DB.getValue(nodeSkill, "basis", "") ~= sBasis then
-			DB.setValue(nodeSkill, "basis", "string", sBasis);
-		end
-		if DB.getValue(nodeSkill, "relativelevel", "") ~= sRelative then
-			DB.setValue(nodeSkill, "relativelevel", "string", sRelative);
-		end
-		if nLevel ~= currentLevel then
-			DB.setValue(nodeSkill, "level", "number", nLevel);
+	local sBasis, sRelative, nLevel = "", "", nLevelAdj;
+	local tInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, DB.getValue(nodeSkill, "type", ""), getTotalPoints(nodeSkill),
+			DB.getValue(nodeSkill, "name", ""), sDefaults, nLevelAdj);
+	if tInfo then
+		sBasis, sRelative, nLevel = tInfo.basis or "", tInfo.relativelevel or "", tInfo.level;
+	else
+		local nBestDefault = CharAbilityManager.getBestDefaultLevel(nodeChar, sDefaults);
+		if nBestDefault > 0 then
+			sRelative = CharAbilityManager.makeRelativeLevelString("Def", nLevelAdj);
+			nLevel = nBestDefault + nLevelAdj;
 		end
 	end
 
-	if abilityInfo then
-		setSkill(abilityInfo.basis or "", abilityInfo.relativelevel or "", abilityInfo.level);
-		return;
-	end
-
-	local bestDefaultLevel = CharAbilityManager.getBestDefaultLevel(nodeChar, defaultsLine);
-	if bestDefaultLevel > 0 then
-		local level = bestDefaultLevel + adjustmentLevel;
-		setSkill("", makeRelativeLevelString("Def", level - bestDefaultLevel), level);
-		return;
-	end
-
-	setSkill("", "", adjustmentLevel);
+	setIfChanged(nodeSkill, "basis", "string", sBasis);
+	setIfChanged(nodeSkill, "relativelevel", "string", sRelative);
+	setIfChanged(nodeSkill, "level", "number", nLevel);
 end
 
 function reconcileSpell(nodeSpell)
-	if not nodeSpell then 
-		return; 
-	end
-
-	local totalCP = DB.getValue(nodeSpell, "points", 0) + DB.getValue(nodeSpell, "points_adj", 0);
-	if totalCP < 0 then
-		totalCP = 0;
-	end
-
-	local nodeChar = DB.getChild(nodeSpell, "....");
-	local abilityType = DB.getValue(nodeSpell, "type", "");
-	local abilityName = DB.getValue(nodeSpell, "name", "");
-	local adjustmentLevel = DB.getValue(nodeSpell, "level_adj", 0);
-	local currentLevel = DB.getValue(nodeSpell, "level", 0);
-
-	local abilityInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, abilityType, totalCP, abilityName, "", adjustmentLevel);
-	if abilityInfo then
-		if abilityInfo.level ~= currentLevel then
-			DB.setValue(nodeSpell, "level", "number", abilityInfo.level);
-		end
+	if not nodeSpell then
 		return;
 	end
 
-	if adjustmentLevel ~= currentLevel then
-		DB.setValue(nodeSpell, "level", "number", adjustmentLevel);
-	end
+	local nLevelAdj = DB.getValue(nodeSpell, "level_adj", 0);
+	local tInfo = CharAbilityManager.calculateAbilityInfo(DB.getChild(nodeSpell, "...."), DB.getValue(nodeSpell, "type", ""), getTotalPoints(nodeSpell),
+			DB.getValue(nodeSpell, "name", ""), "", nLevelAdj);
+	setIfChanged(nodeSpell, "level", "number", tInfo and tInfo.level or nLevelAdj);
 end
 
 function reconcileOther(nodeOther)
-	if not nodeOther then 
-		return; 
-	end
-
-	local nodeChar = DB.getChild(nodeOther, "....");
-	local otherLevel = DB.getValue(nodeOther, "otherlevel", 0);
-	local defaultsLine = DB.getValue(nodeOther, "defaults", "");
-	local currentLevel = DB.getValue(nodeOther, "level", 0);
-
-	local bestDefaultLevel = CharAbilityManager.getBestDefaultLevel(nodeChar, defaultsLine)
-	if (bestDefaultLevel > otherLevel) then
-		if (bestDefaultLevel ~= currentLevel) then
-			DB.setValue(nodeOther, "level", "number", bestDefaultLevel);
-		end
+	if not nodeOther then
 		return;
 	end
 
-	if (otherLevel ~= currentLevel) then
-		DB.setValue(nodeOther, "level", "number", otherLevel);
+	local nBestDefault = CharAbilityManager.getBestDefaultLevel(DB.getChild(nodeOther, "...."), DB.getValue(nodeOther, "defaults", ""));
+	setIfChanged(nodeOther, "level", "number", math.max(nBestDefault, DB.getValue(nodeOther, "otherlevel", 0)));
+end
+
+function reconcileDependentSkills(nodeChangedSkill)
+	local sChangedName = DB.getValue(nodeChangedSkill, "name", "");
+	if #sChangedName < MIN_ABILITY_NAME_LENGTH then
+		return;
+	end
+
+	for _,nodeSkill in ipairs(DB.getChildList(DB.getParent(nodeChangedSkill))) do
+		if (nodeSkill ~= nodeChangedSkill)
+				and StringManager.contains(CharAbilityManager.parseAbilityDefaultNames(DB.getValue(nodeSkill, "defaults", "")), sChangedName) then
+			CharAbilityManager.reconcileSkill(nodeSkill);
+		end
 	end
 end
 
-function reconcileDependentSkills(changedSkill)
-	local list = DB.getChild(changedSkill, "..");
-	local changedName = DB.getValue(changedSkill, "name", "");
-	if changedName:len() < MIN_ABILITY_NAME_LENGTH then
+function reconcileAbilitiesBasedOn(nodeActor, sBasis)
+	if not ActorManager.isPC(nodeActor) then
 		return;
 	end
 
-	for _,skill in pairs(DB.getChildren(list)) do
-		if changedSkill ~= skill then
-			for _, defaultName in ipairs(parseAbilityDefaultNames(DB.getValue(skill, "defaults", ""))) do
-				if defaultName == changedName then
-					CharAbilityManager.reconcileSkill(skill);
-				end
+	local tTypedLists = {
+		{ sList = "abilities.skilllist", fnReconcile = CharAbilityManager.reconcileSkill },
+		{ sList = "abilities.spelllist", fnReconcile = CharAbilityManager.reconcileSpell },
+		{ sList = "abilities.powerlist", fnReconcile = CharAbilityManager.reconcileSkill },
+	};
+	for _,tTyped in ipairs(tTypedLists) do
+		for _,nodeAbility in ipairs(DB.getChildList(nodeActor, tTyped.sList)) do
+			local tType = CharAbilityManager.getBasisAndDiffFromType(DB.getValue(nodeAbility, "type", ""));
+			if tType and (tType.basis == sBasis) then
+				tTyped.fnReconcile(nodeAbility);
 			end
 		end
 	end
+	for _,nodeOther in ipairs(DB.getChildList(nodeActor, "abilities.otherlist")) do
+		CharAbilityManager.reconcileOther(nodeOther);
+	end
 end
 
-function getBestDefaultLevel(nodeChar, defaults)
-	if not nodeChar or not defaults then
-		return 0;
-	end
+--
+-- Names and defaults
+-- "Guns/TL8 (Pistol)-2" is the skill "Guns/TL8 (Pistol)" at -2; a hyphen with no number after it is part of the name
+--
 
-	local result = 0;
-	local defaultsInfo = CharAbilityManager.parseAbilityDefaults(nodeChar, defaults)
-	for expr, statInfo in pairs(defaultsInfo) do
-		if statInfo.defaultInfo.level > result then
-			result = statInfo.defaultInfo.level;
-		end
-	end
-
-	return result;
-end
-
--- "Guns (Pistol)-2" is "Guns (Pistol)" and -2. A hyphen not followed by a number is part of the name.
 function splitAbilityModifier(sExpression)
 	local sTrimmed = StringManager.trim(sExpression or "");
 	local sName, sModifier = sTrimmed:match("^(.-)%s*([+-]%s*%d+)$");
@@ -246,483 +219,363 @@ function splitAbilityModifier(sExpression)
 	return sTrimmed, nil;
 end
 
-function parseAbilityExpression(sAbilityExpression)
-	if not sAbilityExpression or sAbilityExpression == '' then 
-		return; 
+function parseAbilityExpression(sExpression)
+	if (sExpression or "") == "" then
+		return nil;
 	end
 
-	local result = {};
-	local sRemainder, nModifier = CharAbilityManager.splitAbilityModifier(sAbilityExpression);
-	result.modifier = nModifier;
-	local lhs, rhs;
+	local tAbility = {};
+	local sRemainder;
+	sRemainder, tAbility.modifier = CharAbilityManager.splitAbilityModifier(sExpression);
+	tAbility.name = sRemainder;
 
-	result.name = sRemainder;
-	lhs, rhs = sRemainder:match("(.+)%((.+)%)$");
-	if rhs then
-		result.specialty = rhs;
-		sRemainder = StringManager.trim(lhs);
+	local sBefore, sSpecialty = sRemainder:match("(.+)%((.+)%)$");
+	if sSpecialty then
+		tAbility.specialty = sSpecialty;
+		sRemainder = StringManager.trim(sBefore);
 	end
 
-	lhs, rhs = sRemainder:match("(.+)%/TL(.*)$");
-	if rhs then
-		result.tl = rhs;
-		sRemainder = StringManager.trim(lhs);
+	local sTechLevel;
+	sBefore, sTechLevel = sRemainder:match("(.+)%/TL(.*)$");
+	if sTechLevel then
+		tAbility.tl = sTechLevel;
+		sRemainder = StringManager.trim(sBefore);
 	end
 
 	if sRemainder == "" then
-		return result;
+		return tAbility;
 	end
 
-	result.wild = sRemainder:sub(sRemainder:len()) == "!";
-	if result.wild then
-		sRemainder = sRemainder:sub(0, sRemainder:len() - 1);
+	tAbility.wild = (sRemainder:sub(-1) == "!");
+	if tAbility.wild then
+		sRemainder = sRemainder:sub(1, -2);
 	end
-	result.root_name = sRemainder;
-	return result;
+	tAbility.root_name = sRemainder;
+	return tAbility;
 end
 
-function parseAbilityDefaultNames(sCommaSeparatedDefaultsLine)
-	local results = {};
-	if not sCommaSeparatedDefaultsLine then
-		return results;
+function parseAbilityDefaultNames(sDefaults)
+	local tNames = {};
+	for _,sDefault in ipairs(StringManager.split(sDefaults or "", ",", true)) do
+		table.insert(tNames, (CharAbilityManager.splitAbilityModifier(sDefault)));
 	end
-
-	for _,defExp in ipairs(StringManager.split(sCommaSeparatedDefaultsLine, ",", true)) do
-		local sName = CharAbilityManager.splitAbilityModifier(defExp);
-		table.insert(results, sName);
-	end
-
-	return results;
+	return tNames;
 end
 
-function parseAbilityDefaults(nodeActor, sCommaSeparatedDefaultsLine)
-	local results = {};
-	if not nodeActor or not sCommaSeparatedDefaultsLine then
-		return results;
+-- The actor's stat for each default it can use, by default expression. An ability counts once it has points.
+function parseAbilityDefaults(nodeActor, sDefaults)
+	local tStats = {};
+	if not nodeActor or not sDefaults then
+		return tStats;
 	end
 
-	for _,defExp in ipairs(StringManager.split(sCommaSeparatedDefaultsLine, ",", true)) do
-		local defInfo = parseAbilityExpression(defExp);
-		if defInfo then
-			if defInfo.name == "None" then
+	for _,sDefault in ipairs(StringManager.split(sDefaults, ",", true)) do
+		local tDefault = CharAbilityManager.parseAbilityExpression(sDefault);
+		if tDefault then
+			if tDefault.name == "None" then
 				return {};
 			end
 
-			local stat = ActorManagerGURPS4e.getStat(nodeActor, defInfo.name);
-			if stat and stat.level then
-				if stat.statType ~= "attribute" and (stat.points > 0 or stat.points_adj > 0) then
-					defInfo.level = stat.level;
-					if defInfo.modifier then
-						defInfo.level = defInfo.level + defInfo.modifier;
-					end
-
-					stat.defaultInfo = defInfo;
-					results[defExp] = stat;
-				elseif stat.statType == "attribute" then
-					defInfo.level = stat.level;
-					-- Rule of 20 (B:173)
-					if defInfo.level > 20 then
-						defInfo.level = 20;
-					end
-
-					if defInfo.modifier then
-						defInfo.level = defInfo.level + defInfo.modifier;
-					end
-
-					stat.defaultInfo = defInfo;
-					results[defExp] = stat;
+			local tStat = ActorManagerGURPS4e.getStat(nodeActor, tDefault.name);
+			if tStat and tStat.level then
+				local bAttribute = (tStat.statType == "attribute");
+				if bAttribute or (tStat.points > 0) or (tStat.points_adj > 0) then
+					-- Rule of 20 (B173)
+					local nLevel = bAttribute and math.min(tStat.level, 20) or tStat.level;
+					tDefault.level = nLevel + (tDefault.modifier or 0);
+					tStat.defaultInfo = tDefault;
+					tStats[sDefault] = tStat;
 				end
 			end
 		end
 	end
-
-	return results;
+	return tStats;
 end
 
-function getBasisAndDiffFromType(sAbilityType)
-	if not sAbilityType or sAbilityType == '' then 
-		return; 
+function getBestDefaultLevel(nodeChar, sDefaults)
+	local nBest = 0;
+	for _,tStat in pairs(CharAbilityManager.parseAbilityDefaults(nodeChar, sDefaults)) do
+		nBest = math.max(nBest, tStat.defaultInfo.level);
 	end
-
-	local basis, difficulty = sAbilityType:match("^(%a+)[/]([%a%s]+)");
-	if not basis or not difficulty then
-		return;
-	end
-
-	local result = {};
-	-- Older imports stored the basis in capitals ("WILL/E").
-	result.basis = ManagerGURPS4e.normalizeSkillBasis(basis);
-	result.difficulty = difficulty;
-
-	if difficulty:lower() == "easy" then
-		result.difficulty = "E";
-	elseif difficulty:lower() == "average" then
-		result.difficulty = "A";
-	elseif difficulty:lower() == "hard" then
-		result.difficulty = "H";
-	elseif difficulty:lower() == "very hard" then
-		result.difficulty = "VH";
-	end
-
-	return result;
+	return nBest;
 end
 
-function calculateAbilityInfo(nodeChar, abilityType, totalCP, abilityName, defaultsLine, level_adj)
-	if not nodeChar then return end
-
-	local typeInfo = getBasisAndDiffFromType(abilityType);
-	if not typeInfo then
-		return;
-	end
-
-	local nameInfo = parseAbilityExpression(abilityName);
-	if not nameInfo then
-		return;
-	end
-
-	local defaultsInfo = parseAbilityDefaults(nodeChar, defaultsLine);
-
-	local name = nameInfo.name;
-	local basis = DEFAULT_BASIS_NAME;
-	local level = level_adj;
-	local relativelevel = "";
-
-	local bestDefaultLevel = 0;
-	local bestDefault = nil;
-	for _, statInfo in pairs(defaultsInfo) do
-		if statInfo.defaultInfo.level > bestDefaultLevel and not isBasedOnAbility(nodeChar, statInfo.name, name) then
-			bestDefaultLevel = statInfo.defaultInfo.level;
-			bestDefault = statInfo;
-		end
-	end
-
-	if typeInfo.basis == "Tech" then
-		if bestDefault then
-			level = level + bestDefaultLevel;
-			if bestDefault.statType ~= "attribute" then
-				basis = bestDefault.name;
-			end
-
-			if totalCP > 0 then
-				if typeInfo.difficulty == "A" then
-					level = level + totalCP;
-				elseif typeInfo.difficulty == "H" and totalCP >= 2 then
-					level = level + totalCP - 1;
-				end
-			end
-
-			relativelevel = makeRelativeLevelString("Def", level - bestDefaultLevel);
-		end
-	elseif nameInfo.wild then
-		local baseStat = ActorManagerGURPS4e.getStat(nodeChar, typeInfo.basis);
-		if baseStat and baseStat.statType == "attribute" then -- Wildcards can only be based on attributes.
-			if totalCP >= 6 then
-				level = level + baseStat.level + math.floor(totalCP/12) - 2;
-			elseif totalCP >= 3 then
-				level = level + baseStat.level - 3;
-			end
-
-			relativelevel = makeRelativeLevelString(typeInfo.basis, level - baseStat.level);
-		end
-	else
-		local baseStat = ActorManagerGURPS4e.getStat(nodeChar, typeInfo.basis);
-		if baseStat then
-			if totalCP <= 0 then
-				if bestDefault then
-					level = level + bestDefaultLevel;
-					if bestDefault.statType ~= "attribute" then
-						basis = bestDefault.name;
-					end
-				end
-
-				relativelevel = makeRelativeLevelString("Def", level - baseStat.level);
-			else
-				if bestDefault then -- Improving Skills from Default (B:173)
-					if bestDefault.statType ~= "attribute" then
-						local bonus_points = calculatePointsNeededForAbilityLevel(baseStat.level, typeInfo.difficulty, bestDefaultLevel);
-						if bonus_points > 0 then
-							basis = bestDefault.name;
-						end
-						totalCP = totalCP + bonus_points;
-					end
-				end
-
-				if totalCP >= 2 then
-					level = level + baseStat.level + math.floor(totalCP/4) - 2;
-				else
-					level = level + baseStat.level - 3;
-				end
-
-				if typeInfo.difficulty == "E" then
-					level = level + 3;
-				elseif typeInfo.difficulty == "A" then
-					level = level + 2;
-				elseif typeInfo.difficulty == "H" then
-					level = level + 1;
-				end
-
-				relativelevel = makeRelativeLevelString(typeInfo.basis, level - baseStat.level);
-				if bestDefaultLevel == level then
-					relativelevel = makeRelativeLevelString("Def", level - baseStat.level);
-				end
-			end
-		end
-	end
-
-	local result = {};
-	result.basis = basis;
-	result.level = level;
-	result.relativelevel = relativelevel;
-
-	return result;
-end
-
-function reconcileAbilitiesBasedOn(nodeActor, sBasis)
-	if not ActorManager.isPC(nodeActor) then
-		return;
-	end
-
-	local list = DB.getChild(nodeActor, "abilities.skilllist");
-	if list then
-		for _,nodeSkill in pairs(DB.getChildren(list)) do
-			local typeInfo = getBasisAndDiffFromType(DB.getValue(nodeSkill, "type", ""));
-			if typeInfo and typeInfo.basis == sBasis then
-				CharAbilityManager.reconcileSkill(nodeSkill);
-			end
-		end
-	end
-
-	list = DB.getChild(nodeActor, "abilities.spelllist");
-	if list then
-		for _,nodeSpell in pairs(DB.getChildren(list)) do
-			local typeInfo = getBasisAndDiffFromType(DB.getValue(nodeSpell, "type", ""));
-			if typeInfo and typeInfo.basis == sBasis then
-				CharAbilityManager.reconcileSpell(nodeSpell);
-			end
-		end
-	end
-
-	list = DB.getChild(nodeActor, "abilities.powerlist");
-	if list then
-		for _,nodePower in pairs(DB.getChildren(list)) do
-			local typeInfo = getBasisAndDiffFromType(DB.getValue(nodePower, "type", ""));
-			if typeInfo and typeInfo.basis == sBasis then
-				CharAbilityManager.reconcileSkill(nodePower);
-			end
-		end
-	end
-
-	list = DB.getChild(nodeActor, "abilities.otherlist");
-	if list then
-		for _,nodeOther in pairs(DB.getChildren(list)) do
-			CharAbilityManager.reconcileOther(nodeOther);
-		end
-	end
-end
-
-function calculatePointsNeededForAbilityLevel(statLevel, difficulty, desiredLevel)
-	local relative = desiredLevel - statLevel;
-	if difficulty == "A" then
-		relative = relative + 1;
-	elseif difficulty == "H" then
-		relative = relative + 2;
-	elseif difficulty == "VH" then
-		relative = relative + 3;
-	end
-
-	if relative >= 2 then
-		return (relative - 1) * 4;
-	elseif relative >= 1 then
-		return 2;
-	elseif relative >= 0 then
-		return 1;
-	end
-
-	return 0;
-end
-
-function makeRelativeLevelString(sBasis, numRelative)
-	local basis = sBasis;
-	if basis:len() > 4 then
-		basis = "Base";
-	end
-
-	if numRelative >= 0 then
-		return basis .. "+" .. tostring(numRelative);
-	end
-	
-	return basis .. tostring(numRelative);
-end
-
--- tVisited ends a basis loop (A based on B, B based on A).
-function isBasedOnAbility(nodeChar, abilityName, abilityNameToFind, tVisited)
-	if not nodeChar then
-		return false;
-	elseif not abilityName or abilityName == '' then
-		return false;
-	elseif not abilityNameToFind or abilityNameToFind == ''  then
+function isBasedOnAbility(nodeChar, sName, sNameToFind, tVisited)
+	if not nodeChar or ((sName or "") == "") or ((sNameToFind or "") == "") then
 		return false;
 	end
-
-	if abilityName == abilityNameToFind then
+	if sName == sNameToFind then
 		return true;
 	end
 
 	tVisited = tVisited or {};
-	if tVisited[abilityName] then
+	if tVisited[sName] then
 		return false;
 	end
-	tVisited[abilityName] = true;
+	tVisited[sName] = true;
 
-	local statInfo = ActorManagerGURPS4e.getStat(nodeChar, abilityName);
-	if not statInfo then
-		return false;
-	elseif statInfo.statType == "attribute" then
-		return false;
-	elseif not statInfo.basis then
-		return false;
-	elseif statInfo.basis == DEFAULT_BASIS_NAME then
+	local tStat = ActorManagerGURPS4e.getStat(nodeChar, sName);
+	if not tStat or (tStat.statType == "attribute") or not tStat.basis or (tStat.basis == CharAbilityManager.DEFAULT_BASIS_NAME) then
 		return false;
 	end
+	return CharAbilityManager.isBasedOnAbility(nodeChar, tStat.basis, sNameToFind, tVisited);
+end
 
-	return isBasedOnAbility(nodeChar, statInfo.basis, abilityNameToFind, tVisited);
+--
+-- Types: "DX/A" is basis DX, difficulty Average
+--
+
+local function parseType(sType)
+	local sBasis, sDifficulty = (sType or ""):match("^(%a+)/([%a%s]+)");
+	if not sBasis then
+		return nil;
+	end
+	sDifficulty = StringManager.trim(sDifficulty);
+	return _tBasisNames[sBasis:lower()] or sBasis, _tDifficulties[sDifficulty:lower()], sDifficulty;
+end
+
+function getBasisAndDiffFromType(sType)
+	local sBasis, sDifficulty, sUnknownDifficulty = parseType(sType);
+	if not sBasis then
+		return nil;
+	end
+	return { basis = sBasis, difficulty = sDifficulty or sUnknownDifficulty };
+end
+
+-- The type as the sheet stores it: nil when the text isn't a type, "" for an unknown difficulty
+function normalizeType(sType)
+	local sBasis, sDifficulty = parseType(sType);
+	if not sBasis then
+		return nil;
+	end
+	return sDifficulty and (sBasis .. "/" .. sDifficulty) or "";
+end
+
+--
+-- Level from points (B170) and defaults (B173)
+--
+
+function calculatePointsNeededForAbilityLevel(nStatLevel, sDifficulty, nDesiredLevel)
+	local nRelative = nDesiredLevel - nStatLevel;
+	if sDifficulty == "A" then
+		nRelative = nRelative + 1;
+	elseif sDifficulty == "H" then
+		nRelative = nRelative + 2;
+	elseif sDifficulty == "VH" then
+		nRelative = nRelative + 3;
+	end
+
+	if nRelative >= 2 then
+		return (nRelative - 1) * 4;
+	elseif nRelative >= 1 then
+		return 2;
+	elseif nRelative >= 0 then
+		return 1;
+	end
+	return 0;
+end
+
+function makeRelativeLevelString(sBasis, nRelative)
+	if #sBasis > 4 then
+		sBasis = "Base";
+	end
+	if nRelative >= 0 then
+		return sBasis .. "+" .. tostring(nRelative);
+	end
+	return sBasis .. tostring(nRelative);
+end
+
+function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevelAdj)
+	if not nodeChar then
+		return nil;
+	end
+	local tType = CharAbilityManager.getBasisAndDiffFromType(sType);
+	local tName = CharAbilityManager.parseAbilityExpression(sName);
+	if not tType or not tName then
+		return nil;
+	end
+
+	local nBestDefault, tBestDefault = 0, nil;
+	for _,tStat in pairs(CharAbilityManager.parseAbilityDefaults(nodeChar, sDefaults)) do
+		if (tStat.defaultInfo.level > nBestDefault) and not CharAbilityManager.isBasedOnAbility(nodeChar, tStat.name, tName.name) then
+			nBestDefault = tStat.defaultInfo.level;
+			tBestDefault = tStat;
+		end
+	end
+	local bAbilityDefault = tBestDefault and (tBestDefault.statType ~= "attribute");
+
+	local sBasis = CharAbilityManager.DEFAULT_BASIS_NAME;
+	local nLevel = nLevelAdj;
+	local sRelative = "";
+
+	if tType.basis == "Tech" then
+		-- Technique: bought up from its default
+		if tBestDefault then
+			nLevel = nLevel + nBestDefault;
+			if bAbilityDefault then
+				sBasis = tBestDefault.name;
+			end
+			if nPoints > 0 then
+				if tType.difficulty == "A" then
+					nLevel = nLevel + nPoints;
+				elseif (tType.difficulty == "H") and (nPoints >= 2) then
+					nLevel = nLevel + nPoints - 1;
+				end
+			end
+			sRelative = CharAbilityManager.makeRelativeLevelString("Def", nLevel - nBestDefault);
+		end
+	elseif tName.wild then
+		-- Wildcard skill: triple cost, attributes only
+		local tBaseStat = ActorManagerGURPS4e.getStat(nodeChar, tType.basis);
+		if tBaseStat and (tBaseStat.statType == "attribute") then
+			if nPoints >= 6 then
+				nLevel = nLevel + tBaseStat.level + math.floor(nPoints / 12) - 2;
+			elseif nPoints >= 3 then
+				nLevel = nLevel + tBaseStat.level - 3;
+			end
+			sRelative = CharAbilityManager.makeRelativeLevelString(tType.basis, nLevel - tBaseStat.level);
+		end
+	else
+		local tBaseStat = ActorManagerGURPS4e.getStat(nodeChar, tType.basis);
+		if tBaseStat then
+			if nPoints <= 0 then
+				-- No points: the best default
+				if tBestDefault then
+					nLevel = nLevel + nBestDefault;
+					if bAbilityDefault then
+						sBasis = tBestDefault.name;
+					end
+				end
+				sRelative = CharAbilityManager.makeRelativeLevelString("Def", nLevel - tBaseStat.level);
+			else
+				-- Improving a skill from its default (B173)
+				if bAbilityDefault then
+					local nDefaultPoints = CharAbilityManager.calculatePointsNeededForAbilityLevel(tBaseStat.level, tType.difficulty, nBestDefault);
+					if nDefaultPoints > 0 then
+						sBasis = tBestDefault.name;
+					end
+					nPoints = nPoints + nDefaultPoints;
+				end
+
+				if nPoints >= 2 then
+					nLevel = nLevel + tBaseStat.level + math.floor(nPoints / 4) - 2;
+				else
+					nLevel = nLevel + tBaseStat.level - 3;
+				end
+				if tType.difficulty == "E" then
+					nLevel = nLevel + 3;
+				elseif tType.difficulty == "A" then
+					nLevel = nLevel + 2;
+				elseif tType.difficulty == "H" then
+					nLevel = nLevel + 1;
+				end
+
+				local sRelativeTo = (nBestDefault == nLevel) and "Def" or tType.basis;
+				sRelative = CharAbilityManager.makeRelativeLevelString(sRelativeTo, nLevel - tBaseStat.level);
+			end
+		end
+	end
+
+	return { basis = sBasis, level = nLevel, relativelevel = sRelative };
+end
+
+--
+-- Abilities added from library records
+--
+
+local function createAbility(nodeChar, sList, nodeAbility)
+	local nodeNew = DB.createChild(DB.createChild(nodeChar, "abilities." .. sList));
+	DB.setValue(nodeNew, "name", "string", DB.getValue(nodeAbility, "name", ""));
+	DB.setValue(nodeNew, "page", "string", DB.getValue(nodeAbility, "page", ""));
+	DB.setValue(nodeNew, "text", "formattedtext", DB.getValue(nodeAbility, "text", ""));
+	return nodeNew;
+end
+
+local function setNewAbilityLevelData(nodeNew, sType, sDefaults)
+	DB.setValue(nodeNew, "type", "string", CharAbilityManager.normalizeType(sType) or "");
+	DB.setValue(nodeNew, "points", "number", DEFAULT_NEW_ABILITY_POINTS);
+	if sDefaults then
+		DB.setValue(nodeNew, "defaults", "string", sDefaults);
+	end
+	DB.setValue(nodeNew, "level_adj", "number", 0);
+	DB.setValue(nodeNew, "points_adj", "number", 0);
+end
+
+local function addSkill(nodeChar, nodeAbility)
+	local nodeSkill = createAbility(nodeChar, "skilllist", nodeAbility);
+	DB.setValue(nodeSkill, "prereqs", "string", DB.getValue(nodeAbility, "skillprerequisite", ""));
+	setNewAbilityLevelData(nodeSkill, DB.getValue(nodeAbility, "skilltype", ""), DB.getValue(nodeAbility, "skilldefault", ""));
+end
+
+local function addSpell(nodeChar, nodeAbility)
+	local nodeSpell = createAbility(nodeChar, "spelllist", nodeAbility);
+	DB.setValue(nodeSpell, "class", "string", DB.getValue(nodeAbility, "spellclass", ""));
+	DB.setValue(nodeSpell, "time", "string", DB.getValue(nodeAbility, "spelltimetocast", ""));
+	DB.setValue(nodeSpell, "duration", "string", DB.getValue(nodeAbility, "spellduration", ""));
+	DB.setValue(nodeSpell, "costmaintain", "string", DB.getValue(nodeAbility, "spellcost", ""));
+	DB.setValue(nodeSpell, "resist", "string", DB.getValue(nodeAbility, "spellresist", ""));
+	DB.setValue(nodeSpell, "college", "string", DB.getValue(nodeAbility, "spellcollege", ""));
+	DB.setValue(nodeSpell, "prereqs", "string", DB.getValue(nodeAbility, "spellprerequisite", ""));
+	setNewAbilityLevelData(nodeSpell, DB.getValue(nodeAbility, "spelltype", ""));
+end
+
+local function addPower(nodeChar, nodeAbility)
+	local nodePower = createAbility(nodeChar, "powerlist", nodeAbility);
+	setNewAbilityLevelData(nodePower, DB.getValue(nodeAbility, "powerskill", ""), DB.getValue(nodeAbility, "powerdefault", ""));
+end
+
+local function addOther(nodeChar, nodeAbility)
+	local nodeOther = createAbility(nodeChar, "otherlist", nodeAbility);
+	DB.setValue(nodeOther, "points", "number", DB.getValue(nodeAbility, "otherpoints", 0));
+	DB.setValue(nodeOther, "level", "number", DB.getValue(nodeAbility, "otherlevel", 0));
+	DB.setValue(nodeOther, "otherlevel", "number", DB.getValue(nodeAbility, "otherlevel", 0));
+	DB.setValue(nodeOther, "defaults", "string", DB.getValue(nodeAbility, "otherdefault", ""));
+end
+
+local function addNPCAbility(nodeChar, nodeAbility, sTypeField)
+	local sName = DB.getValue(nodeAbility, "name", "");
+	local nodeNew = DB.createChild(DB.createChild(nodeChar, "abilities.abilitieslist"));
+	DB.setValue(nodeNew, "name", "string", sName);
+	DB.setValue(nodeNew, "level", "number", DB.getValue(nodeAbility, "otherlevel", 0));
+	if not sTypeField then
+		return;
+	end
+
+	local tInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, DB.getValue(nodeAbility, sTypeField, ""), DEFAULT_NEW_ABILITY_POINTS,
+			sName, DB.getValue(nodeAbility, "defaults", ""), 0);
+	if tInfo then
+		DB.setValue(nodeNew, "level", "number", tInfo.level);
+	end
+end
+
+local function getAbilityKind(nodeAbility)
+	if LibraryDataGURPS4e.isSkill(nodeAbility) then
+		return addSkill, "skilltype";
+	elseif LibraryDataGURPS4e.isSpell(nodeAbility) then
+		return addSpell, "spelltype";
+	elseif LibraryDataGURPS4e.isPower(nodeAbility) then
+		return addPower, "powerskill";
+	elseif LibraryDataGURPS4e.isOther(nodeAbility) then
+		return addOther, nil;
+	end
+	return nil, nil;
 end
 
 function addAbility(nodeChar, nodeAbility)
-	if not nodeChar or not nodeAbility then  
+	if not nodeChar or not nodeAbility or not ActorManager.getCreatureNode(nodeChar) then
 		return false;
 	end
-
-	local bSkill = LibraryDataGURPS4e.isSkill(nodeAbility);
-	local bSpell = LibraryDataGURPS4e.isSpell(nodeAbility);
-	local bPower = LibraryDataGURPS4e.isPower(nodeAbility);
-	local bOther = LibraryDataGURPS4e.isOther(nodeAbility);
- 
-	if not (bSkill or bSpell or bPower or bOther) then
+	local fnAddToPC, sTypeField = getAbilityKind(nodeAbility);
+	if not fnAddToPC then
 		return false;
 	end
-
-	local nodeActor = ActorManager.getCreatureNode(nodeChar);
-	if not nodeActor then
-		return false;
-	end
-
-	local function ensureList(node, path)
-		local list = DB.getChild(node, path);
-		if not list then
-			list = DB.createChild(node, path);
-		end
-		return list;
-	end
-	
-	local abilityName = DB.getValue(nodeAbility, "name", "");
-	local defaultsLine = DB.getValue(nodeAbility, "defaults", "");
 
 	if ActorManager.isRecordType(nodeChar, "npc") then
-		local nodeAbilitiesList = ensureList(nodeChar, "abilities.abilitieslist");
-		local nodeNPCAbility = DB.createChild(nodeAbilitiesList);
-
-		DB.setValue(nodeNPCAbility, "name", "string", abilityName);
-		DB.setValue(nodeNPCAbility, "level", "number", DB.getValue(nodeAbility, "otherlevel", 0));
-
-		local typeNodeTarget;
-		if bSkill then
-			typeNodeTarget = "skilltype";
-		elseif bSpell then
-			typeNodeTarget = "spelltype";
-		elseif bPower then
-			typeNodeTarget = "powerskill";
-		else
-			return true;
-		end
-
-		local abilityInfo = CharAbilityManager.calculateAbilityInfo(
-			nodeChar,
-			DB.getValue(nodeAbility, typeNodeTarget, ""),
-			DEFAULT_NEW_ABILITY_POINTS,
-			abilityName,
-			defaultsLine,
-			0
-		);
-		if abilityInfo then
-			DB.setValue(nodeNPCAbility, "level", "number", abilityInfo.level);
-		end
+		addNPCAbility(nodeChar, nodeAbility, sTypeField);
+		return true;
+	elseif ActorManager.isPC(nodeChar) then
+		fnAddToPC(nodeChar, nodeAbility);
 		return true;
 	end
-
-	if bSkill and ActorManager.isPC(nodeChar) then
-		local nodeSkillsList = ensureList(nodeChar, "abilities.skilllist");
-		local nodeSkill = DB.createChild(nodeSkillsList);
-
-		DB.setValue(nodeSkill, "name", "string", abilityName);
-		DB.setValue(nodeSkill, "prereqs", "string", DB.getValue(nodeAbility, "skillprerequisite", ""));
-		DB.setValue(nodeSkill, "page", "string", DB.getValue(nodeAbility, "page", ""));
-		DB.setValue(nodeSkill, "text", "formattedtext", DB.getValue(nodeAbility, "text", ""));
-
-		DB.setValue(nodeSkill, "type", "string", ManagerGURPS4e.getSkillType(DB.getValue(nodeAbility, "skilltype", "")));
-		DB.setValue(nodeSkill, "points", "number", DEFAULT_NEW_ABILITY_POINTS);
-		DB.setValue(nodeSkill, "defaults", "string", DB.getValue(nodeAbility, "skilldefault", ""));
-		DB.setValue(nodeSkill, "level_adj", "number", 0);
-		DB.setValue(nodeSkill, "points_adj", "number", 0);
-
-		return true;
-	end
-
-	if bSpell and ActorManager.isPC(nodeChar) then
-		local nodeSpellsList = ensureList(nodeChar, "abilities.spelllist");
-		local nodeSpell = DB.createChild(nodeSpellsList);
-
-		DB.setValue(nodeSpell, "name", "string", abilityName);
-		DB.setValue(nodeSpell, "class", "string", DB.getValue(nodeAbility, "spellclass", ""));
-		DB.setValue(nodeSpell, "time", "string", DB.getValue(nodeAbility, "spelltimetocast", ""));
-		DB.setValue(nodeSpell, "duration", "string", DB.getValue(nodeAbility, "spellduration", ""));
-		DB.setValue(nodeSpell, "costmaintain", "string", DB.getValue(nodeAbility, "spellcost", ""));
-		DB.setValue(nodeSpell, "resist", "string", DB.getValue(nodeAbility, "spellresist", ""));
-		DB.setValue(nodeSpell, "college", "string", DB.getValue(nodeAbility, "spellcollege", ""));
-		DB.setValue(nodeSpell, "prereqs", "string", DB.getValue(nodeAbility, "spellprerequisite", ""));
-		DB.setValue(nodeSpell, "page", "string", DB.getValue(nodeAbility, "page", ""));
-		DB.setValue(nodeSpell, "text", "formattedtext", DB.getValue(nodeAbility, "text", ""));
-
-		DB.setValue(nodeSpell, "type", "string", ManagerGURPS4e.getSkillType(DB.getValue(nodeAbility, "spelltype", "")));
-		DB.setValue(nodeSpell, "points", "number", DEFAULT_NEW_ABILITY_POINTS);
-		DB.setValue(nodeSpell, "level_adj", "number", 0);
-		DB.setValue(nodeSpell, "points_adj", "number", 0);
-
-		return true;
-	end
-
-	if bPower and ActorManager.isPC(nodeChar) then
-		local nodePowersList = ensureList(nodeChar, "abilities.powerlist");
-		local nodePower = DB.createChild(nodePowersList);
-
-		DB.setValue(nodePower, "name", "string", abilityName);  
-		DB.setValue(nodePower, "page", "string", DB.getValue(nodeAbility, "page", ""));
-		DB.setValue(nodePower, "text", "formattedtext", DB.getValue(nodeAbility, "text", ""));
-
-		DB.setValue(nodePower, "type", "string", ManagerGURPS4e.getSkillType(DB.getValue(nodeAbility, "powerskill", "")));
-		DB.setValue(nodePower, "points", "number", DEFAULT_NEW_ABILITY_POINTS);
-		DB.setValue(nodePower, "defaults", "string", DB.getValue(nodeAbility, "powerdefault", ""));
-		DB.setValue(nodePower, "level_adj", "number", 0);
-		DB.setValue(nodePower, "points_adj", "number", 0);
-
-		return true;
-	end
-
-	if bOther and ActorManager.isPC(nodeChar) then
-		local nodeOtherList = ensureList(nodeChar, "abilities.otherlist");
-		local nodeOther = DB.createChild(nodeOtherList);
-
-		DB.setValue(nodeOther, "name", "string", abilityName);  
-		DB.setValue(nodeOther, "points", "number", DB.getValue(nodeAbility, "otherpoints", 0));
-		DB.setValue(nodeOther, "level", "number", DB.getValue(nodeAbility, "otherlevel", 0));
-		DB.setValue(nodeOther, "page", "string", DB.getValue(nodeAbility, "page", ""));
-		DB.setValue(nodeOther, "text", "formattedtext", DB.getValue(nodeAbility, "text", ""));
-
-		DB.setValue(nodeOther, "otherlevel", "number", DB.getValue(nodeAbility, "otherlevel", 0));
-		DB.setValue(nodeOther, "defaults", "string", DB.getValue(nodeAbility, "otherdefault", ""));
-
-		return true;
-	end
-
 	return false;
 end
