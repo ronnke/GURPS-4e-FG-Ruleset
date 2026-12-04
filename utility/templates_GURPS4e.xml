@@ -1,29 +1,29 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root>
-  <template name="button_effect_expiration" merge="join">
-    <button_iconcycler name="expiration">
-      <parameters>
-        <icons>button_toggle_decend|button_toggle_endnext|button_toggle_incstart|button_toggle_incend|button_toggle_perm</icons>
-        <values>end|endnext|incstart|incend|perm</values>
-        <tooltipsres>effect_tooltip_expiration_end|effect_tooltip_expiration_endnext|effect_tooltip_expiration_incstart|effect_tooltip_expiration_incend|effect_tooltip_expiration_perm</tooltipsres>
-        <defaulticon>button_toggle_decstart</defaulticon>
-        <defaulttooltipres>effect_tooltip_expiration_start</defaulttooltipres>
-      </parameters>
-    </button_iconcycler>
-  </template>
+	<template name="button_effect_expiration" merge="join">
+		<button_iconcycler name="expiration">
+			<parameters>
+				<icons>button_toggle_decend|button_toggle_endnext|button_toggle_incstart|button_toggle_incend|button_toggle_perm</icons>
+				<values>end|endnext|incstart|incend|perm</values>
+				<tooltipsres>effect_tooltip_expiration_end|effect_tooltip_expiration_endnext|effect_tooltip_expiration_incstart|effect_tooltip_expiration_incend|effect_tooltip_expiration_perm</tooltipsres>
+				<defaulticon>button_toggle_decstart</defaulticon>
+				<defaulttooltipres>effect_tooltip_expiration_start</defaulttooltipres>
+			</parameters>
+		</button_iconcycler>
+	</template>
 
-  <template name="button_ct_effect_expiration">
-    <button_effect_expiration>
-      <parameters>
-        <icons>button_toggle_decend|button_toggle_endnext|button_toggle_incstart|button_toggle_incend|button_toggle_hour|button_toggle_day|button_toggle_perm</icons>
-        <values>end|endnext|incstart|incend|hour|day|perm</values>
-        <tooltipsres>effect_tooltip_expiration_end|effect_tooltip_expiration_endnext|effect_tooltip_expiration_incstart|effect_tooltip_expiration_incend|effect_tooltip_expiration_hour|effect_tooltip_expiration_day|effect_tooltip_expiration_perm</tooltipsres>
-      </parameters>
-    </button_effect_expiration>
-  </template>
+	<template name="button_ct_effect_expiration">
+		<button_effect_expiration>
+			<parameters>
+				<icons>button_toggle_decend|button_toggle_endnext|button_toggle_incstart|button_toggle_incend|button_toggle_hour|button_toggle_day|button_toggle_perm</icons>
+				<values>end|endnext|incstart|incend|hour|day|perm</values>
+				<tooltipsres>effect_tooltip_expiration_end|effect_tooltip_expiration_endnext|effect_tooltip_expiration_incstart|effect_tooltip_expiration_incend|effect_tooltip_expiration_hour|effect_tooltip_expiration_day|effect_tooltip_expiration_perm</tooltipsres>
+			</parameters>
+		</button_effect_expiration>
+	</template>
 </root>

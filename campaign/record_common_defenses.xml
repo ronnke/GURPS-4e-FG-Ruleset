@@ -1,244 +1,244 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root>
-  <windowclass name="common_content_defenses">
-    <margins control="10,15,10,7" />
+	<windowclass name="common_content_defenses">
+		<margins control="10,15,10,7" />
 		<script>
-      function onInit()
-        self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-      end
-      function onLockModeChanged(bReadOnly)
-        WindowManager.callSafeControlsSetLockMode(self, { "parry", "block", "dr" }, bReadOnly);
-        -- An unlocked sheet shows the scores as written.
-        for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
-          self[sDefense .. "_aftereffects"].setLocked(bReadOnly);
-        end
-      end
-    </script>
-    <sheetdata>
+			function onInit()
+				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+			end
+			function onLockModeChanged(bReadOnly)
+				WindowManager.callSafeControlsSetLockMode(self, { "parry", "block", "dr" }, bReadOnly);
+				-- An unlocked sheet shows the scores as written.
+				for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
+					self[sDefense .. "_aftereffects"].setLocked(bReadOnly);
+				end
+			end
+		</script>
+		<sheetdata>
 
-      <anchor_attribute name="anchor_dodge">
-        <anchored position="insidetopleft" />
-      </anchor_attribute>
-      <number_attribute name="dodge" source="combat.dodge">
-        <rollable_dodge />
-        <anchored to="anchor_dodge" position="insidetopleft" />
-        <tabtarget prev="fatigue" next="parry" />
-        <default>0</default>
-        <readonly />
-      </number_attribute>
-      <number_attribute_aftereffects name="dodge_aftereffects">
-        <rollable_dodge />
-        <aftereffects>dodge</aftereffects>
-        <anchored to="anchor_dodge" position="insidetopleft" />
-      </number_attribute_aftereffects>
-      <label_attribute>
-        <anchored to="anchor_dodge" />
-        <static textres="char_label_dodge" />
-      </label_attribute>
+			<anchor_attribute name="anchor_dodge">
+				<anchored position="insidetopleft" />
+			</anchor_attribute>
+			<number_attribute name="dodge" source="combat.dodge">
+				<rollable_dodge />
+				<anchored to="anchor_dodge" position="insidetopleft" />
+				<tabtarget prev="fatigue" next="parry" />
+				<default>0</default>
+				<readonly />
+			</number_attribute>
+			<number_attribute_aftereffects name="dodge_aftereffects">
+				<rollable_dodge />
+				<aftereffects>dodge</aftereffects>
+				<anchored to="anchor_dodge" position="insidetopleft" />
+			</number_attribute_aftereffects>
+			<label_attribute>
+				<anchored to="anchor_dodge" />
+				<static textres="char_label_dodge" />
+			</label_attribute>
 
-      <anchor_attribute name="anchor_parry">
-        <anchored to="anchor_dodge" position="righthigh" offset="15,0" />
-      </anchor_attribute>
-      <number_attribute name="parry" source="combat.parry">
-        <rollable_parry />
-        <anchored to="anchor_parry" position="insidetopleft" />
-        <tabtarget prev="dodge" next="block" />
-        <default>0</default>
-      </number_attribute>
-      <number_attribute_aftereffects name="parry_aftereffects">
-        <rollable_parry />
-        <aftereffects>parry</aftereffects>
-        <anchored to="anchor_parry" position="insidetopleft" />
-      </number_attribute_aftereffects>
-      <label_attribute>
-        <anchored to="anchor_parry" />
-        <static textres="char_label_parry" />
-      </label_attribute>
+			<anchor_attribute name="anchor_parry">
+				<anchored to="anchor_dodge" position="righthigh" offset="15,0" />
+			</anchor_attribute>
+			<number_attribute name="parry" source="combat.parry">
+				<rollable_parry />
+				<anchored to="anchor_parry" position="insidetopleft" />
+				<tabtarget prev="dodge" next="block" />
+				<default>0</default>
+			</number_attribute>
+			<number_attribute_aftereffects name="parry_aftereffects">
+				<rollable_parry />
+				<aftereffects>parry</aftereffects>
+				<anchored to="anchor_parry" position="insidetopleft" />
+			</number_attribute_aftereffects>
+			<label_attribute>
+				<anchored to="anchor_parry" />
+				<static textres="char_label_parry" />
+			</label_attribute>
 
-      <anchor_attribute name="anchor_block">
-        <anchored to="anchor_parry" position="righthigh" offset="15,0" />
-      </anchor_attribute>
-      <number_attribute name="block" source="combat.block">
-        <rollable_block />
-        <anchored to="anchor_block" position="insidetopleft" />
-        <tabtarget prev="parry" next="dr" />
-        <default>0</default>
-      </number_attribute>
-      <number_attribute_aftereffects name="block_aftereffects">
-        <rollable_block />
-        <aftereffects>block</aftereffects>
-        <anchored to="anchor_block" position="insidetopleft" />
-      </number_attribute_aftereffects>
-      <label_attribute>
-        <anchored to="anchor_block" />
-        <static textres="char_label_block" />
-      </label_attribute>
+			<anchor_attribute name="anchor_block">
+				<anchored to="anchor_parry" position="righthigh" offset="15,0" />
+			</anchor_attribute>
+			<number_attribute name="block" source="combat.block">
+				<rollable_block />
+				<anchored to="anchor_block" position="insidetopleft" />
+				<tabtarget prev="parry" next="dr" />
+				<default>0</default>
+			</number_attribute>
+			<number_attribute_aftereffects name="block_aftereffects">
+				<rollable_block />
+				<aftereffects>block</aftereffects>
+				<anchored to="anchor_block" position="insidetopleft" />
+			</number_attribute_aftereffects>
+			<label_attribute>
+				<anchored to="anchor_block" />
+				<static textres="char_label_block" />
+			</label_attribute>
 
-      <string_attribute name="dr" source="combat.dr">
-        <anchored to="anchor_block" position="righthigh" offset="15,0" width="65" />
-        <tabtarget prev="block" />
-      </string_attribute>
-      <label_attribute>
-        <anchored to="dr" />
-        <static textres="char_label_dr" />
-      </label_attribute>
+			<string_attribute name="dr" source="combat.dr">
+				<anchored to="anchor_block" position="righthigh" offset="15,0" width="65" />
+				<tabtarget prev="block" />
+			</string_attribute>
+			<label_attribute>
+				<anchored to="dr" />
+				<static textres="char_label_dr" />
+			</label_attribute>
 
-    </sheetdata>
+		</sheetdata>
 	</windowclass>
 	
 	<windowclass name="common_list_defense">
 		<script>
-      function onInit()
-        self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-      end
-      function onLockModeChanged(bReadOnly)
-        WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", }, bReadOnly);
-      end
-      function onDrop(x, y, draginfo)
-        if not draginfo.isType("shortcut") then
-          return;
-        end
+			function onInit()
+				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+			end
+			function onLockModeChanged(bReadOnly)
+				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", }, bReadOnly);
+			end
+			function onDrop(x, y, draginfo)
+				if not draginfo.isType("shortcut") then
+					return;
+				end
 
-        local _, sRecord = draginfo.getShortcutData();
-        if LibraryDataGURPS4e.isDefense(sRecord) then
-          return ItemManager.handleAnyDrop(getDatabaseNode(), draginfo);
-        end
-      end      
-    </script>
+				local _, sRecord = draginfo.getShortcutData();
+				if LibraryDataGURPS4e.isDefense(sRecord) then
+					return ItemManager.handleAnyDrop(getDatabaseNode(), draginfo);
+				end
+			end      
+		</script>
 		<sheetdata>
-      <anchor_content_top />
-      <anchor_content_bottom />
+			<anchor_content_top />
+			<anchor_content_bottom />
 
-      <label_charframetop name="header">
-        <anchored to="contentanchor" height="20">
-          <top relation="relative" offset="2" postoffset="2" />
-          <left offset="10" />
-          <right offset="-10" />
-        </anchored>
-        <static textres="char_label_combat_defenses" />
-        <icons>char_combat_defense</icons>
-      </label_charframetop>
+			<label_charframetop name="header">
+				<anchored to="contentanchor" height="20">
+					<top relation="relative" offset="2" postoffset="2" />
+					<left offset="10" />
+					<right offset="-10" />
+				</anchored>
+				<static textres="char_label_combat_defenses" />
+				<icons>char_combat_defense</icons>
+			</label_charframetop>
 
-      <button_iadd name="list_iadd">
-        <anchored to="header" position="insidetopright" offset="5,0" />
-        <target>list</target>
-      </button_iadd>
+			<button_iadd name="list_iadd">
+				<anchored to="header" position="insidetopright" offset="5,0" />
+				<target>list</target>
+			</button_iadd>
 
-      <list_content_labeled_alternating_top name="list">
-        <anchored>
-          <left offset="5" />
-          <right offset="-5" />
-        </anchored>
-        <datasource>.combat.defenseslist</datasource>
-        <class>common_listitem_defense</class>
-        <sortby><control>name</control></sortby>
-        <newfocus>name</newfocus>
-      </list_content_labeled_alternating_top>
+			<list_content_labeled_alternating_top name="list">
+				<anchored>
+					<left offset="5" />
+					<right offset="-5" />
+				</anchored>
+				<datasource>.combat.defenseslist</datasource>
+				<class>common_listitem_defense</class>
+				<sortby><control>name</control></sortby>
+				<newfocus>name</newfocus>
+			</list_content_labeled_alternating_top>
 
-      <anchor_list_content_label_left />
-      <anchor_list_content_label_right />
-      <spacer_list_content_idelete_label_left name="idelete_header" />
-      <spacer_list_content_link_label_left name="spacer_shortcut" />
+			<anchor_list_content_label_left />
+			<anchor_list_content_label_right />
+			<spacer_list_content_idelete_label_left name="idelete_header" />
+			<spacer_list_content_link_label_left name="spacer_shortcut" />
 
-      <label_list_content_string_right name="label_dr">
-        <anchored width="50" />
-        <center />
-        <static textres="char_label_dr" />
-      </label_list_content_string_right>
+			<label_list_content_string_right name="label_dr">
+				<anchored width="50" />
+				<center />
+				<static textres="char_label_dr" />
+			</label_list_content_string_right>
 
-      <label_list_content_number_right name="label_db">
-        <anchored width="30" />
-        <static textres="char_label_db" />
-      </label_list_content_number_right>
+			<label_list_content_number_right name="label_db">
+				<anchored width="30" />
+				<static textres="char_label_db" />
+			</label_list_content_number_right>
 
-      <label_list_content_string_right name="label_location">
-        <anchored width="150" />
-        <center />
-        <static textres="char_label_location" />
-      </label_list_content_string_right>
+			<label_list_content_string_right name="label_location">
+				<anchored width="150" />
+				<center />
+				<static textres="char_label_location" />
+			</label_list_content_string_right>
 
-      <label_list_content_noframe name="label_armorshield">
-        <center />
-        <static textres="char_label_armorshield" />
-      </label_list_content_noframe>
+			<label_list_content_noframe name="label_armorshield">
+				<center />
+				<static textres="char_label_armorshield" />
+			</label_list_content_noframe>
 		
 		</sheetdata>
 	</windowclass>
 
 	<windowclass name="common_listitem_defense">
 		<margins control="0,0,0,2" />
-    <script>
-      function onInit()
-        self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-        self.onDBChanged();
-      end
-      function onLockModeChanged(bReadOnly)
-        WindowManager.callSafeControlsSetLockMode(self, { "name", "locations", "db", "dr", "idelete" }, bReadOnly);
-        WindowManager.callSafeControlsSetVisible(self, { "db" }, not bReadOnly);
-        WindowManager.callSafeControlsSetVisible(self, { "button_db" }, bReadOnly);
-      end
-      function onDBChanged()
-        local value = tonumber(db.getValue()) or 0;
-        button_db.setTooltipText("DB: " .. value);
-      end
-    </script>
-    <sheetdata>
-      <anchor_listitem_left_sm />
-      <anchor_listitem_right_sm />
+		<script>
+			function onInit()
+				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+				self.onDBChanged();
+			end
+			function onLockModeChanged(bReadOnly)
+				WindowManager.callSafeControlsSetLockMode(self, { "name", "locations", "db", "dr", "idelete" }, bReadOnly);
+				WindowManager.callSafeControlsSetVisible(self, { "db" }, not bReadOnly);
+				WindowManager.callSafeControlsSetVisible(self, { "button_db" }, bReadOnly);
+			end
+			function onDBChanged()
+				local value = tonumber(db.getValue()) or 0;
+				button_db.setTooltipText("DB: " .. value);
+			end
+		</script>
+		<sheetdata>
+			<anchor_listitem_left_sm />
+			<anchor_listitem_right_sm />
 
-      <button_listitem_idelete_left name="idelete" />
+			<button_listitem_idelete_left name="idelete" />
 
-      <link_listitem_left name="shortcut">
-        <tabtarget prev="dr" />
-      </link_listitem_left>
+			<link_listitem_left name="shortcut">
+				<tabtarget prev="dr" />
+			</link_listitem_left>
 
-      <string_listitem_right name="dr">
-        <anchored width="50" />
-        <center />
-        <tabtarget next="shortcut" prev="db" />
-      </string_listitem_right>
+			<string_listitem_right name="dr">
+				<anchored width="50" />
+				<center />
+				<tabtarget next="shortcut" prev="db" />
+			</string_listitem_right>
 
-      <number_listitem_right name="db">
-        <frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
-        <anchored width="30" />
-        <displaysign />
-        <tabtarget next="dr" prev="button_db" />
-        <script>
-          function onValueChanged()
-            window.onDBChanged();
-          end
-        </script>
-      </number_listitem_right>
+			<number_listitem_right name="db">
+				<frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
+				<anchored width="30" />
+				<displaysign />
+				<tabtarget next="dr" prev="button_db" />
+				<script>
+					function onValueChanged()
+						window.onDBChanged();
+					end
+				</script>
+			</number_listitem_right>
 
-      <button_listitem_mod_right name="button_db">
-        <anchored>
-          <right position="relative" offset="-10" postoffset="-10" />
-        </anchored>
-        <icon normal="button_action_modifier" pressed="button_action_modifier_down" />
-        <tooltip textres="char_tooltip_apply_db" />
-        <targetname>DB</targetname>
-        <targetvalue>db</targetvalue>
-        <tabtarget next="db" prev="locations" />
-      </button_listitem_mod_right>
+			<button_listitem_mod_right name="button_db">
+				<anchored>
+					<right position="relative" offset="-10" postoffset="-10" />
+				</anchored>
+				<icon normal="button_action_modifier" pressed="button_action_modifier_down" />
+				<tooltip textres="char_tooltip_apply_db" />
+				<targetname>DB</targetname>
+				<targetvalue>db</targetvalue>
+				<tabtarget next="db" prev="locations" />
+			</button_listitem_mod_right>
 
-      <string_listitem_right name="locations">
-        <anchored width="150" />
-        <center />
-        <tabtarget next="db" prev="name" />
-      </string_listitem_right>
+			<string_listitem_right name="locations">
+				<anchored width="150" />
+				<center />
+				<tabtarget next="db" prev="name" />
+			</string_listitem_right>
 
-      <string_listitem_narrow_center name="name">
-        <delaykeyupdate />
-        <tabtarget next="locations" />
-      </string_listitem_narrow_center>
+			<string_listitem_narrow_center name="name">
+				<delaykeyupdate />
+				<tabtarget next="locations" />
+			</string_listitem_narrow_center>
 
-    </sheetdata>
-  </windowclass>
+		</sheetdata>
+	</windowclass>
 
 </root>

@@ -200,61 +200,61 @@ end
 
 -- Lua's sort expects the opposite boolean to FG's built-in sorting.
 function sortfuncGURPS(node1, node2)
-  local bHost = Session.IsHost;
-  local sOptCTSI = _sSortOptCTSI or OptionsManager.getOption("CTSI");
+	local bHost = Session.IsHost;
+	local sOptCTSI = _sSortOptCTSI or OptionsManager.getOption("CTSI");
   
-  local sFaction1 = DB.getValue(node1, "friendfoe", "");
-  local sFaction2 = DB.getValue(node2, "friendfoe", "");
+	local sFaction1 = DB.getValue(node1, "friendfoe", "");
+	local sFaction2 = DB.getValue(node2, "friendfoe", "");
   
-  local bShowInit1 = bHost or ((sOptCTSI == "friend") and (sFaction1 == "friend")) or (sOptCTSI == "on");
-  local bShowInit2 = bHost or ((sOptCTSI == "friend") and (sFaction2 == "friend")) or (sOptCTSI == "on");
+	local bShowInit1 = bHost or ((sOptCTSI == "friend") and (sFaction1 == "friend")) or (sOptCTSI == "on");
+	local bShowInit2 = bHost or ((sOptCTSI == "friend") and (sFaction2 == "friend")) or (sOptCTSI == "on");
   
-  if bShowInit1 ~= bShowInit2 then
-    if bShowInit1 then
-      return true;
-    elseif bShowInit2 then
-      return false;
-    end
-  else
-    if bShowInit1 then
-      local nValue1 = DB.getValue(node1, "speed", 0);
-      local nDX1 = DB.getValue(node1, "attributes.dexterity", 0);
-      local nValue2 = DB.getValue(node2, "speed", 0);
-      local nDX2 = DB.getValue(node2, "attributes.dexterity", 0);
+	if bShowInit1 ~= bShowInit2 then
+		if bShowInit1 then
+			return true;
+		elseif bShowInit2 then
+			return false;
+		end
+	else
+		if bShowInit1 then
+			local nValue1 = DB.getValue(node1, "speed", 0);
+			local nDX1 = DB.getValue(node1, "attributes.dexterity", 0);
+			local nValue2 = DB.getValue(node2, "speed", 0);
+			local nDX2 = DB.getValue(node2, "attributes.dexterity", 0);
       
-      if nValue1 ~= nValue2 then
-        return nValue1 > nValue2;
-      end
+			if nValue1 ~= nValue2 then
+				return nValue1 > nValue2;
+			end
       
-      if nDX1 ~= nDX2 then
-        return nDX1 > nDX2;
-      end
+			if nDX1 ~= nDX2 then
+				return nDX1 > nDX2;
+			end
       
-      if sFaction1 ~= sFaction2 then
-        if sFaction1 == "friend" then
-          return true;
-        elseif sFaction2 == "friend" then
-          return false;
-        end
-      end
-    else
-      if sFaction1 ~= sFaction2 then
-        if sFaction1 == "friend" then
-          return true;
-        elseif sFaction2 == "friend" then
-          return false;
-        end
-      end
-    end
-  end
+			if sFaction1 ~= sFaction2 then
+				if sFaction1 == "friend" then
+					return true;
+				elseif sFaction2 == "friend" then
+					return false;
+				end
+			end
+		else
+			if sFaction1 ~= sFaction2 then
+				if sFaction1 == "friend" then
+					return true;
+				elseif sFaction2 == "friend" then
+					return false;
+				end
+			end
+		end
+	end
   
-  local sValue1 = DB.getValue(node1, "name", "");
-  local sValue2 = DB.getValue(node2, "name", "");
-  if sValue1 ~= sValue2 then
-    return sValue1 < sValue2;
-  end
+	local sValue1 = DB.getValue(node1, "name", "");
+	local sValue2 = DB.getValue(node2, "name", "");
+	if sValue1 ~= sValue2 then
+		return sValue1 < sValue2;
+	end
 
-  return DB.getPath(node1) < DB.getPath(node2);
+	return DB.getPath(node1) < DB.getPath(node2);
 end
 
 function onPCPostAdd(tCustom)
@@ -262,21 +262,21 @@ function onPCPostAdd(tCustom)
 		return;
 	end
 
-    DB.setValue(tCustom.nodeCT, "skip", "number", 0);
+	DB.setValue(tCustom.nodeCT, "skip", "number", 0);
     
-    local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
+	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
 
-    local nSpeed = ManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord);
-    if sOptRNDINIT ~= "" then
-        nSpeed = 0;
-    end
+	local nSpeed = ManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord);
+	if sOptRNDINIT ~= "" then
+		nSpeed = 0;
+	end
 
-    DB.setValue(tCustom.nodeCT, "speed", "number", nSpeed);
-    DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hps", 0));
-    DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fps", 0));
+	DB.setValue(tCustom.nodeCT, "speed", "number", nSpeed);
+	DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hps", 0));
+	DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fps", 0));
 
-    ActionDamage.updateDamage(tCustom.nodeCT);
-    ActionFatigue.updateFatigue(tCustom.nodeCT);
+	ActionDamage.updateDamage(tCustom.nodeCT);
+	ActionFatigue.updateFatigue(tCustom.nodeCT);
 end
 
 local function rollRandomInitBonus(sOptRNDINIT)
@@ -297,12 +297,12 @@ function onNPCPostAdd(tCustom)
 		return;
 	end
 
-    DB.setValue(tCustom.nodeCT, "skip", "number", 0);
+	DB.setValue(tCustom.nodeCT, "skip", "number", 0);
 
-    local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
+	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
 
-    local nSpeed = ManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord);
-    if sOptRNDINIT ~= "" then
+	local nSpeed = ManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord);
+	if sOptRNDINIT ~= "" then
 		local sOptINIT = OptionsManager.getOption("INIT");
 		if (sOptINIT == "group") and tCustom.nodeCTLastMatch then
 			nSpeed = DB.getValue(tCustom.nodeCTLastMatch, "speed", 0);
@@ -311,15 +311,15 @@ function onNPCPostAdd(tCustom)
 		else
 			nSpeed = 0;
 		end
-    end
+	end
 
-    DB.setValue(tCustom.nodeCT, "speed", "number", nSpeed);
-    DB.setValue(tCustom.nodeCT, "basemove", "string", DB.getValue(tCustom.nodeRecord, "attributes.move", "0"));
-    DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hitpoints", 0));
-    DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fatiguepoints", 0));
+	DB.setValue(tCustom.nodeCT, "speed", "number", nSpeed);
+	DB.setValue(tCustom.nodeCT, "basemove", "string", DB.getValue(tCustom.nodeRecord, "attributes.move", "0"));
+	DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hitpoints", 0));
+	DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fatiguepoints", 0));
 
-    ActionDamage.updateDamage(tCustom.nodeCT);
-    ActionFatigue.updateFatigue(tCustom.nodeCT);
+	ActionDamage.updateDamage(tCustom.nodeCT);
+	ActionFatigue.updateFatigue(tCustom.nodeCT);
 end
 
 function onVehiclePostAdd(tCustom)
@@ -327,21 +327,21 @@ function onVehiclePostAdd(tCustom)
 		return;
 	end
 
-    DB.setValue(tCustom.nodeCT, "skip", "number", 0);
+	DB.setValue(tCustom.nodeCT, "skip", "number", 0);
     
-    DB.setValue(tCustom.nodeCT, "speed", "number", 0);
-    DB.setValue(tCustom.nodeCT, "basemove", "string", tostring(DB.getValue(tCustom.nodeRecord, "move", "")));
-    local nHP = ManagerGURPS4e.getVehicleHP(tCustom.nodeRecord);
-    DB.setValue(tCustom.nodeCT, "hps", "number", nHP);
-    DB.setValue(tCustom.nodeCT, "fps", "number", 0);
-    DB.setValue(tCustom.nodeCT, "attributes.hitpoints", "number", nHP);
-    DB.setValue(tCustom.nodeCT, "attributes.fatiguepoints", "number", 0);
-    DB.setValue(tCustom.nodeCT, "traits.sizemodifier", "string", tostring(DB.getValue(tCustom.nodeRecord, "sm", "0")));
-    DB.setValue(tCustom.nodeCT, "traits.reach", "string", "0");
-    DB.setValue(tCustom.nodeCT, "combat.dr", "string", tostring(DB.getValue(tCustom.nodeRecord, "dr", "0")));
+	DB.setValue(tCustom.nodeCT, "speed", "number", 0);
+	DB.setValue(tCustom.nodeCT, "basemove", "string", tostring(DB.getValue(tCustom.nodeRecord, "move", "")));
+	local nHP = ManagerGURPS4e.getVehicleHP(tCustom.nodeRecord);
+	DB.setValue(tCustom.nodeCT, "hps", "number", nHP);
+	DB.setValue(tCustom.nodeCT, "fps", "number", 0);
+	DB.setValue(tCustom.nodeCT, "attributes.hitpoints", "number", nHP);
+	DB.setValue(tCustom.nodeCT, "attributes.fatiguepoints", "number", 0);
+	DB.setValue(tCustom.nodeCT, "traits.sizemodifier", "string", tostring(DB.getValue(tCustom.nodeRecord, "sm", "0")));
+	DB.setValue(tCustom.nodeCT, "traits.reach", "string", "0");
+	DB.setValue(tCustom.nodeCT, "combat.dr", "string", tostring(DB.getValue(tCustom.nodeRecord, "dr", "0")));
 
-    ActionDamage.updateDamage(tCustom.nodeCT);
-    ActionFatigue.updateFatigue(tCustom.nodeCT);
+	ActionDamage.updateDamage(tCustom.nodeCT);
+	ActionFatigue.updateFatigue(tCustom.nodeCT);
 end
 
 function updateMove(nodeActor)
@@ -372,8 +372,8 @@ function getSpaceReachFromActor(rActor)
 
 	local nodeActor = ActorManager.getCreatureNode(rActor);
 	if nodeActor then
-        nSpace = tonumber(ManagerGURPS4e.calcSizeModifierGridUnits(DB.getValue(nodeActor, "traits.sizemodifier", "0")));
-        nReach = CombatManagerGURPS4e.parseReach(DB.getValue(nodeActor, "traits.reach", ""));
+		nSpace = tonumber(ManagerGURPS4e.calcSizeModifierGridUnits(DB.getValue(nodeActor, "traits.sizemodifier", "0")));
+		nReach = CombatManagerGURPS4e.parseReach(DB.getValue(nodeActor, "traits.reach", ""));
 	end
 
 	return nSpace, nReach;
@@ -385,8 +385,8 @@ function getSpaceReachFromVehicle(rVehicle)
 
 	local nodeActor = ActorManager.getCreatureNode(rVehicle);
 	if nodeActor then
-        nSpace = tonumber(ManagerGURPS4e.calcSizeModifierGridUnits(DB.getValue(nodeActor, "sm", "0")));
-        nReach = 0;
+		nSpace = tonumber(ManagerGURPS4e.calcSizeModifierGridUnits(DB.getValue(nodeActor, "sm", "0")));
+		nReach = 0;
 	end
 
 	return nSpace, nReach;
@@ -431,7 +431,7 @@ function getEntryInitRecord(nodeEntry)
 	local tInit = { nodeEntry = nodeEntry };
 	tInit.nBasicSpeed = ManagerGURPS4e.getBasicSpeed(nodeEntry);
 	tInit.nBonus = 0;
-    tInit.fnRollRandom = CombatManagerGURPS4e.rollRandomInit;
+	tInit.fnRollRandom = CombatManagerGURPS4e.rollRandomInit;
 
 	return tInit;
 end

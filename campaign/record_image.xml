@@ -1,46 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root>
-  <template name="image_tool_rangemodifer">
-    <buttonfield>
-      <anchored to="rightanchor" width="20" height="20">
-        <top />
-        <right anchor="left" relation="relative" />
-      </anchored>
-      <state icon="tool_mapscale_30" color="55FFFFFF" tooltipres="image_tooltip_rangemodifier" />
-      <state icon="tool_mapscale_30" color="CCFFFFFF" tooltipres="image_tooltip_rangemodifier" />
-      <script>
-        function onButtonPress()
-          window.updateDisplay();
-        end
-      </script>
-    </buttonfield>
-  </template>
-  <template name="image_tool_scaleunits">
-    <button_stringcycler name="scaleunits">
-      <anchored to="rightanchor" width="80" height="20">
-        <top />
-        <right anchor="left" relation="relative" offset="-10" />
-      </anchored>
-      <gmeditonly />
-      <parameters>
-        <defaultlabelres>no_units</defaultlabelres>
-        <labelsres>feet|yards|miles|meters|kilometers|nautical miles|au|lightyears|parsecs</labelsres>
-        <values>ft|yd|mi|m|km|nmi|AU|ly|pc</values>
-      </parameters>
-      <invisible />
-      <script>
-        function onValueChanged()
-          window.updateDisplay();
-        end
-      </script>
-    </button_stringcycler>
-  </template>
+	<template name="image_tool_rangemodifer">
+		<buttonfield>
+			<anchored to="rightanchor" width="20" height="20">
+				<top />
+				<right anchor="left" relation="relative" />
+			</anchored>
+			<state icon="tool_mapscale_30" color="55FFFFFF" tooltipres="image_tooltip_rangemodifier" />
+			<state icon="tool_mapscale_30" color="CCFFFFFF" tooltipres="image_tooltip_rangemodifier" />
+			<script>
+				function onButtonPress()
+					window.updateDisplay();
+				end
+			</script>
+		</buttonfield>
+	</template>
+	<template name="image_tool_scaleunits">
+		<button_stringcycler name="scaleunits">
+			<anchored to="rightanchor" width="80" height="20">
+				<top />
+				<right anchor="left" relation="relative" offset="-10" />
+			</anchored>
+			<gmeditonly />
+			<parameters>
+				<defaultlabelres>no_units</defaultlabelres>
+				<labelsres>feet|yards|miles|meters|kilometers|nautical miles|au|lightyears|parsecs</labelsres>
+				<values>ft|yd|mi|m|km|nmi|AU|ly|pc</values>
+			</parameters>
+			<invisible />
+			<script>
+				function onValueChanged()
+					window.updateDisplay();
+				end
+			</script>
+		</button_stringcycler>
+	</template>
 
 	<template name="image_record_step" merge="join">
 		<imagecontrol name="image">
@@ -48,32 +48,32 @@
 		</imagecontrol>
 	</template>
   
-  <windowclass name="imagewindow_toolbar" merge="join">
-    <script>
-      function updateDisplay()
-	      if super and super.updateDisplay then
-		      super.updateDisplay();
-	      end
+	<windowclass name="imagewindow_toolbar" merge="join">
+		<script>
+			function updateDisplay()
+				if super and super.updateDisplay then
+					super.updateDisplay();
+				end
 
-	      if Session.IsHost then
-		      local cImage = WindowManager.callOuterWindowFunction(self, "getImage");
-		      local bRangeModifierOn = (rangemodifer.getValue() ~= 0);
+				if Session.IsHost then
+					local cImage = WindowManager.callOuterWindowFunction(self, "getImage");
+					local bRangeModifierOn = (rangemodifer.getValue() ~= 0);
 			    
-		      scaleunits.setVisible(bRangeModifierOn);
-          rangescale_h1.setVisible(bRangeModifierOn);
+					scaleunits.setVisible(bRangeModifierOn);
+					rangescale_h1.setVisible(bRangeModifierOn);
 
-		      if bRangeModifierOn then
-			      cImage.setDistanceSuffix(scaleunits.getStringValue());
-		      end
-	      end
-      end
-    </script>
-    <sheetdata>
-      <image_tool_scaleunits name="scaleunits" />
-      <toolbar_separator_right name="rangescale_h2" />
+					if bRangeModifierOn then
+						cImage.setDistanceSuffix(scaleunits.getStringValue());
+					end
+				end
+			end
+		</script>
+		<sheetdata>
+			<image_tool_scaleunits name="scaleunits" />
+			<toolbar_separator_right name="rangescale_h2" />
 
-      <image_tool_rangemodifer name="rangemodifer" />
-      <toolbar_separator_right name="rangescale_h1" />
-    </sheetdata>
-  </windowclass>
+			<image_tool_rangemodifer name="rangemodifer" />
+			<toolbar_separator_right name="rangescale_h1" />
+		</sheetdata>
+	</windowclass>
 </root>

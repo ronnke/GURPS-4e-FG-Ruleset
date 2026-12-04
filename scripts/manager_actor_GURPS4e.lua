@@ -465,7 +465,7 @@ function getStat(rActor, sName)
 		if stat then 
 			return stat;
 		end
-    end
+	end
     
 	return;
 end
@@ -473,20 +473,20 @@ end
 function getAttributeStatFromList(nAttributeList, sName, sActorType)
 	if not nAttributeList or not sName or sName:len() < 2 then
 		return;
-    end
+	end
     
-    local name = StringManager.trim(sName:lower());
-    if name == "st" then
-        name = "strength";
-    elseif name == "dx" then
-        name = "dexterity";
-    elseif name == "iq" then
-        name = "intelligence";
-    elseif name == "ht" then
-        name = "health";
-    elseif name == "per" then
-        name = "perception";
-    end
+	local name = StringManager.trim(sName:lower());
+	if name == "st" then
+		name = "strength";
+	elseif name == "dx" then
+		name = "dexterity";
+	elseif name == "iq" then
+		name = "intelligence";
+	elseif name == "ht" then
+		name = "health";
+	elseif name == "per" then
+		name = "perception";
+	end
 
 	local node = DB.getChild(nAttributeList, name);
 	if not node then

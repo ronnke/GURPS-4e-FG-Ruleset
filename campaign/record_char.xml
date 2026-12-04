@@ -1,52 +1,52 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root>
 	<windowclass name="charsheet" copy="charsheet_base">
-    <placement>
-      <size width="525" height="635" />
-    </placement>
-    <sizelimits>
-      <minimum width="525" height="635" />
-      <dynamic />
-    </sizelimits>
+		<placement>
+			<size width="525" height="635" />
+		</placement>
+		<sizelimits>
+			<minimum width="525" height="635" />
+			<dynamic />
+		</sizelimits>
 
-    <script file="campaign/scripts/char.lua" />
+		<script file="campaign/scripts/char.lua" />
 
-    <tab>
-      <name>main</name>
-      <resource>tab_main</resource>
-      <class>charsheet_main</class>
-    </tab>
-    <tab merge="add">
-      <name>traits</name>
-      <resource>tab_traits</resource>
-      <class>charsheet_traits</class>
-    </tab>
-    <tab merge="add">
-      <name>abilities</name>
-      <resource>tab_abilities</resource>
-      <class>charsheet_abilities</class>
+		<tab>
+			<name>main</name>
+			<resource>tab_main</resource>
+			<class>charsheet_main</class>
 		</tab>
-    <tab merge="add">
-      <name>combat</name>
-      <resource>tab_combat</resource>
-      <class>charsheet_combat</class>
-    </tab>
-    <tab merge="add">
-      <name>inventory</name>
-      <resource>tab_inventory</resource>
-      <class>charsheet_inventory</class>
+		<tab merge="add">
+			<name>traits</name>
+			<resource>tab_traits</resource>
+			<class>charsheet_traits</class>
 		</tab>
-    <tab merge="add">
-      <name>notes</name>
-      <resource>tab_notes</resource>
-      <class>charsheet_notes</class>
-    </tab>
+		<tab merge="add">
+			<name>abilities</name>
+			<resource>tab_abilities</resource>
+			<class>charsheet_abilities</class>
+		</tab>
+		<tab merge="add">
+			<name>combat</name>
+			<resource>tab_combat</resource>
+			<class>charsheet_combat</class>
+		</tab>
+		<tab merge="add">
+			<name>inventory</name>
+			<resource>tab_inventory</resource>
+			<class>charsheet_inventory</class>
+		</tab>
+		<tab merge="add">
+			<name>notes</name>
+			<resource>tab_notes</resource>
+			<class>charsheet_notes</class>
+		</tab>
 
-  </windowclass>
+	</windowclass>
 </root>

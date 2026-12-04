@@ -20,7 +20,7 @@ end
 
 function onDrop(x, y, draginfo)
 	if WindowManager.getReadOnlyState(getDatabaseNode()) then
-    	return true;
+		return true;
 	end
 
 	if draginfo.isType("shortcut") then

@@ -49,7 +49,7 @@ function updateFatigue(rActor)
 		nFatigue = DB.getValue(nodeActor, "attributes.fatigue", 0);
 		DB.setValue(nodeActor, "attributes.fps", "number", nFP - (nFatigue < 0 and 0 or nFatigue));
 		DB.setValue(nodeActor, "attributes.fpstatus", "string", ActorManagerGURPS4e.getFPStatusThreshold(rActor));
-    elseif ActorManager.isRecordType(rActor, "npc") then
+	elseif ActorManager.isRecordType(rActor, "npc") then
 		nFP = DB.getValue(nodeActor, "attributes.fatiguepoints", 0);
 		nFatigue = DB.getValue(nodeActor, "fatigue", 0);
 		DB.setValue(nodeActor, "fps", "number", nFP - (nFatigue < 0 and 0 or nFatigue));

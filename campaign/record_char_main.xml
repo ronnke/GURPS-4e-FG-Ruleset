@@ -4,148 +4,148 @@
 	attribution and copyright information. -->
 
 <root>
-  <windowclass name="charsheet_main">
-    <margins control="0,0,0,2" />
-    <sheetdata>
-      <anchor_content_top />
-      <anchor_content_bottom />
+	<windowclass name="charsheet_main">
+		<margins control="0,0,0,2" />
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_content_bottom />
 
-      <!-- Character Details -->
+			<!-- Character Details -->
 
-      <frame_char name="detailframe">
-        <anchored position="insidetopleft" offset="0,-5" width="490" height="80" />
-      </frame_char>
-      <string_labeled name="race" source="traits.race">
-        <anchored to="detailframe" position="insidetopleft" offset="15,10" width="160" height="20" />
-        <labelres>char_label_race</labelres>
-      </string_labeled>
-      <string_labeled name="age" source="traits.age">
-        <anchored to="race" position="righthigh" offset="5,0" width="50" />
-        <labelres>char_label_age</labelres>
-      </string_labeled>
-      <string_labeled name="height" source="traits.height">
-        <anchored to="age" position="righthigh" offset="5,0" width="70" />
-        <labelres>char_label_height</labelres>
-      </string_labeled>
-      <string_labeled name="weight" source="traits.weight">
-        <anchored to="height" position="righthigh" offset="5,0" width="70" />
-        <labelres>char_label_weight</labelres>
-      </string_labeled>
-      <string_labeled name="sizemodifier" source="traits.sizemodifier">
-        <anchored to="weight" position="righthigh" offset="5,0" width="40" />
-        <labelres>char_label_sizemodifier</labelres>
-      </string_labeled>
-      <string_labeled name="reach" source="traits.reach">
-        <anchored to="sizemodifier" position="righthigh" offset="5,0" width="40" />
-        <labelres>char_label_reach</labelres>
-      </string_labeled>
-      <string_labeled name="appearance" source="traits.appearance">
-        <anchored to="detailframe" position="insidetopleft" offset="15,40" width="460" height="20" />
-        <labelres>char_label_appearance</labelres>
-      </string_labeled>
+			<frame_char name="detailframe">
+				<anchored position="insidetopleft" offset="0,-5" width="490" height="80" />
+			</frame_char>
+			<string_labeled name="race" source="traits.race">
+				<anchored to="detailframe" position="insidetopleft" offset="15,10" width="160" height="20" />
+				<labelres>char_label_race</labelres>
+			</string_labeled>
+			<string_labeled name="age" source="traits.age">
+				<anchored to="race" position="righthigh" offset="5,0" width="50" />
+				<labelres>char_label_age</labelres>
+			</string_labeled>
+			<string_labeled name="height" source="traits.height">
+				<anchored to="age" position="righthigh" offset="5,0" width="70" />
+				<labelres>char_label_height</labelres>
+			</string_labeled>
+			<string_labeled name="weight" source="traits.weight">
+				<anchored to="height" position="righthigh" offset="5,0" width="70" />
+				<labelres>char_label_weight</labelres>
+			</string_labeled>
+			<string_labeled name="sizemodifier" source="traits.sizemodifier">
+				<anchored to="weight" position="righthigh" offset="5,0" width="40" />
+				<labelres>char_label_sizemodifier</labelres>
+			</string_labeled>
+			<string_labeled name="reach" source="traits.reach">
+				<anchored to="sizemodifier" position="righthigh" offset="5,0" width="40" />
+				<labelres>char_label_reach</labelres>
+			</string_labeled>
+			<string_labeled name="appearance" source="traits.appearance">
+				<anchored to="detailframe" position="insidetopleft" offset="15,40" width="460" height="20" />
+				<labelres>char_label_appearance</labelres>
+			</string_labeled>
 
-      <!-- Attributes -->
+			<!-- Attributes -->
 
-      <charsheet_sub_attributes name="attributes">
-        <anchored position="insidetopleft" offset="0,75" width="180" height="220" />
-        <tabtarget next="currentattributes" prev="appearance" />
-      </charsheet_sub_attributes>
+			<charsheet_sub_attributes name="attributes">
+				<anchored position="insidetopleft" offset="0,75" width="180" height="220" />
+				<tabtarget next="currentattributes" prev="appearance" />
+			</charsheet_sub_attributes>
 
-      <!-- Current Attributes -->
+			<!-- Current Attributes -->
 
-      <charsheet_sub_currentattributes name="currentattributes">
-        <anchored position="insidetopleft" offset="0,295" width="180" height="100" />
-        <tabtarget next="secondarycharacteristics" prev="attributes" />
-      </charsheet_sub_currentattributes>
+			<charsheet_sub_currentattributes name="currentattributes">
+				<anchored position="insidetopleft" offset="0,295" width="180" height="100" />
+				<tabtarget next="secondarycharacteristics" prev="attributes" />
+			</charsheet_sub_currentattributes>
 
-      <!-- Secondary Characteristics -->
+			<!-- Secondary Characteristics -->
 
-      <charsheet_sub_secondarycharacteristics name="secondarycharacteristics">
-        <anchored position="insidetopleft" offset="180,75" height="100">
-          <right />
-        </anchored>
-        <tabtarget next="encumbrance" prev="currentattributes" />
-      </charsheet_sub_secondarycharacteristics>
+			<charsheet_sub_secondarycharacteristics name="secondarycharacteristics">
+				<anchored position="insidetopleft" offset="180,75" height="100">
+					<right />
+				</anchored>
+				<tabtarget next="encumbrance" prev="currentattributes" />
+			</charsheet_sub_secondarycharacteristics>
 
-      <!-- Languages -->
+			<!-- Languages -->
 
-      <charsheet_sub_languages name="languages">
-        <anchored position="insidetopleft" offset="0,395">
-          <right anchor="center" offset="60"/>
-          <bottom />
-        </anchored>
-        <tabtarget next="culturalfamiliarities" prev="resources" />
-      </charsheet_sub_languages>
+			<charsheet_sub_languages name="languages">
+				<anchored position="insidetopleft" offset="0,395">
+					<right anchor="center" offset="60"/>
+					<bottom />
+				</anchored>
+				<tabtarget next="culturalfamiliarities" prev="resources" />
+			</charsheet_sub_languages>
 
-      <!-- Cultural Familiarity-->
+			<!-- Cultural Familiarity-->
 
-      <charsheet_sub_culturalfamiliarities name="culturalfamiliarities">
-        <anchored position="insidetopleft" offset="0,395">
-          <left anchor="center" offset="60" />
-          <right />
-          <bottom />
-        </anchored>
-        <tabtarget prev="languages" />
-      </charsheet_sub_culturalfamiliarities>
+			<charsheet_sub_culturalfamiliarities name="culturalfamiliarities">
+				<anchored position="insidetopleft" offset="0,395">
+					<left anchor="center" offset="60" />
+					<right />
+					<bottom />
+				</anchored>
+				<tabtarget prev="languages" />
+			</charsheet_sub_culturalfamiliarities>
 
-      <!-- Tabs-->
+			<!-- Tabs-->
 
-      <subwindow name="encumbrance">
-        <anchored position="insidetopleft" offset="180,175" height="220">
-          <right />
-        </anchored>
-        <class>charsheet_sub_encumbrance</class>
-        <tabtarget next="reactionmodifiers" prev="secondarycharacteristics" />
-      </subwindow>
+			<subwindow name="encumbrance">
+				<anchored position="insidetopleft" offset="180,175" height="220">
+					<right />
+				</anchored>
+				<class>charsheet_sub_encumbrance</class>
+				<tabtarget next="reactionmodifiers" prev="secondarycharacteristics" />
+			</subwindow>
 
-      <subwindow name="reactionmodifiers">
-        <anchored position="insidetopleft" offset="180,175" height="220">
-          <right />
-        </anchored>
-        <class>charsheet_sub_reactionmodifiers</class>
-        <tabtarget next="resources" prev="encumbrance" />
-      </subwindow>
+			<subwindow name="reactionmodifiers">
+				<anchored position="insidetopleft" offset="180,175" height="220">
+					<right />
+				</anchored>
+				<class>charsheet_sub_reactionmodifiers</class>
+				<tabtarget next="resources" prev="encumbrance" />
+			</subwindow>
 
-      <subwindow name="resources">
-        <anchored position="insidetopleft" offset="180,175" height="220">
-          <right />
-        </anchored>
-        <class>charsheet_sub_resources</class>
-        <tabtarget next="misc" prev="reactionmodifiers" />
-      </subwindow>
+			<subwindow name="resources">
+				<anchored position="insidetopleft" offset="180,175" height="220">
+					<right />
+				</anchored>
+				<class>charsheet_sub_resources</class>
+				<tabtarget next="misc" prev="reactionmodifiers" />
+			</subwindow>
 
-      <subwindow name="misc">
-        <anchored position="insidetopleft" offset="180,175" height="220">
-          <right />
-        </anchored>
-        <class>charsheet_sub_misc</class>
-        <tabtarget next="languages" prev="resources" />
-      </subwindow>
+			<subwindow name="misc">
+				<anchored position="insidetopleft" offset="180,175" height="220">
+					<right />
+				</anchored>
+				<class>charsheet_sub_misc</class>
+				<tabtarget next="languages" prev="resources" />
+			</subwindow>
 
-      <tabs_char_h>
-        <anchored position="insidetopleft">
-          <top offset="175" />
-          <left offset="190" />
-        </anchored>
-        <tab>
-          <tabres>tab_encumbrance</tabres>
-          <subwindow>encumbrance</subwindow>
-        </tab>
-        <tab>
-          <tabres>tab_reactionmodifiers</tabres>
-          <subwindow>reactionmodifiers</subwindow>
-        </tab>
-        <tab>
-          <tabres>tab_resources</tabres>
-          <subwindow>resources</subwindow>
-        </tab>
-        <tab>
-          <tabres>tab_misc</tabres>
-          <subwindow>misc</subwindow>
-        </tab>
-        <activate>1</activate>
-      </tabs_char_h>
+			<tabs_char_h>
+				<anchored position="insidetopleft">
+					<top offset="175" />
+					<left offset="190" />
+				</anchored>
+				<tab>
+					<tabres>tab_encumbrance</tabres>
+					<subwindow>encumbrance</subwindow>
+				</tab>
+				<tab>
+					<tabres>tab_reactionmodifiers</tabres>
+					<subwindow>reactionmodifiers</subwindow>
+				</tab>
+				<tab>
+					<tabres>tab_resources</tabres>
+					<subwindow>resources</subwindow>
+				</tab>
+				<tab>
+					<tabres>tab_misc</tabres>
+					<subwindow>misc</subwindow>
+				</tab>
+				<activate>1</activate>
+			</tabs_char_h>
 
-    </sheetdata>
-  </windowclass>
+		</sheetdata>
+	</windowclass>
 </root>

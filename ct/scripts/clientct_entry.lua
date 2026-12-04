@@ -8,16 +8,16 @@ function onInit()
 		super.onInit();
 	end
 
-    local node = getDatabaseNode();
-    DB.addHandler(DB.getPath(node, "injury"), "onUpdate", self.onInjuryChanged);
-    DB.addHandler(DB.getPath(node, "fatigue"), "onUpdate", self.onFatigueChanged);
+	local node = getDatabaseNode();
+	DB.addHandler(DB.getPath(node, "injury"), "onUpdate", self.onInjuryChanged);
+	DB.addHandler(DB.getPath(node, "fatigue"), "onUpdate", self.onFatigueChanged);
 
 	self.onInjuryChanged();
 	self.onFatigueChanged();
 end
 
 function onClose()
-    local node = getDatabaseNode();
+	local node = getDatabaseNode();
 	DB.removeHandler(DB.getPath(node, "injury"), "onUpdate", self.onInjuryChanged);
 	DB.removeHandler(DB.getPath(node, "fatigue"), "onUpdate", self.onFatigueChanged);
 end
@@ -56,5 +56,5 @@ function updateShowOrder()
 	local sFaction = friendfoe.getValue();
 	local sOptCTSI = OptionsManager.getOption("CTSI");
 	local bShowSpeed = ((sOptCTSI == "friend") and (sFaction == "friend")) or (sOptCTSI == "on");
-    speed.setVisible(bShowSpeed);
+	speed.setVisible(bShowSpeed);
 end

@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root>
-  <windowclass name="item" copy="record_window">
-    <minimize>minimized_item</minimize>
-  </windowclass>
-  <windowclass name="item_header" copy="record_header_id" />
+	<windowclass name="item" copy="record_window">
+		<minimize>minimized_item</minimize>
+	</windowclass>
+	<windowclass name="item_header" copy="record_header_id" />
 
-  <windowclass name="item_main">
+	<windowclass name="item_main">
 		<margins control="0,0,0,2" />
 		<script file="campaign/scripts/item_main.lua" />
 		<sheetdata>
 			<anchor_column name="columnanchor" />
 
-      <label_column name="nonid_name_label">
-        <static textres="item_label_unidentified" />
-      </label_column>
-      <string_columnh name="nonid_name" />
+			<label_column name="nonid_name_label">
+				<static textres="item_label_unidentified" />
+			</label_column>
+			<string_columnh name="nonid_name" />
 
-      <label_column name="nonid_notes_label">
-        <static textres="item_label_unidentifiednotes" />
-      </label_column>
-      <string_columnh name="nonid_notes" />
+			<label_column name="nonid_notes_label">
+				<static textres="item_label_unidentifiednotes" />
+			</label_column>
+			<string_columnh name="nonid_notes" />
       
 			<line_column name="divider1" />
 
@@ -46,15 +46,15 @@
 					end
 				</script>
 				<unsorted />
-        <listmaxsize>6</listmaxsize>
+				<listmaxsize>6</listmaxsize>
 			</combobox_columnh>
       
 			<label_column name="subtype_label">
 				<static textres="item_label_subtype" />
 			</label_column>
-      <string_columnh name="subtype" />
+			<string_columnh name="subtype" />
 
-      <line_column name="divider2" />
+			<line_column name="divider2" />
 
 			<label_column name="tl_label">
 				<static textres="item_label_tl" />
@@ -163,8 +163,8 @@
 			<line_column name="divider4" />
 
 			<ft_columnh name="notes">
-        <empty textres="ft_empty" hidereadonly="true" />
-      </ft_columnh>
+				<empty textres="ft_empty" hidereadonly="true" />
+			</ft_columnh>
 		</sheetdata>
 	</windowclass>
 </root>
