@@ -133,6 +133,8 @@
 	<script name="ActorManagerGURPS4e" file="scripts/manager_actor_GURPS4e.lua" />
 	<script name="CombatManagerGURPS4e" file="scripts/manager_combat_GURPS4e.lua" />
 	<script name="StringManagerGURPS4e" file="scripts/manager_string_GURPS4e.lua" />
+	<script name="DamageManagerGURPS4e" file="scripts/manager_damage_GURPS4e.lua" />
+	<script name="InjuryManagerGURPS4e" file="scripts/manager_injury_GURPS4e.lua" />
 	<script name="VersionManagerGURPS4e" file="scripts/manager_version_GURPS4e.lua" />
 	<script name="RecordShareManagerGURPS4e" file="scripts/manager_record_share_GURPS4e.lua" />
 	<script name="CharEncumbranceManagerGURPS4e" file="scripts/manager_encumbrance_GURPS4e.lua" />

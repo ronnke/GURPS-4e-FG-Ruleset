@@ -275,7 +275,7 @@ function onPCPostAdd(tCustom)
 	DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hps", 0));
 	DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fps", 0));
 
-	ActionDamage.updateDamage(tCustom.nodeCT);
+	InjuryManagerGURPS4e.updateHitPoints(tCustom.nodeCT);
 	ActionFatigue.updateFatigue(tCustom.nodeCT);
 end
 
@@ -318,7 +318,7 @@ function onNPCPostAdd(tCustom)
 	DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hitpoints", 0));
 	DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fatiguepoints", 0));
 
-	ActionDamage.updateDamage(tCustom.nodeCT);
+	InjuryManagerGURPS4e.updateHitPoints(tCustom.nodeCT);
 	ActionFatigue.updateFatigue(tCustom.nodeCT);
 end
 
@@ -340,7 +340,7 @@ function onVehiclePostAdd(tCustom)
 	DB.setValue(tCustom.nodeCT, "traits.reach", "string", "0");
 	DB.setValue(tCustom.nodeCT, "combat.dr", "string", tostring(DB.getValue(tCustom.nodeRecord, "dr", "0")));
 
-	ActionDamage.updateDamage(tCustom.nodeCT);
+	InjuryManagerGURPS4e.updateHitPoints(tCustom.nodeCT);
 	ActionFatigue.updateFatigue(tCustom.nodeCT);
 end
 

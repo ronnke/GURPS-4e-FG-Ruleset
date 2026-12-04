@@ -195,7 +195,7 @@ end
 
 function onHitPointsChanged(nodeField)
 	local nodeChar = DB.getChild(nodeField, "...");
-	ActionDamage.updateDamage(nodeChar);
+	InjuryManagerGURPS4e.updateHitPoints(nodeChar);
 end
 
 function onFatiguePointsChanged(nodeField)
@@ -223,7 +223,7 @@ end
 
 function onInjuryChanged(nodeField)
 	local nodeChar = DB.getChild(nodeField, "...");
-	ActionDamage.updateDamage(nodeChar);
+	InjuryManagerGURPS4e.updateHitPoints(nodeChar);
 end
 
 function onFatigueChanged(nodeField)
