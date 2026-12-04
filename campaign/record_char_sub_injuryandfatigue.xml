@@ -9,7 +9,7 @@
 <root>
   <template name="charsheet_sub_injuryandfatigue">
     <subwindow>
-      <anchored position="insidetopleft" width="220" height="105" />
+      <anchored position="insidetopleft" width="220" height="90" />
       <class>char_header_injuryandfatigue</class>
       <activate />
     </subwindow>

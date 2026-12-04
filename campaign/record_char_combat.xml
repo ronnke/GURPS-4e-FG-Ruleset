@@ -40,7 +40,7 @@
 
       <sub_content_framed_groupbox name="combat">
         <anchored>
-          <top offset="115" />
+          <top offset="100" />
         </anchored>
         <class>charsheet_combat_contents</class>
       </sub_content_framed_groupbox>
@@ -125,14 +125,14 @@
   <windowclass name="char_list_meleeweaponmode" copy="common_list_meleeweaponmode">
     <sheetdata>
 
-      <list_content_labeled_alternating_top name="list">
+      <list_content_noscroll_top name="list">
         <datasource>.meleemodelist</datasource>
         <class>char_listitem_meleeweaponmode</class>
         <sortby>
           <control>name</control>
         </sortby>
         <newfocus>name</newfocus>
-      </list_content_labeled_alternating_top>
+      </list_content_noscroll_top>
 
     </sheetdata>
   </windowclass>
@@ -168,14 +168,14 @@
   <windowclass name="char_list_rangedweaponmode" copy="common_list_rangedweaponmode">
     <sheetdata>
 
-      <list_content_noscroll_alternating_top name="list">
+      <list_content_noscroll_top name="list">
         <datasource>.rangedmodelist</datasource>
         <class>char_listitem_rangedweaponmode</class>
         <sortby>
           <control>name</control>
         </sortby>
         <newfocus>name</newfocus>
-      </list_content_noscroll_alternating_top>
+      </list_content_noscroll_top>
 
     </sheetdata>
   </windowclass>

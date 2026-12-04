@@ -3,10 +3,8 @@
 -- attribution and copyright information.
 --
 
--- Replaces CoreRPG's GameSystem script, whose tables other CoreRPG managers read while loading.
--- Keep CoreRPG's entries in step when CoreRPG changes.
+-- Replaces CoreRPG's GameSystem script. Keep CoreRPG's entries in step when CoreRPG changes.
 
--- Ruleset action types
 actions = {
   ["dice"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = true },
   ["table"] = { sIcon = "action_table", },
@@ -20,7 +18,7 @@ actions = {
   ["damage"] = { sIcon = "action_damage", bUseModStack = true, bAddMod = true, sTargeting = "each"},
   ["reaction"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = true },
   ["initiative"] = { bUseModStack = true, bAddMod = true },
-  -- Effect dice thrown by the ruleset (ActionDamage.throwEffectDice). No modifier box.
+  -- Effect dice thrown by the ruleset. No modifier box.
   ["effectdice"] = { sIcon = "action_effect", bAddMod = true },
 };
 

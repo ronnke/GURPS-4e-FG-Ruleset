@@ -61,8 +61,7 @@ function onSkillNameChanged(nodeField)
 	_tSkillNames[sPath] = sNewName;
 
 	CharAbilityManager.reconcileSkill(nodeSkill);
-	-- Refresh skills that default to the old or new name. With no known old name (a skill added since
-	-- the tabletop opened), reconcile every skill with defaults.
+	-- With no known old name, reconcile every skill with defaults.
 	for _,skill in ipairs(DB.getChildList(DB.getParent(nodeSkill))) do
 		local sDefaults = DB.getValue(skill, "defaults", "");
 		if skill ~= nodeSkill and sDefaults ~= "" then
@@ -106,7 +105,6 @@ function onOtherDataChanged(nodeField)
 end
 
 function reconcileSkill(nodeSkill)
-	-- we can skip skills that don't have complete data.
 	if not nodeSkill then 
 		return; 
 	end
@@ -118,15 +116,13 @@ function reconcileSkill(nodeSkill)
 	local adjustmentLevel = DB.getValue(nodeSkill, "level_adj", 0);
 	local currentLevel = DB.getValue(nodeSkill, "level", 0);
 
-	-- get total points spent on this skill.
 	local totalCP = DB.getValue(nodeSkill, "points", 0) + DB.getValue(nodeSkill, "points_adj", 0);
 	if totalCP < 0 then
 		totalCP = 0;
 	end
 
 	local abilityInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, abilityType, totalCP, abilityName, defaultsLine, adjustmentLevel);
-	-- Basis and relative level can change without the level changing (a different default
-	-- becomes best), so each field is written when it differs.
+	-- Basis and relative level can change without the level changing.
 	local function setSkill(sBasis, sRelative, nLevel)
 		if DB.getValue(nodeSkill, "basis", "") ~= sBasis then
 			DB.setValue(nodeSkill, "basis", "string", sBasis);
@@ -155,7 +151,6 @@ function reconcileSkill(nodeSkill)
 end
 
 function reconcileSpell(nodeSpell)
-	-- we can skip spells that don't have complete data.
 	if not nodeSpell then 
 		return; 
 	end
@@ -241,8 +236,7 @@ function getBestDefaultLevel(nodeChar, defaults)
 	return result;
 end
 
--- Splits a trailing numeric modifier off an ability expression: "Guns (Pistol)-2" is "Guns (Pistol)"
--- and -2. A hyphen not followed by a number is part of the name ("Fast-Talk").
+-- "Guns (Pistol)-2" is "Guns (Pistol)" and -2. A hyphen not followed by a number is part of the name.
 function splitAbilityModifier(sExpression)
 	local sTrimmed = StringManager.trim(sExpression or "");
 	local sName, sModifier = sTrimmed:match("^(.-)%s*([+-]%s*%d+)$");
@@ -356,7 +350,7 @@ function getBasisAndDiffFromType(sAbilityType)
 	end
 
 	local result = {};
-	-- Older library imports stored the basis in capitals ("WILL/E"); compare in the sheet's spelling.
+	-- Older imports stored the basis in capitals ("WILL/E").
 	result.basis = ManagerGURPS4e.normalizeSkillBasis(basis);
 	result.difficulty = difficulty;
 
@@ -393,7 +387,6 @@ function calculateAbilityInfo(nodeChar, abilityType, totalCP, abilityName, defau
 	local level = level_adj;
 	local relativelevel = "";
 
-	-- figure out the best default in the table.
 	local bestDefaultLevel = 0;
 	local bestDefault = nil;
 	for _, statInfo in pairs(defaultsInfo) do
@@ -403,7 +396,7 @@ function calculateAbilityInfo(nodeChar, abilityType, totalCP, abilityName, defau
 		end
 	end
 
-	if typeInfo.basis == "Tech" then -- this is a technique.
+	if typeInfo.basis == "Tech" then
 		if bestDefault then
 			level = level + bestDefaultLevel;
 			if bestDefault.statType ~= "attribute" then
@@ -420,9 +413,9 @@ function calculateAbilityInfo(nodeChar, abilityType, totalCP, abilityName, defau
 
 			relativelevel = makeRelativeLevelString("Def", level - bestDefaultLevel);
 		end
-	elseif nameInfo.wild then -- this is a wildcard ability.
+	elseif nameInfo.wild then
 		local baseStat = ActorManagerGURPS4e.getStat(nodeChar, typeInfo.basis);
-		if baseStat and baseStat.statType == "attribute" then -- wildcards can only be based on attributes.
+		if baseStat and baseStat.statType == "attribute" then -- Wildcards can only be based on attributes.
 			if totalCP >= 6 then
 				level = level + baseStat.level + math.floor(totalCP/12) - 2;
 			elseif totalCP >= 3 then
@@ -431,10 +424,10 @@ function calculateAbilityInfo(nodeChar, abilityType, totalCP, abilityName, defau
 
 			relativelevel = makeRelativeLevelString(typeInfo.basis, level - baseStat.level);
 		end
-	else -- this is a typical ability.
+	else
 		local baseStat = ActorManagerGURPS4e.getStat(nodeChar, typeInfo.basis);
 		if baseStat then
-			if totalCP <= 0 then -- this skill is based on a default.
+			if totalCP <= 0 then
 				if bestDefault then
 					level = level + bestDefaultLevel;
 					if bestDefault.statType ~= "attribute" then
@@ -443,7 +436,7 @@ function calculateAbilityInfo(nodeChar, abilityType, totalCP, abilityName, defau
 				end
 
 				relativelevel = makeRelativeLevelString("Def", level - baseStat.level);
-			else -- we spent points on this.
+			else
 				if bestDefault then -- Improving Skills from Default (B:173)
 					if bestDefault.statType ~= "attribute" then
 						local bonus_points = calculatePointsNeededForAbilityLevel(baseStat.level, typeInfo.difficulty, bestDefaultLevel);
@@ -489,7 +482,6 @@ function reconcileAbilitiesBasedOn(nodeActor, sBasis)
 		return;
 	end
 
-	-- this is a pc.
 	local list = DB.getChild(nodeActor, "abilities.skilllist");
 	if list then
 		for _,nodeSkill in pairs(DB.getChildren(list)) do
@@ -562,7 +554,7 @@ function makeRelativeLevelString(sBasis, numRelative)
 	return basis .. tostring(numRelative);
 end
 
--- tVisited holds the names already followed, so a basis loop (A based on B, B based on A) ends.
+-- tVisited ends a basis loop (A based on B, B based on A).
 function isBasedOnAbility(nodeChar, abilityName, abilityNameToFind, tVisited)
 	if not nodeChar then
 		return false;

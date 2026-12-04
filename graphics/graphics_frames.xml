@@ -29,4 +29,18 @@
 		<offset>9,9,9,9</offset>
 	</framedef>
 
+	<!-- The groupbox bitmap with its transparent padding cropped, so stacked cards sit 4 pixels apart -->
+	<framedef name="modecard">
+		<bitmap file="graphics/frames/groupbox.png" />
+		<topleft rect="4,4,20,8" />
+		<top rect="24,4,202,8" />
+		<topright rect="226,4,20,8" />
+		<left rect="4,12,20,226" />
+		<middle rect="24,12,202,226" />
+		<right rect="226,12,20,226" />
+		<bottomleft rect="4,238,20,8" />
+		<bottom rect="24,238,202,8" />
+		<bottomright rect="226,238,20,8" />
+	</framedef>
+
 </root>

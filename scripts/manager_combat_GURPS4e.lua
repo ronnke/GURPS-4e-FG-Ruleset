@@ -29,8 +29,7 @@ function onInit()
 	CombatManagerGURPS4e.initSizeSync();
 end
 
--- CT space and reach follow SM and Reach, through CoreRPG's ActorCommonManager.onSizeChanged.
--- PC sheets are watched directly, so a change made while the CT is closed still reaches the CT.
+-- PC sheets are watched directly, so a change made while the CT is closed still reaches it.
 function initSizeSync()
 	if not Session.IsHost then
 		return;
@@ -58,8 +57,7 @@ end
 
 local _tSortKeyFields = { "speed", "attributes.dexterity", "friendfoe", "name" };
 local _bSyncing = false;
--- CTSI option for the sort in progress, read once per sort. Declared before syncTurnOrderMain so
--- that function sets this local.
+-- Declared before syncTurnOrderMain so that function sets this local.
 local _sSortOptCTSI = nil;
 
 function initTurnOrderSync()
@@ -180,8 +178,7 @@ function isCTSkipped(vEntry)
 	return (DB.getValue(vEntry, "skip", 0) ~= 0);
 end
 
--- Replaces CoreRPG's CombatManager.isActorToSkipTurn. Skipped: the CT skip button, the SKIPTURN
--- condition, and hidden enemies when CTSH is on. Injury never skips a turn (CTSD is ignored).
+-- Replaces CoreRPG's isActorToSkipTurn. Injury never skips a turn (CTSD is ignored).
 function isActorToSkipTurn(nodeEntry)
 	if CombatManagerGURPS4e.isCTSkipped(nodeEntry) then
 		return true;
@@ -201,11 +198,7 @@ function isActorToSkipTurn(nodeEntry)
 	return false;
 end
 
---
--- COMBAT TRACKER SORT
---
-
--- NOTE: Lua sort function expects the opposite boolean value compared to built-in FG sorting
+-- Lua's sort expects the opposite boolean to FG's built-in sorting.
 function sortfuncGURPS(node1, node2)
   local bHost = Session.IsHost;
   local sOptCTSI = _sSortOptCTSI or OptionsManager.getOption("CTSI");
@@ -264,19 +257,13 @@ function sortfuncGURPS(node1, node2)
   return DB.getPath(node1) < DB.getPath(node2);
 end
 
---
--- ADD FUNCTIONS
---
-
 function onPCPostAdd(tCustom)
-	-- Parameter validation
 	if not tCustom.nodeRecord or not tCustom.nodeCT then
 		return;
 	end
 
     DB.setValue(tCustom.nodeCT, "skip", "number", 0);
     
-    -- Setup
     local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
 
     local nSpeed = ManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord);
@@ -292,7 +279,6 @@ function onPCPostAdd(tCustom)
     ActionFatigue.updateFatigue(tCustom.nodeCT);
 end
 
--- What a random initiative die adds to Basic Speed.
 local function rollRandomInitBonus(sOptRNDINIT)
 	if sOptRNDINIT == "d4" then
 		return math.random(4);
@@ -307,14 +293,12 @@ local function rollRandomInitBonus(sOptRNDINIT)
 end
 
 function onNPCPostAdd(tCustom)
-	-- Parameter validation
 	if not tCustom.nodeRecord or not tCustom.nodeCT then
 		return;
 	end
 
     DB.setValue(tCustom.nodeCT, "skip", "number", 0);
 
-    -- Setup
     local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
 
     local nSpeed = ManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord);
@@ -339,14 +323,12 @@ function onNPCPostAdd(tCustom)
 end
 
 function onVehiclePostAdd(tCustom)
-	-- Parameter validation
 	if not tCustom.nodeRecord or not tCustom.nodeCT then
 		return;
 	end
 
     DB.setValue(tCustom.nodeCT, "skip", "number", 0);
     
-    -- Setup
     DB.setValue(tCustom.nodeCT, "speed", "number", 0);
     DB.setValue(tCustom.nodeCT, "basemove", "string", tostring(DB.getValue(tCustom.nodeRecord, "move", "")));
     local nHP = ManagerGURPS4e.getVehicleHP(tCustom.nodeRecord);
@@ -362,7 +344,6 @@ function onVehiclePostAdd(tCustom)
     ActionFatigue.updateFatigue(tCustom.nodeCT);
 end
 
--- A CT entry's current Move: the Move it was added with, changed by its MOVE effects.
 function updateMove(nodeActor)
 	if not nodeActor then
 		return;
@@ -373,8 +354,7 @@ function updateMove(nodeActor)
 	DB.setValue(nodeActor, "attributes.move", "string", bEffects and sMove or sBase);
 end
 
--- Reach in grid units from a GURPS reach string: the largest number ("C,1" is 1, "1-3" is 3).
--- Close-combat only ("C") or blank is 1, so the actor still threatens adjacent squares.
+-- The largest number ("C,1" is 1, "1-3" is 3). "C" or blank is 1.
 function parseReach(vReach)
 	local nReach = nil;
 	for sNum in tostring(vReach or ""):gmatch("%d+%.?%d*") do
@@ -412,10 +392,6 @@ function getSpaceReachFromVehicle(rVehicle)
 	return nSpace, nReach;
 end
 
---
--- RESET FUNCTIONS
---
-
 function resetCombat()
 	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
 	local function resetCombatant(nodeCT)
@@ -440,10 +416,6 @@ function clearExpiringEffects()
 	end
 	CombatManager.callForEachCombatantEffect(checkEffectExpire);
 end
-
---
--- INIT FUNCTIONS
---
 
 function rollInit(sType)
 	CombatManagerGURPS4e.rollTypeInit(sType, CombatManagerGURPS4e.rollEntryInit);
@@ -492,11 +464,9 @@ function rollRandomInit(tInit)
 	return nInitResult;
 end
 
--- Override the default rollTypeInit function to support the GURPS4e system
 function rollTypeInit(sType, fRollCombatantEntryInit, ...)
 	local tCombatantNodesToRoll = {};
 
-	-- Calculate which combatants to roll initiative for
 	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
 		local bRoll = true;
 		if sType then
@@ -514,12 +484,10 @@ function rollTypeInit(sType, fRollCombatantEntryInit, ...)
 		end
 	end
 
-	-- Reset all entries to default "empty" value for initiative
-	-- Must reset all before rolling to support initiative grouping
+	-- Reset all before rolling, to support initiative grouping.
 	for _,nodeCT in ipairs(tCombatantNodesToRoll) do
 		DB.setValue(nodeCT, "speed", "number", -10000);
 	end
-	-- Then, roll all initiatives
 	for _,nodeCT in ipairs(tCombatantNodesToRoll) do
 		fRollCombatantEntryInit(nodeCT, ...);
 	end
@@ -529,7 +497,7 @@ function rollStandardEntryInit(tInit)
 		return;
 	end
 	
-	-- For PCs, we always roll unique initiative
+	-- PCs always roll unique initiative.
 	local rActor = ActorManager.resolveActor(tInit.nodeEntry);
 	if ActorManager.isPC(rActor) then
 		local nodeActor = ActorManager.getCreatureNode(rActor);
@@ -538,23 +506,19 @@ function rollStandardEntryInit(tInit)
 		return;
 	end
 	
-	-- For NPCs, if NPC init option is not group, then roll unique initiative
+	-- NPCs roll unique initiative unless the NPC init option is group.
 	local sOptINIT = OptionsManager.getOption("INIT");
 	if sOptINIT ~= "group" then
 		CombatManagerGURPS4e.helperRollEntryInit(tInit);
 		return;
 	end
 
-	-- For NPCs with group option enabled
-	
-	-- Get the entry's database node name and creature name
 	local sStripName = CombatManager.stripCreatureNumber(DB.getValue(tInit.nodeEntry, "name", ""));
 	if sStripName == "" then
 		CombatManagerGURPS4e.helperRollEntryInit(tInit);
 		return;
 	end
 		
-	-- Iterate through list looking for other creatures with same name
 	tInit.nInitMatch = nil;
 	local sEntryFaction = DB.getValue(tInit.nodeEntry, "friendfoe", "");
 	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
@@ -571,7 +535,7 @@ function rollStandardEntryInit(tInit)
 		end
 	end
 	
-	-- If we found similar creatures, then match the initiative of the last one found; otherwise, roll
+	-- Match the last similar creature found; otherwise roll.
 	CombatManagerGURPS4e.helperRollEntryInit(tInit);
 end
 function helperRollEntryInit(tInit)

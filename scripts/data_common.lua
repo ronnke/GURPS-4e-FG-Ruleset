@@ -1,4 +1,3 @@
--- Abilities drop down list data
 aAbilityTypeData = {
 	"Skill",
 	"Spell",
@@ -95,7 +94,6 @@ aTraitTypeData = {
 	"Feature",
 };
 
--- Item drop down list data
 aItemTypeData = {
 	"",
 	"Equipment",
@@ -108,7 +106,6 @@ aItemTypeData = {
 	"Defense, Melee Weapon, Ranged Weapon",
 };
 
--- Vehicle drop down list data
 aVehicleTypeData = {
 	"",
 	"Ground Vehicle",
@@ -117,7 +114,6 @@ aVehicleTypeData = {
 	"Spacecraft",
 };
 
--- Damage types
 aDamageTypeData = {
 	"aff",
 	"burn",
@@ -144,7 +140,6 @@ aDamageTypeData = {
 	"con",
 };
 
--- Hit Locations 
 aHitLocationData = {
 	"Eye",
 	"Skull",
@@ -159,7 +154,6 @@ aHitLocationData = {
 	"Vitals",
 };
 
--- Injury Tolerance 
 aInjuryToleranceData = {
 	"None",
 	"Unliving",
@@ -167,7 +161,6 @@ aInjuryToleranceData = {
 	"Diffuse",
 };
 
--- Wounds
 aWoundsData = {
     ["burn"] = {
         Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 1 },
@@ -247,7 +240,6 @@ aWoundsData = {
     },
 }
 
--- Armor Divisors 
 aArmorDivisorData = {
 	"(1/5)",
 	"(0.2)",
@@ -264,7 +256,6 @@ aArmorDivisorData = {
 	"(∞)",
 };
 
--- Armor Hardened 
 aHardenedData = {
 	"None",
 	"1",
@@ -275,22 +266,19 @@ aHardenedData = {
 	"6",
 };
 
--- Values for creature type comparison
 creaturedefaulttype = "";
--- NOTE: Multi-word types must come before single word types
+-- Multi-word types must come before single word types.
 creaturetype = {
 };
 
--- NOTE: Multi-word types must come before single word types
+-- Multi-word types must come before single word types.
 creaturesubtype = {
 };
 
--- Values supported in effect conditionals
 conditionaltags = {
 };
 
--- Conditions supported in effect conditionals and for token widgets
--- (Also shown in Effects window)
+-- Conditions for effect conditionals, token widgets and the Effects window.
 conditions = {
 	"All Out Attack",
 	"All Out Defense (Dodge)",
@@ -329,12 +317,7 @@ conditions = {
 	"Unready",
 };
 
--- Condition buttons in the Effects window, by condition name:
---   sExpiration  "" (-STA), "end" (-END), "endnext", "incstart" (+STA), "incend" (+END) or "perm"
---                (EffectManagerGURPS4e.EXPIRATION_*, written out because this file loads first)
---   sTags        effect tags added after the condition's name, as in "Prone; ATK: -4 melee"
---   sEffectName  the effect's name when it differs from the button's
--- Conditions not listed are added by name only, with no duration.
+-- By condition name: sExpiration, sTags (added after the name) and sEffectName (when it differs).
 conditionpresets = {
 	["All Out Attack"] = { nDuration = 1, sExpiration = "" },
 	["All Out Defense (Dodge)"] = { sEffectName = "All Out Defense", nDuration = 1, sExpiration = "", sTags = "DEF: +2 dodge" },
@@ -393,11 +376,7 @@ condcomps = {
 	["Unconscious"] = "cond_GURPS4e_unconscious",
 	["Unready"] = "cond_GURPS4e_unready",
 
-	-- Custom conditions can be added here with the format:
-	-- ["Condition Name"] = "cond_GURPS4e_custom",
-
 	["Aim"] = "effect_GURPS4e_aim"
-	--[""] = "effect_GURPS4e_generic"
 };
 
 -- Other visible effect types for token widgets

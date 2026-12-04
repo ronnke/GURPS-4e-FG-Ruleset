@@ -7,7 +7,7 @@ function getItemIsIdentified(vRecord, vDefault)
 	return RecordDataManager.getIDState("item", vRecord, true);
 end
 
--- Record type checks on the "type" field. vRecord is a node or a node path.
+-- vRecord is a node or a node path.
 local function getRecordNode(vRecord)
 	if type(vRecord) == "string" then
 		return DB.findNode(vRecord);
@@ -28,7 +28,6 @@ function itemTypeContains(vRecord, sWord)
 	return (string.find(sTypeLower, sWord, 1, true) ~= nil), sTypeLower, sSubtypeLower;
 end
 
--- True when the type contains sWord, or equals it when bExact.
 function recordTypeMatches(vRecord, sWord, bExact)
 	local nodeRecord = getRecordNode(vRecord);
 	if not nodeRecord then

@@ -3,9 +3,7 @@
 -- attribution and copyright information.
 --
 
--- A PC's defense after effects, shown in place of the defense named in <aftereffects> while the PC is
--- in the combat tracker, effects change that defense, and the sheet is locked. The value is kept on the
--- CT entry by ActorManagerGURPS4e.updateEffectDefenses; nothing is stored on the character.
+-- Shows a PC's defense after effects (kept on the CT entry) while the sheet is locked.
 
 local _sDefense = nil;
 local _bLocked = true;
@@ -29,7 +27,7 @@ function onInit()
 	_sDefense = aftereffects[1];
 	_bLocked = WindowManager.getWindowReadOnlyState(window);
 
-	-- The PC can join or leave the tracker while the sheet is open, so every CT entry is watched.
+	-- The PC can join or leave the tracker while the sheet is open.
 	for _,sField in ipairs({ _sDefense .. "effects", "eff" .. _sDefense }) do
 		addHandler(CombatManager.CT_LIST .. ".*." .. sField, "onAdd");
 		addHandler(CombatManager.CT_LIST .. ".*." .. sField, "onUpdate");

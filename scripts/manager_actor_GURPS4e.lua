@@ -3,7 +3,6 @@
 -- attribution and copyright information.
 --
 
--- Define as module constants instead of local variables
 STATUS_HEALTH_HEALTHY = "Healthy";
 STATUS_HEALTH_GOOD = "Good";
 STATUS_HEALTH_FAIR = "Fair";
@@ -45,8 +44,7 @@ function onInit()
 	-- HP summary ("current / max") in place of CoreRPG's d20 fields.
 	GameManager.setFunction("onActorGetHealthSummary", ActorManagerGURPS4e.getHealthSummary);
 
-	-- GURPS also counts Critical (-1xHP or worse) as dying, so CoreRPG's death markers and condition
-	-- clearing agree with the ruleset. Turn skipping does not use this (CombatManagerGURPS4e.isActorToSkipTurn).
+	-- GURPS also counts Critical (-1xHP or worse) as dying.
 	ActorHealthManager.isDyingOrDeadStatus = ActorManagerGURPS4e.isDyingOrDeadStatus;
 end
 
@@ -77,22 +75,18 @@ function getFatigue(rActor)
 	return getActorPoolValue(rActor, "attributes.fatigue", "fatigue");
 end
 
--- Below 1/3 HP or FP a CT entry carries Half Move and Dodge (B419, B426), and below 1/3 FP also
--- Low FP (B426). Vehicles have no FP.
 function onTabletopInit()
 	if Session.IsHost then
 		DB.addHandler(CombatManager.CT_LIST .. ".*.injury", "onUpdate", ActorManagerGURPS4e.onCTPoolChanged);
 		DB.addHandler(CombatManager.CT_LIST .. ".*.fatigue", "onUpdate", ActorManagerGURPS4e.onCTPoolChanged);
 
-		-- Current Move follows MOVE effects as they change.
 		for _,sField in ipairs({ "label", "isactive" }) do
 			CombatManager.addAllCombatantEffectFieldChangeHandler(sField, "onAdd", ActorManagerGURPS4e.onCTEffectFieldChanged);
 			CombatManager.addAllCombatantEffectFieldChangeHandler(sField, "onUpdate", ActorManagerGURPS4e.onCTEffectFieldChanged);
 		end
 		CombatManager.setCustomDeleteCombatantEffectHandler(ActorManagerGURPS4e.onCTEffectDeleted);
 
-		-- Defenses after effects follow the defenses as written too: a PC's are on the sheet, the others'
-		-- on the CT entry. A vehicle's Dodge is outside "combat".
+		-- A PC's defenses are on the sheet, the others' on the CT entry. A vehicle's Dodge is outside "combat".
 		for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
 			DB.addHandler("charsheet.*.combat." .. sDefense, "onUpdate", ActorManagerGURPS4e.onCharDefenseChanged);
 			DB.addHandler(CombatManager.CT_LIST .. ".*.combat." .. sDefense, "onAdd", ActorManagerGURPS4e.onCTDefenseChanged);
@@ -104,7 +98,7 @@ function onTabletopInit()
 		-- Before the automatic effects are added below.
 		VersionManagerGURPS4e.runTabletopMigrations();
 
-		-- Check combatants already in the CT once on load; later ones are checked as they are added.
+		-- Combatants added later are checked as they are added.
 		CombatManager.callForEachCombatant(ActorManagerGURPS4e.updatePoolThresholds);
 		CombatManager.callForEachCombatant(ActorManagerGURPS4e.updateEffectDefenses);
 	end
@@ -143,8 +137,7 @@ function onCharDefenseChanged(nodeField)
 	ActorManagerGURPS4e.updateEffectDefenses(rActor and ActorManager.getCTNode(rActor));
 end
 
--- Host only. Recalculates current Move for a combatant whose effects changed. An NPC or vehicle
--- entry is only touched while it has MOVE effects, or just lost them.
+-- Host only. An NPC or vehicle entry is only touched while it has MOVE effects, or just lost them.
 function updateEffectMove(nodeCT)
 	local rActor = ActorManager.resolveActor(nodeCT);
 	if not Session.IsHost or not rActor then
@@ -186,10 +179,9 @@ function updateVehicleEffectMove(nodeCT, rActor)
 	DB.setValue(nodeCT, "move", "string", (EffectManagerGURPS4e.getEffectMoveText(rActor, DB.getValue(nodeCT, "basemove", ""))));
 end
 
--- The defenses the combat tracker shows after effects.
 CT_DEFENSES = { "dodge", "parry", "block" };
 
--- A defense as written, before effects: a PC's from the sheet, the others' from their CT entry.
+-- A defense as written, before effects.
 function getBaseDefense(nodeCT, sDefense)
 	local rActor = ActorManager.resolveActor(nodeCT);
 	if rActor and ActorManager.isPC(rActor) then
@@ -202,10 +194,7 @@ function getBaseDefense(nodeCT, sDefense)
 	return DB.getValue(nodeCT, "combat." .. sDefense, 0);
 end
 
--- Host only. Keeps each defense after effects on a CT entry ("effdodge", "effparry", "effblock"), for
--- display: the stored defense stays as written, and the roll applies the effects itself. "dodgeeffects"
--- (and so on) is 1 while the two differ. A field is only touched while effects change that defense, or
--- just stopped.
+-- Host only. Keeps "eff<defense>" on the CT entry for display; "<defense>effects" is 1 while it differs.
 function updateEffectDefenses(nodeCT)
 	local rActor = ActorManager.resolveActor(nodeCT);
 	nodeCT = rActor and ActorManager.getCTNode(rActor);
@@ -227,7 +216,7 @@ function isBelowOneThird(nMax, nLost)
 	return (nMax > 0) and ((nLost * 3) > (nMax * 2));
 end
 
--- Host only. Keeps one effect named sName with the text sEffect on the CT entry while bWanted(rActor).
+-- Host only. Keeps one effect named sName on the CT entry while bWanted(rActor).
 function updateAutoEffect(v, sName, sEffect, bWanted)
 	if not Session.IsHost then
 		return;
@@ -309,12 +298,11 @@ function getInjuryPercent(v)
 	return nPercentInjured, sStatus, nHP;
 end
 
--- Injury percent, status and colour, through CoreRPG's health hooks.
 function getInjuryStatus(v)
 	return ActorHealthManager.getHealthInfo(v);
 end
 
--- "current / max" HP. Current HP goes below 0, as in GURPS.
+-- Current HP goes below 0, as in GURPS.
 function getHealthSummary(v)
 	local rActor = ActorManager.resolveActor(v);
 	if not rActor then
@@ -341,7 +329,6 @@ function getFatiguePercent(v)
 	elseif nPercentFatigued >= 1 then
 		sStatus = ActorManagerGURPS4e.STATUS_FATIGUE_SERIOUS;
 	elseif ActorManagerGURPS4e.isBelowOneThird(nFP, nFatigue) then
-		-- Less than 1/3 FP left: half Move, Dodge and ST (B426).
 		sStatus = ActorManagerGURPS4e.STATUS_FATIGUE_FATIGUED;
 	else
 		sStatus = ActorManagerGURPS4e.STATUS_FATIGUE_NORMAL;
@@ -377,7 +364,6 @@ function getHPStatusThreshold(v)
 	elseif nPercent >= 1 then
 		return "0 HP";
 	elseif ActorManagerGURPS4e.isBelowOneThird(nHP, ActorManagerGURPS4e.getInjury(ActorManager.resolveActor(v))) then
-		-- Less than 1/3 HP left (B419).
 		return "1/3 HP";
 	else
 		return "";
@@ -396,7 +382,6 @@ function getFPStatusThreshold(v)
 	elseif nPercent >= 1 then
 		return "0 FP";
 	elseif ActorManagerGURPS4e.isBelowOneThird(nFP, ActorManagerGURPS4e.getFatigue(ActorManager.resolveActor(v))) then
-		-- Less than 1/3 FP left (B426).
 		return "1/3 FP";
 	else
 		return "";
@@ -419,7 +404,7 @@ function resolveActor(node)
 	while node do
 		local nodeParent = DB.getParent(node);
 		if CombatManager.isTrackerCT(node) then
-			-- Only a direct child of a tracker list is a combatant; CT weapon and attack lines keep walking up.
+			-- Only a direct child of a tracker list is a combatant.
 			if nodeParent and DB.getPath(nodeParent) == CombatManager.getTrackerPath(CombatManager.getTrackerKeyFromPath(nodeParent)) then
 				return ActorManager.resolveActor(node);
 			end
@@ -434,8 +419,6 @@ function resolveActor(node)
 	return nil;
 end
 
--- Given an actor and the name of an attribute or ability, this will return a table with
--- current information about that stat.
 function getStat(rActor, sName)
 	local nodeActor = ActorManager.getCreatureNode(rActor);
 	if not nodeActor then
@@ -520,9 +503,7 @@ function getAttributeStatFromList(nAttributeList, sName, sActorType)
 	return result;
 end
 
--- Gets the numeric value of an ability from a list of abilities.
--- This will not return a default ability unless that default
--- ability has been entered in the list already.
+-- Does not return a default ability unless it is in the list.
 function getAbilityStatFromList(nodeList, sName, sActorType, sStatType)
 	if not nodeList or not sName or sName:len() < 2 then
 		return;

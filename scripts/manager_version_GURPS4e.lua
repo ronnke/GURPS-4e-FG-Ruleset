@@ -219,7 +219,6 @@ function migrateChar3(nodeChar)
     DB.deleteChild(nodeChar, "stats");
   end
 
-  -- Convert Enc/Dodge 
   if DB.getChild(nodeChar, "encumbrance") then
 
     DB.setValue(nodeChar, "encumbrance.enc_0", "number", DB.getValue(nodeChar, "enc_0", 0));
@@ -253,7 +252,6 @@ function migrateChar3(nodeChar)
     DB.setValue(nodeChar, "encumbrance.enc4_dodge", "number", nDodge4);
   end
 
-  -- Convert General Traits 
   if DB.getChild(nodeChar, "general") then
     DB.setValue(nodeChar, "traits.race", "string", DB.getValue(nodeChar, "general.race", ""));
     DB.setValue(nodeChar, "traits.age", "string", DB.getValue(nodeChar, "general.age", ""));
@@ -277,7 +275,6 @@ function migrateChar3(nodeChar)
     DB.deleteChild(nodeChar, "general");
   end
 
-  -- Convert Languages
   if DB.getChild(nodeChar, "adslist") then
     local nodeLang = DB.createChild(nodeChar, "traits.languagelist");
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "languagelist")) do
@@ -291,7 +288,6 @@ function migrateChar3(nodeChar)
     DB.deleteChild(nodeChar, "languagelist");
   end
 
-  -- Convert Cultural Familiarities
   if DB.getChild(nodeChar, "culturelist") then
     local nodeCF = DB.createChild(nodeChar, "traits.culturalfamiliaritylist");
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "culturelist")) do
@@ -303,7 +299,6 @@ function migrateChar3(nodeChar)
     DB.deleteChild(nodeChar, "culturelist");
   end
 
-  -- Convert Advantages
   if DB.getChild(nodeChar, "adslist") then
     local nodeAds = DB.createChild(nodeChar, "traits.adslist");
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "adslist")) do
@@ -315,7 +310,6 @@ function migrateChar3(nodeChar)
     DB.deleteChild(nodeChar, "adslist");
   end
 
-  -- Convert Disadvantages
   if DB.getChild(nodeChar, "disadslist") then
     local nodeDisads = DB.createChild(nodeChar, "traits.disadslist");
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "disadslist")) do
@@ -327,7 +321,6 @@ function migrateChar3(nodeChar)
     DB.deleteChild(nodeChar, "disadslist");
   end
 
-  -- Convert Skills
 	if DB.getChild(nodeChar, "skilllist") then
     local nodeSkills = DB.createChild(nodeChar, "abilities.skilllist");
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "skilllist")) do
@@ -342,7 +335,6 @@ function migrateChar3(nodeChar)
     DB.deleteChild(nodeChar, "skilllist");
 	end
 
-  -- Convert Spells
   if DB.getChild(nodeChar, "spelllist") then
     local nodeSpells = DB.createChild(nodeChar, "abilities.spelllist");
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "spelllist")) do
@@ -356,7 +348,6 @@ function migrateChar3(nodeChar)
     DB.deleteChild(nodeChar, "spelllist");
   end
 
-  -- Convert Powers
   if DB.getChild(nodeChar, "powerlist") then
     local nodePowers = DB.createChild(nodeChar, "abilities.powerlist");
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "powerlist")) do
@@ -368,12 +359,10 @@ function migrateChar3(nodeChar)
     DB.deleteChild(nodeChar, "powerlist");
   end
 
-  -- Convert Melee Combat
   if DB.getChild(nodeChar, "handweaponlist") then
     local nodeWeapon = DB.createChild(nodeChar, "combat.meleecombatlist");
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "handweaponlist")) do
 
-      -- Check if exists    
       local nodeNew = nil;
       for _,nodeExisting in pairs(DB.getChildren(nodeChar, "combat.meleecombatlist")) do
         if DB.getValue(nodeOld,"handweapon_name") == DB.getValue(nodeExisting,"name") then
@@ -413,12 +402,10 @@ function migrateChar3(nodeChar)
     DB.deleteChild(nodeChar, "handweaponlist");
   end
 
-  -- Convert Ranged Combat
   if DB.getChild(nodeChar, "rangedweaponlist") then
     local nodeWeapon = DB.createChild(nodeChar, "combat.rangedcombatlist");
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "rangedweaponlist")) do
 
-      -- Check if exists    
       local nodeNew = nil;
       for _,nodeExisting in pairs(DB.getChildren(nodeChar, "combat.rangedcombatlist")) do
         if DB.getValue(nodeOld,"rangedweapon_name") == DB.getValue(nodeExisting,"name") then
@@ -465,7 +452,6 @@ function migrateChar3(nodeChar)
     DB.deleteChild(nodeChar, "rangedweaponlist");
   end
 
-  -- Convert DR
   if DB.getChild(nodeChar, "DRlist") then
     local nodeProtection = DB.createChild(nodeChar, "combat.protectionlist");
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "DRlist")) do
@@ -477,7 +463,6 @@ function migrateChar3(nodeChar)
     DB.deleteChild(nodeChar, "DRlist");
   end
 
-  -- Convert Inventory
   if DB.getChild(nodeChar, "inventorylist") then
     for _,nodeInv in pairs(DB.getChildren(nodeChar, "inventorylist")) do
       
@@ -504,7 +489,6 @@ function migrateChar3(nodeChar)
     end
   end
 	
-	-- Calculations Move/Dodge
 	if DB.getValue(nodeChar, "encumbrance.enc_0", 0) == 1 then
     DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc0_move", "")); 
     DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc0_dodge", 0)); 
@@ -523,7 +507,6 @@ function migrateChar3(nodeChar)
 	end
 	
 	
-  -- Convert Point Total 
   if DB.getChild(nodeChar, "points_cost_totals") then
     DB.setValue(nodeChar, "pointtotals.attributes", "number", DB.getValue(nodeChar, "points_cost_totals.total_stats_points", 0));
     DB.setValue(nodeChar, "pointtotals.ads", "number", DB.getValue(nodeChar, "points_cost_totals.total_ads_points", 0));
@@ -539,14 +522,12 @@ function migrateChar3(nodeChar)
     DB.deleteChild(nodeChar, "points_cost_totals");
   end
 	
-  -- Cleanup
   DB.deleteChild(nodeChar, "use_powers");
   DB.deleteChild(nodeChar, "points_visible");
   DB.deleteChild(nodeChar, "disclaimer_link");
 end
 
 function migrateChar4(nodeChar)
-  -- Convert Hit Points/HPS 
   if DB.getChild(nodeChar, "attributes") then
 
     DB.setValue(nodeChar, "attributes.hitpoints", "number", DB.getValue(nodeChar, "attributes.hps", 0));
@@ -570,7 +551,6 @@ function migrateChar4(nodeChar)
 end
 
 function migrateChar5(nodeChar)
-  -- Convert General Notes
   if DB.getChild(nodeChar, "notelist") then
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "notelist")) do
       local nodeValue = DB.getValue(nodeOld,"text","");
@@ -579,7 +559,6 @@ function migrateChar5(nodeChar)
     end
   end
 
-  -- Convert Advantages
   if DB.getChild(nodeChar, "traits.adslist") then
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "traits.adslist")) do
       local nodeValue = DB.getValue(nodeOld,"text","");
@@ -588,7 +567,6 @@ function migrateChar5(nodeChar)
     end
   end
 
-  -- Convert Disadvantages
   if DB.getChild(nodeChar, "traits.disadslist") then
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "traits.disadslist")) do
       local nodeValue = DB.getValue(nodeOld,"text","");
@@ -597,7 +575,6 @@ function migrateChar5(nodeChar)
     end
   end
 
-  -- Convert Skills
   if DB.getChild(nodeChar, "abilities.skilllist") then
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.skilllist")) do
       local nodeValue = DB.getValue(nodeOld,"text","");
@@ -606,7 +583,6 @@ function migrateChar5(nodeChar)
     end
   end
 
-  -- Convert Spells
   if DB.getChild(nodeChar, "abilities.spelllist") then
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.spelllist")) do
       local nodeValue = DB.getValue(nodeOld,"text","");
@@ -615,7 +591,6 @@ function migrateChar5(nodeChar)
     end
   end
 
-  -- Convert Powers
   if DB.getChild(nodeChar, "abilities.powerlist") then
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.powerlist")) do
       local nodeValue = DB.getValue(nodeOld,"text","");
@@ -624,7 +599,6 @@ function migrateChar5(nodeChar)
     end
   end
 
-  -- Convert Others
   if DB.getChild(nodeChar, "abilities.otherlist") then
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.otherlist")) do
       local nodeValue = DB.getValue(nodeOld,"text","");
@@ -633,7 +607,6 @@ function migrateChar5(nodeChar)
     end
   end
 
-  -- Convert Melee Combat
   if DB.getChild(nodeChar, "combat.meleecombatlist") then
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "combat.meleecombatlist")) do
       local nodeValue = DB.getValue(nodeOld,"text","");
@@ -642,7 +615,6 @@ function migrateChar5(nodeChar)
     end
   end
 
-  -- Convert Ranged Combat
   if DB.getChild(nodeChar, "combat.rangedcombatlist") then
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "combat.rangedcombatlist")) do
       local nodeValue = DB.getValue(nodeOld,"text","");
@@ -651,7 +623,6 @@ function migrateChar5(nodeChar)
     end
   end
 
-  -- Convert Protection
   if DB.getChild(nodeChar, "combat.protectionlist") then
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "combat.protectionlist")) do
       local nodeValue = DB.getValue(nodeOld,"text","");
@@ -662,7 +633,6 @@ function migrateChar5(nodeChar)
 end
 
 function migrateChar6(nodeChar)
-  -- Convert Protection to Defenses
   if DB.getChild(nodeChar, "combat.protectionlist") then
     local nodeDefenses = DB.createChild(nodeChar, "combat.defenseslist");
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "combat.protectionlist")) do
@@ -679,7 +649,6 @@ function migrateChar6(nodeChar)
 end
 
 function migrateChar7(nodeChar)
-  -- Identify Inventory
   if DB.getChild(nodeChar, "inventorylist") then
     for _,nodeInv in pairs(DB.getChildren(nodeChar, "inventorylist")) do
       DB.setValue(nodeInv, "isidentified", "number", 1);
@@ -697,7 +666,7 @@ function migrateChar8(nodeChar)
 end
 
 function migrateChar9(nodeChar)
-  -- adjust existing skills and spells to take into accunt the existance of the new bonus levels feature.
+  -- Adjust existing skills and spells for the bonus levels feature.
   if DB.getChild(nodeChar, "abilities.skilllist") then
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.skilllist")) do
       local totalCP = DB.getValue(nodeOld, "points", 0);
@@ -716,7 +685,6 @@ function migrateChar9(nodeChar)
     end
   end
 
-  -- Convert Spells
   if DB.getChild(nodeChar, "abilities.spelllist") then
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.spelllist")) do
       local totalCP = DB.getValue(nodeOld, "points", 0);
@@ -733,14 +701,12 @@ function migrateChar9(nodeChar)
 end
 
 function migrateChar10(nodeChar)
-  -- Convert Powers
   if DB.getChild(nodeChar, "abilities.powerlist") then
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.powerlist")) do
         DB.setValue(nodeOld, "level_adj", "number", DB.getValue(nodeOld, "level", 0));
     end
   end
 
-  -- Convert Others
   if DB.getChild(nodeChar, "abilities.otherlist") then
     for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.otherlist")) do
         DB.setValue(nodeOld, "otherlevel", "number", DB.getValue(nodeOld, "level", 0));

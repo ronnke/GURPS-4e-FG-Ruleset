@@ -18,7 +18,6 @@ function update()
 	local bSection2 = false;
 	if WindowManager.callSafeControlUpdate(self, "min_level", bReadOnly) then bSection2 = true; end;
 	if WindowManager.callSafeControlUpdate(self, "max_level", bReadOnly) then bSection2 = true; end;
---	if WindowManager.callSafeControlUpdate(self, "defaults", bReadOnly) then bSection2 = true; end; To be developed
 	divider2.setVisible(bSection2);
 
 	text.setReadOnly(bReadOnly);

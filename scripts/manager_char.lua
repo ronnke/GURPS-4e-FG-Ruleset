@@ -48,7 +48,7 @@ local _tPointFields = {
 	"attributes.perception_points", "attributes.fatiguepoints_points", "attributes.basicspeed_points",
 	"attributes.basicmove_points", "traits.tl_points",
 };
--- Lists whose entries' points count toward the totals. CharAbilityManager handles ability point changes.
+-- Lists whose entries' points count toward the totals.
 local _tTraitPointLists = {
 	"traits.adslist", "traits.perkslist", "traits.disadslist", "traits.quirkslist",
 	"traits.languagelist", "traits.culturalfamiliaritylist",
@@ -57,7 +57,7 @@ local _tAbilityPointLists = {
 	"abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist",
 };
 
--- Host only: keep the point totals current when any point value changes or an entry is removed.
+-- Host only.
 function registerPointHandlers()
 	for _,sField in ipairs(_tPointFields) do
 		DB.addHandler("charsheet.*." .. sField, "onUpdate", CharManager.onPointsChanged);
@@ -71,7 +71,6 @@ function registerPointHandlers()
 	end
 end
 
--- The charsheet record a node belongs to (charsheet.<id>), or nil.
 function getCharNodeFromChild(node)
 	local sCharPath = DB.getPath(node):match("^(charsheet%.[^%.]+)");
 	return sCharPath and DB.findNode(sCharPath);
@@ -124,8 +123,7 @@ function addAbility(nodeChar, nodeAbility)
 	CharAbilityManager.addAbility(nodeChar, nodeAbility);
 end
 
--- A new item is carried, as in CoreRPG. One that adds combat entries is equipped, so they show on
--- the Combat tab.
+-- A new item is carried. One that adds combat entries is equipped, so they show on the Combat tab.
 function onCharItemAdd(nodeItem)
 	local bCombat = CharCombatManager.addItem(nodeItem);
 	DB.setValue(nodeItem, "carried", "number", bCombat and 2 or 1);
@@ -136,7 +134,7 @@ function onCharItemDelete(nodeItem)
 	CharCombatManager.removeItem(nodeItem);
 end
 
--- Writes a field only when its value changes, so update handlers don't fire for nothing.
+-- Avoids firing update handlers for nothing.
 function setValueIfChanged(node, sField, sType, vValue)
 	if DB.getValue(node, sField) ~= vValue then
 		DB.setValue(node, sField, sType, vValue);
@@ -152,7 +150,7 @@ function setBasicDamageFromST(nodeActor, nST)
 	return true;
 end
 
--- ST changed on an NPC record or CT entry. A PC's ST is handled by onStrengthChanged.
+-- For an NPC record or CT entry. A PC's ST is handled by onStrengthChanged.
 function onNPCStrengthChanged(nodeField)
 	local nodeActor = DB.getChild(nodeField, "...");
 	if ActorManager.isPC(ActorManager.resolveActor(nodeActor)) then

@@ -26,6 +26,12 @@
     <color value="#000000" />
 	</font>
 
+  <!-- Inline field labels in the weapon mode details -->
+  <font name="sheetlabelinline">
+    <ttf file="graphics/fonts/Noto_Sans/NotoSans-Bold.ttf" name="Noto Sans Bold" size="12" />
+    <color value="#5A5148" />
+  </font>
+
   <font name="listitemtext">
     <ttf file="graphics/fonts/Noto_Sans/NotoSans-Regular.ttf" name="Noto Sans" size="16" />
     <color value="#000000" />

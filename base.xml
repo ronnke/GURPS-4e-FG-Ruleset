@@ -128,6 +128,7 @@
 	<script name="EffectManagerGURPS4e" file="scripts/manager_effect_GURPS4e.lua" />
 	<script name="LanguageManager2" file="scripts/manager_language_GURPS4e.lua" />
 	<script name="ActionsManagerGURPS4e" file="scripts/manager_actions_GURPS4e.lua" />
+	<script name="RollableManager" file="scripts/manager_rollable.lua" />
 	<script name="ActorManagerGURPS4e" file="scripts/manager_actor_GURPS4e.lua" />
 	<script name="CombatManagerGURPS4e" file="scripts/manager_combat_GURPS4e.lua" />
 	<script name="StringManagerGURPS4e" file="scripts/manager_string_GURPS4e.lua" />
