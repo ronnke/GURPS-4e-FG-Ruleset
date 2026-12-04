@@ -72,7 +72,7 @@
         <tooltip textres="char_tooltip_thrust" />
       </button_charroll>
       <string_labeled name="thrust" source="attributes.thrust">
-        <anchored to="thrust_btn" position="right" offset="5,0" width="50" />
+        <anchored to="thrust_btn" position="righthigh" offset="5,0" width="50" />
         <labelres>char_label_thrust</labelres>
       </string_labeled>
       <button_charroll name="swing_btn">
@@ -81,7 +81,7 @@
         <tooltip textres="char_tooltip_swing" />
       </button_charroll>
       <string_labeled name="swing" source="attributes.swing">
-        <anchored to="swing_btn" position="right" offset="5,0" width="45" />
+        <anchored to="swing_btn" position="righthigh" offset="5,0" width="45" />
         <labelres>char_label_swing</labelres>
       </string_labeled>
 
@@ -93,14 +93,14 @@
         <labelres>char_label_basicspeed</labelres>
       </string_labeled>
       <number_charpointfield name="basicspeed_points" source="attributes.basicspeed_points">
-        <anchored to="basicspeed" position="right" offset="5,0" width="20" height="20" />
+        <anchored to="basicspeed" position="righthigh" offset="5,0" width="20" height="20" />
       </number_charpointfield>
       <string_labeled name="basicmove" source="attributes.basicmove">
-        <anchored to="basicspeed" position="right" offset="50,0" width="70" height="20" />
+        <anchored to="basicspeed" position="righthigh" offset="50,0" width="70" height="20" />
         <labelres>char_label_basicmove</labelres>
       </string_labeled>
       <number_charpointfield name="basicmove_points" source="attributes.basicmove_points">
-        <anchored to="basicmove" position="right" offset="5,0" width="20" height="20" />
+        <anchored to="basicmove" position="righthigh" offset="5,0" width="20" height="20" />
       </number_charpointfield>
 
       <label_charframetop name="init">

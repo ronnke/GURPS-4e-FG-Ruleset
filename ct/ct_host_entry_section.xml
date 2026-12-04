@@ -391,50 +391,77 @@
         <readonly />
       </string_ct>
 
-      <number_ct_ability name="dodge" source="combat.dodge">
-        <rollable_dodge />
+      <anchor_ct_defense name="anchor_dodge">
         <anchored to="anchor_section">
           <top anchor="bottom" relation="relative" offset="10" />
           <left offset="5" />
         </anchored>
+      </anchor_ct_defense>
+      <number_ct_ability name="dodge" source="combat.dodge">
+        <rollable_dodge />
+        <anchored to="anchor_dodge" position="insidetopleft" />
         <description textres="ct_label_dodge" />
         <hideonvalue value="0" />
         <default>0</default>
         <readonly />
       </number_ct_ability>
+      <number_ct_defense_aftereffects name="dodge_aftereffects" source="effdodge">
+        <rollable_dodge />
+        <aftereffects>dodge</aftereffects>
+        <anchored to="anchor_dodge" position="insidetopleft" />
+        <description textres="ct_label_dodge" />
+      </number_ct_defense_aftereffects>
       <label_ct_ability name="label_dodge">
-        <anchored to="dodge" />
+        <anchored to="anchor_dodge" />
         <static textres="ct_label_dodge" />
       </label_ct_ability>
 
+      <anchor_ct_defense name="anchor_parry">
+        <anchored to="anchor_dodge" position="righthigh" offset="15,0" />
+      </anchor_ct_defense>
       <number_ct_ability name="parry" source="combat.parry">
         <rollable_parry />
-        <anchored to="dodge" position="righthigh" offset="15,0" />
+        <anchored to="anchor_parry" position="insidetopleft" />
         <description textres="ct_label_parry" />
         <hideonvalue value="0" />
         <default>0</default>
         <readonly />
       </number_ct_ability>
+      <number_ct_defense_aftereffects name="parry_aftereffects" source="effparry">
+        <rollable_parry />
+        <aftereffects>parry</aftereffects>
+        <anchored to="anchor_parry" position="insidetopleft" />
+        <description textres="ct_label_parry" />
+      </number_ct_defense_aftereffects>
       <label_ct_ability name="label_parry">
-        <anchored to="parry" />
+        <anchored to="anchor_parry" />
         <static textres="ct_label_parry" />
       </label_ct_ability>
 
+      <anchor_ct_defense name="anchor_block">
+        <anchored to="anchor_parry" position="righthigh" offset="15,0" />
+      </anchor_ct_defense>
       <number_ct_ability name="block" source="combat.block">
         <rollable_block />
-        <anchored to="parry" position="righthigh" offset="15,0" />
+        <anchored to="anchor_block" position="insidetopleft" />
         <description textres="ct_label_block" />
         <hideonvalue value="0" />
         <default>0</default>
         <readonly />
       </number_ct_ability>
+      <number_ct_defense_aftereffects name="block_aftereffects" source="effblock">
+        <rollable_block />
+        <aftereffects>block</aftereffects>
+        <anchored to="anchor_block" position="insidetopleft" />
+        <description textres="ct_label_block" />
+      </number_ct_defense_aftereffects>
       <label_ct_ability name="label_block">
-        <anchored to="block" />
+        <anchored to="anchor_block" />
         <static textres="ct_label_block" />
       </label_ct_ability>
 
       <string_ct_ability name="dr" source="combat.dr">
-        <anchored to="block" position="righthigh" offset="25,0" />
+        <anchored to="anchor_block" position="righthigh" offset="25,0" />
         <description textres="ct_label_dr" />
         <default>0</default>
         <readonly />
@@ -443,14 +470,6 @@
         <anchored to="dr" />
         <static textres="ct_label_dr" />
       </label_ct_ability>
-
-      <button_ct_checkbox name="halfmovedodge" source="attributes.halfmovedodge">
-        <anchored to="dr" position="righthigh" offset="15,0" width="20" height="20" />
-      </button_ct_checkbox>
-      <label name="halfmovedodge_label">
-        <anchored to="halfmovedodge" position="righthigh" />
-        <static textres="char_label_halfmovedodge" />
-      </label>
 
 			<genericcontrol name="spacer">
 				<anchored to="anchor_section" height="10">
@@ -470,7 +489,6 @@
     </sheetdata>
   </windowclass>
   <windowclass name="ct_section_combat_npc">
-    <script file="ct/scripts/ct_combat_npc.lua" />
     <sheetdata>
       <icon_ct_section name="icon_section">
         <icon>button_section_combat_down</icon>
@@ -528,61 +546,80 @@
         </anchored>
       </string_ct>
 
-      <number_ct_ability name="dodge" source="combat.dodge">
-        <rollable_dodge />
+      <anchor_ct_defense name="anchor_dodge">
         <anchored to="anchor_section">
           <top anchor="bottom" relation="relative" offset="10" />
           <left offset="5" />
         </anchored>
+      </anchor_ct_defense>
+      <number_ct_ability name="dodge" source="combat.dodge">
+        <rollable_dodge />
+        <anchored to="anchor_dodge" position="insidetopleft" />
         <description textres="ct_label_dodge" />
         <hideonvalue value="0" />
         <default>0</default>
       </number_ct_ability>
+      <number_ct_defense_aftereffects name="dodge_aftereffects" source="effdodge">
+        <rollable_dodge />
+        <aftereffects>dodge</aftereffects>
+        <anchored to="anchor_dodge" position="insidetopleft" />
+        <description textres="ct_label_dodge" />
+      </number_ct_defense_aftereffects>
       <label_ct_ability name="label_dodge">
-        <anchored to="dodge" />
+        <anchored to="anchor_dodge" />
         <static textres="ct_label_dodge" />
       </label_ct_ability>
 
+      <anchor_ct_defense name="anchor_parry">
+        <anchored to="anchor_dodge" position="righthigh" offset="15,0" />
+      </anchor_ct_defense>
       <number_ct_ability name="parry" source="combat.parry">
         <rollable_parry />
-        <anchored to="dodge" position="righthigh" offset="15,0" />
+        <anchored to="anchor_parry" position="insidetopleft" />
         <description textres="ct_label_parry" />
         <hideonvalue value="0" />
         <default>0</default>
       </number_ct_ability>
+      <number_ct_defense_aftereffects name="parry_aftereffects" source="effparry">
+        <rollable_parry />
+        <aftereffects>parry</aftereffects>
+        <anchored to="anchor_parry" position="insidetopleft" />
+        <description textres="ct_label_parry" />
+      </number_ct_defense_aftereffects>
       <label_ct_ability name="label_parry">
-        <anchored to="parry" />
+        <anchored to="anchor_parry" />
         <static textres="ct_label_parry" />
       </label_ct_ability>
 
+      <anchor_ct_defense name="anchor_block">
+        <anchored to="anchor_parry" position="righthigh" offset="15,0" />
+      </anchor_ct_defense>
       <number_ct_ability name="block" source="combat.block">
         <rollable_block />
-        <anchored to="parry" position="righthigh" offset="15,0" />
+        <anchored to="anchor_block" position="insidetopleft" />
         <description textres="ct_label_block" />
         <hideonvalue value="0" />
         <default>0</default>
       </number_ct_ability>
+      <number_ct_defense_aftereffects name="block_aftereffects" source="effblock">
+        <rollable_block />
+        <aftereffects>block</aftereffects>
+        <anchored to="anchor_block" position="insidetopleft" />
+        <description textres="ct_label_block" />
+      </number_ct_defense_aftereffects>
       <label_ct_ability name="label_block">
-        <anchored to="block" />
+        <anchored to="anchor_block" />
         <static textres="ct_label_block" />
       </label_ct_ability>
 
       <string_ct_ability name="dr" source="combat.dr">
-        <anchored to="block" position="righthigh" offset="25,0" />
+        <anchored to="anchor_block" position="righthigh" offset="25,0" />
         <description textres="ct_label_dr" />
       </string_ct_ability>
       <label_ct_ability name="label_dr">
         <anchored to="dr" />
         <static textres="ct_label_dr" />
       </label_ct_ability>
-
-      <button_ct_checkbox name="halfmovedodge" source="attributes.halfmovedodge">
-        <anchored to="dr" position="righthigh" offset="15,0" width="20" height="20" />
-      </button_ct_checkbox>
-      <label name="halfmovedodge_label">
-        <anchored to="halfmovedodge" position="righthigh" />
-        <static textres="char_label_halfmovedodge" />
-      </label>
 
 			<list_ct_section_melee name="meleecombat">
         <datasource>.combat.meleecombatlist</datasource>
@@ -650,23 +687,32 @@
         </anchored>
       </string_ct>
 
-      <number_ct_ability name="dodge" source="dodge">
-        <rollable_dodge />
+      <anchor_ct_defense name="anchor_dodge">
         <anchored to="anchor_section">
           <top anchor="bottom" relation="relative" offset="10" />
           <left offset="5" />
         </anchored>
+      </anchor_ct_defense>
+      <number_ct_ability name="dodge" source="dodge">
+        <rollable_dodge />
+        <anchored to="anchor_dodge" position="insidetopleft" />
         <description textres="ct_label_dodge" />
         <hideonvalue value="0" />
         <default>0</default>
       </number_ct_ability>
+      <number_ct_defense_aftereffects name="dodge_aftereffects" source="effdodge">
+        <rollable_dodge />
+        <aftereffects>dodge</aftereffects>
+        <anchored to="anchor_dodge" position="insidetopleft" />
+        <description textres="ct_label_dodge" />
+      </number_ct_defense_aftereffects>
       <label_ct_ability name="label_dodge">
-        <anchored to="dodge" />
+        <anchored to="anchor_dodge" />
         <static textres="ct_label_dodge" />
       </label_ct_ability>
 
       <string_ct_ability name="dr" source="combat.dr">
-        <anchored to="dodge" position="righthigh" offset="25,0" />
+        <anchored to="anchor_dodge" position="righthigh" offset="25,0" />
         <description textres="ct_label_dr" />
       </string_ct_ability>
       <label_ct_ability name="label_dr">
@@ -893,7 +939,7 @@
         <static textres="ct_damage_label_damage" />
       </label>
       <number_ct name="damage">
-        <anchored to="label_damage" position="right" offset="5" width="40" height="20" />
+        <anchored to="label_damage" position="righthigh" offset="5" width="40" height="20" />
         <description textres="ct_label_damage" />
         <script>
           function onValueChanged()
@@ -906,20 +952,20 @@
       </number_ct>
 
       <label name="label_type">
-        <anchored to="damage" position="right" offset="20" />
+        <anchored to="damage" position="righthigh" offset="20" />
         <static textres="ct_damage_label_type" />
       </label>
       <simplestring name="damagetype">
-        <anchored to="label_type" position="right" offset="5" width="70" height="20" />
+        <anchored to="label_type" position="righthigh" offset="5" width="70" height="20" />
         <readonly/>
       </simplestring>
 
       <label name="label_hitlocation">
-        <anchored to="damagetype" position="right" offset="20" />
+        <anchored to="damagetype" position="righthigh" offset="20" />
         <static textres="ct_damage_label_hitlocation" />
       </label>
       <combobox name="hitlocation">
-        <anchored to="label_hitlocation" position="right" offset="10" width="80" height="20" />
+        <anchored to="label_hitlocation" position="righthigh" offset="10" width="80" height="20" />
         <listdirection>down</listdirection>
         <script>
 					function onInit()
@@ -927,7 +973,6 @@
 		          super.onInit();
 	          end
             addItems(DataCommon.aHitLocationData);
-            -- Stored on the damage entry, so the choice survives the window closing.
             if getValue() == "" then
               setValue("Torso");
             end
@@ -948,7 +993,7 @@
         <static textres="ct_damage_label_dr" />
       </label>
       <number_ct name="dr">
-        <anchored to="label_dr" position="right" offset="5" width="50" height="20" />
+        <anchored to="label_dr" position="righthigh" offset="5" width="50" height="20" />
         <script>
           function onValueChanged()
             window.updateInjury();
@@ -960,11 +1005,11 @@
       </number_ct>
 
       <label name="label_hardened">
-        <anchored to="dr" position="right" offset="20" />
+        <anchored to="dr" position="righthigh" offset="20" />
         <static textres="ct_damage_label_hardened" />
       </label>
       <combobox name="hardened">
-        <anchored to="label_hardened" position="right" offset="10" width="80" height="20" />
+        <anchored to="label_hardened" position="righthigh" offset="10" width="80" height="20" />
         <listdirection>down</listdirection>
         <script>
 					function onInit()
@@ -972,7 +1017,6 @@
 		          super.onInit();
 	          end
 						addItems(DataCommon.aHardenedData);
-            -- Stored on the damage entry, so the choice survives the window closing.
             if getValue() == "" then
               setValue("None");
             end
@@ -987,11 +1031,11 @@
       </combobox>
 
       <label name="label_armordivisor">
-        <anchored to="hardened" position="right" offset="20" />
+        <anchored to="hardened" position="righthigh" offset="20" />
         <static textres="ct_damage_label_armordivisor" />
       </label>
       <simplestring name="armordivisortext">
-        <anchored to="label_armordivisor" position="right" offset="5" width="40" height="20" />
+        <anchored to="label_armordivisor" position="righthigh" offset="5" width="40" height="20" />
         <readonly/>
       </simplestring>
 
@@ -1004,7 +1048,7 @@
         <static textres="ct_damage_label_injurytolerance" />
       </label>
       <combobox name="injurytolerance">
-        <anchored to="label_injurytolerance" position="right" offset="10" width="120" height="20" />
+        <anchored to="label_injurytolerance" position="righthigh" offset="10" width="120" height="20" />
         <listdirection>down</listdirection>
         <script>
 					function onInit()
@@ -1012,7 +1056,6 @@
 		          super.onInit();
 	          end
 						addItems(DataCommon.aInjuryToleranceData);
-            -- Stored on the damage entry, so the choice survives the window closing.
             if getValue() == "" then
               setValue("None");
             end
@@ -1027,11 +1070,11 @@
       </combobox>
       
       <label name="label_injury">
-        <anchored to="injurytolerance" position="right" offset="20" />
+        <anchored to="injurytolerance" position="righthigh" offset="20" />
         <static textres="ct_damage_label_injury" />
       </label>
       <number_ct name="injury">
-        <anchored to="label_injury" position="right" offset="10" width="40" height="20" />
+        <anchored to="label_injury" position="righthigh" offset="10" width="40" height="20" />
         <script>
           function onValueChanged()
             window.updateInjuryMessage();
@@ -1044,7 +1087,7 @@
       </number_ct>
 
       <button_text name="apply">
-        <anchored to="injury" position="right" offset="20" width="50" height="20" />
+        <anchored to="injury" position="righthigh" offset="20" width="50" height="20" />
         <tooltip textres="ct_toolip_damage_apply" />
         <state textres="button_apply" />
 				<script>

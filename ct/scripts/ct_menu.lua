@@ -4,7 +4,7 @@
 --
 
 function onInit()
-	-- The speed reset lives in CombatManagerGURPS4e, so it runs with this window closed too.
+	-- The speed reset itself lives in CombatManagerGURPS4e.
 	OptionsManager.registerCallback("RNDINIT", onRNDINITOptionChanged);
 
 	setColor(ColorManager.getButtonTextColor());

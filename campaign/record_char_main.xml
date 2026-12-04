@@ -20,23 +20,23 @@
         <labelres>char_label_race</labelres>
       </string_labeled>
       <string_labeled name="age" source="traits.age">
-        <anchored to="race" position="right" offset="5,0" width="50" />
+        <anchored to="race" position="righthigh" offset="5,0" width="50" />
         <labelres>char_label_age</labelres>
       </string_labeled>
       <string_labeled name="height" source="traits.height">
-        <anchored to="age" position="right" offset="5,0" width="70" />
+        <anchored to="age" position="righthigh" offset="5,0" width="70" />
         <labelres>char_label_height</labelres>
       </string_labeled>
       <string_labeled name="weight" source="traits.weight">
-        <anchored to="height" position="right" offset="5,0" width="70" />
+        <anchored to="height" position="righthigh" offset="5,0" width="70" />
         <labelres>char_label_weight</labelres>
       </string_labeled>
       <string_labeled name="sizemodifier" source="traits.sizemodifier">
-        <anchored to="weight" position="right" offset="5,0" width="40" />
+        <anchored to="weight" position="righthigh" offset="5,0" width="40" />
         <labelres>char_label_sizemodifier</labelres>
       </string_labeled>
       <string_labeled name="reach" source="traits.reach">
-        <anchored to="sizemodifier" position="right" offset="5,0" width="40" />
+        <anchored to="sizemodifier" position="righthigh" offset="5,0" width="40" />
         <labelres>char_label_reach</labelres>
       </string_labeled>
       <string_labeled name="appearance" source="traits.appearance">

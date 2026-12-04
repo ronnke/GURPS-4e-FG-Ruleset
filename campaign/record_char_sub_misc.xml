@@ -43,7 +43,7 @@
         <center />
       </basicstring>
       <label name="points_label">
-        <anchored to="tech_level" position="right" offset="20,0" width="25" />
+        <anchored to="tech_level" position="righthigh" offset="20,0" width="25" />
         <static>Pts:</static>
       </label>
       <basicnumber name="tl_points"  source="traits.tl_points">

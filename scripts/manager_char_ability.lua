@@ -43,8 +43,7 @@ function onSkillDataChanged(nodeField)
 	CharManager.updatePointsTotal(DB.getChild(nodeField, "....."));
 end
 
--- Skill names by node path, so a rename knows the old name. Filled when the tabletop opens and kept
--- current on each rename.
+-- Skill names by node path, so a rename knows the old name.
 local _tSkillNames = {};
 function initSkillNames()
 	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
@@ -62,8 +61,8 @@ function onSkillNameChanged(nodeField)
 	_tSkillNames[sPath] = sNewName;
 
 	CharAbilityManager.reconcileSkill(nodeSkill);
-	-- Skills that default to the old or the new name are refreshed. A skill added since the tabletop
-	-- opened has no known old name, so then every skill with defaults is reconciled.
+	-- Refresh skills that default to the old or new name. With no known old name (a skill added since
+	-- the tabletop opened), reconcile every skill with defaults.
 	for _,skill in ipairs(DB.getChildList(DB.getParent(nodeSkill))) do
 		local sDefaults = DB.getValue(skill, "defaults", "");
 		if skill ~= nodeSkill and sDefaults ~= "" then
@@ -242,9 +241,8 @@ function getBestDefaultLevel(nodeChar, defaults)
 	return result;
 end
 
--- Splits a trailing numeric modifier off an ability expression: "DX-5" is "DX" and -5,
--- "Guns (Pistol)-2" is "Guns (Pistol)" and -2. A hyphen that isn't followed by a number is part of
--- the name, so "Fast-Talk" stays whole. Returns the name and the modifier (nil when there is none).
+-- Splits a trailing numeric modifier off an ability expression: "Guns (Pistol)-2" is "Guns (Pistol)"
+-- and -2. A hyphen not followed by a number is part of the name ("Fast-Talk").
 function splitAbilityModifier(sExpression)
 	local sTrimmed = StringManager.trim(sExpression or "");
 	local sName, sModifier = sTrimmed:match("^(.-)%s*([+-]%s*%d+)$");
@@ -564,8 +562,7 @@ function makeRelativeLevelString(sBasis, numRelative)
 	return basis .. tostring(numRelative);
 end
 
--- tVisited holds the names already followed, so a basis loop left by renamed skills (A based on B,
--- B based on A) ends instead of recursing forever.
+-- tVisited holds the names already followed, so a basis loop (A based on B, B based on A) ends.
 function isBasedOnAbility(nodeChar, abilityName, abilityNameToFind, tVisited)
 	if not nodeChar then
 		return false;

@@ -29,10 +29,8 @@ function onInit()
 	CombatManagerGURPS4e.initSizeSync();
 end
 
--- CT space and reach follow SM and Reach. CoreRPG's ActorCommonManager.onSizeChanged recalculates them
--- through the space/reach callbacks registered above, writes them to the CT entry and raises the
--- onActorSizeChanged event. PC sheets are watched directly, so a change made while the CT is closed
--- still reaches the CT; CT entries cover NPCs, vehicles and PCs whose CT window is open.
+-- CT space and reach follow SM and Reach, through CoreRPG's ActorCommonManager.onSizeChanged.
+-- PC sheets are watched directly, so a change made while the CT is closed still reaches the CT.
 function initSizeSync()
 	if not Session.IsHost then
 		return;
@@ -60,8 +58,8 @@ end
 
 local _tSortKeyFields = { "speed", "attributes.dexterity", "friendfoe", "name" };
 local _bSyncing = false;
--- The CTSI option for the sort in progress: read once per sort, not once per comparison. Declared
--- here, above syncTurnOrderMain, so that function sets this local rather than a global.
+-- CTSI option for the sort in progress, read once per sort. Declared before syncTurnOrderMain so
+-- that function sets this local.
 local _sSortOptCTSI = nil;
 
 function initTurnOrderSync()
@@ -179,16 +177,11 @@ function onPreCombatantDelete(nodeCT)
 end
 
 function isCTSkipped(vEntry)
-	if DB.getValue(vEntry, "skip", 0) == 0 then
-        return false;
-	end
-	return true;
+	return (DB.getValue(vEntry, "skip", 0) ~= 0);
 end
 
--- Replaces CoreRPG's CombatManager.isActorToSkipTurn, which nextActor checks for each combatant
--- as the turn advances. Skipped: combatants with the CT skip button on, the SKIPTURN condition,
--- and hidden enemies when CTSH is on. Injury never skips a turn (CoreRPG's "skip dead enemies"
--- option, CTSD, is ignored): in GURPS the GM decides, with the skip button.
+-- Replaces CoreRPG's CombatManager.isActorToSkipTurn. Skipped: the CT skip button, the SKIPTURN
+-- condition, and hidden enemies when CTSH is on. Injury never skips a turn (CTSD is ignored).
 function isActorToSkipTurn(nodeEntry)
 	if CombatManagerGURPS4e.isCTSkipped(nodeEntry) then
 		return true;
@@ -299,6 +292,20 @@ function onPCPostAdd(tCustom)
     ActionFatigue.updateFatigue(tCustom.nodeCT);
 end
 
+-- What a random initiative die adds to Basic Speed.
+local function rollRandomInitBonus(sOptRNDINIT)
+	if sOptRNDINIT == "d4" then
+		return math.random(4);
+	elseif sOptRNDINIT == "d6" then
+		return math.random(6);
+	elseif sOptRNDINIT == "d4x" then
+		return math.random(4) * 0.25;
+	elseif sOptRNDINIT == "d6x" then
+		return math.random(6) * 0.25;
+	end
+	return 0;
+end
+
 function onNPCPostAdd(tCustom)
 	-- Parameter validation
 	if not tCustom.nodeRecord or not tCustom.nodeCT then
@@ -313,30 +320,10 @@ function onNPCPostAdd(tCustom)
     local nSpeed = ManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord);
     if sOptRNDINIT ~= "" then
 		local sOptINIT = OptionsManager.getOption("INIT");
-		if sOptINIT == "group" then
-			if tCustom.nodeCTLastMatch then
-				nSpeed = DB.getValue(tCustom.nodeCTLastMatch, "speed", 0);
-			else
-				if sOptRNDINIT == "d4" then
-					nSpeed = nSpeed + math.random(4);
-				elseif sOptRNDINIT == "d6" then
-					nSpeed = nSpeed + math.random(6);
-				elseif sOptRNDINIT == "d4x" then
-					nSpeed = nSpeed + math.random(4) * 0.25
-				elseif sOptRNDINIT == "d6x" then
-					nSpeed = nSpeed + math.random(6) * 0.25
-				end
-			end
-		elseif sOptINIT == "on" then
-			if sOptRNDINIT == "d4" then
-				nSpeed = nSpeed + math.random(4);
-			elseif sOptRNDINIT == "d6" then
-				nSpeed = nSpeed + math.random(6);
-			elseif sOptRNDINIT == "d4x" then
-				nSpeed = nSpeed + math.random(4) * 0.25
-			elseif sOptRNDINIT == "d6x" then
-				nSpeed = nSpeed + math.random(6) * 0.25
-			end
+		if (sOptINIT == "group") and tCustom.nodeCTLastMatch then
+			nSpeed = DB.getValue(tCustom.nodeCTLastMatch, "speed", 0);
+		elseif (sOptINIT == "group") or (sOptINIT == "on") then
+			nSpeed = nSpeed + rollRandomInitBonus(sOptRNDINIT);
 		else
 			nSpeed = 0;
 		end
@@ -344,7 +331,6 @@ function onNPCPostAdd(tCustom)
 
     DB.setValue(tCustom.nodeCT, "speed", "number", nSpeed);
     DB.setValue(tCustom.nodeCT, "basemove", "string", DB.getValue(tCustom.nodeRecord, "attributes.move", "0"));
-    DB.setValue(tCustom.nodeCT, "basedodge", "number", DB.getValue(tCustom.nodeRecord, "combat.dodge", 0));
     DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hitpoints", 0));
     DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fatiguepoints", 0));
 
@@ -362,11 +348,11 @@ function onVehiclePostAdd(tCustom)
     
     -- Setup
     DB.setValue(tCustom.nodeCT, "speed", "number", 0);
-    DB.setValue(tCustom.nodeCT, "basemove", "string", DB.getValue(tCustom.nodeRecord, "attributes.move", "0"));
-    DB.setValue(tCustom.nodeCT, "basedodge", "number", DB.getValue(tCustom.nodeRecord, "combat.dodge", 0));
-    DB.setValue(tCustom.nodeCT, "hps", "number", ManagerGURPS4e.getVehicleHP(tCustom.nodeRecord));
+    DB.setValue(tCustom.nodeCT, "basemove", "string", tostring(DB.getValue(tCustom.nodeRecord, "move", "")));
+    local nHP = ManagerGURPS4e.getVehicleHP(tCustom.nodeRecord);
+    DB.setValue(tCustom.nodeCT, "hps", "number", nHP);
     DB.setValue(tCustom.nodeCT, "fps", "number", 0);
-    DB.setValue(tCustom.nodeCT, "attributes.hitpoints", "number", ManagerGURPS4e.getVehicleHP(tCustom.nodeRecord));
+    DB.setValue(tCustom.nodeCT, "attributes.hitpoints", "number", nHP);
     DB.setValue(tCustom.nodeCT, "attributes.fatiguepoints", "number", 0);
     DB.setValue(tCustom.nodeCT, "traits.sizemodifier", "string", tostring(DB.getValue(tCustom.nodeRecord, "sm", "0")));
     DB.setValue(tCustom.nodeCT, "traits.reach", "string", "0");
@@ -376,23 +362,15 @@ function onVehiclePostAdd(tCustom)
     ActionFatigue.updateFatigue(tCustom.nodeCT);
 end
 
-function updateMoveDodge(nodeActor)
+-- A CT entry's current Move: the Move it was added with, changed by its MOVE effects.
+function updateMove(nodeActor)
 	if not nodeActor then
 		return;
 	end
-
-	local move = tonumber(string.match(DB.getValue(nodeActor, "basemove", "0"), "%d+") or 0);
-	local dodge = DB.getValue(nodeActor, "basedodge", 0);
-
-	DB.setValue(nodeActor, "attributes.move", "string", tostring(move));  
-	DB.setValue(nodeActor, "combat.dodge", "number", dodge);  
-
-	if DB.getValue(nodeActor, "attributes.halfmovedodge", 0) == 1 then 
-		local halfMove = math.ceil(tonumber(string.match(DB.getValue(nodeActor, "attributes.move", "0"), "%d+") or 0) / 2);
-		local halfDodge = math.ceil(DB.getValue(nodeActor, "combat.dodge", 0) / 2);
-		DB.setValue(nodeActor, "attributes.move", "string", tostring(halfMove));  
-		DB.setValue(nodeActor, "combat.dodge", "number", halfDodge);  
-	end
+	local sBase = DB.getValue(nodeActor, "basemove", "0");
+	local sMove, bEffects = EffectManagerGURPS4e.getEffectMove(ActorManager.resolveActor(nodeActor), string.match(sBase, "%d+") or "0");
+	-- With no MOVE effects the Move goes back as written ("6 (12 flying)").
+	DB.setValue(nodeActor, "attributes.move", "string", bEffects and sMove or sBase);
 end
 
 -- Reach in grid units from a GURPS reach string: the largest number ("C,1" is 1, "1-3" is 3).
@@ -497,19 +475,16 @@ function rollRandomInit(tInit)
 		nInitResult = math.random(6);
 	end
 
-	-- The combatant's INIT effects apply as they do to an initiative roll from the sheet. With random
-	-- initiative off there is no roll, and turn order stays Basic Speed.
-	local nMod, sHalving = 0, nil;
+	-- INIT effects apply as they do to an initiative roll from the sheet.
+	local rInitRoll = { nMod = 0, sDesc = "" };
 	if nInitResult > 0 then
-		nMod, sHalving = ActionInitiative.getInitEffects(ActorManager.resolveActor(tInit.nodeEntry));
+		rInitRoll = ActionInitiative.getInitEffects(ActorManager.resolveActor(tInit.nodeEntry));
 	end
-	tInit.nBonus = ActionInitiative.getInitBonus(nInitResult, nMod, sHalving);
+	tInit.nBonus = ActionInitiative.getInitBonus(nInitResult, rInitRoll.nMod or 0, rInitRoll);
 
-	if nMod ~= 0 then
-		table.insert(tSuffix, EffectManager.buildEffectOutput(nMod));
-	end
-	if sHalving then
-		table.insert(tSuffix, ActionsManagerGURPS4e.HALVED_DICE_TEXT);
+	local sEffectsNote = StringManager.trim(rInitRoll.sDesc or "");
+	if sEffectsNote ~= "" then
+		table.insert(tSuffix, sEffectsNote);
 	end
 	table.insert(tSuffix, string.format("[ %+g ]", tInit.nBonus));
 	tInit.sSuffix = table.concat(tSuffix, " ");

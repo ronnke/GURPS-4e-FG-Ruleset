@@ -76,6 +76,15 @@ function isRollableButton()
   return false;
 end
 
+-- A CT field showing a defense after effects (<aftereffects>parry</aftereffects>) rolls the defense as
+-- written: the roll applies the effects.
+function getDefenseTarget(node)
+    if aftereffects then
+        return ActorManagerGURPS4e.getBaseDefense(node, aftereffects[1]);
+    end
+    return getValue();
+end
+
 function action(draginfo)
     local  node = window.getDatabaseNode();
     if not node then
@@ -126,13 +135,13 @@ function action(draginfo)
       local sNode = DB.getPath(node);
       ActionRanged.performRoll(draginfo, rActor, sNode);
     elseif rollable_dodge or rollable_button_dodge then
-      nTarget = getValue();
+      nTarget = getDefenseTarget(node);
       ActionDefense.performDodgeRoll(draginfo, rActor, nTarget);
     elseif rollable_parry or rollable_button_parry then
-      nTarget = getValue();
+      nTarget = getDefenseTarget(node);
       ActionDefense.performParryRoll(draginfo, rActor, nTarget);
     elseif rollable_block or rollable_button_block then
-      nTarget = getValue();
+      nTarget = getDefenseTarget(node);
       ActionDefense.performBlockRoll(draginfo, rActor, nTarget);
     elseif rollable_weaponparry or rollable_button_weaponparry then
       sWeapon = DB.getValue(DB.getChild(node, "..."), "name", "");
@@ -140,7 +149,7 @@ function action(draginfo)
       sTargetDesc = DB.getValue(node, "name", "");
       local nParry, sFlags = ManagerGURPS4e.getParryTarget(DB.getValue(node, "parry", ""), DB.getValue(node, "level", 0));
       if not nParry then
-        -- The weapon can't parry ("No") or has no parry set.
+        -- No parry.
         return;
       end
       ActionDefense.performWeaponParryRoll(draginfo, rActor, sWeapon, sMode, sTargetDesc, tostring(nParry) .. sFlags);
@@ -191,7 +200,7 @@ function onDrop(x, y, draginfo)
       local sOperator, nNum = StringManagerGURPS4e.convertRelativeLevel(DB.getValue(node, "relativelevel", ""));
       local rActor = ActorManagerGURPS4e.resolveActor(node);
       local sTargetDesc = string.format("%s [%s%s%s]", DB.getValue(node, "name", ""), stat[1], sOperator, nNum);
-      local nTarget = getValue() + tonumber(string.format("%s%s", sOperator, nNum));
+      local nTarget = ActionsManagerGURPS4e.getRollTargetNumber({ nTarget = getValue() }) + tonumber(string.format("%s%s", sOperator, nNum));
 
       ActionAbility.performRelativeSkillRoll(nil, rActor, sTargetDesc, nTarget, DB.getPath(node), stat[1]);
   end

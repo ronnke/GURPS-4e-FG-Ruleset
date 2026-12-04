@@ -329,15 +329,12 @@ conditions = {
 	"Unready",
 };
 
--- Condition buttons in the Effects window, by condition name (as listed above).
--- sExpiration: "" (-STA), "end" (-END), "endnext", "incstart" (+STA), "incend" (+END), "perm".
--- Same values as EffectManagerGURPS4e.EXPIRATION_*; written out because this file loads first.
--- sTags: effect tags the button adds after the condition's name, as in "Prone; ATK: -4 melee".
--- sEffectName: the effect's name when it differs from the button's, so variants of one condition
--- (All-Out Defense, Increased Defense: +2 to one chosen defense [B366]) add the same condition.
--- Conditions not listed are added by name only, with no duration (PERM).
--- Posture modifiers follow the Basic Set posture table: attack applies to melee attacks, defense to
--- active defenses, target to ranged attacks against the bearer.
+-- Condition buttons in the Effects window, by condition name:
+--   sExpiration  "" (-STA), "end" (-END), "endnext", "incstart" (+STA), "incend" (+END) or "perm"
+--                (EffectManagerGURPS4e.EXPIRATION_*, written out because this file loads first)
+--   sTags        effect tags added after the condition's name, as in "Prone; ATK: -4 melee"
+--   sEffectName  the effect's name when it differs from the button's
+-- Conditions not listed are added by name only, with no duration.
 conditionpresets = {
 	["All Out Attack"] = { nDuration = 1, sExpiration = "" },
 	["All Out Defense (Dodge)"] = { sEffectName = "All Out Defense", nDuration = 1, sExpiration = "", sTags = "DEF: +2 dodge" },

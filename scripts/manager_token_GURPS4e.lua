@@ -1,11 +1,9 @@
 function onInit()
-	-- CoreRPG's default token health info (ActorHealthManager.getTokenHealthInfo) reads the GURPS
-	-- status through the onActorGetHealthStatus hook and its colour from the registered status colours
-	-- (see ActorManagerGURPS4e.onInit).
+	-- CoreRPG's default token health info, which reads the GURPS status and colour through the hooks
+	-- set in ActorManagerGURPS4e.onInit.
 	TokenManager.addDefaultHealthFeatures(nil, {"injury", "fatigue"});
 
-	-- CoreRPG's default effect icons: condition, bonus and other icons from DataCommon, with IF:/IFT:
-	-- handled by CoreRPG's effect queries.
+	-- CoreRPG's default effect icons, from DataCommon.
 	TokenManager.addDefaultEffectFeatures();
 end
 
@@ -15,8 +13,7 @@ end
 --
 
 -- Distance between two tokens on the same map, in map units, and whether they are adjacent.
--- Nil when a token is missing or they are on different maps. Uses Token.getDistanceBetween (as
--- CoreRPG's ActorManager.getDistanceBetween does), so no image window has to be opened.
+-- nil when a token is missing or they are on different maps.
 function getDistance(tokenSource, tokenTarget)
 	if not tokenSource or not tokenTarget then
 		return nil;
@@ -33,8 +30,7 @@ function getDistance(tokenSource, tokenTarget)
 	return nDistance, nDistance <= nAdjacentThreshold;
 end
 
--- Distance between two actors' tokens (see getDistance), and the map's distance suffix ("ft", "yd",
--- "m" and so on; "" when the map sets none).
+-- Distance between two actors' tokens, and the map's distance suffix ("" when the map sets none).
 function getDistanceBetween(rSource, rTarget)
 	local tokenSource = ActorManager.getToken(rSource);
 	local nDistance, bAdjacent = TokenManagerGURPS4e.getDistance(tokenSource, ActorManager.getToken(rTarget));

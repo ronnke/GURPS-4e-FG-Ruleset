@@ -69,16 +69,6 @@
         <static>Move</static>
       </label_attribute>
 
-      <button_checkbox name="halfmovedodge" source="attributes.halfmovedodge">
-        <anchored to="contentanchor" position="insidetopleft" offset="20,0" width="20" height="20">
-          <top relation="relative" offset="-5" postoffset="5" />
-        </anchored>
-      </button_checkbox>
-      <label name="halfmovedodge_label">
-        <anchored to="halfmovedodge" position="righthigh" offset="5,0" />
-        <static textres="char_label_halfmovedodge" />
-      </label>
-
     </sheetdata>
 	</windowclass>
 	

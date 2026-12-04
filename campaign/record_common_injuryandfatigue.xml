@@ -14,7 +14,7 @@
         if super and super.onInit then
           super.onInit();
         end
-        -- Colour the status text for the stored values, not only when they change.
+        -- Colour the status text on open.
         self.onHealthChanged();
         self.onFatigueChanged();
       end
@@ -94,14 +94,6 @@
         <center />
         <readonly />
       </simplestring>
-
-      <button_checkbox name="halfmovedodge" source="attributes.halfmovedodge">
-        <anchored position="insidetopleft" offset="20,30" width="20" height="20" />
-      </button_checkbox>
-      <label name="halfmovedodge_label">
-        <anchored to="halfmovedodge" position="right" offset="2" />
-        <static textres="char_label_halfmovedodge" />
-      </label>
 
     </sheetdata>
 	</windowclass>

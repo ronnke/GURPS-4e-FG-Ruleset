@@ -8,8 +8,8 @@ function onInit()
 	ActionsManager.registerResultHandler("ability", ActionAbility.onRoll);
 end
 
--- Roll kinds, by the tag that starts the roll description: the descriptors effects can filter on,
--- and the effect tag that reads rolls of that kind by name.
+-- Roll kinds by the tag that starts the roll description: filter descriptors, and the effect tag
+-- that reads rolls of that kind by name.
 local _tAbilityKinds = {
 	["ATTRIBUTE"] = { tDescriptors = { "attribute" } },
 	["SKILL"] = { tDescriptors = { "skill" }, sTag = "SKILL" },
@@ -24,8 +24,8 @@ function modRoll(rSource, rTarget, rRoll)
 	ActionAbility.applyEffects(rSource, rTarget, rRoll);
 end
 
--- Effects on success rolls: CHECK, plus the attribute's tag for attribute rolls, or SKILL, SPELL or POWER
--- by name for the rest. Attribute tags don't reach skills; a skill's attribute is only a word to filter on.
+-- Effects on success rolls: CHECK, plus the attribute's tag, or SKILL, SPELL or POWER by name.
+-- Attribute tags don't reach skills; a skill's attribute is only a filter word.
 function applyEffects(rSource, rTarget, rRoll)
 	local sKind = (rRoll.sDesc or ""):match("^%[([^%]]+)%]") or "";
 	local tKind = _tAbilityKinds[sKind];
@@ -58,8 +58,7 @@ function applyEffects(rSource, rTarget, rRoll)
 	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors);
 end
 
--- The attribute a skill, spell or power is based on, from its type ("DX/A" is DX). Techniques
--- ("Tech/H") and abilities without a type have none.
+-- The attribute a skill, spell or power is based on, from its type ("DX/A" is DX), if any.
 function getAbilityAttribute(nodeAbility)
 	if not nodeAbility then
 		return nil;
@@ -83,7 +82,7 @@ function onRoll(rSource, rTarget, rRoll)
         (rRoll.sWeapon or ""), 
         ((rRoll.sWeapon and rRoll.sWeapon ~= '' and rRoll.sTargetDesc and rRoll.sTargetDesc ~= '') and "\n" or ""), 
         (rRoll.sTargetDesc or ""), 
-        (rRoll.nMod ~= 0 and string.format("(%d%s%d)=", nTarget, (rRoll.nMod > 0 and "+" or ""), rRoll.nMod) or ""),
+        ActionsManagerGURPS4e.getTargetWorkText(rRoll, nTarget),
         nTarget + rRoll.nMod, 
         ManagerGURPS4e.rollResult(nTotal, nTarget + rRoll.nMod)
     );

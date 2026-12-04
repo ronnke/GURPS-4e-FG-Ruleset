@@ -111,8 +111,7 @@ function getDescription(forcebonus)
 end
 
 function addSlot(description, number)
-	-- GURPS: 10 slots instead of CoreRPG's 6 (the only change from CoreRPG's copy; the modifier box is
-	-- widened in desktop_classes.xml). Re-copy from CoreRPG when it changes.
+	-- GURPS: 10 slots instead of CoreRPG's 6, the only change from CoreRPG's copy.
 	if #ModifierStack.slots < MAX_SLOTS then
 		table.insert(ModifierStack.slots, { ['description'] = description, ['number'] = number });
 	end

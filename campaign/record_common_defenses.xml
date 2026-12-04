@@ -14,46 +14,74 @@
       end
       function onLockModeChanged(bReadOnly)
         WindowManager.callSafeControlsSetLockMode(self, { "parry", "block", "dr" }, bReadOnly);
+        -- Defenses after effects give way to the scores as written while the sheet is unlocked.
+        for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
+          self[sDefense .. "_aftereffects"].setLocked(bReadOnly);
+        end
       end
     </script>
     <sheetdata>
 
+      <anchor_attribute name="anchor_dodge">
+        <anchored position="insidetopleft" />
+      </anchor_attribute>
       <number_attribute name="dodge" source="combat.dodge">
         <rollable_dodge />
-        <anchored position="insidetopleft" />
+        <anchored to="anchor_dodge" position="insidetopleft" />
         <tabtarget prev="fatigue" next="parry" />
         <default>0</default>
         <readonly />
       </number_attribute>
+      <number_attribute_aftereffects name="dodge_aftereffects">
+        <rollable_dodge />
+        <aftereffects>dodge</aftereffects>
+        <anchored to="anchor_dodge" position="insidetopleft" />
+      </number_attribute_aftereffects>
       <label_attribute>
-        <anchored to="dodge" />
+        <anchored to="anchor_dodge" />
         <static textres="char_label_dodge" />
       </label_attribute>
 
+      <anchor_attribute name="anchor_parry">
+        <anchored to="anchor_dodge" position="righthigh" offset="15,0" />
+      </anchor_attribute>
       <number_attribute name="parry" source="combat.parry">
         <rollable_parry />
-        <anchored to="dodge" position="right" offset="15,0" />
+        <anchored to="anchor_parry" position="insidetopleft" />
         <tabtarget prev="dodge" next="block" />
         <default>0</default>
       </number_attribute>
+      <number_attribute_aftereffects name="parry_aftereffects">
+        <rollable_parry />
+        <aftereffects>parry</aftereffects>
+        <anchored to="anchor_parry" position="insidetopleft" />
+      </number_attribute_aftereffects>
       <label_attribute>
-        <anchored to="parry" />
+        <anchored to="anchor_parry" />
         <static textres="char_label_parry" />
       </label_attribute>
 
+      <anchor_attribute name="anchor_block">
+        <anchored to="anchor_parry" position="righthigh" offset="15,0" />
+      </anchor_attribute>
       <number_attribute name="block" source="combat.block">
         <rollable_block />
-        <anchored to="parry" position="right" offset="15,0" />
+        <anchored to="anchor_block" position="insidetopleft" />
         <tabtarget prev="parry" next="dr" />
         <default>0</default>
       </number_attribute>
+      <number_attribute_aftereffects name="block_aftereffects">
+        <rollable_block />
+        <aftereffects>block</aftereffects>
+        <anchored to="anchor_block" position="insidetopleft" />
+      </number_attribute_aftereffects>
       <label_attribute>
-        <anchored to="block" />
+        <anchored to="anchor_block" />
         <static textres="char_label_block" />
       </label_attribute>
 
       <string_attribute name="dr" source="combat.dr">
-        <anchored to="block" position="right" offset="15,0" width="65" />
+        <anchored to="anchor_block" position="righthigh" offset="15,0" width="65" />
         <tabtarget prev="block" />
       </string_attribute>
       <label_attribute>

@@ -11,11 +11,10 @@ function onTabletopInit()
 	if Session.IsHost then
 		DB.addHandler("charsheet.*.attributes.basiclift", "onUpdate", CharEncumbranceManagerGURPS4e.onBasicLiftChange);
 		DB.addHandler("charsheet.*.attributes.basicmove", "onUpdate", CharEncumbranceManagerGURPS4e.onBasicMoveChange);
-		DB.addHandler("charsheet.*.attributes.halfmovedodge", "onUpdate", CharEncumbranceManagerGURPS4e.onHalfMoveDodgeChange);
 		DB.addHandler("charsheet.*.attributes.basicspeed", "onUpdate", CharEncumbranceManagerGURPS4e.onBasicSpeedChange);
 
-		-- Weight, Move and Dodge at each level: the current Move and Dodge follow any of them. Dodge at
-		-- None also sets Dodge at the other levels.
+		-- Current Move and Dodge follow the weight, Move and Dodge of each level. Dodge at None also sets
+		-- the other levels.
 		for i = 0, 4 do
 			for _,sField in ipairs({ "_weight", "_move", "_dodge" }) do
 				local fn = CharEncumbranceManagerGURPS4e.onEncumbranceFieldChange;
@@ -28,11 +27,6 @@ function onTabletopInit()
 
 		CharEncumbranceManagerGURPS4e.initDodgeBase();
 	end
-end
-
-function onHalfMoveDodgeChange(nodeField)
-	local nodeChar = DB.getChild(nodeField, "...");
-	CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
 end
 
 -- Basic Lift is ST x ST / 5 lbs. When it is 10 or more it is rounded to the nearest whole number [B15].
@@ -54,8 +48,7 @@ function parseWeight(sWeight)
 	return tonumber(string.match(sWeight or "", "%d+%.?%d*")) or 0;
 end
 
--- Encumbrance levels are multiples of Basic Lift: None 1x, Light 2x, Medium 3x, Heavy 6x and
--- Extra-Heavy 10x [B17].
+-- Encumbrance levels as multiples of Basic Lift: None, Light, Medium, Heavy, Extra-Heavy (B17).
 local aEncumbranceMultipliers = { 1, 2, 3, 6, 10 };
 
 function onBasicLiftChange(nodeField)
@@ -69,8 +62,7 @@ function onBasicLiftChange(nodeField)
 	CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
 end
 
--- Move at each encumbrance level is Basic Move x 1, 0.8, 0.6, 0.4 and 0.2, dropping fractions, but
--- never below 1 [B17]. The current Move follows the level the character is at.
+-- Move at each level in fifths of Basic Move, dropping fractions, never below 1 (B17).
 local aEncumbranceMoveFifths = { 5, 4, 3, 2, 1 };
 
 function onBasicMoveChange(nodeField)
@@ -93,9 +85,8 @@ function onEncumbranceFieldChange(nodeField)
 	CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
 end
 
--- Dodge is Basic Speed + 3, dropping fractions [B17]. Bonuses such as Combat Reflexes are typed into
--- Dodge at None on top of that. encumbrance.dodgebase keeps the Basic Speed part, so a Basic Speed
--- change moves Dodge by the same amount and keeps the bonus.
+-- Dodge is Basic Speed + 3, dropping fractions (B17). "dodgebase" keeps that part, so a Basic Speed
+-- change moves Dodge by the same amount and keeps bonuses typed into Dodge at None.
 function getDodgeBase(nodeChar)
 	local nBasicSpeed = ManagerGURPS4e.getBasicSpeed(nodeChar);
 	if nBasicSpeed <= 0 then
@@ -182,12 +173,9 @@ function updateEncumbranceLevel(nodeChar)
 		nDodge = 3;
 	end
 
-	if DB.getValue(nodeChar, "attributes.halfmovedodge", 0) == 1 then
-		sMove = tostring(math.ceil((tonumber(string.match(sMove, "%d+")) or 0) / 2));
-		nDodge = math.ceil(nDodge / 2);
-	end
+	-- MOVE effects change the current Move shown here, not Basic Move or the Move of each level.
+	sMove = EffectManagerGURPS4e.getEffectMove(ActorManager.resolveActor(nodeChar), sMove);
 
-	-- Only changed fields are written, so their update handlers don't fire for nothing.
 	local setValueIfChanged = CharManager.setValueIfChanged;
 	setValueIfChanged(nodeEnc, "level", "string", _tEncumbranceLevelNames[nLevel or 5]);
 	for i = 0, 4 do

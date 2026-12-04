@@ -41,22 +41,17 @@ function modRoll(rSource, rTarget, rRoll)
 	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, { EffectManagerGURPS4e.TAG_INIT }, { "initiative" });
 end
 
--- rActor's INIT effects: the modifier, and the halving ("up", "nearest", "down" or nil). For initiative that is
--- not rolled as an action (the CT menu), so both ways of rolling use the same effects.
+-- rActor's INIT effects as initiative roll fields, for initiative rolled from the CT menu.
 function getInitEffects(rActor)
-	if not rActor then
-		return 0, nil;
-	end
-	local tTags = { EffectManagerGURPS4e.TAG_INIT };
-	local tDescriptors = { "initiative" };
-	local nMod = EffectManagerGURPS4e.getEffectModifier(rActor, EffectManagerGURPS4e.TAG_INIT, tDescriptors);
-	return (nMod or 0), ActionsManagerGURPS4e.getRollHalving(rActor, nil, tTags, tDescriptors);
+	local rRoll = { nMod = 0, sDesc = "" };
+	ActionInitiative.modRoll(rActor, nil, rRoll);
+	return rRoll;
 end
 
--- What an initiative die adds to Basic Speed. The die is halved first when an INIT effect says so, then
--- scaled (the d4x and d6x options count a quarter of the die), then the modifiers are added in full.
-function getInitBonus(nDie, nMod, sHalving)
-	local nBonus = ActionsManagerGURPS4e.halveValue(nDie or 0, sHalving);
+-- What an initiative die adds to Basic Speed: INIT effects set or multiply the die, the d4x and d6x
+-- options count a quarter of it, then modifiers are added in full.
+function getInitBonus(nDie, nMod, rRoll)
+	local nBonus = ActionsManagerGURPS4e.applyDiceAmounts(nDie or 0, rRoll);
 	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
 	if sOptRNDINIT == "d4x" or sOptRNDINIT == "d6x" then
 		nBonus = nBonus * 0.25;
@@ -70,10 +65,9 @@ function onRoll(rSource, rTarget, rRoll)
     end
 
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-	-- Only the die is halved (INIT effects with half-up, half-down or half) and scaled; the modifiers from
-	-- effects and the modifier box apply in full. Basic Speed is added when the result is applied.
+	-- Basic Speed is added when the result is applied.
 	local nMod = tonumber(rRoll.nMod) or 0;
-	local nTotal = ActionInitiative.getInitBonus(ActionsManagerGURPS4e.total(rRoll) - nMod, nMod, rRoll.sHalving);
+	local nTotal = ActionInitiative.getInitBonus(ActionsManagerGURPS4e.total(rRoll) - nMod, nMod, rRoll);
 
     local msgOOB = UtilityManager.encodeRollToOOB(rRoll);
 	msgOOB.type = ActionInitiative.OOB_MSGTYPE_APPLYINIT;
@@ -83,9 +77,6 @@ function onRoll(rSource, rTarget, rRoll)
 	Comm.deliverOOBMessage(msgOOB, "");
 
     -- Send the chat message
-    if (rRoll.sHalving or "") ~= "" then
-        rMessage.text = string.format("%s %s", rMessage.text, ActionsManagerGURPS4e.HALVED_DICE_TEXT);
-    end
     rMessage.text = string.format("%s %s", rMessage.text, string.format("[ %+g ]", nTotal));
 
     ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);

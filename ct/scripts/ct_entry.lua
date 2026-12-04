@@ -102,8 +102,6 @@ function linkPCFields()
     block.setLink(DB.createChild(nodeChar, "combat.block", "number"), true);
     dr.setLink(DB.createChild(nodeChar, "combat.dr", "string"), true);
     move.setLink(DB.createChild(nodeChar, "attributes.move", "string"), true);
-	
-	halfmovedodge.setLink(DB.createChild(nodeChar, "attributes.halfmovedodge", "number"));
 
     hps.setLink(DB.createChild(nodeChar, "attributes.hps", "number"), true);
     fps.setLink(DB.createChild(nodeChar, "attributes.fps", "number"), true);

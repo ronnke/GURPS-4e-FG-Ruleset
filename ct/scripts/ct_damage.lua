@@ -174,7 +174,7 @@ function calculateInjury()
 	local tEffects = ActionDamage.getDamageTakenEffects(rActor, rSource, sDamageType, sHitLocation, tHit);
 	nDR = nDR + tEffects.nDR;
 
-	-- @DMG: added to the damage, which is then multiplied. Dividing leaves at least 1 damage, or 0 for crushing.
+	-- @DMG adds to the damage, then multiplies. Dividing leaves at least 1 damage, or 0 for crushing.
 	local bDicePending = false;
 	if nDamage > 0 then
 		local nAdded, sMult, bPending;
@@ -218,8 +218,7 @@ function calculateInjury()
 		end
 	end
 
-	-- INJ and @INJ dice wait for @DMG dice still on the table, as the damage is not known until they land.
-	-- They are added to the injury, which is then multiplied. Dividing leaves at least 1 injury.
+	-- INJ and @INJ wait for @DMG dice still on the table. They add to the injury, then multiply (minimum 1).
 	local bNoInjury = (nInjury == 0);
 	if not bNoInjury and not bDicePending then
 		local nAdded, sMult, bPending;
