@@ -31,7 +31,6 @@
       <hnx name="block" source="combat.block" />
       <hsx name="dr" source="combat.dr" />
       <hsx name="move" source="attributes.move" />
-      <hnx name="halfmovedodge" source="attributes.halfmovedodge" />
 
       <hsx name="hpstatus" />
       <hsx name="fpstatus" />

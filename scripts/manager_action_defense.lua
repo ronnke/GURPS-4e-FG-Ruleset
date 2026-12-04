@@ -14,12 +14,15 @@ function onInit()
   ActionsManager.registerResultHandler("block", ActionDefense.onRoll);
 end
 
--- Effects on active defenses: DEF from the defender, @DEF from the attacker when the defender targets it.
--- rRoll.sType is "dodge", "parry" or "block", which effects can filter on, as can the weapon's name.
+-- The defender's effect tags and the descriptors effects can filter on (roll type, weapon, mode).
+function getEffectQuery(sType, sWeapon, sMode)
+    return { EffectManagerGURPS4e.TAG_CHECK, EffectManagerGURPS4e.TAG_DEFENSE }, { "defense", sType, sWeapon, sMode };
+end
+
+-- DEF from the defender and @DEF from the attacker.
 function modRoll(rSource, rTarget, rRoll)
-    ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll,
-            { EffectManagerGURPS4e.TAG_CHECK, EffectManagerGURPS4e.TAG_DEFENSE }, { "defense", rRoll.sType, rRoll.sWeapon, rRoll.sMode },
-            { EffectManagerGURPS4e.TAG_DEFENSE_AGAINST });
+    local tTags, tDescriptors = ActionDefense.getEffectQuery(rRoll.sType, rRoll.sWeapon, rRoll.sMode);
+    ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors, { EffectManagerGURPS4e.TAG_DEFENSE_AGAINST });
 end
 
 function onRoll(rSource, rTarget, rRoll)
@@ -32,14 +35,14 @@ function onRoll(rSource, rTarget, rRoll)
     local nTotal = ActionsManagerGURPS4e.total(rRoll);
 
     local nTarget = ActionsManagerGURPS4e.getRollTargetNumber(rRoll);
-    local sExtra = string.match(tostring(rRoll.nTarget or ""), "[uUfF]") or "";
+    local sExtra = string.match(tostring(rRoll.sTargetText or rRoll.nTarget or ""), "[uUfF]") or "";
 
     rMessage.text = string.format("%s\n%s%s%s %s(%d%s)\n%s",
         (string.format("%s%s",(rTarget and string.format("%s, ",rTarget.sName) or ""), rMessage.text)),
         (rRoll.sWeapon or ""), 
         ((rRoll.sWeapon and rRoll.sWeapon ~= '' and rRoll.sTargetDesc and rRoll.sTargetDesc ~= '') and "\n" or ""), 
         (rRoll.sTargetDesc or ""), 
-        (rRoll.nMod ~= 0 and string.format("(%d%s%d)=", nTarget, (rRoll.nMod > 0 and "+" or ""), rRoll.nMod) or ""),
+        ActionsManagerGURPS4e.getTargetWorkText(rRoll, nTarget),
         nTarget + rRoll.nMod, 
         sExtra,
         ManagerGURPS4e.rollResult(nTotal, nTarget + rRoll.nMod)

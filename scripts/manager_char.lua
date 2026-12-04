@@ -48,8 +48,7 @@ local _tPointFields = {
 	"attributes.perception_points", "attributes.fatiguepoints_points", "attributes.basicspeed_points",
 	"attributes.basicmove_points", "traits.tl_points",
 };
--- Lists whose entries' points count toward the totals. Skill, spell, power and other point changes
--- are handled by CharAbilityManager, which also recalculates levels; deleting an entry is handled here.
+-- Lists whose entries' points count toward the totals. CharAbilityManager handles ability point changes.
 local _tTraitPointLists = {
 	"traits.adslist", "traits.perkslist", "traits.disadslist", "traits.quirkslist",
 	"traits.languagelist", "traits.culturalfamiliaritylist",
@@ -125,8 +124,8 @@ function addAbility(nodeChar, nodeAbility)
 	CharAbilityManager.addAbility(nodeChar, nodeAbility);
 end
 
--- A new inventory item is carried, as in CoreRPG, so it counts toward encumbrance. An item that adds
--- combat entries (a weapon, armor or shield) is equipped, so those entries show on the Combat tab.
+-- A new item is carried, as in CoreRPG. One that adds combat entries is equipped, so they show on
+-- the Combat tab.
 function onCharItemAdd(nodeItem)
 	local bCombat = CharCombatManager.addItem(nodeItem);
 	DB.setValue(nodeItem, "carried", "number", bCombat and 2 or 1);
@@ -153,8 +152,7 @@ function setBasicDamageFromST(nodeActor, nST)
 	return true;
 end
 
--- ST changed on an NPC record or a combat tracker entry. A PC's CT entry shows the character
--- sheet's ST, which onStrengthChanged handles.
+-- ST changed on an NPC record or CT entry. A PC's ST is handled by onStrengthChanged.
 function onNPCStrengthChanged(nodeField)
 	local nodeActor = DB.getChild(nodeField, "...");
 	if ActorManager.isPC(ActorManager.resolveActor(nodeActor)) then
@@ -167,7 +165,6 @@ function onStrengthChanged(nodeField)
 	local nodeChar = DB.getChild(nodeField, "...");
 	local nST = DB.getValue(nodeField, "", 0);
 	if CharManager.setBasicDamageFromST(nodeChar, nST) then
-		-- Basic Lift is ST x ST / 5, rounded to a whole number when 10 or more [B15].
 		CharManager.setValueIfChanged(nodeChar, "attributes.basiclift", "string", CharEncumbranceManagerGURPS4e.formatWeight(CharEncumbranceManagerGURPS4e.calcBasicLift(nST)));
 	end
 	CharAbilityManager.reconcileAbilitiesBasedOn(nodeChar, "ST");
@@ -256,110 +253,54 @@ function getResourceColor(nodeResource)
 	return COLOR_RESOURCE_USED;
 end
 
-function updatePointsTotal(nodeChar)
-	local total = 0;
-	local temp = 0;
-	local tempdisadvantages = 0;
+local function sumListPoints(nodeChar, sList)
+	local nTotal = 0;
+	for _,node in ipairs(DB.getChildList(nodeChar, sList)) do
+		nTotal = nTotal + DB.getValue(node, "points", 0);
+	end
+	return nTotal;
+end
 
-	local attributes = {};
-	table.insert(attributes, DB.getValue(nodeChar,"attributes.strength_points",0));
-	table.insert(attributes, DB.getValue(nodeChar,"attributes.dexterity_points",0));
-	table.insert(attributes, DB.getValue(nodeChar,"attributes.intelligence_points",0));
-	table.insert(attributes, DB.getValue(nodeChar,"attributes.health_points",0));
-	table.insert(attributes, DB.getValue(nodeChar,"attributes.hitpoints_points",0));
-	table.insert(attributes, DB.getValue(nodeChar,"attributes.will_points",0));
-	table.insert(attributes, DB.getValue(nodeChar,"attributes.perception_points",0));
-	table.insert(attributes, DB.getValue(nodeChar,"attributes.fatiguepoints_points",0));
-	table.insert(attributes, DB.getValue(nodeChar,"attributes.basicspeed_points",0));
-	table.insert(attributes, DB.getValue(nodeChar,"attributes.basicmove_points",0));
-	table.insert(attributes, DB.getValue(nodeChar,"traits.tl_points",0));
-  
-	for _,value in pairs(attributes) do 
-		temp = temp + value;
-		if value < 0 then
-			tempdisadvantages = tempdisadvantages + value;
+function updatePointsTotal(nodeChar)
+	local nAttributes, nNegativeAttributes = 0, 0;
+	for _,sField in ipairs(_tPointFields) do
+		local nPoints = DB.getValue(nodeChar, sField, 0);
+		nAttributes = nAttributes + nPoints;
+		if nPoints < 0 then
+			nNegativeAttributes = nNegativeAttributes + nPoints;
 		end
 	end
-	DB.setValue(nodeChar,"pointtotals.attributes","number",temp);
-	total = total + temp;
 
-	temp = 0;
-	for _,node in pairs(DB.getChildren(nodeChar,"traits.culturalfamiliaritylist")) do
-		temp = temp + DB.getValue(node,"points",0);
+	local nAds = sumListPoints(nodeChar, "traits.culturalfamiliaritylist")
+			+ sumListPoints(nodeChar, "traits.languagelist")
+			+ sumListPoints(nodeChar, "traits.adslist");
+	local nPerks = sumListPoints(nodeChar, "traits.perkslist");
+	local nDisads = sumListPoints(nodeChar, "traits.disadslist");
+	local nQuirks = sumListPoints(nodeChar, "traits.quirkslist");
+	local nSkills = sumListPoints(nodeChar, "abilities.skilllist");
+	local nSpells = sumListPoints(nodeChar, "abilities.spelllist");
+	local nPowers = sumListPoints(nodeChar, "abilities.powerlist");
+	local nOthers = sumListPoints(nodeChar, "abilities.otherlist");
+	-- Total disadvantages include quirks and negative attributes.
+	local nTotalDisads = nDisads + nQuirks + nNegativeAttributes;
+
+	local sDisadSummary = string.format("%d", nDisads);
+	if nDisads ~= nTotalDisads then
+		sDisadSummary = string.format("%d (%d)", nDisads, nTotalDisads);
 	end
 
-	for _,node in pairs(DB.getChildren(nodeChar,"traits.languagelist")) do
-		temp = temp + DB.getValue(node,"points",0);
-	end
-
-	for _,node in pairs(DB.getChildren(nodeChar,"traits.adslist")) do
-		temp = temp + DB.getValue(node,"points",0);
-	end
-	local tempadvantages = temp;
-	total = total + temp;
-
-	temp = 0;
-	for _,node in pairs(DB.getChildren(nodeChar,"traits.perkslist")) do
-		temp = temp + DB.getValue(node,"points",0);
-	end
-	DB.setValue(nodeChar,"pointtotals.perks","number",temp);
+	CharManager.setValueIfChanged(nodeChar, "pointtotals.attributes", "number", nAttributes);
 	-- Perks count towards the advantages total.
-	DB.setValue(nodeChar,"pointtotals.ads","number",tempadvantages + temp);
-	total = total + temp;
-
-	temp = 0;
-	for _,node in pairs(DB.getChildren(nodeChar,"traits.disadslist")) do
-		temp = temp + DB.getValue(node,"points",0);
-	end
-	DB.setValue(nodeChar,"pointtotals.disads","number",temp);
-	-- Total disadvantages: the disadvantage list, plus quirks and negative attributes below.
-	tempdisadvantages = tempdisadvantages + temp;
-	total = total + temp;
-
-	temp = 0;
-	for _,node in pairs(DB.getChildren(nodeChar,"traits.quirkslist")) do
-		temp = temp + DB.getValue(node,"points",0);
-	end
-	DB.setValue(nodeChar,"pointtotals.quirks","number",temp);
-  	DB.setValue(nodeChar,"pointtotals.totaldisads","number",temp + tempdisadvantages);
-	total = total + temp
-
-	temp = 0;
-	for _,node in pairs(DB.getChildren(nodeChar,"abilities.skilllist")) do
-		temp = temp + DB.getValue(node,"points",0);
-	end
-	DB.setValue(nodeChar,"pointtotals.skills","number",temp);
-	total = total + temp;
-
-	temp = 0;
-	for _,node in pairs(DB.getChildren(nodeChar,"abilities.spelllist")) do
-		temp = temp + DB.getValue(node,"points",0);
-	end
-	DB.setValue(nodeChar,"pointtotals.spells","number",temp);
-	total = total + temp;
-
-	temp = 0;
-	for _,node in pairs(DB.getChildren(nodeChar,"abilities.powerlist")) do
-		temp = temp + DB.getValue(node,"points",0);
-	end
-	DB.setValue(nodeChar,"pointtotals.powers","number",temp);
-	total = total + temp;
-
-	temp = 0;
-	for _,node in pairs(DB.getChildren(nodeChar,"abilities.otherlist")) do
-		temp = temp + DB.getValue(node,"points",0);
-	end
-	DB.setValue(nodeChar,"pointtotals.others","number",temp);
-	total = total + temp;
-
-	local disads = DB.getValue(nodeChar,"pointtotals.disads",0);
-	local totaldisads = DB.getValue(nodeChar,"pointtotals.totaldisads",0);
-
-	if disads == totaldisads then
-		DB.setValue(nodeChar,"pointtotals.disadsummary","string", string.format("%d", disads));
-	else
-		DB.setValue(nodeChar,"pointtotals.disadsummary","string", string.format("%d (%d)", disads, totaldisads));  
-	end 
-
-	DB.setValue(nodeChar,"pointtotals.totalpoints","number",total);
+	CharManager.setValueIfChanged(nodeChar, "pointtotals.ads", "number", nAds + nPerks);
+	CharManager.setValueIfChanged(nodeChar, "pointtotals.perks", "number", nPerks);
+	CharManager.setValueIfChanged(nodeChar, "pointtotals.disads", "number", nDisads);
+	CharManager.setValueIfChanged(nodeChar, "pointtotals.quirks", "number", nQuirks);
+	CharManager.setValueIfChanged(nodeChar, "pointtotals.totaldisads", "number", nTotalDisads);
+	CharManager.setValueIfChanged(nodeChar, "pointtotals.disadsummary", "string", sDisadSummary);
+	CharManager.setValueIfChanged(nodeChar, "pointtotals.skills", "number", nSkills);
+	CharManager.setValueIfChanged(nodeChar, "pointtotals.spells", "number", nSpells);
+	CharManager.setValueIfChanged(nodeChar, "pointtotals.powers", "number", nPowers);
+	CharManager.setValueIfChanged(nodeChar, "pointtotals.others", "number", nOthers);
+	CharManager.setValueIfChanged(nodeChar, "pointtotals.totalpoints", "number",
+			nAttributes + nAds + nPerks + nDisads + nQuirks + nSkills + nSpells + nPowers + nOthers);
 end

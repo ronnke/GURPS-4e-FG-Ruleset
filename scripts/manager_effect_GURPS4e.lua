@@ -3,24 +3,11 @@
 -- attribution and copyright information.
 --
 
--- Effect timing uses CoreRPG's effect system:
---   * Durations are in seconds. One combat turn is one second, so CoreRPG's "round" unit is
---     shown as SEC, and minutes, hours and days convert to seconds when an effect is added.
---   * Counting down (start of turn, end of turn, end of next turn) is CoreRPG's own countdown,
---     lined up with GURPS turn order by CombatManagerGURPS4e.syncTurnOrder.
---   * GURPS adds two expiration options that count up instead and never expire:
---     "incstart" (start of turn) and "incend" (end of turn), on the bearer's turn, or for a
---     global effect on its source's turn (once per round with no source).
---   * Hour and day effects keep their number and never count down. They are stored with the
---     GURPS expiration "hour" or "day", which CoreRPG's countdown ignores. An effect added with
---     CoreRPG's "hour" or "day" unit (library effects) is given that expiration instead of being
---     converted to seconds (see onEffectAddSetupDuration).
---   * Permanent effects use the GURPS expiration "perm": duration 0, never counted or expired.
---   * All hooks are CoreRPG's GameManager hooks, chained to any handler set before them.
---
--- Effect modifiers on rolls (see "Effect modifiers on rolls" below) use CoreRPG's effect queries.
+-- Effect timing rides on CoreRPG's effect system. Durations are in seconds (one turn is one second).
+-- GURPS adds expirations CoreRPG's countdown ignores: counters (incstart, incend) count up, and hour,
+-- day and perm never tick. Tags, filters and examples are in EFFECTS_GUIDE.md.
 
--- CoreRPG's own values for counting down; CoreRPG's countdown only recognises these.
+-- The first three are CoreRPG's own count-down values.
 EXPIRATION_DECSTART = "";
 EXPIRATION_DECEND = "end";
 EXPIRATION_DECENDNEXT = "endnext";
@@ -30,18 +17,18 @@ EXPIRATION_HOUR = "hour";
 EXPIRATION_DAY = "day";
 EXPIRATION_PERM = "perm";
 
--- CoreRPG's parser of an effect part, kept when onInit puts parseEffectCompSimple in its place.
+-- CoreRPG's original parseEffectCompSimple.
 local _fnParseEffectCompSimple = nil;
 
 function onInit()
 	EffectVarManager.setUnitDurationMult("minute", 60);
 
-	-- GURPS dice in effects: "DMG: 1d" and "INJ: 4d+2" are read as 1d6 and 4d6+2.
+	-- GURPS dice in effects: "1d" is 1d6.
 	_fnParseEffectCompSimple = EffectManager.parseEffectCompSimple;
 	EffectManager.parseEffectCompSimple = EffectManagerGURPS4e.parseEffectCompSimple;
+	EffectManagerGURPS4e.keepAmountText();
 
-	-- CoreRPG converts every unit to rounds when an effect is added. Hours and days must not tick,
-	-- so they keep their number under the GURPS hour or day expiration.
+	-- Hours and days keep their number instead of converting to rounds.
 	local fnPrevSetupDuration = EffectVarManager.onEffectAddSetupDuration;
 	EffectVarManager.onEffectAddSetupDuration = function(rActor, rEffect)
 		if EffectManagerGURPS4e.setupNoTickUnits(rEffect) then
@@ -52,7 +39,7 @@ function onInit()
 
 	EffectManagerGURPS4e.registerEffectQueries();
 
-	-- Show GURPS expirations in effect summaries, next to CoreRPG's own.
+	-- Show GURPS expirations in effect summaries.
 	local tExpirationVar = EffectVarManager.getEffectVar("sExpiration");
 	if tExpirationVar then
 		tExpirationVar.fDisplay = EffectManagerGURPS4e.getExpirationSummary;
@@ -117,11 +104,9 @@ end
 function isCounterEffect(nodeEffect)
 	return EffectManagerGURPS4e.isCounterExpiration(EffectVarManager.getEffectVarFromNode(nodeEffect, "sExpiration", ""));
 end
--- CoreRPG's count-down expirations: start of turn ("") and end of turn.
 function isCountDownExpiration(sExpiration)
 	return ((sExpiration or "") == EXPIRATION_DECSTART) or (sExpiration == EXPIRATION_DECEND);
 end
--- Hour, day and permanent effects never count down in combat.
 function isNoTickExpiration(sExpiration)
 	return (sExpiration == EXPIRATION_HOUR) or (sExpiration == EXPIRATION_DAY) or (sExpiration == EXPIRATION_PERM);
 end
@@ -129,8 +114,7 @@ function isNoTickEffect(nodeEffect)
 	return EffectManagerGURPS4e.isNoTickExpiration(EffectVarManager.getEffectVarFromNode(nodeEffect, "sExpiration", ""));
 end
 
--- Effect windows (CT and effect list): a permanent effect hides its duration controls, and
--- any duration left in the field is cleared.
+-- Hides the duration controls of a permanent effect and clears its duration.
 function updatePermControls(w)
 	if not w or not w.expiration or (w.expiration.getValue() ~= EXPIRATION_PERM) then
 		return;
@@ -154,9 +138,8 @@ function onActorEndTurn(rActor)
 	EffectManagerGURPS4e.incrementCounters(rActor, EXPIRATION_INCEND);
 end
 
--- Counts up the counters that belong to this turn: the actor's own CT effects, and global effects
--- whose source is the actor (or applied on its turn). Global counters with no source count once
--- per round: +STA on the first turn, +END on the last.
+-- Counts up the actor's own counters and the global counters tied to its turn. Global counters with
+-- no source count once per round.
 function incrementCounters(rActor, sExpiration)
 	local nodeCT = ActorManager.getCTNode(rActor);
 	if not nodeCT then
@@ -214,8 +197,7 @@ function incrementCounter(nodeEffect)
 	EffectVarManager.setEffectVarToNode(nodeEffect, "nDuration", nCount + 1);
 end
 
--- CoreRPG's "hour" and "day" units: the effect keeps its number and gets the matching GURPS
--- expiration, which never counts down. Returns true when it handled the effect.
+-- CoreRPG's "hour" and "day" units become the matching no-tick expiration. Returns true when handled.
 local _tNoTickUnits = { ["hour"] = EXPIRATION_HOUR, ["day"] = EXPIRATION_DAY };
 function setupNoTickUnits(rEffect)
 	if not rEffect then
@@ -236,16 +218,14 @@ function setupNoTickUnits(rEffect)
 	return true;
 end
 
--- The nGMOnly value for an effect the ruleset adds by itself (Shock, Low FP). On a combatant that is
--- not friendly these are for the GM only, unless the AUTOEFFVIS option shows them to all. A friendly
--- combatant's are always shown.
+-- Automatic effects (Shock, Low FP, Half Move and Dodge) are GM-only on non-friendly combatants
+-- unless AUTOEFFVIS is "all".
 function getAutoEffectGMOnly(rActor)
 	if OptionsManager.isOption("AUTOEFFVIS", "all") or ActorManager.isFaction(rActor, "friend") then
 		return 0;
 	end
 	return 1;
 end
--- Adds an effect the ruleset applies by itself, with no duration of its own.
 function addAutoEffect(rActor, sEffect, sExpiration)
 	EffectManager.addEffectByTable(rActor, {
 		sName = sEffect,
@@ -254,7 +234,7 @@ function addAutoEffect(rActor, sEffect, sExpiration)
 		nGMOnly = EffectManagerGURPS4e.getAutoEffectGMOnly(rActor),
 	});
 end
--- The effects on rActor's CT entry whose name, the first part of the label, is sName ("Shock").
+-- CT effect nodes whose first label part is sName.
 function getEffectNodesByName(rActor, sName)
 	local tNodes = {};
 	local nodeCT = ActorManager.getCTNode(rActor);
@@ -268,7 +248,6 @@ function getEffectNodesByName(rActor, sName)
 	return tNodes;
 end
 
--- Says in chat why an effect was not added, worded as CoreRPG words its own.
 local function announceNotAdded(rActor, rEffect, sStatusRes)
 	if rEffect.bSkipAnnounce then
 		return;
@@ -290,7 +269,7 @@ function onEffectPreAdd(rActor, rEffect)
 		rEffect.nDuration = 0;
 	end
 
-	-- No source on the CT (none, or a sheet that isn't in combat): count on the bearer's turn.
+	-- No source in the CT: count on the bearer's turn.
 	if (rEffect.sInitSource or "") == "" then
 		local rSource = ((rEffect.sSource or "") ~= "") and EffectManager.getSourceActor(rEffect);
 		if not (rSource and ActorManager.getCTNode(rSource)) then
@@ -301,7 +280,7 @@ function onEffectPreAdd(rActor, rEffect)
 		end
 	end
 
-	-- A counter is not added twice: one of the same name already counts.
+	-- Only one counter of a given name.
 	if not EffectManagerGURPS4e.isCounterExpiration(rEffect.sExpiration) then
 		return true;
 	end
@@ -341,7 +320,6 @@ function getExpirationSummary(nodeEffect)
 	end
 	return EffectManagerGURPS4e.getExpirationTag({ sExpiration = EffectVarManager.getEffectVarFromNode(nodeEffect, "sExpiration", "") });
 end
--- How the GURPS expirations are written in effect text and summaries. CoreRPG writes its own.
 local _tExpirationTags = {
 	[EXPIRATION_INCSTART] = "[INCSTART]",
 	[EXPIRATION_INCEND] = "[INCEND]",
@@ -405,67 +383,11 @@ function onEffectTextDecode(sEffect, rEffect)
 	return s;
 end
 
--- Effect parsing and IF:/IFT: conditionals are CoreRPG's (EffectManager and EffectQueryManager).
--- registerEffectQueries below adds the GURPS conditions and filter words to them, and
--- parseEffectCompSimple the GURPS dice.
 
 --
 -- Effect modifiers on rolls
 --
--- Rolls read effect tags through CoreRPG's effect queries (EffectManager.getBonusMod), so IF:/IFT:
--- conditionals, targeted effects and expiration on use work as in other rulesets. All matching
--- effects stack. Numbers are modifiers to the roll (to effective skill for success rolls).
---
--- Words or names after the number, separated by commas, limit which rolls a tag applies to,
--- matched without regard to case (e.g. "SKILL: +2 Stealth, Climbing"):
---   SKILL: +2 Stealth       only Stealth rolls ("Guns (Pistol)" is also matched by "Guns")
---   ATK: +4 melee           only melee attacks
---   DEF: +3 dodge           only dodge rolls
---   DX: -2 !attack          DX-based rolls except attacks ("!" excludes)
--- A tag with no words applies to every roll that reads it.
---
--- Tags and the rolls that read them:
---   ST, DX, IQ, HT, WILL, PER   rolls against that attribute only. They don't reach skills, attacks
---                               or Will and Per from IQ: chain tags in one effect for that, such as
---                               "DX: -2; ATK: -2".
---   CHECK                       attribute, skill, spell, power, attack and defense rolls. Words filter
---                               as for the roll's own tag, so "CHECK: -2 dx" skips attacks and defenses.
---   SKILL                       skill rolls (and NPC ability rolls), by name
---   SPELL                       spell rolls, by name
---   POWER                       power and other ability rolls, by name
---   ATK                         melee and ranged attack rolls ("melee", "ranged", weapon or mode name)
---   @ATK                        on the target: attacks made against it
---   DEF                         dodge, parry and block rolls ("dodge", "parry", "block", weapon name)
---   @DEF                        on the attacker (when the defender targets it): defenses against it
---   REACT                       reaction rolls
---   INIT                        initiative rolls
---   DMG                         damage rolls: dice and modifier join the roll's formula ("DMG: 1d+1",
---                               "DMG: +2 cut", "DMG: +1 melee"; weapon, mode and damage types filter)
---
--- Damage taken, read by the CT damage window (words filter by hit location, damage type, weapon and
--- mode name, and "melee" or "ranged"):
---   @DMG                        on the target: adds to the damage of hits on it, before DR
---                               ("@DMG: +2", "@DMG: 1d burn"); dice are rolled once for a hit
---   DR                          adds to DR ("DR: 3", "DR: 2 skull", "DR: 5 burn")
---   VULN                        multiplies injury; the highest counts ("VULN: 2 burn")
---   DMGRED                      divides injury, minimum 1; the highest counts ("DMGRED: 2")
---   IMMUNE                      no injury from matching damage; words filter by damage type only,
---                               not hit location ("IMMUNE: tox")
---
--- Injury, read by the CT damage window too. The number is added to the injury itself, after DR, the
--- wound modifier, VULN and DMGRED, and only when the hit does injury. Dice are rolled once for a hit:
---   INJ                         on the attacker: injury its hits do ("INJ: +1", "INJ: 1d cut")
---   @INJ                        on the target: injury done to it ("@INJ: -1")
---
--- IMMUNE also blocks effects by name: an effect is not added to a bearer of "IMMUNE: <name>" when one
--- of its untagged parts matches, without regard to case ("IMMUNE: stunned" blocks "Stunned" and
--- "Stunned; DEF: -4"; "IMMUNE: shock" blocks Shock). Only named immunities block effects.
---
--- Ongoing, at the start of the bearer's turn:
---   DMGO                        rolls damage onto the bearer, which lands in the CT damage list like a
---                               hit ("DMGO: 1d-1 burn")
---   FATO                        fatigue the same way ("FATO: 1")
---   HEALO                       heals HP, or FP with the word "FP" ("HEALO: 1", "HEALO: 1 FP")
+-- Rolls read effect tags through CoreRPG's effect queries. See EFFECTS_GUIDE.md for each tag.
 
 TAG_CHECK = "CHECK";
 TAG_SKILL = "SKILL";
@@ -477,6 +399,7 @@ TAG_DEFENSE = "DEF";
 TAG_DEFENSE_AGAINST = "@DEF";
 TAG_REACTION = "REACT";
 TAG_INIT = "INIT";
+TAG_MOVE = "MOVE";
 TAG_DAMAGE = "DMG";
 TAG_DAMAGE_AGAINST = "@DMG";
 TAG_DR = "DR";
@@ -489,7 +412,7 @@ TAG_DAMAGE_ONGOING = "DMGO";
 TAG_FATIGUE_ONGOING = "FATO";
 TAG_HEAL_ONGOING = "HEALO";
 
--- Attribute effect tags, by attribute name or abbreviation in lower case.
+-- Attribute name or abbreviation to effect tag.
 local _tAttributeTags = {
 	["st"] = "ST", ["strength"] = "ST",
 	["dx"] = "DX", ["dexterity"] = "DX",
@@ -498,18 +421,17 @@ local _tAttributeTags = {
 	["will"] = "WILL",
 	["per"] = "PER", ["perception"] = "PER",
 };
--- Key under which GURPS roll descriptors travel in CoreRPG's effect query filter data.
+-- Key for GURPS roll descriptors in CoreRPG's effect query filter data.
 local FILTER_KEY = "gurps";
 
 function registerEffectQueries()
-	-- IF:/IFT: conditionals (CONDITION, FACTION, RANGE, STATUS, NAME, TAG, CUSTOM), with GURPS conditions
-	-- recognised by name, as in "IF: Prone".
+	-- GURPS conditions are recognised by name in IF:/IFT: ("IF: Prone").
 	EffectManager.registerBasicConditionals();
 	local tConditions = {};
 	for _,s in ipairs(DataCommon.conditions or {}) do
 		table.insert(tConditions, s:lower());
 	end
-	-- Conditions added under another name by a preset button, such as "All Out Defense".
+	-- Preset buttons can add a condition under another name.
 	local tAdded = {};
 	for _,tPreset in pairs(DataCommon.conditionpresets or {}) do
 		local s = (tPreset.sEffectName or ""):lower();
@@ -520,7 +442,7 @@ function registerEffectQueries()
 	end
 	EffectQueryManager.setConditionalCheckDescriptors("CONDITION", tConditions);
 
-	-- STATUS uses the GURPS health statuses ("IF: Serious"), not CoreRPG's percentage bands.
+	-- STATUS uses the GURPS health statuses ("IF: Serious").
 	local tStatus = {};
 	for _,s in ipairs(EffectManagerGURPS4e.getHealthStatusNames()) do
 		table.insert(tStatus, s:lower());
@@ -528,8 +450,7 @@ function registerEffectQueries()
 	table.insert(tStatus, "wounded");
 	EffectManager.setConditionalCheck("STATUS", EffectManagerGURPS4e.onStatusCheck, tStatus);
 
-	-- Queries made with GURPS roll descriptors filter effect components by those descriptors; all other
-	-- queries keep the filter set before this one.
+	-- Filter by GURPS roll descriptors when a query carries them; otherwise use the previous filter.
 	local fnPrevCompFilter = GameManager.getFunction("onEffectCheckCompFilter");
 	GameManager.setFunction("onEffectCheckCompFilter", function(tCompData, tCheckData)
 		local tDescriptors = tCheckData and tCheckData.tFilters and tCheckData.tFilters[FILTER_KEY];
@@ -543,10 +464,8 @@ function registerEffectQueries()
 	end);
 end
 
--- An effect part with GURPS dice written out for CoreRPG: a "d" with no number of sides is a d6, so
--- "DMG: 1d burn" is "DMG: 1d6 burn" and "INJ: 4d+2" is "INJ: 4d6+2". Dice with their sides ("1d4+2")
--- and parts with no dice are returned unchanged. Only the dice right after the tag are read, as CoreRPG
--- reads them, so filter words are never changed.
+-- Writes GURPS dice out for CoreRPG: "DMG: 1d burn" becomes "DMG: 1d6 burn". Only the dice right
+-- after the tag are changed.
 function normalizeEffectDice(s)
 	local sHead, sDice, sTail = (s or ""):match("^(%s*@?%w+:%s*)([%.%w%+%-]+)(.*)$");
 	if not sDice or not sDice:match("[dD]") then
@@ -559,22 +478,25 @@ function normalizeEffectDice(s)
 	return sHead .. sNew .. sTail;
 end
 
--- The amount tags: the damage and injury tags, which can multiply and say how they round.
---   "DMG: x2.5" multiplies and "DMG: /5" divides, in place of the number.
---   The halving words are not read in these tags: "DMG: /2 [up]" is written in place of "DMG: half-up".
---   "[up]", "[down]" or "[nearest]" rounds a fraction that way, as in "DMG: +2.4 [up]". Down when not given.
-local _tAmountTags = { ["DMG"] = true, ["@DMG"] = true, ["INJ"] = true, ["@INJ"] = true, ["VULN"] = true, ["DMGRED"] = true };
+-- Amount tags can multiply ("x2.5", "/5") and round ("[up]", "[down]", "[nearest]"; down by default).
+-- Value tags can also set the value ("ST: =DX+2").
+local _tDamageTags = { ["DMG"] = true, ["@DMG"] = true, ["INJ"] = true, ["@INJ"] = true, ["VULN"] = true, ["DMGRED"] = true };
+local _tValueTags = {
+	["ST"] = true, ["DX"] = true, ["IQ"] = true, ["HT"] = true, ["WILL"] = true, ["PER"] = true,
+	["CHECK"] = true, ["SKILL"] = true, ["SPELL"] = true, ["POWER"] = true,
+	["ATK"] = true, ["@ATK"] = true, ["DEF"] = true, ["@DEF"] = true,
+	["REACT"] = true, ["INIT"] = true, ["MOVE"] = true,
+};
 local _tRoundingWords = { ["up"] = "up", ["down"] = "down", ["nearest"] = "nearest" };
--- When parts round differently, the first of these that any of them asks for is used.
+-- Precedence when parts round differently.
 local _tRoundingOrder = { "up", "nearest", "down" };
 
--- An effect part of an amount tag, with its multiplier and rounding taken out for CoreRPG's parser
--- ("DMG: x2.5 [up] melee" gives "DMG: melee"), and what was taken out: nMult (the multiplier), sMultOp
--- ("x" or "/") and nMultValue (the number written), and sRound. Any other part is returned unchanged,
--- with nil.
+-- Strips the multiplier, set value and rounding from an amount part for CoreRPG's parser.
+-- Returns the stripped part and { nMult, sMultOp, nMultValue, sSet, sRound }, or the part and nil.
 function splitEffectAmount(s)
 	local sTag, sBody = (s or ""):match("^%s*(@?%w+):%s*(.*)$");
-	if not sTag or not _tAmountTags[sTag:upper()] then
+	local bValueTag = sTag and _tValueTags[sTag:upper()];
+	if not sTag or not (bValueTag or _tDamageTags[sTag:upper()]) then
 		return s, nil;
 	end
 
@@ -588,6 +510,11 @@ function splitEffectAmount(s)
 	end);
 	sBody = StringManager.trim(sBody);
 
+	if bValueTag and (sBody:sub(1, 1) == "=") then
+		tAmount.sSet = StringManager.trim(sBody:sub(2));
+		return sTag .. ":", tAmount;
+	end
+
 	local sOp, sNumber, sRest = sBody:match("^([xX%*/])%s*(%d*%.?%d+)(.*)$");
 	local nValue = tonumber(sNumber or "") or 0;
 	if sOp and (nValue > 0) and ((sRest == "") or sRest:match("^[%s,]")) then
@@ -599,13 +526,33 @@ function splitEffectAmount(s)
 	return sTag .. ": " .. StringManager.trim(sBody), tAmount;
 end
 
--- CoreRPG's parser of an effect part, reading GURPS dice, and the multiplier and rounding of an amount
--- tag. The part's text ("original") stays as written.
+-- CoreRPG reads "[NAME]" as a variable and rebuilds each part from its parsed values, which would
+-- lose multipliers, set values and rounding markers. Such parts are kept as typed.
+function keepAmountText()
+	local fnRebuild = EffectManager.rebuildParsedEffectCompSimple;
+	EffectManager.rebuildParsedEffectCompSimple = function(tCompData)
+		if tCompData and tCompData.bAmountTag then
+			return tCompData.original or "";
+		end
+		return fnRebuild(tCompData);
+	end;
+
+	local fnTagBonus = ActorEffectManager.evalEffectTagsBonus;
+	ActorEffectManager.evalEffectTagsBonus = function(rActor, sTag, ...)
+		if _tRoundingWords[StringManager.trim(tostring(sTag or ""):sub(2, -2)):lower()] then
+			return nil;
+		end
+		return fnTagBonus(rActor, sTag, ...);
+	end;
+end
+
+-- CoreRPG's parser, plus GURPS dice and amount data. "original" stays as written.
 function parseEffectCompSimple(s)
 	local sParse, tAmount = EffectManagerGURPS4e.splitEffectAmount(s);
 	local tCompData = _fnParseEffectCompSimple(EffectManagerGURPS4e.normalizeEffectDice(sParse));
 	if s and tCompData then
 		tCompData.original = StringManager.trim(s) or "";
+		tCompData.bAmountTag = (tAmount and (tAmount.sSet or tAmount.nMult or tAmount.sRound) and true) or nil;
 		for k,v in pairs(tAmount or {}) do
 			tCompData[k] = v;
 		end
@@ -613,9 +560,9 @@ function parseEffectCompSimple(s)
 	return tCompData;
 end
 
--- n rounded to a whole number: "up", "nearest" (a half goes up) or down.
+-- Rounds n "up", "nearest" or down (default).
 function roundValue(n, sRound)
-	-- 2.4 x 5 is not exactly 12 in floating point.
+	-- Absorb floating point error (2.4 x 5).
 	n = math.floor((n or 0) * 1000000 + 0.5) / 1000000;
 	if sRound == "up" then
 		return math.ceil(n);
@@ -624,7 +571,6 @@ function roundValue(n, sRound)
 	end
 	return math.floor(n);
 end
--- Which of two ways to round is used (either may be nil).
 function pickRounding(sRound1, sRound2)
 	for _,sRound in ipairs(_tRoundingOrder) do
 		if (sRound1 == sRound) or (sRound2 == sRound) then
@@ -642,8 +588,7 @@ function getHealthStatusNames()
 		ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED,
 	};
 end
--- IF: STATUS check: true when the actor's GURPS health status is the one named ("Serious"), or for
--- "Wounded" when it has any injury.
+-- IF: STATUS check against the GURPS health status. "Wounded" is any injury.
 function onStatusCheck(rActor, sCheck)
 	local sCheckLower = StringManager.trim(sCheck or ""):lower();
 	if sCheckLower == "" then
@@ -656,7 +601,7 @@ function onStatusCheck(rActor, sCheck)
 	return (sCheckLower == (sStatus or ""):lower());
 end
 
--- The effect tag for an attribute roll against sAttribute ("DX", "Will", "Perception"), as a list.
+-- Effect tags for a roll against sAttribute.
 function getAttributeTags(sAttribute)
 	local tTags = {};
 	local sTag = _tAttributeTags[StringManager.trim(sAttribute or ""):lower()];
@@ -666,9 +611,8 @@ function getAttributeTags(sAttribute)
 	return tTags;
 end
 
--- A set of lower-case words describing a roll. A name with a specialization, such as "Guns (Pistol)",
--- also adds the name without it ("guns"). The list is read with pairs, so a word that is missing (nil)
--- doesn't hide the words after it.
+-- Lower-case set of a roll's descriptors. "Guns (Pistol)" also adds "guns". Read with pairs so a
+-- nil entry doesn't cut the list short.
 function buildDescriptorSet(tDescriptors)
 	local tSet = {};
 	for _,v in pairs(tDescriptors or {}) do
@@ -684,24 +628,22 @@ function buildDescriptorSet(tDescriptors)
 	return tSet;
 end
 
--- Whether an effect component applies to a roll with these descriptors. Words after the number must
--- include one of the roll's descriptors; "!word" excludes rolls with that descriptor; "self" and
--- "!self" work as in CoreRPG. CoreRPG splits the words after the number at commas only, so a halving
--- word (see HALVING_WORDS) comes with its filter ("half-up dodge"): such a part applies only to a
--- halving query (one that has the halving words among its descriptors), and its filter is checked as
--- any other.
+-- Whether an effect part applies to a roll: a filter word must match a descriptor, "!word" excludes,
+-- and "self"/"!self" work as in CoreRPG. A set value that can't be worked out does not apply.
 function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
+	local tFilters = tCompData and tCompData.remainder or {};
+	if tCompData and tCompData.sSet then
+		local nValue;
+		nValue, tFilters = EffectManagerGURPS4e.getCompSetValue(tCompData, EffectManagerGURPS4e.getSetActor(tCompData.type, tCheckData.rActor, tCheckData.rTarget));
+		if not nValue then
+			return false;
+		end
+	end
+
 	local bRequired = false;
 	local bMatched = false;
-	for _,s in ipairs(tCompData and tCompData.remainder or {}) do
+	for _,s in ipairs(tFilters) do
 		local sWord = StringManager.trim(s or ""):lower();
-		local sHalf, sRest = EffectManagerGURPS4e.splitHalving(sWord, tCompData);
-		if sHalf then
-			if not tDescriptors[sHalf] then
-				return false;
-			end
-			sWord = sRest;
-		end
 		local bNegated = StringManager.startsWith(sWord, "!");
 		if bNegated then
 			sWord = StringManager.trim(sWord:sub(2));
@@ -726,29 +668,199 @@ function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
 	return (not bRequired) or bMatched;
 end
 
--- The halving words, written in place of a number in a roll modifier tag, and how each one rounds
--- (see Halving in ActionsManagerGURPS4e).
-HALVING_WORDS = { ["half-up"] = "up", ["half"] = "nearest", ["half-down"] = "down" };
--- "half" is an ordinary word too ("Half Sword"), so it has a rule of its own in splitHalving.
-local HALVING_PLAIN = "half";
+--
+-- Set values ("ST: =DX+2", "MOVE: =0")
+--
+-- The sum takes numbers, + - * / x, brackets and the character's score and ability names (longest
+-- match first, or in double quotes). Filters follow the sum.
 
--- A part after the number that starts with a halving word: that word and the rest of the part
--- ("half-up dodge" gives "half-up", "dodge"). nil for any other part. "half" only counts when its
--- component tCompData has no number or dice: "ATK: half Rapier" halves, and "ATK: +1 Half Sword" is a
--- +1 with the filter "Half Sword".
-function splitHalving(sPart, tCompData)
-	local sFirst, sRest = StringManager.trim(sPart or ""):lower():match("^(%S+)%s*(.-)%s*$");
-	if not sFirst or not HALVING_WORDS[sFirst] then
-		return nil, nil;
-	end
-	if (sFirst == HALVING_PLAIN) and not (tCompData and ((tCompData.mod or 0) == 0) and (#(tCompData.dice or {}) == 0)) then
-		return nil, nil;
-	end
-	return sFirst, sRest;
+-- Score names a set value can use, and their fields.
+local _tScoreFields = {
+	["st"] = "attributes.strength", ["strength"] = "attributes.strength",
+	["dx"] = "attributes.dexterity", ["dexterity"] = "attributes.dexterity",
+	["iq"] = "attributes.intelligence", ["intelligence"] = "attributes.intelligence",
+	["ht"] = "attributes.health", ["health"] = "attributes.health",
+	["will"] = "attributes.will",
+	["per"] = "attributes.perception", ["perception"] = "attributes.perception",
+	["hp"] = "attributes.hitpoints",
+	["fp"] = "attributes.fatiguepoints",
+	["basic speed"] = "attributes.basicspeed", ["speed"] = "attributes.basicspeed",
+};
+local _tAbilityLists = { "abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist", "abilities.abilitieslist" };
+
+local function toNumber(v)
+	return tonumber(tostring(v or ""):match("%-?%d+%.?%d*") or "");
 end
 
--- Effect query data for a roll with these descriptors. rTarget is the other party of the roll, for IFT:
--- and targeted effects. tExtra adds CoreRPG query options, such as bIgnoreExpire.
+-- Whose scores a set value reads: the bearer, or for "@" tags the character it is facing.
+function getSetActor(sTag, rActor, rTarget)
+	if (sTag or ""):sub(1, 1) == "@" then
+		return rTarget;
+	end
+	return rActor;
+end
+
+-- rActor's values by lower-case name, and the names longest first. Scores are before any effect.
+function getScoreValues(rActor)
+	local tValues, tNames = {}, {};
+	local nodeActor = rActor and ActorManager.getCreatureNode(rActor);
+	if not nodeActor then
+		return tValues, tNames;
+	end
+
+	for _,sList in ipairs(_tAbilityLists) do
+		for _,nodeAbility in ipairs(DB.getChildList(nodeActor, sList)) do
+			local sName = StringManager.trim(DB.getValue(nodeAbility, "name", "")):lower();
+			local nLevel = toNumber(DB.getValue(nodeAbility, "level", 0));
+			if (sName ~= "") and nLevel and (not tValues[sName] or (nLevel > tValues[sName])) then
+				tValues[sName] = nLevel;
+			end
+		end
+	end
+	for sName, sField in pairs(_tScoreFields) do
+		tValues[sName] = toNumber(DB.getValue(nodeActor, sField, 0)) or 0;
+	end
+	-- Basic Move: on the sheet, or the Move a CT entry was added with.
+	local nBasicMove = toNumber(DB.getValue(nodeActor, "attributes.basicmove", "")) or toNumber(DB.getValue(nodeActor, "basemove", ""));
+	if nBasicMove then
+		tValues["basic move"] = nBasicMove;
+	end
+
+	for sName in pairs(tValues) do
+		table.insert(tNames, sName);
+	end
+	table.sort(tNames, function(a, b)
+		if #a ~= #b then
+			return #a > #b;
+		end
+		return a < b;
+	end);
+	return tValues, tNames;
+end
+
+-- Evaluates the sum at the start of sText. Returns the result and the text after it, or nil when
+-- the sum can't be worked out.
+function evalSetValue(sText, tValues, tNames)
+	sText = sText or "";
+	local sLower = sText:lower();
+	local nPos = 1;
+	local function skipSpaces()
+		nPos = sText:find("%S", nPos) or (#sText + 1);
+	end
+	local function readName()
+		for _,sName in ipairs(tNames or {}) do
+			local nEnd = nPos + #sName - 1;
+			if (sLower:sub(nPos, nEnd) == sName) and not sLower:sub(nEnd + 1, nEnd + 1):match("[%w_]") then
+				nPos = nEnd + 1;
+				return tValues[sName];
+			end
+		end
+		return nil;
+	end
+
+	local readSum;
+	local function readValue()
+		skipSpaces();
+		local c = sText:sub(nPos, nPos);
+		if (c == "-") or (c == "+") then
+			nPos = nPos + 1;
+			local n = readValue();
+			return n and ((c == "-") and -n or n);
+		elseif c == "(" then
+			nPos = nPos + 1;
+			local n = readSum();
+			skipSpaces();
+			if not n or (sText:sub(nPos, nPos) ~= ")") then
+				return nil;
+			end
+			nPos = nPos + 1;
+			return n;
+		elseif c == '"' then
+			local nEnd = sText:find('"', nPos + 1, true);
+			if not nEnd then
+				return nil;
+			end
+			local n = tValues[StringManager.trim(sLower:sub(nPos + 1, nEnd - 1))];
+			nPos = nEnd + 1;
+			return n;
+		end
+		local n = readName();
+		if n then
+			return n;
+		end
+		local sNumber = sText:match("^%d*%.?%d+", nPos);
+		if sNumber and not sText:sub(nPos + #sNumber, nPos + #sNumber):match("[%a_]") then
+			nPos = nPos + #sNumber;
+			return tonumber(sNumber);
+		end
+		return nil;
+	end
+	local function readProduct()
+		local n = readValue();
+		while n do
+			skipSpaces();
+			local c = sText:sub(nPos, nPos);
+			if ((c == "x") or (c == "X")) and sText:match("^[xX]%s*[%d%.%(]", nPos) then
+				c = "*";
+			end
+			if (c ~= "*") and (c ~= "/") then
+				break;
+			end
+			nPos = nPos + 1;
+			local n2 = readValue();
+			if not n2 or ((c == "/") and (n2 == 0)) then
+				return nil;
+			end
+			n = (c == "*") and (n * n2) or (n / n2);
+		end
+		return n;
+	end
+	readSum = function()
+		local n = readProduct();
+		while n do
+			skipSpaces();
+			local c = sText:sub(nPos, nPos);
+			if (c ~= "+") and (c ~= "-") then
+				break;
+			end
+			nPos = nPos + 1;
+			local n2 = readProduct();
+			if not n2 then
+				return nil;
+			end
+			n = (c == "+") and (n + n2) or (n - n2);
+		end
+		return n;
+	end
+
+	local nValue = readSum();
+	skipSpaces();
+	if not nValue or (sText:sub(nPos, nPos) == ")") then
+		return nil, nil;
+	end
+	return nValue, sText:sub(nPos);
+end
+
+-- A set part's value for rActor (before rounding), its filters, and the sum as written.
+function getCompSetValue(tCompData, rActor)
+	if not tCompData or not tCompData.sSet then
+		return nil, nil, nil;
+	end
+	local nValue, sRest = EffectManagerGURPS4e.evalSetValue(tCompData.sSet, EffectManagerGURPS4e.getScoreValues(rActor));
+	if not nValue then
+		return nil, nil, nil;
+	end
+	local tFilters = {};
+	for _,sFilter in ipairs(StringManager.split(sRest, ",", true)) do
+		if sFilter ~= "" then
+			table.insert(tFilters, sFilter);
+		end
+	end
+	return nValue, tFilters, StringManager.trim(tCompData.sSet:sub(1, #tCompData.sSet - #sRest));
+end
+
+-- Query data for a roll. rTarget is the other party (IFT:, targeted effects); tExtra adds CoreRPG
+-- query options.
 function buildQueryData(tDescriptors, rTarget, tExtra)
 	local tData = {
 		rTarget = rTarget,
@@ -760,8 +872,7 @@ function buildQueryData(tDescriptors, rTarget, tExtra)
 	return tData;
 end
 
--- The total modifier of rActor's sTag effects that apply to a roll with these descriptors, and the
--- number of effects counted.
+-- Total modifier of rActor's sTag effects for a roll, and the number of effects counted.
 function getEffectModifier(rActor, sTag, tDescriptors, rTarget, tExtra)
 	if not rActor or ((sTag or "") == "") then
 		return 0, 0;
@@ -769,7 +880,6 @@ function getEffectModifier(rActor, sTag, tDescriptors, rTarget, tExtra)
 	return EffectManager.getBonusMod(rActor, sTag, EffectManagerGURPS4e.buildQueryData(tDescriptors, rTarget, tExtra));
 end
 
--- The effect components of rActor's sTag effects that apply to a roll with these descriptors.
 function getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra)
 	if not rActor or ((sTag or "") == "") then
 		return {};
@@ -777,25 +887,33 @@ function getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra)
 	return EffectManager.getCompsDataByTag(rActor, sTag, EffectManagerGURPS4e.buildQueryData(tDescriptors, rTarget, tExtra));
 end
 
--- What rActor's effects of an amount tag come to, for a roll or hit with these descriptors. Each step
--- of the damage sequence adds first and then multiplies:
---   tAdd    the parts that add a number or dice; nAdd is their numbers added up, before rounding, and
---           sAddRound how the sum is rounded
---   tMult   the parts that multiply; nMult is their multipliers multiplied together, and sMultRound how
---           the result is rounded
---   nCount  how many parts counted
--- tAmounts continues an earlier call, for a step that reads two tags (INJ and @INJ). fnSkip(tComp)
--- leaves a part out.
+-- Collects rActor's sTag amount effects for a roll or hit:
+--   tSet, nSet (the lowest set value), tSetComp, sSetSum
+--   tMult, nMult, sMultRound
+--   tAdd, nAdd (before rounding), sAddRound
+--   nCount
+-- tAmounts continues an earlier call. fnSkip(tComp) leaves a part out.
 function getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts, fnSkip)
-	tAmounts = tAmounts or { tAdd = {}, nAdd = 0, tMult = {}, nMult = 1, nCount = 0 };
+	tAmounts = tAmounts or { tSet = {}, tAdd = {}, nAdd = 0, tMult = {}, nMult = 1, nCount = 0 };
 	for _,tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra)) do
 		if not (fnSkip and fnSkip(tComp)) then
-			tAmounts.nCount = tAmounts.nCount + 1;
-			if tComp.nMult then
+			if tComp.sSet then
+				local nSet, _, sSum = EffectManagerGURPS4e.getCompSetValue(tComp, EffectManagerGURPS4e.getSetActor(sTag, rActor, rTarget));
+				if nSet then
+					nSet = EffectManagerGURPS4e.roundValue(nSet, tComp.sRound);
+					tAmounts.nCount = tAmounts.nCount + 1;
+					table.insert(tAmounts.tSet, tComp);
+					if not tAmounts.nSet or (nSet < tAmounts.nSet) then
+						tAmounts.nSet, tAmounts.tSetComp, tAmounts.sSetSum = nSet, tComp, sSum;
+					end
+				end
+			elseif tComp.nMult then
+				tAmounts.nCount = tAmounts.nCount + 1;
 				table.insert(tAmounts.tMult, tComp);
 				tAmounts.nMult = tAmounts.nMult * tComp.nMult;
 				tAmounts.sMultRound = EffectManagerGURPS4e.pickRounding(tAmounts.sMultRound, tComp.sRound);
 			else
+				tAmounts.nCount = tAmounts.nCount + 1;
 				table.insert(tAmounts.tAdd, tComp);
 				tAmounts.nAdd = tAmounts.nAdd + (tComp.mod or 0);
 				tAmounts.sAddRound = EffectManagerGURPS4e.pickRounding(tAmounts.sAddRound, tComp.sRound);
@@ -804,7 +922,7 @@ function getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts,
 	end
 	return tAmounts;
 end
--- The multipliers of tAmounts as written in notes and chat: "x2.5", or "x2 /5 up" for two that round up.
+-- Multipliers as shown in notes and chat: "x2 /5 up".
 function getAmountsMultiplierText(tAmounts)
 	local tText = {};
 	for _,tComp in ipairs(tAmounts.tMult or {}) do
@@ -816,8 +934,96 @@ function getAmountsMultiplierText(tAmounts)
 	end
 	return sText;
 end
+-- Applies tAmounts to a value: set, multiply, then add (unless bNoAdd).
+function getAmountsValue(nBase, tAmounts, bNoAdd)
+	local nValue = tAmounts.nSet or nBase or 0;
+	if #tAmounts.tMult > 0 then
+		nValue = EffectManagerGURPS4e.roundValue(nValue * tAmounts.nMult, tAmounts.sMultRound);
+	end
+	if not bNoAdd then
+		nValue = nValue + EffectManagerGURPS4e.roundValue(tAmounts.nAdd, tAmounts.sAddRound);
+	end
+	return nValue;
+end
+local function getRoundingText(sRound)
+	return (sRound and (sRound ~= "down")) and (" " .. sRound) or "";
+end
+-- Roll note for what sets or multiplies a value: "ST=DX+2, CHECKx1.5".
+function getAmountsValueText(tAmounts)
+	local tText = {};
+	if tAmounts.tSetComp then
+		table.insert(tText, string.format("%s=%s%s", tAmounts.tSetComp.type, tAmounts.sSetSum, getRoundingText(tAmounts.tSetComp.sRound)));
+	end
+	for _,tComp in ipairs(tAmounts.tMult) do
+		table.insert(tText, string.format("%s%s%s%s", tComp.type, tComp.sMultOp, tostring(tComp.nMultValue), getRoundingText(tComp.sRound)));
+	end
+	return table.concat(tText, ", ");
+end
+-- The same as working from sBase: "(DX+2)/2x1.5".
+function getAmountsWorkText(sBase, tAmounts)
+	local sText = tostring(sBase);
+	if tAmounts.tSetComp then
+		sText = tAmounts.sSetSum;
+		if (#tAmounts.tMult > 0) and not sText:match("^[%w%.]+$") then
+			sText = "(" .. sText .. ")";
+		end
+	end
+	for _,tComp in ipairs(tAmounts.tMult) do
+		sText = string.format("%s%s%s", sText, tComp.sMultOp, tostring(tComp.nMultValue));
+	end
+	return sText;
+end
 
--- The names in an effect: its untagged parts, in lower case ("prone" in "Prone; ATK: -4 melee").
+-- Current Move after MOVE effects, never below 0. Returns sMove and false when there are none.
+function getEffectMove(rActor, sMove)
+	if not rActor or not ActorManager.getCTNode(rActor) then
+		return sMove, false;
+	end
+	local tAmounts = EffectManagerGURPS4e.getEffectAmounts(rActor, TAG_MOVE, { "move" }, nil, { bIgnoreExpire = true });
+	if tAmounts.nCount <= 0 then
+		return sMove, false;
+	end
+	return tostring(math.max(0, EffectManagerGURPS4e.getAmountsValue(toNumber(sMove) or 0, tAmounts))), true;
+end
+
+-- A defense ("dodge", "parry" or "block") after the effects its roll gets with no attacker or weapon named.
+-- Returns nValue and false when there are none.
+function getEffectDefense(rActor, sDefense, nValue)
+	if not rActor or not ActorManager.getCTNode(rActor) then
+		return nValue, false;
+	end
+	local tTags, tDescriptors = ActionDefense.getEffectQuery(sDefense);
+	local tAmounts = nil;
+	for _,sTag in ipairs(tTags) do
+		tAmounts = EffectManagerGURPS4e.getEffectAmounts(rActor, sTag, tDescriptors, nil, { bIgnoreExpire = true }, tAmounts);
+	end
+	if tAmounts.nCount <= 0 then
+		return nValue, false;
+	end
+	return EffectManagerGURPS4e.getAmountsValue(nValue, tAmounts), true;
+end
+
+-- Vehicle Move text ("2/15*") after MOVE effects: each number changes, and decimals are not rounded.
+function getEffectMoveText(rActor, sMove)
+	if not rActor or not ActorManager.getCTNode(rActor) then
+		return sMove, false;
+	end
+	local tAmounts = EffectManagerGURPS4e.getEffectAmounts(rActor, TAG_MOVE, { "move" }, nil, { bIgnoreExpire = true });
+	if tAmounts.nCount <= 0 then
+		return sMove, false;
+	end
+	local sResult = tostring(sMove or ""):gsub("%d+%.?%d*", function(sNumber)
+		local sWhole, sAfter = sNumber:match("^(%d+)(%.?)$");
+		if sWhole then
+			return tostring(math.max(0, EffectManagerGURPS4e.getAmountsValue(tonumber(sWhole) or 0, tAmounts))) .. sAfter;
+		end
+		local nValue = (tAmounts.nSet or tonumber(sNumber) or 0) * tAmounts.nMult + tAmounts.nAdd;
+		return string.format("%g", math.floor(math.max(0, nValue) * 1000 + 0.5) / 1000);
+	end);
+	return sResult, true;
+end
+
+-- An effect's untagged parts, in lower case.
 function getEffectNames(sEffect)
 	local tNames = {};
 	for _,sComp in ipairs(EffectManager.parseEffect(sEffect or "")) do
@@ -832,8 +1038,7 @@ function getEffectNames(sEffect)
 	return tNames;
 end
 
--- Whether rActor has an IMMUNE effect naming one of the effect's names. An IMMUNE without words (immune
--- to all damage) doesn't block effects.
+-- Whether an IMMUNE effect names one of the effect's names. An IMMUNE without words doesn't block.
 function isImmuneToEffect(rActor, rEffect)
 	if not rActor or not rEffect then
 		return false;
@@ -867,16 +1072,14 @@ function applyOngoingEffects(rActor)
 	EffectManager.applyTurnChangeEffect(rActor, TAG_HEAL_ONGOING, EffectManagerGURPS4e.applyOngoingHealing);
 end
 
--- The text after a component's tag ("1d-1 burn" in "DMGO: 1d-1 burn"), and the effect's name (the
--- label's first part) to show as the source.
+-- The text after a part's tag, and the effect's name.
 local function getOngoingText(tCompData)
 	local sText = StringManager.trim((tCompData.original or ""):match("^@?%w+:%s*(.*)$") or "");
 	local sName = EffectManager.parseEffect(EffectVarManager.getEffectVarFromNode(tCompData.node, "sName", ""))[1] or "";
 	return sText, sName;
 end
 
--- Whether the dice of an effect part are rolled in secret: the effect is for the GM only, or its bearer
--- is hidden on the CT.
+-- Effect dice are secret when the effect is GM-only or its bearer is hidden.
 function isEffectCompSecret(tCompData)
 	local nodeEffect = tCompData and tCompData.node;
 	if not nodeEffect then

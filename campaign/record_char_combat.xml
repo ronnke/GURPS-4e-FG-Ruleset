@@ -34,7 +34,7 @@
       </charsheet_sub_injuryandfatigue>
 
       <charsheet_sub_defenses name="defenses">
-        <anchored to="injuryandfatigue" position="right" />
+        <anchored to="injuryandfatigue" position="righthigh" />
         <tabtarget next="combat" prev="injuryandfatigue" />
       </charsheet_sub_defenses>
 

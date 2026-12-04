@@ -3,7 +3,7 @@
 -- attribution and copyright information.
 --
 
--- Layered over CoreRPG's effect window script: a permanent effect hides its duration controls.
+-- A permanent effect hides its duration controls.
 
 function onInit()
 	if super and super.onInit then

@@ -27,6 +27,22 @@
       <script file="campaign/scripts/campaign_rollable.lua" />
     </number_ct>
   </template>
+  <!-- A defense after effects. Sits over the defense named in <aftereffects> and shows in its place
+       while effects change it. -->
+  <template name="number_ct_defense_aftereffects">
+    <number_ct_ability>
+      <readonly />
+      <invisible />
+      <script file="ct/scripts/ct_defense_aftereffects.lua" />
+    </number_ct_ability>
+  </template>
+  <!-- Holds the place of a defense box, whichever of the two fields is showing. -->
+  <template name="anchor_ct_defense">
+    <genericcontrol>
+      <anchored width="40" height="20" />
+      <disabled />
+    </genericcontrol>
+  </template>
   <template name="string_ct_ability">
     <basicstring>
       <anchored width="40" height="20" />

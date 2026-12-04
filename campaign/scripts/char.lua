@@ -8,7 +8,7 @@ function onInit()
 		super.onInit();
 	end
 
-	-- Only the owner (or the GM) can write the totals; other viewers see the stored values.
+	-- Only the owner can write the totals.
 	local nodeChar = getDatabaseNode();
 	if DB.isOwner(nodeChar) then
 		CharManager.updatePointsTotal(nodeChar);

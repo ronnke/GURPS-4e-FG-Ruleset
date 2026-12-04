@@ -47,8 +47,7 @@ function onRoll(rSource, rTarget, rRoll)
     local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
     local nTotal = ActionsManagerGURPS4e.total(rRoll);
 
-    -- Weapon details are captured in performRoll, so the source node is not needed here
-    -- (it may be gone, or not visible on this machine, by the time the roll resolves).
+    -- Weapon details were captured in performRoll: the node may be gone or not visible here by now.
     local sWeapon = rRoll.sWeapon or "";
     local sMode = rRoll.sMode or "";
     local nTarget = tonumber(rRoll.nTarget) or 0;
@@ -69,7 +68,7 @@ function onRoll(rSource, rTarget, rRoll)
         rMessage.text,
         sWeapon,
         sMode ~= "" and ((sWeapon ~= "") and " (" .. sMode .. ")" or sMode) or "",
-        nMod ~= 0 and string.format("(%d%+d)=", nTarget, nMod) or "",
+        ActionsManagerGURPS4e.getTargetWorkText(rRoll, nTarget),
         nTarget + nMod,
         ManagerGURPS4e.rollResult(nTotal, nTarget + nMod),
         nHits > 0 and string.format(" [Maximum %d hit%s]", nHits, nHits > 1 and "s" or "") or ""
@@ -102,7 +101,7 @@ end
 function performRoll(draginfo, rActor, sNode)
     local rRoll = { sType = "ranged", sDesc = "[RANGED]", aDice = { "d6","d6","d6" }, nMod = 0, sNode = sNode };
 
-    -- Capture the weapon details now, while the node is known to be available.
+    -- Capture the weapon details while the node is available.
     local node = DB.findNode(sNode or "");
     if node then
         rRoll.sWeapon = DB.getValue(DB.getChild(node, "..."), "name", "");

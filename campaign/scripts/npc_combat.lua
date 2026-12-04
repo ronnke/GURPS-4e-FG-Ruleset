@@ -17,8 +17,7 @@ function onDrop(x, y, draginfo)
 	local nodeNPC = getDatabaseNode();
 	local bAdded = false;
 
-	-- The entries are built the same way as on a character sheet (CharCombatManager), without the
-	-- inventory link.
+	-- Built as on a character sheet, without the inventory link.
 	if LibraryDataGURPS4e.isMeleeWeapon(nodeItem) then
 		bAdded = CharCombatManager.addMeleeEntry(nodeNPC, nodeItem, false) or bAdded;
 	end

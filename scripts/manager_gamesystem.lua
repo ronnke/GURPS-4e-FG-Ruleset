@@ -3,9 +3,8 @@
 -- attribution and copyright information.
 --
 
--- Replaces CoreRPG's GameSystem script (scripts/manager_gamesystem.lua). Other CoreRPG managers read
--- these tables while loading, so they are defined here rather than added later. Keep CoreRPG's entries
--- (actions, languages, currencies, functions) in step when CoreRPG changes.
+-- Replaces CoreRPG's GameSystem script, whose tables other CoreRPG managers read while loading.
+-- Keep CoreRPG's entries in step when CoreRPG changes.
 
 -- Ruleset action types
 actions = {
@@ -21,12 +20,9 @@ actions = {
   ["damage"] = { sIcon = "action_damage", bUseModStack = true, bAddMod = true, sTargeting = "each"},
   ["reaction"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = true },
   ["initiative"] = { bUseModStack = true, bAddMod = true },
-  -- The dice of an effect, thrown by the ruleset (see ActionDamage.throwEffectDice). No modifier box.
+  -- Effect dice thrown by the ruleset (ActionDamage.throwEffectDice). No modifier box.
   ["effectdice"] = { sIcon = "action_effect", bAddMod = true },
 };
-
--- CoreRPG no longer reads a targetactions list: every action above can be dropped on a CT entry
--- or token, and sTargeting sets which actions pick up the current targets.
 
 languages = { };
 
@@ -36,7 +32,6 @@ currencies = {
 currencyDefault = "$";
 
 function onInit()
-	-- Encumbrance uses CharEncumbranceManagerGURPS4e's own calculation (CoreRPG keeps one).
 	CombatListManager.registerStandardInitSupport();
 
 	GameSystem.registerStandardDeathMarkersGURPS()

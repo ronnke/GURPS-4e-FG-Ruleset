@@ -52,7 +52,6 @@
 	<string name="effectdice_message_heal">[EFFECT] %s\nHealing %s</string>
 	<string name="ct_damage_note_dicepending">Rolling effect dice</string>
 	<string name="ct_damage_message_dicepending">[DAMAGE] The effect dice for this hit are still rolling. Apply it once they land.</string>
-	<string name="damage_message_vehicle">[INJURY] %d %s on %s not applied: vehicle damage is not automated.</string>
 	<string name="damage_message_healing_gm">[HEALING] %d %s restored to: %s</string>
 	<string name="damage_message_healing">[HEALING] applied to: %s</string>
 	<string name="damage_message_injury_gm">[INJURY] %d %s applied to: %s</string>
@@ -90,6 +89,7 @@
 	<string name="ct_label_controlpoints">CP</string>
 	<string name="ct_tooltip_controlpoints">Control Points (Technical Grappling)</string>
 	<string name="ct_label_dodge">Dodge</string>
+	<string name="ct_tooltip_defense_aftereffects">%s after effects (%d before)</string>
 	<string name="ct_label_parry">Parry</string>
 	<string name="ct_label_block">Block</string>
   <string name="ct_label_dr">DR</string>
@@ -144,7 +144,6 @@
   <string name="char_label_miscellaneous">MISCELLANEOUS</string>
 
   <string name="char_label_currentattributes">CURRENT ATTRIBUTES</string>
-  <string name="char_label_halfmovedodge">Half Move &amp; Dodge</string>
   
   <string name="char_label_languages">LANGUAGES</string>
   <string name="char_label_languages_name">NAME</string>

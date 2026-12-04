@@ -149,7 +149,7 @@
   </template>
 
   <template name="button_ctentry_skip">
-		<!-- Stored in the entry's "skip" field (the control's name), so it survives the CT closing. -->
+		<!-- Bound to the entry's "skip" field. -->
 		<buttonfield name="activateskip">
 			<anchored to="rightanchor" width="20" height="20">
 				<top />

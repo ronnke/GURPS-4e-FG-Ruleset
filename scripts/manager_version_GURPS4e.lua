@@ -5,13 +5,16 @@
 
 local rsname = "GURPS";
 
--- Prefer the running ruleset's own name, then fall back to the legacy key.
+-- The running ruleset's name first, then the legacy key.
 local function getMajorVersion(aMajor)
 	if not aMajor then
 		return nil;
 	end
 	return aMajor[Session.RulesetName] or aMajor[rsname];
 end
+
+-- v12: characters whose Half Move/Dodge box was ticked, kept for runTabletopMigrations.
+local _tHalfMoveDodgeChars = nil;
 
 function onInit()
 	if Session.IsHost then
@@ -107,8 +110,17 @@ function updateCampaign()
           convertEffects11();
         end
         if major < 12 then
+          _tHalfMoveDodgeChars = {};
           convertChars12();
         end
+	end
+end
+
+-- Called by ActorManagerGURPS4e.onTabletopInit, before it adds the automatic effects.
+function runTabletopMigrations()
+	if _tHalfMoveDodgeChars then
+		restoreHalfMoveDodge(_tHalfMoveDodgeChars);
+		_tHalfMoveDodgeChars = nil;
 	end
 end
 
@@ -736,26 +748,11 @@ function migrateChar10(nodeChar)
   end
 end
 
--- Skill, spell and power types added from the library were stored with the basis in capitals
--- ("WILL/E", "TECH/A"). Store them in the sheet's spelling ("Will/E", "Tech/A").
-function migrateChar12(nodeChar)
-  for _,sList in ipairs({ "abilities.skilllist", "abilities.spelllist", "abilities.powerlist" }) do
-    for _,nodeAbility in ipairs(DB.getChildList(nodeChar, sList)) do
-      local sType = DB.getValue(nodeAbility, "type", "");
-      local sNormal = ManagerGURPS4e.getSkillType(sType);
-      if (sNormal or "") ~= "" and sNormal ~= sType then
-        DB.setValue(nodeAbility, "type", "string", sNormal);
-      end
-    end
-  end
-end
-
 function convertEffects11()
   local tLegacyUnitSeconds = { ["sec"] = 1, ["min"] = 60 };
   local tLegacyUnitNoTick = { ["hr"] = EffectManagerGURPS4e.EXPIRATION_HOUR, ["day"] = EffectManagerGURPS4e.EXPIRATION_DAY };
   local tLegacyUnitCoreRPG = { ["hr"] = "hour", ["day"] = "day" };
 
-  -- A count-down effect (start or end of turn) with no duration never expires: make it PERM.
   local function migratePermanentEffect(nodeEffect)
     if DB.getValue(nodeEffect, "duration", 0) ~= 0 then
       return;
@@ -816,4 +813,52 @@ function convertEffects11()
   for _,nodeEffect in ipairs(DB.getChildList("effects")) do
     migrateLibraryEffect(nodeEffect);
   end
+end
+
+function migrateChar12(nodeChar)
+    if removeHalfMoveDodgeBox(nodeChar) and _tHalfMoveDodgeChars then
+        table.insert(_tHalfMoveDodgeChars, nodeChar);
+    end
+
+    for _,sList in ipairs({ "abilities.skilllist", "abilities.spelllist", "abilities.powerlist" }) do
+        for _,nodeAbility in ipairs(DB.getChildList(nodeChar, sList)) do
+            local sType = DB.getValue(nodeAbility, "type", "");
+            local sNormal = ManagerGURPS4e.getSkillType(sType);
+            if (sNormal or "") ~= "" and sNormal ~= sType then
+                DB.setValue(nodeAbility, "type", "string", sNormal);
+            end
+        end
+    end
+end
+
+-- v12: removes the old Half Move/Dodge checkbox fields. Returns true when the box was ticked.
+function removeHalfMoveDodgeBox(nodeActor)
+    local bTicked = (DB.getValue(nodeActor, "attributes.halfmovedodge", 0) == 1);
+    for _,sField in ipairs({ "attributes.halfmovedodge", "attributes.halfmovedodge_auto" }) do
+        local nodeField = DB.getChild(nodeActor, sField);
+        if nodeField then
+            DB.deleteNode(nodeField);
+        end
+    end
+    return bTicked;
+end
+
+-- v12, once the tabletop is up: restores the Move and Dodge the checkbox had halved.
+function restoreHalfMoveDodge(tChars)
+    for _,nodeChar in ipairs(tChars) do
+        CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
+    end
+    for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
+        local bTicked = removeHalfMoveDodgeBox(nodeCT);
+        local nodeDodge = DB.getChild(nodeCT, "basedodge");
+        if bTicked and not ActorManager.isPC(nodeCT) and DB.getChild(nodeCT, "basemove") then
+            CombatManagerGURPS4e.updateMove(nodeCT);
+            if nodeDodge then
+                DB.setValue(nodeCT, "combat.dodge", "number", DB.getValue(nodeCT, "basedodge", 0));
+            end
+        end
+        if nodeDodge then
+            DB.deleteNode(nodeDodge);
+        end
+    end
 end

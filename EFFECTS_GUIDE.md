@@ -1,263 +1,231 @@
-# GURPS 4e Ruleset: Writing Effects
+# GURPS 4e Ruleset: Effects Guide
 
-This guide explains how to write effects for the GURPS 4e ruleset in Fantasy Grounds Unity. It covers what the ruleset automates today, as built in the current code (`scripts/manager_effect_GURPS4e.lua` and the action managers that read it). Anything not listed here is not automated: apply it by hand with the modifier box.
+How to write effects for the GURPS 4e ruleset (v3.20.0) in Fantasy Grounds Unity. Anything not listed here is not automated: apply it by hand with the modifier box.
 
 All modifiers are GURPS modifiers. A number on a success roll changes effective skill (the target number), not the 3d6 roll. A number on a damage tag adds to the damage. A number on an injury tag adds to the injury, after DR and the wound modifier.
 
-Words used in this guide:
+Terms used in this guide:
 
-- The **bearer** is the combatant that has the effect.
-- The **attacker** and the **target** are the two sides of an attack, a defense or a hit.
-- A **hit** is damage that has landed on a combatant in the Combat Tracker (CT) and waits in its damage list.
-- The **damage window** is that list in the CT, where the injury of each hit is worked out and applied.
-
-Sections:
-
-1. Effect basics
-2. Adding effects
-3. Roll modifier tags
-4. Damage and injury tags
-5. Ongoing tags
-6. Duration and expiration
-7. Conditionals
-8. Built-in conditions
-9. Automatic effects
-10. Worked examples
-11. What is not automated
-12. Quick reference
+- **Bearer**: the combatant that has the effect.
+- **Attacker** and **target**: the two sides of an attack, a defense or a hit.
+- **Hit**: damage that has landed on a combatant in the Combat Tracker (CT) and waits in its damage list.
+- **Damage window**: that list in the CT, where the injury of each hit is worked out and applied.
 
 ---
 
-## 1. Effect basics
+## 1. Writing an effect
 
-An effect is a line of text placed on a combatant in the CT. Effects only work on combatants that are in the CT.
-
-An effect is made of **parts separated by semicolons**:
+An effect is a line of text on a combatant in the CT, made of **parts separated by semicolons**. Effects only work on combatants in the CT.
 
 ```
 Prone; ATK: -4 melee; DEF: -3; @ATK: -2 ranged
 ```
 
-- **Untagged parts** (like `Prone`) are names. The first one is shown as the effect's name. Names are also what conditions, `IF:` checks and `IMMUNE:` match against.
-- **Tagged parts** have the form `TAG: number filters`. The tag is in capitals and ends with a colon.
-
-### Tagged part syntax
-
-```
-TAG: <number or dice> <filter>, <filter>, ...
-```
+- **Untagged parts** (`Prone`) are names. The first one is the effect's name. Conditions, `IF:` checks and `IMMUNE:` match against names.
+- **Tagged parts** have the form `TAG: amount filter, filter`. The tag is in capitals and ends with a colon.
 
 | Piece | Meaning | Example |
 |---|---|---|
-| Number | A modifier. Use `+` or `-`. | `DEF: +1` |
-| Dice | In place of the number, for the tags that take dice (see Dice below). | `DMG: 1d+1` |
-| `x` / `/` | In place of the number, for the damage and injury tags: multiplies or divides instead of adding (section 4, Multipliers and rounding). | `DMG: x2.5` |
-| `[up]` / `[down]` / `[nearest]` | For the same tags: how a fraction is rounded. It rounds down when none is given. | `DMG: /2.5 [up]` |
-| `half-up` / `half-down` / `half` | In place of the number, for the success, reaction and initiative tags: halves the roll instead of adding to it (section 3, Halving). | `DEF: half-up dodge` |
-| Filters | Words after the number, **separated by commas**, that limit what the part applies to. Case does not matter. | `SKILL: +2 Stealth, Climbing` |
-| `!word` | Excludes rolls with that word. | `CHECK: -2 !attack` |
-| `self` / `!self` | Only (or never) when the roll's target is the bearer. | `DEF: +1 !self` |
-| `@TAG` | A tag that starts with `@` is put on the **other** side. `@ATK`, `@DMG` and `@INJ` go on the target, and `@DEF` goes on the attacker. | `@ATK: -2 ranged` |
+| Number | Adds or subtracts. Decimals such as `+2.4` work. | `DEF: +1` |
+| Dice | In place of the number, for the tags that take dice. | `DMG: 1d+1` |
+| `x` or `/` | Multiplies or divides instead of adding. `*` also multiplies. | `DEF: /2 [up] dodge` |
+| `=` | Sets the value instead of adding to it. | `ST: =DX+2` |
+| `[up]` `[down]` `[nearest]` | How a fraction is rounded. Down when none is given. | `DMG: x2.5 [up]` |
+| Filters | Words after the amount, **separated by commas**, that limit what the part applies to. Case does not matter. | `SKILL: +2 Stealth, Climbing` |
+| `!word` | Leaves out rolls with that word. | `CHECK: -2 !attack` |
+| `self` or `!self` | Only, or never, when the roll's target is the bearer. | `DEF: +1 !self` |
+| `@TAG` | Works on the **other** side. `@ATK`, `@DMG` and `@INJ` go on the target, and `@DEF` goes on the attacker. | `@ATK: -2 ranged` |
 
 ### Filters
 
-A part with **no filters** applies to every roll that reads its tag.
+A part with no filters applies to every roll that reads its tag. Filters are matched against the words that describe the roll: its kind, the skill or weapon name, the attribute it is based on, the damage types, the hit location. Sections 3 and 5 list the words each tag can use.
 
-Filters are matched against words that describe the roll: its kind (skill, attack, dodge and so on), the skill or weapon name, the attribute it is based on, damage types, hit location, and so on. Sections 3 and 4 list the words each tag can use.
-
-Use commas between filters. `CHECK: -2 dx, iq` means "DX or IQ". `CHECK: -2 dx iq` is read as one phrase, "dx iq", and will not match anything.
-
-A skill name with a specialization also matches its base name. `SKILL: +1 Guns` applies to `Guns (Pistol)` and `Guns (Rifle)`. `SKILL: +1 Guns (Pistol)` applies only to that one.
+- **Use commas between filters.** `CHECK: -2 dx, iq` means DX or IQ. `CHECK: -2 dx iq` is read as one phrase and matches nothing.
+- **A specialized skill also matches its base name.** `SKILL: +1 Guns` applies to `Guns (Pistol)` and `Guns (Rifle)`. `SKILL: +1 Guns (Pistol)` applies only to that one.
 
 ### Dice
 
-Seven tags take dice: `DMG`, `@DMG`, `INJ`, `@INJ`, `DMGO`, `FATO` and `HEALO`. Every other tag uses only its number, and dice written in it are ignored.
+Seven tags take dice: `DMG`, `@DMG`, `INJ`, `@INJ`, `DMGO`, `FATO` and `HEALO`. Every other tag ignores dice.
 
-Dice are written in GURPS notation:
+Dice are written in GURPS notation: `1d` is 1d6 and `4d+2` is 4d6+2. Other dice are written out, such as `1d4+2`, and mixes such as `2d+1d4+3` work.
 
-- `1d` is 1d6, and `4d+2` is 4d6+2.
-- Dice with other sides are written out, such as `1d4+2`.
-- `1d6+1` works too, and so do mixes such as `2d+1d4+3`.
+Effect dice are thrown on the table, and the chat writes them as `p6` in place of `d6`:
 
-The dice of an effect are thrown on the table as effect dice, which the chat writes as `p6` in place of `d6`:
-
-- **`DMG`** dice join the damage roll. `2d+1` with `DMG: 2d` is thrown as `2d6+2p6+1`.
-- **`@DMG`** dice join a damage roll made at the bearer, the same way (section 4 has the exceptions).
+- **`DMG`** dice join the bearer's damage roll. `2d+1` with `DMG: 2d` is thrown as `2d6+2p6+1`.
+- **`@DMG`** dice join a damage roll made at the bearer (section 5 has the exceptions).
 - **`DMGO` and `FATO`** are thrown as a damage roll at the start of the bearer's turn.
-- **`HEALO`, `INJ` and `@INJ`** are thrown as a roll of their own, shown in chat as `[EFFECT]` with the tag, such as `[EFFECT] INJ: 1d imp`. So is `@DMG` when its dice did not join the damage roll.
+- **`HEALO`, `INJ` and `@INJ`** are thrown as a roll of their own, shown in chat as `[EFFECT]` with the tag, such as `[EFFECT] INJ: 1d imp`.
 
-`DMG` dice are thrown by whoever rolls the damage. The GM's client throws the others, and they follow the same rules as any GM roll for who sees them. They are always secret when the effect is for the GM only or its bearer is hidden on the combat tracker.
+Whoever rolls the damage throws the `DMG` dice. The GM's client throws the others, and they are secret when the effect is GM only or its bearer is hidden in the CT.
 
-### Stacking
+### Multiplying, setting and rounding
 
-All matching parts add together. Two effects with `DEF: +1` give +2. The total shows on the roll in chat as `[EFFECTS +2]`.
+| Written | Meaning | Tags that take it |
+|---|---|---|
+| `x2.5` or `*2.5` | Multiplies by 2.5. | Every tag except `DR`, `IMMUNE`, `DMGO`, `FATO` and `HEALO` |
+| `/5` | Divides by 5. | The same |
+| `=10`, `=DX+2` | Sets the value to a number or a sum (section 3). | The roll tags except `DMG`, and `MOVE` |
 
-The exceptions are `VULN` and `DMGRED`, where only the highest value counts, and multipliers such as `DMG: x2`, which multiply together (section 4).
+| Marker | Rounds | Example | Result |
+|---|---|---|---|
+| `[down]` | down (the default) | `DMG: /2.5` | 7 becomes 2 |
+| `[up]` | up | `ST: /2 [up]` | 11 becomes 6 |
+| `[nearest]` | to the nearest whole number, and .5 goes up | `DMG: +2.5 [nearest]` | adds 3 |
+
+- **A part does one thing**: it adds, multiplies or sets. To do two, write two parts: `Rage; DMG: +2; DMG: x2`.
+- **The order differs.** A roll's value and Move are set, then multiplied, then added to. Damage and injury are added to, then multiplied.
+- **Stacking.** Matching numbers add together. Multipliers multiply together, so two `DEF: /2` quarter the score. Of several set values the lowest counts. For `VULN` and `DMGRED` only the highest counts. If parts round differently, `[up]` wins, then `[nearest]`, then `[down]`.
+- **`DR`, `IMMUNE`, `DMGO`, `FATO` and `HEALO` take none of this.** `DR: x2` does nothing, and a rounding marker in one of them is read as a filter, so the part stops matching.
+- **The `half-up`, `half-down` and `half` keywords of earlier builds are gone.** Write `/2 [up]`, `/2 [down]` or `/2 [nearest]`.
 
 ---
 
 ## 2. Adding effects
 
-- **Effects window** (sidebar): build an effect, set its duration and expiration, and drag it onto a CT entry or token. The condition buttons add ready-made GURPS conditions (section 8).
-- **CT effect list**: right-click a combatant and add an effect, or type directly into an existing effect.
-- **Targeted effects**: an effect that has targets (set by dragging it with targets selected, or with the target controls on the effect) only applies to rolls against those targets. Untargeted effects apply to every roll.
-- **Source**: the effect's source is the combatant that applied it. Timing for "on the source's turn" uses it (section 6).
+- **Effects window** (sidebar): build an effect, set its duration and expiration, and drag it onto a CT entry or token. The condition buttons add ready-made GURPS conditions (section 9).
+- **CT effect list**: right-click a combatant to add an effect, or type into an existing one.
+- **Targeted effects**: an effect with targets applies only to rolls against those targets. Set them by dragging the effect with targets selected, or with the target controls on the effect.
+- **Source**: the combatant that applied the effect. Duration timing uses it (section 7).
 
 ---
 
-## 3. Roll modifier tags
+## 3. Roll tags
 
-These tags change success rolls, attacks, defenses, damage and injury. They are read when the roll is made. The last three in the table are the exception: `@DMG`, `INJ` and `@INJ` are read in the damage window, and section 4 covers them in full.
+These tags are read when the roll is made.
 
-| Tag | Read by | Filter words it can use |
+| Tag | Read by | Filter words |
 |---|---|---|
-| `ST`, `DX`, `IQ`, `HT`, `WILL`, `PER` | Rolls against that attribute only | the attribute name |
-| `CHECK` | Attribute, skill, spell, power, attack and defense rolls | everything the roll provides (see the rows below) |
-| `SKILL` | Skill rolls, relative skill rolls, NPC ability rolls | `skill`, the skill name, its attribute (`dx`, `iq`, ...). NPC abilities also give `ability`. |
+| `ST` `DX` `IQ` `HT` `WILL` `PER` | Rolls against that attribute only | the attribute name |
+| `CHECK` | Attribute, skill, spell, power, attack and defense rolls | everything the roll provides (the rows below) |
+| `SKILL` | Skill rolls, relative skill rolls and NPC ability rolls | `skill`, the skill name, its attribute (`dx`, `iq`, ...). NPC abilities also give `ability`. |
 | `SPELL` | Spell rolls | `spell`, the spell name, its attribute |
 | `POWER` | Power and "other" ability rolls | `power` or `other`, the name, its attribute |
 | `ATK` | Melee and ranged attack rolls | `attack`, `melee` or `ranged`, the weapon name, the mode name |
-| `@ATK` | Put on the **target**: attacks made against the bearer | same as `ATK` |
+| `@ATK` | On the **target**: attacks against the bearer | same as `ATK` |
 | `DEF` | Dodge, parry and block rolls | `defense`, `dodge`, `parry` or `block`, the weapon name, the mode name |
-| `@DEF` | Put on the **attacker**: defenses made against the bearer (only when the defender has the attacker targeted) | same as `DEF` |
+| `@DEF` | On the **attacker**: defenses against the bearer, when the defender has the attacker targeted | same as `DEF` |
 | `REACT` | Reaction rolls | `reaction` |
-| `INIT` | Initiative rolls, from the sheet and from the CT menu | `initiative` |
+| `INIT` | Initiative rolls, from the sheet and the CT menu | `initiative` |
 | `DMG` | Damage rolls by the bearer | `damage`, `melee` or `ranged`, the weapon name, the mode name, each damage type (`cut`, `cr`, `imp`, `burn`, ...) |
-| `@DMG` | Put on the **target**: the damage of each hit on the bearer, changed in the damage window before DR | the hit location, each damage type, `melee` or `ranged`, the weapon name, the mode name |
-| `INJ` | Put on the **attacker**: the injury of each hit the bearer makes, changed in the damage window after DR and the wound modifier | same as `@DMG` |
-| `@INJ` | Put on the **target**: the injury of each hit on the bearer, changed the same way | same as `@DMG` |
 
-### How these tags behave
+- **Attribute tags do not reach skills.** `DX: -2` changes DX rolls only, as GURPS skills are their own values. To reach everything DX-based, combine tags: `Hurt Hand; DX: -2; CHECK: -2 dx; ATK: -2`. Here `CHECK: -2 dx` reaches DX-based skills, spells and powers, and `ATK: -2` covers attacks.
+- **Will and Per are separate.** `IQ: -2` does not change Will or Per rolls. Add `WILL:` and `PER:` if it should.
+- **`CHECK` with an attribute filter skips attacks and defenses**, which carry no attribute word. Add `ATK:` or `DEF:`.
+- **`ST` changes ST rolls only**, not damage, Basic Lift or the sheet. Use `DMG:` for damage.
+- **`DMG` joins the damage roll.** Its numbers and dice become part of the roll, so DR is taken off them and the wound modifier multiplies them. Fixed damage with no dice takes no `DMG` effects.
+- **Damage in parts gets `DMG` on each part.** A weapon doing `1d imp, 2d cut` rolls each part, and `DMG` is added to every part it matches. `DMG: +1 cut` changes only the cut roll.
+- **`DMG` can multiply.** `DMG: x2` doubles the whole roll after everything is added (section 5).
 
-- **Numbers on success rolls change effective skill.** `SKILL: +2 Stealth` makes Stealth 12 into 14 for that roll.
-- **Attribute tags do not reach skills.** `DX: -2` changes DX rolls only, not DX-based skills or attacks. That follows GURPS: skills are their own effective values. To reach everything DX-based, combine tags in one effect:
-  `Hurt Hand; DX: -2; CHECK: -2 dx; ATK: -2`
-  Here `CHECK: -2 dx` reaches DX-based skills, spells and powers (they carry their attribute as a filter word), and `ATK: -2` covers attacks.
-- **Will and Per are separate tags.** `IQ: -2` does not change Will or Per rolls. Add `WILL:` and `PER:` if the effect should.
-- **`CHECK` with an attribute filter skips attacks and defenses**, because those rolls don't carry an attribute word. `CHECK: -2 dx` therefore does not change attacks or dodges. Add `ATK:` or `DEF:` explicitly.
-- **`ST` does not change damage or lifting.** It only changes ST rolls. Use `DMG:` for damage.
-- **`DMG` joins the attacker's damage roll.** Its number and dice become part of the roll, so DR is taken off them, the wound modifier multiplies them, and half damage at range halves them. Fixed damage with no dice takes no `DMG` effects.
-- **`DMG` can multiply the roll.** `DMG: x2` doubles the damage and `DMG: /2` halves it, after everything is added (section 4, Multipliers and rounding).
-- **Weapon damage in parts gets `DMG` on each part.** A weapon with damage such as `1d imp, 2d cut` makes a damage roll for each part, and `DMG` is added to every part it matches. `DMG: +1 cut` changes only the cut roll.
-- **For the target's side of damage, use `@DMG`. To change injury instead of damage, use `INJ` or `@INJ`.** Section 4 explains the difference.
+### Setting and multiplying a roll
 
-### Halving: half-up, half-down and half
+Every tag above except `DMG` works on the value the roll is made against, in this order:
 
-A halving word can be used in place of the number in the tags for success rolls, reaction and initiative, which is every tag in the table above except `DMG`, `@DMG`, `INJ` and `@INJ`. It halves before other modifiers.
+1. **Set.** `ST: =DX+2` makes the roll against DX+2 in place of ST.
+2. **Multiply.** The matching multipliers are applied and the result is rounded.
+3. **Add.** The matching numbers and the modifier box are added.
 
-The halving words do nothing in the damage and injury tags. Write `/2` there, with a rounding marker if needed: `DMG: /2 [up]` (section 4, Multipliers and rounding). They also do nothing in the ongoing tags of section 5.
+Only the roll changes. The sheet, thrust, swing and Basic Lift keep their numbers. The roll's note names each tag that set or multiplied the value, and the next line shows the working:
 
-| Word | Rounds | 11 becomes | 12 becomes |
-|---|---|---|---|
-| `half-up` | up | 6 | 6 |
-| `half-down` | down | 5 | 6 |
-| `half` | to the nearest whole number, and a half that ends in .5 goes up | 6 | 6 |
+```
+[DODGE] [EFFECTS DEF/2 up, +3]
+Dodge (9/2+3)=(8)
 
-Halving a whole number leaves a whole number or one that ends in .5, so `half` and `half-up` give the same result. Use whichever reads better.
+[ATTRIBUTE] [EFFECTS ST=DX+2]
+ST (DX+2)=(15)
+```
 
-| Tag | What is halved |
-|---|---|
-| `ST`, `DX`, `IQ`, `HT`, `WILL`, `PER` | Rolls against the attribute itself use half. Skills, spells and powers based on it are not changed. |
-| `CHECK`, `SKILL`, `SPELL`, `POWER` | The level rolled against. |
-| `ATK`, `@ATK` | The attack's skill level. |
-| `DEF`, `@DEF` | The dodge, parry or block score. |
-| `REACT` | The reaction dice. Modifiers from other effects and the modifier box are added after. |
-| `INIT` | The initiative die, before the d4x and d6x options scale it. Other `INIT` modifiers, the modifier box and Basic Speed are added after. |
+A roll with only numbers added is noted as `[EFFECTS -2]`, with the working `ST (12-2)=(10)`.
 
-- Filters work as for other modifiers: `SKILL: half-down Stealth`, `Exhausted; DEF: half-up`, `Weakened; ATK: half-down melee`.
-- Each tag halves only its own rolls.
-- A roll is halved once. If more than one halving word applies, `half-up` wins, then `half`, then `half-down`.
-- `half` only halves when it stands in place of the number. `ATK: +1 Half Sword` is a +1 for the weapon named Half Sword.
-- With `REACT: half-down` and `REACT: +2`, reaction dice of 11 become 5, then 7.
-- Thrust, swing and Basic Lift are not changed. Halving works on rolls, not on scores.
+**Defenses in the combat tracker.** While effects change a combatant's Dodge, Parry or Block, that box in the GM's combat tracker shows the result, in red when it is lower and green when it is higher. Hover over it for the defense as written. Rolling from the box gives the same roll as before, with the working shown. Every `DEF` or `CHECK` effect that the roll gets is counted, except those that depend on the attacker (`@DEF`, `IFT:` and targeted effects), which only show on the roll. An effect that names a weapon or mode applies to that weapon's own parry, not to these boxes. A defense of 0 stays blank. To edit an NPC's or vehicle's defense while the box shows the changed number, open its sheet from the tracker.
+
+**Defenses on the character sheet.** A character in the combat tracker shows the same numbers in the Defenses boxes of the Combat tab, for the GM and the player, while the sheet is locked. Unlock the sheet to see and edit the scores as written. A character who is not in the tracker has no effects, so the sheet shows the scores as written.
+
+- **`REACT`** sets or multiplies the reaction dice. Other modifiers are added after: with `REACT: /2` and `REACT: +2`, dice of 11 show `Reaction (11/2+2)=(7)`.
+- **`INIT`** sets or multiplies the initiative die, before the d4x and d6x options scale it. Other `INIT` modifiers, the modifier box and Basic Speed are added after.
+
+### Set values
+
+The sum after `=` can use:
+
+- **Numbers**, `+`, `-`, `*`, `/` and brackets. An `x` before a number also multiplies.
+- **Scores**: `ST`, `DX`, `IQ`, `HT`, `Will`, `Per`, `HP`, `FP`, `Basic Speed` and `Basic Move`, as the sheet shows them before any effect.
+- **The names of the character's skills, spells, powers and other abilities**, or an NPC's abilities. Write the whole name. Case does not matter.
+
+```
+ST: =DX+2                       ST rolls are made against DX+2
+DX: =Wrestling+2                DX rolls are made against Wrestling+2
+SKILL: =DX-4 Stealth, Climbing  Stealth and Climbing are rolled at DX-4
+DEF: =0                         no active defense
+DEF: =Broadsword/2+3 parry      parry worked out from the Broadsword level
+ST: =(ST+HT)/2 [up]             the average, rounded up
+```
+
+- **Names are matched whole, the longest first**, so `Guns (Pistol)` and `Fast-Draw (Knife)` are read as names and not as sums. A name can also go in double quotes: `="Fast-Talk"+1`.
+- **Filters follow the sum**, which ends at the first word that does not continue it.
+- **A sum that can't be worked out does nothing.** That happens when the character lacks a skill it names, a bracket is missing, or it divides by 0.
+- **The scores are those of the character making the roll.** For `@ATK` and `@DEF` that is the character facing the bearer.
 
 ---
 
-## 4. Damage and injury tags
+## 4. MOVE: current Move
 
-These tags are read in the damage window, each time it works out the injury of a hit. It works the injury out again whenever you change the hit's damage, DR, hit location or other fields, so reading these tags never uses an effect up.
+`MOVE` changes the current Move on the character sheet and the CT. Basic Move and the Move of each encumbrance level stay as they are.
 
-| Tag | Put on | What it does |
-|---|---|---|
-| `@DMG: n` | the target | Adds n to the damage of each hit on the bearer, before DR. `@DMG: x2` or `@DMG: /2` multiplies or divides it. |
-| `DR: n` | the target | Adds n to the bearer's DR. |
-| `VULN: n` | the target | Multiplies the injury by n. Only the highest `VULN` counts. `VULN: x2` is the same as `VULN: 2`. |
-| `DMGRED: n` | the target | Divides the injury by n, to a minimum of 1. Only the highest `DMGRED` counts. `DMGRED: /2` is the same as `DMGRED: 2`. |
-| `IMMUNE` | the target | No injury from matching damage. With no filters, no injury at all. |
-| `INJ: n` | the attacker | Adds n to the injury of each hit the bearer makes. `INJ: x2` or `INJ: /2` multiplies or divides it. |
-| `@INJ: n` | the target | Adds n to the injury of each hit on the bearer. `@INJ: x2` or `@INJ: /2` multiplies or divides it. |
+```
+Slowed; MOVE: -1
+Hobbled; MOVE: /2 [up]
+Bound; MOVE: =0
+Dazed; MOVE: =((HT+DX)/4)/2
+```
 
-`@DMG`, `INJ` and `@INJ` take a number, dice or a multiplier. `VULN` and `DMGRED` take a number or a multiplier. `DR` takes a number.
+- **It starts from the Move of the encumbrance level**, which is set, multiplied and added to, in that order. Move never goes below 0.
+- **Current Move follows the effects** as they are added, changed, switched off, removed or expire.
+- **A sum is not worked out again when a score in it changes.** It updates the next time an effect on the combatant changes or the sheet works out Move.
+- **A vehicle's Move** is acceleration and top speed, such as `2/15*`. Each number changes, so `MOVE: /2 [up]` shows `1/8*`. A number with decimals, such as `0.1`, is not rounded. The Move as written returns when the effects are gone.
+- **Dodge is not changed by `MOVE`.** Use `DEF: /2 [up] dodge` to halve the dodge roll.
 
-### Filters
+---
 
-Every tag in the table except `IMMUNE` can filter on these words:
+## 5. Damage and injury tags
 
-- **The hit location**, as written in the damage window: `Eye`, `Skull`, `Face`, `Neck`, `Torso`, `Vitals`, `Groin`, `Arm`, `Leg`, `Hand`, `Foot`.
-- **The damage type**, in the GURPS abbreviations of the damage roll: `cr`, `cut`, `imp`, `pi-`, `pi`, `pi+`, `pi++`, `burn`, `cor`, `tox`, `fat`, `aff`, `ex`, `frag`, `inc`, `rad`, `sur`, `con`, `dkb`, `nkb`, `dbt`, `nbt`, `exp`.
-- **What made the hit**: `melee` or `ranged`, the weapon name and the mode name. These are the same words `DMG` uses on the damage roll.
+These tags are read in the damage window, each time it works out the injury of a hit. Changing the hit's damage, DR or hit location works it out again, and never uses an effect up.
 
-`IMMUNE` filters on the damage type only.
-
-Damage that was not rolled from a weapon, such as a number dropped on the CT, matches no weapon, mode, `melee` or `ranged` filter. Ongoing damage (section 5) matches the name of its effect as its weapon name.
-
-### Multipliers and rounding
-
-Six tags can multiply or divide: `DMG`, `@DMG`, `INJ`, `@INJ`, `VULN` and `DMGRED`. Their numbers can also have a decimal part.
-
-| Written | Meaning |
-|---|---|
-| `DMG: x2.5` | Multiplies by 2.5. `*2.5` means the same. |
-| `DMG: /5` | Divides by 5. |
-| `DMG: +2.4` | Adds 2.4, which is then rounded. |
-
-A rounding marker says what happens to a fraction. Put it anywhere after the tag. Without one the result is rounded **down**.
-
-| Marker | Rounds | Example | Result |
+| Tag | Put on | What it does | Takes |
 |---|---|---|---|
-| `[down]` | down (the default) | `DMG: +2.4 [down]` | adds 2 |
-| `[up]` | up | `DMG: +2.4 [up]` | adds 3 |
-| `[nearest]` | to the nearest whole number, and .5 goes up | `DMG: +2.5 [nearest]` | adds 3 |
-| | | `DMG: x2.5 [up]` | 7 becomes 18 |
-| | | `DMG: /2.5 [down]` | 7 becomes 2 |
+| `@DMG` | the target | Changes the damage of each hit on the bearer, before DR. | number, dice, multiplier |
+| `DR` | the target | Adds to the bearer's DR. | number |
+| `VULN` | the target | Multiplies the injury. `VULN: 2` and `VULN: x2` are the same. | number, multiplier |
+| `DMGRED` | the target | Divides the injury. `DMGRED: 2` and `DMGRED: /2` are the same. | number, multiplier |
+| `IMMUNE` | the target | No injury from matching damage. With no filters, no injury at all. | filters only |
+| `INJ` | the attacker | Changes the injury of each hit the bearer makes. | number, dice, multiplier |
+| `@INJ` | the target | Changes the injury of each hit on the bearer. | number, dice, multiplier |
 
-How they combine:
+**Filters.** `IMMUNE` filters on the damage type only. The other tags can filter on:
 
-- **Each tag adds first, then multiplies.** A tag has its own point in the sequence (below). At that point all its matching numbers and dice are added, and then its multipliers are applied to the result. `DMG: +2` with `DMG: x2` on a roll of 8 gives (8 + 2) x 2 = 20.
-- **Multipliers of the same tag multiply together.** `DMG: x2` and `DMG: x3` give x6. `DMG: x2` and `DMG: /2` cancel out. `VULN` and `DMGRED` are the exception: only the highest counts.
-- **Rounding happens twice at most for a tag**: once after its adds and once after its multipliers. If its parts ask for different rounding, `[up]` wins, then `[nearest]`, then `[down]`.
-- **Dividing leaves at least 1.** A hit that did damage still does 1 damage after `DMG` or `@DMG` divides it (crushing damage can go to 0), and a hit that did injury still does 1 injury after `INJ`, `@INJ` or `DMGRED` divides it.
-- **A part either adds or multiplies.** To do both, write two parts: `Rage; DMG: +2; DMG: x2`.
-- **Filters work as usual**: `DMG: x2 cut`, `@DMG: /2 [up] burn`, `INJ: x1.5 Vitals`.
-- **`DMG` multiplies the whole roll**: the dice, the weapon's own adds, `DMG` adds and the modifier box. A roll from the half damage button is halved first, rounding down, and then multiplied. The chat shows the sum, such as `(2d6+3)*2.5`, and the roll is noted `[EFFECTS x2.5]`.
-- **Only these six tags.** `ATK: x2` does nothing, and a rounding marker in any other tag is read as a filter word, so that part stops matching.
-- **The halving words are not used here.** `DMG: half-up` does nothing. Write `DMG: /2 [up]`.
+- **The hit location** as the damage window writes it: `Eye`, `Skull`, `Face`, `Neck`, `Torso`, `Vitals`, `Groin`, `Arm`, `Leg`, `Hand`, `Foot`.
+- **The damage type**: `cr`, `cut`, `imp`, `pi-`, `pi`, `pi+`, `pi++`, `burn`, `cor`, `tox`, `fat` and the other abbreviations of the damage roll.
+- **What made the hit**: `melee` or `ranged`, the weapon name and the mode name.
 
-### How the damage window works out injury
+Damage not rolled from a weapon, such as a number dropped on the CT, matches no weapon, mode, `melee` or `ranged` filter. Ongoing damage (section 6) uses the name of its effect as its weapon name.
 
-1. **`@DMG`.** Its adds are added to the damage of the hit, and its multipliers then multiply it.
+### How injury is worked out
+
+The attacker's `DMG` comes first, on the damage roll. `DMG: x2` multiplies the whole roll: the dice, the weapon's adds, `DMG` adds and the modifier box. A roll from the half damage button is halved first, rounding down. The chat shows the sum, such as `(2d6+3)*2.5`.
+
+The damage window then takes these steps:
+
+1. **`@DMG`** adds to the damage of the hit, then multiplies it.
 2. **DR.** The target's DR at the hit location, plus `DR` effects, plus 2 for the skull.
 3. **Armor divisor.** The DR is divided by the attack's armor divisor, after Hardened reduces the divisor. A divisor below 1 raises the DR, and treats DR 0 as DR 1 [B378].
 4. **Penetration.** Damage minus DR.
-5. **Wound modifier.** The damage that got through is multiplied for the damage type, hit location and Injury Tolerance, and rounded down. Any damage that got through does at least 1 injury.
-6. **`IMMUNE`, `VULN`, `DMGRED`.** `IMMUNE` makes the injury 0. Otherwise `VULN` multiplies it and `DMGRED` divides it.
-7. **`INJ` and `@INJ`.** Their adds are added to the injury, and their multipliers then multiply it. The two tags count as one here.
+5. **Wound modifier.** What got through is multiplied for the damage type, hit location and Injury Tolerance, and rounded down. Any damage that got through does at least 1 injury.
+6. **`IMMUNE`, `VULN`, `DMGRED`.** `IMMUNE` makes the injury 0. Otherwise the highest `VULN` multiplies it and the highest `DMGRED` divides it.
+7. **`INJ` and `@INJ`** add to the injury, then multiply it. The two count as one tag here.
 8. **Limb limit.** Injury to an arm or leg stops at just over HP/2, and to a hand or foot at just over HP/3.
-
-The attacker's `DMG` comes before all of this, on the damage roll.
 
 The window's notes list each effect that applied, such as `Damage +2 (effect)`, `Damage x2 (effect)`, `DR +3 (effect)` or `Injury +1 (effect)`.
 
-Example: a 1d+3 cut attack rolls 7 against DR 3.
-
-| Effects | Sum | Injury |
-|---|---|---|
-| none | (7 - 3) x 1.5 | 6 |
-| `@DMG: +2` on the target | (7 + 2 - 3) x 1.5 | 9 |
-| `INJ: +1` on the attacker | (7 - 3) x 1.5 + 1 | 7 |
-| both | (7 + 2 - 3) x 1.5 + 1 | 10 |
-
-Example with multipliers: a 2d+1 cut attack rolls 8 against DR 3. The attacker has `DMG: +2`, `DMG: x2` and `INJ: +1`. The target has `@DMG: +3`, `@DMG: /2` and `VULN: x2`.
+Example: a 2d+1 cut attack rolls 8 against DR 3. The attacker has `DMG: +2`, `DMG: x2` and `INJ: +1`. The target has `@DMG: +3`, `@DMG: /2` and `VULN: x2`.
 
 | Step | Sum | Result |
 |---|---|---|
@@ -268,82 +236,70 @@ Example with multipliers: a 2d+1 cut attack rolls 8 against DR 3. The attacker h
 | `VULN: x2` | 12 x 2 | 24 injury |
 | `INJ: +1` | 24 + 1 | 25 injury |
 
-### @DMG, INJ and @INJ
+### Rules for DMG, @DMG, INJ and @INJ
 
-`DMG`, `@DMG` and `INJ` each work at a different point:
+- **`DMG` needs the attacker to roll the damage. `@DMG` works however the damage arrives.** What `@DMG` adds is part of the hit: DR is taken off it, the wound modifier multiplies it and it counts for knockback.
+- **`INJ` and `@INJ` only change a hit that does injury.** They do nothing if nothing gets through DR or the target is immune. Nothing else multiplies what they add.
+- **Each tag adds first, then multiplies.** All its matching numbers and dice are added and rounded, then its multipliers are multiplied together and applied. `DMG: x2` and `DMG: /2` cancel out.
+- **Negative numbers reduce**, down to 0 damage or 0 injury.
+- **Dividing leaves at least 1.** A hit that did damage still does 1 after `DMG` or `@DMG` divides it (crushing can go to 0). A hit that did injury still does 1 after `INJ`, `@INJ` or `DMGRED` divides it.
+- **They can't be set with `=`.**
+- **A targeted effect counts only against its targets.** A targeted `INJ` applies to hits on those targets, and a targeted `@DMG` or `@INJ` to hits from them.
+- **`INJ` needs an attacker**, so it does not apply to ongoing damage. `@DMG` and `@INJ` do.
 
-- **`DMG`** on the attacker changes the damage roll (section 3). It only applies when that attacker rolls the damage.
-- **`@DMG`** on the target changes the damage of every hit on it, in the damage window, so it works however the damage arrives. The added damage is part of the hit: DR is taken off it, the wound modifier multiplies it and it counts for knockback.
-- **`INJ`** on the attacker and **`@INJ`** on the target change the injury, after DR, the armor divisor, the wound modifier, `VULN` and `DMGRED`. Nothing else multiplies what they add.
+### Effect dice on a hit
 
-Rules for all three:
-
-- **Negative numbers reduce**, down to 0 damage for `@DMG` and 0 injury for `INJ` and `@INJ`.
-- **All matching adds are added together, and all matching multipliers are multiplied together.**
-- **`INJ` and `@INJ` only change a hit that does injury.** If nothing gets through DR, or the target is immune, they do nothing.
-- **The limb limit still applies** after they are added.
-- **`@DMG` dice are thrown with the damage roll** when it is made at the target: dropped on it, or rolled with it targeted. The roll is noted `[EFFECTS 2d6]` and the hit arrives with them counted. The damage window throws them instead when the damage arrives another way (typed in, or dragged from chat), when the roll is halved or multiplied, when the part filters on a hit location, and when the part takes damage off (`@DMG: -1d`). A part with no dice (`@DMG: +2`) is always added in the damage window.
-- **Other dice are thrown once for each hit**, the first time the damage window counts them. The roll shows in chat, such as `[EFFECT] INJ: 1d imp`, with `Hit on Orc` under it. The hit keeps that roll if you change its hit location, DR or damage afterwards.
-- **The hit waits for its dice.** Until they land the hit's note reads `Rolling effect dice` and its Apply button is hidden. The injury fills in when they land. `INJ` and `@INJ` dice are thrown after any `@DMG` dice have landed, because they only count for a hit that does injury.
-- **A targeted effect counts only against its targets.** A targeted `INJ` applies only to hits on those targets. A targeted `@DMG` or `@INJ` applies only to hits from them.
-- **`INJ` needs an attacker**, so it does not apply to ongoing damage (`DMGO`, `FATO`). `@DMG` and `@INJ` do.
+- **`@DMG` dice are thrown with the damage roll** when it is made at the target, dropped on it or rolled with it targeted. The roll is noted `[EFFECTS 2d6]`.
+- **The damage window throws them instead** when the damage arrives another way (typed in, or dragged from chat), when the roll is halved or multiplied, when the part filters on a hit location, and when it takes damage off (`@DMG: -1d`).
+- **`INJ` and `@INJ` dice are thrown once for each hit**, the first time the damage window counts them. The chat shows the roll with `Hit on Orc` under it. The hit keeps that roll if its hit location, DR or damage changes.
+- **The hit waits for its dice.** Until they land its note reads `Rolling effect dice` and its Apply button is hidden.
 
 ### Examples
 
 ```
 Armor (spell); DR: 3
 Helmet; DR: 4 skull, face
-Fire Resistance; DR: 5 burn
 Missile Shield; DR: 5 ranged
 Vulnerability (Fire x2); VULN: 2 burn
 Damage Reduction /2; DMGRED: 2
 Immunity to Poison; IMMUNE: tox
 Oil-Soaked; @DMG: +2 burn
-Cursed Wound; @DMG: 1d
-Bane of Swords; @DMG: +2 Broadsword, Shortsword
-Poisoned Blade; INJ: +2 cut, imp
+Stone Skin; @DMG: /2 cut, imp
+Glass Jaw; @DMG: x1.5 [nearest] Face, Skull
 Venom; INJ: 1d imp
 Poisoned Dagger; INJ: +2 Dagger
 Tough Hide; @INJ: -1
-Brittle Bones; @INJ: +1 cr
 Giant Strength; DMG: x2 melee
-Weakened; DMG: /2 [up]
-Glass Jaw; @DMG: x1.5 [nearest] Face, Skull
-Stone Skin; @DMG: /2 cut, imp
-Deep Wounds; INJ: x1.5 [up]
-Unliving; @INJ: /2 imp
 ```
 
 ### IMMUNE also blocks effects by name
 
-`IMMUNE: <name>` stops an effect from being added when one of that effect's untagged names matches. The chat says the target is immune.
+`IMMUNE: <name>` stops an effect from being added when one of its untagged names matches. The chat says the target is immune. An `IMMUNE` with no words blocks no effects.
 
 ```
 IMMUNE: stunned      blocks "Stunned" and "Stunned; DEF: -4"
-IMMUNE: shock        blocks Shock (including automatic Shock, section 9)
+IMMUNE: shock        blocks Shock, including automatic Shock (section 10)
 ```
-
-Only named immunities block effects. An `IMMUNE` with no words does not.
 
 ---
 
-## 5. Ongoing tags
+## 6. Ongoing tags
 
 These fire at the **start of the bearer's turn** in combat. The GM's client applies them.
 
 | Tag | Effect | Example |
 |---|---|---|
-| `DMGO` | Rolls damage onto the bearer. It lands in the damage window as a hit, so DR and the tags of section 4 still apply. | `On Fire; DMGO: 1d-1 burn` |
+| `DMGO` | Rolls damage onto the bearer. It lands in the damage window as a hit, so DR and the tags of section 5 apply. | `On Fire; DMGO: 1d-1 burn` |
 | `FATO` | Fatigue loss, the same way. | `Exertion; FATO: 1` |
 | `HEALO` | Heals HP, or FP with the word `FP`. | `HEALO: 1` or `HEALO: 1d FP` |
 
-All three take a number or dice (section 1, Dice). Dice are thrown on the table, and the damage or healing follows when they land. `HEALO` does nothing if the bearer has no injury, or no fatigue for FP, and throws no dice then.
+All three take a number or dice. `HEALO` does nothing, and throws no dice, if the bearer has no injury (or no fatigue, for FP).
 
 ---
 
-## 6. Duration and expiration
+## 7. Duration and expiration
 
-GURPS combat time is one second per turn, so effect durations are counted in **seconds**. The duration unit field shows `SEC`. Minutes are converted to seconds when the effect is added (1 minute = 60). Hours and days never tick in combat.
+GURPS combat time is one second per turn, so durations are counted in **seconds**. Minutes are converted when the effect is added (1 minute = 60). Hours and days never tick in combat.
 
 The expiration button on the effect sets how the duration behaves:
 
@@ -351,175 +307,158 @@ The expiration button on the effect sets how the duration behaves:
 |---|---|
 | -STA (default) | Counts down at the **start** of the turn. Expires at 0. |
 | -END | Counts down at the **end** of the turn. Expires at 0. |
-| ENDNEXT | Lasts until the end of the bearer's **next** turn (Effects window only; used by Shock). |
-| +STA | Counts **up** at the start of each turn and never expires. Use it to track how long something has lasted (for example, seconds of Concentrate). |
+| ENDNEXT | Lasts until the end of the bearer's **next** turn. Effects window only. Shock uses it. |
+| +STA | Counts **up** at the start of each turn and never expires. Use it to track how long something has lasted, such as seconds of Concentrate. |
 | +END | Counts up at the end of each turn and never expires. |
-| HR | Duration in hours. Shown, never counted down in combat. (CT only) |
-| DAY | Duration in days. Shown, never counted down in combat. (CT only) |
+| HR, DAY | Duration in hours or days. Shown, never counted down in combat. CT only. |
 | PERM | Never expires and has no duration. |
 
-Notes:
-
 - A count-down effect added with a duration of 0 becomes PERM.
-- Count-down and count-up use the **source's** turn when the source is in the CT, and otherwise the bearer's turn. A global effect with no source counts once per round.
-- Effects added from the condition buttons use the **bearer's** turn (their effect shows `[INITTARGET]`), whoever was active when they were added. All Out Defense therefore lasts until the bearer's next turn. They still record who was active as their source.
-- A condition applied some other way (an attack, a spell, a typed effect) keeps the normal timing above. Add `[INITTARGET]` to it to time it on the bearer's turn instead.
-- Only one count-up effect with the same name can be on a combatant at a time. Adding a second one is refused with a message.
-- Remove an effect by hand when the GM decides it ends. Nothing expires a PERM, HR or DAY effect automatically.
+- Counting uses the **source's** turn when the source is in the CT, and otherwise the bearer's turn. A global effect with no source counts once per round.
+- Effects from the condition buttons count on the **bearer's** turn, whoever was active when they were added (the effect shows `[INITTARGET]`). All Out Defense therefore lasts until the bearer's next turn. Add `[INITTARGET]` to any other effect to time it the same way.
+- A combatant can have only one count-up effect of a given name.
+- Nothing expires a PERM, HR or DAY effect. Remove it by hand.
 
 ---
 
-## 7. Conditionals
+## 8. Conditionals
 
-A conditional part controls **every part after it** in the same effect. Put the conditional first.
+A conditional part controls **every part after it** in the same effect.
 
 ```
 IF: <check>; TAG: ...          checks the bearer
 IFT: <check>; TAG: ...         checks the other side of the roll
 ```
 
-`ELSEIF:`, `ELSEIFT:` and `ELSE` continue a chain. Combine checks with `AND` and `OR`, and negate one with `!`.
+`ELSEIF:`, `ELSEIFT:` and `ELSE` continue a chain. Combine checks with `AND` and `OR`, and negate one with `!`. A roll with no target never passes an `IFT:` check.
 
 | Check | True when | Example |
 |---|---|---|
 | Condition name | The combatant has that condition or effect name | `IF: Prone` |
-| `CONDITION(name)` | Same, written out | `IFT: CONDITION(Stunned)` |
+| `CONDITION(name)` | The same, written out | `IFT: CONDITION(Stunned)` |
 | `CUSTOM(text)` | The combatant has an effect with that name | `IF: CUSTOM(Berserk)` |
-| `STATUS(name)` | The combatant's GURPS health status is that one: `Healthy`, `Good`, `Fair`, `Serious`, `Critical`, `Dead`, `Destroyed`, or `Wounded` (any injury) | `IF: Serious` |
-| `FACTION(x)` | Faction is `friend`, `neutral` or `foe`; or `ally`, `enemy`, `self`, `notself` relative to the other side | `IFT: FACTION(foe)` |
+| `STATUS(name)` | The combatant's health status is `Healthy`, `Good`, `Fair`, `Serious`, `Critical`, `Dead` or `Destroyed`, or `Wounded` for any injury. The name alone also works. | `IF: Serious` |
+| `FACTION(x)` | Faction is `friend`, `neutral` or `foe`, or `ally`, `enemy`, `self` or `notself` relative to the other side | `IFT: FACTION(foe)` |
 | `NAME(text)` | The combatant's CT name contains the text | `IFT: NAME(Orc)` |
-| `RANGE(n)` | Distance to the other side is n or less (use `<`, `>`, `=`, `>=` for other comparisons) | `IFT: RANGE(2)` |
-
-Examples:
+| `RANGE(n)` | The other side is n or less away. `<`, `>`, `=` and `>=` give other comparisons. | `IFT: RANGE(2)` |
 
 ```
 Hates Orcs; IFT: NAME(Orc); ATK: +1
 Last Stand; IF: Serious; CHECK: +1
 Point-Blank; IFT: RANGE(1); ATK: +1 ranged
-IF: Prone; DEF: +1 dodge
 ```
-
-`IFT:` needs a target. A roll made with no target never passes an `IFT:` check.
 
 ---
 
-## 8. Built-in conditions
+## 9. Built-in conditions
 
-The Effects window has a button for each GURPS condition. Most add just the name, which is useful for token icons and `IF:` checks. These ones add modifiers or timing too:
+The Effects window has a button for each GURPS condition. Most add just the name, for token icons and `IF:` checks. These add modifiers or timing too:
 
 | Button | Adds | Timing |
 |---|---|---|
-| All Out Attack | name | 1 second, -STA |
-| All Out Defense (Dodge), (Parry), (Block) | name `All Out Defense` with `DEF: +2 dodge`, `parry` or `block` | 1 second, -STA |
-| Committed | name | 1 second, -STA |
-| Stunned | `DEF: -4` | +END (count up; remove when they recover) |
+| All Out Attack, Committed | name | 1 second, -STA |
+| All Out Defense (Dodge), (Parry), (Block) | `All Out Defense` with `DEF: +2 dodge`, `parry` or `block` | 1 second, -STA |
+| Stunned | `DEF: -4` | +END (remove on recovery) |
 | Shock | name | ENDNEXT |
 | On Fire, Spell, Surprised | name | +END |
 | Crouched | `ATK: -2 melee; @ATK: -2 ranged` | PERM |
 | Kneeling, Seated | `ATK: -2 melee; DEF: -2; @ATK: -2 ranged` | PERM |
 | Prone, Supine | `ATK: -4 melee; DEF: -3; @ATK: -2 ranged` | PERM |
 
-Other conditions available: Blinded, Bound, Cover (and Very Light to Full), Crippled, Disarmed, Drunk, Flying, Grappled, Mounted, Pinned, Reloading, Sickened, Surrendered, Unconscious, Unready. These add no modifiers. Add tags yourself if you want them automated, for example `Grappled; DX: -4; CHECK: -4 dx; ATK: -4`.
+The other conditions add no modifiers: Blinded, Bound, Cover (and Very Light to Full), Crippled, Disarmed, Drunk, Flying, Grappled, Mounted, Pinned, Reloading, Sickened, Surrendered, Unconscious, Unready. Add tags yourself to automate one, such as `Grappled; DX: -4; CHECK: -4 dx; ATK: -4`.
 
-Two names do something on their own:
-
-- An effect named `SKIPTURN` makes the CT skip that combatant's turn while it is active.
-- An effect named `Aim` shows an aim icon on the token.
+Two names do something on their own. An effect named `SKIPTURN` makes the CT skip that combatant's turn, and one named `Aim` shows an aim icon on the token.
 
 ---
 
-## 9. Automatic effects
+## 10. Automatic effects
 
-The ruleset adds two effects by itself, to combatants in the CT.
+The ruleset adds three effects by itself, to combatants in the CT.
 
-### Shock
+| Effect | When | Written as | Lasts |
+|---|---|---|---|
+| Shock | The combatant takes injury | `Shock; CHECK: -N dx, iq; ATK: -N` | Until the end of its next turn |
+| Low FP | Below 1/3 FP [B426] | `Low FP; ST: /2 [up]` | Until FP is back to 1/3 or more |
+| Half Move and Dodge | Below 1/3 HP [B419] or FP [B426] | `Half Move and Dodge; MOVE: /2 [up]; DEF: /2 [up] dodge` | Until HP and FP are both back to 1/3 or more |
 
-When a combatant takes injury, the ruleset adds a Shock effect: -1 per HP of injury (per HP/10 for 20+ HP), to a maximum of -4, until the end of the victim's next turn. A new hit adds to the existing penalty, still capped at -4. It is written as:
+**Shock.** N is 1 per HP of injury (per HP/10 at 20 HP or more), to a maximum of 4. A new hit adds to the penalty, still to a maximum of 4. Turn it off with the option **Combat: Add Shock when injured**, or for one character with `IMMUNE: shock` (High Pain Threshold).
 
-```
-Shock; CHECK: -N dx, iq; ATK: -N
-```
+**Low FP.** ST rolls are made against half ST, rounded up. ST-based skills and damage do not change.
 
-Turn it off with the option **Combat: Add Shock when injured**, or for one character with `IMMUNE: shock` (for example High Pain Threshold). Automatic Shock stopped this way posts nothing in the chat.
+**Half Move and Dodge.**
 
-### Low FP
+- Current Move on the sheet and the CT shows the halved Move.
+- Dodge rolls are made against half Dodge. The Dodge score does not change, and the roll shows the halving, as in `(9/2)=(5)`. A retreat or other bonus is added after. The GM's combat tracker and the locked character sheet show the halved Dodge.
+- One effect covers both causes, so low HP and low FP together still halve only once.
+- It replaces the Half Move/Dodge checkbox of earlier versions. A campaign saved with the box ticked gets the effect on load, if the combatant is still below 1/3.
 
-Below 1/3 of their FP, a character's ST is halved, rounding up [B426]. This changes ST rolls only, not ST-based skills or damage. The ruleset adds a permanent effect:
+**Vehicles** get Half Move and Dodge below 1/3 HP only. A vehicle has no FP, so it never gets Low FP, and it gets no Shock.
 
-```
-Low FP; ST: half-up
-```
+**Edits don't last.** If Low FP or Half Move and Dodge is edited or removed while the combatant is still below 1/3, it is put back the next time HP or FP changes. To halve Move or Dodge for another reason, use an effect with another name, such as `Hobbled; MOVE: /2 [up]`. Two halvings both count, so Move would be quartered.
 
-The effect is removed when FP recovers to 1/3 or more. Half Move and Dodge is ticked at the same point.
-
-### Who sees them
-
-Shock and Low FP on a friendly combatant are shown to everyone. On a combatant that is not friendly (foe, neutral or no faction) they are added for the GM only: players do not see the effect in the CT, on the token or in the chat. The effect still applies to that combatant's rolls.
-
-Set the option **Combat: Show non-friendly auto effects** to All to show them to everyone. The option is read when the effect is added, and the GM can change one effect afterwards with its visibility button in the CT.
+**Who sees them.** On a friendly combatant these effects are shown to everyone. On any other combatant they are GM only: players don't see them in the CT, on the token or in chat, and they still apply to its rolls. Set the option **Combat: Show non-friendly auto effects** to All to show them to everyone. The option is read when the effect is added, and the GM can change one effect with its visibility button.
 
 ---
 
-## 10. Worked examples
+## 11. Worked examples
 
 | Situation | Effect |
 |---|---|
 | Combat Reflexes | `Combat Reflexes; DEF: +1; SKILL: +1 Fast-Draw` |
-| Magery 2 (IQ-based spells) | `Magery 2; SPELL: +2 iq` (the bonus applies when the spell is rolled; the sheet shows the level without it) |
+| Magery 2 | `Magery 2; SPELL: +2 iq` (applies when the spell is rolled; the sheet shows the level without it) |
 | Stealth bonus in a cloak | `Elven Cloak; SKILL: +2 Stealth` |
-| Bless +1 to all success rolls | `Blessed; CHECK: +1` |
-| Mental penalty except Will | `Drugged; IQ: -2; CHECK: -2 iq` (Will and Per untouched) |
+| +1 to all success rolls | `Blessed; CHECK: +1` |
+| Mental penalty except Will | `Drugged; IQ: -2; CHECK: -2 iq` |
 | Shield, DB 2 | `Medium Shield; DEF: +2` |
-| Aimed with an Acc 3 rifle | `Aim; ATK: +3 ranged` (remove it after the shot) |
-| Bad footing | `Bad Footing; ATK: -2; DEF: -1` |
+| Aimed with an Acc 3 rifle | `Aim; ATK: +3 ranged` (remove after the shot) |
 | Darkness, -3 vision | `Dim Light; ATK: -3; DEF: -3; PER: -3` |
 | Wounded arm | `Hurt Arm; ATK: -2 melee; DEF: -2 parry, block` |
-| Ranged attackers penalised by smoke | on the target: `Smoke; @ATK: -2 ranged` |
-| Feint result | on the attacker, targeted at the victim: `Feint; @DEF: -3` (the victim must target the attacker when defending; remove after the attack) |
+| Smoke around the target | on the target: `Smoke; @ATK: -2 ranged` |
+| Feint result | on the attacker, targeted at the victim: `Feint; @DEF: -3` (the victim must target the attacker when defending) |
 | Bonus only against orcs | `Orc Hunter; IFT: NAME(Orc); ATK: +1; DEF: +1` |
-| Strength spell on damage | `Might; DMG: +1 melee` |
-| Flaming weapon | `Flaming Sword; DMG: 1d burn` (adds 1d burn to every damage roll; add a filter such as `Broadsword` to limit it to one weapon) |
-| Bonus with one weapon type | `Weapon Master (Sword); DMG: +1 Broadsword, Shortsword` |
-| Takes extra damage from fire | on the target: `Oil-Soaked; @DMG: +2 burn` (adds 2 to the damage of every burning hit, before DR) |
-| Extra injury past armor | on the attacker: `Envenomed; INJ: +1` (adds 1 to the injury of every hit that gets through DR) |
-| Shrugs off part of each wound | on the target: `Hard to Kill; @INJ: -1` (takes 1 off the injury of every hit, down to 0) |
-| Double damage for one blow | on the attacker: `Mighty Blow; DMG: x2` (the whole roll is doubled, before DR) |
-| Takes half damage from fire | on the target: `Fire Ward; @DMG: /2 burn` (halved before DR, rounding down, to a minimum of 1) |
+| Flaming weapon | `Flaming Sword; DMG: 1d Broadsword` (adds 1d to Broadsword damage, of the roll's damage type) |
+| Bonus with some weapons | `Weapon Master; DMG: +1 Broadsword, Shortsword` |
+| Grappling with a skill | `Grapple; DX: =Wrestling+2` |
+| Cannot defend | `Surprised; DEF: =0` |
+| Cannot move | `Bound; MOVE: =0` |
 | Poisoned | `Poisoned; DMGO: 1 tox` with a duration in seconds |
-| Fast healing | `Regeneration (Extreme); HEALO: 1` |
-| Holding breath | `Holding Breath; FATO: 1` (adjust to the rate the GM uses) |
-| Concentration counter | `Concentrating` with +STA, duration 0 |
+| Fast healing | `Regeneration; HEALO: 1` |
+| Holding breath | `Holding Breath; FATO: 1` |
+| Concentration counter | `Concentrating` with +STA and a duration of 0 |
 
 ---
 
-## 11. What is not automated
+## 12. What is not automated
 
-Effects do not do these. Apply them by hand:
+Apply these by hand:
 
-- **Changing a score itself**: halving Move or Dodge, setting Move to 0, changing Basic Speed, Basic Lift, HP or FP maximums, or SM. There is no `MOVE:` tag, and the halving words and multipliers work on rolls, damage and injury, not on scores. (The Half Move/Dodge checkbox on the sheet still handles reeling and very tired.)
-- **Dice on success rolls**: `CHECK`, `SKILL`, `ATK` and similar only use the number. For extra dice of damage use `DMG` or `@DMG`, and for extra dice of injury use `INJ` or `@INJ`.
-- **Attribute tags flowing to skills**: by design, see section 3.
-- **Effects on characters not in the CT**.
-- **Fright Checks, knockback, knockdown and stunning rolls** have no tag of their own. They are read only if they go through an attribute or skill roll (for example `WILL:` on a Will roll).
+- **Changing a score itself**: Dodge on the sheet, Basic Speed, Basic Move, Basic Lift, HP or FP maximums, or SM. Multipliers and set values work on rolls, damage, injury and current Move only. The combat tracker and the locked character sheet show Dodge, Parry and Block after effects, but the scores themselves are not changed.
+- **Dice on success rolls.** `CHECK`, `SKILL`, `ATK` and similar use only the number.
+- **Attribute tags flowing to skills**, by design (section 3).
+- **Effects on characters not in the CT.**
+- **Fright Checks, knockback, knockdown and stunning rolls** have no tag of their own. Effects reach them only through an attribute or skill roll, such as `WILL:` on a Will roll.
 
 ---
 
-## 12. Quick reference
+## 13. Quick reference
 
 ```
 Name; TAG: +n filter, filter; TAG: -n !filter
 
-Rolls:       ST DX IQ HT WILL PER  CHECK  SKILL SPELL POWER  ATK @ATK  DEF @DEF  REACT INIT  DMG
-Damage:      @DMG  DR  VULN  DMGRED  IMMUNE   (on the target, read in the damage window)
-Injury:      INJ (on the attacker)  @INJ (on the target)   (added after DR and the wound modifier)
-Ongoing:     DMGO  FATO  HEALO   (start of the bearer's turn)
-Dice:        1d = 1d6   4d+2 = 4d6+2   1d4+2   (DMG @DMG INJ @INJ DMGO FATO HEALO only)
-Multiply:    x2.5  /5   (in place of the number: DMG @DMG INJ @INJ VULN DMGRED; adds first, then multiplies)
-Rounding:    [up]  [down]  [nearest]   (same tags; down if not given)
-Halving:     half-up  half-down  half   (in place of the number in a success, reaction or initiative tag)
-Logic:       IF:  IFT:  ELSEIF:  ELSEIFT:  ELSE   (AND, OR, !)
-Checks:      <condition>  CONDITION()  CUSTOM()  STATUS()  FACTION()  NAME()  RANGE()
-Timing:      -STA  -END  ENDNEXT  +STA  +END  HR  DAY  PERM   (durations in seconds)
-Special:     IMMUNE: <effect name>   SKIPTURN   Aim   automatic Shock   automatic Low FP
-Options:     Combat: Add Shock when injured   Combat: Show non-friendly auto effects
+Rolls:     ST DX IQ HT WILL PER  CHECK  SKILL SPELL POWER  ATK @ATK  DEF @DEF  REACT INIT  DMG
+Move:      MOVE                            current Move on the sheet and CT
+Damage:    @DMG  DR  VULN  DMGRED  IMMUNE  on the target, read in the damage window
+Injury:    INJ (attacker)  @INJ (target)   after DR and the wound modifier
+Ongoing:   DMGO  FATO  HEALO               start of the bearer's turn
+Dice:      1d = 1d6   4d+2 = 4d6+2   1d4+2   DMG @DMG INJ @INJ DMGO FATO HEALO only
+Multiply:  x2.5  /5                        not DR IMMUNE DMGO FATO HEALO
+Set:       =10  =DX+2  =Wrestling+2        roll tags except DMG, and MOVE
+Rounding:  [up]  [down]  [nearest]         down if not given
+Order:     rolls and Move: set, multiply, add     damage and injury: add, multiply
+Logic:     IF:  IFT:  ELSEIF:  ELSEIFT:  ELSE     AND  OR  !
+Checks:    <condition>  CONDITION()  CUSTOM()  STATUS()  FACTION()  NAME()  RANGE()
+Timing:    -STA  -END  ENDNEXT  +STA  +END  HR  DAY  PERM     durations in seconds
+Special:   IMMUNE: <effect name>   SKIPTURN   Aim
+Automatic: Shock   Low FP   Half Move and Dodge
+Options:   Combat: Add Shock when injured   Combat: Show non-friendly auto effects
 ```

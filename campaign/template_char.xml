@@ -68,6 +68,32 @@
     </number_charfield>
 	</template>
 
+  <!-- A PC's defense after effects. Sits over the defense named in <aftereffects> and shows in its
+       place while effects change it and the sheet is locked. -->
+  <template name="number_charcontrol">
+    <basicnumberc>
+      <script file="campaign/scripts/campaign_rollable.lua" />
+      <center />
+      <nodrop />
+    </basicnumberc>
+  </template>
+  <template name="number_attribute_aftereffects">
+    <number_charcontrol>
+      <anchored width="40" height="30" />
+      <font>sheetnumberlarge</font>
+      <readonly />
+      <invisible />
+      <script file="campaign/scripts/char_defense_aftereffects.lua" />
+    </number_charcontrol>
+  </template>
+  <!-- Holds the place of a defense box, whichever of the two fields is showing. -->
+  <template name="anchor_attribute">
+    <genericcontrol>
+      <anchored width="40" height="30" />
+      <disabled />
+    </genericcontrol>
+  </template>
+
   <template name="number_combat_attribute">
     <number_charfield>
       <anchored width="40" height="30" />

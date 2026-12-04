@@ -57,8 +57,7 @@ function handleAbilityShare(node, tOutput)
 	end
 end
 
--- The type field of a skill, spell or power on a character sheet. On a library record that field holds
--- the record's category ("Skill"), which the heading already shows, so it is left out.
+-- A sheet ability's type. Empty for a library record, where it only repeats the category.
 local function getSheetAbilityType(node, sCategory, sLibraryField)
 	local sType = StringManager.trim(DB.getText(node, "type", ""));
 	if (sType:lower() == sCategory) or (DB.getText(node, sLibraryField, "") ~= "") then
@@ -276,7 +275,7 @@ function handleItemShare(node, tOutput)
 	end
 end
 
--- Adds "Label: value" for each of an item's fields that has a value, labelled with item_label_<field>.
+-- Adds "Label: value" for each item field that has a value.
 function addItemShareFields(node, tOutput, tFields)
 	for _,sField in ipairs(tFields) do
 		local sValue = StringManager.trim(DB.getText(node, sField, ""));
@@ -286,7 +285,7 @@ function addItemShareFields(node, tOutput, tFields)
 	end
 end
 
--- Adds one line per named weapon mode record (such as an import's modes): "Mode: field values".
+-- Adds one line per named weapon mode.
 function addItemShareModes(node, tOutput, sList, tFields)
 	for _,nodeMode in ipairs(DB.getChildList(node, sList)) do
 		local sModeName = StringManager.trim(DB.getText(nodeMode, "modename", ""));

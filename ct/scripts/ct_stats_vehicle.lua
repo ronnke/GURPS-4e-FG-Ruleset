@@ -12,9 +12,11 @@ function onClose()
 end
 
 function onHPSTChanged()
-    DB.setValue(getDatabaseNode(), "attributes.hitpoints", "number", ManagerGURPS4e.getVehicleHP(getDatabaseNode()));
-    DB.setValue(getDatabaseNode(), "hps", "number", ManagerGURPS4e.getVehicleHP(getDatabaseNode()));
+    local node = getDatabaseNode();
+    local nHP = ManagerGURPS4e.getVehicleHP(node);
+    DB.setValue(node, "attributes.hitpoints", "number", nHP);
+    DB.setValue(node, "hps", "number", nHP);
 
-    ActionDamage.updateDamage(getDatabaseNode());
-    ActionFatigue.updateFatigue(getDatabaseNode());
+    ActionDamage.updateDamage(node);
+    ActionFatigue.updateFatigue(node);
 end

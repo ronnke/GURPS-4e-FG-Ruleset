@@ -53,8 +53,24 @@ local function handleSecretRolls(draginfo, rActor, tRolls)
 	return true;
 end
 
+-- CoreRPG reads a roll's "n..." fields back as numbers, so a target written as text ("50/70", "11c",
+-- "10U") would come back empty. Roll against its first number and keep the text in sTargetText.
+function prepareRollTarget(rRoll)
+	if not rRoll or (type(rRoll.nTarget) ~= "string") then
+		return;
+	end
+	if not tonumber(rRoll.nTarget) then
+		rRoll.sTargetText = rRoll.nTarget;
+	end
+	rRoll.nTarget = ActionsManagerGURPS4e.getRollTargetNumber(rRoll);
+end
+
 function performAction(draginfo, rActor, rRoll)
-	if not rRoll or handleSecretRolls(draginfo, rActor, { rRoll }) then
+	if not rRoll then
+		return;
+	end
+	ActionsManagerGURPS4e.prepareRollTarget(rRoll);
+	if handleSecretRolls(draginfo, rActor, { rRoll }) then
 		return;
 	end
 	ActionsManager.performAction(draginfo, rActor, rRoll);
@@ -67,6 +83,9 @@ function performMultiAction(draginfo, rActor, sType, tRolls)
 	if #tRolls == 1 then
 		ActionsManagerGURPS4e.performAction(draginfo, rActor, tRolls[1]);
 		return;
+	end
+	for _,rRoll in ipairs(tRolls) do
+		ActionsManagerGURPS4e.prepareRollTarget(rRoll);
 	end
 	if handleSecretRolls(draginfo, rActor, tRolls) then
 		return;
@@ -97,44 +116,121 @@ function outputRollMessage(rRoll, rMessage)
 	end
 end
 
+-- Stands for the dice in the working of a dice roll.
+DICE_MARK = "#";
+
+-- Applies effects to a roll. tTags are read from the roller and tTargetTags from the other side.
+-- A roll against a value (rRoll.nTarget) has the value set, then multiplied. A roll of dice alone
+-- (reaction, initiative) carries the set value and multiplier for after the roll (applyDiceAmounts).
+-- Numbers added become the roll's modifier.
 function applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors, tTargetTags)
 	if not rRoll then
 		return;
 	end
 
-	local nTotal = 0;
-	local nTotalCount = 0;
-	local function addModifiers(rActor, tActorTags, rOther)
-		if not rActor then
-			return;
-		end
-		for _,sTag in ipairs(tActorTags or {}) do
-			local nMod, nCount = EffectManagerGURPS4e.getEffectModifier(rActor, sTag, tDescriptors, rOther);
-			nTotal = nTotal + nMod;
-			nTotalCount = nTotalCount + nCount;
-		end
-	end
-	addModifiers(rSource, tTags, rTarget);
-	addModifiers(rTarget, tTargetTags, rSource);
-
-	local sHalving = ActionsManagerGURPS4e.getRollHalving(rSource, rTarget, tTags, tDescriptors, tTargetTags);
-	if sHalving then
-		if rRoll.nTarget ~= nil then
-			local nBase = ActionsManagerGURPS4e.getRollTargetNumber(rRoll);
-			local nHalfMod = ActionsManagerGURPS4e.getHalvingMod(nBase, sHalving);
-			if nHalfMod ~= 0 then
-				nTotal = nTotal + nHalfMod;
-				nTotalCount = nTotalCount + 1;
-			end
-		else
-			rRoll.sHalving = sHalving;
-		end
-	end
-
-	if nTotalCount <= 0 then
+	local tAmounts = ActionsManagerGURPS4e.getRollAmounts(rSource, rTarget, tTags, tDescriptors, tTargetTags);
+	if tAmounts.nCount <= 0 then
 		return;
 	end
-	ActionsManagerGURPS4e.applyRollEffectModifier(rRoll, nTotal, nTotalCount);
+
+	local sValueText = EffectManagerGURPS4e.getAmountsValueText(tAmounts);
+	if sValueText ~= "" then
+		if rRoll.nTarget ~= nil then
+			-- vTargetSheet keeps the starting value, so effects are never applied to their own result.
+			local vBase = rRoll.vTargetSheet or rRoll.nTarget;
+			rRoll.vTargetSheet = vBase;
+			local nBase = ActionsManagerGURPS4e.getRollTargetNumber({ nTarget = vBase });
+			local nValue = EffectManagerGURPS4e.getAmountsValue(nBase, tAmounts, true);
+			rRoll.sTargetWork = EffectManagerGURPS4e.getAmountsWorkText(nBase, tAmounts);
+			-- A defense keeps the letter after its number ("10U").
+			if (type(vBase) == "number") or not tostring(vBase):match("%d") then
+				rRoll.nTarget = nValue;
+			else
+				rRoll.nTarget = (tostring(vBase):gsub("%-?%d+", tostring(nValue), 1));
+			end
+		else
+			rRoll.nDiceSet = tAmounts.nSet;
+			if #tAmounts.tMult > 0 then
+				rRoll.nDiceMult = tAmounts.nMult;
+				rRoll.sDiceRound = tAmounts.sMultRound or "down";
+			end
+			rRoll.sDiceWork = EffectManagerGURPS4e.getAmountsWorkText(DICE_MARK, tAmounts);
+		end
+	end
+	ActionsManagerGURPS4e.applyRollEffectNote(rRoll, sValueText, EffectManagerGURPS4e.roundValue(tAmounts.nAdd, tAmounts.sAddRound), #tAmounts.tAdd);
+end
+
+-- Adds nAdd to the roll with its note: "[EFFECTS +2]" or "[EFFECTS ST/2 up, +2]".
+function applyRollEffectNote(rRoll, sValueText, nAdd, nAddCount)
+	if (sValueText or "") == "" then
+		if nAddCount > 0 then
+			ActionsManagerGURPS4e.applyRollEffectModifier(rRoll, nAdd, nAddCount);
+		end
+		return;
+	end
+	local sText = sValueText;
+	if nAdd ~= 0 then
+		sText = string.format("%s, %+d", sText, nAdd);
+	end
+	local sNote = EffectManager.buildEffectOutput(sText);
+	rRoll.nMod = (rRoll.nMod or 0) + nAdd;
+	if rRoll.tNotifications then
+		table.insert(rRoll.tNotifications, sNote);
+	else
+		rRoll.sDesc = string.format("%s %s", rRoll.sDesc or "", sNote);
+	end
+end
+
+-- The working of a roll's value for its chat line: "(12-2)=" or "(12/2+2)=". "" when nothing changed it.
+function getTargetWorkText(rRoll, nTarget)
+	local sWork = rRoll.sTargetWork or "";
+	local nMod = tonumber(rRoll.nMod) or 0;
+	local bChanged = (sWork ~= "") and (sWork ~= tostring(nTarget));
+	if (nMod == 0) and not bChanged then
+		return "";
+	end
+	if sWork == "" then
+		sWork = tostring(nTarget);
+	end
+	if nMod ~= 0 then
+		sWork = string.format("%s%+d", sWork, nMod);
+	end
+	return string.format("(%s)=", sWork);
+end
+
+function getRollAmounts(rSource, rTarget, tTags, tDescriptors, tTargetTags)
+	local tAmounts = nil;
+	local function addAmounts(rActor, tActorTags, rOther)
+		for _,sTag in ipairs(rActor and tActorTags or {}) do
+			tAmounts = EffectManagerGURPS4e.getEffectAmounts(rActor, sTag, tDescriptors, rOther, nil, tAmounts);
+		end
+	end
+	addAmounts(rSource, tTags, rTarget);
+	addAmounts(rTarget, tTargetTags, rSource);
+	return tAmounts or EffectManagerGURPS4e.getEffectAmounts(nil, "", tDescriptors);
+end
+
+-- The dice of a roll after its effects' set value and multiplier. Modifiers are added by the caller.
+function applyDiceAmounts(nDice, rRoll)
+	local nValue = tonumber(rRoll and rRoll.nDiceSet) or nDice or 0;
+	local nMult = tonumber(rRoll and rRoll.nDiceMult);
+	if nMult then
+		nValue = EffectManagerGURPS4e.roundValue(nValue * nMult, rRoll.sDiceRound);
+	end
+	return nValue;
+end
+-- The working of a roll whose dice were set or multiplied: "(11/2+2)=(8)". "" for any other roll.
+function getDiceWorkText(rRoll, nDice, nTotal)
+	local sWork = (rRoll and rRoll.sDiceWork) or "";
+	if sWork == "" then
+		return "";
+	end
+	sWork = sWork:gsub(DICE_MARK, tostring(nDice));
+	local nMod = tonumber(rRoll.nMod) or 0;
+	if nMod ~= 0 then
+		sWork = string.format("%s%+d", sWork, nMod);
+	end
+	return string.format("(%s)=(%s)", sWork, tostring(nTotal));
 end
 
 function applyRollEffectModifier(rRoll, nMod, nCount)
@@ -148,85 +244,6 @@ end
 
 function getRollTargetNumber(rRoll)
 	return tonumber(string.match(tostring(rRoll and rRoll.nTarget or ""), "%-?%d+") or "") or 0;
-end
-
-HALVED_DICE_TEXT = "[DICE HALVED]";
-
-local _tHalvingOrder = { "up", "nearest", "down" };
-local function pickHalving(tFound)
-	for _,sHalving in ipairs(_tHalvingOrder) do
-		if tFound[sHalving] then
-			return sHalving;
-		end
-	end
-	return nil;
-end
-
-function getHalving(rActor, rOther, sTag, tDescriptors)
-	if not rActor or ((sTag or "") == "") then
-		return nil;
-	end
-	local tQuery = {};
-	for sWord in pairs(EffectManagerGURPS4e.HALVING_WORDS) do
-		table.insert(tQuery, sWord);
-	end
-	for _,s in pairs(tDescriptors or {}) do
-		table.insert(tQuery, s);
-	end
-
-	local tFound = {};
-	for _,tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rActor, sTag, tQuery, rOther)) do
-		local sWord = nil;
-		for _,s in ipairs(tComp.remainder or {}) do
-			sWord = sWord or EffectManagerGURPS4e.splitHalving(s, tComp);
-		end
-		if sWord then
-			tFound[EffectManagerGURPS4e.HALVING_WORDS[sWord]] = true;
-		end
-	end
-	return pickHalving(tFound);
-end
-
-function getRollHalving(rSource, rTarget, tTags, tDescriptors, tTargetTags)
-	local tFound = {};
-	local function addHalving(rActor, tActorTags, rOther)
-		if not rActor then
-			return;
-		end
-		for _,sTag in ipairs(tActorTags or {}) do
-			local sHalving = ActionsManagerGURPS4e.getHalving(rActor, rOther, sTag, tDescriptors);
-			if sHalving then
-				tFound[sHalving] = true;
-			end
-		end
-	end
-	addHalving(rSource, tTags, rTarget);
-	addHalving(rTarget, tTargetTags, rSource);
-	return pickHalving(tFound);
-end
-
-function getHalvingMod(nBase, sHalving)
-	nBase = nBase or 0;
-	return ActionsManagerGURPS4e.halveValue(nBase, sHalving) - nBase;
-end
-
-local _tHalvingRound = {
-	["up"] = function(nHalf) return math.ceil(nHalf); end,
-	["down"] = function(nHalf) return math.floor(nHalf); end,
-	["nearest"] = function(nHalf) return math.floor(nHalf + 0.5); end,
-};
-
-function halveValue(n, sHalving)
-	n = n or 0;
-	local fnRound = _tHalvingRound[sHalving or ""];
-	if not fnRound then
-		return n;
-	end
-	local nHalf = n / 2;
-	if n == math.floor(n) then
-		nHalf = fnRound(nHalf);
-	end
-	return nHalf;
 end
 
 function applyAttackEffects(rSource, rTarget, rRoll, sAttackType)
