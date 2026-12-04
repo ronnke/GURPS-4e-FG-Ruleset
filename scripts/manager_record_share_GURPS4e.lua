@@ -1,63 +1,59 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
 function onTabletopInit()
-	RecordShareManager.setRecordTypeCallback("ability", handleAbilityShare);
-	RecordShareManager.setRecordTypeCallback("trait", handleTraitShare);
-	RecordShareManager.setRecordTypeCallback("item", handleItemShare);
-	RecordShareManager.setRecordTypeCallback("vehicle", handleVehicleShare);
+	RecordShareManager.setRecordTypeCallback("ability", RecordShareManagerGURPS4e.handleAbilityShare);
+	RecordShareManager.setRecordTypeCallback("trait", RecordShareManagerGURPS4e.handleTraitShare);
+	RecordShareManager.setRecordTypeCallback("item", RecordShareManagerGURPS4e.handleItemShare);
+	RecordShareManager.setRecordTypeCallback("vehicle", RecordShareManagerGURPS4e.handleVehicleShare);
 
-	RecordShareManager.setWindowClassCallback("ability_skill", handleAbilitySkillShare);
-	RecordShareManager.setWindowClassCallback("ability_spell", handleAbilitySpellShare);
-	RecordShareManager.setWindowClassCallback("ability_power", handleAbilityPowerShare);
-	RecordShareManager.setWindowClassCallback("ability_other", handleAbilityOtherShare);
+	RecordShareManager.setWindowClassCallback("ability_skill", RecordShareManagerGURPS4e.handleAbilitySkillShare);
+	RecordShareManager.setWindowClassCallback("ability_spell", RecordShareManagerGURPS4e.handleAbilitySpellShare);
+	RecordShareManager.setWindowClassCallback("ability_power", RecordShareManagerGURPS4e.handleAbilityPowerShare);
+	RecordShareManager.setWindowClassCallback("ability_other", RecordShareManagerGURPS4e.handleAbilityOtherShare);
 
-	RecordShareManager.setWindowClassCallback("trait_advantage", handleTraitShare);
-	RecordShareManager.setWindowClassCallback("trait_perk", handleTraitShare);
-	RecordShareManager.setWindowClassCallback("trait_disadvantage", handleTraitShare);
-	RecordShareManager.setWindowClassCallback("trait_quirk", handleTraitShare);
-	RecordShareManager.setWindowClassCallback("trait_feature", handleTraitShare);
+	for _,sTraitClass in ipairs({ "trait_advantage", "trait_perk", "trait_disadvantage", "trait_quirk", "trait_feature" }) do
+		RecordShareManager.setWindowClassCallback(sTraitClass, RecordShareManagerGURPS4e.handleTraitShare);
+	end
 
-	RecordShareManager.setWindowClassCallback("charnote", handleNoteShare);
+	RecordShareManager.setWindowClassCallback("charnote", RecordShareManagerGURPS4e.handleNoteShare);
 end
 
-function handleAbilityShare(node, tOutput)
-	if LibraryDataGURPS4e.isSkill(node) then
-		handleAbilitySkillShare(node, tOutput)
-		return;
-	end
+--
+-- Output lines
+--
 
-	if LibraryDataGURPS4e.isSpell(node) then
-		handleAbilitySpellShare(node, tOutput)
-		return;
-	end
-
-	if LibraryDataGURPS4e.isPower(node) then
-		handleAbilityPowerShare(node, tOutput)
-		return;
-	end
-
-	if LibraryDataGURPS4e.isOther(node) then
-		handleAbilityOtherShare(node, tOutput)
-		return;
-	end
-
-	table.insert(tOutput, string.format("%s - %s", RecordDataManager.getRecordTypeDisplayTextSingle("ability"), DB.getText(node, "name", "")));
+local function addTitle(node, tOutput, sRecordType)
+	table.insert(tOutput, string.format("%s - %s", sRecordType, DB.getText(node, "name", "")));
 	table.insert(tOutput, "");
+end
 
-	if DB.getText(node, "page", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_page_label"), DB.getText(node, "page", "")));
-	end
-
-	if DB.getText(node, "text", "") ~= "" then
-		table.insert(tOutput, "");
-		table.insert(tOutput, DB.getText(node, "text", ""));
+local function addLabeledValue(tOutput, sLabelResource, sValue)
+	if sValue ~= "" then
+		table.insert(tOutput, string.format("%s: %s", Interface.getString(sLabelResource), sValue));
 	end
 end
 
--- A sheet ability's type. Empty for a library record, where it only repeats the category.
+local function addLabeledFields(node, tOutput, tFields)
+	for _,tField in ipairs(tFields) do
+		addLabeledValue(tOutput, tField.sLabel, DB.getText(node, tField.sField, ""));
+	end
+end
+
+local function addParagraph(node, tOutput, sField)
+	local sText = DB.getText(node, sField, "");
+	if sText ~= "" then
+		table.insert(tOutput, "");
+		table.insert(tOutput, sText);
+	end
+end
+
+--
+-- Abilities
+--
+
 local function getSheetAbilityType(node, sCategory, sLibraryField)
 	local sType = StringManager.trim(DB.getText(node, "type", ""));
 	if (sType:lower() == sCategory) or (DB.getText(node, sLibraryField, "") ~= "") then
@@ -66,221 +62,157 @@ local function getSheetAbilityType(node, sCategory, sLibraryField)
 	return sType;
 end
 
+function handleAbilityShare(node, tOutput)
+	if LibraryDataGURPS4e.isSkill(node) then
+		RecordShareManagerGURPS4e.handleAbilitySkillShare(node, tOutput);
+	elseif LibraryDataGURPS4e.isSpell(node) then
+		RecordShareManagerGURPS4e.handleAbilitySpellShare(node, tOutput);
+	elseif LibraryDataGURPS4e.isPower(node) then
+		RecordShareManagerGURPS4e.handleAbilityPowerShare(node, tOutput);
+	elseif LibraryDataGURPS4e.isOther(node) then
+		RecordShareManagerGURPS4e.handleAbilityOtherShare(node, tOutput);
+	else
+		addTitle(node, tOutput, RecordDataManager.getRecordTypeDisplayTextSingle("ability"));
+		addLabeledFields(node, tOutput, { { sField = "page", sLabel = "ability_page_label" } });
+		addParagraph(node, tOutput, "text");
+	end
+end
+
 function handleAbilitySkillShare(node, tOutput)
-	table.insert(tOutput, string.format("%s - %s", Interface.getString("library_recordtype_single_skill"), DB.getText(node, "name", "")));
-	table.insert(tOutput, "");
+	addTitle(node, tOutput, Interface.getString("library_recordtype_single_skill"));
 
-	if DB.getText(node, "skilltype", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_type_label"), DB.getText(node, "skilltype", "")));
-	end
-	if DB.getText(node, "skilldefault", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_default_label"), DB.getText(node, "skilldefault", "")));
-	end
-	if DB.getText(node, "skillprerequisite", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_prerequisite_label"), DB.getText(node, "skillprerequisite", "")));
-	end
+	-- Library record
+	addLabeledFields(node, tOutput, {
+		{ sField = "skilltype", sLabel = "ability_type_label" },
+		{ sField = "skilldefault", sLabel = "ability_default_label" },
+		{ sField = "skillprerequisite", sLabel = "ability_prerequisite_label" },
+	});
 
-	local sSheetType = getSheetAbilityType(node, "skill", "skilltype");
-	if sSheetType ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_type_label"), sSheetType));
-	end
-	if DB.getText(node, "defaults", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_default_label"), DB.getText(node, "defaults", "")));
-	end
-	if DB.getText(node, "prereqs", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_prerequisite_label"), DB.getText(node, "prereqs", "")));
-	end
-	if DB.getText(node, "page", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_page_label"), DB.getText(node, "page", "")));
-	end
+	-- Character sheet entry
+	addLabeledValue(tOutput, "ability_type_label", getSheetAbilityType(node, "skill", "skilltype"));
+	addLabeledFields(node, tOutput, {
+		{ sField = "defaults", sLabel = "ability_default_label" },
+		{ sField = "prereqs", sLabel = "ability_prerequisite_label" },
+		{ sField = "page", sLabel = "ability_page_label" },
+	});
 
-	if DB.getText(node, "text", "") ~= "" then
-		table.insert(tOutput, "");
-		table.insert(tOutput, DB.getText(node, "text", ""));
-	end
+	addParagraph(node, tOutput, "text");
 end
 
 function handleAbilitySpellShare(node, tOutput)
-	table.insert(tOutput, string.format("%s - %s", Interface.getString("library_recordtype_single_spell"), DB.getText(node, "name", "")));
-	table.insert(tOutput, "");
+	addTitle(node, tOutput, Interface.getString("library_recordtype_single_spell"));
 
-	if DB.getText(node, "spellcollege", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spellcollege_label"), DB.getText(node, "spellcollege", "")));
-	end
-	if DB.getText(node, "spellclass", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spellclass_label"), DB.getText(node, "spellclass", "")));
-	end
-	if DB.getText(node, "spelltype", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spelltype_label"), DB.getText(node, "spelltype", "")));
-	end
-	if DB.getText(node, "spellresist", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spellresist_label"), DB.getText(node, "spellresist", "")));
-	end
-	if DB.getText(node, "spellduration", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spellduration_label"), DB.getText(node, "spellduration", "")));
-	end
-	if DB.getText(node, "spellcost", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spellcost_label"), DB.getText(node, "spellcost", "")));
-	end
-	if DB.getText(node, "spelltimetocast", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spelltimetocast_label"), DB.getText(node, "spelltimetocast", "")));
-	end
-	if DB.getText(node, "spellprerequisite", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spellprerequisite_label"), DB.getText(node, "spellprerequisite", "")));
-	end
+	-- Library record
+	addLabeledFields(node, tOutput, {
+		{ sField = "spellcollege", sLabel = "ability_spellcollege_label" },
+		{ sField = "spellclass", sLabel = "ability_spellclass_label" },
+		{ sField = "spelltype", sLabel = "ability_spelltype_label" },
+		{ sField = "spellresist", sLabel = "ability_spellresist_label" },
+		{ sField = "spellduration", sLabel = "ability_spellduration_label" },
+		{ sField = "spellcost", sLabel = "ability_spellcost_label" },
+		{ sField = "spelltimetocast", sLabel = "ability_spelltimetocast_label" },
+		{ sField = "spellprerequisite", sLabel = "ability_spellprerequisite_label" },
+	});
 
-	if DB.getText(node, "college", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spellcollege_label"), DB.getText(node, "college", "")));
-	end
-	if DB.getText(node, "class", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spellclass_label"), DB.getText(node, "class", "")));
-	end
-	local sSheetType = getSheetAbilityType(node, "spell", "spelltype");
-	if sSheetType ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spelltype_label"), sSheetType));
-	end
-	if DB.getText(node, "resist", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spellresist_label"), DB.getText(node, "resist", "")));
-	end
-	if DB.getText(node, "duration", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spellduration_label"), DB.getText(node, "duration", "")));
-	end
-	if DB.getText(node, "costmaintain", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spellcost_label"), DB.getText(node, "costmaintain", "")));
-	end
-	if DB.getText(node, "time", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spelltimetocast_label"), DB.getText(node, "time", "")));
-	end
-	if DB.getText(node, "prereqs", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_spellprerequisite_label"), DB.getText(node, "prereqs", "")));
-	end
+	-- Character sheet entry
+	addLabeledFields(node, tOutput, {
+		{ sField = "college", sLabel = "ability_spellcollege_label" },
+		{ sField = "class", sLabel = "ability_spellclass_label" },
+	});
+	addLabeledValue(tOutput, "ability_spelltype_label", getSheetAbilityType(node, "spell", "spelltype"));
+	addLabeledFields(node, tOutput, {
+		{ sField = "resist", sLabel = "ability_spellresist_label" },
+		{ sField = "duration", sLabel = "ability_spellduration_label" },
+		{ sField = "costmaintain", sLabel = "ability_spellcost_label" },
+		{ sField = "time", sLabel = "ability_spelltimetocast_label" },
+		{ sField = "prereqs", sLabel = "ability_spellprerequisite_label" },
+		{ sField = "page", sLabel = "ability_page_label" },
+	});
 
-	if DB.getText(node, "page", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_page_label"), DB.getText(node, "page", "")));
-	end
-
-	if DB.getText(node, "text", "") ~= "" then
-		table.insert(tOutput, "");
-		table.insert(tOutput, DB.getText(node, "text", ""));
-	end
+	addParagraph(node, tOutput, "text");
 end
 
 function handleAbilityPowerShare(node, tOutput)
-	table.insert(tOutput, string.format("%s - %s", Interface.getString("library_recordtype_single_power"), DB.getText(node, "name", "")));
-	table.insert(tOutput, "");
+	addTitle(node, tOutput, Interface.getString("library_recordtype_single_power"));
 
-	if DB.getText(node, "powerskill", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_type_label"), DB.getText(node, "powerskill", "")));
-	end
-	if DB.getText(node, "powerdefault", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_default_label"), DB.getText(node, "powerdefault", "")));
-	end
+	-- Library record
+	addLabeledFields(node, tOutput, {
+		{ sField = "powerskill", sLabel = "ability_type_label" },
+		{ sField = "powerdefault", sLabel = "ability_default_label" },
+	});
 
-	local sSheetType = getSheetAbilityType(node, "power", "powerskill");
-	if sSheetType ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_type_label"), sSheetType));
-	end
-	if DB.getText(node, "defaults", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_default_label"), DB.getText(node, "defaults", "")));
-	end
+	-- Character sheet entry
+	addLabeledValue(tOutput, "ability_type_label", getSheetAbilityType(node, "power", "powerskill"));
+	addLabeledFields(node, tOutput, {
+		{ sField = "defaults", sLabel = "ability_default_label" },
+		{ sField = "page", sLabel = "ability_page_label" },
+	});
 
-	if DB.getText(node, "page", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_page_label"), DB.getText(node, "page", "")));
-	end
-
-	if DB.getText(node, "text", "") ~= "" then
-		table.insert(tOutput, "");
-		table.insert(tOutput, DB.getText(node, "text", ""));
-	end
+	addParagraph(node, tOutput, "text");
 end
 
 function handleAbilityOtherShare(node, tOutput)
-	table.insert(tOutput, string.format("%s - %s", Interface.getString("library_recordtype_single_other"), DB.getText(node, "name", "")));
-	table.insert(tOutput, "");
-
-	if DB.getText(node, "otherpoints", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_otherpoints_label"), DB.getText(node, "otherpoints", "")));
-	end
-	if DB.getText(node, "otherlevel", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_otherlevel_label"), DB.getText(node, "otherlevel", "")));
-	end
-	if DB.getText(node, "otherdefault", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("ability_otherdefault_label"), DB.getText(node, "otherdefault", "")));
-	end
-
-	if DB.getText(node, "text", "") ~= "" then
-		table.insert(tOutput, "");
-		table.insert(tOutput, DB.getText(node, "text", ""));
-	end
+	addTitle(node, tOutput, Interface.getString("library_recordtype_single_other"));
+	addLabeledFields(node, tOutput, {
+		{ sField = "otherpoints", sLabel = "ability_otherpoints_label" },
+		{ sField = "otherlevel", sLabel = "ability_otherlevel_label" },
+		{ sField = "otherdefault", sLabel = "ability_otherdefault_label" },
+	});
+	addParagraph(node, tOutput, "text");
 end
+
+--
+-- Traits
+--
 
 function handleTraitShare(node, tOutput)
-	table.insert(tOutput, string.format("%s - %s", DB.getText(node, "type", ""), DB.getText(node, "name", "")));
-	table.insert(tOutput, "");
-
-	if DB.getText(node, "subtype", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("trait_subtype_label"), DB.getText(node, "subtype", "")));
-	end
-	if DB.getText(node, "page", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("trait_page_label"), DB.getText(node, "page", "")));
-	end
-	if DB.getText(node, "points", "") ~= "" then
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("trait_points_label"), DB.getText(node, "points", "")));
-	end
-
-	if DB.getText(node, "text", "") ~= "" then
-		table.insert(tOutput, "");
-		table.insert(tOutput, DB.getText(node, "text", ""));
-	end
+	addTitle(node, tOutput, DB.getText(node, "type", ""));
+	addLabeledFields(node, tOutput, {
+		{ sField = "subtype", sLabel = "trait_subtype_label" },
+		{ sField = "page", sLabel = "trait_page_label" },
+		{ sField = "points", sLabel = "trait_points_label" },
+	});
+	addParagraph(node, tOutput, "text");
 end
 
+--
+-- Items
+--
+
 function handleItemShare(node, tOutput)
-	if RecordDataManager.getIDState("item", node, true) then
-		local sItemType = StringManager.trim(DB.getText(node, "type", ""));
-
-		table.insert(tOutput, string.format("%s - %s", sItemType, DB.getText(node, "name", "")));
-		table.insert(tOutput, "");
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("item_label_cost"), DB.getText(node, "cost", 0)));
-		table.insert(tOutput, string.format("%s: %s", Interface.getString("item_label_weight"), DB.getText(node, "weight", 0)));
-
-		if DB.getText(node, "page", "") ~= "" then
-			table.insert(tOutput, string.format("%s: %s", Interface.getString("trait_page_label"), DB.getText(node, "page", "")));
-		end
-
-		local bDefense = LibraryDataGURPS4e.isDefense(node);
-		local bMeleeWeapon = LibraryDataGURPS4e.isMeleeWeapon(node);
-		local bRangedWeapon = LibraryDataGURPS4e.isRangedWeapon(node);
-		if bDefense then
-			addItemShareFields(node, tOutput, { "db", "dr", "locations" });
-		end
-		if bMeleeWeapon then
-			addItemShareFields(node, tOutput, { "skill", "damage", "reach", "parry", "st" });
-			addItemShareModes(node, tOutput, "meleemodelist", { "damage", "reach", "parry" });
-		end
-		if bRangedWeapon then
-			addItemShareFields(node, tOutput, { "skill", "damage", "acc", "range", "rof", "shots", "st", "bulk", "rcl" });
-			addItemShareModes(node, tOutput, "rangedmodelist", { "damage", "acc", "range", "rof", "shots", "rcl" });
-		end
-
-		if DB.getText(node, "notes", "") ~= "" then
-			table.insert(tOutput, "");
-			table.insert(tOutput, DB.getText(node, "notes", ""));
-		end
-	else
+	if not RecordDataManager.getIDState("item", node, true) then
 		RecordShareManager.onShareRecordTypeUnidentified("item", node, tOutput);
 
-		if DB.getText(node, "nonid_notes", "") ~= "" then
-			table.insert(tOutput, DB.getText(node, "nonid_notes", ""));
+		local sNotes = DB.getText(node, "nonid_notes", "");
+		if sNotes ~= "" then
+			table.insert(tOutput, sNotes);
 		end
+		return;
 	end
+
+	addTitle(node, tOutput, StringManager.trim(DB.getText(node, "type", "")));
+	table.insert(tOutput, string.format("%s: %s", Interface.getString("item_label_cost"), DB.getText(node, "cost", 0)));
+	table.insert(tOutput, string.format("%s: %s", Interface.getString("item_label_weight"), DB.getText(node, "weight", 0)));
+	addLabeledFields(node, tOutput, { { sField = "page", sLabel = "trait_page_label" } });
+
+	if LibraryDataGURPS4e.isDefense(node) then
+		RecordShareManagerGURPS4e.addItemShareFields(node, tOutput, { "db", "dr", "locations" });
+	end
+	if LibraryDataGURPS4e.isMeleeWeapon(node) then
+		RecordShareManagerGURPS4e.addItemShareFields(node, tOutput, { "skill", "damage", "reach", "parry", "st" });
+		RecordShareManagerGURPS4e.addItemShareModes(node, tOutput, "meleemodelist", { "damage", "reach", "parry" });
+	end
+	if LibraryDataGURPS4e.isRangedWeapon(node) then
+		RecordShareManagerGURPS4e.addItemShareFields(node, tOutput, { "skill", "damage", "acc", "range", "rof", "shots", "st", "bulk", "rcl" });
+		RecordShareManagerGURPS4e.addItemShareModes(node, tOutput, "rangedmodelist", { "damage", "acc", "range", "rof", "shots", "rcl" });
+	end
+
+	addParagraph(node, tOutput, "notes");
 end
 
 function addItemShareFields(node, tOutput, tFields)
 	for _,sField in ipairs(tFields) do
-		local sValue = StringManager.trim(DB.getText(node, sField, ""));
-		if sValue ~= "" then
-			table.insert(tOutput, string.format("%s: %s", Interface.getString("item_label_" .. sField), sValue));
-		end
+		addLabeledValue(tOutput, "item_label_" .. sField, StringManager.trim(DB.getText(node, sField, "")));
 	end
 end
 
@@ -300,13 +232,13 @@ function addItemShareModes(node, tOutput, sList, tFields)
 	end
 end
 
+--
+-- Vehicles and notes
+--
+
 function handleVehicleShare(node, tOutput)
 	RecordShareManager.onShareRecordType("vehicle", node, tOutput);
-
-	if DB.getText(node, "notes", "") ~= "" then
-		table.insert(tOutput, "");
-		table.insert(tOutput, DB.getText(node, "notes", ""));
-	end
+	addParagraph(node, tOutput, "notes");
 end
 
 function handleNoteShare(node, tOutput)

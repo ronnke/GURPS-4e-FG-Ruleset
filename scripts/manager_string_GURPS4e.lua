@@ -1,43 +1,34 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
--- NOTE: Ignores negative dice references
-
-function containsAny(a, s)
-	for _, word in ipairs(a) do
-		-- Inline escape of Lua pattern magic characters
-		local escaped = word:gsub("([^%w])", "%%%1")
-		local pattern = "%f[%w%p]" .. escaped .. "%f[^%w%p]"
-		if string.find(s, pattern) then
-			return true
+function containsAny(tWords, s)
+	for _,sWord in ipairs(tWords) do
+		local sEscaped = sWord:gsub("([^%w])", "%%%1");
+		if s:find("%f[%w%p]" .. sEscaped .. "%f[^%w%p]") then
+			return true;
 		end
 	end
-	return false
+	return false;
 end
 
-function splitDamageTypes(damageString)
-	local types = {}
-	for t in string.gmatch(damageString, "%S+") do
-		table.insert(types, t)
+function splitDamageTypes(sDamageTypes)
+	local tTypes = {};
+	for sType in sDamageTypes:gmatch("%S+") do
+		table.insert(tTypes, sType);
 	end
-	return types
+	return tTypes;
 end
 
 function convertRelativeLevel(s)
-	local sOperator = "+";
-	local nNum = 0
-  
-	if s then
-		sOperator, nNum = s:match("%a+([+-])%s*([%dF]*)%s*$");
-    
-		if sOperator and nNum then
-			nNum = (tonumber(nNum) or 0);
-		else
-			return "+", 0
-		end
+	if not s then
+		return "+", 0;
 	end
-  
-	return sOperator, nNum;
+
+	local sOperator, sNumber = s:match("%a+([+-])%s*([%dF]*)%s*$");
+	if not sOperator then
+		return "+", 0;
+	end
+	return sOperator, tonumber(sNumber) or 0;
 end

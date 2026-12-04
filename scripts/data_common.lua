@@ -1,3 +1,12 @@
+--
+-- Please see the license.html file included with this distribution for
+-- attribution and copyright information.
+--
+
+--
+-- Record field values
+--
+
 aAbilityTypeData = {
 	"Skill",
 	"Spell",
@@ -113,6 +122,10 @@ aVehicleTypeData = {
 	"Aircraft",
 	"Spacecraft",
 };
+
+--
+-- Damage and injury
+--
 
 aDamageTypeData = {
 	"aff",
@@ -238,7 +251,7 @@ aWoundsData = {
 	["tox"] = {
 		All = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 1 },
 	},
-}
+};
 
 aArmorDivisorData = {
 	"(1/5)",
@@ -266,19 +279,18 @@ aHardenedData = {
 	"6",
 };
 
+--
+-- Creature types
+--
+
 creaturedefaulttype = "";
--- Multi-word types must come before single word types.
-creaturetype = {
-};
+creaturetype = {};
+creaturesubtype = {};
 
--- Multi-word types must come before single word types.
-creaturesubtype = {
-};
+--
+-- Conditions
+--
 
-conditionaltags = {
-};
-
--- Conditions for effect conditionals, token widgets and the Effects window.
 conditions = {
 	"All Out Attack",
 	"All Out Defense (Dodge)",
@@ -317,7 +329,6 @@ conditions = {
 	"Unready",
 };
 
--- By condition name: sExpiration, sTags (added after the name) and sEffectName (when it differs).
 conditionpresets = {
 	["All Out Attack"] = { nDuration = 1, sExpiration = "" },
 	["All Out Defense (Dodge)"] = { sEffectName = "All Out Defense", nDuration = 1, sExpiration = "", sTags = "DEF: +2 dodge" },
@@ -336,11 +347,12 @@ conditionpresets = {
 	["Supine"] = { sTags = "ATK: -4 melee; DEF: -3; @ATK: -2 ranged" },
 };
 
--- Bonus/penalty effect types for token widgets
-bonuscomps = {
-};
+--
+-- Effect icons on tokens
+--
 
--- Condition effect types for token widgets
+bonuscomps = {};
+
 condcomps = {
 	["All Out Attack"] = "cond_GURPS4e_aoa",
 	["All Out Defense"] = "cond_GURPS4e_aod",
@@ -376,9 +388,7 @@ condcomps = {
 	["Unconscious"] = "cond_GURPS4e_unconscious",
 	["Unready"] = "cond_GURPS4e_unready",
 
-	["Aim"] = "effect_GURPS4e_aim"
+	["Aim"] = "effect_GURPS4e_aim",
 };
 
--- Other visible effect types for token widgets
-othercomps = {
-};
+othercomps = {};

@@ -1,9 +1,7 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
-
--- Shows a CT defense after effects while its flag ("dodgeeffects" and so on) is 1.
 
 local _sDefense = nil;
 local _sFlagPath = nil;
@@ -19,6 +17,7 @@ function onInit()
 	end
 	updateDisplay();
 end
+
 function onClose()
 	if _sFlagPath then
 		DB.removeHandler(_sFlagPath, "onAdd", updateDisplay);
@@ -29,7 +28,6 @@ function onClose()
 	end
 end
 
--- number_crosslink calls update() on load and on every change of value.
 function update()
 	setReadOnly(true);
 	updateDisplay();

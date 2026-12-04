@@ -1,5 +1,5 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
@@ -15,28 +15,27 @@ function onClose()
 end
 
 function registerCTMenu()
-	if Session.IsHost then
-		resetMenuItems();
-		registerMenuItem(Interface.getString("ct_menu_resetmenu"), "turn", 7);
-
-		local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
-		if sOptRNDINIT ~= "" then
-			registerMenuItem(Interface.getString("ct_menu_initall"), "shuffle", 7, 8);
-			registerMenuItem(Interface.getString("ct_menu_initnpc"), "mask", 7, 7);
-			registerMenuItem(Interface.getString("ct_menu_initpc"), "portrait", 7, 6);
-		end
-
-		registerMenuItem(Interface.getString("ct_menu_resetcombat"), "pointer_circle", 7, 4);
-
-		registerMenuItem(Interface.getString("ct_menu_itemdelete"), "delete", 3);
-		registerMenuItem(Interface.getString("ct_menu_itemdeletenonfriendly"), "delete", 3, 1);
-		registerMenuItem(Interface.getString("ct_menu_itemdeletefoe"), "delete", 3, 3);
-		registerMenuItem(Interface.getString("ct_menu_itemdeleteall"), "delete", 3, 5);
-
-		registerMenuItem(Interface.getString("ct_menu_effectdelete"), "radial_effect", 5);
-		registerMenuItem(Interface.getString("ct_menu_effectdeleteall"), "pointer_circle", 5, 7);
-		registerMenuItem(Interface.getString("ct_menu_effectdeleteexpiring"), "pointer_cone", 5, 5);
+	if not Session.IsHost then
+		return;
 	end
+
+	resetMenuItems();
+	registerMenuItem(Interface.getString("ct_menu_resetmenu"), "turn", 7);
+	if OptionsManager.getOption("RNDINIT") ~= "" then
+		registerMenuItem(Interface.getString("ct_menu_initall"), "shuffle", 7, 8);
+		registerMenuItem(Interface.getString("ct_menu_initnpc"), "mask", 7, 7);
+		registerMenuItem(Interface.getString("ct_menu_initpc"), "portrait", 7, 6);
+	end
+	registerMenuItem(Interface.getString("ct_menu_resetcombat"), "pointer_circle", 7, 4);
+
+	registerMenuItem(Interface.getString("ct_menu_itemdelete"), "delete", 3);
+	registerMenuItem(Interface.getString("ct_menu_itemdeletenonfriendly"), "delete", 3, 1);
+	registerMenuItem(Interface.getString("ct_menu_itemdeletefoe"), "delete", 3, 3);
+	registerMenuItem(Interface.getString("ct_menu_itemdeleteall"), "delete", 3, 5);
+
+	registerMenuItem(Interface.getString("ct_menu_effectdelete"), "radial_effect", 5);
+	registerMenuItem(Interface.getString("ct_menu_effectdeleteall"), "pointer_circle", 5, 7);
+	registerMenuItem(Interface.getString("ct_menu_effectdeleteexpiring"), "pointer_cone", 5, 5);
 end
 
 function onRNDINITOptionChanged()
@@ -55,34 +54,34 @@ function onClickRelease(button, x, y)
 end
 
 function onMenuSelection(selection, subselection)
-	if Session.IsHost then
-		if selection == 7 then
-			if subselection == 4 then
-				CombatManager.resetInit();
-			elseif subselection == 8 then
-				CombatManagerGURPS4e.rollInit();
-			elseif subselection == 7 then
-				CombatManagerGURPS4e.rollInit("npc");
-			elseif subselection == 6 then
-				CombatManagerGURPS4e.rollInit("pc");
-			end
+	if not Session.IsHost then
+		return;
+	end
+
+	if selection == 7 then
+		if subselection == 4 then
+			CombatManager.resetInit();
+		elseif subselection == 8 then
+			CombatManagerGURPS4e.rollInit();
+		elseif subselection == 7 then
+			CombatManagerGURPS4e.rollInit("npc");
+		elseif subselection == 6 then
+			CombatManagerGURPS4e.rollInit("pc");
 		end
-		if selection == 5 then
-			if subselection == 7 then
-				CombatManager.resetCombatantEffects();
-			elseif subselection == 5 then
-				CombatManagerGURPS4e.clearExpiringEffects();
-			end
+	elseif selection == 5 then
+		if subselection == 7 then
+			CombatManager.resetCombatantEffects();
+		elseif subselection == 5 then
+			CombatManagerGURPS4e.clearExpiringEffects();
 		end
-		if selection == 3 then
-			if subselection == 1 then
-				CombatManager.deleteNonFaction("friend");
-			elseif subselection == 3 then
-				CombatManager.deleteFaction("foe");
-			elseif subselection == 5 then
-				CombatManager.deleteNonFaction("friend");
-				CombatManager.deleteFaction("friend");
-			end
+	elseif selection == 3 then
+		if subselection == 1 then
+			CombatManager.deleteNonFaction("friend");
+		elseif subselection == 3 then
+			CombatManager.deleteFaction("foe");
+		elseif subselection == 5 then
+			CombatManager.deleteNonFaction("friend");
+			CombatManager.deleteFaction("friend");
 		end
 	end
 end

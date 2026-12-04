@@ -1,9 +1,7 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
-
--- A permanent effect hides its duration controls.
 
 function onInit()
 	if super and super.onInit then

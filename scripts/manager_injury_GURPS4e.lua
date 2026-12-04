@@ -1,9 +1,7 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
-
--- From a hit to injury: the GURPS rules that work it out, what the target brings to a hit, injury, Shock and healing applied to combatants, and the upkeep of their HP and FP.
 
 OOB_MSGTYPE_APPLYINJ = "applyinj";
 
@@ -18,7 +16,7 @@ function onTabletopInit()
 	for _,sField in ipairs({ "hitpoints", "injury", "fatiguepoints", "fatigue" }) do
 		DB.addHandler("charsheet.*.attributes." .. sField, "onUpdate", InjuryManagerGURPS4e.onPoolFieldChanged);
 	end
-	-- An entry's injury and fatigue are first written when it is first hurt.
+	-- A combatant's injury and fatigue are first written when it is first hurt
 	for _,sField in ipairs({ "attributes.hitpoints", "injury", "attributes.fatiguepoints", "fatigue" }) do
 		CombatManager.addAllCombatantFieldChangeHandler(sField, "onAdd", InjuryManagerGURPS4e.onPoolFieldChanged);
 		CombatManager.addAllCombatantFieldChangeHandler(sField, "onUpdate", InjuryManagerGURPS4e.onPoolFieldChanged);
@@ -39,9 +37,11 @@ function handleApplyInjury(msgOOB)
 	InjuryManagerGURPS4e.applyToPools(rSource, rTarget, msgOOB.sDamageType, tonumber(msgOOB.nInjury) or 0, msgOOB.sMessage or "");
 end
 
--- The rules. Values in, values out: nothing in this part touches the database.
+--
+-- Rules: values in, values out, nothing here touches the database
+--
 
--- Tags that change how a hit works but don't name an injury pool.
+-- Tags that change how a hit works but name no injury pool
 local _tModifierTypes = { dkb = true, nkb = true, dbt = true, nbt = true, ex = true, exp = true, inc = true, frag = true, sur = true };
 
 local _tToleranceOptions = {
@@ -55,7 +55,7 @@ local _tCrippleDivisor = { Arm = 2, Leg = 2, Hand = 3, Foot = 3 };
 
 local _tSmallWoundTypes = { imp = true, ["pi-"] = true, pi = true, ["pi+"] = true, ["pi++"] = true };
 
--- Tags that carry no damage of their own.
+-- Tags that carry no damage of their own
 local _tTagOnlyTypes = { dkb = true, nkb = true, dbt = true, nbt = true, sur = true };
 
 local _tHeadAndVitals = { Skull = true, Face = true, Eye = true, ["Eye Only"] = true, Vitals = true };
@@ -93,7 +93,7 @@ function getInjuryPools(sDamageType)
 	return tPools;
 end
 
--- A location the target lacks counts as "Other". tOptions: noBrain, noHead, noEyes, noNeck, noVitals.
+-- A location the target lacks counts as "Other"
 function getWoundModifier(sDamageType, sHitLocation, sInjuryTolerance, tOptions)
 	tOptions = tOptions or {};
 	if tOptions.noBrain and (sHitLocation == "Skull") then
@@ -113,7 +113,7 @@ function getWoundModifier(sDamageType, sHitLocation, sInjuryTolerance, tOptions)
 	return tByTolerance and tByTolerance[sInjuryTolerance] or 1;
 end
 
--- Each level of Hardened lowers the armor divisor one step. Divisors below 1 are unaffected.
+-- Each level of Hardened lowers an armor divisor above 1 by one step
 function applyHardened(nDivisor, sHardened)
 	for _ = 1, tonumber(sHardened) or 0 do
 		nDivisor = _tHardenedStep[nDivisor] or nDivisor;
@@ -121,13 +121,13 @@ function applyHardened(nDivisor, sHardened)
 	return nDivisor;
 end
 
--- The injury that cripples a limb or extremity. nil for other locations.
+-- The injury that cripples a limb or extremity
 local function getCrippleThreshold(sHitLocation, nHP)
 	local nDivisor = _tCrippleDivisor[sHitLocation];
 	return nDivisor and (math.floor(nHP / nDivisor) + 1);
 end
 
--- The most injury one hit can do: a crippled limb, or for a Diffuse target 1 from impaling or piercing and 2 from anything else. 0 is no limit.
+-- The most injury one hit can do, 0 for no limit: a crippled limb, or to a Diffuse target 1 from impaling or piercing and 2 from anything else
 local function getInjuryCap(tHit, tTypes, tIs)
 	if tHit.sInjuryTolerance ~= "Diffuse" then
 		return getCrippleThreshold(tHit.sHitLocation, tHit.nHP) or 0;
@@ -159,7 +159,7 @@ local function getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance, t
 	return nHighest or 1;
 end
 
--- A divisor of 0 ignores DR. A divisor below 1 treats no DR as DR 1.
+-- A divisor of 0 ignores DR; one below 1 treats no DR as DR 1
 local function getEffectiveDR(nDR, nDivisor)
 	if nDivisor == 0 then
 		return 0;
@@ -169,21 +169,17 @@ local function getEffectiveDR(nDR, nDivisor)
 	return math.floor(nDR / nDivisor);
 end
 
--- Any injury up to 1 is 1.
+-- Any injury up to 1 is 1
 local function roundInjury(nInjury)
 	return ((nInjury > 0) and (nInjury <= 1)) and 1 or math.floor(nInjury);
 end
 
--- In yards. A target with no ST resists with HP.
+-- Knockback in yards; a target with no ST resists with HP
 local function getKnockback(nDamage, bDouble, nST, nHP)
 	local nResistance = math.max(3, (nST > 0) and nST or nHP) - 2;
 	return math.floor((bDouble and (nDamage * 2) or nDamage) / nResistance);
 end
 
--- tHit: nDamage, sDamageType, nDR, nDivisor, sHardened, sHitLocation, sInjuryTolerance, nHP, nST.
--- tEffects: what the target's effects do to the hit (InjuryManagerGURPS4e.getTakenEffects).
--- fnApplyAmounts(nValue, tAmounts, nMin) applies DMG and INJ effect amounts, whose dice may still be rolling.
--- Returns nInjury, nKnockback, nDivisor (after Hardened), bDicePending and sNotes.
 function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	local sHitLocation, sInjuryTolerance = tHit.sHitLocation, tHit.sInjuryTolerance;
 	local tOptions = _tToleranceOptions[sInjuryTolerance] or {};
@@ -194,7 +190,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	end
 	local tNotes = tEffects.tNotes;
 
-	-- @DMG adds, then multiplies. Dividing leaves at least 1 damage, or 0 for crushing.
+	-- @DMG adds, then multiplies; dividing leaves at least 1 damage, or 0 for crushing
 	local nDamage, bDicePending = tHit.nDamage, false;
 	if nDamage > 0 then
 		local nAdded, sMult;
@@ -213,7 +209,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 
 	local nInjury = roundInjury(math.max(0, nDamage - nDR) * getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance, tOptions));
 	if tIs.inc then
-		-- Incendiary adds 1 point of burning damage.
+		-- Incendiary adds 1 point of burning damage
 		nInjury = nInjury + roundInjury(math.max(0, 1 - nDR) * InjuryManagerGURPS4e.getWoundModifier("burn", sHitLocation, sInjuryTolerance, tOptions));
 	end
 
@@ -227,7 +223,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	end
 	local bInjured = (nInjury > 0);
 
-	-- INJ and @INJ wait for @DMG dice. They add, then multiply (minimum 1).
+	-- INJ and @INJ wait for @DMG dice; they add, then multiply (minimum 1)
 	if bInjured and not bDicePending then
 		local nAdded, sMult;
 		nInjury, nAdded, sMult, bDicePending = fnApplyAmounts(nInjury, tEffects.tInjury, 1);
@@ -247,7 +243,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 		nInjury = nCap;
 	end
 
-	-- Crushing knocks back whenever it does damage, cutting only when it does no injury.
+	-- Crushing knocks back whenever it does damage, cutting only when it does no injury
 	local nKnockback = 0;
 	if not tIs.nkb and ((tIs.cr and (nDamage > 0)) or (tIs.cut and not bInjured)) then
 		nKnockback = getKnockback(nDamage, tIs.dkb, tHit.nST, tHit.nHP);
@@ -262,7 +258,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	};
 end
 
--- Where the wound counts as landing: some targets have no brain or vitals, and only some damage reaches them.
+-- Where the wound counts as landing: some targets have no brain or vitals, and only some damage reaches them
 local function getWoundLocation(sHitLocation, sInjuryTolerance, sDamageType)
 	local bDiffuse = (sInjuryTolerance == "Diffuse");
 	if bDiffuse or (sInjuryTolerance == "Homogeneous") then
@@ -285,7 +281,6 @@ local function getWoundLocation(sHitLocation, sInjuryTolerance, sDamageType)
 	return sHitLocation;
 end
 
--- tWound: sHitLocation, sInjuryTolerance, sDamageType, nInjury, nKnockback, nHP.
 function getInjuryMessage(tWound)
 	local sDamageType, nInjury, nHP = tWound.sDamageType, tWound.nInjury, tWound.nHP;
 	local sLocation = getWoundLocation(tWound.sHitLocation, tWound.sInjuryTolerance, sDamageType);
@@ -334,9 +329,11 @@ function getInjuryMessage(tWound)
 	return (#tMessage > 0) and (table.concat(tMessage, "; ") .. "; ") or "";
 end
 
--- Hits on combatants.
+--
+-- Hits on combatants
+--
 
--- "Body" is torso, vitals and groin (B283); "all" is every location but the eyes.
+-- "Body" is torso, vitals and groin (B283); "all" is every location but the eyes
 local _tLocationWords = {
 	Eye = { "eye", "eyes" },
 	Skull = { "skull", "head", "all" },
@@ -351,7 +348,7 @@ local _tLocationWords = {
 	Foot = { "foot", "feet", "extremities", "all" },
 };
 
--- Layers add (B286). Also returns whether any defense lists locations.
+-- Layers of armor add (B286)
 local function getArmorDR(nodeActor, sHitLocation)
 	local tWords = {};
 	for _,s in ipairs(_tLocationWords[sHitLocation or ""] or {}) do
@@ -375,7 +372,7 @@ local function getArmorDR(nodeActor, sHitLocation)
 	return nDR, bHasLocations;
 end
 
--- With locations: the armor covering it plus the DR field's excess over torso armor (trait DR).
+-- With locations: the armor covering it plus the DR field's excess over torso armor (trait DR)
 function getLocationDR(rActor, sHitLocation)
 	local nodeActor = ActorManager.getCreatureNode(rActor);
 	local nGeneral = tonumber(string.match(DB.getValue(nodeActor, "combat.dr", "0"), "%-?%d+%.?%d*") or "") or 0;
@@ -388,14 +385,14 @@ function getLocationDR(rActor, sHitLocation)
 	return nArmor + math.max(0, nGeneral - nTorsoArmor);
 end
 
--- For the CT damage window. Runs on every recalculation, so effects are not used up and no dice are rolled here.
+-- Runs on every recalculation of the damage window: effects are not used up and no dice are rolled
 function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack)
 	local tResult = { nDR = 0, nVuln = 1, nReduce = 1, bImmune = false, tNotes = {} };
 	if not rTarget then
 		return tResult;
 	end
 
-	-- IMMUNE matches damage types only. Other tags also match hit location, weapon, mode and attack type.
+	-- IMMUNE matches damage types only; other tags also match hit location, weapon, mode and attack type
 	local tTypeDescriptors = StringManagerGURPS4e.splitDamageTypes(sDamageType or "");
 	tAttack = tAttack or {};
 	local tDescriptors = { sHitLocation or "", tAttack.sAttackType or "", tAttack.sWeapon or "", tAttack.sMode or "" };
@@ -404,7 +401,7 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack)
 	end
 	local tExtra = { bIgnoreExpire = true };
 
-	-- The highest VULN multiplier or DMGRED divisor above 1. "VULN: 2" and "VULN: x2" are the same.
+	-- The highest VULN multiplier or DMGRED divisor above 1 ("VULN: 2" and "VULN: x2" are the same)
 	local function setHighestEffect(sTag, sNumber, sRound, sOp, sNoteFormat)
 		for _, tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rTarget, sTag, tDescriptors, rSource, tExtra)) do
 			local nValue = tComp.mod or 1;
@@ -427,7 +424,7 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack)
 		end
 	end
 
-	-- @DMG counts for a target that is immune too, as knockback is worked out from the damage.
+	-- @DMG counts for an immune target too, as knockback is worked out from the damage
 	local tRolled = {};
 	for sKey in (tAttack.sRolledEffects or ""):gmatch("[^;]+") do
 		tRolled[sKey] = true;
@@ -450,7 +447,7 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack)
 	setHighestEffect(EffectManagerGURPS4e.TAG_VULN, "nVuln", "sVulnRound", "x", "Vulnerable x%s (effect)");
 	setHighestEffect(EffectManagerGURPS4e.TAG_DMGRED, "nReduce", "sReduceRound", "/", "Damage Reduction /%s (effect)");
 
-	-- INJ needs an attacker, which ongoing damage does not have.
+	-- INJ needs an attacker, which ongoing damage does not have
 	tResult.tInjury = EffectManagerGURPS4e.getEffectAmounts(rTarget, EffectManagerGURPS4e.TAG_INJURY_AGAINST, tDescriptors, rSource, tExtra);
 	if rSource then
 		EffectManagerGURPS4e.getEffectAmounts(rSource, EffectManagerGURPS4e.TAG_INJURY, tDescriptors, rTarget, tExtra, tResult.tInjury);
@@ -459,7 +456,7 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack)
 	return tResult;
 end
 
--- Add and round (not below 0), then multiply and round (not below nMin).
+-- Add and round (not below 0), then multiply and round (not below nMin)
 function applyEffectAmounts(nodeDamage, rTarget, nValue, tAmounts, nMin)
 	local nAdded, sMult, bPending = nil, nil, false;
 	if not tAmounts then
@@ -479,7 +476,7 @@ function applyEffectAmounts(nodeDamage, rTarget, nValue, tAmounts, nMin)
 		end
 		nAdded = EffectManagerGURPS4e.roundValue(nValue + tAmounts.nAdd + nDice, tAmounts.sAddRound) - nValue;
 		nValue = math.max(0, nValue + nAdded);
-		-- A fraction that rounds away ("+0.4") adds nothing.
+		-- A fraction that rounds away ("+0.4") adds nothing
 		if (nAdded == 0) and (#tDiceComps == 0) then
 			nAdded = nil;
 		end
@@ -494,7 +491,6 @@ function applyEffectAmounts(nodeDamage, rTarget, nValue, tAmounts, nMin)
 	return nValue, nAdded, sMult, bPending;
 end
 
--- For the damage window. tChoices: sHitLocation, sHardened, sInjuryTolerance. Returns InjuryManagerGURPS4e.calculateInjury's result.
 function calculateHit(nodeDamage, rTarget, tChoices)
 	local tHit = {
 		nDamage = math.max(0, tonumber(DB.getValue(nodeDamage, "damage", 0)) or 0),
@@ -521,17 +517,16 @@ function calculateHit(nodeDamage, rTarget, tChoices)
 	end);
 end
 
--- Host only.
+--
+-- Injury and healing applied
+--
+
 function applyToPools(rSource, rTarget, sDamageType, nInjury, sMessage)
 	local tPools = InjuryManagerGURPS4e.getInjuryPools(sDamageType);
-	if tPools.HP then
-		InjuryManagerGURPS4e.applyInjury(rSource, rTarget, "HP", nInjury, sMessage);
-	end
-	if tPools.FP then
-		InjuryManagerGURPS4e.applyInjury(rSource, rTarget, "FP", nInjury, sMessage);
-	end
-	if tPools.CP then
-		InjuryManagerGURPS4e.applyInjury(rSource, rTarget, "CP", nInjury, sMessage);
+	for _,sPool in ipairs({ "HP", "FP", "CP" }) do
+		if tPools[sPool] then
+			InjuryManagerGURPS4e.applyInjury(rSource, rTarget, sPool, nInjury, sMessage);
+		end
 	end
 end
 
@@ -550,45 +545,36 @@ function applyInjury(rSource, rTarget, sType, nInjury, sMessage)
 		return;
 	end
 
+	local sTarget = ActorManager.resolveDisplayName(rTarget);
 	local rMessageGM = { font = "sheetlabel", icon = "action_damage" };
 	local rMessagePlayer = { font = "sheetlabel", icon = "action_damage" };
-
-	if (sType == "HP" or sType == "FP") and nInjury < 0 then
-		rMessageGM.text = string.format(Interface.getString("damage_message_healing_gm"), -nInjury, sType, ActorManager.resolveDisplayName(rTarget));
-		rMessagePlayer.text = string.format(Interface.getString("damage_message_healing"), ActorManager.resolveDisplayName(rTarget));
-		if sMessage and sMessage ~= "" then
-			rMessageGM.text = rMessageGM.text .. string.format("\n( %s)",sMessage);
-		end
-	elseif sType == "HP" or sType == "FP" then
-		rMessageGM.text = string.format(Interface.getString("damage_message_injury_gm"), nInjury, sType, ActorManager.resolveDisplayName(rTarget));
-		rMessagePlayer.text = string.format(Interface.getString("damage_message_injury"), ActorManager.resolveDisplayName(rTarget));
-		if sMessage and sMessage ~= "" then
-			rMessageGM.text = rMessageGM.text .. string.format("\n( %s)",sMessage);
-		end
-	elseif sType == "CP" then
-		rMessageGM.text = string.format(Interface.getString("damage_message_cp_gm"), nInjury, ActorManager.resolveDisplayName(rTarget));
-		rMessagePlayer.text = string.format(Interface.getString("damage_message_cp"), ActorManager.resolveDisplayName(rTarget));
-		if sMessage and sMessage ~= "" then
-			rMessageGM.text = rMessageGM.text .. string.format("\n( %s)",sMessage);
-		end
+	if sType == "CP" then
+		rMessageGM.text = string.format(Interface.getString("damage_message_cp_gm"), nInjury, sTarget);
+		rMessagePlayer.text = string.format(Interface.getString("damage_message_cp"), sTarget);
+	elseif nInjury < 0 then
+		rMessageGM.text = string.format(Interface.getString("damage_message_healing_gm"), -nInjury, sType, sTarget);
+		rMessagePlayer.text = string.format(Interface.getString("damage_message_healing"), sTarget);
+	else
+		rMessageGM.text = string.format(Interface.getString("damage_message_injury_gm"), nInjury, sType, sTarget);
+		rMessagePlayer.text = string.format(Interface.getString("damage_message_injury"), sTarget);
+	end
+	if (sMessage or "") ~= "" then
+		rMessageGM.text = rMessageGM.text .. string.format("\n( %s)", sMessage);
 	end
 
 	ActionsManagerGURPS4e.messageDamageResult(rSource, rTarget, rMessageGM, rMessagePlayer);
 
-	-- A vehicle has no DX or IQ for Shock to lower.
-	if sType == "HP" and nInjury > 0 and not ActorManager.isRecordType(rTarget, "vehicle") then
+	-- A vehicle has no DX or IQ for Shock to lower
+	if (sType == "HP") and (nInjury > 0) and not ActorManager.isRecordType(rTarget, "vehicle") then
 		InjuryManagerGURPS4e.applyShock(rTarget, nInjury);
 	end
 end
 
--- Shock (B419): -1 per HP of injury (per HP/10 at 20+ HP) to DX and IQ, maximum -4.
+-- Shock (B419): -1 per HP of injury (per HP/10 at 20+ HP) to DX and IQ, maximum -4
 SHOCK_MAX = 4;
 SHOCK_EFFECT = "Shock";
 function applyShock(rActor, nInjury)
-	if OptionsManager.getOption("AUTOSHOCK") == "off" then
-		return;
-	end
-	if not ActorManager.getCTNode(rActor) then
+	if (OptionsManager.getOption("AUTOSHOCK") == "off") or not ActorManager.getCTNode(rActor) then
 		return;
 	end
 	if #EffectManagerGURPS4e.getEffectComps(rActor, EffectManagerGURPS4e.TAG_IMMUNE, { InjuryManagerGURPS4e.SHOCK_EFFECT }, nil, { bIgnoreExpire = true }) > 0 then
@@ -619,14 +605,18 @@ function applyShock(rActor, nInjury)
 		EffectManagerGURPS4e.EXPIRATION_DECENDNEXT);
 end
 
--- The HP and FP pools, by field map key (ActorManagerGURPS4e.onInit).
+--
+-- HP and FP pools
+--
+
+-- Pool fields by field map key (ActorManagerGURPS4e.onInit)
 local _tPools = {
 	HP = { sMax = "hitpoints", sLost = "injury", sCurrent = "hps", sStatus = "hpstatus" },
 	FP = { sMax = "fatiguepoints", sLost = "fatigue", sCurrent = "fps", sStatus = "fpstatus" },
 };
 local _tFieldPools = { hitpoints = "HP", injury = "HP", fatiguepoints = "FP", fatigue = "FP" };
 
--- An NPC or vehicle only has pools as a combatant.
+-- An NPC or vehicle only has pools as a combatant, and a vehicle has no FP
 local function hasPool(rActor, sPool)
 	if not _tPools[sPool] then
 		return false;
@@ -638,7 +628,6 @@ local function hasPool(rActor, sPool)
 		return false;
 	end
 	if ActorManager.isRecordType(rActor, "vehicle") then
-		-- A vehicle has no FP.
 		return (sPool == "HP");
 	end
 	return ActorManager.isRecordType(rActor, "npc");
@@ -657,7 +646,7 @@ local function getPoolThreshold(rActor, sPool)
 	return ActorManagerGURPS4e.getHPStatusThreshold(rActor);
 end
 
--- A negative amount heals. False when the actor has no such pool.
+-- A negative amount heals
 function addToPool(rActor, sPool, nAmount)
 	if not hasPool(rActor, sPool) then
 		return false;
@@ -667,7 +656,7 @@ function addToPool(rActor, sPool, nAmount)
 	return true;
 end
 
--- Host only. Keeps what is left of a pool, its threshold text and the effects that depend on it.
+-- What is left of a pool, its threshold text and the effects that depend on it
 function updatePool(v, sPool)
 	local rActor = ActorManager.resolveActor(v);
 	if not hasPool(rActor, sPool) then
@@ -685,19 +674,24 @@ function updatePool(v, sPool)
 		ActorManagerGURPS4e.updateLowFatigue(rActor);
 	end
 end
+
 function updatePools(v)
 	InjuryManagerGURPS4e.updatePool(v, "HP");
 	InjuryManagerGURPS4e.updatePool(v, "FP");
 end
 
 function onPoolFieldChanged(nodeField)
-	-- Every pool field is under "attributes", except a CT entry's injury and fatigue.
+	-- Every pool field is under "attributes", except a CT entry's injury and fatigue
 	local nodeActor = DB.getParent(nodeField);
 	if DB.getName(nodeActor) == "attributes" then
 		nodeActor = DB.getParent(nodeActor);
 	end
 	InjuryManagerGURPS4e.updatePool(nodeActor, _tFieldPools[DB.getName(nodeField)]);
 end
+
+--
+-- Healing
+--
 
 function getCurrentInjury(rActor, sPool)
 	if sPool == "FP" then
@@ -706,7 +700,6 @@ function getCurrentInjury(rActor, sPool)
 	return ActorManagerGURPS4e.getInjury(rActor);
 end
 
--- Does nothing when unhurt.
 function applyHealing(rActor, sPool, nHeal, sLabel)
 	local nCurrent = InjuryManagerGURPS4e.getCurrentInjury(rActor, sPool);
 	local nApply = math.min(nHeal or 0, nCurrent);
@@ -716,7 +709,7 @@ function applyHealing(rActor, sPool, nHeal, sLabel)
 	InjuryManagerGURPS4e.applyInjury(nil, rActor, sPool, -nApply, sLabel);
 end
 
--- A number heals at once, dice heal when they land. Nothing is rolled for an unhurt bearer.
+-- A number heals at once, dice heal when they land; nothing is rolled for an unhurt bearer
 function performOngoingHealing(rActor, sPool, tCompData, sLabel)
 	local nMod = tCompData.mod or 0;
 	if #(tCompData.dice or {}) == 0 then

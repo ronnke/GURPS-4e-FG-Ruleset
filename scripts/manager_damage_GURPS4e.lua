@@ -1,9 +1,11 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
--- Reads damage as it is written on a weapon: "2d+1(2) cut", "6dx2(0.5) pi++ [2d]".
+--
+-- Damage as written on a weapon: "2d+1(2) cut", "6dx2(0.5) pi++ [2d]"
+--
 
 local _tDivisorDisplay = {
 	["(1/5)"] = "(0.2)",
@@ -37,20 +39,15 @@ local _tDivisorValue = {
 	["(∞)"] = 0,
 };
 
--- Built from DataCommon on first use.
 local _tTypeSet, _tTypesLongestFirst, _tDivisorSet;
-
-local function trim(s)
-	return (s:gsub("^%s+", ""):gsub("%s+$", ""));
-end
 
 local function loadTables()
 	if _tTypeSet then
 		return;
 	end
 	_tTypeSet, _tTypesLongestFirst, _tDivisorSet = {}, {}, {};
-	for _, s in ipairs(DataCommon.aDamageTypeData) do
-		local sType = trim(s);
+	for _,s in ipairs(DataCommon.aDamageTypeData) do
+		local sType = StringManager.trim(s);
 		_tTypeSet[sType] = true;
 		table.insert(_tTypesLongestFirst, sType);
 	end
@@ -60,25 +57,25 @@ local function loadTables()
 		end
 		return #a > #b;
 	end);
-	for _, s in ipairs(DataCommon.aArmorDivisorData) do
-		_tDivisorSet[trim(s)] = true;
+	for _,s in ipairs(DataCommon.aArmorDivisorData) do
+		_tDivisorSet[StringManager.trim(s)] = true;
 	end
 end
 
--- Pasted text: Unicode signs become ASCII, separators become spaces, other symbols are dropped.
+-- Pasted text: Unicode signs to ASCII, separators to spaces, other symbols dropped
 local function normalizeInput(s)
 	s = s:gsub("×", "x");
-	for _, sDash in ipairs({ "–", "—", "−" }) do
+	for _,sDash in ipairs({ "–", "—", "−" }) do
 		s = s:gsub(sDash, "-");
 	end
 	s = s:gsub("[,&;]", " ");
 	s = s:gsub("[^%a%d%s%(%)%[%]%+%-%./xX%*∞]", "");
-	return trim((s:gsub("%s+", " ")));
+	return StringManager.trim((s:gsub("%s+", " ")));
 end
 
--- "2d * 3" and "2d X 3" become "2dx3".
+-- "2d * 3" and "2d X 3" as "2dx3"
 local function normalizeMultipliers(s)
-	for _, sTimes in ipairs({ "%*", "[xX]" }) do
+	for _,sTimes in ipairs({ "%*", "[xX]" }) do
 		s = s:gsub("(%d[dD])%s*" .. sTimes .. "%s*(%d+)", "%1x%2");
 		s = s:gsub("(%a+)%s*" .. sTimes .. "%s*(%d+)", "%1x%2");
 		s = s:gsub("(%b())%s*" .. sTimes .. "%s*(%d+)", "%1x%2");
@@ -86,16 +83,16 @@ local function normalizeMultipliers(s)
 	return s;
 end
 
--- Fragmentation is the first "[...]". Returns the rest, then what was inside.
+-- Fragmentation: the first "[...]"
 local function takeFragmentation(s)
 	local nStart, nEnd = s:find("%b[]");
 	if not nStart then
 		return s, "";
 	end
-	return trim(s:sub(1, nStart - 1) .. s:sub(nEnd + 1)), trim(s:sub(nStart + 1, nEnd - 1));
+	return StringManager.trim(s:sub(1, nStart - 1) .. s:sub(nEnd + 1)), StringManager.trim(s:sub(nStart + 1, nEnd - 1));
 end
 
--- The armor divisor is the last "(...)" that is one. Returns the rest, its value and how it is shown.
+-- Armor divisor: the last "(...)" that is one
 local function takeArmorDivisor(s)
 	local nStart, nEnd;
 	local nFrom = 1;
@@ -113,19 +110,19 @@ local function takeArmorDivisor(s)
 		return s, nil, nil;
 	end
 	local sToken = s:sub(nStart, nEnd);
-	return trim(s:sub(1, nStart - 1) .. " " .. s:sub(nEnd + 1)), _tDivisorValue[sToken], _tDivisorDisplay[sToken];
+	return StringManager.trim(s:sub(1, nStart - 1) .. " " .. s:sub(nEnd + 1)), _tDivisorValue[sToken], _tDivisorDisplay[sToken];
 end
 
--- "2dpi++" is damage "2d" of type "pi++".
+-- "2dpi++" as damage "2d" of type "pi++"
 local function splitCompactToken(sToken)
-	for _, sType in ipairs(_tTypesLongestFirst) do
+	for _,sType in ipairs(_tTypesLongestFirst) do
 		if (#sToken > #sType) and (sToken:sub(-#sType) == sType) then
 			return sToken:sub(1, #sToken - #sType), sType;
 		end
 	end
 end
 
--- The damage ends at the first damage type. After it, anything that is not a type is dropped ("linked").
+-- Damage ends at the first damage type; later words that are not types are dropped
 local function splitDamageAndTypes(s)
 	local tDamage, tTypes = {}, {};
 	for sToken in s:gmatch("%S+") do
@@ -147,15 +144,15 @@ local function splitDamageAndTypes(s)
 	return table.concat(tDamage, " "), table.concat(tTypes, " ");
 end
 
--- "2d+2 x3" becomes "(2d+2)x3".
+-- "2d+2 x3" as "(2d+2)x3"
 local function tidyMultiplier(sDamage)
-	sDamage = trim(sDamage);
+	sDamage = StringManager.trim(sDamage);
 	sDamage = sDamage:gsub("(%b())%s+x(%d+)", "%1x%2");
 	sDamage = sDamage:gsub("([%a%d%+%-]+)%s+x(%d+)", "%1x%2");
 
 	local sBase, sTimes = sDamage:match("^(.-)x(%d+)$");
 	if sBase then
-		sBase = trim(sBase);
+		sBase = StringManager.trim(sBase);
 		if sBase:find("[%+%-]") and not sBase:match("^%b()$") then
 			sDamage = "(" .. sBase .. ")x" .. sTimes;
 		end
@@ -163,8 +160,6 @@ local function tidyMultiplier(sDamage)
 	return sDamage;
 end
 
--- Returns the damage in standard form, and its parts: sDamage, nDivisor, sFragmentation, sDamageType.
--- Reads only the first comma-separated part (see splitDamageParts).
 function parseDamageString(s)
 	if not s or s:match("^%s*$") then
 		return "", { sDamage = "", sFragmentation = "", sDamageType = "" };
@@ -189,7 +184,7 @@ function parseDamageString(s)
 		sResult = sResult .. " " .. sDamageType;
 	end
 
-	return trim(sResult), {
+	return StringManager.trim(sResult), {
 		sDamage = sDamage,
 		nDivisor = nDivisor,
 		sFragmentation = sFragmentation,
@@ -197,7 +192,7 @@ function parseDamageString(s)
 	};
 end
 
--- Commas inside brackets don't split.
+-- Split at commas outside brackets
 function splitDamageParts(sDamage)
 	local tParts = {};
 	local nDepth = 0;
@@ -218,7 +213,7 @@ function splitDamageParts(sDamage)
 	table.insert(tParts, sPart);
 
 	local tResult = {};
-	for _, s in ipairs(tParts) do
+	for _,s in ipairs(tParts) do
 		s = StringManager.trim(s);
 		if s ~= "" then
 			table.insert(tResult, s);
@@ -227,33 +222,226 @@ function splitDamageParts(sDamage)
 	return tResult;
 end
 
-function decodeDamageRoll(s)
-	if type(s) ~= "string" then
+--
+-- Damage rolls in chat: "Name, [DAMAGE] Mode: 2d+1 cut"
+--
+
+local function matchDamageTag(sText)
+	return sText:match("^%[HALF%s+DAMAGE[%]%}]%s*(.*)$") or sText:match("^%[DAMAGE[%]%}]%s*(.*)$");
+end
+
+function decodeDamageRoll(sDesc)
+	if type(sDesc) ~= "string" then
 		return nil, nil, nil;
 	end
 
-	local line = s:match("^(.-):%s*%[%s*[%+%-]?%d+%s*%]%s*$") or s;
-
-	local core, damage = line:match("^(.-):%s*(.-)%s*$");
-	if not core or not damage then return nil, nil, nil end
-
-	local function matchDamageTag(text, prefix)
-		return text:match(prefix .. "%[HALF%s+DAMAGE[%]%}]%s*(.*)$")
-			or text:match(prefix .. "%[DAMAGE[%]%}]%s*(.*)$");
+	local sLine = sDesc:match("^(.-):%s*%[%s*[%+%-]?%d+%s*%]%s*$") or sDesc;
+	local sCore, sDamage = sLine:match("^(.-):%s*(.-)%s*$");
+	if not sCore or not sDamage then
+		return nil, nil, nil;
 	end
 
-	local name, afterDamage = core:match("^(.-)%s*,%s*(.*)$");
-	if afterDamage then
-		afterDamage = matchDamageTag(afterDamage, "^");
+	local sName, sAfterTag = sCore:match("^(.-)%s*,%s*(.*)$");
+	if sAfterTag then
+		sAfterTag = matchDamageTag(sAfterTag);
+	end
+	if not sAfterTag then
+		sName = "";
+		sAfterTag = matchDamageTag(sCore);
+		if not sAfterTag then
+			return nil, nil, nil;
+		end
 	end
 
-	if not afterDamage then
-		name = "";
-		afterDamage = matchDamageTag(core, "^");
-		if not afterDamage then return nil, nil, nil end
+	local sMode = sAfterTag:match("^%[.-%]%s*(.-)%s*$") or sAfterTag:match("^(.-)%s*$") or "";
+	return sName, sMode, sDamage;
+end
+
+--
+-- Basic damage by ST (B16)
+--
+
+local _tThrust = {
+	[1] = "1d-6",
+	[2] = "1d-6",
+	[3] = "1d-5",
+	[4] = "1d-5",
+	[5] = "1d-4",
+	[6] = "1d-4",
+	[7] = "1d-3",
+	[8] = "1d-3",
+	[9] = "1d-2",
+	[10] = "1d-2",
+	[11] = "1d-1",
+	[12] = "1d-1",
+	[13] = "1d",
+	[14] = "1d",
+	[15] = "1d+1",
+	[16] = "1d+1",
+	[17] = "1d+2",
+	[18] = "1d+2",
+	[19] = "2d-1",
+	[20] = "2d-1",
+	[21] = "2d",
+	[22] = "2d",
+	[23] = "2d+1",
+	[24] = "2d+1",
+	[25] = "2d+2",
+	[26] = "2d+2",
+	[27] = "3d-1",
+	[28] = "3d-1",
+	[29] = "3d",
+	[30] = "3d",
+	[31] = "3d+1",
+	[32] = "3d+1",
+	[33] = "3d+2",
+	[34] = "3d+2",
+	[35] = "4d-1",
+	[36] = "4d-1",
+	[37] = "4d",
+	[38] = "4d",
+	[39] = "4d+1",
+	[40] = "4d+1",
+	[45] = "5d",
+	[50] = "5d+2",
+	[55] = "6d",
+	[60] = "7d-1",
+	[65] = "7d+1",
+	[70] = "8d",
+	[75] = "8d+2",
+	[80] = "9d",
+	[85] = "9d+2",
+	[90] = "10d",
+	[95] = "10d+2",
+	[100] = "11d",
+};
+
+local _tSwing = {
+	[1] = "1d-5",
+	[2] = "1d-5",
+	[3] = "1d-4",
+	[4] = "1d-4",
+	[5] = "1d-3",
+	[6] = "1d-3",
+	[7] = "1d-2",
+	[8] = "1d-2",
+	[9] = "1d-1",
+	[10] = "1d",
+	[11] = "1d+1",
+	[12] = "1d+2",
+	[13] = "2d-1",
+	[14] = "2d",
+	[15] = "2d+1",
+	[16] = "2d+2",
+	[17] = "3d-1",
+	[18] = "3d",
+	[19] = "3d+1",
+	[20] = "3d+2",
+	[21] = "4d-1",
+	[22] = "4d",
+	[23] = "4d+1",
+	[24] = "4d+2",
+	[25] = "5d-1",
+	[26] = "5d",
+	[27] = "5d+1",
+	[28] = "5d+1",
+	[29] = "5d+2",
+	[30] = "5d+2",
+	[31] = "6d-1",
+	[32] = "6d-1",
+	[33] = "6d",
+	[34] = "6d",
+	[35] = "6d+1",
+	[36] = "6d+1",
+	[37] = "6d+2",
+	[38] = "6d+2",
+	[39] = "7d-1",
+	[40] = "7d-1",
+	[45] = "7d+1",
+	[50] = "8d-1",
+	[55] = "8d+1",
+	[60] = "9d",
+	[65] = "9d+2",
+	[70] = "10d",
+	[75] = "10d+2",
+	[80] = "11d",
+	[85] = "11d+2",
+	[90] = "12d",
+	[95] = "12d+2",
+	[100] = "13d",
+};
+
+local function lookupBasicDamage(tDamage, vST)
+	local nST = tonumber(vST);
+	if not nST then
+		return "";
+	end
+	nST = math.max(1, math.floor(nST));
+
+	-- Above ST 100: +1d per full 10 ST
+	if nST > 100 then
+		local sDice, sAdds = tDamage[100]:match("^(%d+)d(.*)$");
+		return tostring(tonumber(sDice) + math.floor((nST - 100) / 10)) .. "d" .. sAdds;
 	end
 
-	local mode = afterDamage:match("^%[.-%]%s*(.-)%s*$") or afterDamage:match("^(.-)%s*$") or "";
+	-- Between rows: the row below
+	while not tDamage[nST] do
+		nST = nST - 1;
+	end
+	return tDamage[nST];
+end
 
-	return name, mode, damage;
+function getThrust(nST)
+	return lookupBasicDamage(_tThrust, nST);
+end
+
+function getSwing(nST)
+	return lookupBasicDamage(_tSwing, nST);
+end
+
+--
+-- Damage based on thrust or swing ("sw+2 cut")
+--
+
+function getDamageBase(sDamage)
+	local s = StringManager.trim(sDamage or ""):lower();
+	if s:match("^thr") then
+		return "thr";
+	elseif s:match("^sw") then
+		return "sw";
+	end
+	return nil;
+end
+
+function addToBasicDamage(sBasic, sDamage)
+	if not sBasic or not sDamage then
+		return "";
+	end
+	sBasic = StringManager.trim(tostring(sBasic));
+	sDamage = StringManager.trim(tostring(sDamage));
+
+	local nDice = tonumber(sBasic:match("([^d]+)")) or 0;
+	local nBasicAdds = tonumber(sBasic:match("[^d]-$")) or 0;
+	local sType = sDamage:match("%s.-$") or "";
+	local sAdds = sDamage:match("[^%a%s]+") or sDamage;
+	local sNumber, sDivisor = sAdds:match("^([^%(]*)(%([^%(]*)");
+
+	local nAdds = nBasicAdds + (tonumber(sNumber or sAdds) or 0);
+	local sResult = nDice .. "d";
+	if nAdds > 0 then
+		sResult = sResult .. "+" .. nAdds;
+	elseif nAdds < 0 then
+		sResult = sResult .. nAdds;
+	end
+	return sResult .. (sDivisor or "") .. sType;
+end
+
+function resolveBasicDamage(sDamage, sThrust, sSwing)
+	local sBase = DamageManagerGURPS4e.getDamageBase(sDamage);
+	if sBase == "thr" then
+		return DamageManagerGURPS4e.addToBasicDamage(sThrust, sDamage);
+	elseif sBase == "sw" then
+		return DamageManagerGURPS4e.addToBasicDamage(sSwing, sDamage);
+	end
+	return sDamage or "";
 end

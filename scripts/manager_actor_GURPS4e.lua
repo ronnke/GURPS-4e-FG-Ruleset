@@ -1,5 +1,5 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
@@ -40,17 +40,17 @@ function onInit()
 	ActorHealthManager.registerStatusHealthColor(ActorManagerGURPS4e.STATUS_HEALTH_DEAD, ActorManagerGURPS4e.COLOR_HEALTH_DEAD);
 	ActorHealthManager.registerStatusHealthColor(ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED, ActorManagerGURPS4e.COLOR_HEALTH_DESTROYED);
 
-	-- CoreRPG reads health status, token colours and wound percentages through this hook.
+	-- CoreRPG reads health status, token colours and wound percentages through this hook
 	GameManager.setFunction("onActorGetHealthStatus", ActorManagerGURPS4e.getInjuryPercent);
 
-	-- HP summary ("current / max") in place of CoreRPG's d20 fields.
+	-- HP summary ("current / max") in place of CoreRPG's d20 fields
 	GameManager.setFunction("onActorGetHealthSummary", ActorManagerGURPS4e.getHealthSummary);
 
-	-- GURPS also counts Critical (-1xHP or worse) as dying.
+	-- GURPS also counts Critical (-1xHP or worse) as dying
 	_fnIsDyingOrDeadStatus = ActorHealthManager.isDyingOrDeadStatus;
 	ActorHealthManager.isDyingOrDeadStatus = ActorManagerGURPS4e.isDyingOrDeadStatus;
 
-	-- A PC's pools are under "attributes" on the sheet; an NPC's or vehicle's are on its CT entry.
+	-- A PC's pools are under "attributes" on the sheet; an NPC's or vehicle's are on its CT entry
 	for _,sKey in ipairs({ "injury", "fatigue", "hps", "fps", "hpstatus", "fpstatus" }) do
 		GameManager.setRecordFieldMap("charsheet", sKey, "attributes." .. sKey);
 	end
@@ -61,12 +61,15 @@ end
 function getHitPoints(rActor)
 	return GameManager.getRecordFieldValue(rActor, "hitpoints", 0);
 end
+
 function getInjury(rActor)
 	return GameManager.getRecordFieldValue(rActor, "injury", 0);
 end
+
 function getFatiguePoints(rActor)
 	return GameManager.getRecordFieldValue(rActor, "fatiguepoints", 0);
 end
+
 function getFatigue(rActor)
 	return GameManager.getRecordFieldValue(rActor, "fatigue", 0);
 end
@@ -79,7 +82,7 @@ function onTabletopInit()
 		end
 		CombatManager.setCustomDeleteCombatantEffectHandler(ActorManagerGURPS4e.onCTEffectDeleted);
 
-		-- A PC's defenses are on the sheet, the others' on the CT entry. A vehicle's Dodge is outside "combat".
+		-- A PC's defenses are on the sheet, the others' on the CT entry; a vehicle's Dodge is outside "combat"
 		for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
 			DB.addHandler("charsheet.*.combat." .. sDefense, "onUpdate", ActorManagerGURPS4e.onCharDefenseChanged);
 			DB.addHandler(CombatManager.CT_LIST .. ".*.combat." .. sDefense, "onAdd", ActorManagerGURPS4e.onCTDefenseChanged);
@@ -88,37 +91,43 @@ function onTabletopInit()
 		DB.addHandler(CombatManager.CT_LIST .. ".*.dodge", "onAdd", ActorManagerGURPS4e.onCTDefenseChanged);
 		DB.addHandler(CombatManager.CT_LIST .. ".*.dodge", "onUpdate", ActorManagerGURPS4e.onCTDefenseChanged);
 
-		-- Before the automatic effects are added below.
+		-- Before the automatic effects are added below
 		VersionManagerGURPS4e.runTabletopMigrations();
 
-		-- Combatants added later are checked as they are added.
+		-- Combatants added later are checked as they are added
 		CombatManager.callForEachCombatant(InjuryManagerGURPS4e.updatePools);
 		CombatManager.callForEachCombatant(ActorManagerGURPS4e.updateEffectDefenses);
 	end
 end
 
+--
+-- Effects on Move and defenses
+--
+
 function onCTEffectFieldChanged(nodeField)
-	-- Drop CoreRPG's cached copy of the effect.
 	EffectIndexManager.clearEffectData(DB.getParent(nodeField));
 	local nodeCT = DB.getChild(nodeField, "....");
 	ActorManagerGURPS4e.updateEffectMove(nodeCT);
 	ActorManagerGURPS4e.updateEffectDefenses(nodeCT);
 end
+
 function onCTEffectDeleted(nodeCT)
 	ActorManagerGURPS4e.updateEffectMove(nodeCT);
 	ActorManagerGURPS4e.updateEffectDefenses(nodeCT);
 end
+
 function onCTDefenseChanged(nodeField)
-	-- "combat.parry" is two levels below the CT entry, a vehicle's "dodge" one.
+	-- "combat.parry" is two levels below the CT entry, a vehicle's "dodge" one
 	local nodeParent = DB.getParent(nodeField);
 	ActorManagerGURPS4e.updateEffectDefenses((DB.getName(nodeParent) == "combat") and DB.getParent(nodeParent) or nodeParent);
 end
+
 function onCharDefenseChanged(nodeField)
 	local rActor = ActorManager.resolveActor(DB.getChild(nodeField, "..."));
 	ActorManagerGURPS4e.updateEffectDefenses(rActor and ActorManager.getCTNode(rActor));
 end
 
--- Host only. An NPC or vehicle entry is only touched while it has MOVE effects, or just lost them.
+-- An NPC or vehicle entry is only touched while it has MOVE effects, or just lost them
 function updateEffectMove(nodeCT)
 	local rActor = ActorManager.resolveActor(nodeCT);
 	if not Session.IsHost or not rActor then
@@ -139,14 +148,14 @@ function updateEffectMove(nodeCT)
 		return;
 	end
 	if not bWasChanged then
-		-- "basemove" keeps the Move from before the first MOVE effect.
+		-- "basemove" keeps the Move from before the first MOVE effect
 		DB.setValue(nodeCT, "basemove", "string", DB.getValue(nodeCT, "attributes.move", "0"));
 	end
 	DB.setValue(nodeCT, "moveeffects", "number", bEffects and 1 or 0);
 	CombatManagerGURPS4e.updateMove(nodeCT);
 end
 
--- A vehicle's Move is text ("2/15*").
+-- A vehicle's Move is text ("2/15*")
 function updateVehicleEffectMove(nodeCT, rActor)
 	local bWasChanged = (DB.getValue(nodeCT, "moveeffects", 0) == 1);
 	local _, bEffects = EffectManagerGURPS4e.getEffectMoveText(rActor, "");
@@ -162,20 +171,19 @@ end
 
 CT_DEFENSES = { "dodge", "parry", "block" };
 
--- A defense as written, before effects.
+-- A defense as written, before effects
 function getBaseDefense(nodeCT, sDefense)
 	local rActor = ActorManager.resolveActor(nodeCT);
 	if rActor and ActorManager.isPC(rActor) then
 		return DB.getValue(ActorManager.getCreatureNode(rActor), "combat." .. sDefense, 0);
 	end
 	if rActor and ActorManager.isRecordType(rActor, "vehicle") then
-		-- A vehicle only has Dodge, outside "combat".
 		return DB.getValue(nodeCT, sDefense, 0);
 	end
 	return DB.getValue(nodeCT, "combat." .. sDefense, 0);
 end
 
--- Host only. Keeps "eff<defense>" on the CT entry for display; "<defense>effects" is 1 while it differs.
+-- "eff<defense>" on the CT entry is the defense after effects; "<defense>effects" is 1 while it differs
 function updateEffectDefenses(nodeCT)
 	local rActor = ActorManager.resolveActor(nodeCT);
 	nodeCT = rActor and ActorManager.getCTNode(rActor);
@@ -193,11 +201,15 @@ function updateEffectDefenses(nodeCT)
 	end
 end
 
+--
+-- Effects kept by the ruleset
+--
+
 function isBelowOneThird(nMax, nLost)
 	return (nMax > 0) and ((nLost * 3) > (nMax * 2));
 end
 
--- Host only. Keeps one effect named sName on the CT entry while bWanted(rActor).
+-- Keeps one effect named sName on the CT entry while bWanted(rActor)
 function updateAutoEffect(v, sName, sEffect, bWanted)
 	if not Session.IsHost then
 		return;
@@ -221,32 +233,37 @@ function updateAutoEffect(v, sName, sEffect, bWanted)
 	end
 end
 
--- Below 1/3 HP or FP, Move and Dodge are halved, rounding up (B419, B426).
-HALF_MOVE_DODGE_EFFECT = "Half Move and Dodge";
-HALF_MOVE_DODGE_EFFECT_TEXT = "Half Move and Dodge; MOVE: /2 [up]; DEF: /2 [up] dodge";
+-- Below 1/3 HP or FP, Move and Dodge are halved, rounding up (B419, B426)
+HALF_MOVE_DODGE_EFFECT = "Half Move & Dodge";
+HALF_MOVE_DODGE_EFFECT_TEXT = "Half Move & Dodge; MOVE: /2 [up]; DEF: /2 [up] dodge";
 
 function isHalfMoveDodge(rActor)
 	return ActorManagerGURPS4e.isBelowOneThird(ActorManagerGURPS4e.getHitPoints(rActor), ActorManagerGURPS4e.getInjury(rActor))
 			or ActorManagerGURPS4e.isLowFatigue(rActor);
 end
+
 function updateHalfMoveDodge(v)
 	ActorManagerGURPS4e.updateAutoEffect(v, ActorManagerGURPS4e.HALF_MOVE_DODGE_EFFECT, ActorManagerGURPS4e.HALF_MOVE_DODGE_EFFECT_TEXT, ActorManagerGURPS4e.isHalfMoveDodge);
 end
 
--- Below 1/3 FP, ST is halved too, rounding up (B426). Only ST rolls change, not damage.
-LOW_FATIGUE_EFFECT = "Low FP";
-LOW_FATIGUE_EFFECT_TEXT = "Low FP; ST: /2 [up]";
+-- Below 1/3 FP, ST is halved too, rounding up (B426): only ST rolls change, not damage
+LOW_FATIGUE_EFFECT = "Fatigued";
+LOW_FATIGUE_EFFECT_TEXT = "Fatigued; ST: /2 [up]";
 
 function isLowFatigue(rActor)
-	-- A vehicle has no FP.
 	if ActorManager.isRecordType(rActor, "vehicle") then
 		return false;
 	end
 	return ActorManagerGURPS4e.isBelowOneThird(ActorManagerGURPS4e.getFatiguePoints(rActor), ActorManagerGURPS4e.getFatigue(rActor));
 end
+
 function updateLowFatigue(v)
 	ActorManagerGURPS4e.updateAutoEffect(v, ActorManagerGURPS4e.LOW_FATIGUE_EFFECT, ActorManagerGURPS4e.LOW_FATIGUE_EFFECT_TEXT, ActorManagerGURPS4e.isLowFatigue);
 end
+
+--
+-- Health and fatigue status
+--
 
 function getInjuryPercent(v)
 	local rActor = ActorManager.resolveActor(v);
@@ -283,7 +300,7 @@ function getInjuryStatus(v)
 	return ActorHealthManager.getHealthInfo(v);
 end
 
--- Current HP goes below 0, as in GURPS.
+-- Current HP goes below 0
 function getHealthSummary(v)
 	local rActor = ActorManager.resolveActor(v);
 	if not rActor then
@@ -295,12 +312,12 @@ end
 
 function getFatiguePercent(v)
 	local rActor = ActorManager.resolveActor(v);
-	
+
 	local nFP = ActorManagerGURPS4e.getFatiguePoints(rActor);
 	local nFatigue = ActorManagerGURPS4e.getFatigue(rActor);
 
 	local nPercentFatigued = 0;
-	if nFP> 0 then
+	if nFP > 0 then
 		nPercentFatigued = nFatigue / nFP;
 	end
 
@@ -320,53 +337,37 @@ end
 
 function getFatigueStatus(v)
 	local nPercent, sStatus = ActorManagerGURPS4e.getFatiguePercent(v);
-
-	local aColorMap = {
+	local tColors = {
 		[ActorManagerGURPS4e.STATUS_FATIGUE_NORMAL] = ActorManagerGURPS4e.COLOR_FATIGUE_NORMAL,
 		[ActorManagerGURPS4e.STATUS_FATIGUE_FATIGUED] = ActorManagerGURPS4e.COLOR_FATIGUE_FATIGUED,
 		[ActorManagerGURPS4e.STATUS_FATIGUE_SERIOUS] = ActorManagerGURPS4e.COLOR_FATIGUE_SERIOUS,
 		[ActorManagerGURPS4e.STATUS_FATIGUE_UNCONSCIOUS] = ActorManagerGURPS4e.COLOR_FATIGUE_UNCONSCIOUS,
 	};
+	return nPercent, sStatus, tColors[sStatus] or ActorManagerGURPS4e.COLOR_FATIGUE_NORMAL;
+end
 
-	local sColor = aColorMap[sStatus] or ActorManagerGURPS4e.COLOR_FATIGUE_NORMAL;
-
-	return nPercent, sStatus, sColor;
+local function getStatusThreshold(sPool, nPercent, nMax, nLost)
+	if nMax <= 0 then
+		return "N/A";
+	end
+	if nPercent >= 2 then
+		return string.format("-%dx%s", math.floor(nPercent - 1), sPool);
+	elseif nPercent >= 1 then
+		return "0 " .. sPool;
+	elseif ActorManagerGURPS4e.isBelowOneThird(nMax, nLost) then
+		return "1/3 " .. sPool;
+	end
+	return "";
 end
 
 function getHPStatusThreshold(v)
 	local nPercent, _, nHP = ActorManagerGURPS4e.getInjuryPercent(v);
-	
-	if nHP <= 0 then
-		return "N/A";
-	end
-
-	if nPercent >= 2 then
-		return string.format("-%dxHP", math.floor(nPercent - 1));
-	elseif nPercent >= 1 then
-		return "0 HP";
-	elseif ActorManagerGURPS4e.isBelowOneThird(nHP, ActorManagerGURPS4e.getInjury(ActorManager.resolveActor(v))) then
-		return "1/3 HP";
-	else
-		return "";
-	end
+	return getStatusThreshold("HP", nPercent, nHP, ActorManagerGURPS4e.getInjury(ActorManager.resolveActor(v)));
 end
 
 function getFPStatusThreshold(v)
 	local nPercent, _, nFP = ActorManagerGURPS4e.getFatiguePercent(v);
-	
-	if nFP <= 0 then
-		return "N/A";
-	end
-
-	if nPercent >= 2 then
-		return string.format("-%dxFP", math.floor(nPercent - 1));
-	elseif nPercent >= 1 then
-		return "0 FP";
-	elseif ActorManagerGURPS4e.isBelowOneThird(nFP, ActorManagerGURPS4e.getFatigue(ActorManager.resolveActor(v))) then
-		return "1/3 FP";
-	else
-		return "";
-	end
+	return getStatusThreshold("FP", nPercent, nFP, ActorManagerGURPS4e.getFatigue(ActorManager.resolveActor(v)));
 end
 
 function isDyingOrDead(rActor)
@@ -378,11 +379,15 @@ function isDyingOrDeadStatus(sStatus)
 	return (sStatus == ActorManagerGURPS4e.STATUS_HEALTH_CRITICAL) or _fnIsDyingOrDeadStatus(sStatus);
 end
 
+--
+-- Actors
+--
+
 function resolveActor(node)
 	while node do
 		local nodeParent = DB.getParent(node);
 		if CombatManager.isTrackerCT(node) then
-			-- Only a direct child of a tracker list is a combatant.
+			-- Only a direct child of a tracker list is a combatant
 			if nodeParent and DB.getPath(nodeParent) == CombatManager.getTrackerPath(CombatManager.getTrackerKeyFromPath(nodeParent)) then
 				return ActorManager.resolveActor(node);
 			end
@@ -397,112 +402,108 @@ function resolveActor(node)
 	return nil;
 end
 
+--
+-- Basic Speed: text on the sheet, which may be blank or carry extra text ("5.25 (5)")
+--
+
+function getBasicSpeed(nodeActor)
+	return tonumber(string.match(tostring(DB.getValue(nodeActor, "attributes.basicspeed", "") or ""), "%-?%d+%.?%d*")) or 0;
+end
+
+function getCombatantBasicSpeed(nodeCT)
+	local rActor = ActorManager.resolveActor(nodeCT);
+	if ActorManager.isPC(rActor) then
+		return ActorManagerGURPS4e.getBasicSpeed(ActorManager.getCreatureNode(rActor) or nodeCT);
+	end
+	return ActorManagerGURPS4e.getBasicSpeed(nodeCT);
+end
+
+--
+-- Attributes and abilities by name
+--
+
+local _tAttributeNames = { ["st"] = "strength", ["dx"] = "dexterity", ["iq"] = "intelligence", ["ht"] = "health", ["per"] = "perception" };
+
+local _tPCAbilityLists = {
+	{ sList = "abilities.skilllist", sStatType = "skill" },
+	{ sList = "abilities.spelllist", sStatType = "spell" },
+	{ sList = "abilities.powerlist", sStatType = "power" },
+	{ sList = "abilities.otherlist", sStatType = "ability" },
+};
+local _tNPCAbilityLists = {
+	{ sList = "abilities.abilitieslist", sStatType = "ability" },
+};
+
 function getStat(rActor, sName)
 	local nodeActor = ActorManager.getCreatureNode(rActor);
-	if not nodeActor then
-		return;
+	if not nodeActor or not sName or (#sName < 2) then
+		return nil;
 	end
 
-	if not sName or sName:len() < 2 then
-		return;
-	end
-
-	local stat;
+	local sActorType, tAbilityLists;
 	if ActorManager.isPC(rActor) then
-		stat = getAttributeStatFromList(DB.getChild(nodeActor, "attributes"), sName, "pc");
-		if stat then 
-			return stat;
-		end
-
-		stat = getAbilityStatFromList(DB.getChild(nodeActor, "abilities.skilllist"), sName, "pc", "skill");
-		if stat then 
-			return stat;
-		end
-
-		stat = getAbilityStatFromList(DB.getChild(nodeActor, "abilities.spelllist"), sName, "pc", "spell");
-		if stat then 
-			return stat;
-		end
-
-		stat = getAbilityStatFromList(DB.getChild(nodeActor, "abilities.powerlist"), sName, "pc", "power");
-		if stat then 
-			return stat;
-		end
-
-		stat = getAbilityStatFromList(DB.getChild(nodeActor, "abilities.otherlist"), sName, "pc", "ability");
-		if stat then 
-			return stat;
-		end
+		sActorType, tAbilityLists = "pc", _tPCAbilityLists;
 	elseif ActorManager.isRecordType(rActor, "npc") then
-		stat = getAttributeStatFromList(DB.getChild(nodeActor, "attributes"), sName, "npc");
-		if stat then 
-			return stat;
-		end
+		sActorType, tAbilityLists = "npc", _tNPCAbilityLists;
+	else
+		return nil;
+	end
 
-		stat = getAbilityStatFromList(DB.getChild(nodeActor, "abilities.abilitieslist"), sName, "npc", "ability");
-		if stat then 
-			return stat;
+	local tStat = ActorManagerGURPS4e.getAttributeStatFromList(DB.getChild(nodeActor, "attributes"), sName, sActorType);
+	if tStat then
+		return tStat;
+	end
+	for _,tList in ipairs(tAbilityLists) do
+		tStat = ActorManagerGURPS4e.getAbilityStatFromList(DB.getChild(nodeActor, tList.sList), sName, sActorType, tList.sStatType);
+		if tStat then
+			return tStat;
 		end
 	end
-    
-	return;
+	return nil;
 end
 
-function getAttributeStatFromList(nAttributeList, sName, sActorType)
-	if not nAttributeList or not sName or sName:len() < 2 then
-		return;
-	end
-    
-	local name = StringManager.trim(sName:lower());
-	if name == "st" then
-		name = "strength";
-	elseif name == "dx" then
-		name = "dexterity";
-	elseif name == "iq" then
-		name = "intelligence";
-	elseif name == "ht" then
-		name = "health";
-	elseif name == "per" then
-		name = "perception";
+function getAttributeStatFromList(nodeAttributes, sName, sActorType)
+	if not nodeAttributes or not sName or (#sName < 2) then
+		return nil;
 	end
 
-	local node = DB.getChild(nAttributeList, name);
-	if not node then
-		return;
+	local sAttribute = StringManager.trim(sName:lower());
+	sAttribute = _tAttributeNames[sAttribute] or sAttribute;
+	if not DB.getChild(nodeAttributes, sAttribute) then
+		return nil;
 	end
 
-	local result = {};
-	result.requestedName = sName;
-	result.name = name;
-	result.actorType = sActorType;
-	result.statType = "attribute";
-	result.level = DB.getValue(nAttributeList, name, 0);
-	result.points = DB.getValue(nAttributeList, name .. "_points", 0);
-	return result;
+	return {
+		requestedName = sName,
+		name = sAttribute,
+		actorType = sActorType,
+		statType = "attribute",
+		level = DB.getValue(nodeAttributes, sAttribute, 0),
+		points = DB.getValue(nodeAttributes, sAttribute .. "_points", 0),
+	};
 end
 
--- Does not return a default ability unless it is in the list.
 function getAbilityStatFromList(nodeList, sName, sActorType, sStatType)
-	if not nodeList or not sName or sName:len() < 2 then
-		return;
+	if not nodeList or not sName or (#sName < 2) then
+		return nil;
 	end
 
-	for _, node in pairs(DB.getChildren(nodeList)) do
-		local name = DB.getValue(node, "name", "");
-		if name == sName then
-			local result = {};
-			result.requestedName = sName;
-			result.name = name;
-			result.actorType = sActorType;
-			result.statType = sStatType;
-			result.level = DB.getValue(node, "level", 0);
-			result.level_adj = DB.getValue(node, "level_adj", 0);
-			result.points = DB.getValue(node, "points", 0);
-			result.points_adj = DB.getValue(node, "points_adj", 0);
-			result.basis = DB.getValue(node, "basis", CharAbilityManager.DEFAULT_BASIS_NAME);
-			result.relativelevel = DB.getValue(node, "relativelevel", "");
-			result.type = DB.getValue(node, "type", "");
-			return result;
+	for _,nodeAbility in ipairs(DB.getChildList(nodeList)) do
+		if DB.getValue(nodeAbility, "name", "") == sName then
+			return {
+				requestedName = sName,
+				name = sName,
+				actorType = sActorType,
+				statType = sStatType,
+				level = DB.getValue(nodeAbility, "level", 0),
+				level_adj = DB.getValue(nodeAbility, "level_adj", 0),
+				points = DB.getValue(nodeAbility, "points", 0),
+				points_adj = DB.getValue(nodeAbility, "points_adj", 0),
+				basis = DB.getValue(nodeAbility, "basis", CharAbilityManager.DEFAULT_BASIS_NAME),
+				relativelevel = DB.getValue(nodeAbility, "relativelevel", ""),
+				type = DB.getValue(nodeAbility, "type", ""),
+			};
 		end
 	end
+	return nil;
 end

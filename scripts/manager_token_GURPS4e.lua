@@ -1,12 +1,13 @@
-function onInit()
-	-- Reads the GURPS status and colour through the hooks set in ActorManagerGURPS4e.onInit.
-	TokenManager.addDefaultHealthFeatures(nil, {"injury", "fatigue"});
+--
+-- Please see the license.html file included with this distribution for
+-- attribution and copyright information.
+--
 
+function onInit()
+	TokenManager.addDefaultHealthFeatures(nil, { "injury", "fatigue" });
 	TokenManager.addDefaultEffectFeatures();
 end
 
-
--- nil when a token is missing or they are on different maps.
 function getDistance(tokenSource, tokenTarget)
 	if not tokenSource or not tokenTarget then
 		return nil;
@@ -23,7 +24,6 @@ function getDistance(tokenSource, tokenTarget)
 	return nDistance, nDistance <= nAdjacentThreshold;
 end
 
--- Also returns the map's distance suffix ("" when the map sets none).
 function getDistanceBetween(rSource, rTarget)
 	local tokenSource = ActorManager.getToken(rSource);
 	local nDistance, bAdjacent = TokenManagerGURPS4e.getDistance(tokenSource, ActorManager.getToken(rTarget));
@@ -33,4 +33,3 @@ function getDistanceBetween(rSource, rTarget)
 	local _, sUnits = TokenManager.getImageGridUnits(tokenSource);
 	return nDistance, bAdjacent, StringManager.trim(sUnits or ""):lower();
 end
-

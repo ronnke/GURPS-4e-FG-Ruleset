@@ -1,5 +1,5 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
@@ -11,54 +11,23 @@ function update()
 	local nodeRecord = getDatabaseNode();
 	local bReadOnly = WindowManager.getReadOnlyState(nodeRecord);
 	local bID = RecordDataManager.getIDState("item", nodeRecord);
-	
 	local bDefense = LibraryDataGURPS4e.isDefense(nodeRecord);
 	local bMeleeWeapon = LibraryDataGURPS4e.isMeleeWeapon(nodeRecord);
 	local bRangedWeapon = LibraryDataGURPS4e.isRangedWeapon(nodeRecord);
-	
-	local bSection1 = false;
-	if Session.IsHost then
-		if WindowManager.callSafeControlUpdate(self, "nonid_name", bReadOnly) then bSection1 = true; end;
-	else
-		WindowManager.callSafeControlUpdate(self, "nonid_name", bReadOnly, true);
-	end
-	if (Session.IsHost or not bID) then
-		if WindowManager.callSafeControlUpdate(self, "nonid_notes", bReadOnly) then bSection1 = true; end;
-	else
-		WindowManager.callSafeControlUpdate(self, "nonid_notes", bReadOnly, true);
-	end
+
+	-- Unidentified name (GM only) and notes
+	local bSection1 = WindowManagerGURPS4e.updateControls(self, { "nonid_name" }, bReadOnly, not Session.IsHost);
+	bSection1 = WindowManagerGURPS4e.updateControls(self, { "nonid_notes" }, bReadOnly, not Session.IsHost and bID) or bSection1;
 	divider1.setVisible(bSection1);
-	
-	local bSection2 = false;
-	if WindowManager.callSafeControlUpdate(self, "type", bReadOnly) then bSection2 = true; end;
-	if WindowManager.callSafeControlUpdate(self, "subtype", bReadOnly) then bSection2 = true; end;
-	divider2.setVisible(bSection2);
 
-	local bSection3 = false;
-	if WindowManager.callSafeControlUpdate(self, "tl", bReadOnly, not bID) then bSection3 = true; end
-	if WindowManager.callSafeControlUpdate(self, "cost", bReadOnly, not bID) then bSection3 = true; end
-	if WindowManager.callSafeControlUpdate(self, "weight", bReadOnly, not bID) then bSection3 = true; end
-	if WindowManager.callSafeControlUpdate(self, "lc", bReadOnly, not bID) then bSection3 = true; end
-	divider3.setVisible(bSection3);
+	divider2.setVisible(WindowManagerGURPS4e.updateControls(self, { "type", "subtype" }, bReadOnly));
+	divider3.setVisible(WindowManagerGURPS4e.updateControls(self, { "tl", "cost", "weight", "lc" }, bReadOnly, not bID));
 
-	local bSection4 = false;
-	if WindowManager.callSafeControlUpdate(self, "locations", bReadOnly, not bID or not bDefense) then bSection4 = true; end
-	if WindowManager.callSafeControlUpdate(self, "db", bReadOnly, not bID or not bDefense) then bSection4 = true; end
-	if WindowManager.callSafeControlUpdate(self, "dr", bReadOnly, not bID or not bDefense) then bSection4 = true; end
-	if WindowManager.callSafeControlUpdate(self, "don", bReadOnly, not bID or not bDefense) then bSection4 = true; end
-	if WindowManager.callSafeControlUpdate(self, "holdout", bReadOnly, not bID or not bDefense) then bSection4 = true; end
-
-	if WindowManager.callSafeControlUpdate(self, "skill", bReadOnly, not bID or (not bMeleeWeapon and not bRangedWeapon)) then bSection4 = true; end
-	if WindowManager.callSafeControlUpdate(self, "damage", bReadOnly, not bID or (not bMeleeWeapon and not bRangedWeapon)) then bSection4 = true; end
-	if WindowManager.callSafeControlUpdate(self, "reach", bReadOnly, not bID or not bMeleeWeapon) then bSection4 = true; end
-	if WindowManager.callSafeControlUpdate(self, "parry", bReadOnly, not bID or not bMeleeWeapon) then bSection4 = true; end
-	if WindowManager.callSafeControlUpdate(self, "acc", bReadOnly, not bID or not bRangedWeapon) then bSection4 = true; end
-	if WindowManager.callSafeControlUpdate(self, "range", bReadOnly, not bID or not bRangedWeapon) then bSection4 = true; end
-	if WindowManager.callSafeControlUpdate(self, "rof", bReadOnly, not bID or not bRangedWeapon) then bSection4 = true; end
-	if WindowManager.callSafeControlUpdate(self, "shots", bReadOnly, not bID or not bRangedWeapon) then bSection4 = true; end
-	if WindowManager.callSafeControlUpdate(self, "st", bReadOnly, not bID or (not bMeleeWeapon and not bRangedWeapon)) then bSection4 = true; end
-	if WindowManager.callSafeControlUpdate(self, "bulk", bReadOnly, not bID or not bRangedWeapon) then bSection4 = true; end
-	if WindowManager.callSafeControlUpdate(self, "rcl", bReadOnly, not bID or not bRangedWeapon) then bSection4 = true; end
+	-- Defense and weapon statistics
+	local bSection4 = WindowManagerGURPS4e.updateControls(self, { "locations", "db", "dr", "don", "holdout" }, bReadOnly, not bID or not bDefense);
+	bSection4 = WindowManagerGURPS4e.updateControls(self, { "skill", "damage", "st" }, bReadOnly, not bID or not (bMeleeWeapon or bRangedWeapon)) or bSection4;
+	bSection4 = WindowManagerGURPS4e.updateControls(self, { "reach", "parry" }, bReadOnly, not bID or not bMeleeWeapon) or bSection4;
+	bSection4 = WindowManagerGURPS4e.updateControls(self, { "acc", "range", "rof", "shots", "bulk", "rcl" }, bReadOnly, not bID or not bRangedWeapon) or bSection4;
 	divider4.setVisible(bSection4);
 
 	notes.setVisible(bID);

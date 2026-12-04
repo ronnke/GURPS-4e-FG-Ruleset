@@ -166,7 +166,6 @@
 	</windowclass>
 
 	<windowclass name="vehicle_systems">
-		<script file="campaign/scripts/vehicle_systems.lua" />
 		<sheetdata>
 			<anchor_column name="columnanchor" />
 
@@ -184,7 +183,6 @@
 	</windowclass>
 
 	<windowclass name="vehicle_combat">
-		<script file="campaign/scripts/vehicle_combat.lua" />
 		<sheetdata>
 			<anchor_column name="columnanchor" />
 

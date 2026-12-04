@@ -1,14 +1,12 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
-
-function onDrop(x, y, draginfo)
+function onDrop(_, _, draginfo)
 	if WindowManager.getReadOnlyState(getDatabaseNode()) then
 		return true;
 	end
-
 	if not draginfo.isType("shortcut") then
 		return false;
 	end
@@ -16,8 +14,6 @@ function onDrop(x, y, draginfo)
 	local nodeItem = draginfo.getDatabaseNode();
 	local nodeNPC = getDatabaseNode();
 	local bAdded = false;
-
-	-- Built as on a character sheet, without the inventory link.
 	if LibraryDataGURPS4e.isMeleeWeapon(nodeItem) then
 		bAdded = CharCombatManager.addMeleeEntry(nodeNPC, nodeItem, false) or bAdded;
 	end
@@ -27,6 +23,5 @@ function onDrop(x, y, draginfo)
 	if LibraryDataGURPS4e.isDefense(nodeItem) then
 		bAdded = CharCombatManager.addDefenseEntry(nodeNPC, nodeItem, false) or bAdded;
 	end
-
 	return bAdded;
 end

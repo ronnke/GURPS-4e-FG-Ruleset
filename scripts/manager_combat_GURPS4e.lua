@@ -1,14 +1,24 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
+local INIT_NOT_ROLLED = -10000;
+
+-- Grid units for SM +1 to +10
+local _tSizeGridUnits = { 2, 3, 5, 7, 10, 15, 20, 30, 50, 70 };
+local MAX_SIZE_GRID_UNITS = 100;
+
+-- Vehicle fields copied to where the rules read them on an NPC
+local _tVehicleCopies = { sm = "traits.sizemodifier", dr = "combat.dr" };
+
+local _tSortKeyFields = { "speed", "attributes.dexterity", "friendfoe", "name" };
+local _bSyncing = false;
+local _sSortOptCTSI = nil;
+
 function onInit()
 	CombatManager.setCustomSort(CombatManagerGURPS4e.sortfuncGURPS);
-
 	CombatManager.setCustomCombatReset(CombatManagerGURPS4e.resetCombat);
-
-	-- CoreRPG has no hook for this, but nextActor calls it through CombatManager each time.
 	CombatManager.isActorToSkipTurn = CombatManagerGURPS4e.isActorToSkipTurn;
 
 	CombatRecordManager.addStandardVehicleCombatRecordType();
@@ -30,7 +40,17 @@ function onInit()
 	CombatManagerGURPS4e.initVehicleSync();
 end
 
--- PC sheets are watched directly, so a change made while the CT is closed still reaches it.
+function onTabletopInit()
+	CombatManagerGURPS4e.syncTurnOrder(true);
+	if Session.IsHost then
+		OptionsManager.registerCallback("RNDINIT", CombatManagerGURPS4e.onRandomInitOptionChanged);
+	end
+end
+
+--
+-- Size and reach
+--
+
 function initSizeSync()
 	if not Session.IsHost then
 		return;
@@ -41,14 +61,15 @@ function initSizeSync()
 	DB.addHandler("charsheet.*.traits.sizemodifier", "onUpdate", CombatManagerGURPS4e.onCharSizeFieldChanged);
 	DB.addHandler("charsheet.*.traits.reach", "onUpdate", CombatManagerGURPS4e.onCharSizeFieldChanged);
 end
+
 function onCombatantSizeFieldChanged(nodeField)
-	-- "sm" sits on the CT entry; "traits.*" one level further down.
 	local nodeCT = DB.getParent(nodeField);
 	if DB.getName(nodeCT) == "traits" then
 		nodeCT = DB.getParent(nodeCT);
 	end
 	ActorCommonManager.onSizeChanged(nodeCT);
 end
+
 function onCharSizeFieldChanged(nodeField)
 	local nodeChar = DB.getChild(nodeField, "...");
 	if nodeChar and CombatManager.getCTFromNode(nodeChar) then
@@ -56,8 +77,43 @@ function onCharSizeFieldChanged(nodeField)
 	end
 end
 
--- A vehicle's ST/HP, SM and DR are copied to the fields an NPC keeps them in, which the rules read.
-local _tVehicleCopies = { sm = "traits.sizemodifier", dr = "combat.dr" };
+function getSizeGridUnits(vSizeModifier)
+	local nSizeModifier = tonumber(vSizeModifier) or 0;
+	if nSizeModifier <= 0 then
+		return 1;
+	end
+	return _tSizeGridUnits[nSizeModifier] or MAX_SIZE_GRID_UNITS;
+end
+
+-- The largest number ("C,1" is 1, "1-3" is 3); "C" or blank is 0
+function parseReach(vReach)
+	local nReach = nil;
+	for sNumber in tostring(vReach or ""):gmatch("%d+%.?%d*") do
+		nReach = math.max(nReach or 0, tonumber(sNumber));
+	end
+	return nReach or 0;
+end
+
+function getSpaceReachFromActor(rActor)
+	local nodeActor = ActorManager.getCreatureNode(rActor);
+	if not nodeActor then
+		return GameSystem.getDistanceUnitsPerGrid(), GameSystem.getDistanceUnitsPerGrid();
+	end
+	return CombatManagerGURPS4e.getSizeGridUnits(DB.getValue(nodeActor, "traits.sizemodifier", "0")),
+			CombatManagerGURPS4e.parseReach(DB.getValue(nodeActor, "traits.reach", ""));
+end
+
+function getSpaceReachFromVehicle(rVehicle)
+	local nodeVehicle = ActorManager.getCreatureNode(rVehicle);
+	if not nodeVehicle then
+		return GameSystem.getDistanceUnitsPerGrid(), GameSystem.getDistanceUnitsPerGrid();
+	end
+	return CombatManagerGURPS4e.getSizeGridUnits(DB.getValue(nodeVehicle, "sm", "0")), 0;
+end
+
+--
+-- Vehicles
+--
 
 function initVehicleSync()
 	if not Session.IsHost then
@@ -67,6 +123,7 @@ function initVehicleSync()
 		CombatManager.addAllCombatantFieldChangeHandler(sField, "onUpdate", CombatManagerGURPS4e.onVehicleFieldChanged);
 	end
 end
+
 function onVehicleFieldChanged(nodeField)
 	local nodeCT = DB.getParent(nodeField);
 	if not ActorManager.isRecordType(nodeCT, "vehicle") then
@@ -74,16 +131,24 @@ function onVehicleFieldChanged(nodeField)
 	end
 	local sField = DB.getName(nodeField);
 	if sField == "sthp" then
-		DB.setValue(nodeCT, "attributes.hitpoints", "number", ManagerGURPS4e.getVehicleHP(nodeCT));
+		DB.setValue(nodeCT, "attributes.hitpoints", "number", CombatManagerGURPS4e.getVehicleHP(nodeCT));
 	else
 		DB.setValue(nodeCT, _tVehicleCopies[sField], "string", tostring(DB.getValue(nodeField) or ""));
 	end
 end
 
-local _tSortKeyFields = { "speed", "attributes.dexterity", "friendfoe", "name" };
-local _bSyncing = false;
--- Declared before syncTurnOrderMain so that function sets this local.
-local _sSortOptCTSI = nil;
+-- "ST/HP" is one number for both, or two
+function getVehicleHP(nodeVehicle)
+	if not nodeVehicle then
+		return 0;
+	end
+	local sST, sHP = tostring(DB.getValue(nodeVehicle, "sthp", "0/0")):match("^%s*(%d+)[%s\\/|,]*(%d*)");
+	return tonumber(sHP) or tonumber(sST) or 0;
+end
+
+--
+-- Turn order: Basic Speed, then DX, friends first
+--
 
 function initTurnOrderSync()
 	EffectManager.setInitAscending(true);
@@ -102,28 +167,6 @@ function initTurnOrderSync()
 	CombatManager.addAllCombatantEffectFieldChangeHandler("initsource", "onUpdate", CombatManagerGURPS4e.onCombatantEffectInitSourceChanged);
 end
 
-function onTabletopInit()
-	CombatManagerGURPS4e.syncTurnOrder(true);
-	if Session.IsHost then
-		OptionsManager.registerCallback("RNDINIT", CombatManagerGURPS4e.onRandomInitOptionChanged);
-	end
-end
-
--- Random initiative turned off: every combatant's speed goes back to its Basic Speed.
-function onRandomInitOptionChanged()
-	if not Session.IsHost or (OptionsManager.getOption("RNDINIT") ~= "") then
-		return;
-	end
-	CombatManager.callForEachCombatant(function(nodeCT)
-		local nodeActor = nodeCT;
-		local rActor = ActorManager.resolveActor(nodeCT);
-		if ActorManager.isPC(rActor) then
-			nodeActor = ActorManager.getCreatureNode(rActor) or nodeCT;
-		end
-		DB.setValue(nodeCT, "speed", "number", ManagerGURPS4e.getBasicSpeed(nodeActor));
-	end);
-end
-
 function onSortKeyChanged()
 	CombatManagerGURPS4e.syncTurnOrder(false);
 end
@@ -134,6 +177,7 @@ function onCombatantEffectDurationChanged(nodeField)
 		CombatManagerGURPS4e.updateEffectInit(nodeEffect, DB.getChild(nodeEffect, "..."));
 	end
 end
+
 function onCombatantEffectInitSourceChanged(nodeField)
 	local nodeEffect = DB.getParent(nodeField);
 	CombatManagerGURPS4e.updateEffectInit(nodeEffect, DB.getChild(nodeEffect, "..."));
@@ -150,6 +194,7 @@ function syncTurnOrder(bForce)
 		error(sError, 0);
 	end
 end
+
 function syncTurnOrderMain(bForce)
 	local tEntries = {};
 	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
@@ -159,9 +204,7 @@ function syncTurnOrderMain(bForce)
 	table.sort(tEntries, CombatManagerGURPS4e.sortfuncGURPS);
 	_sSortOptCTSI = nil;
 	for nPosition,nodeCT in ipairs(tEntries) do
-		if DB.getValue(nodeCT, "initresult", 0) ~= nPosition then
-			DB.setValue(nodeCT, "initresult", "number", nPosition);
-		end
+		CharManager.setValueIfChanged(nodeCT, "initresult", "number", nPosition);
 	end
 
 	if bForce then
@@ -193,6 +236,52 @@ function updateEffectInit(nodeEffect, nodeCT)
 	end
 end
 
+local function isInitShown(sFaction, sOptCTSI)
+	return Session.IsHost or (sOptCTSI == "on") or ((sOptCTSI == "friend") and (sFaction == "friend"));
+end
+
+function sortfuncGURPS(node1, node2)
+	local sOptCTSI = _sSortOptCTSI or OptionsManager.getOption("CTSI");
+	local sFaction1 = DB.getValue(node1, "friendfoe", "");
+	local sFaction2 = DB.getValue(node2, "friendfoe", "");
+
+	local bShowInit1 = isInitShown(sFaction1, sOptCTSI);
+	local bShowInit2 = isInitShown(sFaction2, sOptCTSI);
+	if bShowInit1 ~= bShowInit2 then
+		return bShowInit1;
+	end
+
+	if bShowInit1 then
+		local nSpeed1 = DB.getValue(node1, "speed", 0);
+		local nSpeed2 = DB.getValue(node2, "speed", 0);
+		if nSpeed1 ~= nSpeed2 then
+			return nSpeed1 > nSpeed2;
+		end
+
+		local nDX1 = DB.getValue(node1, "attributes.dexterity", 0);
+		local nDX2 = DB.getValue(node2, "attributes.dexterity", 0);
+		if nDX1 ~= nDX2 then
+			return nDX1 > nDX2;
+		end
+	end
+
+	local bFriend1 = (sFaction1 == "friend");
+	if bFriend1 ~= (sFaction2 == "friend") then
+		return bFriend1;
+	end
+
+	local sName1 = DB.getValue(node1, "name", "");
+	local sName2 = DB.getValue(node2, "name", "");
+	if sName1 ~= sName2 then
+		return sName1 < sName2;
+	end
+	return DB.getPath(node1) < DB.getPath(node2);
+end
+
+--
+-- Turns
+--
+
 function onPreCombatantDelete(nodeCT)
 	if ActorManagerGURPS4e.isDyingOrDead(nodeCT) then
 		ImageDeathMarkerManager.addMarker(nodeCT);
@@ -203,7 +292,7 @@ function isCTSkipped(vEntry)
 	return (DB.getValue(vEntry, "skip", 0) ~= 0);
 end
 
--- Replaces CoreRPG's isActorToSkipTurn. Injury never skips a turn (CTSD is ignored).
+-- Replaces CombatManager.isActorToSkipTurn: injury never skips a turn
 function isActorToSkipTurn(nodeEntry)
 	if CombatManagerGURPS4e.isCTSkipped(nodeEntry) then
 		return true;
@@ -213,105 +302,63 @@ function isActorToSkipTurn(nodeEntry)
 	if EffectManager.hasCondition(rActor, "SKIPTURN") then
 		return true;
 	end
-
 	if ActorManager.getFaction(rActor) == "friend" then
 		return false;
 	end
-	if OptionsManager.isOption("CTSH", "on") and CombatManager.isCTHidden(nodeEntry) then
-		return true;
-	end
-	return false;
+	return OptionsManager.isOption("CTSH", "on") and CombatManager.isCTHidden(nodeEntry);
 end
 
--- Lua's sort expects the opposite boolean to FG's built-in sorting.
-function sortfuncGURPS(node1, node2)
-	local bHost = Session.IsHost;
-	local sOptCTSI = _sSortOptCTSI or OptionsManager.getOption("CTSI");
-  
-	local sFaction1 = DB.getValue(node1, "friendfoe", "");
-	local sFaction2 = DB.getValue(node2, "friendfoe", "");
-  
-	local bShowInit1 = bHost or ((sOptCTSI == "friend") and (sFaction1 == "friend")) or (sOptCTSI == "on");
-	local bShowInit2 = bHost or ((sOptCTSI == "friend") and (sFaction2 == "friend")) or (sOptCTSI == "on");
-  
-	if bShowInit1 ~= bShowInit2 then
-		if bShowInit1 then
-			return true;
-		elseif bShowInit2 then
-			return false;
+function resetCombat()
+	local bRandomInit = (OptionsManager.getOption("RNDINIT") ~= "");
+	CombatManager.callForEachCombatant(function(nodeCT)
+		if bRandomInit then
+			DB.setValue(nodeCT, "speed", "number", 0);
 		end
-	else
-		if bShowInit1 then
-			local nValue1 = DB.getValue(node1, "speed", 0);
-			local nDX1 = DB.getValue(node1, "attributes.dexterity", 0);
-			local nValue2 = DB.getValue(node2, "speed", 0);
-			local nDX2 = DB.getValue(node2, "attributes.dexterity", 0);
-      
-			if nValue1 ~= nValue2 then
-				return nValue1 > nValue2;
-			end
-      
-			if nDX1 ~= nDX2 then
-				return nDX1 > nDX2;
-			end
-      
-			if sFaction1 ~= sFaction2 then
-				if sFaction1 == "friend" then
-					return true;
-				elseif sFaction2 == "friend" then
-					return false;
-				end
-			end
-		else
-			if sFaction1 ~= sFaction2 then
-				if sFaction1 == "friend" then
-					return true;
-				elseif sFaction2 == "friend" then
-					return false;
-				end
-			end
-		end
-	end
-  
-	local sValue1 = DB.getValue(node1, "name", "");
-	local sValue2 = DB.getValue(node2, "name", "");
-	if sValue1 ~= sValue2 then
-		return sValue1 < sValue2;
-	end
+		TargetingManager.clearCTTargets(nodeCT);
+	end);
 
-	return DB.getPath(node1) < DB.getPath(node2);
+	CombatManagerGURPS4e.syncTurnOrder(false);
 end
+
+function clearExpiringEffects()
+	CombatManager.callForEachCombatantEffect(function(nodeEffect)
+		if EffectManagerGURPS4e.isCounterEffect(nodeEffect)
+				or (EffectManager.hasDuration(nodeEffect) and not EffectManagerGURPS4e.isNoTickEffect(nodeEffect)) then
+			DB.deleteNode(nodeEffect);
+		end
+	end);
+end
+
+--
+-- Combatants added to the tracker
+--
 
 function onPCPostAdd(tCustom)
 	if not tCustom.nodeRecord or not tCustom.nodeCT then
 		return;
 	end
 
+	local bRandomInit = (OptionsManager.getOption("RNDINIT") ~= "");
 	DB.setValue(tCustom.nodeCT, "skip", "number", 0);
-    
-	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
-
-	local nSpeed = ManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord);
-	if sOptRNDINIT ~= "" then
-		nSpeed = 0;
-	end
-
-	DB.setValue(tCustom.nodeCT, "speed", "number", nSpeed);
+	DB.setValue(tCustom.nodeCT, "speed", "number", bRandomInit and 0 or ActorManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord));
 	DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hps", 0));
 	DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fps", 0));
 
 	InjuryManagerGURPS4e.updatePools(tCustom.nodeCT);
 end
 
-local function rollRandomInitBonus(sOptRNDINIT)
-	if sOptRNDINIT == "d4" then
-		return math.random(4);
-	elseif sOptRNDINIT == "d6" then
-		return math.random(6);
-	elseif sOptRNDINIT == "d4x" then
-		return math.random(4) * 0.25;
-	elseif sOptRNDINIT == "d6x" then
-		return math.random(6) * 0.25;
+-- With random initiative, a new NPC joins its group, rolls, or waits for the next roll, as the INIT option says
+local function getNewNPCSpeed(tCustom)
+	local nSpeed = ActorManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord);
+	if OptionsManager.getOption("RNDINIT") == "" then
+		return nSpeed;
+	end
+
+	local sOptINIT = OptionsManager.getOption("INIT");
+	if (sOptINIT == "group") and tCustom.nodeCTLastMatch then
+		return DB.getValue(tCustom.nodeCTLastMatch, "speed", 0);
+	elseif (sOptINIT == "group") or (sOptINIT == "on") then
+		return nSpeed + ActionInitiative.getInitBonus(ActionInitiative.rollInitDie());
 	end
 	return 0;
 end
@@ -322,22 +369,7 @@ function onNPCPostAdd(tCustom)
 	end
 
 	DB.setValue(tCustom.nodeCT, "skip", "number", 0);
-
-	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
-
-	local nSpeed = ManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord);
-	if sOptRNDINIT ~= "" then
-		local sOptINIT = OptionsManager.getOption("INIT");
-		if (sOptINIT == "group") and tCustom.nodeCTLastMatch then
-			nSpeed = DB.getValue(tCustom.nodeCTLastMatch, "speed", 0);
-		elseif (sOptINIT == "group") or (sOptINIT == "on") then
-			nSpeed = nSpeed + rollRandomInitBonus(sOptRNDINIT);
-		else
-			nSpeed = 0;
-		end
-	end
-
-	DB.setValue(tCustom.nodeCT, "speed", "number", nSpeed);
+	DB.setValue(tCustom.nodeCT, "speed", "number", getNewNPCSpeed(tCustom));
 	DB.setValue(tCustom.nodeCT, "basemove", "string", DB.getValue(tCustom.nodeRecord, "attributes.move", "0"));
 	DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hitpoints", 0));
 	DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fatiguepoints", 0));
@@ -350,11 +382,10 @@ function onVehiclePostAdd(tCustom)
 		return;
 	end
 
+	local nHP = CombatManagerGURPS4e.getVehicleHP(tCustom.nodeRecord);
 	DB.setValue(tCustom.nodeCT, "skip", "number", 0);
-    
 	DB.setValue(tCustom.nodeCT, "speed", "number", 0);
 	DB.setValue(tCustom.nodeCT, "basemove", "string", tostring(DB.getValue(tCustom.nodeRecord, "move", "")));
-	local nHP = ManagerGURPS4e.getVehicleHP(tCustom.nodeRecord);
 	DB.setValue(tCustom.nodeCT, "hps", "number", nHP);
 	DB.setValue(tCustom.nodeCT, "fps", "number", 0);
 	DB.setValue(tCustom.nodeCT, "attributes.hitpoints", "number", nHP);
@@ -366,116 +397,59 @@ function onVehiclePostAdd(tCustom)
 	InjuryManagerGURPS4e.updatePools(tCustom.nodeCT);
 end
 
+-- Without MOVE effects the Move stays as written ("6 (12 flying)")
 function updateMove(nodeActor)
 	if not nodeActor then
 		return;
 	end
 	local sBase = DB.getValue(nodeActor, "basemove", "0");
 	local sMove, bEffects = EffectManagerGURPS4e.getEffectMove(ActorManager.resolveActor(nodeActor), string.match(sBase, "%d+") or "0");
-	-- With no MOVE effects the Move goes back as written ("6 (12 flying)").
 	DB.setValue(nodeActor, "attributes.move", "string", bEffects and sMove or sBase);
 end
 
--- The largest number ("C,1" is 1, "1-3" is 3). "C" or blank is 1.
-function parseReach(vReach)
-	local nReach = nil;
-	for sNum in tostring(vReach or ""):gmatch("%d+%.?%d*") do
-		local n = tonumber(sNum);
-		if n and (not nReach or n > nReach) then
-			nReach = n;
-		end
+--
+-- Initiative: Basic Speed plus a random bonus when the RNDINIT option is on
+--
+
+function onRandomInitOptionChanged()
+	if not Session.IsHost or (OptionsManager.getOption("RNDINIT") ~= "") then
+		return;
 	end
-	return nReach or 1;
-end
-
-function getSpaceReachFromActor(rActor)
-	local nSpace = GameSystem.getDistanceUnitsPerGrid();
-	local nReach = nSpace;
-
-	local nodeActor = ActorManager.getCreatureNode(rActor);
-	if nodeActor then
-		nSpace = tonumber(ManagerGURPS4e.calcSizeModifierGridUnits(DB.getValue(nodeActor, "traits.sizemodifier", "0")));
-		nReach = CombatManagerGURPS4e.parseReach(DB.getValue(nodeActor, "traits.reach", ""));
-	end
-
-	return nSpace, nReach;
-end
-
-function getSpaceReachFromVehicle(rVehicle)
-	local nSpace = GameSystem.getDistanceUnitsPerGrid();
-	local nReach = nSpace;
-
-	local nodeActor = ActorManager.getCreatureNode(rVehicle);
-	if nodeActor then
-		nSpace = tonumber(ManagerGURPS4e.calcSizeModifierGridUnits(DB.getValue(nodeActor, "sm", "0")));
-		nReach = 0;
-	end
-
-	return nSpace, nReach;
-end
-
-function resetCombat()
-	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
-	local function resetCombatant(nodeCT)
-		if sOptRNDINIT ~= "" then
-			DB.setValue(nodeCT, "speed", "number", 0);
-		end
-		TargetingManager.clearCTTargets(nodeCT);
-	end
-	CombatManager.callForEachCombatant(resetCombatant);
-
-	CombatManagerGURPS4e.syncTurnOrder(false);
-end
-
-function clearExpiringEffects()
-	local function checkEffectExpire(nodeEffect)
-		if not EffectManagerGURPS4e.isCounterEffect(nodeEffect) then
-			if not EffectManager.hasDuration(nodeEffect) or EffectManagerGURPS4e.isNoTickEffect(nodeEffect) then
-				return;
-			end
-		end
-		DB.deleteNode(nodeEffect);
-	end
-	CombatManager.callForEachCombatantEffect(checkEffectExpire);
+	CombatManager.callForEachCombatant(function(nodeCT)
+		DB.setValue(nodeCT, "speed", "number", ActorManagerGURPS4e.getCombatantBasicSpeed(nodeCT));
+	end);
 end
 
 function rollInit(sType)
 	CombatManagerGURPS4e.rollTypeInit(sType, CombatManagerGURPS4e.rollEntryInit);
 end
+
 function rollEntryInit(nodeEntry)
 	CombatManagerGURPS4e.rollStandardEntryInit(CombatManagerGURPS4e.getEntryInitRecord(nodeEntry));
 end
+
 function getEntryInitRecord(nodeEntry)
 	if not nodeEntry then
 		return nil;
 	end
-
-	local tInit = { nodeEntry = nodeEntry };
-	tInit.nBasicSpeed = ManagerGURPS4e.getBasicSpeed(nodeEntry);
-	tInit.nBonus = 0;
-	tInit.fnRollRandom = CombatManagerGURPS4e.rollRandomInit;
-
-	return tInit;
+	return {
+		nodeEntry = nodeEntry,
+		nBasicSpeed = ActorManagerGURPS4e.getCombatantBasicSpeed(nodeEntry),
+		nBonus = 0,
+		fnRollRandom = CombatManagerGURPS4e.rollRandomInit,
+	};
 end
+
+-- INIT effects apply as they do to an initiative roll from the sheet
 function rollRandomInit(tInit)
-	local tSuffix = {};
-
-	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
-
-	local nInitResult = 0;
-	if sOptRNDINIT == "d4" or sOptRNDINIT == "d4x" then
-		nInitResult = math.random(4);
-	elseif sOptRNDINIT == "d6" or sOptRNDINIT == "d6x" then
-		nInitResult = math.random(6);
-	end
-
-	-- INIT effects apply as they do to an initiative roll from the sheet.
+	local nDie = ActionInitiative.rollInitDie();
 	local rInitRoll = { nMod = 0, sDesc = "" };
-	if nInitResult > 0 then
+	if nDie > 0 then
 		rInitRoll = ActionInitiative.getInitEffects(ActorManager.resolveActor(tInit.nodeEntry));
 	end
-	tInit.nBonus = ActionInitiative.getInitBonus(nInitResult, rInitRoll.nMod or 0, rInitRoll);
+	tInit.nBonus = ActionInitiative.getInitBonus(nDie, rInitRoll.nMod or 0, rInitRoll);
 
+	local tSuffix = {};
 	local sEffectsNote = StringManager.trim(rInitRoll.sDesc or "");
 	if sEffectsNote ~= "" then
 		table.insert(tSuffix, sEffectsNote);
@@ -483,83 +457,71 @@ function rollRandomInit(tInit)
 	table.insert(tSuffix, string.format("[ %+g ]", tInit.nBonus));
 	tInit.sSuffix = table.concat(tSuffix, " ");
 
-	return nInitResult;
+	return nDie;
 end
 
-function rollTypeInit(sType, fRollCombatantEntryInit, ...)
-	local tCombatantNodesToRoll = {};
+local function isInitType(nodeCT, sType)
+	if not sType then
+		return true;
+	end
+	local rActor = ActorManager.resolveActor(nodeCT);
+	if sType == "pc" then
+		return ActorManager.isPC(rActor);
+	end
+	return ActorManager.isRecordType(rActor, sType);
+end
 
+function rollTypeInit(sType, fnRollEntryInit, ...)
+	local tNodesToRoll = {};
 	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
-		local bRoll = true;
-		if sType then
-			local rActor = ActorManager.resolveActor(nodeCT);
-			if sType == "pc" then
-				if not ActorManager.isPC(rActor) then
-					bRoll = false;
-				end
-			elseif not ActorManager.isRecordType(rActor, sType) then
-				bRoll = false;
+		if isInitType(nodeCT, sType) then
+			table.insert(tNodesToRoll, nodeCT);
+		end
+	end
+
+	-- Reset all before rolling, so a group only matches this roll
+	for _,nodeCT in ipairs(tNodesToRoll) do
+		DB.setValue(nodeCT, "speed", "number", INIT_NOT_ROLLED);
+	end
+	for _,nodeCT in ipairs(tNodesToRoll) do
+		fnRollEntryInit(nodeCT, ...);
+	end
+end
+
+-- The initiative already rolled by a combatant of the same name and faction
+local function getGroupInit(nodeEntry)
+	local sGroupName = CombatManager.stripCreatureNumber(DB.getValue(nodeEntry, "name", ""));
+	if sGroupName == "" then
+		return nil;
+	end
+
+	local nGroupInit = nil;
+	local sFaction = DB.getValue(nodeEntry, "friendfoe", "");
+	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
+		if (DB.getName(nodeCT) ~= DB.getName(nodeEntry))
+				and (DB.getValue(nodeCT, "friendfoe", "") == sFaction)
+				and (CombatManager.stripCreatureNumber(DB.getValue(nodeCT, "name", "")) == sGroupName) then
+			local nInit = DB.getValue(nodeCT, "speed", 0);
+			if nInit ~= INIT_NOT_ROLLED then
+				nGroupInit = nInit;
 			end
 		end
-		if bRoll then
-			table.insert(tCombatantNodesToRoll, nodeCT);
-		end
 	end
-
-	-- Reset all before rolling, to support initiative grouping.
-	for _,nodeCT in ipairs(tCombatantNodesToRoll) do
-		DB.setValue(nodeCT, "speed", "number", -10000);
-	end
-	for _,nodeCT in ipairs(tCombatantNodesToRoll) do
-		fRollCombatantEntryInit(nodeCT, ...);
-	end
+	return nGroupInit;
 end
+
+-- PCs always roll their own initiative; NPCs share one when the INIT option is "group"
 function rollStandardEntryInit(tInit)
 	if not tInit or not tInit.nodeEntry then
 		return;
 	end
-	
-	-- PCs always roll unique initiative.
-	local rActor = ActorManager.resolveActor(tInit.nodeEntry);
-	if ActorManager.isPC(rActor) then
-		local nodeActor = ActorManager.getCreatureNode(rActor);
-		tInit.nBasicSpeed = ManagerGURPS4e.getBasicSpeed(nodeActor);
-		CombatManagerGURPS4e.helperRollEntryInit(tInit);
-		return;
-	end
-	
-	-- NPCs roll unique initiative unless the NPC init option is group.
-	local sOptINIT = OptionsManager.getOption("INIT");
-	if sOptINIT ~= "group" then
-		CombatManagerGURPS4e.helperRollEntryInit(tInit);
-		return;
-	end
 
-	local sStripName = CombatManager.stripCreatureNumber(DB.getValue(tInit.nodeEntry, "name", ""));
-	if sStripName == "" then
-		CombatManagerGURPS4e.helperRollEntryInit(tInit);
-		return;
+	if not ActorManager.isPC(ActorManager.resolveActor(tInit.nodeEntry)) and (OptionsManager.getOption("INIT") == "group") then
+		tInit.nInitMatch = getGroupInit(tInit.nodeEntry);
 	end
-		
-	tInit.nInitMatch = nil;
-	local sEntryFaction = DB.getValue(tInit.nodeEntry, "friendfoe", "");
-	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
-		if DB.getName(nodeCT) ~= DB.getName(tInit.nodeEntry) then
-			if DB.getValue(nodeCT, "friendfoe", "") == sEntryFaction then
-				local sTemp = CombatManager.stripCreatureNumber(DB.getValue(nodeCT, "name", ""));
-				if sTemp == sStripName then
-					local nChildInit = DB.getValue(nodeCT, "speed", 0);
-					if nChildInit ~= -10000 then
-						tInit.nInitMatch = nChildInit;
-					end
-				end
-			end
-		end
-	end
-	
-	-- Match the last similar creature found; otherwise roll.
 	CombatManagerGURPS4e.helperRollEntryInit(tInit);
 end
+
 function helperRollEntryInit(tInit)
 	if not tInit or not tInit.nodeEntry then
 		return;

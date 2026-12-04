@@ -1,10 +1,9 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
--- One entry per line; a field's label is "<field>_label". A locked sheet hides empty fields and lines.
-local LINES = {
+local _tLines = {
 	{ sLine = "line_stats", tFields = { "range", "rof", "shots", "rcl" } },
 	{ tFields = { "notes" } },
 	{ sLine = "line_skill", tFields = { "skill", "basedamage" } },
@@ -18,7 +17,7 @@ end
 
 function onLockModeChanged(bReadOnly)
 	_bReadOnly = bReadOnly and true or false;
-	for _,tLine in ipairs(LINES) do
+	for _,tLine in ipairs(_tLines) do
 		WindowManager.callSafeControlsSetLockMode(self, tLine.tFields, _bReadOnly);
 	end
 	self.updateDisplay();
@@ -30,7 +29,7 @@ local function hasValue(c)
 end
 
 function updateDisplay()
-	for _,tLine in ipairs(LINES) do
+	for _,tLine in ipairs(_tLines) do
 		local bLineVisible = false;
 		for _,sField in ipairs(tLine.tFields) do
 			local cField = self[sField];

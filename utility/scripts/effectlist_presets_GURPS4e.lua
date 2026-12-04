@@ -1,9 +1,7 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
-
--- Timed on the bearer's turn ("target" init source), so All-Out Defense lasts until its next turn (B366).
 
 function onInit()
 	if super and super.onInit then
@@ -16,7 +14,7 @@ function onInit()
 	for _,w in ipairs(conditions_list.getWindows()) do
 		local rEffect = w.getEffect and w.getEffect();
 		if rEffect then
-			local tPreset = tPresets[(rEffect.sName or "")] or {};
+			local tPreset = tPresets[rEffect.sName or ""] or {};
 			local sName = tPreset.sEffectName or rEffect.sName;
 			if (tPreset.sTags or "") ~= "" then
 				sName = sName .. "; " .. tPreset.sTags;

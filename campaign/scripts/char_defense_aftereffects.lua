@@ -1,9 +1,7 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
-
--- Shows a PC's defense after effects (kept on the CT entry) while the sheet is locked.
 
 local _sDefense = nil;
 local _bLocked = true;
@@ -27,7 +25,6 @@ function onInit()
 	_sDefense = aftereffects[1];
 	_bLocked = WindowManager.getWindowReadOnlyState(window);
 
-	-- The PC can join or leave the tracker while the sheet is open.
 	for _,sField in ipairs({ _sDefense .. "effects", "eff" .. _sDefense }) do
 		addHandler(CombatManager.CT_LIST .. ".*." .. sField, "onAdd");
 		addHandler(CombatManager.CT_LIST .. ".*." .. sField, "onUpdate");
@@ -36,6 +33,7 @@ function onInit()
 	addHandler(DB.getPath(nodeChar, "combat." .. _sDefense), "onUpdate");
 	updateDisplay();
 end
+
 function onClose()
 	for _,tHandler in ipairs(_tHandlers) do
 		DB.removeHandler(tHandler[1], tHandler[2], updateDisplay);

@@ -1,11 +1,27 @@
--- 
--- Please see the license.html file included with this distribution for 
+--
+-- Please see the license.html file included with this distribution for
 -- attribution and copyright information.
 --
 
 local rsname = "GURPS";
 
--- The running ruleset's name first, then the legacy key.
+local _tTabletopMigrations = nil;
+
+local function getMigrations()
+	return {
+		{ nVersion = 3, fnChar = VersionManagerGURPS4e.migrateChar3 },
+		{ nVersion = 4, fnChar = VersionManagerGURPS4e.migrateChar4 },
+		{ nVersion = 5, fnChar = VersionManagerGURPS4e.migrateChar5 },
+		{ nVersion = 6, fnChar = VersionManagerGURPS4e.migrateChar6 },
+		{ nVersion = 7, fnChar = VersionManagerGURPS4e.migrateChar7 },
+		{ nVersion = 8, fnChar = VersionManagerGURPS4e.migrateChar8 },
+		{ nVersion = 9, fnChar = VersionManagerGURPS4e.migrateChar9 },
+		{ nVersion = 10, fnChar = VersionManagerGURPS4e.migrateChar10 },
+		{ nVersion = 11, fnCampaign = VersionManagerGURPS4e.convertEffects11 },
+		{ nVersion = 12, fnChar = VersionManagerGURPS4e.migrateChar12, fnCampaign = VersionManagerGURPS4e.migrateCombatants12 },
+	};
+end
+
 local function getMajorVersion(aMajor)
 	if not aMajor then
 		return nil;
@@ -13,170 +29,81 @@ local function getMajorVersion(aMajor)
 	return aMajor[Session.RulesetName] or aMajor[rsname];
 end
 
--- v12: characters whose Half Move/Dodge box was ticked, kept for runTabletopMigrations.
-local _tHalfMoveDodgeChars = nil;
+local function getImportVersion()
+	local _, _, aMajor = DB.getImportRulesetVersion();
+	return getMajorVersion(aMajor);
+end
 
 function onInit()
 	if Session.IsHost then
-		updateCampaign();
+		VersionManagerGURPS4e.updateCampaign();
 	end
 
-	DB.addEventHandler("onAuxCharLoad", onCharImport);
-	DB.addEventHandler("onImport", onImport);
+	DB.addEventHandler("onAuxCharLoad", VersionManagerGURPS4e.onCharImport);
+	DB.addEventHandler("onImport", VersionManagerGURPS4e.onImport);
 end
 
+--
+-- Migration dispatch
+--
+
 function onCharImport(nodePC)
-	local _, _, aMajor, _ = DB.getImportRulesetVersion();
-	updateChar(nodePC, getMajorVersion(aMajor));
+	VersionManagerGURPS4e.updateChar(nodePC, getImportVersion());
 end
 
 function onImport(node)
 	local aPath = StringManager.split(DB.getPath(node), ".");
 	if #aPath == 2 and aPath[1] == "charsheet" then
-		local _, _, aMajor, _ = DB.getImportRulesetVersion();
-		updateChar(node, getMajorVersion(aMajor));
+		VersionManagerGURPS4e.updateChar(node, getImportVersion());
 	end
 end
 
 function updateChar(nodePC, nVersion)
-	if not nVersion then
-		nVersion = 0;
-	end
-
-	if nVersion < 3 then
-		migrateChar3(nodePC);
-	end
-	if nVersion < 4 then
-		migrateChar4(nodePC);
-	end
-	if nVersion < 5 then
-		migrateChar5(nodePC);
-	end
-	if nVersion < 6 then
-		migrateChar6(nodePC);
-	end
-	if nVersion < 7 then
-		migrateChar7(nodePC);
-	end
-	if nVersion < 8 then
-		migrateChar8(nodePC);
-	end
-	if nVersion < 9 then
-		migrateChar9(nodePC);
-	end
-	if nVersion < 10 then
-		migrateChar10(nodePC);
-	end
-	if nVersion < 12 then
-		migrateChar12(nodePC);
+	nVersion = nVersion or 0;
+	for _,tMigration in ipairs(getMigrations()) do
+		if tMigration.fnChar and nVersion < tMigration.nVersion then
+			tMigration.fnChar(nodePC);
+		end
 	end
 end
 
 function updateCampaign()
 	local _, _, aMajor = DB.getRulesetVersion();
-	local major = getMajorVersion(aMajor);
-	if not major then
+	local nVersion = getMajorVersion(aMajor);
+	local tMigrations = getMigrations();
+	if not nVersion or nVersion <= 0 or nVersion >= tMigrations[#tMigrations].nVersion then
 		return;
 	end
-	if major > 0 and major < 12 then
-		print("Migrating campaign database to latest data version. (" .. rsname ..")");
-		DB.backup();
-		
-		if major < 3 then
-			convertChars3();
-		end
-		if major < 4 then
-			convertChars4();
-		end
-		if major < 5 then
-			convertChars5();
-		end
-		if major < 6 then
-			convertChars6();
-		end
-		if major < 7 then
-			convertChars7();
-		end
-		if major < 8 then
-			convertChars8();
-		end
-		if major < 9 then
-			convertChars9();
-		end
-		if major < 10 then
-			convertChars10();
-		end
-		if major < 11 then
-			convertEffects11();
-		end
-		if major < 12 then
-			_tHalfMoveDodgeChars = {};
-			convertChars12();
+
+	print("Migrating campaign database to latest data version. (" .. rsname ..")");
+	DB.backup();
+
+	_tTabletopMigrations = {};
+	for _,tMigration in ipairs(tMigrations) do
+		if nVersion < tMigration.nVersion then
+			if tMigration.fnChar then
+				for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
+					tMigration.fnChar(nodeChar);
+				end
+			end
+			if tMigration.fnCampaign then
+				tMigration.fnCampaign();
+			end
 		end
 	end
 end
 
--- Called by ActorManagerGURPS4e.onTabletopInit, before it adds the automatic effects.
+-- Runs the steps that migrations deferred, before ActorManagerGURPS4e adds the automatic effects
 function runTabletopMigrations()
-	if _tHalfMoveDodgeChars then
-		restoreHalfMoveDodge(_tHalfMoveDodgeChars);
-		_tHalfMoveDodgeChars = nil;
+	for _,fnMigration in ipairs(_tTabletopMigrations or {}) do
+		fnMigration();
 	end
+	_tTabletopMigrations = nil;
 end
 
-function convertChars3()
-	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
-		migrateChar3(nodeChar);
-	end
-end
-
-function convertChars4()
-	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
-		migrateChar4(nodeChar);
-	end
-end
-
-function convertChars5()
-	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
-		migrateChar5(nodeChar);
-	end
-end
-
-function convertChars6()
-	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
-		migrateChar6(nodeChar);
-	end
-end
-
-function convertChars7()
-	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
-		migrateChar7(nodeChar);
-	end
-end
-
-function convertChars8()
-	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
-		migrateChar8(nodeChar);
-	end
-end
-
-function convertChars9()
-	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
-		migrateChar9(nodeChar);
-	end
-end
-
-function convertChars10()
-	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
-		migrateChar10(nodeChar);
-	end
-end
-
-function convertChars12()
-	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
-		migrateChar12(nodeChar);
-	end
-end
+--
+-- Character migrations
+--
 
 function migrateChar3(nodeChar)
 	if DB.getChild(nodeChar, "stats") then
@@ -232,7 +159,7 @@ function migrateChar3(nodeChar)
 		DB.deleteChild(nodeChar, "enc_2");
 		DB.deleteChild(nodeChar, "enc_3");
 		DB.deleteChild(nodeChar, "enc_4");
-  
+
 		local nDodge0 = DB.getValue(nodeChar, "encumbrance.enc0_dodge", 0);
 		local nDodge1 = DB.getValue(nodeChar, "encumbrance.enc1_dodge", 0);
 		local nDodge2 = DB.getValue(nodeChar, "encumbrance.enc2_dodge", 0);
@@ -284,7 +211,7 @@ function migrateChar3(nodeChar)
 			DB.setValue(nodeNew, "written", "string", DB.getValue(nodeOld,"language_written",""));
 			DB.setValue(nodeNew, "points", "number", DB.getValue(nodeOld,"language_points",0));
 		end
-    
+
 		DB.deleteChild(nodeChar, "languagelist");
 	end
 
@@ -295,7 +222,7 @@ function migrateChar3(nodeChar)
 			DB.setValue(nodeNew, "name", "string", DB.getValue(nodeOld,"culture_name",""));
 			DB.setValue(nodeNew, "points", "number", DB.getValue(nodeOld,"culture_points",0));
 		end
-    
+
 		DB.deleteChild(nodeChar, "culturelist");
 	end
 
@@ -306,7 +233,7 @@ function migrateChar3(nodeChar)
 			DB.setValue(nodeNew, "name", "string", DB.getValue(nodeOld,"trait_name",""));
 			DB.setValue(nodeNew, "points", "number", DB.getValue(nodeOld,"trait_points",0));
 		end
-    
+
 		DB.deleteChild(nodeChar, "adslist");
 	end
 
@@ -317,7 +244,7 @@ function migrateChar3(nodeChar)
 			DB.setValue(nodeNew, "name", "string", DB.getValue(nodeOld,"trait_name",""));
 			DB.setValue(nodeNew, "points", "number", DB.getValue(nodeOld,"trait_points",0));
 		end
-    
+
 		DB.deleteChild(nodeChar, "disadslist");
 	end
 
@@ -331,7 +258,7 @@ function migrateChar3(nodeChar)
 			DB.setValue(nodeNew, "relativelevel", "string", DB.getValue(nodeOld,"skill_relative_level",""));
 			DB.setValue(nodeNew, "points", "number", DB.getValue(nodeOld,"skill_points",0));
 		end
-    
+
 		DB.deleteChild(nodeChar, "skilllist");
 	end
 
@@ -344,7 +271,7 @@ function migrateChar3(nodeChar)
 			DB.setValue(nodeNew, "type", "string", DB.getValue(nodeOld,"skill_type",""));
 			DB.setValue(nodeNew, "points", "number", DB.getValue(nodeOld,"skill_points",0));
 		end
-    
+
 		DB.deleteChild(nodeChar, "spelllist");
 	end
 
@@ -355,7 +282,7 @@ function migrateChar3(nodeChar)
 			DB.setValue(nodeNew, "name", "string", DB.getValue(nodeOld,"power_name",""));
 			DB.setValue(nodeNew, "points", "number", DB.getValue(nodeOld,"power_points",0));
 		end
-    
+
 		DB.deleteChild(nodeChar, "powerlist");
 	end
 
@@ -369,17 +296,17 @@ function migrateChar3(nodeChar)
 					nodeNew = nodeExisting;
 					break;
 				end
-			end 
-      
+			end
+
 			if nodeNew == nil then
 				local sName = "";
 				if DB.getValue(nodeOld,"handweapon_name","") ~= "" then
-					sName = DB.getValue(nodeOld,"handweapon_name",""); 
+					sName = DB.getValue(nodeOld,"handweapon_name","");
 				elseif DB.getValue(nodeOld,"handweapon_mode","") ~= "" then
 					sName = DB.getValue(nodeOld,"handweapon_mode","");
 				end
-        
-				if sName ~= "" then 
+
+				if sName ~= "" then
 					nodeNew = DB.createChild(nodeWeapon);
 					DB.setValue(nodeNew, "name", "string", sName);
 					DB.setValue(nodeNew, "text", "string", DB.getValue(nodeOld,"handweapon_notes",""));
@@ -388,7 +315,7 @@ function migrateChar3(nodeChar)
 					DB.setValue(nodeNew, "cost", "string", DB.getValue(nodeOld,"handweapon_cost",""));
 				end
 			end
-      
+
 			if nodeNew ~= nil then
 				local nodeMode = DB.createChild(DB.createChild(nodeNew,"meleemodelist"));
 				DB.setValue(nodeMode, "name", "string", DB.getValue(nodeOld,"handweapon_mode",""));
@@ -398,7 +325,7 @@ function migrateChar3(nodeChar)
 				DB.setValue(nodeMode, "parry", "string", DB.getValue(nodeOld,"handweapon_parry",""));
 			end
 		end
-    
+
 		DB.deleteChild(nodeChar, "handweaponlist");
 	end
 
@@ -412,19 +339,19 @@ function migrateChar3(nodeChar)
 					nodeNew = nodeExisting;
 					break;
 				end
-			end 
-      
+			end
+
 			if nodeNew == nil then
 				local sName = "";
 				if DB.getValue(nodeOld,"rangedweapon_name","") ~= "" then
-					sName = DB.getValue(nodeOld,"rangedweapon_name",""); 
+					sName = DB.getValue(nodeOld,"rangedweapon_name","");
 				elseif DB.getValue(nodeOld,"rangedweapon_name_mode","") ~= "" then
 					sName = DB.getValue(nodeOld,"rangedweapon_name_mode","");
 				elseif DB.getValue(nodeOld,"rangedweapon_mode","") ~= "" then
 					sName = DB.getValue(nodeOld,"rangedweapon_mode","");
 				end
-        
-				if sName ~= "" then 
+
+				if sName ~= "" then
 					nodeNew = DB.createChild(nodeWeapon);
 					DB.setValue(nodeNew, "name", "string", sName);
 					DB.setValue(nodeNew, "text", "string", DB.getValue(nodeOld,"rangedweapon_notes",""));
@@ -435,7 +362,7 @@ function migrateChar3(nodeChar)
 					DB.setValue(nodeNew, "lc", "string", DB.getValue(nodeOld,"rangedweapon_lc",""));
 				end
 			end
-      
+
 			if nodeNew ~= nil then
 				local nodeMode = DB.createChild(DB.createChild(nodeNew,"rangedmodelist"));
 				DB.setValue(nodeMode, "name", "string", DB.getValue(nodeOld,"rangedweapon_name_mode",""));
@@ -448,7 +375,7 @@ function migrateChar3(nodeChar)
 				DB.setValue(nodeMode, "rcl", "number", tonumber(DB.getValue(nodeOld,"rangedweapon_recoil",0)));
 			end
 		end
-    
+
 		DB.deleteChild(nodeChar, "rangedweaponlist");
 	end
 
@@ -459,54 +386,53 @@ function migrateChar3(nodeChar)
 			DB.setValue(nodeNew, "dr", "string", DB.getValue(nodeOld,"DR_score",0));
 			DB.setValue(nodeNew, "location", "string", DB.getValue(nodeOld,"DR_location",""));
 		end
-    
+
 		DB.deleteChild(nodeChar, "DRlist");
 	end
 
 	if DB.getChild(nodeChar, "inventorylist") then
 		for _,nodeInv in pairs(DB.getChildren(nodeChar, "inventorylist")) do
-      
+
 			local nQty = tonumber(DB.getValue(nodeInv,"inventory_quantity",0))
 			local nWeight = tonumber(DB.getValue(nodeInv,"inventory_weight",0));
 			local nCost = tonumber(DB.getValue(nodeInv,"inventory_cost","0"));
-      
+
 			if nQty ~= 0 and nQty ~= nil then
 				nWeight = nWeight / nQty;
 				nCost = nCost / nQty;
 			end
-      
+
 			DB.setValue(nodeInv, "name", "string", DB.getValue(nodeInv,"inventory_name",""));
 			DB.setValue(nodeInv, "weight", "number", nWeight);
 			DB.setValue(nodeInv, "count", "number", nQty);
 			DB.setValue(nodeInv, "location", "string", DB.getValue(nodeInv,"inventory_location",""));
 			DB.setValue(nodeInv, "cost", "string", nCost);
-      
-			DB.deleteChild(nodeInv,"inventory_name");      
-			DB.deleteChild(nodeInv,"inventory_weight");      
-			DB.deleteChild(nodeInv,"inventory_quantity");      
-			DB.deleteChild(nodeInv,"inventory_location");      
-			DB.deleteChild(nodeInv,"inventory_cost");      
+
+			DB.deleteChild(nodeInv,"inventory_name");
+			DB.deleteChild(nodeInv,"inventory_weight");
+			DB.deleteChild(nodeInv,"inventory_quantity");
+			DB.deleteChild(nodeInv,"inventory_location");
+			DB.deleteChild(nodeInv,"inventory_cost");
 		end
 	end
-	
+
 	if DB.getValue(nodeChar, "encumbrance.enc_0", 0) == 1 then
-		DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc0_move", "")); 
-		DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc0_dodge", 0)); 
+		DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc0_move", ""));
+		DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc0_dodge", 0));
 	elseif DB.getValue(nodeChar, "encumbrance.enc_1", 0) == 1 then
-		DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc1_move", "")); 
-		DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc1_dodge", 0)); 
+		DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc1_move", ""));
+		DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc1_dodge", 0));
 	elseif DB.getValue(nodeChar, "encumbrance.enc_2", 0) == 1 then
-		DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc2_move", "")); 
-		DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc2_dodge", 0)); 
+		DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc2_move", ""));
+		DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc2_dodge", 0));
 	elseif DB.getValue(nodeChar, "encumbrance.enc_3", 0) == 1 then
-		DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc3_move", "")); 
-		DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc3_dodge", 0)); 
+		DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc3_move", ""));
+		DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc3_dodge", 0));
 	elseif DB.getValue(nodeChar, "encumbrance.enc_4", 0) == 1 then
-		DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc4_move", "")); 
-		DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc4_dodge", 0)); 
+		DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc4_move", ""));
+		DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc4_dodge", 0));
 	end
-	
-	
+
 	if DB.getChild(nodeChar, "points_cost_totals") then
 		DB.setValue(nodeChar, "pointtotals.attributes", "number", DB.getValue(nodeChar, "points_cost_totals.total_stats_points", 0));
 		DB.setValue(nodeChar, "pointtotals.ads", "number", DB.getValue(nodeChar, "points_cost_totals.total_ads_points", 0));
@@ -521,7 +447,7 @@ function migrateChar3(nodeChar)
 
 		DB.deleteChild(nodeChar, "points_cost_totals");
 	end
-	
+
 	DB.deleteChild(nodeChar, "use_powers");
 	DB.deleteChild(nodeChar, "points_visible");
 	DB.deleteChild(nodeChar, "disclaimer_link");
@@ -539,7 +465,7 @@ function migrateChar4(nodeChar)
 		DB.deleteChild(nodeChar, "attributes.hps_points");
 		DB.deleteChild(nodeChar, "attributes.fps");
 		DB.deleteChild(nodeChar, "attributes.fps_points");
-  
+
 		DB.setValue(nodeChar, "attributes.hps", "number", DB.getValue(nodeChar, "attributes.current_hps", 0));
 		DB.setValue(nodeChar, "attributes.fps", "number", DB.getValue(nodeChar, "attributes.current_fps", 0));
 		DB.setValue(nodeChar, "attributes.move", "string", DB.getValue(nodeChar, "attributes.current_move", ""));
@@ -643,7 +569,7 @@ function migrateChar6(nodeChar)
 			DB.setValue(nodeNew, "locations", "string", DB.getValue(nodeOld,"location",""));
 			DB.setValue(nodeNew, "text", "formattedtext", DB.getValue(nodeOld,"text",""));
 		end
-   
+
 		DB.deleteChild(nodeChar, "combat.protectionlist");
 	end
 end
@@ -666,7 +592,7 @@ function migrateChar8(nodeChar)
 end
 
 function migrateChar9(nodeChar)
-	-- Adjust existing skills and spells for the bonus levels feature.
+	-- Skills and spells adjusted for the bonus levels feature
 	if DB.getChild(nodeChar, "abilities.skilllist") then
 		for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.skilllist")) do
 			local totalCP = DB.getValue(nodeOld, "points", 0);
@@ -713,6 +639,10 @@ function migrateChar10(nodeChar)
 		end
 	end
 end
+
+--
+-- Effect migrations
+--
 
 function convertEffects11()
 	local tLegacyUnitSeconds = { ["sec"] = 1, ["min"] = 60 };
@@ -781,15 +711,33 @@ function convertEffects11()
 	end
 end
 
+--
+-- Half Move/Dodge checkbox replaced by effects
+--
+
 function migrateChar12(nodeChar)
-	if removeHalfMoveDodgeBox(nodeChar) and _tHalfMoveDodgeChars then
-		table.insert(_tHalfMoveDodgeChars, nodeChar);
+	local function removeHalfMoveDodgeBox()
+		local bTicked = (DB.getValue(nodeChar, "attributes.halfmovedodge", 0) == 1);
+		for _,sField in ipairs({ "attributes.halfmovedodge", "attributes.halfmovedodge_auto" }) do
+			local nodeField = DB.getChild(nodeChar, sField);
+			if nodeField then
+				DB.deleteNode(nodeField);
+			end
+		end
+		return bTicked;
+	end
+
+	-- Move and Dodge the checkbox had halved are restored once the tabletop is up
+	if removeHalfMoveDodgeBox() and _tTabletopMigrations then
+		table.insert(_tTabletopMigrations, function()
+			CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
+		end);
 	end
 
 	for _,sList in ipairs({ "abilities.skilllist", "abilities.spelllist", "abilities.powerlist" }) do
 		for _,nodeAbility in ipairs(DB.getChildList(nodeChar, sList)) do
 			local sType = DB.getValue(nodeAbility, "type", "");
-			local sNormal = ManagerGURPS4e.getSkillType(sType);
+			local sNormal = CharAbilityManager.normalizeType(sType);
 			if (sNormal or "") ~= "" and sNormal ~= sType then
 				DB.setValue(nodeAbility, "type", "string", sNormal);
 			end
@@ -797,24 +745,19 @@ function migrateChar12(nodeChar)
 	end
 end
 
--- v12: removes the old Half Move/Dodge checkbox fields. Returns true when the box was ticked.
-function removeHalfMoveDodgeBox(nodeActor)
-	local bTicked = (DB.getValue(nodeActor, "attributes.halfmovedodge", 0) == 1);
-	for _,sField in ipairs({ "attributes.halfmovedodge", "attributes.halfmovedodge_auto" }) do
-		local nodeField = DB.getChild(nodeActor, sField);
-		if nodeField then
-			DB.deleteNode(nodeField);
+function migrateCombatants12()
+	local function removeHalfMoveDodgeBox(nodeCT)
+		local bTicked = (DB.getValue(nodeCT, "attributes.halfmovedodge", 0) == 1);
+		for _,sField in ipairs({ "attributes.halfmovedodge", "attributes.halfmovedodge_auto" }) do
+			local nodeField = DB.getChild(nodeCT, sField);
+			if nodeField then
+				DB.deleteNode(nodeField);
+			end
 		end
+		return bTicked;
 	end
-	return bTicked;
-end
 
--- v12, once the tabletop is up: restores the Move and Dodge the checkbox had halved.
-function restoreHalfMoveDodge(tChars)
-	for _,nodeChar in ipairs(tChars) do
-		CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
-	end
-	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
+	local function restoreHalfMoveDodge(nodeCT)
 		local bTicked = removeHalfMoveDodgeBox(nodeCT);
 		local nodeDodge = DB.getChild(nodeCT, "basedodge");
 		if bTicked and not ActorManager.isPC(nodeCT) and DB.getChild(nodeCT, "basemove") then
@@ -827,4 +770,11 @@ function restoreHalfMoveDodge(tChars)
 			DB.deleteNode(nodeDodge);
 		end
 	end
+
+	-- The combat tracker is only complete once the tabletop is up
+	table.insert(_tTabletopMigrations, function()
+		for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
+			restoreHalfMoveDodge(nodeCT);
+		end
+	end);
 end
