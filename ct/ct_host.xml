@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root>
@@ -15,17 +15,17 @@
 		</sizelimits>
 	</windowclass>
 
-  <windowclass name="sub_ct_header_host" merge="join">
-    <sheetdata>
-      <label_ct_header_initresult name="label_init" merge="delete" />
+	<windowclass name="sub_ct_header_host" merge="join">
+		<sheetdata>
+			<label_ct_header_initresult name="label_init" merge="delete" />
 
-      <spacer_ct_host_header_button_skip name="spacer_buttons_header_add" insertbefore="label_name" />
-      <label_ct_header_fatigue name="label_fatigue" insertbefore="label_name" />
-      <label_ct_header_injury name="label_injury" insertbefore="label_name" />
-      <label_ct_header_condition name="label_condition" insertbefore="label_name" />
-      <label_ct_header_fps name="label_fps" insertbefore="label_name" />
-      <label_ct_header_hps name="label_hps" insertbefore="label_name" />
-      <label_ct_header_speed name="label_speed" insertbefore="label_name" />
-    </sheetdata>
-  </windowclass>
+			<spacer_ct_host_header_button_skip name="spacer_buttons_header_add" insertbefore="label_name" />
+			<label_ct_header_fatigue name="label_fatigue" insertbefore="label_name" />
+			<label_ct_header_injury name="label_injury" insertbefore="label_name" />
+			<label_ct_header_condition name="label_condition" insertbefore="label_name" />
+			<label_ct_header_fps name="label_fps" insertbefore="label_name" />
+			<label_ct_header_hps name="label_hps" insertbefore="label_name" />
+			<label_ct_header_speed name="label_speed" insertbefore="label_name" />
+		</sheetdata>
+	</windowclass>
 </root>

@@ -162,82 +162,82 @@ aInjuryToleranceData = {
 };
 
 aWoundsData = {
-    ["burn"] = {
-        Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 1 },
-        Eye = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 1 },
-        Vitals = { ["None"] = 2, ["Unliving"] = 2, ["Homogeneous"] = 1 },
-        Other = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 1 },
-    },
+	["burn"] = {
+		Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 1 },
+		Eye = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 1 },
+		Vitals = { ["None"] = 2, ["Unliving"] = 2, ["Homogeneous"] = 1 },
+		Other = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 1 },
+	},
 
-    ["cor"] = {
-        Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 1.5 },
-        Face = { ["None"] = 1.5, ["Unliving"] = 1.5, ["Homogeneous"] = 1.5 },
-        Neck = { ["None"] = 1.5, ["Unliving"] = 1.5, ["Homogeneous"] = 1.5 },
-        Other = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 1 },
-    },
+	["cor"] = {
+		Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 1.5 },
+		Face = { ["None"] = 1.5, ["Unliving"] = 1.5, ["Homogeneous"] = 1.5 },
+		Neck = { ["None"] = 1.5, ["Unliving"] = 1.5, ["Homogeneous"] = 1.5 },
+		Other = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 1 },
+	},
 
-    ["cr"] = {
-        Neck = { ["None"] = 1.5, ["Unliving"] = 1.5, ["Homogeneous"] = 1.5 },
-        Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 1 },
-        Other = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 1 },
-    },
+	["cr"] = {
+		Neck = { ["None"] = 1.5, ["Unliving"] = 1.5, ["Homogeneous"] = 1.5 },
+		Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 1 },
+		Other = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 1 },
+	},
 
-    ["cut"] = {
-        Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 1.5 },
-        Neck = { ["None"] = 2, ["Unliving"] = 2, ["Homogeneous"] = 2 },
-        Other = { ["None"] = 1.5, ["Unliving"] = 1.5, ["Homogeneous"] = 1.5 },
-    },
+	["cut"] = {
+		Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 1.5 },
+		Neck = { ["None"] = 2, ["Unliving"] = 2, ["Homogeneous"] = 2 },
+		Other = { ["None"] = 1.5, ["Unliving"] = 1.5, ["Homogeneous"] = 1.5 },
+	},
 
-    ["imp"] = {
-        Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.5 },
-        Eye = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.5 },
-        Vitals = { ["None"] = 3, ["Unliving"] = 3, ["Homogeneous"] = 0.5 },
-        Arm = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
-        Leg = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
-        Hand = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
-        Foot = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
-        Other = { ["None"] = 2, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
-    },
+	["imp"] = {
+		Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.5 },
+		Eye = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.5 },
+		Vitals = { ["None"] = 3, ["Unliving"] = 3, ["Homogeneous"] = 0.5 },
+		Arm = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
+		Leg = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
+		Hand = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
+		Foot = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
+		Other = { ["None"] = 2, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
+	},
 
-    ["pi-"] = {
-        Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.1 },
-        Eye = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.1 },
-        Vitals = { ["None"] = 3, ["Unliving"] = 3, ["Homogeneous"] = 0.1 },
-        Other = { ["None"] = 0.5, ["Unliving"] = 0.2, ["Homogeneous"] = 0.1 },
-    },
+	["pi-"] = {
+		Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.1 },
+		Eye = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.1 },
+		Vitals = { ["None"] = 3, ["Unliving"] = 3, ["Homogeneous"] = 0.1 },
+		Other = { ["None"] = 0.5, ["Unliving"] = 0.2, ["Homogeneous"] = 0.1 },
+	},
 
-    ["pi"] = {
-        Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.2 },
-        Eye = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.2 },
-        Vitals = { ["None"] = 3, ["Unliving"] = 3, ["Homogeneous"] = 0.2 },
-        Other = { ["None"] = 1, ["Unliving"] = (1 / 3), ["Homogeneous"] = 0.2 },
-    },
+	["pi"] = {
+		Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.2 },
+		Eye = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.2 },
+		Vitals = { ["None"] = 3, ["Unliving"] = 3, ["Homogeneous"] = 0.2 },
+		Other = { ["None"] = 1, ["Unliving"] = (1 / 3), ["Homogeneous"] = 0.2 },
+	},
 
-    ["pi+"] = {
-        Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = (1 / 3) },
-        Eye = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = (1 / 3) },
-        Vitals = { ["None"] = 3, ["Unliving"] = 3, ["Homogeneous"] = (1 / 3) },
-        Arm = { ["None"] = 1, ["Unliving"] = 0.5, ["Homogeneous"] = (1 / 3) },
-        Leg = { ["None"] = 1, ["Unliving"] = 0.5, ["Homogeneous"] = (1 / 3) },
-        Hand = { ["None"] = 1, ["Unliving"] = 0.5, ["Homogeneous"] = (1 / 3) },
-        Foot = { ["None"] = 1, ["Unliving"] = 0.5, ["Homogeneous"] = (1 / 3) },
-        Other = { ["None"] = 1.5, ["Unliving"] = 0.5, ["Homogeneous"] = (1 / 3) },
-    },
+	["pi+"] = {
+		Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = (1 / 3) },
+		Eye = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = (1 / 3) },
+		Vitals = { ["None"] = 3, ["Unliving"] = 3, ["Homogeneous"] = (1 / 3) },
+		Arm = { ["None"] = 1, ["Unliving"] = 0.5, ["Homogeneous"] = (1 / 3) },
+		Leg = { ["None"] = 1, ["Unliving"] = 0.5, ["Homogeneous"] = (1 / 3) },
+		Hand = { ["None"] = 1, ["Unliving"] = 0.5, ["Homogeneous"] = (1 / 3) },
+		Foot = { ["None"] = 1, ["Unliving"] = 0.5, ["Homogeneous"] = (1 / 3) },
+		Other = { ["None"] = 1.5, ["Unliving"] = 0.5, ["Homogeneous"] = (1 / 3) },
+	},
 
-    ["pi++"] = {
-        Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.5 },
-        Eye = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.5 },
-        Vitals = { ["None"] = 3, ["Unliving"] = 3, ["Homogeneous"] = 0.5 },
-        Arm = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
-        Leg = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
-        Hand = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
-        Foot = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
-        Other = { ["None"] = 2, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
-    },
+	["pi++"] = {
+		Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.5 },
+		Eye = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 0.5 },
+		Vitals = { ["None"] = 3, ["Unliving"] = 3, ["Homogeneous"] = 0.5 },
+		Arm = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
+		Leg = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
+		Hand = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
+		Foot = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
+		Other = { ["None"] = 2, ["Unliving"] = 1, ["Homogeneous"] = 0.5 },
+	},
 
-    ["tox"] = {
-        All = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 1 },
-    },
+	["tox"] = {
+		All = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 1 },
+	},
 }
 
 aArmorDivisorData = {

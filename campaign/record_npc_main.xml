@@ -1,32 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root>
 	
 	<windowclass name="npc_main">
 		<margins control="0,0,0,2" />
-    <script file="campaign/scripts/npc_main.lua" />
-    <sheetdata>
-      <anchor_content_top />
-      <anchor_content_bottom />
+		<script file="campaign/scripts/npc_main.lua" />
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_content_bottom />
 
-      <label_content_column name="pts_label">
-        <static textres="npc_label_pts" />
-      </label_content_column>
-      <number_content_columnh name="pts" />
+			<label_content_column name="pts_label">
+				<static textres="npc_label_pts" />
+			</label_content_column>
+			<number_content_columnh name="pts" />
 
-      <label_content_column name="type_label">
+			<label_content_column name="type_label">
 				<static textres="npc_label_type" />
 			</label_content_column>
 			<string_content_columnh name="type" />
 
-      <line_content_top name="divider1" />
+			<line_content_top name="divider1" />
 
-      <number_attribute name="strength" source="attributes.strength">
+			<number_attribute name="strength" source="attributes.strength">
 				<rollable_attribute />
 				<stat>ST</stat>
 				<anchored>
@@ -161,23 +161,23 @@
 				<tabtarget prev="sizemodifier" next="thrust" />
 			</string_labeled>
 
-      <button_charroll name="thrust_btn">
-        <rollable_button_thrust />
-        <anchored to="reach" position="righthigh" offset="10,0" />
-        <tooltip textres="npc_tooltip_thrust" />
-      </button_charroll>
-      <string_labeled name="thrust" source="attributes.thrust">
-        <anchored to="thrust_btn" position="righthigh" relation="relative" offset="5,0" width="50" />
-        <labelres>npc_label_thrust</labelres>
-        <tabtarget prev="reach" next="swing" />
-      </string_labeled>
+			<button_charroll name="thrust_btn">
+				<rollable_button_thrust />
+				<anchored to="reach" position="righthigh" offset="10,0" />
+				<tooltip textres="npc_tooltip_thrust" />
+			</button_charroll>
+			<string_labeled name="thrust" source="attributes.thrust">
+				<anchored to="thrust_btn" position="righthigh" relation="relative" offset="5,0" width="50" />
+				<labelres>npc_label_thrust</labelres>
+				<tabtarget prev="reach" next="swing" />
+			</string_labeled>
 
-      <button_charroll name="swing_btn">
-        <rollable_button_swing />
-        <anchored to="thrust" position="righthigh" offset="10,0" />
-        <tooltip textres="npc_tooltip_swing" />
-      </button_charroll>
-      <string_labeled name="swing" source="attributes.swing">
+			<button_charroll name="swing_btn">
+				<rollable_button_swing />
+				<anchored to="thrust" position="righthigh" offset="10,0" />
+				<tooltip textres="npc_tooltip_swing" />
+			</button_charroll>
+			<string_labeled name="swing" source="attributes.swing">
 				<anchored to="swing_btn" position="righthigh" relation="relative" offset="5,0" width="50" />
 				<labelres>npc_label_swing</labelres>
 				<tabtarget prev="thrust" next="reactionmodifiers" />
@@ -209,10 +209,10 @@
 					<left offset="5" />
 					<right offset="-5" />
 				</anchored>
-        <tabtarget prev="reactionmodifiers" />
-        <multilinespacing>15</multilinespacing>
-        <empty textres="ft_empty" hidereadonly="true" />
-      </string_content_top>
+				<tabtarget prev="reactionmodifiers" />
+				<multilinespacing>15</multilinespacing>
+				<empty textres="ft_empty" hidereadonly="true" />
+			</string_content_top>
 		</sheetdata>
 	</windowclass>
 	

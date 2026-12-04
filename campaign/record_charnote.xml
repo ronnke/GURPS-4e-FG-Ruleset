@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root>
-  <windowclass name="charnote" copy="record_window_text">
-    <windowmenu>
-      <showlock />
-      <right>chat_output</right>
-    </windowmenu>
-  </windowclass>
+	<windowclass name="charnote" copy="record_window_text">
+		<windowmenu>
+			<showlock />
+			<right>chat_output</right>
+		</windowmenu>
+	</windowclass>
   
-  <windowclass name="charnote_header" copy="record_header" />
+	<windowclass name="charnote_header" copy="record_header" />
 </root>

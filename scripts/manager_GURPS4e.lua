@@ -5,253 +5,253 @@
 
 -- 3-4 always succeed, 17-18 always fail.
 function isRollSuccess(nTotal, nTarget)
-  return nTotal <= 4 or (nTotal <= 16 and nTotal <= nTarget);
+	return nTotal <= 4 or (nTotal <= 16 and nTotal <= nTarget);
 end
 
 function rollResult(nTotal, nTarget)
-  local bSuccess = ManagerGURPS4e.isRollSuccess(nTotal, nTarget);
-  local nMargin = bSuccess and (nTarget - nTotal) or (nTotal - nTarget);
-  local sLabel;
-  if bSuccess then
-    if nTotal <= 4 then
-      sLabel = "[ Critical Success! ]";
-    elseif nTarget - nTotal >= 10 and nTotal <= 6 then
-      sLabel = "[ Margin Critical! ]";
-    else
-      sLabel = "[ Success! ]";
-    end
-  else
-    if nTotal == 18 or (nTotal == 17 and nTarget <= 15) or nTotal - nTarget >= 10 then
-      sLabel = "[ Critical Failure! ]";
-    else
-      sLabel = "[ Failure! ]";
-    end
-  end
-  if (bSuccess and nMargin < 0) or (not bSuccess and nMargin <= 0) then
-    return sLabel;
-  end
-  return string.format("%s by %d", sLabel, nMargin);
+	local bSuccess = ManagerGURPS4e.isRollSuccess(nTotal, nTarget);
+	local nMargin = bSuccess and (nTarget - nTotal) or (nTotal - nTarget);
+	local sLabel;
+	if bSuccess then
+		if nTotal <= 4 then
+			sLabel = "[ Critical Success! ]";
+		elseif nTarget - nTotal >= 10 and nTotal <= 6 then
+			sLabel = "[ Margin Critical! ]";
+		else
+			sLabel = "[ Success! ]";
+		end
+	else
+		if nTotal == 18 or (nTotal == 17 and nTarget <= 15) or nTotal - nTarget >= 10 then
+			sLabel = "[ Critical Failure! ]";
+		else
+			sLabel = "[ Failure! ]";
+		end
+	end
+	if (bSuccess and nMargin < 0) or (not bSuccess and nMargin <= 0) then
+		return sLabel;
+	end
+	return string.format("%s by %d", sLabel, nMargin);
 end
 
 -- Size and Speed/Range Table (B550), for a distance in yards.
 function getRangePenaltyYards(nYards)
-  nYards = tonumber(nYards) or 0;
-  if nYards <= 2 or nYards ~= nYards or nYards == math.huge then
-    return 0;
-  end
-  local tSteps = { 2, 3, 5, 7, 10, 15 };
-  local nScale = 1;
-  local nFactor = 0;
-  while true do
-    for i, nStep in ipairs(tSteps) do
-      if nYards <= nStep * nScale then
-        return -((nFactor * 6) + (i - 1));
-      end
-    end
-    nScale = nScale * 10;
-    nFactor = nFactor + 1;
-  end
+	nYards = tonumber(nYards) or 0;
+	if nYards <= 2 or nYards ~= nYards or nYards == math.huge then
+		return 0;
+	end
+	local tSteps = { 2, 3, 5, 7, 10, 15 };
+	local nScale = 1;
+	local nFactor = 0;
+	while true do
+		for i, nStep in ipairs(tSteps) do
+			if nYards <= nStep * nScale then
+				return -((nFactor * 6) + (i - 1));
+			end
+		end
+		nScale = nScale * 10;
+		nFactor = nFactor + 1;
+	end
 end
 
 -- Map units are taken as yards.
 function calcRangeMod(nRange)
-  return ManagerGURPS4e.getRangePenaltyYards((tonumber(nRange) or 0) * GameSystem.getDistanceUnitsPerGrid());
+	return ManagerGURPS4e.getRangePenaltyYards((tonumber(nRange) or 0) * GameSystem.getDistanceUnitsPerGrid());
 end
 
 -- Grid units for SM +1 to +10. Larger sizes stop at 100.
 local _tSizeGridUnits = { 2, 3, 5, 7, 10, 15, 20, 30, 50, 70 };
 function calcSizeModifierGridUnits(nSM)
-  local nSizeModifier = tonumber(nSM) or 0;
-  if nSizeModifier <= 0 then
-    return 1;
-  end
-  return _tSizeGridUnits[nSizeModifier] or 100;
+	local nSizeModifier = tonumber(nSM) or 0;
+	if nSizeModifier <= 0 then
+		return 1;
+	end
+	return _tSizeGridUnits[nSizeModifier] or 100;
 end
 
 -- Yards per unit for the distance suffixes FG maps use.
 local _tYardsPerUnit = {
-  ["ft"] = 1/3,
-  ["yd"] = 1,
-  ["mi"] = 1760,
-  ["m"] = 1.0936133,
-  ["km"] = 1093.6133,
-  ["nmi"] = 2025.37,
+	["ft"] = 1/3,
+	["yd"] = 1,
+	["mi"] = 1760,
+	["m"] = 1.0936133,
+	["km"] = 1093.6133,
+	["nmi"] = 2025.37,
 };
 
 function calcRangeModifier(length, unit)
-  local nYardsPerUnit = _tYardsPerUnit[unit or ""];
-  if not nYardsPerUnit then
-    return 0;
-  end
-  return ManagerGURPS4e.getRangePenaltyYards((tonumber(length) or 0) * nYardsPerUnit);
+	local nYardsPerUnit = _tYardsPerUnit[unit or ""];
+	if not nYardsPerUnit then
+		return 0;
+	end
+	return ManagerGURPS4e.getRangePenaltyYards((tonumber(length) or 0) * nYardsPerUnit);
 end
 
 -- A blank or unknown suffix is taken as yards.
 function calcRangeModForUnits(nDistance, sUnits)
-  if _tYardsPerUnit[sUnits or ""] then
-    return ManagerGURPS4e.calcRangeModifier(nDistance, sUnits);
-  end
-  return ManagerGURPS4e.calcRangeMod(nDistance);
+	if _tYardsPerUnit[sUnits or ""] then
+		return ManagerGURPS4e.calcRangeModifier(nDistance, sUnits);
+	end
+	return ManagerGURPS4e.calcRangeMod(nDistance);
 end
 
 -- The field is text and may be blank or carry extra text ("5.25 (5)").
 function getBasicSpeed(nodeActor)
-  local vSpeed = DB.getValue(nodeActor, "attributes.basicspeed", "");
-  return tonumber(string.match(tostring(vSpeed or ""), "%-?%d+%.?%d*")) or 0;
+	local vSpeed = DB.getValue(nodeActor, "attributes.basicspeed", "");
+	return tonumber(string.match(tostring(vSpeed or ""), "%-?%d+%.?%d*")) or 0;
 end
 
 function normalizeGURPSDice(s)
-    s = s:gsub("%s+", ""):gsub("x", "*")
+	s = s:gsub("%s+", ""):gsub("x", "*")
 
-    -- Replace shorthand 'd' not followed by a digit (e.g., 'd+1', '2d+1') with 'd6'
-    s = s:gsub("(%d*)d([^%d])", function(count, tail)
-        if count == "" then
-            return "d6" .. tail
-        else
-            return count .. "d6" .. tail
-        end
-    end)
+	-- Replace shorthand 'd' not followed by a digit (e.g., 'd+1', '2d+1') with 'd6'
+	s = s:gsub("(%d*)d([^%d])", function(count, tail)
+		if count == "" then
+			return "d6" .. tail
+		else
+			return count .. "d6" .. tail
+		end
+	end)
 
-    -- Replace terminal 'd' (e.g., 'd', '2d') with 'd6'
-    s = s:gsub("(%d*)d$", function(count)
-        return (count == "" and "d6" or count .. "d6")
-    end)
+	-- Replace terminal 'd' (e.g., 'd', '2d') with 'd6'
+	s = s:gsub("(%d*)d$", function(count)
+		return (count == "" and "d6" or count .. "d6")
+	end)
 
-    return s
+	return s
 end
 
 -- nil for anything but plain dice plus a modifier ("3dx2", a fixed number).
 SIMPLE_DICE_MAX = 100;
 function parseSimpleDice(sExpr)
-    local s = ManagerGURPS4e.normalizeGURPSDice((sExpr or ""):lower());
-    local sCount, sSides, sMods = s:match("^(%d*)d(%d+)(.*)$");
-    if not sSides then
-        return nil;
-    end
-    local nCount = (sCount == "") and 1 or tonumber(sCount);
-    local nSides = tonumber(sSides);
-    if not nCount or (nCount < 1) or (nCount > ManagerGURPS4e.SIMPLE_DICE_MAX) or not nSides or (nSides < 1) then
-        return nil;
-    end
-    local nMod = 0;
-    local sRest = sMods:gsub("([%+%-])(%d+)", function(sSign, sNum)
-        nMod = nMod + ((sSign == "-") and -1 or 1) * tonumber(sNum);
-        return "";
-    end);
-    if sRest ~= "" then
-        return nil;
-    end
-    return nCount, nSides, nMod;
+	local s = ManagerGURPS4e.normalizeGURPSDice((sExpr or ""):lower());
+	local sCount, sSides, sMods = s:match("^(%d*)d(%d+)(.*)$");
+	if not sSides then
+		return nil;
+	end
+	local nCount = (sCount == "") and 1 or tonumber(sCount);
+	local nSides = tonumber(sSides);
+	if not nCount or (nCount < 1) or (nCount > ManagerGURPS4e.SIMPLE_DICE_MAX) or not nSides or (nSides < 1) then
+		return nil;
+	end
+	local nMod = 0;
+	local sRest = sMods:gsub("([%+%-])(%d+)", function(sSign, sNum)
+		nMod = nMod + ((sSign == "-") and -1 or 1) * tonumber(sNum);
+		return "";
+	end);
+	if sRest ~= "" then
+		return nil;
+	end
+	return nCount, nSides, nMod;
 end
 
 local thrustDmg = {
-[1]="1d-6",
-[2]="1d-6",
-[3]="1d-5",
-[4]="1d-5",
-[5]="1d-4",
-[6]="1d-4",
-[7]="1d-3",
-[8]="1d-3",
-[9]="1d-2",
-[10]="1d-2",
-[11]="1d-1",
-[12]="1d-1",
-[13]="1d",
-[14]="1d",
-[15]="1d+1",
-[16]="1d+1",
-[17]="1d+2",
-[18]="1d+2",
-[19]="2d-1",
-[20]="2d-1",
-[21]="2d",
-[22]="2d",
-[23]="2d+1",
-[24]="2d+1",
-[25]="2d+2",
-[26]="2d+2",
-[27]="3d-1",
-[28]="3d-1",
-[29]="3d",
-[30]="3d",
-[31]="3d+1",
-[32]="3d+1",
-[33]="3d+2",
-[34]="3d+2",
-[35]="4d-1",
-[36]="4d-1",
-[37]="4d",
-[38]="4d",
-[39]="4d+1",
-[40]="4d+1",
-[45]="5d",
-[50]="5d+2",
-[55]="6d",
-[60]="7d-1",
-[65]="7d+1",
-[70]="8d",
-[75]="8d+2",
-[80]="9d",
-[85]="9d+2",
-[90]="10d",
-[95]="10d+2",
-[100]="11d"
+	[1]="1d-6",
+	[2]="1d-6",
+	[3]="1d-5",
+	[4]="1d-5",
+	[5]="1d-4",
+	[6]="1d-4",
+	[7]="1d-3",
+	[8]="1d-3",
+	[9]="1d-2",
+	[10]="1d-2",
+	[11]="1d-1",
+	[12]="1d-1",
+	[13]="1d",
+	[14]="1d",
+	[15]="1d+1",
+	[16]="1d+1",
+	[17]="1d+2",
+	[18]="1d+2",
+	[19]="2d-1",
+	[20]="2d-1",
+	[21]="2d",
+	[22]="2d",
+	[23]="2d+1",
+	[24]="2d+1",
+	[25]="2d+2",
+	[26]="2d+2",
+	[27]="3d-1",
+	[28]="3d-1",
+	[29]="3d",
+	[30]="3d",
+	[31]="3d+1",
+	[32]="3d+1",
+	[33]="3d+2",
+	[34]="3d+2",
+	[35]="4d-1",
+	[36]="4d-1",
+	[37]="4d",
+	[38]="4d",
+	[39]="4d+1",
+	[40]="4d+1",
+	[45]="5d",
+	[50]="5d+2",
+	[55]="6d",
+	[60]="7d-1",
+	[65]="7d+1",
+	[70]="8d",
+	[75]="8d+2",
+	[80]="9d",
+	[85]="9d+2",
+	[90]="10d",
+	[95]="10d+2",
+	[100]="11d"
 };
 
 local swingDmg = {
-[1]="1d-5",
-[2]="1d-5",
-[3]="1d-4",
-[4]="1d-4",
-[5]="1d-3",
-[6]="1d-3",
-[7]="1d-2",
-[8]="1d-2",
-[9]="1d-1",
-[10]="1d",
-[11]="1d+1",
-[12]="1d+2",
-[13]="2d-1",
-[14]="2d",
-[15]="2d+1",
-[16]="2d+2",
-[17]="3d-1",
-[18]="3d",
-[19]="3d+1",
-[20]="3d+2",
-[21]="4d-1",
-[22]="4d",
-[23]="4d+1",
-[24]="4d+2",
-[25]="5d-1",
-[26]="5d",
-[27]="5d+1",
-[28]="5d+1",
-[29]="5d+2",
-[30]="5d+2",
-[31]="6d-1",
-[32]="6d-1",
-[33]="6d",
-[34]="6d",
-[35]="6d+1",
-[36]="6d+1",
-[37]="6d+2",
-[38]="6d+2",
-[39]="7d-1",
-[40]="7d-1",
-[45]="7d+1",
-[50]="8d-1",
-[55]="8d+1",
-[60]="9d",
-[65]="9d+2",
-[70]="10d",
-[75]="10d+2",
-[80]="11d",
-[85]="11d+2",
-[90]="12d",
-[95]="12d+2",
-[100]="13d"
+	[1]="1d-5",
+	[2]="1d-5",
+	[3]="1d-4",
+	[4]="1d-4",
+	[5]="1d-3",
+	[6]="1d-3",
+	[7]="1d-2",
+	[8]="1d-2",
+	[9]="1d-1",
+	[10]="1d",
+	[11]="1d+1",
+	[12]="1d+2",
+	[13]="2d-1",
+	[14]="2d",
+	[15]="2d+1",
+	[16]="2d+2",
+	[17]="3d-1",
+	[18]="3d",
+	[19]="3d+1",
+	[20]="3d+2",
+	[21]="4d-1",
+	[22]="4d",
+	[23]="4d+1",
+	[24]="4d+2",
+	[25]="5d-1",
+	[26]="5d",
+	[27]="5d+1",
+	[28]="5d+1",
+	[29]="5d+2",
+	[30]="5d+2",
+	[31]="6d-1",
+	[32]="6d-1",
+	[33]="6d",
+	[34]="6d",
+	[35]="6d+1",
+	[36]="6d+1",
+	[37]="6d+2",
+	[38]="6d+2",
+	[39]="7d-1",
+	[40]="7d-1",
+	[45]="7d+1",
+	[50]="8d-1",
+	[55]="8d+1",
+	[60]="9d",
+	[65]="9d+2",
+	[70]="10d",
+	[75]="10d+2",
+	[80]="11d",
+	[85]="11d+2",
+	[90]="12d",
+	[95]="12d+2",
+	[100]="13d"
 };
 
 -- Basic damage for an ST from a thrust or swing table (B16).
@@ -326,15 +326,15 @@ function getParryTarget(sParry, nLevel)
 end
 
 function calculateDam(charDmg, itemDmg)
-    if not charDmg or not itemDmg then
-        return "";
-    end
-    charDmg = StringManager.trim(tostring(charDmg));
-    itemDmg = StringManager.trim(tostring(itemDmg));
+	if not charDmg or not itemDmg then
+		return "";
+	end
+	charDmg = StringManager.trim(tostring(charDmg));
+	itemDmg = StringManager.trim(tostring(itemDmg));
 
 	local nDieCount = tonumber(string.match(charDmg, "([^d]+)"));			
 	if (nDieCount == nil) then nDieCount = 0; end	
-    local nMod = tonumber(string.match(charDmg, "[^d]-$"));
+	local nMod = tonumber(string.match(charDmg, "[^d]-$"));
 	if (nMod == nil) then nMod = 0; end	
 	local dmgType = string.match(itemDmg, "%s.-$") or "";
 	local itemMod = string.match(itemDmg, "[^%a%s]+");
@@ -355,22 +355,22 @@ function calculateDam(charDmg, itemDmg)
 end
 
 function strsplit(delimiter, text)
-  local list = {};
-  local pos = 1 ;
-  if string.find("", delimiter, 1) then
-    error("delimiter matches empty string!");
-  end
-  while 1 do
-    local first, last = string.find(text, delimiter, pos);
-    if first then 
-      table.insert(list, string.sub(text, pos, first-1));
-      pos = last+1;
-    else
-      table.insert(list, string.sub(text, pos));
-      break;
-    end
-  end
-  return list;
+	local list = {};
+	local pos = 1 ;
+	if string.find("", delimiter, 1) then
+		error("delimiter matches empty string!");
+	end
+	while 1 do
+		local first, last = string.find(text, delimiter, pos);
+		if first then 
+			table.insert(list, string.sub(text, pos, first-1));
+			pos = last+1;
+		else
+			table.insert(list, string.sub(text, pos));
+			break;
+		end
+	end
+	return list;
 end
 
 -- Bases as the sheet's type cycler stores them.
@@ -411,7 +411,7 @@ function getSkillType(sType)
 end
 
 function getVehicleHP(nodeVehicle)
-    if not nodeVehicle then
+	if not nodeVehicle then
 		return 0;
 	end
 

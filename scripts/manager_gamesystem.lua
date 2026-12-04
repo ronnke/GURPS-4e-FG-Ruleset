@@ -6,20 +6,20 @@
 -- Replaces CoreRPG's GameSystem script. Keep CoreRPG's entries in step when CoreRPG changes.
 
 actions = {
-  ["dice"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = true },
-  ["table"] = { sIcon = "action_table", },
-  ["effect"] = { sIcon = "action_effect", sTargeting = "all" },
-  ["ability"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = false },
-  ["melee"] = { sIcon = "action_melee", bUseModStack = true, bAddMod = false, sTargeting = "each" },
-  ["ranged"] = { sIcon = "action_ranged", bUseModStack = true, bAddMod = false, sTargeting = "each" },
-  ["dodge"] = { sIcon = "action_defense", bUseModStack = true, bAddMod = false },
-  ["parry"] = { sIcon = "action_defense", bUseModStack = true, bAddMod = false },
-  ["block"] = { sIcon = "action_defense", bUseModStack = true, bAddMod = false },
-  ["damage"] = { sIcon = "action_damage", bUseModStack = true, bAddMod = true, sTargeting = "each"},
-  ["reaction"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = true },
-  ["initiative"] = { bUseModStack = true, bAddMod = true },
-  -- Effect dice thrown by the ruleset. No modifier box.
-  ["effectdice"] = { sIcon = "action_effect", bAddMod = true },
+	["dice"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = true },
+	["table"] = { sIcon = "action_table", },
+	["effect"] = { sIcon = "action_effect", sTargeting = "all" },
+	["ability"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = false },
+	["melee"] = { sIcon = "action_melee", bUseModStack = true, bAddMod = false, sTargeting = "each" },
+	["ranged"] = { sIcon = "action_ranged", bUseModStack = true, bAddMod = false, sTargeting = "each" },
+	["dodge"] = { sIcon = "action_defense", bUseModStack = true, bAddMod = false },
+	["parry"] = { sIcon = "action_defense", bUseModStack = true, bAddMod = false },
+	["block"] = { sIcon = "action_defense", bUseModStack = true, bAddMod = false },
+	["damage"] = { sIcon = "action_damage", bUseModStack = true, bAddMod = true, sTargeting = "each"},
+	["reaction"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = true },
+	["initiative"] = { bUseModStack = true, bAddMod = true },
+	-- Effect dice thrown by the ruleset. No modifier box.
+	["effectdice"] = { sIcon = "action_effect", bAddMod = true },
 };
 
 languages = { };
@@ -49,17 +49,17 @@ function getCreatureTypeGURPS(rActor)
 end
 
 function getCharSelectDetailHost(nodeChar)
-  return "Points: " .. DB.getValue(nodeChar, "pointtotals.totalpoints", 0);
+	return "Points: " .. DB.getValue(nodeChar, "pointtotals.totalpoints", 0);
 end
 
 function requestCharSelectDetailClient()
-  return "name,#pointtotals.totalpoints,#pointtotals.unspentpoints";
+	return "name,#pointtotals.totalpoints,#pointtotals.unspentpoints";
 end
 
 function receiveCharSelectDetailClient(vDetails)
-  return vDetails[1], "Points: " .. vDetails[2] .. "\n" .. "Unspent Points: " .. vDetails[3];
+	return vDetails[1], "Points: " .. vDetails[2] .. "\n" .. "Unspent Points: " .. vDetails[3];
 end
 
 function getDistanceUnitsPerGrid()
-  return 1;
+	return 1;
 end

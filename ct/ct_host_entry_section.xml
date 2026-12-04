@@ -1,130 +1,130 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root>
 	<windowclass name="ct_effect" merge="join">
 		<script file="utility/scripts/effect_GURPS4e.lua" />
 		<sheetdata>
-      <number_ct_effect_init name="init" merge="delete" />
+			<number_ct_effect_init name="init" merge="delete" />
 		</sheetdata>
 	</windowclass>
 
-  <windowclass name="ct_section_stats">
-    <sheetdata>
-      <icon_ct_section name="icon_section">
-        <icon>button_section_stats_down</icon>
-      </icon_ct_section>
+	<windowclass name="ct_section_stats">
+		<sheetdata>
+			<icon_ct_section name="icon_section">
+				<icon>button_section_stats_down</icon>
+			</icon_ct_section>
 
-      <anchor_ct_section name="anchor_section" />
+			<anchor_ct_section name="anchor_section" />
 
-      <number_ct_ability name="strength" source="attributes.strength">
-        <rollable_attribute />
-        <stat>ST</stat>
-        <anchored to="anchor_section">
-          <top anchor="bottom" relation="relative" offset="15" />
-          <left offset="5" />
-        </anchored>
-        <description textres="ct_label_strength" />
-        <default>0</default>
-        <readonly />
-      </number_ct_ability>
-      <label_ct_ability name="label_strength">
-        <anchored to="strength" />
-        <static textres="ct_label_strength" />
-      </label_ct_ability>
+			<number_ct_ability name="strength" source="attributes.strength">
+				<rollable_attribute />
+				<stat>ST</stat>
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="15" />
+					<left offset="5" />
+				</anchored>
+				<description textres="ct_label_strength" />
+				<default>0</default>
+				<readonly />
+			</number_ct_ability>
+			<label_ct_ability name="label_strength">
+				<anchored to="strength" />
+				<static textres="ct_label_strength" />
+			</label_ct_ability>
 
-      <number_ct_ability name="dexterity" source="attributes.dexterity">
-        <rollable_attribute />
-        <stat>DX</stat>
-        <anchored to="strength" position="righthigh" offset="15,0" />
-        <description textres="ct_label_dexterity" />
-        <default>0</default>
-        <readonly />
-      </number_ct_ability>
-      <label_ct_ability name="label_dexterity">
-        <anchored to="dexterity" />
-        <static textres="ct_label_dexterity" />
-      </label_ct_ability>
+			<number_ct_ability name="dexterity" source="attributes.dexterity">
+				<rollable_attribute />
+				<stat>DX</stat>
+				<anchored to="strength" position="righthigh" offset="15,0" />
+				<description textres="ct_label_dexterity" />
+				<default>0</default>
+				<readonly />
+			</number_ct_ability>
+			<label_ct_ability name="label_dexterity">
+				<anchored to="dexterity" />
+				<static textres="ct_label_dexterity" />
+			</label_ct_ability>
 
-      <number_ct_ability name="intelligence" source="attributes.intelligence">
-        <rollable_attribute />
-        <stat>IQ</stat>
-        <anchored to="dexterity" position="righthigh" offset="15,0" />
-        <description textres="ct_label_intelligence" />
-        <default>0</default>
-        <readonly />
-      </number_ct_ability>
-      <label_ct_ability name="label_intelligence">
-        <anchored to="intelligence" />
-        <static textres="ct_label_intelligence" />
-      </label_ct_ability>
+			<number_ct_ability name="intelligence" source="attributes.intelligence">
+				<rollable_attribute />
+				<stat>IQ</stat>
+				<anchored to="dexterity" position="righthigh" offset="15,0" />
+				<description textres="ct_label_intelligence" />
+				<default>0</default>
+				<readonly />
+			</number_ct_ability>
+			<label_ct_ability name="label_intelligence">
+				<anchored to="intelligence" />
+				<static textres="ct_label_intelligence" />
+			</label_ct_ability>
 
-      <number_ct_ability name="health" source="attributes.health">
-        <rollable_attribute />
-        <stat>HT</stat>
-        <anchored to="intelligence" position="righthigh" offset="15,0" />
-        <description textres="ct_label_health" />
-        <default>0</default>
-        <readonly />
-      </number_ct_ability>
-      <label_ct_ability name="label_health">
-        <anchored to="health" />
-        <static textres="ct_label_health" />
-      </label_ct_ability>
+			<number_ct_ability name="health" source="attributes.health">
+				<rollable_attribute />
+				<stat>HT</stat>
+				<anchored to="intelligence" position="righthigh" offset="15,0" />
+				<description textres="ct_label_health" />
+				<default>0</default>
+				<readonly />
+			</number_ct_ability>
+			<label_ct_ability name="label_health">
+				<anchored to="health" />
+				<static textres="ct_label_health" />
+			</label_ct_ability>
 
-      <number_ct_ability name="will" source="attributes.will">
-        <rollable_attribute />
-        <stat>WILL</stat>
-        <anchored to="health" position="righthigh" offset="15,0" />
-        <description textres="ct_label_will" />
-        <default>0</default>
-        <readonly />
-      </number_ct_ability>
-      <label_ct_ability name="label_will">
-        <anchored to="will" />
-        <static textres="ct_label_will" />
-      </label_ct_ability>
+			<number_ct_ability name="will" source="attributes.will">
+				<rollable_attribute />
+				<stat>WILL</stat>
+				<anchored to="health" position="righthigh" offset="15,0" />
+				<description textres="ct_label_will" />
+				<default>0</default>
+				<readonly />
+			</number_ct_ability>
+			<label_ct_ability name="label_will">
+				<anchored to="will" />
+				<static textres="ct_label_will" />
+			</label_ct_ability>
 
-      <number_ct_ability name="perception" source="attributes.perception">
-        <rollable_attribute />
-        <stat>PER</stat>
-        <anchored to="will" position="righthigh" offset="15,0" />
-        <description textres="ct_label_perception" />
-        <default>0</default>
-        <readonly />
-      </number_ct_ability>
-      <label_ct_ability name="label_perception">
-        <anchored to="perception" />
-        <static textres="ct_label_perception" />
-      </label_ct_ability>
+			<number_ct_ability name="perception" source="attributes.perception">
+				<rollable_attribute />
+				<stat>PER</stat>
+				<anchored to="will" position="righthigh" offset="15,0" />
+				<description textres="ct_label_perception" />
+				<default>0</default>
+				<readonly />
+			</number_ct_ability>
+			<label_ct_ability name="label_perception">
+				<anchored to="perception" />
+				<static textres="ct_label_perception" />
+			</label_ct_ability>
 
-      <number_ct_ability name="hitpoints" source="attributes.hitpoints">
-        <anchored to="perception" position="righthigh" offset="15,0" />
-        <description textres="ct_label_hitpoints" />
-        <hideonvalue value="0" />
-        <default>0</default>
-        <readonly />
-      </number_ct_ability>
-      <label_ct_ability name="label_hitpoints">
-        <anchored to="hitpoints" />
-        <static textres="ct_label_hitpoints" />
-      </label_ct_ability>
+			<number_ct_ability name="hitpoints" source="attributes.hitpoints">
+				<anchored to="perception" position="righthigh" offset="15,0" />
+				<description textres="ct_label_hitpoints" />
+				<hideonvalue value="0" />
+				<default>0</default>
+				<readonly />
+			</number_ct_ability>
+			<label_ct_ability name="label_hitpoints">
+				<anchored to="hitpoints" />
+				<static textres="ct_label_hitpoints" />
+			</label_ct_ability>
 
-      <number_ct_ability name="fatiguepoints" source="attributes.fatiguepoints">
-        <anchored to="hitpoints" position="righthigh" offset="15,0" />
-        <description textres="ct_label_fatiguepoints" />
-        <hideonvalue value="0" />
-        <default>0</default>
-        <readonly />
-      </number_ct_ability>
-      <label_ct_ability name="label_fatiguepoints">
-        <anchored to="fatiguepoints" />
-        <static textres="ct_label_fatiguepoints" />
-      </label_ct_ability>
+			<number_ct_ability name="fatiguepoints" source="attributes.fatiguepoints">
+				<anchored to="hitpoints" position="righthigh" offset="15,0" />
+				<description textres="ct_label_fatiguepoints" />
+				<hideonvalue value="0" />
+				<default>0</default>
+				<readonly />
+			</number_ct_ability>
+			<label_ct_ability name="label_fatiguepoints">
+				<anchored to="fatiguepoints" />
+				<static textres="ct_label_fatiguepoints" />
+			</label_ct_ability>
 
 			<genericcontrol name="spacer">
 				<anchored to="anchor_section" height="10">
@@ -135,119 +135,119 @@
 				<disabled />
 			</genericcontrol>
       
-      <frame_ct_section name="frame_section">
+			<frame_ct_section name="frame_section">
 				<anchored>
 					<left parent="icon_section" anchor="right" offset="0" />
 					<bottom parent="spacer" />
 				</anchored>
 			</frame_ct_section>
-    </sheetdata>
-  </windowclass>
-  <windowclass name="ct_section_stats_npc">
-    <script file="ct/scripts/ct_stats_npc.lua" />
-    <sheetdata>
-      <icon_ct_section name="icon_section">
-        <icon>button_section_stats_down</icon>
-      </icon_ct_section>
+		</sheetdata>
+	</windowclass>
+	<windowclass name="ct_section_stats_npc">
+		<script file="ct/scripts/ct_stats_npc.lua" />
+		<sheetdata>
+			<icon_ct_section name="icon_section">
+				<icon>button_section_stats_down</icon>
+			</icon_ct_section>
 
-      <anchor_ct_section name="anchor_section" />
+			<anchor_ct_section name="anchor_section" />
 
-      <number_ct_ability name="strength" source="attributes.strength">
-        <rollable_attribute />
-        <stat>ST</stat>
-        <anchored to="anchor_section">
-          <top anchor="bottom" relation="relative" offset="15" />
-          <left offset="5" />
-        </anchored>
-        <description textres="ct_label_strength" />
-        <default>0</default>
-      </number_ct_ability>
-      <label_ct_ability name="label_strength">
-        <anchored to="strength" />
-        <static textres="ct_label_strength" />
-      </label_ct_ability>
+			<number_ct_ability name="strength" source="attributes.strength">
+				<rollable_attribute />
+				<stat>ST</stat>
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="15" />
+					<left offset="5" />
+				</anchored>
+				<description textres="ct_label_strength" />
+				<default>0</default>
+			</number_ct_ability>
+			<label_ct_ability name="label_strength">
+				<anchored to="strength" />
+				<static textres="ct_label_strength" />
+			</label_ct_ability>
 
-      <number_ct_ability name="dexterity" source="attributes.dexterity">
-        <rollable_attribute />
-        <stat>DX</stat>
-        <anchored to="strength" position="righthigh" offset="15,0" />
-        <description textres="ct_label_dexterity" />
-        <default>0</default>
-      </number_ct_ability>
-      <label_ct_ability name="label_dexterity">
-        <anchored to="dexterity" />
-        <static textres="ct_label_dexterity" />
-      </label_ct_ability>
+			<number_ct_ability name="dexterity" source="attributes.dexterity">
+				<rollable_attribute />
+				<stat>DX</stat>
+				<anchored to="strength" position="righthigh" offset="15,0" />
+				<description textres="ct_label_dexterity" />
+				<default>0</default>
+			</number_ct_ability>
+			<label_ct_ability name="label_dexterity">
+				<anchored to="dexterity" />
+				<static textres="ct_label_dexterity" />
+			</label_ct_ability>
 
-      <number_ct_ability name="intelligence" source="attributes.intelligence">
-        <rollable_attribute />
-        <stat>IQ</stat>
-        <anchored to="dexterity" position="righthigh" offset="15,0" />
-        <description textres="ct_label_intelligence" />
-        <default>0</default>
-      </number_ct_ability>
-      <label_ct_ability name="label_intelligence">
-        <anchored to="intelligence" />
-        <static textres="ct_label_intelligence" />
-      </label_ct_ability>
+			<number_ct_ability name="intelligence" source="attributes.intelligence">
+				<rollable_attribute />
+				<stat>IQ</stat>
+				<anchored to="dexterity" position="righthigh" offset="15,0" />
+				<description textres="ct_label_intelligence" />
+				<default>0</default>
+			</number_ct_ability>
+			<label_ct_ability name="label_intelligence">
+				<anchored to="intelligence" />
+				<static textres="ct_label_intelligence" />
+			</label_ct_ability>
 
-      <number_ct_ability name="health" source="attributes.health">
-        <rollable_attribute />
-        <stat>HT</stat>
-        <anchored to="intelligence" position="righthigh" offset="15,0" />
-        <description textres="ct_label_health" />
-        <default>0</default>
-      </number_ct_ability>
-      <label_ct_ability name="label_health">
-        <anchored to="health" />
-        <static textres="ct_label_health" />
-      </label_ct_ability>
+			<number_ct_ability name="health" source="attributes.health">
+				<rollable_attribute />
+				<stat>HT</stat>
+				<anchored to="intelligence" position="righthigh" offset="15,0" />
+				<description textres="ct_label_health" />
+				<default>0</default>
+			</number_ct_ability>
+			<label_ct_ability name="label_health">
+				<anchored to="health" />
+				<static textres="ct_label_health" />
+			</label_ct_ability>
 
-      <number_ct_ability name="will" source="attributes.will">
-        <rollable_attribute />
-        <stat>WILL</stat>
-        <anchored to="health" position="righthigh" offset="15,0" />
-        <description textres="ct_label_will" />
-        <default>0</default>
-      </number_ct_ability>
-      <label_ct_ability name="label_will">
-        <anchored to="will" />
-        <static textres="ct_label_will" />
-      </label_ct_ability>
+			<number_ct_ability name="will" source="attributes.will">
+				<rollable_attribute />
+				<stat>WILL</stat>
+				<anchored to="health" position="righthigh" offset="15,0" />
+				<description textres="ct_label_will" />
+				<default>0</default>
+			</number_ct_ability>
+			<label_ct_ability name="label_will">
+				<anchored to="will" />
+				<static textres="ct_label_will" />
+			</label_ct_ability>
 
-      <number_ct_ability name="perception" source="attributes.perception">
-        <rollable_attribute />
-        <stat>PER</stat>
-        <anchored to="will" position="righthigh" offset="15,0" />
-        <description textres="ct_label_perception" />
-        <default>0</default>
-      </number_ct_ability>
-      <label_ct_ability name="label_perception">
-        <anchored to="perception" />
-        <static textres="ct_label_perception" />
-      </label_ct_ability>
+			<number_ct_ability name="perception" source="attributes.perception">
+				<rollable_attribute />
+				<stat>PER</stat>
+				<anchored to="will" position="righthigh" offset="15,0" />
+				<description textres="ct_label_perception" />
+				<default>0</default>
+			</number_ct_ability>
+			<label_ct_ability name="label_perception">
+				<anchored to="perception" />
+				<static textres="ct_label_perception" />
+			</label_ct_ability>
 
-      <number_ct_ability name="hitpoints" source="attributes.hitpoints">
-        <anchored to="perception" position="righthigh" offset="15,0" />
-        <description textres="ct_label_hitpoints" />
-        <hideonvalue value="0" />
-        <default>0</default>
-      </number_ct_ability>
-      <label_ct_ability name="label_hitpoints">
-        <anchored to="hitpoints" />
-        <static textres="ct_label_hitpoints" />
-      </label_ct_ability>
+			<number_ct_ability name="hitpoints" source="attributes.hitpoints">
+				<anchored to="perception" position="righthigh" offset="15,0" />
+				<description textres="ct_label_hitpoints" />
+				<hideonvalue value="0" />
+				<default>0</default>
+			</number_ct_ability>
+			<label_ct_ability name="label_hitpoints">
+				<anchored to="hitpoints" />
+				<static textres="ct_label_hitpoints" />
+			</label_ct_ability>
 
-      <number_ct_ability name="fatiguepoints" source="attributes.fatiguepoints">
-        <anchored to="hitpoints" position="righthigh" offset="15,0" />
-        <description textres="ct_label_fatiguepoints" />
-        <hideonvalue value="0" />
-        <default>0</default>
-      </number_ct_ability>
-      <label_ct_ability name="label_fatiguepoints">
-        <anchored to="fatiguepoints" />
-        <static textres="ct_label_fatiguepoints" />
-      </label_ct_ability>
+			<number_ct_ability name="fatiguepoints" source="attributes.fatiguepoints">
+				<anchored to="hitpoints" position="righthigh" offset="15,0" />
+				<description textres="ct_label_fatiguepoints" />
+				<hideonvalue value="0" />
+				<default>0</default>
+			</number_ct_ability>
+			<label_ct_ability name="label_fatiguepoints">
+				<anchored to="fatiguepoints" />
+				<static textres="ct_label_fatiguepoints" />
+			</label_ct_ability>
 
 			<genericcontrol name="spacer">
 				<anchored to="anchor_section" height="10">
@@ -258,59 +258,59 @@
 				<disabled />
 			</genericcontrol>
       
-      <frame_ct_section name="frame_section">
+			<frame_ct_section name="frame_section">
 				<anchored>
 					<left parent="icon_section" anchor="right" offset="0" />
 					<bottom parent="spacer" />
 				</anchored>
 			</frame_ct_section>
-    </sheetdata>
-  </windowclass>
-  <windowclass name="ct_section_stats_vehicle">
-    <script file="ct/scripts/ct_stats_vehicle.lua" />
-    <sheetdata>
-      <icon_ct_section name="icon_section">
-        <icon>button_section_stats_down</icon>
-      </icon_ct_section>
+		</sheetdata>
+	</windowclass>
+	<windowclass name="ct_section_stats_vehicle">
+		<script file="ct/scripts/ct_stats_vehicle.lua" />
+		<sheetdata>
+			<icon_ct_section name="icon_section">
+				<icon>button_section_stats_down</icon>
+			</icon_ct_section>
 
-      <anchor_ct_section name="anchor_section" />
+			<anchor_ct_section name="anchor_section" />
 
-      <string_ct_ability name="sthp" source="sthp">
-        <rollable_attribute />
-        <stat>ST</stat>
-        <anchored to="anchor_section" width="50">
-          <top anchor="bottom" relation="relative" offset="15" />
-          <left offset="5" />
-        </anchored>
-        <description textres="ct_label_strength" />
-        <default>0</default>
-      </string_ct_ability>
-      <label_ct_ability name="label_strength">
-        <anchored to="sthp" />
-        <static textres="ct_label_sthp" />
-      </label_ct_ability>
+			<string_ct_ability name="sthp" source="sthp">
+				<rollable_attribute />
+				<stat>ST</stat>
+				<anchored to="anchor_section" width="50">
+					<top anchor="bottom" relation="relative" offset="15" />
+					<left offset="5" />
+				</anchored>
+				<description textres="ct_label_strength" />
+				<default>0</default>
+			</string_ct_ability>
+			<label_ct_ability name="label_strength">
+				<anchored to="sthp" />
+				<static textres="ct_label_sthp" />
+			</label_ct_ability>
 
-      <string_ct_ability name="hndsr" source="hndsr">
-        <anchored to="sthp" position="righthigh" offset="15,0" width="50" />
-        <description textres="ct_label_hndsr" />
-        <default>0</default>
-      </string_ct_ability>
-      <label_ct_ability name="label_health">
-        <anchored to="hndsr" />
-        <static textres="ct_label_hndsr" />
-      </label_ct_ability>
+			<string_ct_ability name="hndsr" source="hndsr">
+				<anchored to="sthp" position="righthigh" offset="15,0" width="50" />
+				<description textres="ct_label_hndsr" />
+				<default>0</default>
+			</string_ct_ability>
+			<label_ct_ability name="label_health">
+				<anchored to="hndsr" />
+				<static textres="ct_label_hndsr" />
+			</label_ct_ability>
 
-      <string_ct_ability name="ht" source="ht">
-        <rollable_attribute />
-        <stat>HT</stat>
-        <anchored to="hndsr" position="righthigh" offset="15,0" />
-        <description textres="ct_label_health" />
-        <default>0</default>
-      </string_ct_ability>
-      <label_ct_ability name="label_health">
-        <anchored to="ht" />
-        <static textres="ct_label_health" />
-      </label_ct_ability>
+			<string_ct_ability name="ht" source="ht">
+				<rollable_attribute />
+				<stat>HT</stat>
+				<anchored to="hndsr" position="righthigh" offset="15,0" />
+				<description textres="ct_label_health" />
+				<default>0</default>
+			</string_ct_ability>
+			<label_ct_ability name="label_health">
+				<anchored to="ht" />
+				<static textres="ct_label_health" />
+			</label_ct_ability>
 
 			<genericcontrol name="spacer">
 				<anchored to="anchor_section" height="10">
@@ -321,155 +321,155 @@
 				<disabled />
 			</genericcontrol>
       
-      <frame_ct_section name="frame_section">
+			<frame_ct_section name="frame_section">
 				<anchored>
 					<left parent="icon_section" anchor="right" offset="0" />
 					<bottom parent="spacer" />
 				</anchored>
 			</frame_ct_section>
-    </sheetdata>
-  </windowclass>
+		</sheetdata>
+	</windowclass>
 
-  <windowclass name="ct_section_combat">
-    <sheetdata>
-      <icon_ct_section name="icon_section">
-        <icon>button_section_combat_down</icon>
-      </icon_ct_section>
+	<windowclass name="ct_section_combat">
+		<sheetdata>
+			<icon_ct_section name="icon_section">
+				<icon>button_section_combat_down</icon>
+			</icon_ct_section>
 
-      <anchor_ct_section name="anchor_section" />
+			<anchor_ct_section name="anchor_section" />
 
-      <label name="label_sizemodifier">
-        <anchored to="anchor_section">
-          <top anchor="bottom" relation="relative" offset="5" />
-          <left offset="5" />
-        </anchored>
-        <static textres="ct_label_sizemodifier" />
-      </label>
-      <string_ct name="sizemodifier" source="traits.sizemodifier">
-        <anchored to="label_sizemodifier" position="right" offset="10" width="30" />
-        <description textres="ct_label_sizemodifier" />
-        <default>0</default>
-        <readonly />
-        <center />
-      </string_ct>
+			<label name="label_sizemodifier">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="5" />
+					<left offset="5" />
+				</anchored>
+				<static textres="ct_label_sizemodifier" />
+			</label>
+			<string_ct name="sizemodifier" source="traits.sizemodifier">
+				<anchored to="label_sizemodifier" position="right" offset="10" width="30" />
+				<description textres="ct_label_sizemodifier" />
+				<default>0</default>
+				<readonly />
+				<center />
+			</string_ct>
 
-      <label name="label_reach">
-        <anchored to="sizemodifier" position="righthigh" offset="20" />
-        <static textres="ct_label_reach" />
-      </label>
-      <string_ct name="reach" source="traits.reach">
-        <anchored to="label_reach" position="right" offset="10" width="30"/>
-        <description textres="ct_label_reach" />
-        <default>0</default>
-        <readonly />
-        <center />
-      </string_ct>
+			<label name="label_reach">
+				<anchored to="sizemodifier" position="righthigh" offset="20" />
+				<static textres="ct_label_reach" />
+			</label>
+			<string_ct name="reach" source="traits.reach">
+				<anchored to="label_reach" position="right" offset="10" width="30"/>
+				<description textres="ct_label_reach" />
+				<default>0</default>
+				<readonly />
+				<center />
+			</string_ct>
 
-      <number_ctentry_controlpoints name="controlpoints" source="controlpoints">
-        <anchored to="reach" width="30" height="20">
-          <top />
-          <right parent="anchor_section" anchor="right" offset="-5" />
-        </anchored>
-        <description textres="ct_tooltip_controlpoints" />
-        <tooltip textres="ct_tooltip_controlpoints" />
-        <default>0</default>
-      </number_ctentry_controlpoints>
-      <label name="label_controlpoints">
-        <anchored to="controlpoints" position="lefthigh" offset="10" />
-        <static textres="ct_label_controlpoints" />
-        <tooltip textres="ct_tooltip_controlpoints" />
-      </label>
+			<number_ctentry_controlpoints name="controlpoints" source="controlpoints">
+				<anchored to="reach" width="30" height="20">
+					<top />
+					<right parent="anchor_section" anchor="right" offset="-5" />
+				</anchored>
+				<description textres="ct_tooltip_controlpoints" />
+				<tooltip textres="ct_tooltip_controlpoints" />
+				<default>0</default>
+			</number_ctentry_controlpoints>
+			<label name="label_controlpoints">
+				<anchored to="controlpoints" position="lefthigh" offset="10" />
+				<static textres="ct_label_controlpoints" />
+				<tooltip textres="ct_tooltip_controlpoints" />
+			</label>
 
-      <label name="label_move">
-        <anchored to="reach" top="0" position="righthigh" offset="20" />
-        <static textres="ct_label_move" />
-      </label>
-      <string_ct name="move" source="attributes.move">
-        <anchored to="label_move" position="right" offset="10">
-          <right parent="label_controlpoints" anchor="left" offset="-20" />
-        </anchored>
-        <readonly />
-      </string_ct>
+			<label name="label_move">
+				<anchored to="reach" top="0" position="righthigh" offset="20" />
+				<static textres="ct_label_move" />
+			</label>
+			<string_ct name="move" source="attributes.move">
+				<anchored to="label_move" position="right" offset="10">
+					<right parent="label_controlpoints" anchor="left" offset="-20" />
+				</anchored>
+				<readonly />
+			</string_ct>
 
-      <anchor_ct_defense name="anchor_dodge">
-        <anchored to="anchor_section">
-          <top anchor="bottom" relation="relative" offset="10" />
-          <left offset="5" />
-        </anchored>
-      </anchor_ct_defense>
-      <number_ct_ability name="dodge" source="combat.dodge">
-        <rollable_dodge />
-        <anchored to="anchor_dodge" position="insidetopleft" />
-        <description textres="ct_label_dodge" />
-        <hideonvalue value="0" />
-        <default>0</default>
-        <readonly />
-      </number_ct_ability>
-      <number_ct_defense_aftereffects name="dodge_aftereffects" source="effdodge">
-        <rollable_dodge />
-        <aftereffects>dodge</aftereffects>
-        <anchored to="anchor_dodge" position="insidetopleft" />
-        <description textres="ct_label_dodge" />
-      </number_ct_defense_aftereffects>
-      <label_ct_ability name="label_dodge">
-        <anchored to="anchor_dodge" />
-        <static textres="ct_label_dodge" />
-      </label_ct_ability>
+			<anchor_ct_defense name="anchor_dodge">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="10" />
+					<left offset="5" />
+				</anchored>
+			</anchor_ct_defense>
+			<number_ct_ability name="dodge" source="combat.dodge">
+				<rollable_dodge />
+				<anchored to="anchor_dodge" position="insidetopleft" />
+				<description textres="ct_label_dodge" />
+				<hideonvalue value="0" />
+				<default>0</default>
+				<readonly />
+			</number_ct_ability>
+			<number_ct_defense_aftereffects name="dodge_aftereffects" source="effdodge">
+				<rollable_dodge />
+				<aftereffects>dodge</aftereffects>
+				<anchored to="anchor_dodge" position="insidetopleft" />
+				<description textres="ct_label_dodge" />
+			</number_ct_defense_aftereffects>
+			<label_ct_ability name="label_dodge">
+				<anchored to="anchor_dodge" />
+				<static textres="ct_label_dodge" />
+			</label_ct_ability>
 
-      <anchor_ct_defense name="anchor_parry">
-        <anchored to="anchor_dodge" position="righthigh" offset="15,0" />
-      </anchor_ct_defense>
-      <number_ct_ability name="parry" source="combat.parry">
-        <rollable_parry />
-        <anchored to="anchor_parry" position="insidetopleft" />
-        <description textres="ct_label_parry" />
-        <hideonvalue value="0" />
-        <default>0</default>
-        <readonly />
-      </number_ct_ability>
-      <number_ct_defense_aftereffects name="parry_aftereffects" source="effparry">
-        <rollable_parry />
-        <aftereffects>parry</aftereffects>
-        <anchored to="anchor_parry" position="insidetopleft" />
-        <description textres="ct_label_parry" />
-      </number_ct_defense_aftereffects>
-      <label_ct_ability name="label_parry">
-        <anchored to="anchor_parry" />
-        <static textres="ct_label_parry" />
-      </label_ct_ability>
+			<anchor_ct_defense name="anchor_parry">
+				<anchored to="anchor_dodge" position="righthigh" offset="15,0" />
+			</anchor_ct_defense>
+			<number_ct_ability name="parry" source="combat.parry">
+				<rollable_parry />
+				<anchored to="anchor_parry" position="insidetopleft" />
+				<description textres="ct_label_parry" />
+				<hideonvalue value="0" />
+				<default>0</default>
+				<readonly />
+			</number_ct_ability>
+			<number_ct_defense_aftereffects name="parry_aftereffects" source="effparry">
+				<rollable_parry />
+				<aftereffects>parry</aftereffects>
+				<anchored to="anchor_parry" position="insidetopleft" />
+				<description textres="ct_label_parry" />
+			</number_ct_defense_aftereffects>
+			<label_ct_ability name="label_parry">
+				<anchored to="anchor_parry" />
+				<static textres="ct_label_parry" />
+			</label_ct_ability>
 
-      <anchor_ct_defense name="anchor_block">
-        <anchored to="anchor_parry" position="righthigh" offset="15,0" />
-      </anchor_ct_defense>
-      <number_ct_ability name="block" source="combat.block">
-        <rollable_block />
-        <anchored to="anchor_block" position="insidetopleft" />
-        <description textres="ct_label_block" />
-        <hideonvalue value="0" />
-        <default>0</default>
-        <readonly />
-      </number_ct_ability>
-      <number_ct_defense_aftereffects name="block_aftereffects" source="effblock">
-        <rollable_block />
-        <aftereffects>block</aftereffects>
-        <anchored to="anchor_block" position="insidetopleft" />
-        <description textres="ct_label_block" />
-      </number_ct_defense_aftereffects>
-      <label_ct_ability name="label_block">
-        <anchored to="anchor_block" />
-        <static textres="ct_label_block" />
-      </label_ct_ability>
+			<anchor_ct_defense name="anchor_block">
+				<anchored to="anchor_parry" position="righthigh" offset="15,0" />
+			</anchor_ct_defense>
+			<number_ct_ability name="block" source="combat.block">
+				<rollable_block />
+				<anchored to="anchor_block" position="insidetopleft" />
+				<description textres="ct_label_block" />
+				<hideonvalue value="0" />
+				<default>0</default>
+				<readonly />
+			</number_ct_ability>
+			<number_ct_defense_aftereffects name="block_aftereffects" source="effblock">
+				<rollable_block />
+				<aftereffects>block</aftereffects>
+				<anchored to="anchor_block" position="insidetopleft" />
+				<description textres="ct_label_block" />
+			</number_ct_defense_aftereffects>
+			<label_ct_ability name="label_block">
+				<anchored to="anchor_block" />
+				<static textres="ct_label_block" />
+			</label_ct_ability>
 
-      <string_ct_ability name="dr" source="combat.dr">
-        <anchored to="anchor_block" position="righthigh" offset="25,0" />
-        <description textres="ct_label_dr" />
-        <default>0</default>
-        <readonly />
-      </string_ct_ability>
-      <label_ct_ability name="label_dr">
-        <anchored to="dr" />
-        <static textres="ct_label_dr" />
-      </label_ct_ability>
+			<string_ct_ability name="dr" source="combat.dr">
+				<anchored to="anchor_block" position="righthigh" offset="25,0" />
+				<description textres="ct_label_dr" />
+				<default>0</default>
+				<readonly />
+			</string_ct_ability>
+			<label_ct_ability name="label_dr">
+				<anchored to="dr" />
+				<static textres="ct_label_dr" />
+			</label_ct_ability>
 
 			<genericcontrol name="spacer">
 				<anchored to="anchor_section" height="10">
@@ -480,160 +480,160 @@
 				<disabled />
 			</genericcontrol>
       
-      <frame_ct_section name="frame_section">
+			<frame_ct_section name="frame_section">
 				<anchored>
 					<left parent="icon_section" anchor="right" offset="0" />
 					<bottom parent="spacer" />
 				</anchored>
 			</frame_ct_section>
-    </sheetdata>
-  </windowclass>
-  <windowclass name="ct_section_combat_npc">
-    <sheetdata>
-      <icon_ct_section name="icon_section">
-        <icon>button_section_combat_down</icon>
-      </icon_ct_section>
+		</sheetdata>
+	</windowclass>
+	<windowclass name="ct_section_combat_npc">
+		<sheetdata>
+			<icon_ct_section name="icon_section">
+				<icon>button_section_combat_down</icon>
+			</icon_ct_section>
 
-      <anchor_ct_section name="anchor_section" />
+			<anchor_ct_section name="anchor_section" />
 
-      <label name="label_sizemodifier">
-        <anchored to="anchor_section">
-          <top anchor="bottom" relation="relative" offset="5" />
-          <left offset="5" />
-        </anchored>
-        <static textres="ct_label_sizemodifier" />
-      </label>
-      <string_ct name="sizemodifier" source="traits.sizemodifier">
-        <anchored to="label_sizemodifier" position="right" offset="10" width="30" />
-        <description textres="ct_label_sizemodifier" />
-        <default>0</default>
-        <center />
-      </string_ct>
+			<label name="label_sizemodifier">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="5" />
+					<left offset="5" />
+				</anchored>
+				<static textres="ct_label_sizemodifier" />
+			</label>
+			<string_ct name="sizemodifier" source="traits.sizemodifier">
+				<anchored to="label_sizemodifier" position="right" offset="10" width="30" />
+				<description textres="ct_label_sizemodifier" />
+				<default>0</default>
+				<center />
+			</string_ct>
 
-      <label name="label_reach">
-        <anchored to="sizemodifier" position="righthigh" offset="20" />
-        <static textres="ct_label_reach" />
-      </label>
-      <string_ct name="reach" source="traits.reach">
-        <anchored to="label_reach" position="right" offset="10" width="30"/>
-        <description textres="ct_label_reach" />
-        <default>0</default>
-        <center />
-      </string_ct>
+			<label name="label_reach">
+				<anchored to="sizemodifier" position="righthigh" offset="20" />
+				<static textres="ct_label_reach" />
+			</label>
+			<string_ct name="reach" source="traits.reach">
+				<anchored to="label_reach" position="right" offset="10" width="30"/>
+				<description textres="ct_label_reach" />
+				<default>0</default>
+				<center />
+			</string_ct>
 
-      <number_ctentry_controlpoints name="controlpoints" source="controlpoints">
-        <anchored to="reach" width="30" height="20">
-          <top />
-          <right parent="anchor_section" anchor="right" offset="-5" />
-        </anchored>
-        <description textres="ct_tooltip_controlpoints" />
-        <tooltip textres="ct_tooltip_controlpoints" />
-        <default>0</default>
-      </number_ctentry_controlpoints>
-      <label name="label_controlpoints">
-        <anchored to="controlpoints" position="lefthigh" offset="10" />
-        <static textres="ct_label_controlpoints" />
-        <tooltip textres="ct_tooltip_controlpoints" />
-      </label>
+			<number_ctentry_controlpoints name="controlpoints" source="controlpoints">
+				<anchored to="reach" width="30" height="20">
+					<top />
+					<right parent="anchor_section" anchor="right" offset="-5" />
+				</anchored>
+				<description textres="ct_tooltip_controlpoints" />
+				<tooltip textres="ct_tooltip_controlpoints" />
+				<default>0</default>
+			</number_ctentry_controlpoints>
+			<label name="label_controlpoints">
+				<anchored to="controlpoints" position="lefthigh" offset="10" />
+				<static textres="ct_label_controlpoints" />
+				<tooltip textres="ct_tooltip_controlpoints" />
+			</label>
 
-      <label name="label_move">
-        <anchored to="reach" top="0" position="righthigh" offset="20" />
-        <static textres="ct_label_move" />
-      </label>
-      <string_ct name="move" source="attributes.move">
-        <anchored to="label_move" position="right" offset="10">
-          <right parent="label_controlpoints" anchor="left" offset="-20" />
-        </anchored>
-      </string_ct>
+			<label name="label_move">
+				<anchored to="reach" top="0" position="righthigh" offset="20" />
+				<static textres="ct_label_move" />
+			</label>
+			<string_ct name="move" source="attributes.move">
+				<anchored to="label_move" position="right" offset="10">
+					<right parent="label_controlpoints" anchor="left" offset="-20" />
+				</anchored>
+			</string_ct>
 
-      <anchor_ct_defense name="anchor_dodge">
-        <anchored to="anchor_section">
-          <top anchor="bottom" relation="relative" offset="10" />
-          <left offset="5" />
-        </anchored>
-      </anchor_ct_defense>
-      <number_ct_ability name="dodge" source="combat.dodge">
-        <rollable_dodge />
-        <anchored to="anchor_dodge" position="insidetopleft" />
-        <description textres="ct_label_dodge" />
-        <hideonvalue value="0" />
-        <default>0</default>
-      </number_ct_ability>
-      <number_ct_defense_aftereffects name="dodge_aftereffects" source="effdodge">
-        <rollable_dodge />
-        <aftereffects>dodge</aftereffects>
-        <anchored to="anchor_dodge" position="insidetopleft" />
-        <description textres="ct_label_dodge" />
-      </number_ct_defense_aftereffects>
-      <label_ct_ability name="label_dodge">
-        <anchored to="anchor_dodge" />
-        <static textres="ct_label_dodge" />
-      </label_ct_ability>
+			<anchor_ct_defense name="anchor_dodge">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="10" />
+					<left offset="5" />
+				</anchored>
+			</anchor_ct_defense>
+			<number_ct_ability name="dodge" source="combat.dodge">
+				<rollable_dodge />
+				<anchored to="anchor_dodge" position="insidetopleft" />
+				<description textres="ct_label_dodge" />
+				<hideonvalue value="0" />
+				<default>0</default>
+			</number_ct_ability>
+			<number_ct_defense_aftereffects name="dodge_aftereffects" source="effdodge">
+				<rollable_dodge />
+				<aftereffects>dodge</aftereffects>
+				<anchored to="anchor_dodge" position="insidetopleft" />
+				<description textres="ct_label_dodge" />
+			</number_ct_defense_aftereffects>
+			<label_ct_ability name="label_dodge">
+				<anchored to="anchor_dodge" />
+				<static textres="ct_label_dodge" />
+			</label_ct_ability>
 
-      <anchor_ct_defense name="anchor_parry">
-        <anchored to="anchor_dodge" position="righthigh" offset="15,0" />
-      </anchor_ct_defense>
-      <number_ct_ability name="parry" source="combat.parry">
-        <rollable_parry />
-        <anchored to="anchor_parry" position="insidetopleft" />
-        <description textres="ct_label_parry" />
-        <hideonvalue value="0" />
-        <default>0</default>
-      </number_ct_ability>
-      <number_ct_defense_aftereffects name="parry_aftereffects" source="effparry">
-        <rollable_parry />
-        <aftereffects>parry</aftereffects>
-        <anchored to="anchor_parry" position="insidetopleft" />
-        <description textres="ct_label_parry" />
-      </number_ct_defense_aftereffects>
-      <label_ct_ability name="label_parry">
-        <anchored to="anchor_parry" />
-        <static textres="ct_label_parry" />
-      </label_ct_ability>
+			<anchor_ct_defense name="anchor_parry">
+				<anchored to="anchor_dodge" position="righthigh" offset="15,0" />
+			</anchor_ct_defense>
+			<number_ct_ability name="parry" source="combat.parry">
+				<rollable_parry />
+				<anchored to="anchor_parry" position="insidetopleft" />
+				<description textres="ct_label_parry" />
+				<hideonvalue value="0" />
+				<default>0</default>
+			</number_ct_ability>
+			<number_ct_defense_aftereffects name="parry_aftereffects" source="effparry">
+				<rollable_parry />
+				<aftereffects>parry</aftereffects>
+				<anchored to="anchor_parry" position="insidetopleft" />
+				<description textres="ct_label_parry" />
+			</number_ct_defense_aftereffects>
+			<label_ct_ability name="label_parry">
+				<anchored to="anchor_parry" />
+				<static textres="ct_label_parry" />
+			</label_ct_ability>
 
-      <anchor_ct_defense name="anchor_block">
-        <anchored to="anchor_parry" position="righthigh" offset="15,0" />
-      </anchor_ct_defense>
-      <number_ct_ability name="block" source="combat.block">
-        <rollable_block />
-        <anchored to="anchor_block" position="insidetopleft" />
-        <description textres="ct_label_block" />
-        <hideonvalue value="0" />
-        <default>0</default>
-      </number_ct_ability>
-      <number_ct_defense_aftereffects name="block_aftereffects" source="effblock">
-        <rollable_block />
-        <aftereffects>block</aftereffects>
-        <anchored to="anchor_block" position="insidetopleft" />
-        <description textres="ct_label_block" />
-      </number_ct_defense_aftereffects>
-      <label_ct_ability name="label_block">
-        <anchored to="anchor_block" />
-        <static textres="ct_label_block" />
-      </label_ct_ability>
+			<anchor_ct_defense name="anchor_block">
+				<anchored to="anchor_parry" position="righthigh" offset="15,0" />
+			</anchor_ct_defense>
+			<number_ct_ability name="block" source="combat.block">
+				<rollable_block />
+				<anchored to="anchor_block" position="insidetopleft" />
+				<description textres="ct_label_block" />
+				<hideonvalue value="0" />
+				<default>0</default>
+			</number_ct_ability>
+			<number_ct_defense_aftereffects name="block_aftereffects" source="effblock">
+				<rollable_block />
+				<aftereffects>block</aftereffects>
+				<anchored to="anchor_block" position="insidetopleft" />
+				<description textres="ct_label_block" />
+			</number_ct_defense_aftereffects>
+			<label_ct_ability name="label_block">
+				<anchored to="anchor_block" />
+				<static textres="ct_label_block" />
+			</label_ct_ability>
 
-      <string_ct_ability name="dr" source="combat.dr">
-        <anchored to="anchor_block" position="righthigh" offset="25,0" />
-        <description textres="ct_label_dr" />
-      </string_ct_ability>
-      <label_ct_ability name="label_dr">
-        <anchored to="dr" />
-        <static textres="ct_label_dr" />
-      </label_ct_ability>
+			<string_ct_ability name="dr" source="combat.dr">
+				<anchored to="anchor_block" position="righthigh" offset="25,0" />
+				<description textres="ct_label_dr" />
+			</string_ct_ability>
+			<label_ct_ability name="label_dr">
+				<anchored to="dr" />
+				<static textres="ct_label_dr" />
+			</label_ct_ability>
 
 			<list_ct_section_melee name="meleecombat">
-        <datasource>.combat.meleecombatlist</datasource>
+				<datasource>.combat.meleecombatlist</datasource>
 			</list_ct_section_melee>
 			<label_ct_section name="meleecombat_label">
-        <anchored to="meleecombat" position="lefthigh" offset="5,0" width="45" />
+				<anchored to="meleecombat" position="lefthigh" offset="5,0" width="45" />
 				<static textres="ct_label_meleecombat" />
 			</label_ct_section>
 
 			<list_ct_section_ranged name="rangedcombat">
-        <datasource>.combat.rangedcombatlist</datasource>
+				<datasource>.combat.rangedcombatlist</datasource>
 			</list_ct_section_ranged>
 			<label_ct_section name="rangedcombat_label">
-        <anchored to="rangedcombat" position="lefthigh" offset="5,0" width="45" />
+				<anchored to="rangedcombat" position="lefthigh" offset="5,0" width="45" />
 				<static textres="ct_label_rangedcombat" />
 			</label_ct_section>
       
@@ -646,79 +646,79 @@
 				<disabled />
 			</genericcontrol>
       
-      <frame_ct_section name="frame_section">
+			<frame_ct_section name="frame_section">
 				<anchored>
 					<left parent="icon_section" anchor="right" offset="0" />
 					<bottom parent="spacer" />
 				</anchored>
 			</frame_ct_section>
-    </sheetdata>
-  </windowclass>
-  <windowclass name="ct_section_combat_vehicle">
-    <script file="ct/scripts/ct_combat_vehicle.lua" />
-    <sheetdata>
-      <icon_ct_section name="icon_section">
-        <icon>button_section_combat_down</icon>
-      </icon_ct_section>
+		</sheetdata>
+	</windowclass>
+	<windowclass name="ct_section_combat_vehicle">
+		<script file="ct/scripts/ct_combat_vehicle.lua" />
+		<sheetdata>
+			<icon_ct_section name="icon_section">
+				<icon>button_section_combat_down</icon>
+			</icon_ct_section>
 
-      <anchor_ct_section name="anchor_section" />
+			<anchor_ct_section name="anchor_section" />
 
-      <label name="label_sizemodifier">
-        <anchored to="anchor_section">
-          <top anchor="bottom" relation="relative" offset="5" />
-          <left offset="5" />
-        </anchored>
-        <static textres="ct_label_sizemodifier" />
-      </label>
-      <string_ct name="sizemodifier" source="sm">
-        <anchored to="label_sizemodifier" position="right" offset="10" width="30" />
-        <description textres="ct_label_sizemodifier" />
-        <default>0</default>
-        <center />
-      </string_ct>
+			<label name="label_sizemodifier">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="5" />
+					<left offset="5" />
+				</anchored>
+				<static textres="ct_label_sizemodifier" />
+			</label>
+			<string_ct name="sizemodifier" source="sm">
+				<anchored to="label_sizemodifier" position="right" offset="10" width="30" />
+				<description textres="ct_label_sizemodifier" />
+				<default>0</default>
+				<center />
+			</string_ct>
 
-      <label name="label_move">
-        <anchored to="sizemodifier" top="0" position="righthigh" offset="20" />
-        <static textres="ct_label_move" />
-      </label>
-      <string_ct name="move" source="move">
-        <anchored to="label_move" position="right" offset="10">
-          <right parent="anchor_section" anchor="right" offset="-5" />
-        </anchored>
-      </string_ct>
+			<label name="label_move">
+				<anchored to="sizemodifier" top="0" position="righthigh" offset="20" />
+				<static textres="ct_label_move" />
+			</label>
+			<string_ct name="move" source="move">
+				<anchored to="label_move" position="right" offset="10">
+					<right parent="anchor_section" anchor="right" offset="-5" />
+				</anchored>
+			</string_ct>
 
-      <anchor_ct_defense name="anchor_dodge">
-        <anchored to="anchor_section">
-          <top anchor="bottom" relation="relative" offset="10" />
-          <left offset="5" />
-        </anchored>
-      </anchor_ct_defense>
-      <number_ct_ability name="dodge" source="dodge">
-        <rollable_dodge />
-        <anchored to="anchor_dodge" position="insidetopleft" />
-        <description textres="ct_label_dodge" />
-        <hideonvalue value="0" />
-        <default>0</default>
-      </number_ct_ability>
-      <number_ct_defense_aftereffects name="dodge_aftereffects" source="effdodge">
-        <rollable_dodge />
-        <aftereffects>dodge</aftereffects>
-        <anchored to="anchor_dodge" position="insidetopleft" />
-        <description textres="ct_label_dodge" />
-      </number_ct_defense_aftereffects>
-      <label_ct_ability name="label_dodge">
-        <anchored to="anchor_dodge" />
-        <static textres="ct_label_dodge" />
-      </label_ct_ability>
+			<anchor_ct_defense name="anchor_dodge">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="10" />
+					<left offset="5" />
+				</anchored>
+			</anchor_ct_defense>
+			<number_ct_ability name="dodge" source="dodge">
+				<rollable_dodge />
+				<anchored to="anchor_dodge" position="insidetopleft" />
+				<description textres="ct_label_dodge" />
+				<hideonvalue value="0" />
+				<default>0</default>
+			</number_ct_ability>
+			<number_ct_defense_aftereffects name="dodge_aftereffects" source="effdodge">
+				<rollable_dodge />
+				<aftereffects>dodge</aftereffects>
+				<anchored to="anchor_dodge" position="insidetopleft" />
+				<description textres="ct_label_dodge" />
+			</number_ct_defense_aftereffects>
+			<label_ct_ability name="label_dodge">
+				<anchored to="anchor_dodge" />
+				<static textres="ct_label_dodge" />
+			</label_ct_ability>
 
-      <string_ct_ability name="dr" source="combat.dr">
-        <anchored to="anchor_dodge" position="righthigh" offset="25,0" />
-        <description textres="ct_label_dr" />
-      </string_ct_ability>
-      <label_ct_ability name="label_dr">
-        <anchored to="dr" />
-        <static textres="ct_label_dr" />
-      </label_ct_ability>
+			<string_ct_ability name="dr" source="combat.dr">
+				<anchored to="anchor_dodge" position="righthigh" offset="25,0" />
+				<description textres="ct_label_dr" />
+			</string_ct_ability>
+			<label_ct_ability name="label_dr">
+				<anchored to="dr" />
+				<static textres="ct_label_dr" />
+			</label_ct_ability>
 
 			<genericcontrol name="spacer">
 				<anchored to="anchor_section" height="10">
@@ -729,402 +729,402 @@
 				<disabled />
 			</genericcontrol>
       
-      <frame_ct_section name="frame_section">
+			<frame_ct_section name="frame_section">
 				<anchored>
 					<left parent="icon_section" anchor="right" offset="0" />
 					<bottom parent="spacer" />
 				</anchored>
 			</frame_ct_section>
-    </sheetdata>
-  </windowclass>
+		</sheetdata>
+	</windowclass>
 
 	<windowclass name="ct_listitem_meleeweapon" copy="common_listitem_meleeweapon">
-    <script>
+		<script>
 			function onInit()
-        self.onLockModeChanged(true);
-      end
+				self.onLockModeChanged(true);
+			end
 		</script>
 		<sheetdata>
 
-      <link_listitem_left name="shortcut" merge="delete" />
-      <string_listitem_right name="tl" merge="delete" />
-      <string_listitem_right name="cost" merge="delete" />
+			<link_listitem_left name="shortcut" merge="delete" />
+			<string_listitem_right name="tl" merge="delete" />
+			<string_listitem_right name="cost" merge="delete" />
 
-      <label name="weight_label" insertbefore="st">
-        <anchored to="rightanchor" width="45" height="20">
-          <top />
-          <right relation="relative" offset="10" postoffset="0" />
-        </anchored>
-        <static>Weight:</static>
-      </label>
-      <label name="st_label" insertbefore="imodifier">
-        <anchored to="rightanchor" width="20" height="20">
-          <top />
-          <right relation="relative" offset="5" postoffset="-5" />
-        </anchored>
-        <static>ST:</static>
-      </label>
+			<label name="weight_label" insertbefore="st">
+				<anchored to="rightanchor" width="45" height="20">
+					<top />
+					<right relation="relative" offset="10" postoffset="0" />
+				</anchored>
+				<static>Weight:</static>
+			</label>
+			<label name="st_label" insertbefore="imodifier">
+				<anchored to="rightanchor" width="20" height="20">
+					<top />
+					<right relation="relative" offset="5" postoffset="-5" />
+				</anchored>
+				<static>ST:</static>
+			</label>
       
-      <!--Modes Section-->
-      <sub_content_section_top name="modes">
-        <class>ct_list_meleeweaponmode</class>
-      </sub_content_section_top>
+			<!--Modes Section-->
+			<sub_content_section_top name="modes">
+				<class>ct_list_meleeweaponmode</class>
+			</sub_content_section_top>
 
-      <!--Modifiers Section-->
-      <sub_content_section_top name="modifiers">
-        <class>ct_list_modifier</class>
-      </sub_content_section_top>
+			<!--Modifiers Section-->
+			<sub_content_section_top name="modifiers">
+				<class>ct_list_modifier</class>
+			</sub_content_section_top>
 
-    </sheetdata>
+		</sheetdata>
 	</windowclass>
 
-  <windowclass name="ct_list_meleeweaponmode" copy="common_list_meleeweaponmode">
-    <script>
+	<windowclass name="ct_list_meleeweaponmode" copy="common_list_meleeweaponmode">
+		<script>
 			function onInit()
-        self.onLockModeChanged(true);
-      end
+				self.onLockModeChanged(true);
+			end
 		</script>
-    <sheetdata>
+		<sheetdata>
 
-      <list_content_noscroll_top name="list">
-        <datasource>.meleemodelist</datasource>
-        <class>ct_listitem_meleeweaponmode</class>
-        <sortby><control>name</control></sortby>
-        <newfocus>name</newfocus>
-      </list_content_noscroll_top>
+			<list_content_noscroll_top name="list">
+				<datasource>.meleemodelist</datasource>
+				<class>ct_listitem_meleeweaponmode</class>
+				<sortby><control>name</control></sortby>
+				<newfocus>name</newfocus>
+			</list_content_noscroll_top>
 
-    </sheetdata>
-  </windowclass>
+		</sheetdata>
+	</windowclass>
 
-  <windowclass name="ct_listitem_meleeweaponmode" copy="common_listitem_meleeweaponmode">
-    <script>
-      function onInit()
-        self.onLockModeChanged(true);
-      end
-    </script>
-    <sheetdata>
+	<windowclass name="ct_listitem_meleeweaponmode" copy="common_listitem_meleeweaponmode">
+		<script>
+			function onInit()
+				self.onLockModeChanged(true);
+			end
+		</script>
+		<sheetdata>
 
-      <!--Details Section-->
-      <sub_content_top name="details">
-        <class>ct_meleeweaponmode_detail</class>
-      </sub_content_top>
+			<!--Details Section-->
+			<sub_content_top name="details">
+				<class>ct_meleeweaponmode_detail</class>
+			</sub_content_top>
 
-    </sheetdata>
-  </windowclass>
+		</sheetdata>
+	</windowclass>
 
-  <windowclass name="ct_meleeweaponmode_detail" copy="common_meleeweaponmode_detail">
-    <script>
-      function onInit()
-        self.onLockModeChanged(true);
-      end
-    </script>
-  </windowclass>
+	<windowclass name="ct_meleeweaponmode_detail" copy="common_meleeweaponmode_detail">
+		<script>
+			function onInit()
+				self.onLockModeChanged(true);
+			end
+		</script>
+	</windowclass>
 
-  <windowclass name="ct_listitem_rangedweapon" copy="common_listitem_rangedweapon">
-    <script>
-      function onInit()
-        self.onLockModeChanged(true);
-        self.onBulkChanged()
-      end
-    </script>
+	<windowclass name="ct_listitem_rangedweapon" copy="common_listitem_rangedweapon">
+		<script>
+			function onInit()
+				self.onLockModeChanged(true);
+				self.onBulkChanged()
+			end
+		</script>
 		<sheetdata>
       
-      <link_listitem_left name="shortcut" merge="delete" />
-      <string_listitem_right name="tl" merge="delete" />
-      <string_listitem_right name="lc" merge="delete" />
-      <label name="ammo_label" insertbefore="bulk">
-        <anchored to="rightanchor" width="45" height="20">
-          <top />
-          <right relation="relative" offset="5" postoffset="0" />
-        </anchored>
-        <static>Ammo:</static>
-      </label>
-      <label name="bulk_label" insertbefore="st">
-        <anchored to="rightanchor" width="30" height="20">
-          <top />
-          <right relation="relative" offset="10" postoffset="0" />
-        </anchored>
-        <static>Bulk:</static>
-      </label>
-      <label name="st_label" insertbefore="imodifier">
-        <anchored to="rightanchor" width="20" height="20">
-          <top />
-          <right relation="relative" offset="5" postoffset="-5" />
-        </anchored>
-        <static>ST:</static>
-      </label>
+			<link_listitem_left name="shortcut" merge="delete" />
+			<string_listitem_right name="tl" merge="delete" />
+			<string_listitem_right name="lc" merge="delete" />
+			<label name="ammo_label" insertbefore="bulk">
+				<anchored to="rightanchor" width="45" height="20">
+					<top />
+					<right relation="relative" offset="5" postoffset="0" />
+				</anchored>
+				<static>Ammo:</static>
+			</label>
+			<label name="bulk_label" insertbefore="st">
+				<anchored to="rightanchor" width="30" height="20">
+					<top />
+					<right relation="relative" offset="10" postoffset="0" />
+				</anchored>
+				<static>Bulk:</static>
+			</label>
+			<label name="st_label" insertbefore="imodifier">
+				<anchored to="rightanchor" width="20" height="20">
+					<top />
+					<right relation="relative" offset="5" postoffset="-5" />
+				</anchored>
+				<static>ST:</static>
+			</label>
 
-      <!--Modes Section-->
-      <sub_content_section_top name="modes">
-        <class>ct_list_rangedweaponmode</class>
-      </sub_content_section_top>
+			<!--Modes Section-->
+			<sub_content_section_top name="modes">
+				<class>ct_list_rangedweaponmode</class>
+			</sub_content_section_top>
 
-      <!--Modifiers Section-->
-      <sub_content_section_top name="modifiers">
-        <class>ct_list_modifier</class>
-      </sub_content_section_top>
+			<!--Modifiers Section-->
+			<sub_content_section_top name="modifiers">
+				<class>ct_list_modifier</class>
+			</sub_content_section_top>
 
-    </sheetdata>
+		</sheetdata>
 	</windowclass>
 
-  <windowclass name="ct_list_rangedweaponmode" copy="common_list_rangedweaponmode">
-    <script>
-      function onInit()
-        self.onLockModeChanged(true);
-      end
-    </script>
-    <sheetdata>
+	<windowclass name="ct_list_rangedweaponmode" copy="common_list_rangedweaponmode">
+		<script>
+			function onInit()
+				self.onLockModeChanged(true);
+			end
+		</script>
+		<sheetdata>
 
-      <list_content_noscroll_top name="list">
-        <datasource>.rangedmodelist</datasource>
-        <class>ct_listitem_rangedweaponmode</class>
-        <sortby>
-          <control>name</control>
-        </sortby>
-        <newfocus>name</newfocus>
-      </list_content_noscroll_top>
+			<list_content_noscroll_top name="list">
+				<datasource>.rangedmodelist</datasource>
+				<class>ct_listitem_rangedweaponmode</class>
+				<sortby>
+					<control>name</control>
+				</sortby>
+				<newfocus>name</newfocus>
+			</list_content_noscroll_top>
 
-    </sheetdata>
-  </windowclass>
+		</sheetdata>
+	</windowclass>
 
-<windowclass name="ct_listitem_rangedweaponmode" copy="common_listitem_rangedweaponmode">
-    <script>
-      function onInit()
-        self.onLockModeChanged(true);
-        self.onAccChanged()
-      end
-    </script>
-    <sheetdata>
+	<windowclass name="ct_listitem_rangedweaponmode" copy="common_listitem_rangedweaponmode">
+		<script>
+			function onInit()
+				self.onLockModeChanged(true);
+				self.onAccChanged()
+			end
+		</script>
+		<sheetdata>
 
-      <!--Details Section-->
-      <sub_content_top name="details">
-        <class>ct_rangedweaponmode_detail</class>
-      </sub_content_top>
+			<!--Details Section-->
+			<sub_content_top name="details">
+				<class>ct_rangedweaponmode_detail</class>
+			</sub_content_top>
 
-    </sheetdata>
-  </windowclass>
+		</sheetdata>
+	</windowclass>
 
-  <windowclass name="ct_rangedweaponmode_detail" copy="common_rangedweaponmode_detail">
-    <script>
-      function onInit()
-        self.onLockModeChanged(true);
-      end
-    </script>
-  </windowclass>
+	<windowclass name="ct_rangedweaponmode_detail" copy="common_rangedweaponmode_detail">
+		<script>
+			function onInit()
+				self.onLockModeChanged(true);
+			end
+		</script>
+	</windowclass>
 
-  <windowclass name="ct_list_modifier" copy="common_list_modifier">
-    <script>
-      function onInit()
-        self.onLockModeChanged(true);
-      end
-    </script>
-    <sheetdata>
+	<windowclass name="ct_list_modifier" copy="common_list_modifier">
+		<script>
+			function onInit()
+				self.onLockModeChanged(true);
+			end
+		</script>
+		<sheetdata>
       
-      <list_content_noscroll_alternating_top name="list">
-        <datasource>.modifierlist</datasource>
-        <class>ct_listitem_modifier</class>
-        <sortby><control>name</control></sortby>
-        <newfocus>name</newfocus>
-      </list_content_noscroll_alternating_top>
+			<list_content_noscroll_alternating_top name="list">
+				<datasource>.modifierlist</datasource>
+				<class>ct_listitem_modifier</class>
+				<sortby><control>name</control></sortby>
+				<newfocus>name</newfocus>
+			</list_content_noscroll_alternating_top>
 
-    </sheetdata>
-  </windowclass>
+		</sheetdata>
+	</windowclass>
 
-  <windowclass name="ct_listitem_modifier" copy="common_listitem_modifier">
-    <script>
-      function onInit()
-        self.onLockModeChanged(true);
-      end
-    </script>
-  </windowclass>
+	<windowclass name="ct_listitem_modifier" copy="common_listitem_modifier">
+		<script>
+			function onInit()
+				self.onLockModeChanged(true);
+			end
+		</script>
+	</windowclass>
 
-  <windowclass name="ct_section_damage">
-    <script file="ct/scripts/ct_damage.lua" />
-    <sheetdata>
-      <icon_ct_section name="icon_section">
-        <icon>roll_damage</icon>
-      </icon_ct_section>
+	<windowclass name="ct_section_damage">
+		<script file="ct/scripts/ct_damage.lua" />
+		<sheetdata>
+			<icon_ct_section name="icon_section">
+				<icon>roll_damage</icon>
+			</icon_ct_section>
 
-      <anchor_ct_section name="anchor_section" />
+			<anchor_ct_section name="anchor_section" />
 
-      <label name="label_damage">
-        <anchored to="anchor_section">
-          <top anchor="bottom" relation="relative" offset="10" />
-          <left offset="5" />
-        </anchored>
-        <static textres="ct_damage_label_damage" />
-      </label>
-      <number_ct name="damage">
-        <anchored to="label_damage" position="righthigh" offset="5" width="40" height="20" />
-        <description textres="ct_label_damage" />
-        <script>
-          function onValueChanged()
-            window.updateInjury();
-          end
-        </script>
-        <default>0</default>
-        <min>0</min>
-        <center />
-      </number_ct>
-
-      <label name="label_type">
-        <anchored to="damage" position="righthigh" offset="20" />
-        <static textres="ct_damage_label_type" />
-      </label>
-      <simplestring name="damagetype">
-        <anchored to="label_type" position="righthigh" offset="5" width="70" height="20" />
-        <readonly/>
-      </simplestring>
-
-      <label name="label_hitlocation">
-        <anchored to="damagetype" position="righthigh" offset="20" />
-        <static textres="ct_damage_label_hitlocation" />
-      </label>
-      <combobox name="hitlocation">
-        <anchored to="label_hitlocation" position="righthigh" offset="10" width="80" height="20" />
-        <listdirection>down</listdirection>
-        <script>
-					function onInit()
-	          if super and super.onInit then
-		          super.onInit();
-	          end
-            addItems(DataCommon.aHitLocationData);
-            if getValue() == "" then
-              setValue("Torso");
-            end
-          end
-
-          function onValueChanged()
-            window.onHitLocationChanged();
-          end
-				</script>
-        <center />
-      </combobox>
-
-      <label name="label_dr">
-        <anchored to="anchor_section">
-          <top anchor="bottom" relation="relative" offset="5" />
-          <left offset="5" />
-        </anchored>
-        <static textres="ct_damage_label_dr" />
-      </label>
-      <number_ct name="dr">
-        <anchored to="label_dr" position="righthigh" offset="5" width="50" height="20" />
-        <script>
-          function onValueChanged()
-            window.updateInjury();
-          end
-        </script>
-        <center />
-        <default>0</default>
-        <min>0</min>
-      </number_ct>
-
-      <label name="label_hardened">
-        <anchored to="dr" position="righthigh" offset="20" />
-        <static textres="ct_damage_label_hardened" />
-      </label>
-      <combobox name="hardened">
-        <anchored to="label_hardened" position="righthigh" offset="10" width="80" height="20" />
-        <listdirection>down</listdirection>
-        <script>
-					function onInit()
-	          if super and super.onInit then
-		          super.onInit();
-	          end
-						addItems(DataCommon.aHardenedData);
-            if getValue() == "" then
-              setValue("None");
-            end
-					end
-
-          function onValueChanged()
-            window.saveTargetDefaults();
-            window.updateInjury();
-          end
-        </script>
-        <center />
-      </combobox>
-
-      <label name="label_armordivisor">
-        <anchored to="hardened" position="righthigh" offset="20" />
-        <static textres="ct_damage_label_armordivisor" />
-      </label>
-      <simplestring name="armordivisortext">
-        <anchored to="label_armordivisor" position="righthigh" offset="5" width="40" height="20" />
-        <readonly/>
-      </simplestring>
-
-
-      <label name="label_injurytolerance">
-        <anchored to="anchor_section">
-          <top anchor="bottom" relation="relative" offset="5" />
-          <left offset="5" />
-        </anchored>
-        <static textres="ct_damage_label_injurytolerance" />
-      </label>
-      <combobox name="injurytolerance">
-        <anchored to="label_injurytolerance" position="righthigh" offset="10" width="120" height="20" />
-        <listdirection>down</listdirection>
-        <script>
-					function onInit()
-	          if super and super.onInit then
-		          super.onInit();
-	          end
-						addItems(DataCommon.aInjuryToleranceData);
-            if getValue() == "" then
-              setValue("None");
-            end
-					end
-
-          function onValueChanged()
-            window.saveTargetDefaults();
-            window.updateInjury();
-          end
-        </script>
-        <center />
-      </combobox>
-      
-      <label name="label_injury">
-        <anchored to="injurytolerance" position="righthigh" offset="20" />
-        <static textres="ct_damage_label_injury" />
-      </label>
-      <number_ct name="injury">
-        <anchored to="label_injury" position="righthigh" offset="10" width="40" height="20" />
-        <script>
-          function onValueChanged()
-            window.updateInjuryMessage();
-          end
-        </script>
-        <description textres="ct_label_injury" />
-        <default>0</default>
-        <min>0</min>
-        <center />
-      </number_ct>
-
-      <button_text name="apply">
-        <anchored to="injury" position="righthigh" offset="20" width="50" height="20" />
-        <tooltip textres="ct_toolip_damage_apply" />
-        <state textres="button_apply" />
+			<label name="label_damage">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="10" />
+					<left offset="5" />
+				</anchored>
+				<static textres="ct_damage_label_damage" />
+			</label>
+			<number_ct name="damage">
+				<anchored to="label_damage" position="righthigh" offset="5" width="40" height="20" />
+				<description textres="ct_label_damage" />
 				<script>
-          function onButtonPress()
-            window.applyDamage();
-          end
-        </script>
+					function onValueChanged()
+						window.updateInjury();
+					end
+				</script>
+				<default>0</default>
+				<min>0</min>
+				<center />
+			</number_ct>
+
+			<label name="label_type">
+				<anchored to="damage" position="righthigh" offset="20" />
+				<static textres="ct_damage_label_type" />
+			</label>
+			<simplestring name="damagetype">
+				<anchored to="label_type" position="righthigh" offset="5" width="70" height="20" />
+				<readonly/>
+			</simplestring>
+
+			<label name="label_hitlocation">
+				<anchored to="damagetype" position="righthigh" offset="20" />
+				<static textres="ct_damage_label_hitlocation" />
+			</label>
+			<combobox name="hitlocation">
+				<anchored to="label_hitlocation" position="righthigh" offset="10" width="80" height="20" />
+				<listdirection>down</listdirection>
+				<script>
+					function onInit()
+						if super and super.onInit then
+							super.onInit();
+						end
+						addItems(DataCommon.aHitLocationData);
+						if getValue() == "" then
+							setValue("Torso");
+						end
+					end
+
+					function onValueChanged()
+						window.onHitLocationChanged();
+					end
+				</script>
+				<center />
+			</combobox>
+
+			<label name="label_dr">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="5" />
+					<left offset="5" />
+				</anchored>
+				<static textres="ct_damage_label_dr" />
+			</label>
+			<number_ct name="dr">
+				<anchored to="label_dr" position="righthigh" offset="5" width="50" height="20" />
+				<script>
+					function onValueChanged()
+						window.updateInjury();
+					end
+				</script>
+				<center />
+				<default>0</default>
+				<min>0</min>
+			</number_ct>
+
+			<label name="label_hardened">
+				<anchored to="dr" position="righthigh" offset="20" />
+				<static textres="ct_damage_label_hardened" />
+			</label>
+			<combobox name="hardened">
+				<anchored to="label_hardened" position="righthigh" offset="10" width="80" height="20" />
+				<listdirection>down</listdirection>
+				<script>
+					function onInit()
+						if super and super.onInit then
+							super.onInit();
+						end
+						addItems(DataCommon.aHardenedData);
+						if getValue() == "" then
+							setValue("None");
+						end
+					end
+
+					function onValueChanged()
+						window.saveTargetDefaults();
+						window.updateInjury();
+					end
+				</script>
+				<center />
+			</combobox>
+
+			<label name="label_armordivisor">
+				<anchored to="hardened" position="righthigh" offset="20" />
+				<static textres="ct_damage_label_armordivisor" />
+			</label>
+			<simplestring name="armordivisortext">
+				<anchored to="label_armordivisor" position="righthigh" offset="5" width="40" height="20" />
+				<readonly/>
+			</simplestring>
+
+
+			<label name="label_injurytolerance">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="5" />
+					<left offset="5" />
+				</anchored>
+				<static textres="ct_damage_label_injurytolerance" />
+			</label>
+			<combobox name="injurytolerance">
+				<anchored to="label_injurytolerance" position="righthigh" offset="10" width="120" height="20" />
+				<listdirection>down</listdirection>
+				<script>
+					function onInit()
+						if super and super.onInit then
+							super.onInit();
+						end
+						addItems(DataCommon.aInjuryToleranceData);
+						if getValue() == "" then
+							setValue("None");
+						end
+					end
+
+					function onValueChanged()
+						window.saveTargetDefaults();
+						window.updateInjury();
+					end
+				</script>
+				<center />
+			</combobox>
+      
+			<label name="label_injury">
+				<anchored to="injurytolerance" position="righthigh" offset="20" />
+				<static textres="ct_damage_label_injury" />
+			</label>
+			<number_ct name="injury">
+				<anchored to="label_injury" position="righthigh" offset="10" width="40" height="20" />
+				<script>
+					function onValueChanged()
+						window.updateInjuryMessage();
+					end
+				</script>
+				<description textres="ct_label_injury" />
+				<default>0</default>
+				<min>0</min>
+				<center />
+			</number_ct>
+
+			<button_text name="apply">
+				<anchored to="injury" position="righthigh" offset="20" width="50" height="20" />
+				<tooltip textres="ct_toolip_damage_apply" />
+				<state textres="button_apply" />
+				<script>
+					function onButtonPress()
+						window.applyDamage();
+					end
+				</script>
 			</button_text>
       
-      <simplestring name="messagetext">
-        <anchored to="anchor_section">
-          <top anchor="bottom" relation="relative" offset="5" />
-          <left offset="5" />
-          <right offset="-5" />
-        </anchored>
-        <font>sheetlabel</font>
-        <color>#800000</color>
-      </simplestring>
+			<simplestring name="messagetext">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="5" />
+					<left offset="5" />
+					<right offset="-5" />
+				</anchored>
+				<font>sheetlabel</font>
+				<color>#800000</color>
+			</simplestring>
 
-      <buttoncontrol>
-        <anchored to="anchor_section" position="righthigh" offset="-15,5" width="20" height="20" />
+			<buttoncontrol>
+				<anchored to="anchor_section" position="righthigh" offset="-15,5" width="20" height="20" />
 				<icon normal="button_clear" pressed="button_clear_down" />
 				<tooltip textres="ct_toolip_damage_clear" />
 				<script>
@@ -1134,21 +1134,21 @@
 				</script>
 			</buttoncontrol>
       
-      <genericcontrol name="spacer">
-        <anchored to="anchor_section" height="10">
-          <top anchor="bottom" relation="relative" />
-          <left />
-          <right />
-        </anchored>
-        <disabled />
-      </genericcontrol>
+			<genericcontrol name="spacer">
+				<anchored to="anchor_section" height="10">
+					<top anchor="bottom" relation="relative" />
+					<left />
+					<right />
+				</anchored>
+				<disabled />
+			</genericcontrol>
 
-      <frame_ct_section name="frame_section">
-        <anchored>
-          <left parent="icon_section" anchor="right" offset="0" />
-          <bottom parent="spacer" />
-        </anchored>
-      </frame_ct_section>
-    </sheetdata>
-  </windowclass>
+			<frame_ct_section name="frame_section">
+				<anchored>
+					<left parent="icon_section" anchor="right" offset="0" />
+					<bottom parent="spacer" />
+				</anchored>
+			</frame_ct_section>
+		</sheetdata>
+	</windowclass>
 </root>

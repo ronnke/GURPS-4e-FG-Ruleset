@@ -1,56 +1,56 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root>
 
-  <windowclass name="common_list_modifier">
+	<windowclass name="common_list_modifier">
 		<script>
 			function onInit()
-        self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-      end
-      function onLockModeChanged(bReadOnly)
-        WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
-      end
+				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+			end
+			function onLockModeChanged(bReadOnly)
+				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
+			end
 		</script>
-    <sheetdata>
-      <anchor_content_top />
+		<sheetdata>
+			<anchor_content_top />
 
-      <header_content_framed_headersimple name="header">
-        <anchored>
-          <left offset="-5" />
-          <right offset="5" />
-        </anchored>
-        <static textres="char_label_modifier" />
-      </header_content_framed_headersimple>
+			<header_content_framed_headersimple name="header">
+				<anchored>
+					<left offset="-5" />
+					<right offset="5" />
+				</anchored>
+				<static textres="char_label_modifier" />
+			</header_content_framed_headersimple>
 
-      <button_iadd name="list_iadd">
-        <anchored to="header" position="insidetopright" offset="5,0" />
-        <target>list</target>
-      </button_iadd>
+			<button_iadd name="list_iadd">
+				<anchored to="header" position="insidetopright" offset="5,0" />
+				<target>list</target>
+			</button_iadd>
 
-      <list_content_noscroll_alternating_top name="list">
-        <datasource>.modifierlist</datasource>
-        <class>common_listitem_modifier</class>
-        <sortby><control>name</control></sortby>
-        <newfocus>name</newfocus>
-      </list_content_noscroll_alternating_top>
+			<list_content_noscroll_alternating_top name="list">
+				<datasource>.modifierlist</datasource>
+				<class>common_listitem_modifier</class>
+				<sortby><control>name</control></sortby>
+				<newfocus>name</newfocus>
+			</list_content_noscroll_alternating_top>
 
-    </sheetdata>
+		</sheetdata>
 	</windowclass>
 
 	<windowclass name="common_listitem_modifier">
-    <margins control="0,0,0,2" />
-    <script>
-      function onInit()
-        self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-      end
-      function onLockModeChanged(bReadOnly)
-        WindowManager.callSafeControlsSetLockMode(self, { "name", "modifier", "idelete" }, bReadOnly);
-      end
+		<margins control="0,0,0,2" />
+		<script>
+			function onInit()
+				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+			end
+			function onLockModeChanged(bReadOnly)
+				WindowManager.callSafeControlsSetLockMode(self, { "name", "modifier", "idelete" }, bReadOnly);
+			end
 			function actionDrag(draginfo)
 				if not name.isEmpty() then
 					draginfo.setType("number");
@@ -66,38 +66,38 @@
 			end
 		</script>
 		<sheetdata>
-      <anchor_listitem_left_sm />
-      <anchor_listitem_right_sm />
+			<anchor_listitem_left_sm />
+			<anchor_listitem_right_sm />
 
-      <button_listitem_idelete_left name="idelete" />
+			<button_listitem_idelete_left name="idelete" />
 
-      <button_listitem_right name="button_modifier">
-		    <script>
-          function onDragStart(button, x, y, draginfo)
+			<button_listitem_right name="button_modifier">
+				<script>
+					function onDragStart(button, x, y, draginfo)
 						return window.actionDrag(draginfo);
 					end
 
 					function onButtonPress()
 						return window.action();
 					end
-		    </script>
-        <anchored width="20" height="20" />
-        <icon normal="button_action_modifier" pressed="button_action_modifier_down" />
-        <tabtarget prev="modifier" />
-      </button_listitem_right>
+				</script>
+				<anchored width="20" height="20" />
+				<icon normal="button_action_modifier" pressed="button_action_modifier_down" />
+				<tabtarget prev="modifier" />
+			</button_listitem_right>
 
-      <number_listitem_right name="modifier">
-        <anchored width="30" />
-        <frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
-        <displaysign />
-        <tabtarget next="button_modifier" prev="name" />
-      </number_listitem_right>
+			<number_listitem_right name="modifier">
+				<anchored width="30" />
+				<frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
+				<displaysign />
+				<tabtarget next="button_modifier" prev="name" />
+			</number_listitem_right>
 
-      <string_listitem_center name="name" >
-        <tabtarget next="modifier" />
-      </string_listitem_center>
+			<string_listitem_center name="name" >
+				<tabtarget next="modifier" />
+			</string_listitem_center>
 		
-	  </sheetdata>
+		</sheetdata>
 	</windowclass>
 	
 </root>

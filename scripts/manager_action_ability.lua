@@ -65,77 +65,77 @@ function getAbilityAttribute(nodeAbility)
 end
 
 function onRoll(rSource, rTarget, rRoll)
-    if not rSource then
-        return;
-    end
+	if not rSource then
+		return;
+	end
 
-    local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-    local nTotal = ActionsManagerGURPS4e.total(rRoll);
+	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
+	local nTotal = ActionsManagerGURPS4e.total(rRoll);
 
-    local nTarget = ActionsManagerGURPS4e.getRollTargetNumber(rRoll);
+	local nTarget = ActionsManagerGURPS4e.getRollTargetNumber(rRoll);
   
-    rMessage.text = string.format("%s\n%s%s%s %s(%d)\n%s",
-        (string.format("%s%s",(rTarget and string.format("%s, ",rTarget.sName) or ""), rMessage.text)),
-        (rRoll.sWeapon or ""), 
-        ((rRoll.sWeapon and rRoll.sWeapon ~= '' and rRoll.sTargetDesc and rRoll.sTargetDesc ~= '') and "\n" or ""), 
-        (rRoll.sTargetDesc or ""), 
-        ActionsManagerGURPS4e.getTargetWorkText(rRoll, nTarget),
-        nTarget + rRoll.nMod, 
-        ManagerGURPS4e.rollResult(nTotal, nTarget + rRoll.nMod)
-    );
+	rMessage.text = string.format("%s\n%s%s%s %s(%d)\n%s",
+		(string.format("%s%s",(rTarget and string.format("%s, ",rTarget.sName) or ""), rMessage.text)),
+		(rRoll.sWeapon or ""), 
+		((rRoll.sWeapon and rRoll.sWeapon ~= '' and rRoll.sTargetDesc and rRoll.sTargetDesc ~= '') and "\n" or ""), 
+		(rRoll.sTargetDesc or ""), 
+		ActionsManagerGURPS4e.getTargetWorkText(rRoll, nTarget),
+		nTarget + rRoll.nMod, 
+		ManagerGURPS4e.rollResult(nTotal, nTarget + rRoll.nMod)
+	);
  	
-  	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
 local function buildRoll(sKind, sTargetDesc, nTarget, sAbilityNode, sAttribute)
-    return { sType = "ability", sDesc = "[" .. sKind .. "]", aDice = { "d6","d6","d6" }, nMod = 0, sTargetDesc = sTargetDesc, nTarget = nTarget, sAbilityNode = sAbilityNode, sAttribute = sAttribute };
+	return { sType = "ability", sDesc = "[" .. sKind .. "]", aDice = { "d6","d6","d6" }, nMod = 0, sTargetDesc = sTargetDesc, nTarget = nTarget, sAbilityNode = sAbilityNode, sAttribute = sAttribute };
 end
 
 function getAbilityRoll(rActor, sTargetDesc, nTarget, sAbilityNode)
-    return buildRoll("ABILITY", sTargetDesc, nTarget, sAbilityNode);
+	return buildRoll("ABILITY", sTargetDesc, nTarget, sAbilityNode);
 end
 function performAbilityRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode)
-    ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getAbilityRoll(rActor, sTargetDesc, nTarget, sAbilityNode));
+	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getAbilityRoll(rActor, sTargetDesc, nTarget, sAbilityNode));
 end
 
 function getAttributeRoll(rActor, sTargetDesc, nTarget)
-    return buildRoll("ATTRIBUTE", sTargetDesc, nTarget);
+	return buildRoll("ATTRIBUTE", sTargetDesc, nTarget);
 end
 function performAttributeRoll(draginfo, rActor, sTargetDesc, nTarget)
-    ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getAttributeRoll(rActor, sTargetDesc, nTarget));
+	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getAttributeRoll(rActor, sTargetDesc, nTarget));
 end
 
 function getSkillRoll(rActor, sTargetDesc, nTarget, sAbilityNode)
-    return buildRoll("SKILL", sTargetDesc, nTarget, sAbilityNode);
+	return buildRoll("SKILL", sTargetDesc, nTarget, sAbilityNode);
 end
 function performSkillRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode)
-    ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getSkillRoll(rActor, sTargetDesc, nTarget, sAbilityNode));
+	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getSkillRoll(rActor, sTargetDesc, nTarget, sAbilityNode));
 end
 
 function getRelativeSkillRoll(rActor, sTargetDesc, nTarget, sAbilityNode, sAttribute)
-    return buildRoll("RELATIVE SKILL", sTargetDesc, nTarget, sAbilityNode, sAttribute);
+	return buildRoll("RELATIVE SKILL", sTargetDesc, nTarget, sAbilityNode, sAttribute);
 end
 function performRelativeSkillRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode, sAttribute)
-    ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getRelativeSkillRoll(rActor, sTargetDesc, nTarget, sAbilityNode, sAttribute));
+	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getRelativeSkillRoll(rActor, sTargetDesc, nTarget, sAbilityNode, sAttribute));
 end
 
 function getSpellRoll(rActor, sTargetDesc, nTarget, sAbilityNode)
-    return buildRoll("SPELL", sTargetDesc, nTarget, sAbilityNode);
+	return buildRoll("SPELL", sTargetDesc, nTarget, sAbilityNode);
 end
 function performSpellRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode)
-    ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getSpellRoll(rActor, sTargetDesc, nTarget, sAbilityNode));
+	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getSpellRoll(rActor, sTargetDesc, nTarget, sAbilityNode));
 end
 
 function getPowerRoll(rActor, sTargetDesc, nTarget, sAbilityNode)
-    return buildRoll("POWER", sTargetDesc, nTarget, sAbilityNode);
+	return buildRoll("POWER", sTargetDesc, nTarget, sAbilityNode);
 end
 function performPowerRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode)
-    ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getPowerRoll(rActor, sTargetDesc, nTarget, sAbilityNode));
+	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getPowerRoll(rActor, sTargetDesc, nTarget, sAbilityNode));
 end
 
 function getOtherRoll(rActor, sTargetDesc, nTarget, sAbilityNode)
-    return buildRoll("OTHER", sTargetDesc, nTarget, sAbilityNode);
+	return buildRoll("OTHER", sTargetDesc, nTarget, sAbilityNode);
 end
 function performOtherRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode)
-    ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getOtherRoll(rActor, sTargetDesc, nTarget, sAbilityNode));
+	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getOtherRoll(rActor, sTargetDesc, nTarget, sAbilityNode));
 end

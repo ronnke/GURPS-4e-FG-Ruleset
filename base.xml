@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root version="3.0" release="12" logo="logo.png">
@@ -13,17 +13,17 @@
 	
 	<!-- Attributes -->
 	<description>
-    <displayname>GURPS</displayname>
-    <displayversion>4th Edition</displayversion>
-    <text>GURPS 4th edition ruleset.</text>
+		<displayname>GURPS</displayname>
+		<displayversion>4th Edition</displayversion>
+		<text>GURPS 4th edition ruleset.</text>
 		<author>Brian Ronnle (aka Ronnke)</author>
 		<website>http://www.sjgames.com/gurps/</website>
 	</description>
 
 	<!-- Layers -->
-  <importruleset source="CoreRPG" />
+	<importruleset source="CoreRPG" />
 
-  <!-- Tabletop settings -->
+	<!-- Tabletop settings -->
 	<includefile source="gameelements.xml" />
 
 	<!-- Strings -->
@@ -32,50 +32,50 @@
 	<!-- Graphics -->	
 	<includefile source="graphics/graphics_GURPS4e.xml" />
 
-  <!-- Campaign Records -->
-  <includefile source="campaign/template_campaign.xml" />
+	<!-- Campaign Records -->
+	<includefile source="campaign/template_campaign.xml" />
 	<includefile source="campaign/campaign_classes.xml" />
-  <includefile source="campaign/template_char.xml" />
+	<includefile source="campaign/template_char.xml" />
 
-  <includefile source="campaign/record_common_defenses.xml" />
-  <includefile source="campaign/record_common_meleecombat.xml" />
-  <includefile source="campaign/record_common_rangedcombat.xml" />
-  <includefile source="campaign/record_common_injuryandfatigue.xml" />
+	<includefile source="campaign/record_common_defenses.xml" />
+	<includefile source="campaign/record_common_meleecombat.xml" />
+	<includefile source="campaign/record_common_rangedcombat.xml" />
+	<includefile source="campaign/record_common_injuryandfatigue.xml" />
 
-  <includefile source="campaign/record_char.xml" />
+	<includefile source="campaign/record_char.xml" />
 	<includefile source="campaign/record_char_main.xml" />
-  <includefile source="campaign/record_char_traits.xml" />
+	<includefile source="campaign/record_char_traits.xml" />
 	<includefile source="campaign/record_char_abilities.xml" />
 	<includefile source="campaign/record_char_combat.xml" />
 	<includefile source="campaign/record_char_inventory.xml" />
 	<includefile source="campaign/record_char_notes.xml" />
 
-  <includefile source="campaign/record_char_sub_attributes.xml" />
-  <includefile source="campaign/record_char_sub_currentattributes.xml" />
-  <includefile source="campaign/record_char_sub_secondarycharacteristics.xml" />
-  <includefile source="campaign/record_char_sub_languages.xml" />
-  <includefile source="campaign/record_char_sub_culturalfamiliarities.xml" />
-  <includefile source="campaign/record_char_sub_encumbrance.xml" />
-  <includefile source="campaign/record_char_sub_reactionmodifiers.xml" />
-  <includefile source="campaign/record_char_sub_resources.xml" />
-  <includefile source="campaign/record_char_sub_misc.xml" />
+	<includefile source="campaign/record_char_sub_attributes.xml" />
+	<includefile source="campaign/record_char_sub_currentattributes.xml" />
+	<includefile source="campaign/record_char_sub_secondarycharacteristics.xml" />
+	<includefile source="campaign/record_char_sub_languages.xml" />
+	<includefile source="campaign/record_char_sub_culturalfamiliarities.xml" />
+	<includefile source="campaign/record_char_sub_encumbrance.xml" />
+	<includefile source="campaign/record_char_sub_reactionmodifiers.xml" />
+	<includefile source="campaign/record_char_sub_resources.xml" />
+	<includefile source="campaign/record_char_sub_misc.xml" />
 
-  <includefile source="campaign/record_char_sub_ability_skills.xml" />
+	<includefile source="campaign/record_char_sub_ability_skills.xml" />
 	<includefile source="campaign/record_char_sub_ability_spells.xml" />
 	<includefile source="campaign/record_char_sub_ability_powers.xml" />
 	<includefile source="campaign/record_char_sub_ability_other.xml" />
 
-  <includefile source="campaign/record_char_sub_injuryandfatigue.xml" />
-  <includefile source="campaign/record_char_sub_defenses.xml" />
+	<includefile source="campaign/record_char_sub_injuryandfatigue.xml" />
+	<includefile source="campaign/record_char_sub_defenses.xml" />
 
-  <includefile source="campaign/record_char_sub_notes.xml" />
-  <includefile source="campaign/record_char_sub_summary.xml" />
-  <includefile source="campaign/record_char_sub_description.xml" />
+	<includefile source="campaign/record_char_sub_notes.xml" />
+	<includefile source="campaign/record_char_sub_summary.xml" />
+	<includefile source="campaign/record_char_sub_description.xml" />
 
-  <includefile source="campaign/record_resource.xml" />
-  <includefile source="campaign/record_charnote.xml" />
+	<includefile source="campaign/record_resource.xml" />
+	<includefile source="campaign/record_charnote.xml" />
 
-  <includefile source="campaign/record_npc.xml" />
+	<includefile source="campaign/record_npc.xml" />
 	<includefile source="campaign/record_npc_main.xml" />
 	<includefile source="campaign/record_npc_combat.xml" />
 	<includefile source="campaign/record_npc_abilities.xml" />
@@ -87,44 +87,44 @@
 	<includefile source="campaign/record_vehicle.xml" />
 
 	<includefile source="campaign/record_ability.xml" />
-  <includefile source="campaign/record_ability_skill.xml" />
-  <includefile source="campaign/record_ability_spell.xml" />
-  <includefile source="campaign/record_ability_power.xml" />
-  <includefile source="campaign/record_ability_other.xml" />
+	<includefile source="campaign/record_ability_skill.xml" />
+	<includefile source="campaign/record_ability_spell.xml" />
+	<includefile source="campaign/record_ability_power.xml" />
+	<includefile source="campaign/record_ability_other.xml" />
 
-  <includefile source="campaign/record_trait.xml" />
-  <includefile source="campaign/record_trait_advantage.xml" />
-  <includefile source="campaign/record_trait_disadvantage.xml" />
-  <includefile source="campaign/record_trait_perk.xml" />
-  <includefile source="campaign/record_trait_quirk.xml" />
-  <includefile source="campaign/record_trait_feature.xml" />
+	<includefile source="campaign/record_trait.xml" />
+	<includefile source="campaign/record_trait_advantage.xml" />
+	<includefile source="campaign/record_trait_disadvantage.xml" />
+	<includefile source="campaign/record_trait_perk.xml" />
+	<includefile source="campaign/record_trait_quirk.xml" />
+	<includefile source="campaign/record_trait_feature.xml" />
 
-  <!-- Desktop -->
+	<!-- Desktop -->
 	<includefile source="desktop/desktop_classes.xml" />
-  <script name="CharacterListManager2" file="desktop/scripts/manager_characterlist2.lua" />
+	<script name="CharacterListManager2" file="desktop/scripts/manager_characterlist2.lua" />
 
-  <!-- Combat tracker -->
+	<!-- Combat tracker -->
 	<includefile source="ct/template_ct.xml" />
-  <includefile source="ct/template_ct_entry.xml" />
-  <includefile source="ct/template_ct_entry_section.xml" />
-  <includefile source="ct/ct_host.xml" />
-  <includefile source="ct/ct_host_entry.xml" />
-  <includefile source="ct/ct_host_entry_section.xml" />
-  <includefile source="ct/ct_client.xml" />
-  <includefile source="ct/ct_client_entry.xml" />
+	<includefile source="ct/template_ct_entry.xml" />
+	<includefile source="ct/template_ct_entry_section.xml" />
+	<includefile source="ct/ct_host.xml" />
+	<includefile source="ct/ct_host_entry.xml" />
+	<includefile source="ct/ct_host_entry_section.xml" />
+	<includefile source="ct/ct_client.xml" />
+	<includefile source="ct/ct_client_entry.xml" />
 
-  <!-- Utilities -->
-  <includefile source="utility/templates_GURPS4e.xml" />
-  <includefile source="utility/utility_effects_GURPS4e.xml" />
+	<!-- Utilities -->
+	<includefile source="utility/templates_GURPS4e.xml" />
+	<includefile source="utility/utility_effects_GURPS4e.xml" />
 
-  <!-- High-level scripts -->
-  <script name="DataCommon" file="scripts/data_common.lua" />
-  <script name="GameSystem" file="scripts/manager_gamesystem.lua" />
+	<!-- High-level scripts -->
+	<script name="DataCommon" file="scripts/data_common.lua" />
+	<script name="GameSystem" file="scripts/manager_gamesystem.lua" />
 
-  <script name="LibraryDataGURPS4e" file="scripts/data_library_GURPS4e.lua" />
-  <script name="OptionsGURPS4e" file="scripts/data_options_GURPS4e.lua" />
+	<script name="LibraryDataGURPS4e" file="scripts/data_library_GURPS4e.lua" />
+	<script name="OptionsGURPS4e" file="scripts/data_options_GURPS4e.lua" />
 
-  <script name="ManagerGURPS4e" file="scripts/manager_GURPS4e.lua" />
+	<script name="ManagerGURPS4e" file="scripts/manager_GURPS4e.lua" />
 	<script name="EffectManagerGURPS4e" file="scripts/manager_effect_GURPS4e.lua" />
 	<script name="LanguageManager2" file="scripts/manager_language_GURPS4e.lua" />
 	<script name="ActionsManagerGURPS4e" file="scripts/manager_actions_GURPS4e.lua" />
@@ -133,26 +133,26 @@
 	<script name="CombatManagerGURPS4e" file="scripts/manager_combat_GURPS4e.lua" />
 	<script name="StringManagerGURPS4e" file="scripts/manager_string_GURPS4e.lua" />
 	<script name="VersionManagerGURPS4e" file="scripts/manager_version_GURPS4e.lua" />
-  <script name="RecordShareManagerGURPS4e" file="scripts/manager_record_share_GURPS4e.lua" />
-  <script name="CharEncumbranceManagerGURPS4e" file="scripts/manager_encumbrance_GURPS4e.lua" />
-  <script name="DiceManagerGURPS4e" file="scripts/manager_dice_GURPS4e.lua" />
-  <script name="TokenManagerGURPS4e" file="scripts/manager_token_GURPS4e.lua" />
+	<script name="RecordShareManagerGURPS4e" file="scripts/manager_record_share_GURPS4e.lua" />
+	<script name="CharEncumbranceManagerGURPS4e" file="scripts/manager_encumbrance_GURPS4e.lua" />
+	<script name="DiceManagerGURPS4e" file="scripts/manager_dice_GURPS4e.lua" />
+	<script name="TokenManagerGURPS4e" file="scripts/manager_token_GURPS4e.lua" />
 
-  <script name="CharManager" file="scripts/manager_char.lua" />
-  <script name="CharTraitManager" file="scripts/manager_char_trait.lua" />
-  <script name="CharAbilityManager" file="scripts/manager_char_ability.lua" />
-  <script name="CharCombatManager" file="scripts/manager_char_combat.lua" />
+	<script name="CharManager" file="scripts/manager_char.lua" />
+	<script name="CharTraitManager" file="scripts/manager_char_trait.lua" />
+	<script name="CharAbilityManager" file="scripts/manager_char_ability.lua" />
+	<script name="CharCombatManager" file="scripts/manager_char_combat.lua" />
 
-  <script name="ActionGeneral" file="scripts/manager_action_general.lua" />
-  <script name="ActionAbility" file="scripts/manager_action_ability.lua" />
-  <script name="ActionMelee" file="scripts/manager_action_melee.lua" />
+	<script name="ActionGeneral" file="scripts/manager_action_general.lua" />
+	<script name="ActionAbility" file="scripts/manager_action_ability.lua" />
+	<script name="ActionMelee" file="scripts/manager_action_melee.lua" />
 	<script name="ActionRanged" file="scripts/manager_action_ranged.lua" />
 	<script name="ActionDefense" file="scripts/manager_action_defense.lua" />
-  <script name="ActionDamage" file="scripts/manager_action_damage.lua" />
-  <script name="ActionFatigue" file="scripts/manager_action_fatigue.lua" />
-  <script name="ActionReaction" file="scripts/manager_action_reaction.lua" />
-  <script name="ActionInitiative" file="scripts/manager_action_initiative.lua" />
+	<script name="ActionDamage" file="scripts/manager_action_damage.lua" />
+	<script name="ActionFatigue" file="scripts/manager_action_fatigue.lua" />
+	<script name="ActionReaction" file="scripts/manager_action_reaction.lua" />
+	<script name="ActionInitiative" file="scripts/manager_action_initiative.lua" />
 
-  <script name="ModifierStack" file="scripts/manager_modifierstack.lua" />		
+	<script name="ModifierStack" file="scripts/manager_modifierstack.lua" />		
 
 </root>

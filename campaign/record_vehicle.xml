@@ -1,56 +1,56 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root>
-  <windowclass name="vehicle" copy="record_window_tabbed">
-    <sizelimits>
-      <minimum width="350" height="400" />
-    </sizelimits>
-    <minimize>minimized_item</minimize>
-    <tab>
-      <name>main</name>
-      <resource>tab_main</resource>
-      <class>vehicle_main</class>
-      <embed />
-    </tab>
-    <tab merge="add">
-      <name>systems</name>
-      <resource>tab_systems</resource>
-      <class>vehicle_systems</class>
-      <embed />
-    </tab>
-    <tab merge="add">
-      <name>combat</name>
-      <resource>tab_combat</resource>
-      <class>vehicle_combat</class>
-      <embed />
-    </tab>
-    <tab merge="add">
-      <name>notes</name>
-      <resource>tab_notes</resource>
-      <class>record_content_text</class>
-      <embed />
-    </tab>
-  </windowclass>
+	<windowclass name="vehicle" copy="record_window_tabbed">
+		<sizelimits>
+			<minimum width="350" height="400" />
+		</sizelimits>
+		<minimize>minimized_item</minimize>
+		<tab>
+			<name>main</name>
+			<resource>tab_main</resource>
+			<class>vehicle_main</class>
+			<embed />
+		</tab>
+		<tab merge="add">
+			<name>systems</name>
+			<resource>tab_systems</resource>
+			<class>vehicle_systems</class>
+			<embed />
+		</tab>
+		<tab merge="add">
+			<name>combat</name>
+			<resource>tab_combat</resource>
+			<class>vehicle_combat</class>
+			<embed />
+		</tab>
+		<tab merge="add">
+			<name>notes</name>
+			<resource>tab_notes</resource>
+			<class>record_content_text</class>
+			<embed />
+		</tab>
+	</windowclass>
 	
 	<windowclass name="vehicle_main">
-    <margins control="0,0,0,2" />
-    <script file="campaign/scripts/vehicle_main.lua" />
+		<margins control="0,0,0,2" />
+		<script file="campaign/scripts/vehicle_main.lua" />
 		<sheetdata>
 			<anchor_column name="columnanchor" />
 
-      <label_column name="nonid_name_label">
-        <static textres="npc_label_unidentified" />
-      </label_column>
-      <string_columnh name="nonid_name" />
+			<label_column name="nonid_name_label">
+				<static textres="npc_label_unidentified" />
+			</label_column>
+			<string_columnh name="nonid_name" />
 
-      <line_column name="divider1" />
+			<line_column name="divider1" />
 
-      <label_column name="type_label">
+			<label_column name="type_label">
 				<static textres="item_label_type" />
 			</label_column>
 			<combobox_columnh name="type">
@@ -67,15 +67,15 @@
 					end
 				</script>
 				<unsorted />
-        <listmaxsize>6</listmaxsize>
+				<listmaxsize>6</listmaxsize>
 			</combobox_columnh>
 			
 			<label_column name="subtype_label">
 				<static textres="vehicle_label_subtype" />
 			</label_column>
-      <string_columnh name="subtype" />
+			<string_columnh name="subtype" />
 
-      <line_column name="divider2" />
+			<line_column name="divider2" />
 
 			<label_column name="tl_label">
 				<static textres="vehicle_label_tl" />
@@ -160,45 +160,45 @@
 			<line_column name="divider3" />
 
 			<ft_columnh name="notes">
-        <empty textres="ft_empty" hidereadonly="true" />
-      </ft_columnh>
+				<empty textres="ft_empty" hidereadonly="true" />
+			</ft_columnh>
 		</sheetdata>
 	</windowclass>
 
-  <windowclass name="vehicle_systems">
-    <script file="campaign/scripts/vehicle_systems.lua" />
-    <sheetdata>
-      <anchor_column name="columnanchor" />
+	<windowclass name="vehicle_systems">
+		<script file="campaign/scripts/vehicle_systems.lua" />
+		<sheetdata>
+			<anchor_column name="columnanchor" />
 
-      <label_charsheet name="TBA">
-        <anchored height="20">
-          <top parent="columnanchor" anchor="bottom" relation="relative" offset="10" />
-          <left />
-          <right />
-        </anchored>
-        <static text="IN DEVELOPMENT" />
-        <center />
-        <color>#808080</color>
-      </label_charsheet>
-    </sheetdata>
-  </windowclass>
+			<label_charsheet name="TBA">
+				<anchored height="20">
+					<top parent="columnanchor" anchor="bottom" relation="relative" offset="10" />
+					<left />
+					<right />
+				</anchored>
+				<static text="IN DEVELOPMENT" />
+				<center />
+				<color>#808080</color>
+			</label_charsheet>
+		</sheetdata>
+	</windowclass>
 
-  <windowclass name="vehicle_combat">
-    <script file="campaign/scripts/vehicle_combat.lua" />
-    <sheetdata>
-      <anchor_column name="columnanchor" />
+	<windowclass name="vehicle_combat">
+		<script file="campaign/scripts/vehicle_combat.lua" />
+		<sheetdata>
+			<anchor_column name="columnanchor" />
 
-      <label_charsheet name="TBA">
-        <anchored height="20">
-          <top parent="columnanchor" anchor="bottom" relation="relative" offset="10" />
-          <left />
-          <right />
-        </anchored>
-        <static text="IN DEVELOPMENT" />
-        <center />
-        <color>#808080</color>
-      </label_charsheet>
-    </sheetdata>
-  </windowclass>
+			<label_charsheet name="TBA">
+				<anchored height="20">
+					<top parent="columnanchor" anchor="bottom" relation="relative" offset="10" />
+					<left />
+					<right />
+				</anchored>
+				<static text="IN DEVELOPMENT" />
+				<center />
+				<color>#808080</color>
+			</label_charsheet>
+		</sheetdata>
+	</windowclass>
 
 </root>

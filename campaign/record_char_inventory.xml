@@ -1,96 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root>
 
-  <windowclass name="charsheet_inventory">
-    <script>
-      function onInit()
-        self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-      end
-      function onLockModeChanged(bReadOnly)
-        WindowManager.callSafeControlsSetLockMode(self, { "currency_iadd", }, bReadOnly);
-      end
-      function onDrop(x, y, draginfo)
-        return ItemManager.handleAnyDrop(getDatabaseNode(), draginfo);
-      end
-    </script>
-    <sheetdata>
-      <anchor_content_top />
-      <anchor_content_bottom />
+	<windowclass name="charsheet_inventory">
+		<script>
+			function onInit()
+				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+			end
+			function onLockModeChanged(bReadOnly)
+				WindowManager.callSafeControlsSetLockMode(self, { "currency_iadd", }, bReadOnly);
+			end
+			function onDrop(x, y, draginfo)
+				return ItemManager.handleAnyDrop(getDatabaseNode(), draginfo);
+			end
+		</script>
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_content_bottom />
 
-      <sub_content_framed_groupbox name="content">
-        <anchored position="over">
-          <top />
-          <bottom offset="-170" />
-        </anchored>
-        <class>charsheet_inventory_contents</class>
-      </sub_content_framed_groupbox>
-      <scrollbar_content />
+			<sub_content_framed_groupbox name="content">
+				<anchored position="over">
+					<top />
+					<bottom offset="-170" />
+				</anchored>
+				<class>charsheet_inventory_contents</class>
+			</sub_content_framed_groupbox>
+			<scrollbar_content />
 
-      <!--Encumberance Frame-->
-      <frame_char name="encumbranceframe">
-        <anchored position="insidebottomleft" offset="0,0" width="240" height="160" />
-      </frame_char>
+			<!--Encumberance Frame-->
+			<frame_char name="encumbranceframe">
+				<anchored position="insidebottomleft" offset="0,0" width="240" height="160" />
+			</frame_char>
 
-      <number_static name="encumbranceload" source="encumbrance.load">
-        <anchored to="encumbranceframe" position="insidetopleft" offset="150,30" width="70" height="20" />
-        <nodrag />
-      </number_static>
-      <label name="encumbrance_label">
-        <anchored to="encumbranceframe" position="insidetopleft" offset="15,30" />
-        <static textres="char_label_totalweight" />
-      </label>
+			<number_static name="encumbranceload" source="encumbrance.load">
+				<anchored to="encumbranceframe" position="insidetopleft" offset="150,30" width="70" height="20" />
+				<nodrag />
+			</number_static>
+			<label name="encumbrance_label">
+				<anchored to="encumbranceframe" position="insidetopleft" offset="15,30" />
+				<static textres="char_label_totalweight" />
+			</label>
 
-      <string_static name="encumbrancelevel" source="encumbrance.level">
-        <anchored to="encumbranceframe" position="insidetopleft" offset="150,60" width="70" height="20" />
-        <center />
-      </string_static>
-      <label name="encumbrancelevel_label">
-        <anchored to="encumbranceframe" position="insidetopleft" offset="15,60" />
-        <static textres="char_label_encumbrancelevel" />
-      </label>
+			<string_static name="encumbrancelevel" source="encumbrance.level">
+				<anchored to="encumbranceframe" position="insidetopleft" offset="150,60" width="70" height="20" />
+				<center />
+			</string_static>
+			<label name="encumbrancelevel_label">
+				<anchored to="encumbranceframe" position="insidetopleft" offset="15,60" />
+				<static textres="char_label_encumbrancelevel" />
+			</label>
 
-      <!--Currency Frame-->
-      <frame_char name="coinframe">
-        <anchored position="insidebottomright" offset="0,0" height="160">
-          <left offset="240" />
-        </anchored>
-      </frame_char>
+			<!--Currency Frame-->
+			<frame_char name="coinframe">
+				<anchored position="insidebottomright" offset="0,0" height="160">
+					<left offset="240" />
+				</anchored>
+			</frame_char>
 
-      <label_charframetop name="coinheader">
-        <anchored to="coinframe" height="20">
-          <top offset="7" />
-          <left offset="10" />
-          <right offset="-10" />
-        </anchored>
-        <static textres="char_label_money" />
-      </label_charframetop>
+			<label_charframetop name="coinheader">
+				<anchored to="coinframe" height="20">
+					<top offset="7" />
+					<left offset="10" />
+					<right offset="-10" />
+				</anchored>
+				<static textres="char_label_money" />
+			</label_charframetop>
 
-      <sub_charcurrency name="sub_currency" />
-      <scrollbar_sub_charcurrency name="scrollbar_currency" />
-      <button_iadd_sub_charcurrency name="currency_iadd">
-        <anchored to="coinheader" position="insidetopright" offset="5,0" />
-      </button_iadd_sub_charcurrency>
+			<sub_charcurrency name="sub_currency" />
+			<scrollbar_sub_charcurrency name="scrollbar_currency" />
+			<button_iadd_sub_charcurrency name="currency_iadd">
+				<anchored to="coinheader" position="insidetopright" offset="5,0" />
+			</button_iadd_sub_charcurrency>
 
 
-    </sheetdata>
-  </windowclass>
+		</sheetdata>
+	</windowclass>
 
-  <windowclass name="charsheet_inventory_contents">
-    <margins control="0,0,0,2" />
-    <sheetdata>
-      <anchor_content_top />
+	<windowclass name="charsheet_inventory_contents">
+		<margins control="0,0,0,2" />
+		<sheetdata>
+			<anchor_content_top />
 
-      <sub_content_top name="items">
-        <class>charsheet_inventory_items</class>
-      </sub_content_top>
-    </sheetdata>
-  </windowclass>
+			<sub_content_top name="items">
+				<class>charsheet_inventory_items</class>
+			</sub_content_top>
+		</sheetdata>
+	</windowclass>
 
 	<windowclass name="charsheet_inventory_items">
 		<margins control="0,0,0,2" />
@@ -115,7 +115,7 @@
 				<static textres="char_label_inventory" />
 			</label_charframetop>
 
-      <button_iadd name="list_iadd">
+			<button_iadd name="list_iadd">
 				<anchored to="header" position="insidetopright" offset="5,0" />
 				<target>list</target>
 				<recordtype>item</recordtype>

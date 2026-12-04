@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root>
@@ -14,21 +14,21 @@
 			<minimum width="450" height="350" />
 			<dynamic />
 		</sizelimits>
-    <script file="ct/scripts/clientct_window.lua" />
-  </windowclass>
+		<script file="ct/scripts/clientct_window.lua" />
+	</windowclass>
   
-  <windowclass name="sub_ct_header_client" merge="join">
-    <script file="ct/scripts/clientct_header.lua" />
-    <sheetdata>
-      <label_ct_header_initresult name="label_init" merge="delete" />
+	<windowclass name="sub_ct_header_client" merge="join">
+		<script file="ct/scripts/clientct_header.lua" />
+		<sheetdata>
+			<label_ct_header_initresult name="label_init" merge="delete" />
 
-      <spacer_ct_header_status name="label_status_spacer" insertbefore="label_name" />
-      <label_ct_header_status name="label_status" insertbefore="label_name" />
-      <label_ct_header_fatigue name="label_fatigue" insertbefore="label_name" />
-      <label_ct_header_injury name="label_injury" insertbefore="label_name" />
-      <label_ct_header_fps name="label_fps" insertbefore="label_name" />
-      <label_ct_header_hps name="label_hps" insertbefore="label_name" />
-      <label_ct_header_speed name="label_speed" insertbefore="label_name" />
-    </sheetdata>
-  </windowclass>
+			<spacer_ct_header_status name="label_status_spacer" insertbefore="label_name" />
+			<label_ct_header_status name="label_status" insertbefore="label_name" />
+			<label_ct_header_fatigue name="label_fatigue" insertbefore="label_name" />
+			<label_ct_header_injury name="label_injury" insertbefore="label_name" />
+			<label_ct_header_fps name="label_fps" insertbefore="label_name" />
+			<label_ct_header_hps name="label_hps" insertbefore="label_name" />
+			<label_ct_header_speed name="label_speed" insertbefore="label_name" />
+		</sheetdata>
+	</windowclass>
 </root>

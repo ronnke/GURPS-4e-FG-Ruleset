@@ -251,34 +251,34 @@ function parseAbilityExpression(sAbilityExpression)
 		return; 
 	end
 
-    local result = {};
-    local sRemainder, nModifier = CharAbilityManager.splitAbilityModifier(sAbilityExpression);
-    result.modifier = nModifier;
-    local lhs, rhs;
+	local result = {};
+	local sRemainder, nModifier = CharAbilityManager.splitAbilityModifier(sAbilityExpression);
+	result.modifier = nModifier;
+	local lhs, rhs;
 
 	result.name = sRemainder;
-    lhs, rhs = sRemainder:match("(.+)%((.+)%)$");
-    if rhs then
-        result.specialty = rhs;
-        sRemainder = StringManager.trim(lhs);
-    end
+	lhs, rhs = sRemainder:match("(.+)%((.+)%)$");
+	if rhs then
+		result.specialty = rhs;
+		sRemainder = StringManager.trim(lhs);
+	end
 
-    lhs, rhs = sRemainder:match("(.+)%/TL(.*)$");
-    if rhs then
-        result.tl = rhs;
-        sRemainder = StringManager.trim(lhs);
-    end
+	lhs, rhs = sRemainder:match("(.+)%/TL(.*)$");
+	if rhs then
+		result.tl = rhs;
+		sRemainder = StringManager.trim(lhs);
+	end
 
-    if sRemainder == "" then
-        return result;
-    end
+	if sRemainder == "" then
+		return result;
+	end
 
-    result.wild = sRemainder:sub(sRemainder:len()) == "!";
-    if result.wild then
-        sRemainder = sRemainder:sub(0, sRemainder:len() - 1);
-    end
-    result.root_name = sRemainder;
-    return result;
+	result.wild = sRemainder:sub(sRemainder:len()) == "!";
+	if result.wild then
+		sRemainder = sRemainder:sub(0, sRemainder:len() - 1);
+	end
+	result.root_name = sRemainder;
+	return result;
 end
 
 function parseAbilityDefaultNames(sCommaSeparatedDefaultsLine)

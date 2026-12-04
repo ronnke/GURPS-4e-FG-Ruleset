@@ -1,411 +1,411 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root>
-  <template name="button_npc_byletter">
-    <button_masterindex_option_view>
-      <recordtype>npc</recordtype>
-      <recordview>byletter</recordview>
-      <recordpath>reference.npcbyletter</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_npc_byletter">
+		<button_masterindex_option_view>
+			<recordtype>npc</recordtype>
+			<recordview>byletter</recordview>
+			<recordpath>reference.npcbyletter</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_ability_skill">
-    <button_masterindex_option_view>
-      <recordtype>ability</recordtype>
-      <recordview>skill</recordview>
-      <recordpath>reference.skill</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_ability_skill">
+		<button_masterindex_option_view>
+			<recordtype>ability</recordtype>
+			<recordview>skill</recordview>
+			<recordpath>reference.skill</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_ability_spell">
-    <button_masterindex_option_view>
-      <recordtype>ability</recordtype>
-      <recordview>spell</recordview>
-      <recordpath>reference.spell</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_ability_spell">
+		<button_masterindex_option_view>
+			<recordtype>ability</recordtype>
+			<recordview>spell</recordview>
+			<recordpath>reference.spell</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_ability_power">
-    <button_masterindex_option_view>
-      <recordtype>ability</recordtype>
-      <recordview>power</recordview>
-      <recordpath>reference.power</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_ability_power">
+		<button_masterindex_option_view>
+			<recordtype>ability</recordtype>
+			<recordview>power</recordview>
+			<recordpath>reference.power</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_ability_other">
-    <button_masterindex_option_view>
-      <recordtype>ability</recordtype>
-      <recordview>other</recordview>
-      <recordpath>reference.other</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_ability_other">
+		<button_masterindex_option_view>
+			<recordtype>ability</recordtype>
+			<recordview>other</recordview>
+			<recordpath>reference.other</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_trait_advantage">
-    <button_masterindex_option_view>
-      <anchored width="100" />
-      <recordtype>trait</recordtype>
-      <recordview>advantage</recordview>
-      <recordpath>reference.advantage</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_trait_advantage">
+		<button_masterindex_option_view>
+			<anchored width="100" />
+			<recordtype>trait</recordtype>
+			<recordview>advantage</recordview>
+			<recordpath>reference.advantage</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_trait_disadvantage">
-    <button_masterindex_option_view>
-      <anchored width="100" />
-      <recordtype>trait</recordtype>
-      <recordview>disadvantage</recordview>
-      <recordpath>reference.disadvantage</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_trait_disadvantage">
+		<button_masterindex_option_view>
+			<anchored width="100" />
+			<recordtype>trait</recordtype>
+			<recordview>disadvantage</recordview>
+			<recordpath>reference.disadvantage</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_trait_perk">
-    <button_masterindex_option_view>
-      <recordtype>trait</recordtype>
-      <recordview>perk</recordview>
-      <recordpath>reference.perk</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_trait_perk">
+		<button_masterindex_option_view>
+			<recordtype>trait</recordtype>
+			<recordview>perk</recordview>
+			<recordpath>reference.perk</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_trait_quirk">
-    <button_masterindex_option_view>
-      <recordtype>trait</recordtype>
-      <recordview>quirk</recordview>
-      <recordpath>reference.quirk</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_trait_quirk">
+		<button_masterindex_option_view>
+			<recordtype>trait</recordtype>
+			<recordview>quirk</recordview>
+			<recordpath>reference.quirk</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_trait_feature">
-    <button_masterindex_option_view>
-      <recordtype>trait</recordtype>
-      <recordview>feature</recordview>
-      <recordpath>reference.feature</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_trait_feature">
+		<button_masterindex_option_view>
+			<recordtype>trait</recordtype>
+			<recordview>feature</recordview>
+			<recordpath>reference.feature</recordpath>
+		</button_masterindex_option_view>
+	</template>
   
-  <template name="button_item_bytype">
-    <button_masterindex_option_view>
-      <recordtype>item</recordtype>
-      <recordview>bytype</recordview>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_item_bytype">
+		<button_masterindex_option_view>
+			<recordtype>item</recordtype>
+			<recordview>bytype</recordview>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_item_defense">
-    <button_masterindex_option_view>
-      <recordtype>item</recordtype>
-      <recordview>defense</recordview>
-      <recordpath>reference.defense</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_item_defense">
+		<button_masterindex_option_view>
+			<recordtype>item</recordtype>
+			<recordview>defense</recordview>
+			<recordpath>reference.defense</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_item_meleeweapon">
-    <button_masterindex_option_view>
-      <anchored width="120" />
-      <recordtype>item</recordtype>
-      <recordview>meleeweapon</recordview>
-      <recordpath>reference.meleeweapon</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_item_meleeweapon">
+		<button_masterindex_option_view>
+			<anchored width="120" />
+			<recordtype>item</recordtype>
+			<recordview>meleeweapon</recordview>
+			<recordpath>reference.meleeweapon</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_item_rangedweapon">
-    <button_masterindex_option_view>
-      <anchored width="120" />
-      <recordtype>item</recordtype>
-      <recordview>rangedweapon</recordview>
-      <recordpath>reference.rangedweapon</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_item_rangedweapon">
+		<button_masterindex_option_view>
+			<anchored width="120" />
+			<recordtype>item</recordtype>
+			<recordview>rangedweapon</recordview>
+			<recordpath>reference.rangedweapon</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_vehicle_groundvehicle">
-    <button_masterindex_option_view>
-      <anchored width="100" />
-      <recordtype>vehicle</recordtype>
-      <recordview>groundvehicle</recordview>
-      <recordpath>reference.groundvehicle</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_vehicle_groundvehicle">
+		<button_masterindex_option_view>
+			<anchored width="100" />
+			<recordtype>vehicle</recordtype>
+			<recordview>groundvehicle</recordview>
+			<recordpath>reference.groundvehicle</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_vehicle_watercraft">
-    <button_masterindex_option_view>
-      <recordtype>vehicle</recordtype>
-      <recordview>watercraft</recordview>
-      <recordpath>reference.watercraft</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_vehicle_watercraft">
+		<button_masterindex_option_view>
+			<recordtype>vehicle</recordtype>
+			<recordview>watercraft</recordview>
+			<recordpath>reference.watercraft</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_vehicle_aircraft">
-    <button_masterindex_option_view>
-      <recordtype>vehicle</recordtype>
-      <recordview>aircraft</recordview>
-      <recordpath>reference.aircraft</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_vehicle_aircraft">
+		<button_masterindex_option_view>
+			<recordtype>vehicle</recordtype>
+			<recordview>aircraft</recordview>
+			<recordpath>reference.aircraft</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="button_vehicle_spacecraft">
-    <button_masterindex_option_view>
-      <recordtype>vehicle</recordtype>
-      <recordview>spacecraft</recordview>
-      <recordpath>reference.spacecraft</recordpath>
-    </button_masterindex_option_view>
-  </template>
+	<template name="button_vehicle_spacecraft">
+		<button_masterindex_option_view>
+			<recordtype>vehicle</recordtype>
+			<recordview>spacecraft</recordview>
+			<recordpath>reference.spacecraft</recordpath>
+		</button_masterindex_option_view>
+	</template>
 
-  <template name="sub_content_section_top">
-    <sub_content_framed_groupbox_top>
-    </sub_content_framed_groupbox_top>
-  </template>
+	<template name="sub_content_section_top">
+		<sub_content_framed_groupbox_top>
+		</sub_content_framed_groupbox_top>
+	</template>
 
-  <!--Anchors and spacers for listitems-->
-  <template name="anchor_list_content_label_left_sm">
-    <anchor_list_content_label_left>
-      <anchored height="15" />
-    </anchor_list_content_label_left>
-  </template>
-  <template name="anchor_list_content_label_right_sm">
-    <anchor_list_content_label_right>
-      <anchored height="15" />
-    </anchor_list_content_label_right>
-  </template>
+	<!--Anchors and spacers for listitems-->
+	<template name="anchor_list_content_label_left_sm">
+		<anchor_list_content_label_left>
+			<anchored height="15" />
+		</anchor_list_content_label_left>
+	</template>
+	<template name="anchor_list_content_label_right_sm">
+		<anchor_list_content_label_right>
+			<anchored height="15" />
+		</anchor_list_content_label_right>
+	</template>
 
-  <!--Labels and listitems small-->
-  <template name="label_listitem_number_right_sm">
-    <label_list_content_number_right>
-      <anchored height="15" />
-      <font>sheetlabelsmall</font>
-      <underline merge="delete" />
-    </label_list_content_number_right>
-  </template>
-  <template name="label_listitem_number_narrow_right_sm">
-    <label_listitem_number_right_sm>
-      <anchored>
-        <right relation="relative" offset="-5" postoffset="-5" />
-      </anchored>
-    </label_listitem_number_right_sm>
-  </template>
+	<!--Labels and listitems small-->
+	<template name="label_listitem_number_right_sm">
+		<label_list_content_number_right>
+			<anchored height="15" />
+			<font>sheetlabelsmall</font>
+			<underline merge="delete" />
+		</label_list_content_number_right>
+	</template>
+	<template name="label_listitem_number_narrow_right_sm">
+		<label_listitem_number_right_sm>
+			<anchored>
+				<right relation="relative" offset="-5" postoffset="-5" />
+			</anchored>
+		</label_listitem_number_right_sm>
+	</template>
 
-  <template name="label_listitem_string_right_sm">
-    <label_list_content_string_right>
-      <anchored height="15" />
-      <font>sheetlabelsmall</font>
-      <underline merge="delete" />
-    </label_list_content_string_right>
-  </template>
-  <template name="label_listitem_string_narrow_right_sm">
-    <label_listitem_string_right_sm>
-      <anchored>
-        <right relation="relative" offset="-10" postoffset="-10" />
-      </anchored>
-    </label_listitem_string_right_sm>
-  </template>
+	<template name="label_listitem_string_right_sm">
+		<label_list_content_string_right>
+			<anchored height="15" />
+			<font>sheetlabelsmall</font>
+			<underline merge="delete" />
+		</label_list_content_string_right>
+	</template>
+	<template name="label_listitem_string_narrow_right_sm">
+		<label_listitem_string_right_sm>
+			<anchored>
+				<right relation="relative" offset="-10" postoffset="-10" />
+			</anchored>
+		</label_listitem_string_right_sm>
+	</template>
 
-  <template name="label_listitem_string_noframe_sm">
-    <label_list_content_noframe>
-      <anchored height="15" />
-      <font>sheetlabelsmall</font>
-      <underline merge="delete" />
-    </label_list_content_noframe>
-  </template>
-  <template name="label_listitem_string_narrow_noframe_sm">
-    <label_listitem_string_noframe_sm>
-      <anchored to="labelleftanchor" height="20">
-        <top />
-        <left relation="current" offset="0" />
-        <right parent="labelrightanchor" relation="current" offset="0" />
-      </anchored>
-    </label_listitem_string_noframe_sm>
-  </template>
+	<template name="label_listitem_string_noframe_sm">
+		<label_list_content_noframe>
+			<anchored height="15" />
+			<font>sheetlabelsmall</font>
+			<underline merge="delete" />
+		</label_list_content_noframe>
+	</template>
+	<template name="label_listitem_string_narrow_noframe_sm">
+		<label_listitem_string_noframe_sm>
+			<anchored to="labelleftanchor" height="20">
+				<top />
+				<left relation="current" offset="0" />
+				<right parent="labelrightanchor" relation="current" offset="0" />
+			</anchored>
+		</label_listitem_string_noframe_sm>
+	</template>
 
-  <!--Listitems narrow (right)-->
-  <template name="string_listitem_narrow_right">
-    <string_listitem_right>
-      <anchored>
-        <right relation="relative" offset="-10" postoffset="-10" />
-      </anchored>
-      <nodrag />
-    </string_listitem_right>
-  </template>
-  <template name="number_listitem_narrow_right">
-    <number_listitem_right>
-      <anchored>
-        <right relation="relative" offset="-5" postoffset="-5" />
-      </anchored>
-      <frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
-      <nodrag />
-    </number_listitem_right>
-  </template>
-  <!--Listitems narrow (center)-->
-  <template name="string_listitem_narrow_center">
-    <string_listitem_center>
-      <anchored>
-        <left parent="leftanchor" relation="current" offset="5" />
-        <right relation="current" offset="-5" />
-      </anchored>
-    </string_listitem_center>
-  </template>
+	<!--Listitems narrow (right)-->
+	<template name="string_listitem_narrow_right">
+		<string_listitem_right>
+			<anchored>
+				<right relation="relative" offset="-10" postoffset="-10" />
+			</anchored>
+			<nodrag />
+		</string_listitem_right>
+	</template>
+	<template name="number_listitem_narrow_right">
+		<number_listitem_right>
+			<anchored>
+				<right relation="relative" offset="-5" postoffset="-5" />
+			</anchored>
+			<frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
+			<nodrag />
+		</number_listitem_right>
+	</template>
+	<!--Listitems narrow (center)-->
+	<template name="string_listitem_narrow_center">
+		<string_listitem_center>
+			<anchored>
+				<left parent="leftanchor" relation="current" offset="5" />
+				<right relation="current" offset="-5" />
+			</anchored>
+		</string_listitem_center>
+	</template>
 
-  <template name="button_listitem_isection_right">
-    <button_listitem_right name="isection">
-      <script>
-        function onInit()
-          if target[1] and window[target[1]] then
-            window[target[1]].setVisible(getValue() == 1);
-          end
-        end
-        function onValueChanged()
-          if target[1] and window[target[1]] then
-            window[target[1]].setVisible(getValue() == 1);
-          end
-        end
-      </script>
-    </button_listitem_right>
-  </template>  
-  <template name="button_listitem_rollable_right">
-    <button_listitem_roll_right name="button_roll">
-      <script file="campaign/scripts/campaign_rollable.lua" />
-      <icon normal="button_roll" pressed="button_roll_down" />
-    </button_listitem_roll_right>
-  </template>
-  <template name="button_listitem_mod_right">
-    <button_listitem_roll_right name="button_mod">
-      <script>
-        function onDragStart(button, x, y, draginfo)
-          if targetvalue[1] and window[targetvalue[1]] then
-              draginfo.setType("number");
-              draginfo.setDescription(targetname[1]);
-              draginfo.setStringData(targetname[1]);
-              draginfo.setNumberData(window[targetvalue[1]].getValue());
-          end
-          return true;
-        end
+	<template name="button_listitem_isection_right">
+		<button_listitem_right name="isection">
+			<script>
+				function onInit()
+					if target[1] and window[target[1]] then
+						window[target[1]].setVisible(getValue() == 1);
+					end
+				end
+				function onValueChanged()
+					if target[1] and window[target[1]] then
+						window[target[1]].setVisible(getValue() == 1);
+					end
+				end
+			</script>
+		</button_listitem_right>
+	</template>  
+	<template name="button_listitem_rollable_right">
+		<button_listitem_roll_right name="button_roll">
+			<script file="campaign/scripts/campaign_rollable.lua" />
+			<icon normal="button_roll" pressed="button_roll_down" />
+		</button_listitem_roll_right>
+	</template>
+	<template name="button_listitem_mod_right">
+		<button_listitem_roll_right name="button_mod">
+			<script>
+				function onDragStart(button, x, y, draginfo)
+					if targetvalue[1] and window[targetvalue[1]] then
+						draginfo.setType("number");
+						draginfo.setDescription(targetname[1]);
+						draginfo.setStringData(targetname[1]);
+						draginfo.setNumberData(window[targetvalue[1]].getValue());
+					end
+					return true;
+				end
 
-        function onButtonPress()
-          if targetvalue[1] and window[targetvalue[1]] then
-            ModifierStack.addSlot(targetname[1], window[targetvalue[1]].getValue());
-          end
-          return true;
-        end
-      </script>
-      <icon normal="button_roll" pressed="button_roll_down" />
-    </button_listitem_roll_right>
-  </template>
+				function onButtonPress()
+					if targetvalue[1] and window[targetvalue[1]] then
+						ModifierStack.addSlot(targetname[1], window[targetvalue[1]].getValue());
+					end
+					return true;
+				end
+			</script>
+			<icon normal="button_roll" pressed="button_roll_down" />
+		</button_listitem_roll_right>
+	</template>
 
-  <!-- Weapon mode cards: the "modecard" frame is set on the list item window class -->
-  <template name="anchor_listitem_left_card">
-    <genericcontrol name="leftanchor">
-      <anchored width="0" height="0">
-        <top offset="7" />
-        <left offset="7" />
-      </anchored>
-      <disabled />
-    </genericcontrol>
-  </template>
-  <template name="anchor_listitem_right_card">
-    <genericcontrol name="rightanchor">
-      <anchored width="0" height="0">
-        <top offset="7" />
-        <right offset="-7" />
-      </anchored>
-      <disabled />
-    </genericcontrol>
-  </template>
-  <!-- Declare first in the window class, so it draws behind the row controls -->
-  <template name="frame_modecard_header">
-    <genericcontrol>
-      <anchored height="26">
-        <top offset="4" />
-        <left offset="4" />
-        <right offset="-4" />
-      </anchored>
-      <frame name="rowshade" />
-      <disabled />
-    </genericcontrol>
-  </template>
-  <!-- Declare after the other row controls: a name that wraps makes the card taller -->
-  <template name="string_listitem_modename">
-    <string_listitem_base>
-      <anchored to="contentanchor">
-        <top relation="relative" offset="7" postoffset="3" />
-        <left parent="leftanchor" relation="current" offset="5" />
-        <right parent="rightanchor" relation="current" offset="-5" />
-      </anchored>
-      <multilinespacing>20</multilinespacing>
-      <font>sheetlabel</font>
-    </string_listitem_base>
-  </template>
+	<!-- Weapon mode cards: the "modecard" frame is set on the list item window class -->
+	<template name="anchor_listitem_left_card">
+		<genericcontrol name="leftanchor">
+			<anchored width="0" height="0">
+				<top offset="7" />
+				<left offset="7" />
+			</anchored>
+			<disabled />
+		</genericcontrol>
+	</template>
+	<template name="anchor_listitem_right_card">
+		<genericcontrol name="rightanchor">
+			<anchored width="0" height="0">
+				<top offset="7" />
+				<right offset="-7" />
+			</anchored>
+			<disabled />
+		</genericcontrol>
+	</template>
+	<!-- Declare first in the window class, so it draws behind the row controls -->
+	<template name="frame_modecard_header">
+		<genericcontrol>
+			<anchored height="26">
+				<top offset="4" />
+				<left offset="4" />
+				<right offset="-4" />
+			</anchored>
+			<frame name="rowshade" />
+			<disabled />
+		</genericcontrol>
+	</template>
+	<!-- Declare after the other row controls: a name that wraps makes the card taller -->
+	<template name="string_listitem_modename">
+		<string_listitem_base>
+			<anchored to="contentanchor">
+				<top relation="relative" offset="7" postoffset="3" />
+				<left parent="leftanchor" relation="current" offset="5" />
+				<right parent="rightanchor" relation="current" offset="-5" />
+			</anchored>
+			<multilinespacing>20</multilinespacing>
+			<font>sheetlabel</font>
+		</string_listitem_base>
+	</template>
 
-  <!-- Weapon mode details: a line's labels and fields chain off its zero-size anchor -->
-  <template name="line_modedetail">
-    <genericcontrol>
-      <anchored to="contentanchor" height="24">
-        <top relation="relative" offset="0" postoffset="0" />
-        <left />
-        <right />
-      </anchored>
-      <disabled />
-    </genericcontrol>
-  </template>
-  <template name="anchor_modedetail_line">
-    <genericcontrol>
-      <disabled />
-    </genericcontrol>
-  </template>
-  <template name="label_modedetail">
-    <stringcontrol>
-      <font>sheetlabelinline</font>
-      <nodrag />
-      <readonly />
-    </stringcontrol>
-  </template>
-  <template name="string_modedetail">
-    <string_listitem_base>
-      <script>
-        function onValueChanged()
-          if super and super.onValueChanged then
-            super.onValueChanged();
-          end
-          if window.updateDisplay then
-            window.updateDisplay();
-          end
-        end
-      </script>
-    </string_listitem_base>
-  </template>
-  <template name="number_modedetail">
-    <number_listitem_base>
-      <font>sheettext</font>
-      <frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
-      <nodrag />
-      <script>
-        function onValueChanged()
-          if super and super.onValueChanged then
-            super.onValueChanged();
-          end
-          if window.updateDisplay then
-            window.updateDisplay();
-          end
-        end
-      </script>
-    </number_listitem_base>
-  </template>
-  <!-- A multi-line note pushes the next line down -->
-  <template name="string_modedetail_notes">
-    <string_modedetail>
-      <anchored to="contentanchor">
-        <top relation="relative" offset="2" postoffset="2" />
-        <left offset="51" />
-        <right offset="-5" />
-      </anchored>
-      <multilinespacing>20</multilinespacing>
-    </string_modedetail>
-  </template>
-  <template name="label_modedetail_notes">
-    <label_modedetail>
-      <anchored to="notes" position="lefthigh" offset="7,0" width="40" height="20" />
-    </label_modedetail>
-  </template>
+	<!-- Weapon mode details: a line's labels and fields chain off its zero-size anchor -->
+	<template name="line_modedetail">
+		<genericcontrol>
+			<anchored to="contentanchor" height="24">
+				<top relation="relative" offset="0" postoffset="0" />
+				<left />
+				<right />
+			</anchored>
+			<disabled />
+		</genericcontrol>
+	</template>
+	<template name="anchor_modedetail_line">
+		<genericcontrol>
+			<disabled />
+		</genericcontrol>
+	</template>
+	<template name="label_modedetail">
+		<stringcontrol>
+			<font>sheetlabelinline</font>
+			<nodrag />
+			<readonly />
+		</stringcontrol>
+	</template>
+	<template name="string_modedetail">
+		<string_listitem_base>
+			<script>
+				function onValueChanged()
+					if super and super.onValueChanged then
+						super.onValueChanged();
+					end
+					if window.updateDisplay then
+						window.updateDisplay();
+					end
+				end
+			</script>
+		</string_listitem_base>
+	</template>
+	<template name="number_modedetail">
+		<number_listitem_base>
+			<font>sheettext</font>
+			<frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
+			<nodrag />
+			<script>
+				function onValueChanged()
+					if super and super.onValueChanged then
+						super.onValueChanged();
+					end
+					if window.updateDisplay then
+						window.updateDisplay();
+					end
+				end
+			</script>
+		</number_listitem_base>
+	</template>
+	<!-- A multi-line note pushes the next line down -->
+	<template name="string_modedetail_notes">
+		<string_modedetail>
+			<anchored to="contentanchor">
+				<top relation="relative" offset="2" postoffset="2" />
+				<left offset="51" />
+				<right offset="-5" />
+			</anchored>
+			<multilinespacing>20</multilinespacing>
+		</string_modedetail>
+	</template>
+	<template name="label_modedetail_notes">
+		<label_modedetail>
+			<anchored to="notes" position="lefthigh" offset="7,0" width="40" height="20" />
+		</label_modedetail>
+	</template>
 
 </root>

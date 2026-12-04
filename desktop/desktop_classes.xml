@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 <root>
 
-  <template name="modifierstack_base">
-    <modifierstack_base_step>
-      <bounds>5,5,100,52</bounds>
-    </modifierstack_base_step>
-  </template>
-  <template name="modifierstack_modifier">
-    <modifierstack_modifier_step>
-      <bounds>15,12,80,22</bounds>
-    </modifierstack_modifier_step>
-  </template>
-  <template name="modifierstack_label">
-    <modifierstack_label_step>
-      <bounds>9,34,90,12</bounds>
-    </modifierstack_label_step>
-  </template>
+	<template name="modifierstack_base">
+		<modifierstack_base_step>
+			<bounds>5,5,100,52</bounds>
+		</modifierstack_base_step>
+	</template>
+	<template name="modifierstack_modifier">
+		<modifierstack_modifier_step>
+			<bounds>15,12,80,22</bounds>
+		</modifierstack_modifier_step>
+	</template>
+	<template name="modifierstack_label">
+		<modifierstack_label_step>
+			<bounds>9,34,90,12</bounds>
+		</modifierstack_label_step>
+	</template>
 
 </root>
 

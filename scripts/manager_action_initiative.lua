@@ -19,22 +19,22 @@ function handleApplyInit(msgOOB)
 	local rSource = ActorManager.resolveActor(msgOOB.sSourceNode);
 	local nTotal = tonumber(msgOOB.nTotal) or 0;
 
-    local nodeCT = ActorManager.getCTNode(rSource);
+	local nodeCT = ActorManager.getCTNode(rSource);
 	if not nodeCT then
-        return;
-    end
+		return;
+	end
 
-    local nSpeed = nTotal;
+	local nSpeed = nTotal;
 	if ActorManager.isPC(rSource) then
 		local nodePC = ActorManager.getCreatureNode(rSource);
 		if nodePC then
-            nSpeed = nSpeed + ManagerGURPS4e.getBasicSpeed(nodePC);
+			nSpeed = nSpeed + ManagerGURPS4e.getBasicSpeed(nodePC);
 		end
-    else
-        nSpeed = nSpeed + ManagerGURPS4e.getBasicSpeed(nodeCT);
+	else
+		nSpeed = nSpeed + ManagerGURPS4e.getBasicSpeed(nodeCT);
 	end
 
-    DB.setValue(nodeCT, "speed", "number", nSpeed);
+	DB.setValue(nodeCT, "speed", "number", nSpeed);
 end
 
 function modRoll(rSource, rTarget, rRoll)
@@ -59,63 +59,63 @@ function getInitBonus(nDie, nMod, rRoll)
 end
 
 function onRoll(rSource, rTarget, rRoll)
-    if not rSource then
-        return;
-    end
+	if not rSource then
+		return;
+	end
 
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
 	-- Basic Speed is added when the result is applied.
 	local nMod = tonumber(rRoll.nMod) or 0;
 	local nTotal = ActionInitiative.getInitBonus(ActionsManagerGURPS4e.total(rRoll) - nMod, nMod, rRoll);
 
-    local msgOOB = UtilityManager.encodeRollToOOB(rRoll);
+	local msgOOB = UtilityManager.encodeRollToOOB(rRoll);
 	msgOOB.type = ActionInitiative.OOB_MSGTYPE_APPLYINIT;
-    msgOOB.sSourceNode = ActorManager.getCreatureNodeName(rSource);
+	msgOOB.sSourceNode = ActorManager.getCreatureNodeName(rSource);
 	msgOOB.nTotal = nTotal;
 
 	Comm.deliverOOBMessage(msgOOB, "");
 
-    rMessage.text = string.format("%s %s", rMessage.text, string.format("[ %+g ]", nTotal));
+	rMessage.text = string.format("%s %s", rMessage.text, string.format("[ %+g ]", nTotal));
 
-    ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
 -- nil when random initiative is off.
 function getRoll(rActor)
-    local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
+	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
 
-    local aDice;
-    if sOptRNDINIT == "d4" or sOptRNDINIT == "d4x" then
-        aDice = { "d4" };
-    elseif sOptRNDINIT == "d6" or sOptRNDINIT == "d6x" then
-        aDice = { "d6" };
-    else
-        return nil;
-    end
+	local aDice;
+	if sOptRNDINIT == "d4" or sOptRNDINIT == "d4x" then
+		aDice = { "d4" };
+	elseif sOptRNDINIT == "d6" or sOptRNDINIT == "d6x" then
+		aDice = { "d6" };
+	else
+		return nil;
+	end
 
-    return { sType = "initiative", sDesc = "[INIT]", aDice = aDice, nMod = 0 };
+	return { sType = "initiative", sDesc = "[INIT]", aDice = aDice, nMod = 0 };
 end
 
 function performRoll(draginfo, rActor)
-    local rRoll = ActionInitiative.getRoll(rActor);
-    if not rRoll then
-        ChatManager.SystemMessage(Interface.getString("init_message_randomoff"));
-        return;
-    end
+	local rRoll = ActionInitiative.getRoll(rActor);
+	if not rRoll then
+		ChatManager.SystemMessage(Interface.getString("init_message_randomoff"));
+		return;
+	end
 
-    ActionsManagerGURPS4e.performAction(draginfo, rActor, rRoll);
+	ActionsManagerGURPS4e.performAction(draginfo, rActor, rRoll);
 end
 
 function getPreviewText(rActor)
-    local rRoll = ActionInitiative.getRoll(rActor);
-    if not rRoll then
-        return nil;
-    end
-    local sDice = (rRoll.aDice[1] == "d4") and "1d4" or "1d";
-    local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
-    local sQuarter = (sOptRNDINIT == "d4x" or sOptRNDINIT == "d6x") and "/4" or "";
-    if not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
-        return nil;
-    end
-    return ActionsManagerGURPS4e.getPreviewText("Initiative", ActionsManagerGURPS4e.getDicePreviewText(rRoll, sDice, sQuarter), sDice .. sQuarter);
+	local rRoll = ActionInitiative.getRoll(rActor);
+	if not rRoll then
+		return nil;
+	end
+	local sDice = (rRoll.aDice[1] == "d4") and "1d4" or "1d";
+	local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
+	local sQuarter = (sOptRNDINIT == "d4x" or sOptRNDINIT == "d6x") and "/4" or "";
+	if not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
+		return nil;
+	end
+	return ActionsManagerGURPS4e.getPreviewText("Initiative", ActionsManagerGURPS4e.getDicePreviewText(rRoll, sDice, sQuarter), sDice .. sQuarter);
 end

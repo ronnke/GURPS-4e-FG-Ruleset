@@ -20,7 +20,7 @@ function registerCTMenu()
 		registerMenuItem(Interface.getString("ct_menu_resetmenu"), "turn", 7);
 
 		local sOptRNDINIT = OptionsManager.getOption("RNDINIT");
-	    if sOptRNDINIT ~= "" then
+		if sOptRNDINIT ~= "" then
 			registerMenuItem(Interface.getString("ct_menu_initall"), "shuffle", 7, 8);
 			registerMenuItem(Interface.getString("ct_menu_initnpc"), "mask", 7, 7);
 			registerMenuItem(Interface.getString("ct_menu_initpc"), "portrait", 7, 6);

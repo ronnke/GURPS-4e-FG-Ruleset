@@ -1,112 +1,112 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <!-- 
-  Please see the license.html file included with this distribution for 
-  attribution and copyright information.
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
 -->
 
 
 <root>
-  <template name="charsheet_sub_culturalfamiliarities">
-    <subwindow>
-      <anchored position="insidetopleft" offset="0,0,0,0" />
-      <class>charsheet_culturalfamiliarities_list</class>
-      <activate />
-    </subwindow>
-  </template>
+	<template name="charsheet_sub_culturalfamiliarities">
+		<subwindow>
+			<anchored position="insidetopleft" offset="0,0,0,0" />
+			<class>charsheet_culturalfamiliarities_list</class>
+			<activate />
+		</subwindow>
+	</template>
 
-  <!-- Cultural Familiarities -->
+	<!-- Cultural Familiarities -->
 
-  <windowclass name="charsheet_culturalfamiliarities_list">
-    <script>
-      function onInit()
-        self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-      end
-      function onLockModeChanged(bReadOnly)
-        WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", }, bReadOnly);
-      end
-    </script>
-    <sheetdata>
-      <anchor_content_top />
-      <anchor_content_bottom />
+	<windowclass name="charsheet_culturalfamiliarities_list">
+		<script>
+			function onInit()
+				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+			end
+			function onLockModeChanged(bReadOnly)
+				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", }, bReadOnly);
+			end
+		</script>
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_content_bottom />
 
-      <frame_char name="frame">
-        <anchored position="over" />
-      </frame_char>
+			<frame_char name="frame">
+				<anchored position="over" />
+			</frame_char>
 
-      <label_charframetop name="header">
-        <anchored to="contentanchor" height="20">
-          <top relation="relative" offset="2" postoffset="2" />
-          <left offset="10" />
-          <right offset="-10" />
-        </anchored>
-        <static textres="char_label_culturalfamiliarities" />
-      </label_charframetop>
+			<label_charframetop name="header">
+				<anchored to="contentanchor" height="20">
+					<top relation="relative" offset="2" postoffset="2" />
+					<left offset="10" />
+					<right offset="-10" />
+				</anchored>
+				<static textres="char_label_culturalfamiliarities" />
+			</label_charframetop>
 
-      <button_iadd name="list_iadd">
-        <anchored to="header" position="insidetopright" offset="5,0" />
-        <target>list</target>
-      </button_iadd>
+			<button_iadd name="list_iadd">
+				<anchored to="header" position="insidetopright" offset="5,0" />
+				<target>list</target>
+			</button_iadd>
 
-      <list_content_labeled_alternating name="list">
-        <anchored>
-          <left offset="15" />
-          <right offset="-15" />
-          <bottom offset="-10" />
-        </anchored>
-        <datasource>.traits.culturalfamiliaritylist</datasource>
-        <class>char_culturalfamiliarity</class>
-        <sortby><control>name</control></sortby>
-        <newfocus>name</newfocus>
-      </list_content_labeled_alternating>
-      <scrollbar_list />
+			<list_content_labeled_alternating name="list">
+				<anchored>
+					<left offset="15" />
+					<right offset="-15" />
+					<bottom offset="-10" />
+				</anchored>
+				<datasource>.traits.culturalfamiliaritylist</datasource>
+				<class>char_culturalfamiliarity</class>
+				<sortby><control>name</control></sortby>
+				<newfocus>name</newfocus>
+			</list_content_labeled_alternating>
+			<scrollbar_list />
         
-      <anchor_list_content_label_left />
-      <anchor_list_content_label_right />
-      <spacer_list_content_idelete_label_left name="idelete_header" />
+			<anchor_list_content_label_left />
+			<anchor_list_content_label_right />
+			<spacer_list_content_idelete_label_left name="idelete_header" />
 
-      <label_list_content_number_right name="label_points">
-        <anchored width="25" />
-        <center />
-        <static textres="char_label_culturalfamiliarities_points" />
-      </label_list_content_number_right>
+			<label_list_content_number_right name="label_points">
+				<anchored width="25" />
+				<center />
+				<static textres="char_label_culturalfamiliarities_points" />
+			</label_list_content_number_right>
 
-      <label_list_content_noframe name="label_name">
-        <center />
-        <static textres="char_label_culturalfamiliarities_name" />
-      </label_list_content_noframe>
+			<label_list_content_noframe name="label_name">
+				<center />
+				<static textres="char_label_culturalfamiliarities_name" />
+			</label_list_content_noframe>
 
-    </sheetdata>
-  </windowclass>
+		</sheetdata>
+	</windowclass>
 
-  <windowclass name="char_culturalfamiliarity">
-    <margins control="0,0,0,2" />
-    <script>
-      function onInit()
-        self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-      end
-      function onLockModeChanged(bReadOnly)
-        WindowManager.callSafeControlsSetLockMode(self, { "name", "points", "idelete" }, bReadOnly);
-      end
-    </script>
-    <sheetdata>
-      <anchor_listitem_left_sm />
-      <anchor_listitem_right_sm />
+	<windowclass name="char_culturalfamiliarity">
+		<margins control="0,0,0,2" />
+		<script>
+			function onInit()
+				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+			end
+			function onLockModeChanged(bReadOnly)
+				WindowManager.callSafeControlsSetLockMode(self, { "name", "points", "idelete" }, bReadOnly);
+			end
+		</script>
+		<sheetdata>
+			<anchor_listitem_left_sm />
+			<anchor_listitem_right_sm />
 
-      <button_listitem_idelete_left name="idelete" />
+			<button_listitem_idelete_left name="idelete" />
 
-      <number_listitem_right name="points">
-        <anchored width="25" />
-        <frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
-        <color>#808080</color>
-        <tabtarget prev="name" />
-      </number_listitem_right>
+			<number_listitem_right name="points">
+				<anchored width="25" />
+				<frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
+				<color>#808080</color>
+				<tabtarget prev="name" />
+			</number_listitem_right>
 
-      <string_listitem_center name="name">
-        <tabtarget next="points" />
-      </string_listitem_center>
+			<string_listitem_center name="name">
+				<tabtarget next="points" />
+			</string_listitem_center>
 
-      </sheetdata>
-  </windowclass>
+		</sheetdata>
+	</windowclass>
 	
 </root>

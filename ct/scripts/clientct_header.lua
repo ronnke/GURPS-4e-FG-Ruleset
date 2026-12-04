@@ -4,24 +4,24 @@
 --
 
 function onInit()
-    OptionsManager.registerCallback("SHPC", updateHealthDisplay);
-    OptionsManager.registerCallback("SHNPC", updateHealthDisplay);
-    OptionsManager.registerCallback("CTSI", updateShowOrder);
-    updateHealthDisplay();
-    updateShowOrder();
+	OptionsManager.registerCallback("SHPC", updateHealthDisplay);
+	OptionsManager.registerCallback("SHNPC", updateHealthDisplay);
+	OptionsManager.registerCallback("CTSI", updateShowOrder);
+	updateHealthDisplay();
+	updateShowOrder();
 end
 
 function onClose()
-    OptionsManager.unregisterCallback("SHPC", updateHealthDisplay);
-    OptionsManager.unregisterCallback("SHNPC", updateHealthDisplay);
-    OptionsManager.unregisterCallback("CTSI", updateShowOrder);
+	OptionsManager.unregisterCallback("SHPC", updateHealthDisplay);
+	OptionsManager.unregisterCallback("SHNPC", updateHealthDisplay);
+	OptionsManager.unregisterCallback("CTSI", updateShowOrder);
 end
 
 function updateHealthDisplay()
-    local sOptSHPC = OptionsManager.getOption("SHPC");
-    local sOptSHNPC = OptionsManager.getOption("SHNPC");
-    local bShowDetail = (sOptSHPC == "detailed" or sOptSHNPC == "detailed");
-    local bStatusOff = (sOptSHPC == "off" and sOptSHNPC == "off") or bShowDetail;
+	local sOptSHPC = OptionsManager.getOption("SHPC");
+	local sOptSHNPC = OptionsManager.getOption("SHNPC");
+	local bShowDetail = (sOptSHPC == "detailed" or sOptSHNPC == "detailed");
+	local bStatusOff = (sOptSHPC == "off" and sOptSHNPC == "off") or bShowDetail;
 
 	label_hps.setVisible(bShowDetail);
 	label_fps.setVisible(bShowDetail);
@@ -33,6 +33,6 @@ function updateHealthDisplay()
 end
 
 function updateShowOrder()
-    local bShowSpeed = not OptionsManager.isOption("CTSI", "off");
-    label_speed.setVisible(bShowSpeed);
+	local bShowSpeed = not OptionsManager.isOption("CTSI", "off");
+	label_speed.setVisible(bShowSpeed);
 end
