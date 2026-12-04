@@ -94,22 +94,13 @@ end
 function getAbilityRoll(rActor, sTargetDesc, nTarget, sAbilityNode)
 	return buildRoll("ABILITY", sTargetDesc, nTarget, sAbilityNode);
 end
-function performAbilityRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode)
-	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getAbilityRoll(rActor, sTargetDesc, nTarget, sAbilityNode));
-end
 
 function getAttributeRoll(rActor, sTargetDesc, nTarget)
 	return buildRoll("ATTRIBUTE", sTargetDesc, nTarget);
 end
-function performAttributeRoll(draginfo, rActor, sTargetDesc, nTarget)
-	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getAttributeRoll(rActor, sTargetDesc, nTarget));
-end
 
 function getSkillRoll(rActor, sTargetDesc, nTarget, sAbilityNode)
 	return buildRoll("SKILL", sTargetDesc, nTarget, sAbilityNode);
-end
-function performSkillRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode)
-	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getSkillRoll(rActor, sTargetDesc, nTarget, sAbilityNode));
 end
 
 function getRelativeSkillRoll(rActor, sTargetDesc, nTarget, sAbilityNode, sAttribute)
@@ -122,20 +113,11 @@ end
 function getSpellRoll(rActor, sTargetDesc, nTarget, sAbilityNode)
 	return buildRoll("SPELL", sTargetDesc, nTarget, sAbilityNode);
 end
-function performSpellRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode)
-	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getSpellRoll(rActor, sTargetDesc, nTarget, sAbilityNode));
-end
 
 function getPowerRoll(rActor, sTargetDesc, nTarget, sAbilityNode)
 	return buildRoll("POWER", sTargetDesc, nTarget, sAbilityNode);
 end
-function performPowerRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode)
-	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getPowerRoll(rActor, sTargetDesc, nTarget, sAbilityNode));
-end
 
 function getOtherRoll(rActor, sTargetDesc, nTarget, sAbilityNode)
 	return buildRoll("OTHER", sTargetDesc, nTarget, sAbilityNode);
-end
-function performOtherRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode)
-	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getOtherRoll(rActor, sTargetDesc, nTarget, sAbilityNode));
 end

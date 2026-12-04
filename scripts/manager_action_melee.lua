@@ -51,7 +51,3 @@ function getRoll(rActor, sNode)
 
 	return rRoll;
 end
-
-function performRoll(draginfo, rActor, sNode)
-	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionMelee.getRoll(rActor, sNode));
-end

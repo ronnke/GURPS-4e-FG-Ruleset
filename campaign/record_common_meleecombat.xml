@@ -179,60 +179,20 @@
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="common_list_meleeweaponmode">
-		<script>
-			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-			end
-			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", }, bReadOnly);
-			end
-		</script>
+	<windowclass name="common_list_meleeweaponmode" copy="common_list_weaponmode">
 		<sheetdata>
-			<anchor_content_top />
-			<anchor_content_bottom />
-
-			<frame_char name="frame">
-				<anchored position="over" />
-			</frame_char>
-
 			<list_content_noscroll_top name="list">
-				<anchored>
-					<top position="relative" offset="10" />
-				</anchored>
 				<datasource>.meleemodelist</datasource>
 				<class>common_listitem_meleeweaponmode</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
 			</list_content_noscroll_top>
 
-			<button_iadd name="list_iadd">
-				<anchored to="list" position="belowright" offset="5,5" />
-				<target>list</target>
-			</button_iadd>
-
-			<anchor_list_content_label_left_sm />
-			<anchor_list_content_label_right_sm />
-			<!--Column labels follow the 7px inset of the mode cards-->
-			<spacer_list_content_label_left name="spacer_card_left">
-				<anchored width="7" />
-			</spacer_list_content_label_left>
-			<spacer_list_content_label_right name="spacer_card_right">
-				<anchored width="7" />
-			</spacer_list_content_label_right>
-			<spacer_list_content_idelete_label_left name="idelete_header" />
-
-			<spacer_list_content_button_label_right name="spacer_details">
-				<anchored width="22" />
-			</spacer_list_content_button_label_right>
-
-			<label_listitem_string_narrow_right_sm name="label_parry">
+			<label_listitem_string_narrow_right_sm name="label_parry" insertbefore="label_damage">
 				<anchored width="30" />
 				<center />
 				<static textres="char_label_parry" />
 			</label_listitem_string_narrow_right_sm>
 
-			<label_listitem_string_narrow_right_sm name="label_reach">
+			<label_listitem_string_narrow_right_sm name="label_reach" insertbefore="label_damage">
 				<anchored width="30" />
 				<center />
 				<static textres="char_label_reach" />
@@ -240,61 +200,31 @@
 
 			<label_listitem_string_narrow_right_sm name="label_damage">
 				<anchored width="100" />
-				<center />
-				<static textres="char_label_damage" />
 			</label_listitem_string_narrow_right_sm>
 
-			<label_listitem_number_narrow_right_sm name="label_lvl">
-				<anchored width="20" />
-				<static textres="char_label_level" />
-			</label_listitem_number_narrow_right_sm>
-
-			<spacer_list_content_button_label_right name="spacer_parry" />
-			<spacer_list_content_button_label_right name="spacer_damage" />
-			<spacer_list_content_button_label_right name="spacer_attack" />
-
-			<label_listitem_string_narrow_noframe_sm name="label_modes">
-				<center />
-				<static textres="char_label_mode" />
-			</label_listitem_string_narrow_noframe_sm>
-
+			<spacer_list_content_button_label_right name="spacer_parry" insertbefore="spacer_damage" />
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="common_listitem_meleeweaponmode">
-		<frame>modecard</frame>
+	<windowclass name="common_listitem_meleeweaponmode" copy="common_listitem_weaponmode">
 		<script>
-			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "name", "level", "damage", "reach", "parry", "idelete" }, bReadOnly);
+				super.onLockModeChanged(bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "reach", "parry" }, bReadOnly);
 			end
 		</script>
 		<sheetdata>
-			<anchor_content_top />
-
-			<frame_modecard_header name="header_band" />
-
-			<anchor_listitem_left_card />
-			<anchor_listitem_right_card />
-
-			<button_listitem_idelete_left name="idelete" />
-
 			<button_listitem_isection_right name="idetails">
-				<state icon="button_details" tooltipres="char_tooltip_modedetails" merge="resetandadd" />
-				<state icon="button_details_down" merge="add" />
-				<target>details</target>
 				<tabtarget prev="parry" />
 			</button_listitem_isection_right>
 
-			<string_listitem_narrow_right name="parry">
+			<string_listitem_narrow_right name="parry" insertbefore="damage">
 				<anchored width="30" />
 				<center />
 				<tabtarget next="idetails" prev="reach" />
 			</string_listitem_narrow_right>
 
-			<string_listitem_narrow_right name="reach">
+			<string_listitem_narrow_right name="reach" insertbefore="damage">
 				<anchored width="30" />
 				<center />
 				<tabtarget next="parry" prev="damage" />
@@ -302,16 +232,14 @@
 
 			<string_listitem_narrow_right name="damage">
 				<anchored width="100" />
-				<tooltip textres="char_tooltip_weapondamage" />
 				<tabtarget next="reach" prev="level" />
 			</string_listitem_narrow_right>
 
 			<number_listitem_narrow_right name="level">
-				<anchored width="20" />
 				<tabtarget next="damage" prev="button_parry" />
 			</number_listitem_narrow_right>
 
-			<button_listitem_rollable_right name="button_parry">
+			<button_listitem_rollable_right name="button_parry" insertbefore="button_damage">
 				<rollable_button_weaponparry />
 				<icon normal="button_action_parry" pressed="button_action_parry_down" />
 				<tooltip textres="char_tooltip_roll_parry" />
@@ -319,100 +247,19 @@
 			</button_listitem_rollable_right>
 
 			<button_listitem_rollable_right name="button_damage">
-				<rollable_button_damage />
-				<icon normal="button_action_damage" pressed="button_action_damage_down" />
-				<tooltip textres="char_tooltip_roll_damage" />
 				<tabtarget next="button_parry" prev="button_attack" />
 			</button_listitem_rollable_right>
 
 			<button_listitem_rollable_right name="button_attack">
 				<rollable_button_melee />
-				<icon normal="button_action_attack" pressed="button_action_attack_down" />
-				<tooltip textres="char_tooltip_roll_attack" />
-				<tabtarget next="button_damage" prev="name" />
 			</button_listitem_rollable_right>
 
-
-			<!--Name and details are in the card's vertical flow-->
-			<string_listitem_modename name="name">
-				<delaykeyupdate />
-				<tabtarget next="button_attack" />
-			</string_listitem_modename>
-
-			<!--Details Section-->
 			<sub_content_top name="details">
-				<anchored>
-					<left offset="6" />
-					<right offset="-10" />
-				</anchored>
 				<class>common_meleeweaponmode_detail</class>
 			</sub_content_top>
-
-			<spacer_content_top name="spacer_bottom">
-				<anchored height="4" />
-			</spacer_content_top>
-
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="common_meleeweaponmode_detail">
-		<margins control="0,0,0,2" />
-		<script file="campaign/scripts/weaponmode_detail.lua" />
-		<sheetdata>
-			<anchor_content_top />
-
-			<spacer_content_top name="spacer_top">
-				<anchored height="3" />
-			</spacer_content_top>
-
-			<!--Notes line-->
-			<string_modedetail_notes name="notes">
-				<tabtarget next="skill" />
-			</string_modedetail_notes>
-			<label_modedetail_notes name="notes_label">
-				<static textres="char_label_notes" />
-			</label_modedetail_notes>
-
-			<!--Skill and base damage line-->
-			<line_modedetail name="line_skill" />
-			<anchor_modedetail_line name="line_skill_left">
-				<anchored to="line_skill" position="insidetopleft" offset="0,2" width="0" height="0" />
-			</anchor_modedetail_line>
-
-			<label_modedetail name="skill_label">
-				<anchored to="line_skill_left" width="40" height="20">
-					<top />
-					<left relation="relative" offset="4" postoffset="2" />
-				</anchored>
-				<static textres="char_label_skill" />
-			</label_modedetail>
-			<string_modedetail name="skill">
-				<anchored to="line_skill_left" width="150" height="20">
-					<top />
-					<left relation="relative" offset="5" postoffset="10" />
-				</anchored>
-				<tooltip textres="char_tooltip_weaponskill" />
-				<tabtarget next="basedamage" prev="notes" />
-			</string_modedetail>
-
-			<label_modedetail name="basedamage_label">
-				<anchored to="line_skill_left" width="74" height="20">
-					<top />
-					<left relation="relative" offset="4" postoffset="2" />
-				</anchored>
-				<static textres="char_label_basedamage" />
-			</label_modedetail>
-			<string_modedetail name="basedamage">
-				<anchored to="line_skill_left" height="20">
-					<top />
-					<left relation="current" offset="5" />
-					<right parent="line_skill" offset="-5" />
-				</anchored>
-				<tooltip textres="char_tooltip_weaponbasedamage" />
-				<tabtarget prev="skill" />
-			</string_modedetail>
-
-		</sheetdata>
-	</windowclass>
+	<windowclass name="common_meleeweaponmode_detail" copy="common_weaponmode_detail" />
 
 </root>
