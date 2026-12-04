@@ -128,7 +128,8 @@ function applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors, tTar
 		return;
 	end
 
-	local tAmounts = ActionsManagerGURPS4e.getRollAmounts(rSource, rTarget, tTags, tDescriptors, tTargetTags);
+	-- A roll built for a tooltip (rRoll.bPreview) leaves one-shot effects unspent.
+	local tAmounts = ActionsManagerGURPS4e.getRollAmounts(rSource, rTarget, tTags, tDescriptors, tTargetTags, rRoll.bPreview and { bIgnoreExpire = true } or nil);
 	if tAmounts.nCount <= 0 then
 		return;
 	end
@@ -198,11 +199,12 @@ function getTargetWorkText(rRoll, nTarget)
 	return string.format("(%s)=", sWork);
 end
 
-function getRollAmounts(rSource, rTarget, tTags, tDescriptors, tTargetTags)
+-- tExtra adds CoreRPG query options.
+function getRollAmounts(rSource, rTarget, tTags, tDescriptors, tTargetTags, tExtra)
 	local tAmounts = nil;
 	local function addAmounts(rActor, tActorTags, rOther)
 		for _,sTag in ipairs(rActor and tActorTags or {}) do
-			tAmounts = EffectManagerGURPS4e.getEffectAmounts(rActor, sTag, tDescriptors, rOther, nil, tAmounts);
+			tAmounts = EffectManagerGURPS4e.getEffectAmounts(rActor, sTag, tDescriptors, rOther, tExtra, tAmounts);
 		end
 	end
 	addAmounts(rSource, tTags, rTarget);
@@ -244,6 +246,54 @@ end
 
 function getRollTargetNumber(rRoll)
 	return tonumber(string.match(tostring(rRoll and rRoll.nTarget or ""), "%-?%d+") or "") or 0;
+end
+
+-- The value a success roll would be made against after the roller's effects, without rolling it. rRoll
+-- is a roll as its get...Roll built it; the roll type's own effect step is run on it, with one-shot
+-- effects left unspent. Nothing is targeted, so effects that depend on a target or attacker are not
+-- counted, and neither is the modifier stack. Returns the value after effects and the value before,
+-- or nil when there is nothing to work from: effects live in the combat tracker, so rActor must be in it.
+function getRollPreview(rActor, rRoll)
+	if not rRoll or not rActor or not ActorManager.getCTNode(rActor) then
+		return nil;
+	end
+	local fnMod = ActionsManager.getModHandler(rRoll.sType);
+	if not fnMod then
+		return nil;
+	end
+
+	ActionsManagerGURPS4e.prepareRollTarget(rRoll);
+	local nBase = ActionsManagerGURPS4e.getRollTargetNumber(rRoll);
+	if nBase == 0 then
+		return nil;
+	end
+	rRoll.bPreview = true;
+	fnMod(rActor, nil, rRoll);
+	return ActionsManagerGURPS4e.getRollTargetNumber(rRoll) + (tonumber(rRoll.nMod) or 0), nBase;
+end
+
+-- Tooltip line for a roll whose value is changed by effects: "Broadsword (Swing): 11 after effects (13 base)".
+-- nil when effects leave the value as it is.
+function getRollPreviewText(rActor, rRoll)
+	local nValue, nBase = ActionsManagerGURPS4e.getRollPreview(rActor, rRoll);
+	if not nValue or (nValue == nBase) then
+		return nil;
+	end
+
+	local sLabel = rRoll.sWeapon or "";
+	local sMode = rRoll.sMode or "";
+	if sLabel == "" then
+		sLabel = rRoll.sTargetDesc or "";
+	elseif sMode ~= "" then
+		sLabel = string.format("%s (%s)", sLabel, sMode);
+	end
+	-- A parry keeps the letter after its number ("10U").
+	local sFlag = string.match(tostring(rRoll.sTargetText or ""), "[uUfF]") or "";
+	local sText = string.format(Interface.getString("roll_tooltip_aftereffects"), tostring(nValue) .. sFlag, nBase);
+	if sLabel ~= "" then
+		sText = string.format("%s: %s", sLabel, sText);
+	end
+	return sText;
 end
 
 function applyAttackEffects(rSource, rTarget, rRoll, sAttackType)
