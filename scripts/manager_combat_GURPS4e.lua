@@ -27,6 +27,7 @@ function onInit()
 
 	CombatManagerGURPS4e.initTurnOrderSync();
 	CombatManagerGURPS4e.initSizeSync();
+	CombatManagerGURPS4e.initVehicleSync();
 end
 
 -- PC sheets are watched directly, so a change made while the CT is closed still reaches it.
@@ -52,6 +53,30 @@ function onCharSizeFieldChanged(nodeField)
 	local nodeChar = DB.getChild(nodeField, "...");
 	if nodeChar and CombatManager.getCTFromNode(nodeChar) then
 		ActorCommonManager.onSizeChanged(nodeChar);
+	end
+end
+
+-- A vehicle's ST/HP, SM and DR are copied to the fields an NPC keeps them in, which the rules read.
+local _tVehicleCopies = { sm = "traits.sizemodifier", dr = "combat.dr" };
+
+function initVehicleSync()
+	if not Session.IsHost then
+		return;
+	end
+	for _,sField in ipairs({ "sthp", "sm", "dr" }) do
+		CombatManager.addAllCombatantFieldChangeHandler(sField, "onUpdate", CombatManagerGURPS4e.onVehicleFieldChanged);
+	end
+end
+function onVehicleFieldChanged(nodeField)
+	local nodeCT = DB.getParent(nodeField);
+	if not ActorManager.isRecordType(nodeCT, "vehicle") then
+		return;
+	end
+	local sField = DB.getName(nodeField);
+	if sField == "sthp" then
+		DB.setValue(nodeCT, "attributes.hitpoints", "number", ManagerGURPS4e.getVehicleHP(nodeCT));
+	else
+		DB.setValue(nodeCT, _tVehicleCopies[sField], "string", tostring(DB.getValue(nodeField) or ""));
 	end
 end
 
@@ -275,8 +300,7 @@ function onPCPostAdd(tCustom)
 	DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hps", 0));
 	DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fps", 0));
 
-	InjuryManagerGURPS4e.updateHitPoints(tCustom.nodeCT);
-	ActionFatigue.updateFatigue(tCustom.nodeCT);
+	InjuryManagerGURPS4e.updatePools(tCustom.nodeCT);
 end
 
 local function rollRandomInitBonus(sOptRNDINIT)
@@ -318,8 +342,7 @@ function onNPCPostAdd(tCustom)
 	DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hitpoints", 0));
 	DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fatiguepoints", 0));
 
-	InjuryManagerGURPS4e.updateHitPoints(tCustom.nodeCT);
-	ActionFatigue.updateFatigue(tCustom.nodeCT);
+	InjuryManagerGURPS4e.updatePools(tCustom.nodeCT);
 end
 
 function onVehiclePostAdd(tCustom)
@@ -340,8 +363,7 @@ function onVehiclePostAdd(tCustom)
 	DB.setValue(tCustom.nodeCT, "traits.reach", "string", "0");
 	DB.setValue(tCustom.nodeCT, "combat.dr", "string", tostring(DB.getValue(tCustom.nodeRecord, "dr", "0")));
 
-	InjuryManagerGURPS4e.updateHitPoints(tCustom.nodeCT);
-	ActionFatigue.updateFatigue(tCustom.nodeCT);
+	InjuryManagerGURPS4e.updatePools(tCustom.nodeCT);
 end
 
 function updateMove(nodeActor)

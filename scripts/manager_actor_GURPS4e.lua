@@ -29,6 +29,8 @@ COLOR_FATIGUE_FATIGUED = "AF7817";
 COLOR_FATIGUE_SERIOUS = "E56717";
 COLOR_FATIGUE_UNCONSCIOUS = "C11B17";
 
+local _fnIsDyingOrDeadStatus = nil;
+
 function onInit()
 	ActorHealthManager.registerStatusHealthColor(ActorManagerGURPS4e.STATUS_HEALTH_HEALTHY, ActorManagerGURPS4e.COLOR_HEALTH_HEALTHY);
 	ActorHealthManager.registerStatusHealthColor(ActorManagerGURPS4e.STATUS_HEALTH_GOOD, ActorManagerGURPS4e.COLOR_HEALTH_GOOD);
@@ -45,41 +47,32 @@ function onInit()
 	GameManager.setFunction("onActorGetHealthSummary", ActorManagerGURPS4e.getHealthSummary);
 
 	-- GURPS also counts Critical (-1xHP or worse) as dying.
+	_fnIsDyingOrDeadStatus = ActorHealthManager.isDyingOrDeadStatus;
 	ActorHealthManager.isDyingOrDeadStatus = ActorManagerGURPS4e.isDyingOrDeadStatus;
+
+	-- A PC's pools are under "attributes" on the sheet; an NPC's or vehicle's are on its CT entry.
+	for _,sKey in ipairs({ "injury", "fatigue", "hps", "fps", "hpstatus", "fpstatus" }) do
+		GameManager.setRecordFieldMap("charsheet", sKey, "attributes." .. sKey);
+	end
+	GameManager.setRecordFieldMap("", "hitpoints", "attributes.hitpoints");
+	GameManager.setRecordFieldMap("", "fatiguepoints", "attributes.fatiguepoints");
 end
 
--- PCs are read from the character sheet, NPCs and vehicles from their CT entry.
-local function getActorPoolValue(rActor, sPCField, sCTField)
-	if not rActor then
-		return 0;
-	end
-	if ActorManager.isPC(rActor) then
-		return DB.getValue(ActorManager.getCreatureNode(rActor), sPCField, 0);
-	end
-	local nodeCT = ActorManager.getCTNode(rActor);
-	if not nodeCT then
-		return 0;
-	end
-	return DB.getValue(nodeCT, sCTField, 0);
-end
 function getHitPoints(rActor)
-	return getActorPoolValue(rActor, "attributes.hitpoints", "attributes.hitpoints");
+	return GameManager.getRecordFieldValue(rActor, "hitpoints", 0);
 end
 function getInjury(rActor)
-	return getActorPoolValue(rActor, "attributes.injury", "injury");
+	return GameManager.getRecordFieldValue(rActor, "injury", 0);
 end
 function getFatiguePoints(rActor)
-	return getActorPoolValue(rActor, "attributes.fatiguepoints", "attributes.fatiguepoints");
+	return GameManager.getRecordFieldValue(rActor, "fatiguepoints", 0);
 end
 function getFatigue(rActor)
-	return getActorPoolValue(rActor, "attributes.fatigue", "fatigue");
+	return GameManager.getRecordFieldValue(rActor, "fatigue", 0);
 end
 
 function onTabletopInit()
 	if Session.IsHost then
-		DB.addHandler(CombatManager.CT_LIST .. ".*.injury", "onUpdate", ActorManagerGURPS4e.onCTPoolChanged);
-		DB.addHandler(CombatManager.CT_LIST .. ".*.fatigue", "onUpdate", ActorManagerGURPS4e.onCTPoolChanged);
-
 		for _,sField in ipairs({ "label", "isactive" }) do
 			CombatManager.addAllCombatantEffectFieldChangeHandler(sField, "onAdd", ActorManagerGURPS4e.onCTEffectFieldChanged);
 			CombatManager.addAllCombatantEffectFieldChangeHandler(sField, "onUpdate", ActorManagerGURPS4e.onCTEffectFieldChanged);
@@ -99,20 +92,8 @@ function onTabletopInit()
 		VersionManagerGURPS4e.runTabletopMigrations();
 
 		-- Combatants added later are checked as they are added.
-		CombatManager.callForEachCombatant(ActorManagerGURPS4e.updatePoolThresholds);
+		CombatManager.callForEachCombatant(InjuryManagerGURPS4e.updatePools);
 		CombatManager.callForEachCombatant(ActorManagerGURPS4e.updateEffectDefenses);
-	end
-end
-
-function updatePoolThresholds(v)
-	ActorManagerGURPS4e.updateHalfMoveDodge(v);
-	ActorManagerGURPS4e.updateLowFatigue(v);
-end
-
-function onCTPoolChanged(nodeField)
-	ActorManagerGURPS4e.updateHalfMoveDodge(DB.getParent(nodeField));
-	if DB.getName(nodeField) == "fatigue" then
-		ActorManagerGURPS4e.updateLowFatigue(DB.getParent(nodeField));
 	end
 end
 
@@ -394,10 +375,7 @@ function isDyingOrDead(rActor)
 end
 
 function isDyingOrDeadStatus(sStatus)
-	return ((sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED) or
-			(sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DEAD) or
-			(sStatus == ActorManagerGURPS4e.STATUS_HEALTH_CRITICAL) or
-			(sStatus == ActorHealthManager.STATUS_DYING));
+	return (sStatus == ActorManagerGURPS4e.STATUS_HEALTH_CRITICAL) or _fnIsDyingOrDeadStatus(sStatus);
 end
 
 function resolveActor(node)

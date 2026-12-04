@@ -8,19 +8,19 @@ function onInit()
 		super.onInit();
 	end
 
-	self.onInjuryChanged();
+	self.onHealthChanged();
 	self.onFatigueChanged();
 
-    
+	-- InjuryManagerGURPS4e keeps "hps" and "fps"; they change whenever a pool does.
 	local node = getDatabaseNode();
-	DB.addHandler(DB.getPath(node, "injury"), "onUpdate", self.onInjuryChanged);
-	DB.addHandler(DB.getPath(node, "fatigue"), "onUpdate", self.onFatigueChanged);
+	DB.addHandler(DB.getPath(node, "hps"), "onUpdate", self.onHealthChanged);
+	DB.addHandler(DB.getPath(node, "fps"), "onUpdate", self.onFatigueChanged);
 end
 
 function onClose()
 	local node = getDatabaseNode();
-	DB.removeHandler(DB.getPath(node, "injury"), "onUpdate", self.onInjuryChanged);
-	DB.removeHandler(DB.getPath(node, "fatigue"), "onUpdate", self.onFatigueChanged);
+	DB.removeHandler(DB.getPath(node, "hps"), "onUpdate", self.onHealthChanged);
+	DB.removeHandler(DB.getPath(node, "fps"), "onUpdate", self.onFatigueChanged);
 end
 
 function onActiveChanged()
@@ -43,20 +43,8 @@ function getSectionToggle(sKey)
 	return bResult;
 end
 
-function onHitPointsChanged(nValue)
-	hitpoints.setValue(nValue);
-	self.onInjuryChanged();
-end
-
-function onFatiguePointsChanged(nValue)
-	fatiguepoints.setValue(nValue);
-	self.onFatigueChanged();
-end
-
-function onInjuryChanged()
+function onHealthChanged()
 	local rActor = ActorManager.resolveActor(getDatabaseNode());
-	InjuryManagerGURPS4e.updateHitPoints(rActor);
-
 	local _, sStatus, sColor = ActorManagerGURPS4e.getInjuryStatus(rActor);
 
 	hps.setColor(sColor);
@@ -70,8 +58,6 @@ end
 
 function onFatigueChanged()
 	local rActor = ActorManager.resolveActor(getDatabaseNode());
-	ActionFatigue.updateFatigue(rActor);
-
 	local _, _, sColor = ActorManagerGURPS4e.getFatigueStatus(rActor);
 
 	fps.setColor(sColor);
