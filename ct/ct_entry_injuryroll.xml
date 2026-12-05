@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- 
+	Please see the license.html file included with this distribution for 
+	attribution and copyright information.
+-->
+
+<root>
+	<!-- Section - HT rolls after injury that wait to be made by hand (GM and the character's player) -->
+	<template name="sub_ct_section_injuryrolls">
+		<windowlist name="injuryrolls">
+			<anchored>
+				<top parent="active_spacer_top" anchor="bottom" relation="relative" />
+				<left offset="70" />
+				<right offset="-5" />
+			</anchored>
+			<datasource>.injuryrolls</datasource>
+			<class>ct_section_injuryroll</class>
+			<script>
+				function onSortCompare(w1, w2)
+					return ActionInjuryRoll.comparePending(w1.getDatabaseNode(), w2.getDatabaseNode());
+				end
+			</script>
+		</windowlist>
+	</template>
+
+	<template name="string_ct_injuryroll_value">
+		<stringcontrol>
+			<anchored position="righthigh" offset="5" width="30" height="20" />
+			<frame name="fielddark" offset="7,5,7,5" />
+			<font>sheetnumber</font>
+			<center />
+			<readonly />
+		</stringcontrol>
+	</template>
+
+	<windowclass name="ct_section_injuryroll">
+		<script file="ct/scripts/ct_injuryroll.lua" />
+		<sheetdata>
+			<!-- Written last by the host: the section is filled in and sorted when it arrives -->
+			<hs name="kind">
+				<script>
+					function onValueChanged()
+						window.update();
+					end
+				</script>
+			</hs>
+
+			<icon_ct_section name="icon_section">
+				<icon>action_roll</icon>
+			</icon_ct_section>
+
+			<anchor_ct_section name="anchor_section" />
+
+			<stringcontrol name="title">
+				<anchored to="anchor_section" height="20">
+					<top anchor="bottom" relation="relative" offset="10" />
+					<left offset="5" />
+					<right offset="-30" />
+				</anchored>
+				<font>sheetlabel</font>
+				<readonly />
+			</stringcontrol>
+
+			<label name="label_score">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="5" />
+					<left offset="5" />
+				</anchored>
+				<static textres="ct_injuryroll_label_score" />
+			</label>
+			<string_ct_injuryroll_value name="score">
+				<anchored to="label_score" />
+			</string_ct_injuryroll_value>
+
+			<string_ct_injuryroll_value name="modifier">
+				<anchored to="score" offset="15" />
+				<tooltip textres="ct_injuryroll_tooltip_modifier" />
+			</string_ct_injuryroll_value>
+
+			<label name="label_target">
+				<anchored to="modifier" position="righthigh" offset="20" />
+				<static textres="ct_injuryroll_label_target" />
+			</label>
+			<string_ct_injuryroll_value name="target">
+				<anchored to="label_target" />
+				<tooltip textres="ct_injuryroll_tooltip_target" />
+			</string_ct_injuryroll_value>
+
+			<button_text name="roll">
+				<anchored to="target" position="righthigh" offset="20" width="50" height="20" />
+				<tooltip textres="ct_injuryroll_tooltip_roll" />
+				<state textres="ct_injuryroll_button_roll" />
+				<script>
+					function onButtonPress()
+						window.roll();
+					end
+				</script>
+			</button_text>
+
+			<!-- Only for a roll with a modifier: where it comes from. Hidden without one -->
+			<stringcontrol name="note">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="5" />
+					<left offset="5" />
+					<right offset="-5" />
+				</anchored>
+				<multilinespacing>20</multilinespacing>
+				<font>sheetlabel</font>
+				<color>#800000</color>
+				<readonly />
+			</stringcontrol>
+
+			<buttoncontrol name="clear">
+				<anchored to="anchor_section" position="righthigh" offset="-15,5" width="20" height="20" />
+				<icon normal="button_clear" pressed="button_clear_down" />
+				<tooltip textres="ct_injuryroll_tooltip_clear" />
+				<script>
+					function onButtonPress()
+						window.removeEntry();
+					end
+				</script>
+			</buttoncontrol>
+
+			<genericcontrol name="spacer">
+				<anchored to="anchor_section" height="10">
+					<top anchor="bottom" relation="relative" />
+					<left />
+					<right />
+				</anchored>
+				<disabled />
+			</genericcontrol>
+
+			<frame_ct_section name="frame_section">
+				<anchored>
+					<left parent="icon_section" anchor="right" offset="0" />
+					<bottom parent="spacer" />
+				</anchored>
+			</frame_ct_section>
+		</sheetdata>
+	</windowclass>
+</root>

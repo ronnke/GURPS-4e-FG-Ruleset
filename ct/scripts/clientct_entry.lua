@@ -14,12 +14,26 @@ function onInit()
 
 	self.onInjuryChanged();
 	self.onFatigueChanged();
+	self.updateInjuryRolls();
 end
 
 function onClose()
 	local node = getDatabaseNode();
 	DB.removeHandler(DB.getPath(node, "injury"), "onUpdate", self.onInjuryChanged);
 	DB.removeHandler(DB.getPath(node, "fatigue"), "onUpdate", self.onFatigueChanged);
+end
+
+function onLinkChanged()
+	if super and super.onLinkChanged then
+		super.onLinkChanged();
+	end
+	self.updateInjuryRolls();
+end
+
+-- The HT rolls waiting for a character are shown to its player only
+function updateInjuryRolls()
+	local sClass, sRecord = link.getValue();
+	sub_injuryrolls.setVisible((sClass == "charsheet") and ((sRecord or "") ~= "") and DB.isOwner(sRecord));
 end
 
 function onFactionChanged()

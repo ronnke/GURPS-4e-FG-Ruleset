@@ -9,7 +9,7 @@ COLOR_RESOURCE_USED = "AF7817";
 
 -- Attributes that skills are based on, by sheet field
 local _tSkillBasisAttributes = {
-	["strenght"] = "ST",
+	["strength"] = "ST",
 	["dexterity"] = "DX",
 	["intelligence"] = "IQ",
 	["health"] = "HT",
@@ -47,12 +47,12 @@ function onTabletopInit()
 		return;
 	end
 
-	DB.addHandler("charsheet.*.attributes.strength", "onUpdate", CharManager.onStrengthChanged);
+	-- One handler per attribute field
+	for sAttribute in pairs(_tSkillBasisAttributes) do
+		DB.addHandler("charsheet.*.attributes." .. sAttribute, "onUpdate", CharManager.onAttributeChanged);
+	end
 	DB.addHandler("npc.*.attributes.strength", "onUpdate", CharManager.onNPCStrengthChanged);
 	DB.addHandler(CombatManager.CT_LIST .. ".*.attributes.strength", "onUpdate", CharManager.onNPCStrengthChanged);
-	for sAttribute in pairs(_tSkillBasisAttributes) do
-		DB.addHandler("charsheet.*.attributes." .. sAttribute, "onUpdate", CharManager.onSkillBasisAttributeChanged);
-	end
 
 	for _,sField in ipairs({ "min_level", "max_level", "resource_level" }) do
 		DB.addHandler("charsheet.*.traits.resourcelist.*." .. sField, "onUpdate", CharManager.onResourceChanged);
@@ -142,7 +142,6 @@ function onStrengthChanged(nodeField)
 		local sBasicLift = CharEncumbranceManagerGURPS4e.formatWeight(CharEncumbranceManagerGURPS4e.calcBasicLift(nST));
 		CharManager.setValueIfChanged(nodeChar, "attributes.basiclift", "string", sBasicLift);
 	end
-	CharAbilityManager.reconcileAbilitiesBasedOn(nodeChar, "ST");
 end
 
 function onNPCStrengthChanged(nodeField)
@@ -152,8 +151,13 @@ function onNPCStrengthChanged(nodeField)
 	end
 end
 
-function onSkillBasisAttributeChanged(nodeField)
-	CharAbilityManager.reconcileAbilitiesBasedOn(DB.getChild(nodeField, "..."), _tSkillBasisAttributes[DB.getName(nodeField)]);
+-- A PC's ST also sets thrust, swing and Basic Lift, before the skills based on it
+function onAttributeChanged(nodeField)
+	local sAttribute = DB.getName(nodeField);
+	if sAttribute == "strength" then
+		CharManager.onStrengthChanged(nodeField);
+	end
+	CharAbilityManager.reconcileAbilitiesBasedOn(DB.getChild(nodeField, "..."), _tSkillBasisAttributes[sAttribute]);
 end
 
 --

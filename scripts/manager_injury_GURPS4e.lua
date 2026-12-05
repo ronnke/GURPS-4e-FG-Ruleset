@@ -4,6 +4,8 @@
 --
 
 OOB_MSGTYPE_APPLYINJ = "applyinj";
+-- "GURPS: Apply Automatic Conditions"; the key is from when the option was for Shock alone
+OPTION_AUTO_CONDITIONS = "AUTOSHOCK";
 
 function onInit()
 	OOBManager.registerOOBMsgHandler(InjuryManagerGURPS4e.OOB_MSGTYPE_APPLYINJ, InjuryManagerGURPS4e.handleApplyInjury);
@@ -21,6 +23,21 @@ function onTabletopInit()
 		CombatManager.addAllCombatantFieldChangeHandler(sField, "onAdd", InjuryManagerGURPS4e.onPoolFieldChanged);
 		CombatManager.addAllCombatantFieldChangeHandler(sField, "onUpdate", InjuryManagerGURPS4e.onPoolFieldChanged);
 	end
+	OptionsManager.registerCallback(InjuryManagerGURPS4e.OPTION_AUTO_CONDITIONS, InjuryManagerGURPS4e.onAutoConditionsOptionChanged);
+end
+
+-- Shock, Fatigued, Half Move & Dodge, Dead at -5xHP and Destroyed at -10xHP. On unless the option is set to Off
+function hasAutoConditions()
+	return OptionsManager.getOption(InjuryManagerGURPS4e.OPTION_AUTO_CONDITIONS) ~= "off";
+end
+
+-- Fatigued and Half Move & Dodge follow the option at once; Dead and Destroyed are added with it on, and left with it off
+function onAutoConditionsOptionChanged()
+	for _,nodeCT in pairs(CombatManager.getCombatantNodes() or {}) do
+		ActorManagerGURPS4e.updateHalfMoveDodge(nodeCT);
+		ActorManagerGURPS4e.updateLowFatigue(nodeCT);
+		ActionInjuryRoll.onHitPointsChanged(nodeCT);
+	end
 end
 
 function handleApplyInjury(msgOOB)
@@ -34,7 +51,8 @@ function handleApplyInjury(msgOOB)
 		return;
 	end
 
-	InjuryManagerGURPS4e.applyToPools(rSource, rTarget, msgOOB.sDamageType, tonumber(msgOOB.nInjury) or 0, msgOOB.sMessage or "");
+	InjuryManagerGURPS4e.applyToPools(rSource, rTarget, msgOOB.sDamageType, tonumber(msgOOB.nInjury) or 0, msgOOB.sMessage or "",
+		{ sHitLocation = msgOOB.sHitLocation, sInjuryTolerance = msgOOB.sInjuryTolerance });
 end
 
 --
@@ -60,14 +78,8 @@ local _tTagOnlyTypes = { dkb = true, nkb = true, dbt = true, nbt = true, sur = t
 
 local _tHeadAndVitals = { Skull = true, Face = true, Eye = true, ["Eye Only"] = true, Vitals = true };
 
-local _tMajorWoundKnockdown = {
-	Skull = "-10 Knockdown",
-	Eye = "-10 Knockdown",
-	Face = "-5 Knockdown",
-	Vitals = "-5 Knockdown",
-	["Eye Only"] = "-5 Knockdown",
-	Groin = "-5 Knockdown (Males only)",
-};
+-- Modifier to the knockdown roll for a major wound (B420); the groin's is for males only
+local _tMajorWoundKnockdown = { Skull = -10, Eye = -10, Face = -5, Vitals = -5, ["Eye Only"] = -5, Groin = -5 };
 
 function getInjuryPools(sDamageType)
 	local tPools = { HP = false, FP = false, CP = false };
@@ -180,6 +192,42 @@ local function getKnockback(nDamage, bDouble, nST, nHP)
 	return math.floor((bDouble and (nDamage * 2) or nDamage) / nResistance);
 end
 
+-- Shock (B419): -1 per HP of injury, or per HP/10 at 20 HP or more
+local function getShockPenalty(nHP, nInjury)
+	local nPerPenalty = (nHP >= 20) and math.floor(nHP / 10) or 1;
+	return math.floor((nInjury or 0) / nPerPenalty);
+end
+
+-- Full multiples of HP below zero: 1 at -1xHP, 2 at -2xHP
+function getMultiplesBelowZero(nHP, nLost)
+	if nHP <= 0 then
+		return 0;
+	end
+	return math.max(0, math.floor(nLost / nHP) - 1);
+end
+
+-- Death checks (B419): one on reaching -1xHP and one for each further multiple; at -5xHP death is certain
+DEATH_MULTIPLE = 5;
+function getDeathChecks(nHP, nLostBefore, nLostAfter)
+	local nBefore = InjuryManagerGURPS4e.getMultiplesBelowZero(nHP, nLostBefore);
+	local nAfter = InjuryManagerGURPS4e.getMultiplesBelowZero(nHP, nLostAfter);
+	if nAfter >= InjuryManagerGURPS4e.DEATH_MULTIPLE then
+		return 0, (nBefore < InjuryManagerGURPS4e.DEATH_MULTIPLE);
+	end
+	return math.max(0, nAfter - nBefore), false;
+end
+
+-- At -10xHP the body is destroyed (B423)
+DESTROYED_MULTIPLE = 10;
+
+-- The roll to stay conscious at 0 HP or less (B419): -1 per full multiple of HP below zero; nil above 0 HP
+function getConsciousnessModifier(nHP, nLost)
+	if (nHP <= 0) or (nLost < nHP) then
+		return nil;
+	end
+	return 0 - InjuryManagerGURPS4e.getMultiplesBelowZero(nHP, nLost);
+end
+
 function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	local sHitLocation, sInjuryTolerance = tHit.sHitLocation, tHit.sInjuryTolerance;
 	local tOptions = _tToleranceOptions[sInjuryTolerance] or {};
@@ -281,13 +329,44 @@ local function getWoundLocation(sHitLocation, sInjuryTolerance, sDamageType)
 	return sHitLocation;
 end
 
-function getInjuryMessage(tWound)
+-- What a wound does beyond its injury (B420): nKnockdown is the modifier to the knockdown roll, nil when none is due
+function getWoundEffects(tWound)
 	local sDamageType, nInjury, nHP = tWound.sDamageType, tWound.nInjury, tWound.nHP;
 	local sLocation = getWoundLocation(tWound.sHitLocation, tWound.sInjuryTolerance, sDamageType);
 	local bEye = (sLocation == "Eye") or (sLocation == "Eye Only");
 	local nCripple = getCrippleThreshold(sLocation, nHP);
 	local nMajorWound = math.floor(nHP / 2) + 1;
 	local nEyeBlinding = math.floor(nHP / 10) + 1;
+
+	local tResult = { sLocation = sLocation };
+	if nCripple and (nInjury >= nCripple) then
+		tResult.bMajorWound = true;
+		tResult.bCrippled = true;
+		tResult.nKnockdown = 0;
+	elseif nInjury >= nMajorWound then
+		tResult.bMajorWound = true;
+		tResult.nKnockdown = _tMajorWoundKnockdown[sLocation] or 0;
+		tResult.bMalesOnly = (sLocation == "Groin");
+		if bEye then
+			tResult.sBlinded = "Eye blinded";
+		elseif (sLocation == "Face") and StringManagerGURPS4e.containsAny({ "cor" }, sDamageType) then
+			tResult.sBlinded = (nInjury > nHP) and "Both eyes blinded" or "One eye blinded";
+		end
+	elseif _tHeadAndVitals[sLocation] then
+		-- A hit to the head or vitals needs enough injury for a shock penalty
+		if bEye and (nInjury >= nEyeBlinding) then
+			tResult.nKnockdown = 0;
+			tResult.sBlinded = "Eye blinded";
+		elseif getShockPenalty(nHP, nInjury) > 0 then
+			tResult.nKnockdown = 0;
+		end
+	end
+	return tResult;
+end
+
+function getInjuryMessage(tWound)
+	local tWoundEffects = InjuryManagerGURPS4e.getWoundEffects(tWound);
+	local sLocation = tWoundEffects.sLocation;
 
 	local tMessage = {};
 	local function add(s)
@@ -297,29 +376,28 @@ function getInjuryMessage(tWound)
 	if sLocation == "Skull" then
 		add("Skull DR +2");
 	end
-	if (nInjury > 0) and StringManagerGURPS4e.containsAny({ "inc" }, sDamageType) then
+	if (tWound.nInjury > 0) and StringManagerGURPS4e.containsAny({ "inc" }, tWound.sDamageType) then
 		add("+1 Incendiary damage");
 	end
 
-	if nCripple and (nInjury >= nCripple) then
+	if tWoundEffects.bMajorWound then
 		add("Major Wound");
+	end
+	if tWoundEffects.bCrippled then
 		add(string.format("Crippled (%s)", sLocation));
-		add("Knockdown");
-	elseif nInjury >= nMajorWound then
-		add("Major Wound");
-		add(_tMajorWoundKnockdown[sLocation] or "Knockdown");
-		if bEye then
-			add("Eye blinded");
-		elseif (sLocation == "Face") and StringManagerGURPS4e.containsAny({ "cor" }, sDamageType) then
-			add((nInjury > nHP) and "Both eyes blinded" or "One eye blinded");
+	end
+	if tWoundEffects.nKnockdown then
+		local sKnockdown = "Knockdown";
+		if tWoundEffects.nKnockdown ~= 0 then
+			sKnockdown = string.format("%d Knockdown", tWoundEffects.nKnockdown);
 		end
-	elseif _tHeadAndVitals[sLocation] then
-		if bEye and (nInjury >= nEyeBlinding) then
-			add("Knockdown");
-			add("Eye blinded");
-		elseif nInjury > 0 then
-			add("Knockdown");
+		if tWoundEffects.bMalesOnly then
+			sKnockdown = sKnockdown .. " (Males only)";
 		end
+		add(sKnockdown);
+	end
+	if tWoundEffects.sBlinded then
+		add(tWoundEffects.sBlinded);
 	end
 
 	if tWound.nKnockback > 0 then
@@ -521,16 +599,20 @@ end
 -- Injury and healing applied
 --
 
-function applyToPools(rSource, rTarget, sDamageType, nInjury, sMessage)
+-- tWound (sHitLocation, sInjuryTolerance) is the hit as the damage window had it, for the rolls that follow injury
+function applyToPools(rSource, rTarget, sDamageType, nInjury, sMessage, tWound)
+	if tWound then
+		tWound.sDamageType = sDamageType;
+	end
 	local tPools = InjuryManagerGURPS4e.getInjuryPools(sDamageType);
 	for _,sPool in ipairs({ "HP", "FP", "CP" }) do
 		if tPools[sPool] then
-			InjuryManagerGURPS4e.applyInjury(rSource, rTarget, sPool, nInjury, sMessage);
+			InjuryManagerGURPS4e.applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound);
 		end
 	end
 end
 
-function applyInjury(rSource, rTarget, sType, nInjury, sMessage)
+function applyInjury(rSource, rTarget, sType, nInjury, sMessage, tWound)
 	if not rSource and not rTarget then
 		return;
 	end
@@ -567,6 +649,7 @@ function applyInjury(rSource, rTarget, sType, nInjury, sMessage)
 	-- A vehicle has no DX or IQ for Shock to lower
 	if (sType == "HP") and (nInjury > 0) and not ActorManager.isRecordType(rTarget, "vehicle") then
 		InjuryManagerGURPS4e.applyShock(rTarget, nInjury);
+		ActionInjuryRoll.onInjury(rTarget, ActorManagerGURPS4e.getInjury(rTarget) - nInjury, nInjury, tWound);
 	end
 end
 
@@ -574,16 +657,14 @@ end
 SHOCK_MAX = 4;
 SHOCK_EFFECT = "Shock";
 function applyShock(rActor, nInjury)
-	if (OptionsManager.getOption("AUTOSHOCK") == "off") or not ActorManager.getCTNode(rActor) then
+	if not InjuryManagerGURPS4e.hasAutoConditions() or not ActorManager.getCTNode(rActor) then
 		return;
 	end
 	if #EffectManagerGURPS4e.getEffectComps(rActor, EffectManagerGURPS4e.TAG_IMMUNE, { InjuryManagerGURPS4e.SHOCK_EFFECT }, nil, { bIgnoreExpire = true }) > 0 then
 		return;
 	end
 
-	local nHP = ActorManagerGURPS4e.getHitPoints(rActor);
-	local nPerPenalty = (nHP >= 20) and math.floor(nHP / 10) or 1;
-	local nShock = math.floor((nInjury or 0) / nPerPenalty);
+	local nShock = getShockPenalty(ActorManagerGURPS4e.getHitPoints(rActor), nInjury);
 	if nShock <= 0 then
 		return;
 	end
@@ -646,13 +727,21 @@ local function getPoolThreshold(rActor, sPool)
 	return ActorManagerGURPS4e.getHPStatusThreshold(rActor);
 end
 
+-- True while addToPool writes the field: the change comes from applyInjury, which tells ActionInjuryRoll of it itself
+local _bAddingToPool = false;
+function isAddingToPool()
+	return _bAddingToPool;
+end
+
 -- A negative amount heals
 function addToPool(rActor, sPool, nAmount)
 	if not hasPool(rActor, sPool) then
 		return false;
 	end
 	local sLost = _tPools[sPool].sLost;
+	_bAddingToPool = true;
 	setPoolField(rActor, sLost, "number", math.max(GameManager.getRecordFieldValue(rActor, sLost, 0) + nAmount, 0));
+	_bAddingToPool = false;
 	return true;
 end
 
@@ -672,6 +761,9 @@ function updatePool(v, sPool)
 	ActorManagerGURPS4e.updateHalfMoveDodge(rActor);
 	if sPool == "FP" then
 		ActorManagerGURPS4e.updateLowFatigue(rActor);
+	else
+		-- Dead and Destroyed, and the roll to stay conscious
+		ActionInjuryRoll.onHitPointsChanged(rActor);
 	end
 end
 

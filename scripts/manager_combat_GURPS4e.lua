@@ -292,7 +292,7 @@ function isCTSkipped(vEntry)
 	return (DB.getValue(vEntry, "skip", 0) ~= 0);
 end
 
--- Replaces CombatManager.isActorToSkipTurn: injury never skips a turn
+-- Replaces CombatManager.isActorToSkipTurn: adds the CT's own skip flag; "Turn: Skip dead non-ally" goes by isDyingOrDead
 function isActorToSkipTurn(nodeEntry)
 	if CombatManagerGURPS4e.isCTSkipped(nodeEntry) then
 		return true;
@@ -304,6 +304,9 @@ function isActorToSkipTurn(nodeEntry)
 	end
 	if ActorManager.getFaction(rActor) == "friend" then
 		return false;
+	end
+	if OptionsManager.isOption("CTSD", "on") and ActorManagerGURPS4e.isDyingOrDead(rActor) then
+		return true;
 	end
 	return OptionsManager.isOption("CTSH", "on") and CombatManager.isCTHidden(nodeEntry);
 end

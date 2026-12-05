@@ -14,19 +14,38 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Set values:** `=` in place of a number sets the value a roll is made against, as a number or a sum of scores and skills: `DEF: =0`, `ST: =DX+2`, `DX: =Wrestling+2`.
 - **Current Move:** `MOVE` changes the current Move on the sheet and combat tracker, as in `MOVE: /2 [up]` or `MOVE: =0`.
 - **Ongoing:** `DMGO`, `FATO` and `HEALO` apply at the start of the bearer's turn.
-- **Conditionals:** `IF:` and `IFT:` recognise GURPS conditions and health statuses (`IF: Prone`, `IF: Serious`).
-- **Immunity:** `IMMUNE: stunned` stops an effect of that name being added.
+- **Conditionals:** `IF:` and `IFT:` recognise GURPS conditions and health statuses (`IF: Prone`, `IF: Serious`). `IF: Dead` is true for the Dead health status or a Dead effect.
+- **Immunity:** `IMMUNE: physical stun` stops an effect of that name being added.
 - **Expirations:** count up at start or end of turn, hours, days and permanent.
 - **Condition buttons** add their GURPS modifiers and duration.
 
 ### Automatic effects
-- **Shock** when injured (maximum -4). Turn it off in Options, or stop it with `IMMUNE: shock`.
-- **Low FP:** below 1/3 FP, ST rolls use half ST, rounded up (B426).
-- **Half Move and Dodge:** below 1/3 HP or FP, current Move and dodge rolls are halved, rounded up (B419, B426).
+- **Shock** when injured (maximum -4). Stop it with `IMMUNE: shock`.
+- **Dead and Destroyed:** Dead is kept on at -5xHP or worse and Destroyed at -10xHP or worse, with no roll, and each is removed when the injury comes back over its line. This follows the injury however it changes: applied as damage, healed or typed in. `IMMUNE: dead` and `IMMUNE: destroyed` stop them.
+- Option "GURPS: Apply Automatic Conditions" (was "Combat: Add Shock when injured") turns Shock, Fatigued, Half Move & Dodge, Dead at -5xHP and Destroyed at -10xHP on or off together. It is On by default.
+- **Fatigued:** below 1/3 FP, ST rolls use half ST, rounded up (B426).
+- **Half Move & Dodge:** below 1/3 HP or FP, current Move and dodge rolls are halved, rounded up (B419, B426).
+- Fatigued and Half Move & Dodge are removed on recovery.
 - **Defenses after effects:** the GM's combat tracker and the locked character sheet show Dodge, Parry and Block after `DEF` effects, with the defense as written in the tooltip.
 - **Rolls after effects:** hovering over a roll shows it after the character's effects, when they change it: the value an attribute, skill, spell, power, attack, parry or defense roll will be made against, or the dice of a damage, reaction or initiative roll. Effects that depend on a target or attacker are not counted until the roll is made, and one-use effects are not spent by looking.
-- Low FP and Half Move and Dodge are removed on recovery.
-- Option "Combat: Show non-friendly auto effects" (GM or All, default GM) sets who sees these on non-friendly combatants.
+- **HT rolls after injury (B419-B423):** knockdown and stunning on a major wound or a hit to the head or vitals, consciousness when acting at 0 HP or less, death rolls at each multiple of -HP, and recovery from stun. Failures add Physical Stun, Prone, Unconscious, Mortally Wounded or Dead. Option "GURPS: Injury Follow-up Rolls": Off, Auto (the default) or Manual. It covers NPCs and the player characters no player owns, and Off turns the rolls off for everyone.
+- **Manual rolls** wait in the combat tracker under the combatant, with the attribute, the modifier and the number to roll against, and a note on where the modifier comes from when there is one. The GM sees them all, and a player sees those of their own characters. Rolling one applies its result.
+- Each player chooses Auto (the default) or Manual for the characters they control with the Per User option "GURPS: Injury Follow-up Rolls", whatever the GM's option says (unless it is Off).
+- A player character's automatic HT rolls after injury are thrown by its player's client, with the player's dice. The GM throws them when the player is not connected, or leaves before the result is back. A roll with no result after 30 seconds moves to the combat tracker as a waiting roll and no longer holds the others back.
+- A player character's HT rolls after injury are always shown to everyone. An NPC's are shown only when "Chat: Show GM rolls" is on.
+- **Physical and mental stun (B420):** the Stunned condition is now two. Injury causes Physical Stun, recovered from on HT. Mental Stun is added from the Effects window and recovered from on IQ, or on Will with `RECOVER: Will` in the effect (the Mental Stun (Will) button). A combatant can have both, and rolls for each at the end of every turn. `IF: Stunned` and `IMMUNE: stunned` in existing effects still work, for either kind.
+- "Turn: Show effects on notice" set to Conditions now lists only the conditions among a combatant's effects (Prone, Shock, Physical Stun and so on, by name). It listed nothing before.
+- **Consciousness Roll:** this effect is added at the start of each turn at 0 HP or less, with the ACTN expiry. Its bearer rolls to stay conscious on their next ability, melee, ranged or defense roll, which ends the effect until their next turn. Moving their token on a map during their own turn calls for the roll too, once a turn. The roll follows the move; with "GURPS: Roll for Consciousness" on Before Action, a failed automatic roll puts the token back where it stood when the turn began. Doing nothing needs no roll. Its expiry setting can be changed (1/RD, ALL and so on) to change how often the roll is made.
+- House Rule option "GURPS: Roll for Consciousness": After Action (the default) or Before Action, where a failure loses the action.
+- House Rule option "GURPS: Graded Knockdown": Off (the default) or On. When On, a knockdown roll failed by 1 stuns, by 2 stuns and brings to the knees, by 3 also disarms, by 4 stuns, knocks prone and disarms, and by 5 or more knocks out.
+- Death rolls are made before the knockdown roll of the same injury, one for each multiple of HP it passed. A death stops the remaining rolls.
+- Rolls waiting in the combat tracker are listed death rolls first, then knockdown rolls, then the rest in the order they were called for. Automatic rolls are made in the same order.
+- Physical Stun and Mental Stun carry `SKIPTURN`: the stunned combatant's turn is skipped, and the recovery roll is still made at its end.
+- Unconscious, Mortally Wounded, Dead and Destroyed carry `SKIPTURN`, so their bearer's turn is skipped. The Effects window has a button for each. When the ruleset adds one of them it also adds Prone, unless the combatant is already Prone or Supine.
+- The dead, the destroyed, the mortally wounded and the unconscious now count for the CT's delete button, death markers and "Turn: Skip dead non-ally": a combatant with a Dead, Destroyed, Mortally Wounded or Unconscious effect that is switched on, one at -5xHP or worse who can die of it (no `IMMUNE: dead`), or one unconscious from lost FP. Being at -1xHP or worse no longer counts.
+- `IF:` and `IFT:` can check HP against a multiple: `IF: -2HP` (or `-2xHP`) holds at -2xHP or worse, and `-0HP` at 0 HP or less.
+- A `Dead` or `Destroyed` behind a conditional counts for as long as the conditional holds, as in `Fragile; IF: -1HP; Dead; SKIPTURN`.
+- `HT` and `CHECK` effects can filter on `knockdown`, `consciousness`, `death` and `stun`, as in `Hard to Kill 2; HT: +2 death`.
 
 ### Combat and damage
 - Damage in parts, such as "1d imp, 2d cut", rolls each part as its own hit instead of one combined roll.
@@ -64,7 +83,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Rapid fire reports hits only on a success.
 - Ranged rolls no longer open the map to measure distance.
 - Damage dropped on the CT applies correctly.
-- Injury applied to a vehicle lowers its HP in the CT, as it does for characters. Below 1/3 HP a vehicle gets Half Move and Dodge, and `MOVE` effects change a vehicle's Move.
+- Injury applied to a vehicle lowers its HP in the CT, as it does for characters. Below 1/3 HP a vehicle gets Half Move & Dodge, and `MOVE` effects change a vehicle's Move.
 - Hour and day effects from the library no longer tick down as seconds.
 - Rolls against a value written with more than a number, such as a vehicle's ST/HP "50/70" or HT "11c", use the first number instead of 0.
 

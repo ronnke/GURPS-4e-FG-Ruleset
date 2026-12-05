@@ -29,8 +29,6 @@ COLOR_FATIGUE_FATIGUED = "AF7817";
 COLOR_FATIGUE_SERIOUS = "E56717";
 COLOR_FATIGUE_UNCONSCIOUS = "C11B17";
 
-local _fnIsDyingOrDeadStatus = nil;
-
 function onInit()
 	ActorHealthManager.registerStatusHealthColor(ActorManagerGURPS4e.STATUS_HEALTH_HEALTHY, ActorManagerGURPS4e.COLOR_HEALTH_HEALTHY);
 	ActorHealthManager.registerStatusHealthColor(ActorManagerGURPS4e.STATUS_HEALTH_GOOD, ActorManagerGURPS4e.COLOR_HEALTH_GOOD);
@@ -46,9 +44,9 @@ function onInit()
 	-- HP summary ("current / max") in place of CoreRPG's d20 fields
 	GameManager.setFunction("onActorGetHealthSummary", ActorManagerGURPS4e.getHealthSummary);
 
-	-- GURPS also counts Critical (-1xHP or worse) as dying
-	_fnIsDyingOrDeadStatus = ActorHealthManager.isDyingOrDeadStatus;
+	-- The dead, the destroyed, the mortally wounded and the unconscious count as dying or dead, not those at -1xHP or worse
 	ActorHealthManager.isDyingOrDeadStatus = ActorManagerGURPS4e.isDyingOrDeadStatus;
+	ActorHealthManager.isDyingOrDead = ActorManagerGURPS4e.isDyingOrDead;
 
 	-- A PC's pools are under "attributes" on the sheet; an NPC's or vehicle's are on its CT entry
 	for _,sKey in ipairs({ "injury", "fatigue", "hps", "fps", "hpstatus", "fpstatus" }) do
@@ -209,7 +207,7 @@ function isBelowOneThird(nMax, nLost)
 	return (nMax > 0) and ((nLost * 3) > (nMax * 2));
 end
 
--- Keeps one effect named sName on the CT entry while bWanted(rActor)
+-- Keeps one effect named sName on the CT entry while bWanted(rActor) and "GURPS: Apply Automatic Conditions" is on
 function updateAutoEffect(v, sName, sEffect, bWanted)
 	if not Session.IsHost then
 		return;
@@ -219,7 +217,7 @@ function updateAutoEffect(v, sName, sEffect, bWanted)
 		return;
 	end
 
-	local sWanted = bWanted(rActor) and sEffect or "";
+	local sWanted = (InjuryManagerGURPS4e.hasAutoConditions() and bWanted(rActor)) and sEffect or "";
 	local bFound = false;
 	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, sName)) do
 		if (DB.getValue(nodeEffect, "label", "") == sWanted) and not bFound then
@@ -370,13 +368,17 @@ function getFPStatusThreshold(v)
 	return getStatusThreshold("FP", nPercent, nFP, ActorManagerGURPS4e.getFatigue(ActorManager.resolveActor(v)));
 end
 
-function isDyingOrDead(rActor)
-	local _, sStatus = ActorManagerGURPS4e.getInjuryPercent(rActor);
-	return ActorManagerGURPS4e.isDyingOrDeadStatus(sStatus);
+-- Dead, destroyed, mortally wounded or unconscious (see ActionInjuryRoll.isDown). Being at -1xHP or worse does not count
+function isDyingOrDead(v)
+	local rActor = ActorManager.resolveActor(v);
+	if not rActor then
+		return false;
+	end
+	return ActionInjuryRoll.isDown(rActor);
 end
 
 function isDyingOrDeadStatus(sStatus)
-	return (sStatus == ActorManagerGURPS4e.STATUS_HEALTH_CRITICAL) or _fnIsDyingOrDeadStatus(sStatus);
+	return (sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DEAD) or (sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED);
 end
 
 --

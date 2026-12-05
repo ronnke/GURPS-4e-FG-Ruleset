@@ -255,15 +255,6 @@ end
 
 -- Working shown as a formula such as ((6d6*3+18)/2)*2.5 when FG evaluates it to the same total
 function showAdjustedTotal(rMessage, rRoll, tAdjusted)
-	local tSteps = {};
-	if tAdjusted.bHalfDamage then
-		table.insert(tSteps, "HALVED");
-	end
-	if tAdjusted.nMult then
-		table.insert(tSteps, tAdjusted.sMult);
-	end
-	rMessage.text = rMessage.text .. string.format("\n[%s TO %d]", table.concat(tSteps, ", "), tAdjusted.nTotal);
-
 	local tDice = UtilityManager.copyDeep(rRoll.aDice);
 	local sRolled = tDice.expr;
 	local nRolled = Utility.getDiceTotal(tDice);

@@ -14,12 +14,16 @@ function onInit()
 	local node = getDatabaseNode();
 	DB.addHandler(DB.getPath(node, "hps"), "onUpdate", self.onHealthChanged);
 	DB.addHandler(DB.getPath(node, "fps"), "onUpdate", self.onFatigueChanged);
+	DB.addHandler(DB.getPath(node, "effects"), "onChildUpdate", self.onHealthChanged);
+	DB.addHandler(DB.getPath(node, "effects"), "onChildDeleted", self.onHealthChanged);
 end
 
 function onClose()
 	local node = getDatabaseNode();
 	DB.removeHandler(DB.getPath(node, "hps"), "onUpdate", self.onHealthChanged);
 	DB.removeHandler(DB.getPath(node, "fps"), "onUpdate", self.onFatigueChanged);
+	DB.removeHandler(DB.getPath(node, "effects"), "onChildUpdate", self.onHealthChanged);
+	DB.removeHandler(DB.getPath(node, "effects"), "onChildDeleted", self.onHealthChanged);
 end
 
 function onActiveChanged()
@@ -47,7 +51,7 @@ function onHealthChanged()
 	ctstatus.subwindow.hpstatus.setColor(sColor);
 
 	if not self.isPC() then
-		idelete.setVisible(ActorManagerGURPS4e.isDyingOrDeadStatus(sStatus));
+		idelete.setVisible(ActorManagerGURPS4e.isDyingOrDead(rActor));
 	end
 end
 

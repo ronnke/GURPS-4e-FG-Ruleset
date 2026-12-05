@@ -35,6 +35,9 @@ function onInit()
 	EffectManagerGURPS4e.registerEffectQueries();
 	ActionsManager.registerResultHandler("effectdice", EffectManagerGURPS4e.onEffectDiceRoll);
 
+	-- "Turn: Show effects on notice" set to Conditions
+	EffectManager.getEffectStringConditions = EffectManagerGURPS4e.getEffectStringConditions;
+
 	local tExpirationVar = EffectVarManager.getEffectVar("sExpiration");
 	if tExpirationVar then
 		tExpirationVar.fDisplay = EffectManagerGURPS4e.getExpirationSummary;
@@ -225,9 +228,9 @@ function setupNoTickUnits(rEffect)
 	return true;
 end
 
--- GM-only on non-friendly combatants unless AUTOEFFVIS is "all"
+-- GM-only on non-friendly combatants
 function getAutoEffectGMOnly(rActor)
-	if OptionsManager.isOption("AUTOEFFVIS", "all") or ActorManager.isFaction(rActor, "friend") then
+	if ActorManager.isFaction(rActor, "friend") then
 		return 0;
 	end
 	return 1;
@@ -242,13 +245,68 @@ function addAutoEffect(rActor, sEffect, sExpiration)
 	});
 end
 
-function getEffectNodesByName(rActor, sName)
+-- A condition's name as DataCommon writes it, whatever case it comes in
+function getConditionName(sCondition)
+	local sLower = StringManager.trim(sCondition or ""):lower();
+	for _,s in ipairs(DataCommon.conditions or {}) do
+		if s:lower() == sLower then
+			return s;
+		end
+	end
+	for sPreset,_ in pairs(DataCommon.conditionpresets or {}) do
+		if sPreset:lower() == sLower then
+			return sPreset;
+		end
+	end
+	return sCondition;
+end
+
+-- A condition as its preset button adds it
+function getConditionEffect(sCondition)
+	sCondition = EffectManagerGURPS4e.getConditionName(sCondition);
+	local tPreset = (DataCommon.conditionpresets or {})[sCondition or ""] or {};
+	local sName = tPreset.sEffectName or sCondition;
+	if (tPreset.sTags or "") ~= "" then
+		sName = sName .. "; " .. tPreset.sTags;
+	end
+	return {
+		sName = sName,
+		nDuration = tPreset.nDuration or 0,
+		sExpiration = tPreset.sExpiration or "",
+		sApply = tPreset.sApply or "",
+		sInitSource = "target",
+	};
+end
+
+-- Adds a condition its bearer lacks; sNote joins its text. With bReactivate, one that is switched off is switched back on
+function addAutoCondition(rActor, sCondition, sNote, bReactivate)
+	local rEffect = EffectManagerGURPS4e.getConditionEffect(sCondition);
+	local sName = EffectManager.parseEffect(rEffect.sName)[1];
+	local tNodes = EffectManagerGURPS4e.getEffectNodesByName(rActor, sName);
+	if #tNodes > 0 then
+		if bReactivate and (#EffectManagerGURPS4e.getEffectNodesByName(rActor, sName, true) == 0) then
+			EffectManagerGURPS4e.reactivateEffect(rActor, tNodes[1], rEffect);
+		end
+		return;
+	end
+	if (sNote or "") ~= "" then
+		rEffect.sName = rEffect.sName .. "; " .. sNote;
+	end
+	rEffect.nGMOnly = EffectManagerGURPS4e.getAutoEffectGMOnly(rActor);
+	EffectManager.addEffectByTable(rActor, rEffect);
+end
+
+-- The effects whose first part is the name, in any case; bActiveOnly leaves out those that are switched off
+function getEffectNodesByName(rActor, sName, bActiveOnly)
 	local tNodes = {};
 	local nodeCT = ActorManager.getCTNode(rActor);
-	if nodeCT then
+	local sLower = (sName or ""):lower();
+	if nodeCT and (sLower ~= "") then
 		for _,nodeEffect in ipairs(DB.getChildList(nodeCT, "effects")) do
-			if EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))[1] == sName then
-				table.insert(tNodes, nodeEffect);
+			if (EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))[1] or ""):lower() == sLower then
+				if not bActiveOnly or (DB.getValue(nodeEffect, "isactive", 0) ~= 0) then
+					table.insert(tNodes, nodeEffect);
+				end
 			end
 		end
 	end
@@ -261,6 +319,19 @@ local function announceNotAdded(rActor, rEffect, sStatusRes)
 	end
 	local sMsg = string.format("%s ['%s'] -> [%s]", Interface.getString("effect_label"), rEffect.sName or "", Interface.getString(sStatusRes));
 	EffectManager.message(sMsg, rActor, ((rEffect.nGMOnly or 0) == 1));
+end
+
+-- Switches an effect of rEffect's name back on, unless its bearer has become immune to it since
+function reactivateEffect(rActor, nodeEffect, rEffect)
+	if EffectManagerGURPS4e.isImmuneToEffect(rActor, rEffect) then
+		announceNotAdded(rActor, rEffect, "effect_status_targetimmune");
+		return;
+	end
+	if Session.IsHost then
+		DB.setValue(nodeEffect, "isactive", "number", 1);
+	else
+		EffectManager.notifySetActive(nodeEffect);
+	end
 end
 
 function onEffectPreAdd(rActor, rEffect)
@@ -434,31 +505,52 @@ local _tAttributeTags = {
 };
 -- Key of the GURPS roll descriptors in CoreRPG's effect query filters
 local FILTER_KEY = "gurps";
+-- The names of the conditions, in lower case (see isCondition)
+local _tConditionNames = {};
 
 function registerEffectQueries()
-	-- Conditions by name in IF: and IFT: ("IF: Prone"), with those the preset buttons add under another name
+	-- Conditions by name in IF: and IFT: ("IF: Prone"), with those the preset buttons add and the names conditions used to go by
 	EffectManager.registerBasicConditionals();
 	local tConditions = {};
-	for _,s in ipairs(DataCommon.conditions or {}) do
-		table.insert(tConditions, s:lower());
-	end
-	local tAdded = {};
-	for _,tPreset in pairs(DataCommon.conditionpresets or {}) do
-		local s = (tPreset.sEffectName or ""):lower();
-		if (s ~= "") and not tAdded[s] then
-			tAdded[s] = true;
+	_tConditionNames = {};
+	local function addCondition(s)
+		s = s:lower();
+		if (s ~= "") and not _tConditionNames[s] then
+			_tConditionNames[s] = true;
 			table.insert(tConditions, s);
 		end
 	end
-	EffectQueryManager.setConditionalCheckDescriptors("CONDITION", tConditions);
+	for _,s in ipairs(DataCommon.conditions or {}) do
+		addCondition(s);
+	end
+	for sPreset,tPreset in pairs(DataCommon.conditionpresets or {}) do
+		addCondition(tPreset.sEffectName or sPreset);
+	end
+	for sAlias,_ in pairs(DataCommon.conditionaliases or {}) do
+		addCondition(sAlias);
+	end
+	EffectManager.setConditionalCheck("CONDITION", EffectManagerGURPS4e.onConditionCheck, tConditions);
 
-	-- STATUS checks the GURPS health statuses ("IF: Serious")
+	-- STATUS checks the GURPS health statuses ("IF: Serious"); one that is a condition by name too is left to onConditionCheck
 	local tStatus = {};
 	for _,s in ipairs(EffectManagerGURPS4e.getHealthStatusNames()) do
-		table.insert(tStatus, s:lower());
+		if not _tConditionNames[s:lower()] then
+			table.insert(tStatus, s:lower());
+		end
 	end
 	table.insert(tStatus, "wounded");
 	EffectManager.setConditionalCheck("STATUS", EffectManagerGURPS4e.onStatusCheck, tStatus);
+
+	-- HP checks injury against a multiple of HP ("IF: -2HP"). Any number goes, so the check is known by its shape, not from a list
+	EffectManager.setConditionalCheck("HP", EffectManagerGURPS4e.onHitPointsCheck, {});
+	local fnFromDescriptor = EffectQueryManager.getConditionalCheckFromDescriptor;
+	EffectQueryManager.getConditionalCheckFromDescriptor = function(s)
+		local sKey, sCheck, bInvert = fnFromDescriptor(s);
+		if ((sKey or "") == "") and EffectManagerGURPS4e.getHitPointsMultiple(sCheck) then
+			return "HP", sCheck, bInvert;
+		end
+		return sKey, sCheck, bInvert;
+	end;
 
 	-- Roll descriptors filter effect parts when a query carries them
 	local fnPrevCompFilter = GameManager.getFunction("onEffectCheckCompFilter");
@@ -472,6 +564,70 @@ function registerEffectQueries()
 		end
 		return true;
 	end);
+end
+
+-- The conditions that now stand for the name, from DataCommon.conditionaliases: "Stunned" is Physical Stun or Mental Stun
+function getConditionAliases(s)
+	local sLower = StringManager.trim(s or ""):lower();
+	for sAlias,tNames in pairs(DataCommon.conditionaliases or {}) do
+		if sAlias:lower() == sLower then
+			return tNames;
+		end
+	end
+	return {};
+end
+
+-- In place of EffectQueryManager.onConditionCheck: old names ("Stunned") and health status names ("Dead") hold too
+function onConditionCheck(rActor, sCheck, ...)
+	if EffectQueryManager.onConditionCheck(rActor, sCheck, ...) then
+		return true;
+	end
+	for _,sName in ipairs(EffectManagerGURPS4e.getConditionAliases(sCheck)) do
+		if EffectQueryManager.onConditionCheck(rActor, sName, ...) then
+			return true;
+		end
+	end
+	local sLower = StringManager.trim(sCheck or ""):lower();
+	for _,s in ipairs(EffectManagerGURPS4e.getHealthStatusNames()) do
+		if s:lower() == sLower then
+			return EffectManagerGURPS4e.onStatusCheck(rActor, sCheck);
+		end
+	end
+	return false;
+end
+
+-- A condition by name, whatever its case
+function isCondition(s)
+	return (_tConditionNames[StringManager.trim(s or ""):lower()] == true);
+end
+
+-- In place of EffectManager.getEffectStringConditions, which looks names up in lower case and finds none of the GURPS ones
+function getEffectStringConditions(nodeEffect, bPublicOnly, sSeparator)
+	if not nodeEffect or (DB.getValue(nodeEffect, "isactive", 0) ~= 1) then
+		return "";
+	end
+	local bGMOnly = false;
+	if EffectVarManager.getEffectVarFromNode(nodeEffect, "nGMOnly", 0) == 1 then
+		if not Session.IsHost or bPublicOnly then
+			return "";
+		end
+		bGMOnly = true;
+	end
+
+	local tConditions = {};
+	for _,sComp in ipairs(EffectManager.parseEffect(EffectVarManager.getEffectVarFromNode(nodeEffect, "sName", ""))) do
+		if EffectManagerGURPS4e.isCondition(sComp) then
+			table.insert(tConditions, StringManager.trim(sComp));
+		end
+	end
+	if #tConditions == 0 then
+		return "";
+	end
+	local sOutput = table.concat(tConditions, sSeparator or " | ");
+	if bGMOnly then
+		return string.format("(%s)", sOutput);
+	end
+	return sOutput;
 end
 
 --
@@ -599,6 +755,25 @@ function getHealthStatusNames()
 		ActorManagerGURPS4e.STATUS_HEALTH_CRITICAL, ActorManagerGURPS4e.STATUS_HEALTH_DEAD,
 		ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED,
 	};
+end
+
+-- The multiple in "-2HP", "-2xHP" or "-2 x HP": 2. nil for anything else
+function getHitPointsMultiple(s)
+	local sNumber = StringManager.trim(s or ""):lower():match("^%-%s*(%d*%.?%d+)%s*[x%*]?%s*hp$");
+	return tonumber(sNumber or "");
+end
+
+-- "IF: -2HP": HP are at -2xHP or worse. "-0HP" is 0 HP or less
+function onHitPointsCheck(rActor, sCheck)
+	local nMultiple = EffectManagerGURPS4e.getHitPointsMultiple(sCheck);
+	if not rActor or not nMultiple then
+		return false;
+	end
+	local nHP = ActorManagerGURPS4e.getHitPoints(rActor);
+	if nHP <= 0 then
+		return false;
+	end
+	return ActorManagerGURPS4e.getInjury(rActor) >= ((nMultiple + 1) * nHP);
 end
 
 -- "Wounded" is any injury
@@ -1056,6 +1231,16 @@ function isImmuneToEffect(rActor, rEffect)
 		return false;
 	end
 	local tNameSet = EffectManagerGURPS4e.buildDescriptorSet(tNames);
+	-- A name the effect used to go by counts too: "IMMUNE: stunned" still stops either kind of stun
+	for sAlias,tAliased in pairs(DataCommon.conditionaliases or {}) do
+		for _,s in ipairs(tAliased) do
+			if tNameSet[s:lower()] then
+				table.insert(tNames, sAlias:lower());
+				tNameSet[sAlias:lower()] = true;
+				break;
+			end
+		end
+	end
 	local rSource = ((rEffect.sSource or "") ~= "") and EffectManager.getSourceActor(rEffect) or nil;
 	for _,tCompData in ipairs(EffectManagerGURPS4e.getEffectComps(rActor, TAG_IMMUNE, tNames, rSource, { bIgnoreExpire = true })) do
 		for _,s in ipairs(tCompData.remainder or {}) do

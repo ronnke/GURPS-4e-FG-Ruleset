@@ -24,6 +24,8 @@
 			<number_clientct_fps name="fps" insertbefore="name" />
 			<number_clientct_hps name="hps" insertbefore="name" />
 			<number_clientct_speed name="speed" insertbefore="name" />
+
+			<sub_ct_section_injuryrolls name="sub_injuryrolls" insertbefore="summary_targets" />
       
 		</sheetdata>
 	</windowclass>

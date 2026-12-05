@@ -127,11 +127,14 @@ function applyDamage()
 	local nInjury = DB.getValue(node, "injury", 0);
 	local sDamageType = DB.getValue(node, "damagetype", "");
 	local sMessage = DB.getValue(node, "message", "");
+	local sHitLocation = hitlocation.getValue();
+	local sInjuryTolerance = injurytolerance.getValue();
 
 	if Session.IsHost then
 		local rTarget = ActorManager.resolveActor(sTargetNode);
 		if rTarget then
-			InjuryManagerGURPS4e.applyToPools(ActorManager.resolveActor(sSourceNode), rTarget, sDamageType, nInjury, sMessage);
+			InjuryManagerGURPS4e.applyToPools(ActorManager.resolveActor(sSourceNode), rTarget, sDamageType, nInjury, sMessage,
+				{ sHitLocation = sHitLocation, sInjuryTolerance = sInjuryTolerance });
 		end
 	else
 		local msgOOB = {
@@ -141,6 +144,8 @@ function applyDamage()
 			nInjury = nInjury,
 			sDamageType = sDamageType,
 			sMessage = sMessage,
+			sHitLocation = sHitLocation,
+			sInjuryTolerance = sInjuryTolerance,
 		};
 		Comm.deliverOOBMessage(msgOOB, "");
 	end

@@ -17,6 +17,8 @@ actions = {
 	["reaction"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = true },
 	["initiative"] = { bUseModStack = true, bAddMod = true },
 	["effectdice"] = { sIcon = "action_effect", bAddMod = true },
+	["injuryroll"] = { sIcon = "action_roll", bAddMod = false },
+	["injuryrollmanual"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = false },
 };
 
 languages = {};

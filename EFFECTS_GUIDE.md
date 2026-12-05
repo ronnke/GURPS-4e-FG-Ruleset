@@ -38,7 +38,7 @@ A number changes effective skill, not the 3d6 roll. These tags take `+`, `x`, `/
 
 | Tag | Changes | Filters |
 |---|---|---|
-| `ST` `DX` `IQ` `HT` `WILL` `PER` | Rolls against that attribute | |
+| `ST` `DX` `IQ` `HT` `WILL` `PER` | Rolls against that attribute | the rolls after injury (section 7): `knockdown`, `consciousness`, `death`, `stun` |
 | `CHECK` | Every success roll: attribute, skill, spell, power, attack, defense | any of the words below |
 | `SKILL` `SPELL` `POWER` `OTHER` | Skill, spell, power or Other ability rolls | the name, or its attribute (`dx`, `iq`) |
 | `ATK` | The bearer's attack rolls | `melee`, `ranged`, weapon name, mode name |
@@ -58,11 +58,13 @@ A number changes effective skill, not the 3d6 roll. These tags take `+`, `x`, `/
 | `DR` | target | The bearer's DR | `+` |
 | `VULN` | target | Multiplies injury | number |
 | `DMGRED` | target | Divides injury | number |
-| `IMMUNE` | target | No injury from the damage types named, or from any if none is named. With an effect name, stops that effect being added. | filters only |
+| `IMMUNE` | target | No injury from the damage types named, or from any if none is named | filters only |
 | `INJ` | attacker | Injury of each hit the bearer makes, after DR | `+`, dice, `x`, `/` |
 | `@INJ` | target | Injury of each hit on the bearer, after DR | `+`, dice, `x`, `/` |
 
 Filters for `DMG`: `melee`, `ranged`, weapon name, mode name and damage type (`cut`, `cr`, `imp`, `pi`, `burn`, `tox`, ...). The other tags, except `IMMUNE`, can also filter on hit location (`Skull`, `Face`, `Torso`, `Vitals`, `Arm`, `Leg`, ...).
+
+`IMMUNE:` also takes an effect name, which stops that effect being added (`IMMUNE: shock`), or one of the rolls after injury (section 7).
 
 ### Ongoing
 
@@ -80,12 +82,22 @@ A conditional controls every part after it. `IF:` checks the bearer and `IFT:` c
 
 | Check | True when | Example |
 |---|---|---|
-| A condition or effect name | The combatant has it | `IF: Prone` |
+| A condition or effect name | The combatant has it. `Stunned` is true for `Physical Stun` or `Mental Stun`. | `IF: Prone` |
 | `CUSTOM(name)` | The combatant has an effect of that name | `IF: CUSTOM(Berserk)` |
-| A health status | It is `Healthy`, `Good`, `Fair`, `Serious`, `Critical`, `Dead` or `Destroyed`, or `Wounded` for any injury | `IF: Serious` |
+| A health status | It is `Healthy`, `Good`, `Fair`, `Serious`, `Critical`, `Dead` or `Destroyed`, or `Wounded` for any injury. `Dead` and `Destroyed` are also true with an effect of that name. | `IF: Serious` |
+| `-nHP` | HP are at -n x HP or worse, for any number n. `-0HP` is 0 HP or less. `-2xHP` reads the same as `-2HP`. | `IF: -2HP` |
 | `FACTION(x)` | Faction is `friend`, `neutral` or `foe` | `IFT: FACTION(foe)` |
 | `NAME(text)` | The CT name contains the text | `IFT: NAME(Orc)` |
 | `RANGE(n)` | The other side is within n | `IFT: RANGE(2)` |
+
+`Dead` and `Destroyed` can sit behind a conditional. With `Fragile; IF: -1HP; Dead; SKIPTURN` the bearer counts as dead at -1xHP or worse: no more injury rolls, and the CT treats them as dead. They stop counting when the injury comes back above the line. The CT also treats a combatant with `Mortally Wounded` or `Unconscious` as dead (delete button, death marker, "Turn: Skip dead non-ally"), though further injury still calls for death rolls.
+
+### Other
+
+| Tag | Does | Example |
+|---|---|---|
+| `SKIPTURN` | The CT skips the bearer's turn. Takes no amount. | `Unconscious; SKIPTURN` |
+| `RECOVER: Will` | In a `Mental Stun` effect, the roll to recover is made on Will, not IQ | `Mental Stun; RECOVER: Will; SKIPTURN; DEF: -4` |
 
 ## 4. Duration
 
@@ -96,6 +108,8 @@ Durations are in seconds, one per turn. The expiration button on the effect sets
 - **+STA**, **+END**: counts up at the start or end of the turn, and never expires.
 - **HR**, **DAY**, **PERM**: never counts down in combat.
 
+The apply button limits how often an effect is used: **All Rolls** (the default), **One Action** or **One Roll** (the effect ends after the next action or roll it changes), **Apply Each Once** (each part ends once it is used), **Once per turn**, **Once per round** or **Twice per round**.
+
 ## 5. Things to know
 
 - **Use commas between filters.** `CHECK: -2 dx, iq` means DX or IQ. `CHECK: -2 dx iq` matches nothing.
@@ -105,20 +119,48 @@ Durations are in seconds, one per turn. The expiration button on the effect sets
 - **Order.** Rolls and Move are set, then multiplied, then added to. Damage and injury are added to, then multiplied.
 - **Stacking.** Matching numbers add together and multipliers multiply together. Only the highest `VULN` and `DMGRED` count.
 - **Targeted effects** apply only to rolls against their targets.
-- **Special names.** An effect named `SKIPTURN` makes the CT skip the combatant's turn. One named `Aim` shows an aim icon on the token.
+- **A switched-off effect does nothing**, and does not count for `IF:`.
+- **An effect named `Aim`** shows an aim icon on the token.
 - **Only the roll changes**, not the scores on the sheet. The CT and the locked character sheet show Dodge, Parry and Block after `DEF` effects, and the tooltip of a roll shows it after effects.
 
 ## 6. Automatic effects
 
-The ruleset adds these by itself and removes them on recovery.
+The ruleset adds these by itself. On combatants that are not friendly they are GM-only.
+
+The option "GURPS: Apply Automatic Conditions" (On by default) covers Shock, Fatigued, Half Move & Dodge, Dead at -5xHP and Destroyed at -10xHP. Off, none of them is added, and Fatigued and Half Move & Dodge are removed. Dead and Destroyed follow the injury as those two follow their pools: Dead is kept on at -5xHP or worse and Destroyed at -10xHP or worse, and each is removed when the injury comes back over its line. This is so however the injury changes, applied as damage, healed or typed in, and whatever the option for the rolls says. A Dead from a failed death roll above -5xHP stays until you remove it.
 
 | When | Effect |
 |---|---|
-| Injured | `Shock; CHECK: -N dx, iq; ATK: -N` (N up to 4, until the end of the next turn) |
-| Below 1/3 FP | `Low FP; ST: /2 [up]` |
-| Below 1/3 HP or FP | `Half Move and Dodge; MOVE: /2 [up]; DEF: /2 [up] dodge` |
+| Injured | `Shock; CHECK: -N dx, iq; ATK: -N` (N up to 4, ends next turn) |
+| Below 1/3 FP | `Fatigued; ST: /2 [up]` |
+| Below 1/3 HP or FP | `Half Move & Dodge; MOVE: /2 [up]; DEF: /2 [up] dodge` |
+| 0 HP or less, each turn | `Consciousness Roll` (the bearer's next action, or moving their token on their own turn, calls for the HT roll) |
+| Knockdown roll failed | `Physical Stun; SKIPTURN; DEF: -4` and `Prone` |
+| Knockdown failed by 5+, or consciousness failed | `Unconscious; SKIPTURN` and `Prone` |
+| Death roll failed, or -5xHP | `Dead; SKIPTURN`, or `Mortally Wounded; SKIPTURN` if failed by 1 or 2, and `Prone` |
+| -10xHP | `Destroyed; SKIPTURN` and `Prone` |
 
-## 7. Examples
+## 7. Rolls after injury
+
+The ruleset makes these rolls for characters and NPCs in the CT. The option "GURPS: Injury Follow-up Rolls" sets them to Off, Auto or Manual. Effects change them like any other attribute roll, and a filter picks one roll out.
+
+| Roll | Tag | Filter | Not rolled with |
+|---|---|---|---|
+| Knockdown and stunning | `HT` | `knockdown`, hit location | `IMMUNE: knockdown` |
+| Consciousness | `HT` | `consciousness` | `IMMUNE: consciousness` or `IMMUNE: unconscious` |
+| Death | `HT` | `death` | `IMMUNE: death` or `IMMUNE: dead` |
+| Recovery from `Physical Stun` | `HT` | `stun` | |
+| Recovery from `Mental Stun` | `IQ`, or `WILL` with `RECOVER: Will` | `stun` | |
+
+- **`CHECK`** changes these rolls too, with the same filters.
+- **No filter means every roll on that attribute.** `HT: +1` changes all HT rolls, these included. `HT: +1 death` changes death rolls only.
+- **`IMMUNE: unconscious`** also stops the `Unconscious` effect, so a knockdown roll failed by 5 or more only stuns.
+- **`IMMUNE: stunned`** stops both `Physical Stun` and `Mental Stun`.
+- **House Rule option "GURPS: Graded Knockdown"** (Off by default). When On, a failed knockdown roll does more the further it fails by. By 1: `Physical Stun`. By 2: `Physical Stun` and `Kneeling`. By 3: `Physical Stun`, `Kneeling` and `Disarmed`. By 4: `Physical Stun`, `Prone` and `Disarmed`. By 5 or more, or on a critical failure: `Unconscious` and `Prone`.
+- **`IMMUNE: dead`** also stops the `Dead` effect, at -5xHP too. Its bearer is not dead by HP and goes on rolling for knockdown and consciousness, down to -10xHP.
+- **`IMMUNE: destroyed`** stops the `Destroyed` effect. Without `IMMUNE: dead` as well, its bearer still dies at -5xHP.
+
+## 8. Examples
 
 ### Rolls
 
@@ -129,7 +171,6 @@ The ruleset adds these by itself and removes them on recovery.
 | `Magery 2; SPELL: +2 iq` | +2 to IQ-based spells |
 | `Drugged; IQ: -2; CHECK: -2 iq` | -2 to IQ rolls and IQ-based skills, spells and powers |
 | `Hurt Hand; DX: -2; CHECK: -2 dx; ATK: -2` | -2 to DX rolls, everything DX-based, and attacks |
-| `Combat Reflexes; DEF: +1; SKILL: +1 Fast-Draw` | +1 to defenses and Fast-Draw |
 | `Aim; ATK: +3 ranged` | +3 to ranged attacks |
 | `Hurt Arm; ATK: -2 melee; DEF: -2 parry, block` | -2 to melee attacks, parries and blocks |
 | `Smoke; @ATK: -2 ranged` | On the target: -2 to ranged attacks against it |
@@ -155,10 +196,21 @@ The ruleset adds these by itself and removes them on recovery.
 | `Vulnerability; VULN: 2 burn` | Double injury from burning damage |
 | `Damage Reduction; DMGRED: 2` | Half injury |
 | `Immunity to Poison; IMMUNE: tox` | No injury from toxic damage |
-| `High Pain Threshold; IMMUNE: shock` | Never gets the Shock effect |
 | `Envenomed; INJ: +1` | +1 injury on each hit that gets through DR |
 | `Venom; INJ: 1d imp` | +1d injury on impaling hits that get through DR |
 | `Tough Hide; @INJ: -1` | Takes 1 less injury from each hit |
+
+### Rolls after injury
+
+| Effect | What it does |
+|---|---|
+| `High Pain Threshold; HT: +3 knockdown; IMMUNE: shock` | +3 to knockdown rolls, and never gets the Shock effect |
+| `Low Pain Threshold; HT: -4 knockdown` | -4 to knockdown rolls |
+| `Hard to Kill 1; HT: +1 death` | +1 to death rolls |
+| `Hard to Subdue 1; HT: +1 consciousness` | +1 to rolls to stay conscious |
+| `Combat Reflexes; DEF: +1; IQ: +6 stun; WILL: +6 stun` | +1 to defenses, and +6 to recover from mental stun |
+| `Construct; IMMUNE: knockdown, unconscious` | No knockdown or consciousness rolls, and never knocked out |
+| `Unfazed; IMMUNE: consciousness` | No rolls to stay conscious at 0 HP or less |
 
 ### Ongoing and conditional
 

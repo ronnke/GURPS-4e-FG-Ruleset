@@ -299,6 +299,7 @@ conditions = {
 	"Blinded",
 	"Bound",
 	"Committed",
+	"Consciousness Roll",
 	"Cover",
 	"Cover (Very Light)",
 	"Cover (Light)",
@@ -307,13 +308,19 @@ conditions = {
 	"Cover (Full)",
 	"Crippled",
 	"Crouched",
+	"Dead",
+	"Destroyed",
 	"Disarmed",
 	"Drunk",
 	"Flying",
 	"Grappled",
 	"Kneeling",
+	"Mental Stun",
+	"Mental Stun (Will)",
+	"Mortally Wounded",
 	"Mounted",
 	"On Fire",
+	"Physical Stun",
 	"Pinned",
 	"Prone",
 	"Reloading",
@@ -321,7 +328,6 @@ conditions = {
 	"Shock",
 	"Sickened",
 	"Spell",
-	"Stunned",
 	"Supine",
 	"Surrendered",
 	"Surprised",
@@ -338,13 +344,28 @@ conditionpresets = {
 	["Shock"] = { nDuration = 0, sExpiration = "endnext" },
 	["On Fire"] = { nDuration = 0, sExpiration = "incend" },
 	["Spell"] = { nDuration = 0, sExpiration = "incend" },
-	["Stunned"] = { nDuration = 0, sExpiration = "incend", sTags = "DEF: -4" },
+	-- Both at once are still -4 to defend, so mental stun leaves the penalty to physical stun when its bearer has both
+	["Physical Stun"] = { nDuration = 0, sExpiration = "incend", sTags = "SKIPTURN; DEF: -4" },
+	["Mental Stun"] = { nDuration = 0, sExpiration = "incend", sTags = "SKIPTURN; IF: !Physical Stun; DEF: -4" },
+	-- RECOVER names what the roll to shake it off is made on: IQ without it (see ActionInjuryRoll)
+	["Mental Stun (Will)"] = { sEffectName = "Mental Stun", nDuration = 0, sExpiration = "incend", sTags = "RECOVER: Will; SKIPTURN; IF: !Physical Stun; DEF: -4" },
 	["Surprised"] = { nDuration = 0, sExpiration = "incend" },
+	-- Expires on its bearer's next action: the roll to stay conscious that action calls for (see ActionInjuryRoll)
+	["Consciousness Roll"] = { sApply = "action" },
+	["Unconscious"] = { sTags = "SKIPTURN" },
+	["Mortally Wounded"] = { sTags = "SKIPTURN" },
+	["Dead"] = { sTags = "SKIPTURN" },
+	["Destroyed"] = { sTags = "SKIPTURN" },
 	["Crouched"] = { sTags = "ATK: -2 melee; @ATK: -2 ranged" },
 	["Kneeling"] = { sTags = "ATK: -2 melee; DEF: -2; @ATK: -2 ranged" },
 	["Seated"] = { sTags = "ATK: -2 melee; DEF: -2; @ATK: -2 ranged" },
 	["Prone"] = { sTags = "ATK: -4 melee; DEF: -3; @ATK: -2 ranged" },
 	["Supine"] = { sTags = "ATK: -4 melee; DEF: -3; @ATK: -2 ranged" },
+};
+
+-- Names conditions used to go by, with those that stand for them now: "IF: Stunned" and "IMMUNE: stunned" still work
+conditionaliases = {
+	["Stunned"] = { "Physical Stun", "Mental Stun" },
 };
 
 --
@@ -381,6 +402,8 @@ condcomps = {
 	["Shock"] = "cond_GURPS4e_shock",
 	["Sickened"] = "cond_GURPS4e_sickened",
 	["Spell"] = "cond_GURPS4e_spell",
+	["Mental Stun"] = "cond_GURPS4e_stunned",
+	["Physical Stun"] = "cond_GURPS4e_stunned",
 	["Stunned"] = "cond_GURPS4e_stunned",
 	["Supine"] = "cond_GURPS4e_posture_supine",
 	["Surrendered"] = "cond_GURPS4e_surrendered",

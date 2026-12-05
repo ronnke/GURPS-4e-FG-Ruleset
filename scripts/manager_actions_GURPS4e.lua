@@ -14,6 +14,13 @@ function isRollSuccess(nTotal, nTarget)
 	return nTotal <= 4 or (nTotal <= 16 and nTotal <= nTarget);
 end
 
+function isRollCriticalFailure(nTotal, nTarget)
+	if ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget) then
+		return false;
+	end
+	return (nTotal == 18) or ((nTotal == 17) and (nTarget <= 15)) or ((nTotal - nTarget) >= 10);
+end
+
 function getRollResultText(nTotal, nTarget)
 	local sLabel, nMargin, bShowMargin;
 	if ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget) then
@@ -29,7 +36,7 @@ function getRollResultText(nTotal, nTarget)
 	else
 		nMargin = nTotal - nTarget;
 		bShowMargin = (nMargin > 0);
-		if nTotal == 18 or (nTotal == 17 and nTarget <= 15) or nMargin >= 10 then
+		if ActionsManagerGURPS4e.isRollCriticalFailure(nTotal, nTarget) then
 			sLabel = "[ Critical Failure! ]";
 		else
 			sLabel = "[ Failure! ]";

@@ -727,11 +727,15 @@ function migrateChar12(nodeChar)
 		return bTicked;
 	end
 
-	-- Move and Dodge the checkbox had halved are restored once the tabletop is up
-	if removeHalfMoveDodgeBox() and _tTabletopMigrations then
-		table.insert(_tTabletopMigrations, function()
+	-- Move and Dodge the checkbox had halved are restored once the tabletop is up, or at once on import
+	if removeHalfMoveDodgeBox() then
+		if _tTabletopMigrations then
+			table.insert(_tTabletopMigrations, function()
+				CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
+			end);
+		else
 			CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
-		end);
+		end
 	end
 
 	for _,sList in ipairs({ "abilities.skilllist", "abilities.spelllist", "abilities.powerlist" }) do
