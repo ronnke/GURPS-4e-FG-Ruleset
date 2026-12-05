@@ -56,6 +56,7 @@
 			<sub_ct_section name="sub_combat" insertbefore="sub_targets" />
 
 			<sub_ct_section_damage name="sub_damage" insertbefore="summary_targets" />
+			<sub_ct_section_injuryrolls name="sub_injuryrolls" insertbefore="summary_targets" />
       
 		</sheetdata>
 	</windowclass>

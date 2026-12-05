@@ -29,8 +29,25 @@ function registerOptions()
 	});
 
 	OptionsManager.registerOptionData({
-		sKey = "AUTOEFFVIS", sGroupRes = "option_header_combat",
-		tCustom = { labelsres = "option_val_all", values = "all", baselabelres = "option_val_gm", baseval = "gm", default = "gm" },
+		sKey = "AUTOINJROLL", sGroupRes = "option_header_combat",
+		tCustom = { labelsres = "option_val_injroll_auto|option_val_injroll_manual", values = "on|manual", baselabelres = "option_val_off", baseval = "off", default = "on" },
+	});
+
+	if not Session.IsHost then
+		OptionsManager.registerOptionData({
+			sKey = "PCINJROLL", sGroupRes = "option_header_client", bLocal = true,
+			tCustom = { labelsres = "option_val_injroll_manual", values = "manual", baselabelres = "option_val_injroll_auto", baseval = "auto", default = "auto" },
+		});
+	end
+
+	OptionsManager.registerOptionData({
+		sKey = "CONSCROLL", sGroupRes = "option_header_houserule",
+		tCustom = { labelsres = "option_val_consc_after", values = "after", baselabelres = "option_val_consc_before", baseval = "before", default = "after" },
+	});
+
+	OptionsManager.registerOptionData({
+		sKey = "KDGRADED", sGroupRes = "option_header_houserule",
+		tCustom = { labelsres = "option_val_on", values = "on", baselabelres = "option_val_off", baseval = "off", default = "off" },
 	});
 
 	OptionsManager.registerOptionData({

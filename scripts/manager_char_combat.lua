@@ -42,7 +42,6 @@ function onTabletopInit()
 		end
 		DB.addHandler(sActors .. ".attributes.thrust", "onUpdate", CharCombatManager.onBasicDamageChanged);
 		DB.addHandler(sActors .. ".attributes.swing", "onUpdate", CharCombatManager.onBasicDamageChanged);
-		DB.addHandler(sActors .. ".attributes.strength", "onUpdate", CharCombatManager.onRangeSTChanged);
 	end
 end
 
@@ -133,7 +132,11 @@ function onWeaponSkillDeleted(nodeList)
 end
 
 function onWeaponAttributeChanged(nodeField)
-	CharCombatManager.updateWeaponLevels(DB.getChild(nodeField, "..."));
+	local nodeActor = DB.getChild(nodeField, "...");
+	CharCombatManager.updateWeaponLevels(nodeActor);
+	if DB.getName(nodeField) == "strength" then
+		CharCombatManager.updateWeaponRanges(nodeActor);
+	end
 end
 
 function onModeSkillChanged(nodeField)
@@ -280,10 +283,6 @@ end
 
 function updateWeaponRanges(nodeActor)
 	CharCombatManager.forEachWeaponMode(nodeActor, function(nodeMode) CharCombatManager.updateModeRange(nodeMode, nodeActor); end);
-end
-
-function onRangeSTChanged(nodeField)
-	CharCombatManager.updateWeaponRanges(DB.getChild(nodeField, "..."));
 end
 
 --

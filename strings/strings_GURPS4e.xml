@@ -24,11 +24,17 @@
 	<string name="tab_traits">Traits</string>
 
 	<!-- Options -->
-	<string name="option_label_AUTOEFFVIS">Combat: Show non-friendly auto effects</string>
-	<string name="option_label_AUTORANGE">Combat: Apply Range Penalties</string>
-	<string name="option_label_AUTOSHOCK">Combat: Add Shock when injured</string>
-	<string name="option_label_RNDINIT">Combat: Randomize Turn/Initiative order</string>
-	<string name="option_val_gm">GM</string>
+	<string name="option_label_AUTOINJROLL">GURPS: Injury Follow-up Rolls</string>
+	<string name="option_label_AUTORANGE">GURPS: Apply Range Penalties</string>
+	<string name="option_label_AUTOSHOCK">GURPS: Apply Automatic Conditions</string>
+	<string name="option_label_CONSCROLL">GURPS: Roll for Consciousness</string>
+	<string name="option_label_KDGRADED">GURPS: Graded Knockdown</string>
+	<string name="option_label_PCINJROLL">GURPS: Injury Follow-up Rolls</string>
+	<string name="option_label_RNDINIT">GURPS: Randomize Turn/Initiative order</string>
+	<string name="option_val_consc_after">After Action</string>
+	<string name="option_val_consc_before">Before Action</string>
+	<string name="option_val_injroll_auto">Auto</string>
+	<string name="option_val_injroll_manual">Manual</string>
 
 	<!-- Library: record types -->
 	<string name="library_recordtype_empty_ability">&#171; New Ability &#187;</string>
@@ -460,6 +466,13 @@
 	<string name="ct_damage_label_type">Type:</string>
 	<string name="ct_damage_message_dicepending">[DAMAGE] The effect dice are still rolling.</string>
 	<string name="ct_damage_note_dicepending">Rolling effect dice</string>
+	<string name="ct_injuryroll_button_roll">Roll</string>
+	<string name="ct_injuryroll_label_score">HT:</string>
+	<string name="ct_injuryroll_label_target">Roll against:</string>
+	<string name="ct_injuryroll_tooltip_clear">Remove without rolling</string>
+	<string name="ct_injuryroll_tooltip_modifier">The roll's own modifier, before effects</string>
+	<string name="ct_injuryroll_tooltip_roll">Make the roll. The modifier stack is added, and the result is applied.</string>
+	<string name="ct_injuryroll_tooltip_target">The attribute with the modifier, after effects</string>
 	<string name="ct_toolip_damage_apply">Apply Damage</string>
 	<string name="ct_toolip_damage_clear">Remove</string>
 
@@ -474,6 +487,37 @@
 	<string name="damage_message_notinct">[DAMAGE] %s is not in the combat tracker, so the damage was not applied.</string>
 	<string name="effectdice_message_heal">[EFFECT] %s\nHealing %s</string>
 	<string name="effectdice_message_hit">[EFFECT] %s\nHit on %s</string>
+	<string name="injuryroll_message_dead">[DEATH] %s is at -5xHP or worse and dies.</string>
+	<string name="injuryroll_message_destroyed">[DESTROYED] %s is at -10xHP or worse and is destroyed.</string>
+	<string name="injuryroll_modifier_consciousness">-1 for each full multiple of HP below zero.</string>
+	<string name="injuryroll_modifier_knockdown">Major wound to the %s.</string>
+	<string name="injuryroll_note_malesonly">(the -5 is for males only)</string>
+	<string name="injuryroll_remind_consciousness">%s must roll %s to stay conscious.</string>
+	<string name="injuryroll_remind_death">%s must roll %s or die.</string>
+	<string name="injuryroll_remind_knockdown">%s must roll %s to avoid knockdown and stunning.</string>
+	<string name="injuryroll_remind_mentalstun">%s may roll %s to recover from mental stun.</string>
+	<string name="injuryroll_remind_stun">%s may roll %s to recover from physical stun.</string>
+	<string name="injuryroll_result_conscious">Stays conscious</string>
+	<string name="injuryroll_result_death_dead">Dies</string>
+	<string name="injuryroll_result_death_mortalwound">Mortally wounded: incapacitated and dying</string>
+	<string name="injuryroll_result_death_success">Survives</string>
+	<string name="injuryroll_result_knockdown_fail1">Physically stunned</string>
+	<string name="injuryroll_result_knockdown_fail2">Physically stunned and kneeling</string>
+	<string name="injuryroll_result_knockdown_fail3">Physically stunned, kneeling and disarmed</string>
+	<string name="injuryroll_result_knockdown_fail4">Physically stunned, knocked down and disarmed</string>
+	<string name="injuryroll_result_knockdown_stunned">Physically stunned and knocked down; drops anything held</string>
+	<string name="injuryroll_result_knockdown_success">No knockdown or stun</string>
+	<string name="injuryroll_result_knockdown_unconscious">Knocked unconscious</string>
+	<string name="injuryroll_result_mentalstun_recovered">Recovers from mental stun</string>
+	<string name="injuryroll_result_mentalstun_remains">Still mentally stunned</string>
+	<string name="injuryroll_result_stun_recovered">Recovers from physical stun</string>
+	<string name="injuryroll_result_stun_remains">Still physically stunned</string>
+	<string name="injuryroll_result_unconscious">Falls unconscious</string>
+	<string name="injuryroll_title_consciousness">Stay conscious at 0 HP or less</string>
+	<string name="injuryroll_title_death">Death Roll</string>
+	<string name="injuryroll_title_knockdown">Knockdown and Stunning</string>
+	<string name="injuryroll_title_mentalstun">Recover from Mental Stun</string>
+	<string name="injuryroll_title_stun">Recover from Physical Stun</string>
 	<string name="init_message_randomoff">Random initiative is off, so there is nothing to roll.</string>
 	<string name="roll_tooltip_aftereffects">%s after effects</string>
 
