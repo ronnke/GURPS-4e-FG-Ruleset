@@ -313,6 +313,12 @@ function getEffectNodesByName(rActor, sName, bActiveOnly)
 	return tNodes;
 end
 
+function removeEffectsByName(rActor, sName)
+	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, sName)) do
+		EffectManager.removeEffectByNode(rActor, nodeEffect);
+	end
+end
+
 local function announceNotAdded(rActor, rEffect, sStatusRes)
 	if rEffect.bSkipAnnounce then
 		return;
@@ -1207,6 +1213,11 @@ end
 --
 -- Immunity
 --
+
+-- True with an IMMUNE effect that names any of the descriptors: "IMMUNE: burn", "IMMUNE: knockdown"
+function hasImmunity(rActor, tDescriptors, rSource)
+	return #EffectManagerGURPS4e.getEffectComps(rActor, TAG_IMMUNE, tDescriptors, rSource, { bIgnoreExpire = true }) > 0;
+end
 
 function getEffectNames(sEffect)
 	local tNames = {};

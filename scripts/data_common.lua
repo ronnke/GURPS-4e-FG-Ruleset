@@ -292,10 +292,12 @@ creaturesubtype = {};
 --
 
 conditions = {
-	"All Out Attack",
-	"All Out Defense (Dodge)",
-	"All Out Defense (Parry)",
-	"All Out Defense (Block)",
+	"AoA (Double)",
+	"AoA (Determined)",
+	"AoA (Strong)",
+	"AoD (Dodge)",
+	"AoD (Parry)",
+	"AoD (Block)",
 	"Blinded",
 	"Bound",
 	"Committed",
@@ -336,10 +338,12 @@ conditions = {
 };
 
 conditionpresets = {
-	["All Out Attack"] = { nDuration = 1, sExpiration = "" },
-	["All Out Defense (Dodge)"] = { sEffectName = "All Out Defense", nDuration = 1, sExpiration = "", sTags = "DEF: +2 dodge" },
-	["All Out Defense (Parry)"] = { sEffectName = "All Out Defense", nDuration = 1, sExpiration = "", sTags = "DEF: +2 parry" },
-	["All Out Defense (Block)"] = { sEffectName = "All Out Defense", nDuration = 1, sExpiration = "", sTags = "DEF: +2 block" },
+	["AoA (Double)"] = { sEffectName = "All Out Attack (Double)", nDuration = 1, sExpiration = "", sTags = "DEF: =0" },
+	["AoA (Determined)"] = { sEffectName = "All Out Attack (Determined)", nDuration = 1, sExpiration = "", sTags = "DEF: =0;ATK: +4 melee;ATK: +1 ranged;" },
+	["AoA (Strong)"] = { sEffectName = "All Out Attack (Strong)", nDuration = 1, sExpiration = "", sTags = "DEF: =0;DMG: +2 melee" },
+	["AoD (Dodge)"] = { sEffectName = "All Out Defense (Dodge)", nDuration = 1, sExpiration = "", sTags = "DEF: +2 dodge" },
+	["AoD (Parry)"] = { sEffectName = "All Out Defense (Parry)", nDuration = 1, sExpiration = "", sTags = "DEF: +2 parry" },
+	["AoD (Block)"] = { sEffectName = "All Out Defense (Block)", nDuration = 1, sExpiration = "", sTags = "DEF: +2 block" },
 	["Committed"] = { nDuration = 1, sExpiration = "" },
 	["Shock"] = { nDuration = 0, sExpiration = "endnext" },
 	["On Fire"] = { nDuration = 0, sExpiration = "incend" },
