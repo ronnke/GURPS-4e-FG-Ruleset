@@ -212,9 +212,9 @@ function getDeathChecks(nHP, nLostBefore, nLostAfter)
 	local nBefore = InjuryManagerGURPS4e.getMultiplesBelowZero(nHP, nLostBefore);
 	local nAfter = InjuryManagerGURPS4e.getMultiplesBelowZero(nHP, nLostAfter);
 	if nAfter >= InjuryManagerGURPS4e.DEATH_MULTIPLE then
-		return 0, (nBefore < InjuryManagerGURPS4e.DEATH_MULTIPLE);
+		return 0;
 	end
-	return math.max(0, nAfter - nBefore), false;
+	return math.max(0, nAfter - nBefore);
 end
 
 -- At -10xHP the body is destroyed (B423)
@@ -510,7 +510,7 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack)
 	tResult.tDamage = EffectManagerGURPS4e.getEffectAmounts(rTarget, EffectManagerGURPS4e.TAG_DAMAGE_AGAINST, tDescriptors, rSource, tExtra, nil,
 		function(tComp) return tRolled[EffectManagerGURPS4e.getEffectCompKey(tComp)]; end);
 
-	if #EffectManagerGURPS4e.getEffectComps(rTarget, EffectManagerGURPS4e.TAG_IMMUNE, tTypeDescriptors, rSource, tExtra) > 0 then
+	if EffectManagerGURPS4e.hasImmunity(rTarget, tTypeDescriptors, rSource) then
 		tResult.bImmune = true;
 		table.insert(tResult.tNotes, "Immune (effect)");
 		return tResult;
@@ -660,7 +660,7 @@ function applyShock(rActor, nInjury)
 	if not InjuryManagerGURPS4e.hasAutoConditions() or not ActorManager.getCTNode(rActor) then
 		return;
 	end
-	if #EffectManagerGURPS4e.getEffectComps(rActor, EffectManagerGURPS4e.TAG_IMMUNE, { InjuryManagerGURPS4e.SHOCK_EFFECT }, nil, { bIgnoreExpire = true }) > 0 then
+	if EffectManagerGURPS4e.hasImmunity(rActor, { InjuryManagerGURPS4e.SHOCK_EFFECT }) then
 		return;
 	end
 

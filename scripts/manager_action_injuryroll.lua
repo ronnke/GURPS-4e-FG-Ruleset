@@ -93,11 +93,15 @@ local _fnResolveAction = nil;
 
 -- What each player chose, by user name. Per User options stay on the player's computer, so each player sends theirs to the host
 local _tUserChoices = {};
+local _tUserModes = { [USER_AUTO] = MODE_ROLL, [USER_MANUAL] = MODE_MANUAL };
 
 -- Automatic rolls from an injury, by combatant: each is made once the one before it has its result, death checks first
 local _tQueues = {};
 -- Seconds after which a roll with no result no longer holds the others back
 local QUEUE_TIMEOUT = 30;
+local function hasTimedOut(nSince)
+	return (os.time() - nSince) > QUEUE_TIMEOUT;
+end
 
 -- Host: the automatic rolls in the air, by id, until their result comes back or recoverLostRolls gives up on them
 local _tThrown = {};
@@ -177,8 +181,7 @@ function onTabletopInit()
 			end
 		end
 	else
-		local sChoice = OptionsManager.getOption(ActionInjuryRoll.OPTION_USER);
-		if (sChoice ~= ActionInjuryRoll.USER_AUTO) and (sChoice ~= ActionInjuryRoll.USER_MANUAL) then
+		if not _tUserModes[OptionsManager.getOption(ActionInjuryRoll.OPTION_USER)] then
 			OptionsManager.setOption(ActionInjuryRoll.OPTION_USER, ActionInjuryRoll.USER_AUTO);
 		end
 		ActionInjuryRoll.sendUserChoice();
@@ -215,11 +218,7 @@ end
 
 function handleUserChoice(msgOOB)
 	if Session.IsHost and ((msgOOB.user or "") ~= "") then
-		local sChoice = msgOOB.sChoice;
-		if (sChoice ~= ActionInjuryRoll.USER_AUTO) and (sChoice ~= ActionInjuryRoll.USER_MANUAL) then
-			sChoice = nil;
-		end
-		_tUserChoices[msgOOB.user] = sChoice;
+		_tUserChoices[msgOOB.user] = _tUserModes[msgOOB.sChoice or ""] and msgOOB.sChoice or nil;
 	end
 end
 
@@ -232,29 +231,40 @@ function getUserChoice(rActor)
 	return _tUserChoices[sOwner];
 end
 
--- MODE_ROLL, MODE_MANUAL or nil when the GM's option is Off; a PC follows its player's option, everyone else the GM's
-function getMode(rActor)
+-- MODE_ROLL or MODE_MANUAL for everyone the GM runs; nil when the GM's option is Off
+local function getGMMode()
 	local sOption = OptionsManager.getOption(ActionInjuryRoll.OPTION_GM);
 	if (sOption == "") or (sOption == ActionInjuryRoll.GM_OFF) then
 		return nil;
 	end
-	if ActorManager.isPC(rActor) then
-		local sChoice = ActionInjuryRoll.getUserChoice(rActor);
-		if sChoice == ActionInjuryRoll.USER_MANUAL then
-			return ActionInjuryRoll.MODE_MANUAL;
-		elseif sChoice == ActionInjuryRoll.USER_AUTO then
-			return ActionInjuryRoll.MODE_ROLL;
-		end
-	end
 	return (sOption == ActionInjuryRoll.GM_MANUAL) and ActionInjuryRoll.MODE_MANUAL or ActionInjuryRoll.MODE_ROLL;
+end
+
+-- MODE_ROLL, MODE_MANUAL or nil when the GM's option is Off; a PC follows its player's option, everyone else the GM's
+function getMode(rActor)
+	local sGMMode = getGMMode();
+	if sGMMode and ActorManager.isPC(rActor) then
+		return _tUserModes[ActionInjuryRoll.getUserChoice(rActor) or ""] or sGMMode;
+	end
+	return sGMMode;
+end
+
+local function isCombatant(rActor)
+	return (rActor ~= nil) and (ActorManager.getCTNode(rActor) ~= nil);
+end
+
+local function resolveCombatant(v)
+	local rActor = ActorManager.resolveActor(v);
+	return isCombatant(rActor) and rActor or nil;
+end
+
+local function isCharacterOrNPC(rActor)
+	return ActorManager.isPC(rActor) or ActorManager.isRecordType(rActor, "npc");
 end
 
 -- Only the host rolls, and only for characters and NPCs in the combat tracker
 local function getCombatantMode(rActor)
-	if not Session.IsHost or not rActor or not ActorManager.getCTNode(rActor) then
-		return nil;
-	end
-	if not ActorManager.isPC(rActor) and not ActorManager.isRecordType(rActor, "npc") then
+	if not Session.IsHost or not isCombatant(rActor) or not isCharacterOrNPC(rActor) then
 		return nil;
 	end
 	return ActionInjuryRoll.getMode(rActor);
@@ -276,9 +286,7 @@ local function fall(rActor)
 		return;
 	end
 	for _,sPosture in ipairs(_tUprightPostures) do
-		for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, sPosture)) do
-			EffectManager.removeEffectByNode(rActor, nodeEffect);
-		end
+		EffectManagerGURPS4e.removeEffectsByName(rActor, sPosture);
 	end
 	addOutcomeCondition(rActor, ActionInjuryRoll.EFFECT_PRONE);
 end
@@ -286,10 +294,7 @@ end
 -- A kind of roll its bearer never makes: "IMMUNE: knockdown"
 local function isImmune(rActor, sKind)
 	local tWords = _tKinds[sKind].tImmune;
-	if not tWords then
-		return false;
-	end
-	return #EffectManagerGURPS4e.getEffectComps(rActor, EffectManagerGURPS4e.TAG_IMMUNE, tWords, nil, { bIgnoreExpire = true }) > 0;
+	return (tWords ~= nil) and EffectManagerGURPS4e.hasImmunity(rActor, tWords);
 end
 
 -- A condition its bearer cannot be given: "IMMUNE: unconscious", "IMMUNE: dead", "IMMUNE: destroyed"
@@ -305,7 +310,6 @@ end
 local function hasDeathEffect(rActor)
 	return hasConditionEffect(rActor, ActionInjuryRoll.EFFECT_DEAD) or hasConditionEffect(rActor, ActionInjuryRoll.EFFECT_DESTROYED);
 end
-
 
 -- Dead by effect, or by HP: at -5xHP unless "IMMUNE: dead" (or "death"), and at -10xHP unless "IMMUNE: destroyed"
 function isDead(rActor)
@@ -329,6 +333,14 @@ function isDown(rActor)
 	return (sFatigueStatus == ActorManagerGURPS4e.STATUS_FATIGUE_UNCONSCIOUS);
 end
 
+-- The dead need no more rolls, and anyone down needs only death checks
+local function isRollNeeded(rActor, sKind)
+	if sKind == ActionInjuryRoll.KIND_DEATH then
+		return not ActionInjuryRoll.isDead(rActor);
+	end
+	return not ActionInjuryRoll.isDown(rActor);
+end
+
 --
 -- When a roll is due
 --
@@ -347,20 +359,18 @@ local function updateDeathEffect(rActor, sEffect, nLine, nBefore, nAfter, bCanHa
 			return true;
 		end
 	elseif nBefore >= nLine then
-		for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, sEffect)) do
-			EffectManager.removeEffectByNode(rActor, nodeEffect);
-		end
+		EffectManagerGURPS4e.removeEffectsByName(rActor, sEffect);
 	end
 	return false;
 end
 
 -- Host: Dead at -5xHP and Destroyed at -10xHP follow the injury, whatever the option for the rolls says. True when dead by effect
 function applyDeathByInjury(rActor, nLostBefore, nLostAfter)
-	if not Session.IsHost or not rActor or not ActorManager.getCTNode(rActor) then
+	if not Session.IsHost or not isCombatant(rActor) then
 		return false;
 	end
 	local nHP = ActorManagerGURPS4e.getHitPoints(rActor);
-	if (nHP > 0) and InjuryManagerGURPS4e.hasAutoConditions() and (ActorManager.isPC(rActor) or ActorManager.isRecordType(rActor, "npc")) then
+	if (nHP > 0) and InjuryManagerGURPS4e.hasAutoConditions() and isCharacterOrNPC(rActor) then
 		local nBefore = InjuryManagerGURPS4e.getMultiplesBelowZero(nHP, nLostBefore);
 		local nAfter = InjuryManagerGURPS4e.getMultiplesBelowZero(nHP, nLostAfter);
 		-- One message when both come at once
@@ -381,8 +391,9 @@ end
 function onInjury(rActor, nLostBefore, nInjury, tWound)
 	ActionInjuryRoll.recoverLostRolls();
 	local nLostAfter = nLostBefore + nInjury;
-	if rActor and (ActorManager.getCTNodeName(rActor) ~= "") then
-		_tSeenInjury[ActorManager.getCTNodeName(rActor)] = nLostAfter;
+	local sCT = rActor and ActorManager.getCTNodeName(rActor) or "";
+	if sCT ~= "" then
+		_tSeenInjury[sCT] = nLostAfter;
 	end
 	local bDead = ActionInjuryRoll.applyDeathByInjury(rActor, nLostBefore, nLostAfter);
 	local sMode = getCombatantMode(rActor);
@@ -534,12 +545,12 @@ end
 -- Starts the rolls unless one is still in the air
 function startQueue(rActor)
 	local tQueue = _tQueues[ActorManager.getCTNodeName(rActor)];
-	if tQueue and (not tQueue.nRolledAt or ((os.time() - tQueue.nRolledAt) > QUEUE_TIMEOUT)) then
+	if tQueue and (not tQueue.nRolledAt or hasTimedOut(tQueue.nRolledAt)) then
 		ActionInjuryRoll.rollNextQueued(rActor);
 	end
 end
 
--- The dead need no more rolls, and nobody already down needs a knockdown roll
+-- Throws the next roll in line that is still needed
 function rollNextQueued(rActor)
 	local sCT = ActorManager.getCTNodeName(rActor);
 	local tQueue = _tQueues[sCT];
@@ -548,13 +559,7 @@ function rollNextQueued(rActor)
 	end
 	while tQueue.tRolls[1] do
 		local rRoll = table.remove(tQueue.tRolls, 1);
-		local bDue;
-		if rRoll.sKind == ActionInjuryRoll.KIND_DEATH then
-			bDue = not ActionInjuryRoll.isDead(rActor);
-		else
-			bDue = not ActionInjuryRoll.isDown(rActor);
-		end
-		if bDue then
+		if isRollNeeded(rActor, rRoll.sKind) then
 			tQueue.nRolledAt = os.time();
 			ActionInjuryRoll.throw(rActor, rRoll);
 			return;
@@ -574,17 +579,9 @@ local function getActiveOwner(rActor)
 	end
 	local nodeChar = ActorManager.getCreatureNode(rActor);
 	local sOwner = nodeChar and DB.getOwner(nodeChar) or "";
-	if sOwner == "" then
-		return nil;
-	end
-	for _,sUser in ipairs(User.getActiveUsers()) do
-		if sUser == sOwner then
-			for _,sIdentity in ipairs(User.getActiveIdentities(sUser)) do
-				if sIdentity == DB.getName(nodeChar) then
-					return sOwner;
-				end
-			end
-		end
+	if (sOwner ~= "") and StringManager.contains(User.getActiveUsers(), sOwner)
+			and StringManager.contains(User.getActiveIdentities(sOwner), DB.getName(nodeChar)) then
+		return sOwner;
 	end
 	return nil;
 end
@@ -819,16 +816,21 @@ end
 -- Staying conscious at 0 HP or less
 --
 
--- -1 for each full multiple of HP below zero (B419); nil for those who are down or cannot fall unconscious
+-- -1 for each full multiple of HP below zero (B419); nil above 0 HP
+local function getInjuryModifier(rActor)
+	return InjuryManagerGURPS4e.getConsciousnessModifier(ActorManagerGURPS4e.getHitPoints(rActor), ActorManagerGURPS4e.getInjury(rActor));
+end
+
+local function isAtZeroOrBelow(rActor)
+	return getInjuryModifier(rActor) ~= nil;
+end
+
+-- nil for those who are down or cannot fall unconscious
 local function getConsciousnessRollModifier(rActor)
 	if ActionInjuryRoll.isDown(rActor) or isImmune(rActor, ActionInjuryRoll.KIND_CONSCIOUSNESS) then
 		return nil;
 	end
-	return InjuryManagerGURPS4e.getConsciousnessModifier(ActorManagerGURPS4e.getHitPoints(rActor), ActorManagerGURPS4e.getInjury(rActor)) or 0;
-end
-
-local function isAtZeroOrBelow(rActor)
-	return InjuryManagerGURPS4e.getConsciousnessModifier(ActorManagerGURPS4e.getHitPoints(rActor), ActorManagerGURPS4e.getInjury(rActor)) ~= nil;
+	return getInjuryModifier(rActor) or 0;
 end
 
 -- The effect that calls for the roll, while it is on: not switched off, and not used up for now
@@ -893,11 +895,8 @@ end
 
 -- Host: hit points or injury changed (from InjuryManagerGURPS4e). Nobody above 0 HP has to roll to stay conscious
 function onHitPointsChanged(nodeActor)
-	if not Session.IsHost then
-		return;
-	end
-	local rActor = ActorManager.resolveActor(nodeActor);
-	if not rActor or not ActorManager.getCTNode(rActor) then
+	local rActor = Session.IsHost and resolveCombatant(nodeActor);
+	if not rActor then
 		return;
 	end
 	if not isAtZeroOrBelow(rActor) then
@@ -917,14 +916,7 @@ end
 
 -- True for a combatant whose next action calls for a roll to stay conscious, as far as this computer can tell: the host decides
 local function hasConsciousnessRollDue(rSource)
-	if not rSource then
-		return false;
-	end
-	local sOption = OptionsManager.getOption(ActionInjuryRoll.OPTION_GM);
-	if (sOption == "") or (sOption == ActionInjuryRoll.GM_OFF) or not ActorManager.getCTNode(rSource) then
-		return false;
-	end
-	return (getActiveConsciousnessEffect(rSource) ~= nil);
+	return isCombatant(rSource) and (getGMMode() ~= nil) and (getActiveConsciousnessEffect(rSource) ~= nil);
 end
 
 local function isConsciousnessRollDue(rSource, sType)
@@ -1037,7 +1029,7 @@ function applyAction(rActor, sUser, sId, fnDropped)
 	-- One roll at a time: while it is in the air, a newer action takes the place of the one held back for it
 	local sCT = ActorManager.getCTNodeName(rActor);
 	local tWaiter = _tWaiters[sCT];
-	if tWaiter and ((os.time() - tWaiter.nAt) <= QUEUE_TIMEOUT) then
+	if tWaiter and not hasTimedOut(tWaiter.nAt) then
 		if (sId ~= "") and ((tWaiter.sUser ~= sUser) or (tWaiter.sId ~= sId)) then
 			ActionInjuryRoll.release(tWaiter.sUser, tWaiter.sId, false);
 			tWaiter.sUser, tWaiter.sId = sUser, sId;
@@ -1130,26 +1122,6 @@ function getOutcome(sKind, nTotal, nTarget)
 	return nil;
 end
 
--- What each result comes to for those who cannot be knocked out ("IMMUNE: unconscious")
-local _tOutcomesAwake = { knockdown_unconscious = "knockdown_stunned", unconscious = "conscious" };
-
--- A result as it goes for this combatant
-function getActorOutcome(rActor, sOutcome)
-	local sAwake = _tOutcomesAwake[sOutcome or ""];
-	if sAwake and isImmuneToCondition(rActor, ActionInjuryRoll.EFFECT_UNCONSCIOUS) then
-		-- With the house rule, the worst a knockdown roll does short of knocking out
-		if (sOutcome == "knockdown_unconscious") and ActionInjuryRoll.isGradedKnockdown() then
-			return "knockdown_fail4";
-		end
-		return sAwake;
-	end
-	-- Nor does a death check left from before kill one who cannot die ("IMMUNE: dead")
-	if (sOutcome == "death_dead") and isImmuneToCondition(rActor, ActionInjuryRoll.EFFECT_DEAD) then
-		return "death_success";
-	end
-	return sOutcome;
-end
-
 -- Down on their knees, unless already there or lower
 local function kneel(rActor)
 	for _,sPosture in ipairs({ ActionInjuryRoll.EFFECT_KNEELING, ActionInjuryRoll.EFFECT_SEATED, ActionInjuryRoll.EFFECT_PRONE, ActionInjuryRoll.EFFECT_SUPINE }) do
@@ -1157,13 +1129,11 @@ local function kneel(rActor)
 			return;
 		end
 	end
-	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, ActionInjuryRoll.EFFECT_CROUCHED)) do
-		EffectManager.removeEffectByNode(rActor, nodeEffect);
-	end
+	EffectManagerGURPS4e.removeEffectsByName(rActor, ActionInjuryRoll.EFFECT_CROUCHED);
 	addOutcomeCondition(rActor, ActionInjuryRoll.EFFECT_KNEELING);
 end
 
--- House rule "GURPS: Graded Knockdown": a failed knockdown roll always stuns, and may bring down and disarm
+-- A failed knockdown roll always stuns, and may change posture and disarm
 local function getKnockdownEffects(fnPosture, bDisarm)
 	return function(rActor)
 		if ActionInjuryRoll.isDown(rActor) then
@@ -1187,46 +1157,67 @@ local function fallUnconscious(rActor)
 	fall(rActor);
 end
 
+local function sufferMortalWound(rActor)
+	if ActionInjuryRoll.isDead(rActor) then
+		return;
+	end
+	addOutcomeCondition(rActor, ActionInjuryRoll.EFFECT_MORTAL_WOUND);
+	fall(rActor);
+end
+
+local function die(rActor)
+	addOutcomeCondition(rActor, ActionInjuryRoll.EFFECT_DEAD);
+	fall(rActor);
+end
+
 -- Recovery ends that kind of stun, and leaves the other
-local function removeStun(rActor, sKind)
-	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, _tKinds[sKind].sStun)) do
-		EffectManager.removeEffectByNode(rActor, nodeEffect);
+local function getStunRecovery(sKind)
+	return function(rActor)
+		EffectManagerGURPS4e.removeEffectsByName(rActor, _tKinds[sKind].sStun);
 	end
 end
 
-local _tOutcomeEffects = {
-	["knockdown_stunned"] = function(rActor)
-		if ActionInjuryRoll.isDown(rActor) then
-			return;
-		end
-		addOutcomeCondition(rActor, ActionInjuryRoll.EFFECT_PHYSICAL_STUN);
-		fall(rActor);
-	end,
-	-- By 1: stunned. By 2: kneeling too. By 3: kneeling and disarmed. By 4: prone and disarmed
-	["knockdown_fail1"] = getKnockdownEffects(nil, false),
-	["knockdown_fail2"] = getKnockdownEffects(kneel, false),
-	["knockdown_fail3"] = getKnockdownEffects(kneel, true),
-	["knockdown_fail4"] = getKnockdownEffects(fall, true),
-	["knockdown_unconscious"] = fallUnconscious,
-	["conscious"] = useConsciousnessEffect,
-	["unconscious"] = fallUnconscious,
-	["death_mortalwound"] = function(rActor)
-		if not ActionInjuryRoll.isDead(rActor) then
-			addOutcomeCondition(rActor, ActionInjuryRoll.EFFECT_MORTAL_WOUND);
-			fall(rActor);
-		end
-	end,
-	["death_dead"] = function(rActor)
-		addOutcomeCondition(rActor, ActionInjuryRoll.EFFECT_DEAD);
-		fall(rActor);
-	end,
-	["stun_recovered"] = function(rActor)
-		removeStun(rActor, ActionInjuryRoll.KIND_STUN);
-	end,
-	["mentalstun_recovered"] = function(rActor)
-		removeStun(rActor, ActionInjuryRoll.KIND_MENTALSTUN);
-	end,
+-- Every result by key: the kind of roll it belongs to and what it does to the combatant.
+-- sImmunity names a condition; one who cannot be given it gets sImmuneOutcome instead (sImmuneGradedOutcome with Graded Knockdown)
+local _tOutcomes = {
+	knockdown_success = { sKind = KIND_KNOCKDOWN },
+	knockdown_stunned = { sKind = KIND_KNOCKDOWN, fnApply = getKnockdownEffects(fall, false) },
+	-- Graded Knockdown, by 1: stunned. By 2: kneeling too. By 3: kneeling and disarmed. By 4: prone and disarmed
+	knockdown_fail1 = { sKind = KIND_KNOCKDOWN, fnApply = getKnockdownEffects(nil, false) },
+	knockdown_fail2 = { sKind = KIND_KNOCKDOWN, fnApply = getKnockdownEffects(kneel, false) },
+	knockdown_fail3 = { sKind = KIND_KNOCKDOWN, fnApply = getKnockdownEffects(kneel, true) },
+	knockdown_fail4 = { sKind = KIND_KNOCKDOWN, fnApply = getKnockdownEffects(fall, true) },
+	knockdown_unconscious = {
+		sKind = KIND_KNOCKDOWN, fnApply = fallUnconscious,
+		sImmunity = EFFECT_UNCONSCIOUS, sImmuneOutcome = "knockdown_stunned", sImmuneGradedOutcome = "knockdown_fail4",
+	},
+	conscious = { sKind = KIND_CONSCIOUSNESS, fnApply = useConsciousnessEffect, bConscious = true },
+	unconscious = {
+		sKind = KIND_CONSCIOUSNESS, fnApply = fallUnconscious, bConscious = false,
+		sImmunity = EFFECT_UNCONSCIOUS, sImmuneOutcome = "conscious",
+	},
+	death_success = { sKind = KIND_DEATH },
+	death_mortalwound = { sKind = KIND_DEATH, fnApply = sufferMortalWound },
+	death_dead = { sKind = KIND_DEATH, fnApply = die, sImmunity = EFFECT_DEAD, sImmuneOutcome = "death_success" },
+	stun_recovered = { sKind = KIND_STUN, fnApply = getStunRecovery(KIND_STUN) },
+	stun_remains = { sKind = KIND_STUN },
+	mentalstun_recovered = { sKind = KIND_MENTALSTUN, fnApply = getStunRecovery(KIND_MENTALSTUN) },
+	mentalstun_remains = { sKind = KIND_MENTALSTUN },
 };
+
+local function isOutcomeOfKind(sOutcome, sKind)
+	local tOutcome = _tOutcomes[sOutcome or ""];
+	return (tOutcome ~= nil) and (tOutcome.sKind == sKind);
+end
+
+-- A result as it goes for this combatant
+function getActorOutcome(rActor, sOutcome)
+	local tOutcome = _tOutcomes[sOutcome or ""];
+	if not tOutcome or not tOutcome.sImmunity or not isImmuneToCondition(rActor, tOutcome.sImmunity) then
+		return sOutcome;
+	end
+	return (ActionInjuryRoll.isGradedKnockdown() and tOutcome.sImmuneGradedOutcome) or tOutcome.sImmuneOutcome;
+end
 
 function onRoll(rSource, _, rRoll)
 	if not rSource then
@@ -1284,49 +1275,38 @@ function applyOutcome(rActor, sOutcome, sPendingNode)
 		rActor = ActorManager.resolveActor(DB.getChild(nodePending, "..."));
 		DB.deleteNode(nodePending);
 	end
-	if not rActor or not ActorManager.getCTNode(rActor) then
+	if not isCombatant(rActor) then
 		return;
 	end
 	-- The host has the last word on what a result from a player's client comes to
-	sOutcome = ActionInjuryRoll.getActorOutcome(rActor, sOutcome);
-	local fnEffects = _tOutcomeEffects[sOutcome];
-	if fnEffects then
-		fnEffects(rActor);
+	local tOutcome = _tOutcomes[ActionInjuryRoll.getActorOutcome(rActor, sOutcome) or ""];
+	if not tOutcome then
+		return;
+	end
+	if tOutcome.fnApply then
+		tOutcome.fnApply(rActor);
 		ActionInjuryRoll.removeUnneededPending(rActor);
 	end
 	-- An action held back for the roll to stay conscious goes ahead, or is lost with its maker's consciousness
-	if sOutcome == "conscious" then
-		resolveWaiter(rActor, true);
-	elseif sOutcome == "unconscious" then
-		resolveWaiter(rActor, false);
+	if tOutcome.sKind == ActionInjuryRoll.KIND_CONSCIOUSNESS then
+		resolveWaiter(rActor, tOutcome.bConscious);
 	end
 end
 
 -- Rolls still waiting that the result made pointless: all of them for the dead, all but death checks for anyone down
 function removeUnneededPending(rActor)
-	if ActionInjuryRoll.isDown(rActor) then
-		expireConsciousnessEffect(rActor);
+	if not ActionInjuryRoll.isDown(rActor) then
+		return;
 	end
+	expireConsciousnessEffect(rActor);
 	if ActionInjuryRoll.isDead(rActor) then
 		ActionInjuryRoll.removePendingKind(rActor, nil);
-	elseif ActionInjuryRoll.isDown(rActor) then
-		for _,sKind in ipairs({ ActionInjuryRoll.KIND_KNOCKDOWN, ActionInjuryRoll.KIND_CONSCIOUSNESS, ActionInjuryRoll.KIND_STUN, ActionInjuryRoll.KIND_MENTALSTUN }) do
-			ActionInjuryRoll.removePendingKind(rActor, sKind);
-		end
+		return;
+	end
+	for _,sKind in ipairs({ ActionInjuryRoll.KIND_KNOCKDOWN, ActionInjuryRoll.KIND_CONSCIOUSNESS, ActionInjuryRoll.KIND_STUN, ActionInjuryRoll.KIND_MENTALSTUN }) do
+		ActionInjuryRoll.removePendingKind(rActor, sKind);
 	end
 end
-
--- The outcomes each kind of roll can have
-local _tKindOutcomes = {
-	[KIND_KNOCKDOWN] = {
-		knockdown_success = true, knockdown_stunned = true, knockdown_unconscious = true,
-		knockdown_fail1 = true, knockdown_fail2 = true, knockdown_fail3 = true, knockdown_fail4 = true,
-	},
-	[KIND_CONSCIOUSNESS] = { conscious = true, unconscious = true },
-	[KIND_DEATH] = { death_success = true, death_mortalwound = true, death_dead = true },
-	[KIND_STUN] = { stun_recovered = true, stun_remains = true },
-	[KIND_MENTALSTUN] = { mentalstun_recovered = true, mentalstun_remains = true },
-};
 
 -- Host: the result of an automatic roll is back; nothing comes of one that is no longer in the air
 function onThrownResult(sId, sOutcome)
@@ -1338,13 +1318,13 @@ function onThrownResult(sId, sOutcome)
 	if tThrown.sPendingNode then
 		-- Given up on and left in the combat tracker: the result counts while the roll is still waiting there
 		local nodePending = findPendingNode(tThrown.sPendingNode);
-		if nodePending and (DB.getValue(nodePending, "kind", "") == tThrown.sKind) and _tKindOutcomes[tThrown.sKind][sOutcome or ""] then
+		if nodePending and (DB.getValue(nodePending, "kind", "") == tThrown.sKind) and isOutcomeOfKind(sOutcome, tThrown.sKind) then
 			ActionInjuryRoll.applyOutcome(nil, sOutcome, tThrown.sPendingNode);
 		end
 		return;
 	end
 	local rActor = ActorManager.resolveActor(tThrown.sActor);
-	if rActor and _tKindOutcomes[tThrown.sKind][sOutcome or ""] then
+	if rActor and isOutcomeOfKind(sOutcome, tThrown.sKind) then
 		ActionInjuryRoll.applyOutcome(rActor, sOutcome);
 	end
 	if rActor and tThrown.bQueued then
@@ -1375,9 +1355,7 @@ end
 -- Whether a roll in the air still has to be made
 local function isThrownDue(rActor, tThrown)
 	local sKind = tThrown.sKind;
-	if sKind == ActionInjuryRoll.KIND_DEATH then
-		return not ActionInjuryRoll.isDead(rActor);
-	elseif ActionInjuryRoll.isDown(rActor) then
+	if not isRollNeeded(rActor, sKind) then
 		return false;
 	elseif sKind == ActionInjuryRoll.KIND_CONSCIOUSNESS then
 		return isAtZeroOrBelow(rActor) and (getActiveConsciousnessEffect(rActor) ~= nil);
@@ -1408,8 +1386,8 @@ function rethrow(sId)
 		-- Already waiting in the combat tracker
 		return;
 	end
-	local rActor = ActorManager.resolveActor(tThrown.sActor);
-	if not rActor or not ActorManager.getCTNode(rActor) then
+	local rActor = resolveCombatant(tThrown.sActor);
+	if not rActor then
 		_tQueues[tThrown.sActor] = nil;
 		return;
 	end
@@ -1438,8 +1416,8 @@ local function setAside(sId)
 	if not tThrown then
 		return;
 	end
-	local rActor = ActorManager.resolveActor(tThrown.sActor);
-	if not rActor or not ActorManager.getCTNode(rActor) then
+	local rActor = resolveCombatant(tThrown.sActor);
+	if not rActor then
 		_tThrown[sId] = nil;
 		_tQueues[tThrown.sActor] = nil;
 		return;
@@ -1465,14 +1443,19 @@ local function setAside(sId)
 	letGo(rActor, tThrown);
 end
 
--- Host: nothing here can wait on a clock, so this runs when a turn starts or ends, an injury is applied or a combatant acts
-function recoverLostRolls()
-	if not Session.IsHost then
-		return;
+-- The keys are listed first, as what is done with them changes the table
+local function getMatchingKeys(tItems, fnMatch)
+	local tKeys = {};
+	for vKey,vItem in pairs(tItems) do
+		if fnMatch(vItem) then
+			table.insert(tKeys, vKey);
+		end
 	end
-	local nNow = os.time();
+	return tKeys;
+end
 
-	-- Rolls in the air, oldest first. The lists are made first, as what follows changes the tables
+-- Rolls in the air for too long, oldest first
+local function setAsideOverdueThrows()
 	local tIds = {};
 	for sId,tThrown in pairs(_tThrown) do
 		if tThrown.sPendingNode then
@@ -1480,7 +1463,7 @@ function recoverLostRolls()
 			if not findPendingNode(tThrown.sPendingNode) then
 				_tThrown[sId] = nil;
 			end
-		elseif (nNow - tThrown.nAt) > QUEUE_TIMEOUT then
+		elseif hasTimedOut(tThrown.nAt) then
 			table.insert(tIds, sId);
 		end
 	end
@@ -1488,46 +1471,47 @@ function recoverLostRolls()
 	for _,sId in ipairs(tIds) do
 		setAside(sId);
 	end
+end
 
-	-- A line of rolls left with nothing in the air: the next is made
-	local tActors = {};
-	for sCT,tQueue in pairs(_tQueues) do
-		if tQueue.nRolledAt and ((nNow - tQueue.nRolledAt) > QUEUE_TIMEOUT) then
-			table.insert(tActors, sCT);
-		end
-	end
-	for _,sCT in ipairs(tActors) do
-		local rActor = ActorManager.resolveActor(sCT);
-		if rActor and ActorManager.getCTNode(rActor) then
+-- A line of rolls left with nothing in the air: the next is made
+local function restartStalledQueues()
+	local tStalled = getMatchingKeys(_tQueues, function(tQueue)
+		return tQueue.nRolledAt and hasTimedOut(tQueue.nRolledAt);
+	end);
+	for _,sCT in ipairs(tStalled) do
+		local rActor = resolveCombatant(sCT);
+		if rActor then
 			ActionInjuryRoll.rollNextQueued(rActor);
 		else
 			_tQueues[sCT] = nil;
 		end
 	end
+end
 
-	-- Actions still held back go ahead; "Consciousness Roll" is still on, so the next action calls for the roll again
-	tActors = {};
-	for sCT,tWaiter in pairs(_tWaiters) do
-		if (nNow - tWaiter.nAt) > QUEUE_TIMEOUT then
-			table.insert(tActors, sCT);
-		end
-	end
-	for _,sCT in ipairs(tActors) do
+-- Actions still held back go ahead; "Consciousness Roll" is still on, so the next action calls for the roll again
+local function releaseOverdueWaiters()
+	local tOverdue = getMatchingKeys(_tWaiters, function(tWaiter)
+		return hasTimedOut(tWaiter.nAt);
+	end);
+	for _,sCT in ipairs(tOverdue) do
 		local tWaiter = _tWaiters[sCT];
 		_tWaiters[sCT] = nil;
 		ActionInjuryRoll.release(tWaiter.sUser, tWaiter.sId, true);
 	end
 end
 
--- The ids are listed first, as rethrow changes the table
-local function rethrowMatching(fnMatch)
-	local tIds = {};
-	for sId,tThrown in pairs(_tThrown) do
-		if fnMatch(tThrown) then
-			table.insert(tIds, sId);
-		end
+-- Host: nothing here can wait on a clock, so this runs when a turn starts or ends, an injury is applied or a combatant acts
+function recoverLostRolls()
+	if not Session.IsHost then
+		return;
 	end
-	for _,sId in ipairs(tIds) do
+	setAsideOverdueThrows();
+	restartStalledQueues();
+	releaseOverdueWaiters();
+end
+
+local function rethrowMatching(fnMatch)
+	for _,sId in ipairs(getMatchingKeys(_tThrown, fnMatch)) do
 		ActionInjuryRoll.rethrow(sId);
 	end
 end
