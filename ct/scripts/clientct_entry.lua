@@ -38,7 +38,8 @@ end
 
 function onFactionChanged()
 	super.onFactionChanged();
-	updateHealthDisplay();
+	self.updateHealthDisplay();
+	self.updateShowOrder();
 end
 
 function onInjuryChanged()

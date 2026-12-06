@@ -15,6 +15,7 @@ OOB_MSGTYPE_USER = "injuryrolluser";
 OOB_MSGTYPE_THROW = "injuryrollthrow";
 OOB_MSGTYPE_ACTION = "injuryrollaction";
 OOB_MSGTYPE_RELEASE = "injuryrollrelease";
+OOB_MSGTYPE_FOCUS = "injuryrollfocus";
 
 KIND_KNOCKDOWN = "knockdown";
 KIND_CONSCIOUSNESS = "consciousness";
@@ -130,6 +131,7 @@ function onInit()
 	OOBManager.registerOOBMsgHandler(ActionInjuryRoll.OOB_MSGTYPE_THROW, ActionInjuryRoll.handleThrow);
 	OOBManager.registerOOBMsgHandler(ActionInjuryRoll.OOB_MSGTYPE_ACTION, ActionInjuryRoll.handleAction);
 	OOBManager.registerOOBMsgHandler(ActionInjuryRoll.OOB_MSGTYPE_RELEASE, ActionInjuryRoll.handleRelease);
+	OOBManager.registerOOBMsgHandler(ActionInjuryRoll.OOB_MSGTYPE_FOCUS, ActionInjuryRoll.handlePendingFocus);
 
 	-- A BEFORE check suspends the action before CoreRPG applies modifiers or rolls.
 	-- The dice tower enters at ActionsManager.roll after modifiers have been applied.
@@ -703,14 +705,36 @@ function addPending(rActor, rRoll)
 		nOrder = math.max(nOrder, DB.getValue(nodeOther, "order", 0));
 	end
 	local nodePending = DB.createChild(DB.createChild(nodeCT, ActionInjuryRoll.PENDING_LIST));
-	DB.setValue(nodePending, "privatechat", "number", (rRoll.sHidden == "1") and 1 or 0);
+	local bPrivate = rRoll.sHidden == "1";
+	local bMalesOnly = rRoll.sMalesOnly == "1";
+	DB.setValue(nodePending, "privatechat", "number", bPrivate and 1 or 0);
 	DB.setValue(nodePending, "order", "number", nOrder + 1);
 	DB.setValue(nodePending, "modifier", "number", rRoll.nMod);
 	DB.setValue(nodePending, "location", "string", rRoll.sLocation);
-	DB.setValue(nodePending, "malesonly", "number", (rRoll.sMalesOnly == "1") and 1 or 0);
+	DB.setValue(nodePending, "malesonly", "number", bMalesOnly and 1 or 0);
 	-- Last: an open combat tracker fills the section in on it
 	DB.setValue(nodePending, "kind", "string", rRoll.sKind);
+	if Session.IsHost then
+		local sPendingNode = DB.getPath(nodePending);
+		local sCombatant = DB.getPath(nodeCT);
+		WindowManagerGURPS4e.showPendingAction(sPendingNode, sCombatant, "sub_injuryrolls");
+		local sOwner = not rRoll.bSecret and not bPrivate and not bMalesOnly and getActiveOwner(rActor);
+		if sOwner then
+			Comm.deliverOOBMessage({
+				type = ActionInjuryRoll.OOB_MSGTYPE_FOCUS,
+				sCharacter = ActorManager.getCreatureNodeName(rActor),
+				sPendingNode = sPendingNode,
+				sCombatant = sCombatant,
+			}, sOwner);
+		end
+	end
 	return nodePending;
+end
+
+function handlePendingFocus(msgOOB)
+	if not Session.IsHost and (msgOOB.sCharacter or "") ~= "" and DB.isOwner(msgOOB.sCharacter) then
+		WindowManagerGURPS4e.showPendingAction(msgOOB.sPendingNode, msgOOB.sCombatant, "sub_injuryrolls");
+	end
 end
 
 function isPendingPrivate(nodePending)
@@ -808,14 +832,29 @@ function performPendingRoll(nodePending, bApplyGroinPenalty)
 	end
 end
 
--- Only an entry of a combatant's list
 local function findPendingNode(sPath)
 	local nodePending = ((sPath or "") ~= "") and DB.findNode(sPath) or nil;
 	local nodeList = nodePending and DB.getParent(nodePending);
-	if not nodeList or (DB.getName(nodeList) ~= ActionInjuryRoll.PENDING_LIST) or not CombatManager.isTrackerCT(nodePending) then
-		return nil;
+	local nodeCT = nodeList and DB.getParent(nodeList);
+	if not nodeCT or DB.getName(nodeList) ~= ActionInjuryRoll.PENDING_LIST or not CombatManager.isTrackerCT(nodeCT) then
+		return;
 	end
-	return nodePending;
+	local sCombatantPath = CombatManager.getTrackerCombatantPath(CombatManager.getTrackerKeyFromCT(nodeCT));
+	if UtilityManager.isPathMatch(DB.getPath(nodeCT), sCombatantPath) then
+		return nodePending;
+	end
+end
+
+local function findPlayerPendingNode(sPath)
+	local nodePending = findPendingNode(sPath);
+	if not nodePending or ActionInjuryRoll.isPendingPrivate(nodePending) then
+		return;
+	end
+	local rActor = ActorManager.resolveActor(DB.getChild(nodePending, "..."));
+	local nodeChar = ActorManager.isPC(rActor) and ActorManager.getCreatureNode(rActor);
+	if nodeChar and (DB.getOwner(nodeChar) or "") ~= "" then
+		return nodePending;
+	end
 end
 
 local function resolveWaiterForCombatant(sCT, bGo)
@@ -833,28 +872,34 @@ local function resolveWaiter(rActor, bGo)
 	resolveWaiterForCombatant(ActorManager.getCTNodeName(rActor), bGo);
 end
 
+local function removePendingNode(nodePending)
+	if not nodePending then
+		return;
+	end
+	local sPath = DB.getPath(nodePending);
+	local sCT = DB.getPath(DB.getChild(nodePending, "..."));
+	local tWaiter = _tWaiters[sCT];
+	DB.deleteNode(nodePending);
+	if tWaiter and tWaiter.sPendingNode == sPath then
+		resolveWaiterForCombatant(sCT, false);
+	end
+end
+
 function removePending(nodePending)
 	if not nodePending then
 		return;
 	end
-	local msgOOB = { type = ActionInjuryRoll.OOB_MSGTYPE_REMOVE, sPendingNode = DB.getPath(nodePending) };
+	local sPath = DB.getPath(nodePending);
 	if Session.IsHost then
-		ActionInjuryRoll.handleRemove(msgOOB);
+		removePendingNode(findPendingNode(sPath));
 	else
-		Comm.deliverOOBMessage(msgOOB, "");
+		Comm.deliverOOBMessage({ type = ActionInjuryRoll.OOB_MSGTYPE_REMOVE, sPendingNode = sPath }, "");
 	end
 end
 
 function handleRemove(msgOOB)
-	local nodePending = Session.IsHost and findPendingNode(msgOOB.sPendingNode);
-	if nodePending then
-		local rActor = ActorManager.resolveActor(DB.getChild(nodePending, "..."));
-		local sCT = ActorManager.getCTNodeName(rActor);
-		local tWaiter = _tWaiters[sCT];
-		DB.deleteNode(nodePending);
-		if tWaiter and (tWaiter.sPendingNode == msgOOB.sPendingNode) then
-			resolveWaiterForCombatant(sCT, false);
-		end
+	if Session.IsHost then
+		removePendingNode(findPlayerPendingNode(msgOOB.sPendingNode));
 	end
 end
 
@@ -989,17 +1034,21 @@ local function notifyAction(rSource, sId)
 	end
 end
 
-local function holdAction(rSource, fnResume)
+local function holdAction(rSource, fnResume, fnCancel)
 	_nWaitingActions = _nWaitingActions + 1;
 	local sId = tostring(_nWaitingActions);
-	_tWaitingActions[sId] = fnResume;
+	_tWaitingActions[sId] = { fnResume = fnResume, fnCancel = fnCancel };
 	notifyAction(rSource, sId);
 end
 
 -- With the roll to stay conscious made first, the action is held back for its result.
 function actionRoll(rSource, vPreTargeted, rRolls)
 	if rRolls and not isRollAfterAction() and isConsciousnessRollDue(rSource, rRolls.sDragType or (rRolls[1] and rRolls[1].sType)) then
-		holdAction(rSource, function() _fnActionRoll(rSource, vPreTargeted, rRolls); end);
+		holdAction(rSource, function() _fnActionRoll(rSource, vPreTargeted, rRolls); end, function()
+			for _,rRoll in ipairs(rRolls) do
+				DefenseQueueManagerGURPS4e.cancelPendingRoll(rRoll.sPendingDefense);
+			end
+		end);
 		return;
 	end
 	return _fnActionRoll(rSource, vPreTargeted, rRolls);
@@ -1130,13 +1179,15 @@ end
 
 -- On the computer that held the action back: make it, or forget it when its maker fell unconscious
 function resumeAction(sId, bGo)
-	local fnResume = _tWaitingActions[sId or ""];
-	if not fnResume then
+	local tAction = _tWaitingActions[sId or ""];
+	if not tAction then
 		return;
 	end
 	_tWaitingActions[sId] = nil;
 	if bGo then
-		fnResume();
+		tAction.fnResume();
+	elseif tAction.fnCancel then
+		tAction.fnCancel();
 	end
 end
 
@@ -1417,15 +1468,19 @@ function handleResult(msgOOB)
 		return;
 	end
 	if (msgOOB.sPendingNode or "") ~= "" then
-		local nodePending = findPendingNode(msgOOB.sPendingNode);
-		if nodePending and not ActionInjuryRoll.isPendingPrivate(nodePending) then
+		local nodePending = findPlayerPendingNode(msgOOB.sPendingNode);
+		if nodePending and DB.getValue(nodePending, "malesonly", 0) ~= 1 then
 			ActionInjuryRoll.applyOutcome(nil, msgOOB.sOutcome, msgOOB.sPendingNode);
 		end
 		return;
 	end
+	local tThrown = _tThrown[msgOOB.sThrownId or ""];
+	if not tThrown or tThrown.sUser == "" then
+		return;
+	end
 	if msgOOB.sDeclined == "1" then
 		ActionInjuryRoll.rethrow(msgOOB.sThrownId);
-	else
+	elseif isOutcomeOfKind(msgOOB.sOutcome, tThrown.sKind) then
 		ActionInjuryRoll.onThrownResult(msgOOB.sThrownId, msgOOB.sOutcome);
 	end
 end

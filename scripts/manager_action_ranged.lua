@@ -100,14 +100,15 @@ function onRanged(rSource, rTarget, rRoll)
 	end
 
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-	local nTotal, nTarget = ActionsManagerGURPS4e.setSuccessRollText(rMessage, rTarget, rRoll, ActionsManagerGURPS4e.getWeaponLabel(rRoll.sWeapon, rRoll.sMode));
+	local sWeapon = ActionsManagerGURPS4e.getWeaponLabel(rRoll.sWeapon, rRoll.sMode);
+	local nTotal, nTarget = ActionsManagerGURPS4e.setSuccessRollText(rMessage, rTarget, rRoll, sWeapon);
 
 	local nHits = ActionRanged.getRapidFireHits(rRoll, nTotal, nTarget);
 	if nHits > 0 then
 		rMessage.text = rMessage.text .. string.format(" [Maximum %d hit%s]", nHits, nHits > 1 and "s" or "");
 	end
 
-	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+	DefenseQueueManagerGURPS4e.outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, nHits);
 end
 
 -- Ammo is spent once per roll, not once per target

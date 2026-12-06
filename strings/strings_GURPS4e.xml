@@ -467,6 +467,10 @@
 	<string name="ct_damage_message_dicepending">[DAMAGE] The effect dice are still rolling.</string>
 	<string name="ct_damage_note_dicepending">Rolling effect dice</string>
 	<string name="ct_injuryroll_button_roll">Roll</string>
+	<string name="ct_defense_label_against">Defenses against: %s</string>
+	<string name="ct_defense_label_critical_burst">%s (defend against %d of %d hits)</string>
+	<string name="ct_defense_button_score">%s %s</string>
+	<string name="ct_defense_tooltip_clear">Clear this attack without rolling a defense</string>
 	<string name="ct_injuryroll_label_score">HT:</string>
 	<string name="ct_injuryroll_label_target">Roll against:</string>
 	<string name="ct_injuryroll_tooltip_clear">Remove without rolling</string>

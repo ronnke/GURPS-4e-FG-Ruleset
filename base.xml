@@ -108,6 +108,8 @@
 	<includefile source="ct/template_ct.xml" />
 	<includefile source="ct/template_ct_entry.xml" />
 	<includefile source="ct/template_ct_entry_section.xml" />
+	<includefile source="ct/ct_entry_damage.xml" />
+	<includefile source="ct/ct_entry_defense.xml" />
 	<includefile source="ct/ct_entry_injuryroll.xml" />
 	<includefile source="ct/ct_host.xml" />
 	<includefile source="ct/ct_host_entry.xml" />
@@ -136,6 +138,7 @@
 	<script name="StringManagerGURPS4e" file="scripts/manager_string_GURPS4e.lua" />
 	<script name="DamageManagerGURPS4e" file="scripts/manager_damage_GURPS4e.lua" />
 	<script name="InjuryManagerGURPS4e" file="scripts/manager_injury_GURPS4e.lua" />
+	<script name="DefenseQueueManagerGURPS4e" file="scripts/manager_defensequeue_GURPS4e.lua" />
 	<script name="VersionManagerGURPS4e" file="scripts/manager_version_GURPS4e.lua" />
 	<script name="RecordShareManagerGURPS4e" file="scripts/manager_record_share_GURPS4e.lua" />
 	<script name="CharEncumbranceManagerGURPS4e" file="scripts/manager_encumbrance_GURPS4e.lua" />

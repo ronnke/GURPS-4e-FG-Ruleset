@@ -22,6 +22,7 @@ function onRoll(rSource, rTarget, rRoll)
 	end
 
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-	ActionsManagerGURPS4e.setSuccessRollText(rMessage, rTarget, rRoll, ActionsManagerGURPS4e.getWeaponLabel(rRoll.sWeapon, rRoll.sMode));
-	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+	local sWeapon = ActionsManagerGURPS4e.getWeaponLabel(rRoll.sWeapon, rRoll.sMode);
+	local nTotal, nTarget = ActionsManagerGURPS4e.setSuccessRollText(rMessage, rTarget, rRoll, sWeapon);
+	DefenseQueueManagerGURPS4e.outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget);
 end
