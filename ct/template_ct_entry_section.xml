@@ -6,6 +6,21 @@
 -->
 
 <root>
+	<template name="list_ct_pending_actions">
+		<windowlist>
+			<anchored>
+				<top parent="active_spacer_top" anchor="bottom" relation="relative" />
+				<left offset="70" />
+				<right offset="-5" />
+			</anchored>
+			<script>
+				function onListRearranged()
+					WindowManagerGURPS4e.scrollToPendingAction(self);
+				end
+			</script>
+		</windowlist>
+	</template>
+
 	<template name="label_ct_ability">
 		<label_fieldtop>
 			<anchored offset="0,-5" height="13"/>
@@ -97,18 +112,4 @@
 			<hideonempty />
 		</list_ct_section_labeled>
 	</template>
-
-	<!-- Section - Damage -->
-	<template name="sub_ct_section_damage">
-		<windowlist name="damage">
-			<anchored>
-				<top parent="active_spacer_top" anchor="bottom" relation="relative" />
-				<left offset="70" />
-				<right offset="-5" />
-			</anchored>
-			<datasource>.damage</datasource>
-			<class>ct_section_damage</class>
-		</windowlist>
-	</template>
-
 </root>

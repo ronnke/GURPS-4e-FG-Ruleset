@@ -206,15 +206,20 @@ function onCombatantEffectInitSourceChanged(nodeField)
 	CombatManagerGURPS4e.updateEffectInit(nodeEffect, DB.getChild(nodeEffect, "..."));
 end
 
-function syncTurnOrder(bForce)
-	if not Session.IsHost or _bSyncing then
-		return;
-	end
+local function withTurnOrderSyncPaused(fnUpdate, ...)
+	local bWasSyncing = _bSyncing;
 	_bSyncing = true;
-	local bOK, sError = pcall(CombatManagerGURPS4e.syncTurnOrderMain, bForce);
-	_bSyncing = false;
+	local bOK, sError = pcall(fnUpdate, ...);
+	_bSyncing = bWasSyncing;
 	if not bOK then
+		_sSortOptCTSI = nil;
 		error(sError, 0);
+	end
+end
+
+function syncTurnOrder(bForce)
+	if Session.IsHost and not _bSyncing then
+		withTurnOrderSyncPaused(CombatManagerGURPS4e.syncTurnOrderMain, bForce);
 	end
 end
 
@@ -336,13 +341,12 @@ end
 
 function resetCombat()
 	local bRandomInit = (OptionsManager.getOption("RNDINIT") ~= "");
-	CombatManager.callForEachCombatant(function(nodeCT)
+	withTurnOrderSyncPaused(CombatManager.callForEachCombatant, function(nodeCT)
 		if bRandomInit then
 			DB.setValue(nodeCT, "speed", "number", 0);
 		end
 		TargetingManager.clearCTTargets(nodeCT);
 	end);
-
 	CombatManagerGURPS4e.syncTurnOrder(false);
 end
 
@@ -505,13 +509,16 @@ function rollTypeInit(sType, fnRollEntryInit, ...)
 		end
 	end
 
-	-- Reset all before rolling, so a group only matches this roll
-	for _,nodeCT in ipairs(tNodesToRoll) do
-		DB.setValue(nodeCT, "speed", "number", INIT_NOT_ROLLED);
-	end
-	for _,nodeCT in ipairs(tNodesToRoll) do
-		fnRollEntryInit(nodeCT, ...);
-	end
+	withTurnOrderSyncPaused(function(...)
+		-- Reset all before rolling so group initiative only reuses results from this batch.
+		for _,nodeCT in ipairs(tNodesToRoll) do
+			DB.setValue(nodeCT, "speed", "number", INIT_NOT_ROLLED);
+		end
+		for _,nodeCT in ipairs(tNodesToRoll) do
+			fnRollEntryInit(nodeCT, ...);
+		end
+	end, ...);
+	CombatManagerGURPS4e.syncTurnOrder(false);
 end
 
 -- The initiative already rolled by a combatant of the same name and faction

@@ -30,7 +30,11 @@ function onHitLocationChanged()
 	local node = getDatabaseNode();
 	local rActor = InjuryManagerGURPS4e.getDamageTarget(node);
 	if rActor then
-		DB.setValue(node, "dr", "number", InjuryManagerGURPS4e.getLocationDR(rActor, hitlocation.getValue()));
+		local nDR = InjuryManagerGURPS4e.getLocationDR(rActor, hitlocation.getValue());
+		if DB.getValue(node, "dr", 0) ~= nDR then
+			DB.setValue(node, "dr", "number", nDR);
+			return;
+		end
 	end
 	updateInjury();
 end
@@ -47,7 +51,7 @@ end
 local function showInjuryMessage(node, tHit, sEffectNotes)
 	local sMessage = InjuryManagerGURPS4e.getInjuryMessage(tHit, sEffectNotes);
 	messagetext.setValue(sMessage);
-	DB.setValue(node, "message", "string", sMessage);
+	CharManager.setValueIfChanged(node, "message", "string", sMessage);
 end
 
 local function updatePreview()
@@ -65,13 +69,16 @@ local function updatePreview()
 
 	_bDicePending = tResult.bDicePending;
 	apply.setVisible(not _bDicePending);
-	DB.setValue(node, "effectnotes", "string", tResult.sNotes);
+	CharManager.setValueIfChanged(node, "effectnotes", "string", tResult.sNotes);
 	armordivisortext.setValue(_tDivisorText[tResult.nDivisor] or string.format("(%s)", tResult.nDivisor));
-	DB.setValue(node, "knockback", "number", tResult.nKnockback);
-	DB.setValue(node, "calculatedinjury", "number", tResult.nInjury);
-	DB.setValue(node, "injury", "number", tResult.nInjury);
+	CharManager.setValueIfChanged(node, "knockback", "number", tResult.nKnockback);
+	-- Keep a manual injury override while the calculated value is unchanged.
+	if DB.getValue(node, "calculatedinjury") ~= tResult.nInjury then
+		DB.setValue(node, "calculatedinjury", "number", tResult.nInjury);
+		DB.setValue(node, "injury", "number", tResult.nInjury);
+	end
 
-	tHit.nInjury = tResult.nInjury;
+	tHit.nInjury = DB.getValue(node, "injury", tResult.nInjury);
 	tHit.nKnockback = tResult.nKnockback;
 	showInjuryMessage(node, tHit, tResult.sNotes);
 	EffectManagerGURPS4e.requestHitEffectDice(node, rActor, tResult.tMissingEffectDice);
@@ -83,11 +90,15 @@ function updateInjury()
 		return;
 	end
 	_bUpdating = true;
+	local bOK, sError;
 	repeat
 		_bUpdateAgain = false;
-		updatePreview();
-	until not _bUpdateAgain;
+		bOK, sError = pcall(updatePreview);
+	until not bOK or not _bUpdateAgain;
 	_bUpdating = false;
+	if not bOK then
+		error(sError, 0);
+	end
 end
 
 function updateInjuryMessage()

@@ -695,6 +695,9 @@ function queueDamageEntry(rSource, rTarget, rRoll)
 	DB.setValue(nodeDamage, "hardened", "string", DB.getValue(nodeCT, "damage_hardened", "None"));
 	-- Last: an open damage window recalculates on it and needs the fields above
 	DB.setValue(nodeDamage, "damage", "number", nTotal);
+	if Session.IsHost then
+		WindowManagerGURPS4e.showPendingAction(DB.getPath(nodeDamage), DB.getPath(nodeCT), "sub_damage");
+	end
 	return nodeDamage;
 end
 

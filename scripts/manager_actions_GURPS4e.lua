@@ -14,6 +14,10 @@ function isRollSuccess(nTotal, nTarget)
 	return nTotal <= 4 or (nTotal <= 16 and nTotal <= nTarget);
 end
 
+function isRollCriticalSuccess(nTotal, nTarget)
+	return (nTotal <= 4) or ((nTotal <= 6) and ((nTarget - nTotal) >= 10));
+end
+
 function isRollCriticalFailure(nTotal, nTarget)
 	if ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget) then
 		return false;
@@ -28,7 +32,7 @@ function getRollResultText(nTotal, nTarget)
 		bShowMargin = (nMargin >= 0);
 		if nTotal <= 4 then
 			sLabel = "[ Critical Success! ]";
-		elseif nMargin >= 10 and nTotal <= 6 then
+		elseif ActionsManagerGURPS4e.isRollCriticalSuccess(nTotal, nTarget) then
 			sLabel = "[ Margin Critical! ]";
 		else
 			sLabel = "[ Success! ]";
@@ -301,10 +305,10 @@ function getDiceWorkText(rRoll, nDice, nTotal)
 end
 
 --
--- Tooltip previews (nothing targeted, modifier stack not counted)
+-- Tooltip previews (modifier stack not counted)
 --
 
-function applyPreviewEffects(rActor, rRoll)
+function applyPreviewEffects(rActor, rRoll, rTarget)
 	if not rRoll or not rActor or not ActorManager.getCTNode(rActor) then
 		return false;
 	end
@@ -313,7 +317,7 @@ function applyPreviewEffects(rActor, rRoll)
 		return false;
 	end
 	rRoll.bPreview = true;
-	fnMod(rActor, nil, rRoll);
+	fnMod(rActor, rTarget, rRoll);
 	return true;
 end
 
@@ -344,20 +348,20 @@ function getPreviewText(sLabel, vValue, vBase)
 	return sText;
 end
 
-function getRollPreview(rActor, rRoll)
+function getRollPreview(rActor, rRoll, rTarget)
 	if not rRoll then
 		return nil;
 	end
 	ActionsManagerGURPS4e.prepareRollTarget(rRoll);
 	local nBase = ActionsManagerGURPS4e.getRollTargetNumber(rRoll);
-	if (nBase == 0) or not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
+	if (nBase == 0) or not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll, rTarget) then
 		return nil;
 	end
 	return ActionsManagerGURPS4e.getRollTargetNumber(rRoll) + (tonumber(rRoll.nMod) or 0), nBase;
 end
 
-function getRollPreviewText(rActor, rRoll)
-	local nValue, nBase = ActionsManagerGURPS4e.getRollPreview(rActor, rRoll);
+function getRollPreviewText(rActor, rRoll, rTarget)
+	local nValue, nBase = ActionsManagerGURPS4e.getRollPreview(rActor, rRoll, rTarget);
 	if not nValue or (nValue == nBase) then
 		return nil;
 	end

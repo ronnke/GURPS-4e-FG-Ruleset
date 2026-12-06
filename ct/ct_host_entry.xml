@@ -46,7 +46,7 @@
 
 			<number_ctentry_fatigue name="fatigue" insertbefore="name" />
 			<number_ctentry_injury name="injury" insertbefore="name" />
-			<custom_ctentry_status name="ctstatus" insertbefore="name" />
+      <custom_ctentry_status name="ctstatus" insertbefore="name" />
 			<number_ctentry_fps name="fps" insertbefore="name" />
 			<number_ctentry_hps name="hps" insertbefore="name" />
       
@@ -55,6 +55,7 @@
 			<sub_ct_section name="sub_stats" insertbefore="sub_targets" />
 			<sub_ct_section name="sub_combat" insertbefore="sub_targets" />
 
+			<sub_ct_section_defenses name="sub_defenses" insertbefore="summary_targets" />
 			<sub_ct_section_damage name="sub_damage" insertbefore="summary_targets" />
 			<sub_ct_section_injuryrolls name="sub_injuryrolls" insertbefore="summary_targets" />
       

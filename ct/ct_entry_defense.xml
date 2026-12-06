@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+	Please see the license.html file included with this distribution for
+	attribution and copyright information.
+-->
+
+<root>
+	<template name="sub_ct_section_defenses">
+		<list_ct_pending_actions>
+			<class>ct_section_defense</class>
+			<noscroll />
+			<sortby><field>order</field></sortby>
+			<script>
+				function onInit()
+					if Session.IsHost then
+						setDatabaseNode(DB.createNode(DefenseQueueManagerGURPS4e.getQueuePath(window.getDatabaseNode())));
+					end
+				end
+			</script>
+		</list_ct_pending_actions>
+	</template>
+
+	<template name="button_ct_defense">
+		<button_text>
+			<anchored width="85" height="20" />
+			<script>
+				function onButtonPress()
+					DefenseQueueManagerGURPS4e.performPending(window.getDatabaseNode(), getName());
+				end
+				function onHover(bOnControl)
+					if bOnControl then
+						local sPreview = DefenseQueueManagerGURPS4e.getPreview(window.getDatabaseNode(), getName());
+						setTooltipText(sPreview or Interface.getString("ct_label_" .. getName()));
+					end
+				end
+			</script>
+		</button_text>
+	</template>
+
+	<windowclass name="ct_section_defense">
+		<script file="ct/scripts/ct_defense.lua" />
+		<sheetdata>
+			<hn name="order">
+				<script>
+					function onValueChanged()
+						window.updateAttack();
+					end
+				</script>
+			</hn>
+
+			<icon_ct_section name="icon_section">
+				<icon>action_defense</icon>
+			</icon_ct_section>
+			<anchor_ct_section name="anchor_section" />
+
+			<stringcontrol name="title">
+				<anchored to="anchor_section" height="20">
+					<top anchor="bottom" relation="relative" offset="10" />
+					<left offset="5" />
+					<right offset="-30" />
+				</anchored>
+				<font>sheetlabel</font>
+				<readonly />
+			</stringcontrol>
+			<buttoncontrol name="clear">
+				<anchored to="title" position="righthigh" offset="5" width="20" height="20" />
+				<icon normal="button_clear" pressed="button_clear_down" />
+				<tooltip textres="ct_defense_tooltip_clear" />
+				<script>
+					function onButtonPress()
+						DefenseQueueManagerGURPS4e.removePending(window.getDatabaseNode());
+					end
+				</script>
+			</buttoncontrol>
+
+			<button_ct_defense name="dodge">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="5" />
+					<left offset="5" />
+				</anchored>
+			</button_ct_defense>
+			<button_ct_defense name="block">
+				<anchored to="dodge" position="righthigh" offset="10" />
+			</button_ct_defense>
+			<button_ct_defense name="parry">
+				<anchored to="block" position="righthigh" offset="10" />
+			</button_ct_defense>
+
+			<windowlist name="weaponparries">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="5" />
+					<left offset="5" />
+					<right offset="-5" />
+				</anchored>
+				<class>ct_listitem_weaponparry</class>
+				<noscroll />
+				<invisible />
+				<sortby><control>weaponmode</control></sortby>
+			</windowlist>
+
+			<genericcontrol name="spacer">
+				<anchored to="anchor_section" height="10">
+					<top anchor="bottom" relation="relative" />
+					<left />
+					<right />
+				</anchored>
+				<disabled />
+			</genericcontrol>
+			<frame_ct_section name="frame_section">
+				<anchored>
+					<left parent="icon_section" anchor="right" offset="0" />
+					<bottom parent="spacer" />
+				</anchored>
+			</frame_ct_section>
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="ct_listitem_weaponparry">
+		<margins control="0,0,0,2" />
+		<script>
+			local _sModePath;
+
+			function setMode(nodeMode, rRoll)
+				_sModePath = DB.getPath(nodeMode);
+				local sLabel = ActionsManagerGURPS4e.getWeaponLabel(rRoll.sWeapon, rRoll.sMode);
+				local bLabelChanged = weaponmode.getValue() ~= sLabel;
+				if bLabelChanged then
+					weaponmode.setValue(sLabel);
+				end
+				if score.getValue() ~= rRoll.nTarget then
+					score.setValue(rRoll.nTarget);
+				end
+				return bLabelChanged;
+			end
+			function performRoll()
+				DefenseQueueManagerGURPS4e.performPending(windowlist.window.getDatabaseNode(), "parry", _sModePath);
+			end
+			function updateTooltip()
+				local sLabel = Interface.getString("char_tooltip_roll_parry");
+				local sPreview = DefenseQueueManagerGURPS4e.getPreview(windowlist.window.getDatabaseNode(), "parry", _sModePath);
+				roll.setTooltipText(sPreview and (sLabel .. "\r" .. sPreview) or sLabel);
+			end
+		</script>
+		<sheetdata>
+			<buttoncontrol name="roll">
+				<anchored position="insidetopright" width="20" height="20" />
+				<icon normal="button_action_parry" pressed="button_action_parry_down" />
+				<tooltip textres="char_tooltip_roll_parry" />
+				<script>
+					function onButtonPress()
+						window.performRoll();
+					end
+					function onHover(bOnControl)
+						if bOnControl then
+							window.updateTooltip();
+						end
+					end
+				</script>
+			</buttoncontrol>
+			<stringcontrol name="score">
+				<anchored to="roll" position="lefthigh" offset="5" width="30" height="20" />
+				<font>sheetnumber</font>
+				<center />
+				<readonly />
+			</stringcontrol>
+			<stringcontrol name="weaponmode">
+				<anchored height="20">
+					<top />
+					<left />
+					<right parent="score" anchor="left" offset="-5" />
+				</anchored>
+				<font>sheettext</font>
+				<readonly />
+			</stringcontrol>
+		</sheetdata>
+	</windowclass>
+</root>
