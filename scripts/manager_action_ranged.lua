@@ -4,9 +4,9 @@
 --
 
 function onInit()
-	ActionsManager.registerModHandler("ranged", ActionRanged.modRoll);
-	ActionsManager.registerPostRollHandler("ranged", ActionRanged.onPostRoll);
-	ActionsManager.registerResultHandler("ranged", ActionRanged.onRoll);
+	ActionsManager.registerModHandler("ranged", ActionRanged.modRanged);
+	ActionsManager.registerPostRollHandler("ranged", ActionRanged.onRangedRoll);
+	ActionsManager.registerResultHandler("ranged", ActionRanged.onRanged);
 end
 
 --
@@ -79,7 +79,7 @@ function getRoll(_, sNode)
 	return rRoll;
 end
 
-function modRoll(rSource, rTarget, rRoll)
+function modRanged(rSource, rTarget, rRoll)
 	ActionsManagerGURPS4e.applyAttackEffects(rSource, rTarget, rRoll, "ranged");
 	ActionRanged.applyRangeModifier(rSource, rTarget, rRoll);
 end
@@ -94,7 +94,7 @@ function getRapidFireHits(rRoll, nTotal, nTarget)
 	return math.min(nHits, nShots);
 end
 
-function onRoll(rSource, rTarget, rRoll)
+function onRanged(rSource, rTarget, rRoll)
 	if not rSource then
 		return;
 	end
@@ -111,7 +111,7 @@ function onRoll(rSource, rTarget, rRoll)
 end
 
 -- Ammo is spent once per roll, not once per target
-function onPostRoll(_, rRoll)
+function onRangedRoll(_, rRoll)
 	local nodeMode = DB.findNode(rRoll.sNode or "");
 	local nodeWeapon = nodeMode and DB.getChild(nodeMode, "...");
 	if not nodeWeapon or not (Session.IsHost or DB.isOwner(nodeMode)) then
@@ -121,3 +121,7 @@ function onPostRoll(_, rRoll)
 	local nAmmo = DB.getValue(nodeWeapon, "ammo", 0) - (tonumber(rRoll.nRoF) or 0);
 	DB.setValue(nodeWeapon, "ammo", "number", math.max(0, nAmmo));
 end
+
+modRoll = modRanged;
+onRoll = onRanged;
+onPostRoll = onRangedRoll;

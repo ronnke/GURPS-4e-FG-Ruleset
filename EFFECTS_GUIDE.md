@@ -44,7 +44,7 @@ A number changes effective skill, not the 3d6 roll. These tags take `+`, `x`, `/
 | `ATK` | The bearer's attack rolls | `melee`, `ranged`, weapon name, mode name |
 | `@ATK` | Attack rolls against the bearer | same as `ATK` |
 | `DEF` | The bearer's defense rolls | `dodge`, `parry`, `block`, weapon name |
-| `@DEF` | Defense rolls against the bearer's attacks. The defender must target the bearer. | same as `DEF` |
+| `@DEF` | Defense rolls against the bearer's attacks. Select the bearer as the only target or drag the defense onto them. | same as `DEF` |
 | `REACT` | Reaction rolls | |
 | `INIT` | Initiative rolls | |
 | `MOVE` | Current Move on the sheet and CT | |
@@ -110,6 +110,8 @@ Durations are in seconds, one per turn. The expiration button on the effect sets
 
 The apply button limits how often an effect is used: **All Rolls** (the default), **One Action** or **One Roll** (the effect ends after the next action or roll it changes), **Apply Each Once** (each part ends once it is used), **Once per turn**, **Once per round** or **Twice per round**.
 
+Effects used in the combat tracker damage window are spent when you click **Apply**. Dice for a limited-use `@DMG` effect are rolled in that window for each hit that uses it.
+
 ## 5. Things to know
 
 - **Use commas between filters.** `CHECK: -2 dx, iq` means DX or IQ. `CHECK: -2 dx iq` matches nothing.
@@ -125,7 +127,9 @@ The apply button limits how often an effect is used: **All Rolls** (the default)
 
 ## 6. Automatic effects
 
-The ruleset adds these by itself. On combatants that are not friendly they are GM-only.
+Automatic conditions use the combatant's normal visibility in the Combat Tracker. The GM can make any of them GM-only. Refreshing or reactivating an existing effect keeps its saved visibility. Automatic conditions are added without a separate chat notice.
+
+Set **Chat: Show results to players** to control how much detail players see when injury, fatigue, healing, or control points are applied. It defaults to **On**. For non-friendly combatants, players see at most a brief injury or fatigue notice. The amount and effect details stay with the GM under every setting. Dice-tower results, explicitly secret applications, and applications involving hidden combatants stay with the GM.
 
 The option "GURPS: Apply Automatic Conditions" (On by default) covers Shock, Fatigued, Half Move & Dodge, Dead at -5xHP and Destroyed at -10xHP. Off, none of them is added, and Fatigued and Half Move & Dodge are removed. Dead and Destroyed follow the injury as those two follow their pools: Dead is kept on at -5xHP or worse and Destroyed at -10xHP or worse, and each is removed when the injury comes back over its line. This is so however the injury changes, applied as damage, healed or typed in, and whatever the option for the rolls says. A Dead from a failed death roll above -5xHP stays until you remove it.
 
@@ -143,6 +147,8 @@ The option "GURPS: Apply Automatic Conditions" (On by default) covers Shock, Fat
 ## 7. Rolls after injury
 
 The ruleset makes these rolls for characters and NPCs in the CT. The option "GURPS: Injury Follow-up Rolls" sets them to Off, Auto or Manual. Effects change them like any other attribute roll, and a filter picks one roll out.
+
+A major groin wound leaves the knockdown roll in the tracker for the GM to choose **Roll** or **Roll -5**, even in Auto mode.
 
 | Roll | Tag | Filter | Not rolled with |
 |---|---|---|---|

@@ -14,6 +14,23 @@ EXPIRATION_DAY = "day";
 EXPIRATION_PERM = "perm";
 
 local _fnParseEffectCompSimple = nil;
+local _bPrivatePreAddNotice;
+
+local function isEffectNoticePrivate(rActor, rEffect, nodeEffect)
+	return ((rEffect.nGMOnly or 0) == 1) or EffectManager.isGMEffect(rActor, nodeEffect) or
+		((rEffect.sSource or "") ~= "" and EffectManager.isGMEffect(EffectManager.getSourceActor(rEffect), nil));
+end
+
+local function hasPrivateDuplicate(rActor, rEffect)
+	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
+		if (EffectVarManager.getEffectVarFromNode(nodeEffect, "nGMOnly", 0) == 1) and
+				(EffectVarManager.getEffectVarFromNode(nodeEffect, "sName", "") == (rEffect.sName or "")) and
+				(EffectVarManager.getEffectVarFromNode(nodeEffect, "sSource", "") == (rEffect.sSource or "")) then
+			return true;
+		end
+	end
+	return false;
+end
 
 function onInit()
 	EffectVarManager.setUnitDurationMult("minute", 60);
@@ -43,21 +60,20 @@ function onInit()
 		tExpirationVar.fDisplay = EffectManagerGURPS4e.getExpirationSummary;
 	end
 
-	local fnPrevStartTurn = GameManager.getFunction("onActorStartTurn");
-	GameManager.setFunction("onActorStartTurn", function(rActor)
-		if fnPrevStartTurn then
-			fnPrevStartTurn(rActor);
-		end
-		EffectManagerGURPS4e.onActorStartTurn(rActor);
-	end);
+	local fnMessage = EffectManager.message;
+	EffectManager.message = function(sMsg, vActor, bGMOnly, sUser)
+		fnMessage(sMsg, vActor, bGMOnly or _bPrivatePreAddNotice or EffectManager.isGMEffect(vActor, nil), sUser);
+	end;
 
-	local fnPrevEndTurn = GameManager.getFunction("onActorEndTurn");
-	GameManager.setFunction("onActorEndTurn", function(rActor)
-		if fnPrevEndTurn then
-			fnPrevEndTurn(rActor);
+	local fnAddNotify = EffectManager.onEffectAddNotify;
+	EffectManager.onEffectAddNotify = function(rActor, nodeEffect, rEffect)
+		if isEffectNoticePrivate(rActor, rEffect, nodeEffect) and (rEffect.nGMOnly ~= 1) then
+			-- Use the GM audience for the notice while keeping the effect's saved visibility.
+			rEffect = UtilityManager.copyDeep(rEffect);
+			rEffect.nGMOnly = 1;
 		end
-		EffectManagerGURPS4e.onActorEndTurn(rActor);
-	end);
+		fnAddNotify(rActor, nodeEffect, rEffect);
+	end;
 
 	local fnPrevPreAdd = GameManager.getFunction("onEffectPreAdd");
 	GameManager.setFunction("onEffectPreAdd", function(rActor, rEffect)
@@ -65,7 +81,15 @@ function onInit()
 			return false;
 		end
 		if fnPrevPreAdd then
-			return fnPrevPreAdd(rActor, rEffect);
+			-- CoreRPG's duplicate and partial-immunity notices may omit visibility.
+			local bPrevious = _bPrivatePreAddNotice;
+			_bPrivatePreAddNotice = isEffectNoticePrivate(rActor, rEffect) or (not rEffect.bSkipAnnounce and hasPrivateDuplicate(rActor, rEffect));
+			local bOK, vResult = pcall(fnPrevPreAdd, rActor, rEffect);
+			_bPrivatePreAddNotice = bPrevious;
+			if not bOK then
+				error(vResult, 0);
+			end
+			return vResult;
 		end
 		return true;
 	end);
@@ -228,20 +252,13 @@ function setupNoTickUnits(rEffect)
 	return true;
 end
 
--- GM-only on non-friendly combatants
-function getAutoEffectGMOnly(rActor)
-	if ActorManager.isFaction(rActor, "friend") then
-		return 0;
-	end
-	return 1;
-end
-
-function addAutoEffect(rActor, sEffect, sExpiration)
+function addAutoEffect(rActor, sEffect, sExpiration, nGMOnly)
 	EffectManager.addEffectByTable(rActor, {
 		sName = sEffect,
 		nDuration = 0,
 		sExpiration = sExpiration,
-		nGMOnly = EffectManagerGURPS4e.getAutoEffectGMOnly(rActor),
+		nGMOnly = nGMOnly,
+		bSkipAnnounce = true,
 	});
 end
 
@@ -281,6 +298,7 @@ end
 -- Adds a condition its bearer lacks; sNote joins its text. With bReactivate, one that is switched off is switched back on
 function addAutoCondition(rActor, sCondition, sNote, bReactivate)
 	local rEffect = EffectManagerGURPS4e.getConditionEffect(sCondition);
+	rEffect.bSkipAnnounce = true;
 	local sName = EffectManager.parseEffect(rEffect.sName)[1];
 	local tNodes = EffectManagerGURPS4e.getEffectNodesByName(rActor, sName);
 	if #tNodes > 0 then
@@ -292,7 +310,6 @@ function addAutoCondition(rActor, sCondition, sNote, bReactivate)
 	if (sNote or "") ~= "" then
 		rEffect.sName = rEffect.sName .. "; " .. sNote;
 	end
-	rEffect.nGMOnly = EffectManagerGURPS4e.getAutoEffectGMOnly(rActor);
 	EffectManager.addEffectByTable(rActor, rEffect);
 end
 
@@ -319,18 +336,18 @@ function removeEffectsByName(rActor, sName)
 	end
 end
 
-local function announceNotAdded(rActor, rEffect, sStatusRes)
+local function announceNotAdded(rActor, rEffect, sStatusRes, nodeEffect)
 	if rEffect.bSkipAnnounce then
 		return;
 	end
 	local sMsg = string.format("%s ['%s'] -> [%s]", Interface.getString("effect_label"), rEffect.sName or "", Interface.getString(sStatusRes));
-	EffectManager.message(sMsg, rActor, ((rEffect.nGMOnly or 0) == 1));
+	EffectManager.message(sMsg, rActor, isEffectNoticePrivate(rActor, rEffect, nodeEffect));
 end
 
 -- Switches an effect of rEffect's name back on, unless its bearer has become immune to it since
 function reactivateEffect(rActor, nodeEffect, rEffect)
 	if EffectManagerGURPS4e.isImmuneToEffect(rActor, rEffect) then
-		announceNotAdded(rActor, rEffect, "effect_status_targetimmune");
+		announceNotAdded(rActor, rEffect, "effect_status_targetimmune", nodeEffect);
 		return;
 	end
 	if Session.IsHost then
@@ -371,7 +388,7 @@ function onEffectPreAdd(rActor, rEffect)
 	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
 		if (EffectVarManager.getEffectVarFromNode(nodeEffect, "sName", "") == (rEffect.sName or "")) and
 				EffectManagerGURPS4e.isCounterEffect(nodeEffect) then
-			announceNotAdded(rActor, rEffect, "effect_status_exists");
+			announceNotAdded(rActor, rEffect, "effect_status_exists", nodeEffect);
 			return false;
 		end
 	end
@@ -1288,10 +1305,7 @@ function isEffectCompSecret(tCompData)
 	if not nodeEffect then
 		return false;
 	end
-	if EffectVarManager.getEffectVarFromNode(nodeEffect, "nGMOnly", 0) == 1 then
-		return true;
-	end
-	return CombatManager.isCTHidden(DB.getChild(nodeEffect, "..."));
+	return EffectManager.isGMEffect(DB.getChild(nodeEffect, "..."), nodeEffect);
 end
 
 function applyOngoingDamage(rActor, tCompData)
@@ -1343,11 +1357,13 @@ function throwEffectDice(rTarget, tCompData, nMod, tRoll)
 		aDice = {},
 		nMod = nMod or 0,
 		sEffect = tCompData.original or "",
-		bSecret = EffectManagerGURPS4e.isEffectCompSecret(tCompData) and true or nil,
 	};
 	for k, v in pairs(tRoll or {}) do
 		rRoll[k] = v;
 	end
+	rRoll.bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(nil, rTarget,
+		rRoll.bPrivateResult or EffectManagerGURPS4e.isEffectCompSecret(tCompData));
+	rRoll.bSecret = rRoll.bPrivateResult or rRoll.bSecret;
 	DiceRollManager.addRollEffectDice(nil, rRoll, tCompData.dice, {});
 	ActionsManager.actionDirect(nil, "effectdice", { rRoll }, rTarget);
 end
@@ -1358,6 +1374,10 @@ function onEffectDiceRoll(_, rTarget, rRoll)
 
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(nil, rRoll);
 	rMessage.sender = nil;
+	local bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(nil, rTarget, rRoll.bPrivateResult);
+	if bPrivateResult then
+		rMessage.secret = true;
+	end
 	if bHeal then
 		rMessage.icon = "action_heal";
 	end
@@ -1367,7 +1387,7 @@ function onEffectDiceRoll(_, rTarget, rRoll)
 
 	if bHeal then
 		if rTarget and (nTotal > 0) then
-			InjuryManagerGURPS4e.applyHealing(rTarget, rRoll.sPool or "HP", nTotal, rRoll.sLabel);
+			InjuryManagerGURPS4e.applyHealing(rTarget, rRoll.sPool or "HP", nTotal, rRoll.sLabel, bPrivateResult);
 		end
 	elseif rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_HIT then
 		EffectManagerGURPS4e.storeHitEffectDice(rRoll.sDamageNode or "", rRoll.sEffectKey or "", nTotal);
@@ -1415,30 +1435,51 @@ function storeHitEffectDice(sDamagePath, sKey, nRoll)
 	DB.setValue(nodeRoll, "key", "string", sKey);
 end
 
--- Each part is rolled once and kept under the entry's "effectdice"
-function getEffectDiceTotal(nodeDamage, tDiceComps, rTarget)
-	local nTotal, bPending = 0, false;
+function getHitEffectDiceTotal(nodeDamage, tDiceComps)
 	if not nodeDamage then
-		return nTotal, bPending;
+		return 0;
 	end
-	local sDamagePath = DB.getPath(nodeDamage);
-	for _, tComp in ipairs(tDiceComps or {}) do
+	local nTotal = 0;
+	local tMissing;
+	for _,tComp in ipairs(tDiceComps or {}) do
 		local sKey = EffectManagerGURPS4e.getEffectCompKey(tComp);
 		local nRoll = getStoredEffectDice(nodeDamage, sKey);
 		if nRoll then
 			nTotal = nTotal + nRoll;
 		else
-			bPending = true;
-			local sPending = sDamagePath .. "|" .. sKey;
-			if not isEffectDicePending(sPending) then
-				_tPendingEffectDice[sPending] = getTime();
-				EffectManagerGURPS4e.throwEffectDice(rTarget, tComp, 0, {
-					sEffectRoll = EffectManagerGURPS4e.EFFECTDICE_HIT,
-					sDamageNode = sDamagePath,
-					sEffectKey = sKey,
-				});
-			end
+			tMissing = tMissing or {};
+			table.insert(tMissing, tComp);
 		end
 	end
-	return nTotal, bPending;
+	return nTotal, tMissing;
+end
+
+-- Each part is rolled once and kept under the entry's "effectdice"
+function requestHitEffectDice(nodeDamage, rTarget, tMissing)
+	if not nodeDamage or not tMissing then
+		return;
+	end
+	local sDamagePath = DB.getPath(nodeDamage);
+	local bPrivateResult = InjuryManagerGURPS4e.isDamageEntryPrivate(nodeDamage, rTarget);
+	local tPools = InjuryManagerGURPS4e.getInjuryPools(DB.getValue(nodeDamage, "damagetype", ""));
+	local bPrivateDice = bPrivateResult or ((tPools.HP or tPools.FP) and ActionsManagerGURPS4e.hideInjuryDetails(rTarget));
+	for _,tComp in ipairs(tMissing) do
+		local sKey = EffectManagerGURPS4e.getEffectCompKey(tComp);
+		local sPending = sDamagePath .. "|" .. sKey;
+		if not isEffectDicePending(sPending) and not getStoredEffectDice(nodeDamage, sKey) then
+			_tPendingEffectDice[sPending] = getTime();
+			EffectManagerGURPS4e.throwEffectDice(rTarget, tComp, 0, {
+				sEffectRoll = EffectManagerGURPS4e.EFFECTDICE_HIT,
+				sDamageNode = sDamagePath,
+				sEffectKey = sKey,
+				bPrivateResult = bPrivateDice,
+			});
+		end
+	end
+end
+
+function getEffectDiceTotal(nodeDamage, tDiceComps, rTarget)
+	local nTotal, tMissing = EffectManagerGURPS4e.getHitEffectDiceTotal(nodeDamage, tDiceComps);
+	EffectManagerGURPS4e.requestHitEffectDice(nodeDamage, rTarget, tMissing);
+	return nTotal, tMissing ~= nil;
 end

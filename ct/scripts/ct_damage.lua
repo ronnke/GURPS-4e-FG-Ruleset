@@ -26,18 +26,9 @@ function onClose()
 	end
 end
 
-local function getTarget()
-	local node = getDatabaseNode();
-	local rActor = node and ActorManager.resolveActor(DB.getChild(node, "..."));
-	if rActor and ActorManager.getCTNode(rActor) then
-		return rActor;
-	end
-	return nil;
-end
-
 function onHitLocationChanged()
 	local node = getDatabaseNode();
-	local rActor = node and ActorManager.resolveActor(DB.getChild(node, "..."));
+	local rActor = InjuryManagerGURPS4e.getDamageTarget(node);
 	if rActor then
 		DB.setValue(node, "dr", "number", InjuryManagerGURPS4e.getLocationDR(rActor, hitlocation.getValue()));
 	end
@@ -53,6 +44,39 @@ function saveTargetDefaults()
 	end
 end
 
+local function showInjuryMessage(node, tHit, sEffectNotes)
+	local sMessage = InjuryManagerGURPS4e.getInjuryMessage(tHit, sEffectNotes);
+	messagetext.setValue(sMessage);
+	DB.setValue(node, "message", "string", sMessage);
+end
+
+local function updatePreview()
+	local node = getDatabaseNode();
+	local rActor = InjuryManagerGURPS4e.getDamageTarget(node);
+	if not rActor then
+		return;
+	end
+
+	local tResult, tHit = InjuryManagerGURPS4e.calculateHit(node, rActor, {
+		sHitLocation = hitlocation.getValue(),
+		sHardened = hardened.getValue(),
+		sInjuryTolerance = injurytolerance.getValue(),
+	}, false);
+
+	_bDicePending = tResult.bDicePending;
+	apply.setVisible(not _bDicePending);
+	DB.setValue(node, "effectnotes", "string", tResult.sNotes);
+	armordivisortext.setValue(_tDivisorText[tResult.nDivisor] or string.format("(%s)", tResult.nDivisor));
+	DB.setValue(node, "knockback", "number", tResult.nKnockback);
+	DB.setValue(node, "calculatedinjury", "number", tResult.nInjury);
+	DB.setValue(node, "injury", "number", tResult.nInjury);
+
+	tHit.nInjury = tResult.nInjury;
+	tHit.nKnockback = tResult.nKnockback;
+	showInjuryMessage(node, tHit, tResult.sNotes);
+	EffectManagerGURPS4e.requestHitEffectDice(node, rActor, tResult.tMissingEffectDice);
+end
+
 function updateInjury()
 	if _bUpdating then
 		_bUpdateAgain = true;
@@ -61,55 +85,29 @@ function updateInjury()
 	_bUpdating = true;
 	repeat
 		_bUpdateAgain = false;
-		calculateInjury();
+		updatePreview();
 	until not _bUpdateAgain;
 	_bUpdating = false;
 end
 
-function calculateInjury()
-	local rActor = getTarget();
-	if not rActor then
-		return;
-	end
-	local node = getDatabaseNode();
-
-	local tResult = InjuryManagerGURPS4e.calculateHit(node, rActor, {
-		sHitLocation = hitlocation.getValue(),
-		sHardened = hardened.getValue(),
-		sInjuryTolerance = injurytolerance.getValue(),
-	});
-
-	_bDicePending = tResult.bDicePending;
-	apply.setVisible(not _bDicePending);
-	DB.setValue(node, "effectnotes", "string", tResult.sNotes);
-	armordivisortext.setValue(_tDivisorText[tResult.nDivisor] or string.format("(%s)", tResult.nDivisor));
-	DB.setValue(node, "knockback", "number", tResult.nKnockback);
-	DB.setValue(node, "injury", "number", tResult.nInjury);
-
-	updateInjuryMessage();
-end
-
 function updateInjuryMessage()
-	local rActor = getTarget();
-	if not rActor then
+	if _bUpdating then
 		return;
 	end
 	local node = getDatabaseNode();
+	local rActor = InjuryManagerGURPS4e.getDamageTarget(node);
+	if not rActor then
+		return;
+	end
 
-	local sMessage = InjuryManagerGURPS4e.getInjuryMessage({
+	showInjuryMessage(node, {
 		sHitLocation = hitlocation.getValue(),
 		sInjuryTolerance = injurytolerance.getValue(),
 		sDamageType = DB.getValue(node, "damagetype", ""),
 		nInjury = DB.getValue(node, "injury", 0),
 		nKnockback = DB.getValue(node, "knockback", 0),
 		nHP = ActorManagerGURPS4e.getHitPoints(rActor),
-	});
-	local sEffectNotes = DB.getValue(node, "effectnotes", "");
-	if sEffectNotes ~= "" then
-		sMessage = sEffectNotes .. "; " .. sMessage;
-	end
-	messagetext.setValue(sMessage);
-	DB.setValue(node, "message", "string", sMessage);
+	}, DB.getValue(node, "effectnotes", ""));
 end
 
 function applyDamage()
@@ -122,35 +120,7 @@ function applyDamage()
 		return;
 	end
 
-	local sSourceNode = DB.getValue(node, "sourcenode", "");
-	local sTargetNode = DB.getValue(node, "targetnode", "");
-	local nInjury = DB.getValue(node, "injury", 0);
-	local sDamageType = DB.getValue(node, "damagetype", "");
-	local sMessage = DB.getValue(node, "message", "");
-	local sHitLocation = hitlocation.getValue();
-	local sInjuryTolerance = injurytolerance.getValue();
-
-	if Session.IsHost then
-		local rTarget = ActorManager.resolveActor(sTargetNode);
-		if rTarget then
-			InjuryManagerGURPS4e.applyToPools(ActorManager.resolveActor(sSourceNode), rTarget, sDamageType, nInjury, sMessage,
-				{ sHitLocation = sHitLocation, sInjuryTolerance = sInjuryTolerance });
-		end
-	else
-		local msgOOB = {
-			type = InjuryManagerGURPS4e.OOB_MSGTYPE_APPLYINJ,
-			sSourceNode = sSourceNode,
-			sTargetNode = sTargetNode,
-			nInjury = nInjury,
-			sDamageType = sDamageType,
-			sMessage = sMessage,
-			sHitLocation = sHitLocation,
-			sInjuryTolerance = sInjuryTolerance,
-		};
-		Comm.deliverOOBMessage(msgOOB, "");
-	end
-
-	removeEntry();
+	InjuryManagerGURPS4e.applyDamageEntry(node);
 end
 
 function removeEntry()

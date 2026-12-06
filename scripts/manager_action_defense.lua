@@ -7,9 +7,18 @@ local _tDefenseLabels = { dodge = "Dodge", parry = "Parry", block = "Block" };
 
 function onInit()
 	for sType in pairs(_tDefenseLabels) do
+		ActionsManager.registerTargetingHandler(sType, ActionDefense.getTargeting);
 		ActionsManager.registerModHandler(sType, ActionDefense.modRoll);
 		ActionsManager.registerResultHandler(sType, ActionDefense.onRoll);
 	end
+end
+
+-- One defense is rolled against one attacker. With an ambiguous selection, roll without an attacker.
+function getTargeting(_, tGroups)
+	if (#tGroups == 1) and (#tGroups[1] == 1) then
+		return tGroups;
+	end
+	return {};
 end
 
 --
@@ -33,16 +42,17 @@ function getRoll(sType, nTarget)
 	return buildRoll(sType, _tDefenseLabels[sType], nTarget);
 end
 
--- Parry as written on a weapon mode ("0F", "-1U", "10"): 3 or more is the score, anything else modifies 3 + half skill (B376)
+-- Zero and signed values modify 3 + half skill. Unsigned positive values are fixed scores.
 function getParryTarget(sParry, nLevel)
 	local s = StringManager.trim(tostring(sParry or ""));
-	local sSign, sNumber = s:match("^([%+%-]?)%s*(%d+)");
-	if not sNumber then
+	local sSign, sNumber, sSeparator, sFlags = s:match("^([%+%-]?)%s*(%d+)(%s*)(%a*)$");
+	-- Existing modes may have a space before the F or U flag.
+	if not sNumber or (sSeparator ~= "" and sFlags:find("[^FfUu]")) then
 		return nil, "";
 	end
-	local sFlags = (s:match("%d+%s*([FfUu]+)") or ""):upper();
+	sFlags = sFlags:upper();
 	local nValue = tonumber(sNumber) or 0;
-	if sSign == "" and nValue >= 3 then
+	if sSign == "" and nValue > 0 then
 		return nValue, sFlags;
 	end
 	if sSign == "-" then

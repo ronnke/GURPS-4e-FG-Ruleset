@@ -33,7 +33,7 @@
 				function handleDrop(draginfo)
 					if draginfo.getType() == "number" or draginfo.getType() == "damage" then
 						local rActor = ActorManager.resolveActor(window.getDatabaseNode());
-						ActionDamage.applyDamageFromDrop(rActor, draginfo);
+						ActionDamage.queueDamageFromDrop(rActor, draginfo);
 					end
 				end
 			</script>
@@ -111,7 +111,7 @@
 				function handleDrop(draginfo)
 					if draginfo.getType() == "number" then
 						local rActor = ActorManager.resolveActor(window.getDatabaseNode());
-						ActionDamage.applyDamageFromDrop(rActor, draginfo);
+						ActionDamage.queueDamageFromDrop(rActor, draginfo);
 					end
 				end
 			</script>

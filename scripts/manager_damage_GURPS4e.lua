@@ -160,6 +160,16 @@ local function tidyMultiplier(sDamage)
 	return sDamage;
 end
 
+-- Crushing damage can come to nothing; any other does at least 1 (B378)
+function limitDamage(nTotal, sDamageType)
+	if (nTotal <= 0) and StringManagerGURPS4e.containsAny({ "cr" }, sDamageType) then
+		return 0, "[NO DAMAGE]";
+	elseif nTotal < 1 then
+		return 1, "[MINIMUM 1 DAMAGE]";
+	end
+	return nTotal, nil;
+end
+
 function parseDamageString(s)
 	if not s or s:match("^%s*$") then
 		return "", { sDamage = "", sFragmentation = "", sDamageType = "" };
@@ -233,6 +243,22 @@ end
 function decodeDamageRoll(sDesc)
 	if type(sDesc) ~= "string" then
 		return nil, nil, nil;
+	end
+
+	local sHeader, sBody = sDesc:match("^([^\r\n]+)[\r\n]+(.*)$");
+	local nTag = sHeader and (sHeader:find("[DAMAGE]", 1, true) or sHeader:find("[HALF DAMAGE]", 1, true));
+	if nTag then
+		local sTarget = StringManager.trim(sHeader:sub(1, nTag - 1):gsub(",%s*$", ""));
+		for sLine in sBody:gmatch("[^\r\n]+") do
+			sLine = StringManager.trim(sLine);
+			if sLine:sub(1, 1) ~= "[" then
+				local sLabel, sDamage = sLine:match("^([^:]+):%s*(.+)$");
+				if sLabel then
+					sDamage = sDamage:gsub("%s*:%s*%[%s*[%+%-]?%d+%s*%]%s*$", "");
+					return sTarget, StringManager.trim(sLabel), sDamage;
+				end
+			end
+		end
 	end
 
 	local sLine = sDesc:match("^(.-):%s*%[%s*[%+%-]?%d+%s*%]%s*$") or sDesc;

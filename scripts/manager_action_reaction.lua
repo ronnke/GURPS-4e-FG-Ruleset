@@ -66,7 +66,7 @@ function onRoll(rSource, rTarget, rRoll)
 		sDiceWork = ActionsManagerGURPS4e.getDiceWorkText(rRoll, nDice, nTotal);
 	end
 
-	rMessage.text = string.format("%s%s\n[ %s! ]", ActionsManagerGURPS4e.getTargetPrefix(rTarget), rMessage.text, ActionReaction.getReactionLevel(nTotal));
+	rMessage.text = string.format("%s%s\n[ %s! ]", ActionsManagerGURPS4e.getTargetPrefix(rTarget, rMessage.secret), rMessage.text, ActionReaction.getReactionLevel(nTotal));
 	if sDiceWork ~= "" then
 		rMessage.text = rMessage.text .. string.format("\nReaction %s", sDiceWork);
 	end

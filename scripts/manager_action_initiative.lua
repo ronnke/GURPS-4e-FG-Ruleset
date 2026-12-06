@@ -97,14 +97,18 @@ function onRoll(rSource, _, rRoll)
 	local nMod = tonumber(rRoll.nMod) or 0;
 	local nTotal = ActionInitiative.getInitBonus(ActionsManagerGURPS4e.total(rRoll) - nMod, nMod, rRoll);
 
+	ActionInitiative.notifyApplyInit(rSource, rRoll, nTotal);
+
+	rMessage.text = string.format("%s [ %+g ]", rMessage.text, nTotal);
+	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+end
+
+function notifyApplyInit(rSource, rRoll, nTotal)
 	local msgOOB = UtilityManager.encodeRollToOOB(rRoll);
 	msgOOB.type = ActionInitiative.OOB_MSGTYPE_APPLYINIT;
 	msgOOB.sSourceNode = ActorManager.getCreatureNodeName(rSource);
 	msgOOB.nTotal = nTotal;
 	Comm.deliverOOBMessage(msgOOB, "");
-
-	rMessage.text = string.format("%s [ %+g ]", rMessage.text, nTotal);
-	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
 function handleApplyInit(msgOOB)

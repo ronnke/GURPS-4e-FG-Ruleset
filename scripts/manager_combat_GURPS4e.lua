@@ -15,11 +15,18 @@ local _tVehicleCopies = { sm = "traits.sizemodifier", dr = "combat.dr" };
 local _tSortKeyFields = { "speed", "attributes.dexterity", "friendfoe", "name" };
 local _bSyncing = false;
 local _sSortOptCTSI = nil;
+local _fnActorStartTurn;
+local _fnActorEndTurn;
 
 function onInit()
 	CombatManager.setCustomSort(CombatManagerGURPS4e.sortfuncGURPS);
 	CombatManager.setCustomCombatReset(CombatManagerGURPS4e.resetCombat);
 	CombatManager.isActorToSkipTurn = CombatManagerGURPS4e.isActorToSkipTurn;
+
+	_fnActorStartTurn = GameManager.getFunction("onActorStartTurn");
+	_fnActorEndTurn = GameManager.getFunction("onActorEndTurn");
+	GameManager.setFunction("onActorStartTurn", CombatManagerGURPS4e.onActorStartTurn);
+	GameManager.setFunction("onActorEndTurn", CombatManagerGURPS4e.onActorEndTurn);
 
 	CombatRecordManager.addStandardVehicleCombatRecordType();
 
@@ -45,6 +52,22 @@ function onTabletopInit()
 	if Session.IsHost then
 		OptionsManager.registerCallback("RNDINIT", CombatManagerGURPS4e.onRandomInitOptionChanged);
 	end
+end
+
+function onActorStartTurn(rActor)
+	if _fnActorStartTurn then
+		_fnActorStartTurn(rActor);
+	end
+	EffectManagerGURPS4e.onActorStartTurn(rActor);
+	ActionInjuryRoll.onActorStartTurn(rActor);
+end
+
+function onActorEndTurn(rActor)
+	if _fnActorEndTurn then
+		_fnActorEndTurn(rActor);
+	end
+	EffectManagerGURPS4e.onActorEndTurn(rActor);
+	ActionInjuryRoll.onActorEndTurn(rActor);
 end
 
 --
