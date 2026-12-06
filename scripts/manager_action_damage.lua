@@ -9,13 +9,24 @@ THRUST_NAME = "Basic Thrust";
 SWING_NAME = "Basic Swing";
 
 function onInit()
-	OOBManager.registerOOBMsgHandler(ActionDamage.OOB_MSGTYPE_APPLYDMG, ActionDamage.handleApplyDamage);
+	OOBManager.registerOOBMsgHandler(ActionDamage.OOB_MSGTYPE_APPLYDMG, ActionDamage.handleQueueDamage);
 
-	ActionsManager.registerModHandler("damage", ActionDamage.modRoll);
+	ActionsManager.registerModHandler("damage", ActionDamage.modDamage);
 	ActionsManager.registerResultHandler("damage", ActionDamage.onRoll);
 end
 
-function handleApplyDamage(msgOOB)
+function notifyQueueDamage(rSource, rTarget, rRoll)
+	if not rTarget then
+		return;
+	end
+	local msgOOB = UtilityManager.encodeRollToOOB(rRoll);
+	msgOOB.type = ActionDamage.OOB_MSGTYPE_APPLYDMG;
+	msgOOB.sSourceNode = ActorManager.getCreatureNodeName(rSource);
+	msgOOB.sTargetNode = ActorManager.getCreatureNodeName(rTarget);
+	Comm.deliverOOBMessage(msgOOB, "");
+end
+
+function handleQueueDamage(msgOOB)
 	if not Session.IsHost then
 		return;
 	end
@@ -27,14 +38,18 @@ function handleApplyDamage(msgOOB)
 	end
 
 	local rRoll = UtilityManager.decodeRollFromOOB(msgOOB);
-	ActionDamage.applyDamage(rSource, rTarget, rRoll);
+	InjuryManagerGURPS4e.queueDamageEntry(rSource, rTarget, rRoll);
 end
+
+handleApplyDamage = handleQueueDamage;
 
 --
 -- Effects: DMG from the attacker, @DMG from the target
 --
 
-function modRoll(rSource, rTarget, rRoll)
+function modDamage(rSource, rTarget, rRoll)
+	-- CoreRPG can mark the dice secret at launch when Show GM rolls is off.
+	rRoll.bPrivateResult = rRoll.bPrivateResult or rRoll.bSecret or false;
 	-- A dragged roll carries both a formula and dice: keep the one this roll uses
 	if rRoll.aDice then
 		if rRoll.bDiceFormula then
@@ -49,6 +64,8 @@ function modRoll(rSource, rTarget, rRoll)
 	ActionDamage.applyTargetDamageDice(rSource, rTarget, rRoll);
 	return true;
 end
+
+modRoll = modDamage;
 
 local function getDamageDescriptors(rRoll, sKind)
 	local tDescriptors = { sKind, rRoll.sAttackType or "", rRoll.sWeapon or "", rRoll.sMode or "" };
@@ -71,9 +88,6 @@ function applyDamageEffects(rSource, rTarget, rRoll)
 		return;
 	end
 	local bFormula = ((rRoll.aDice.expr or "") ~= "");
-	if not bFormula and (#rRoll.aDice == 0) then
-		return;
-	end
 
 	local tAmounts = EffectManagerGURPS4e.getEffectAmounts(rSource, EffectManagerGURPS4e.TAG_DAMAGE, getDamageDescriptors(rRoll, "damage"), rTarget,
 			ActionsManagerGURPS4e.getRollQueryOptions(rRoll));
@@ -145,7 +159,9 @@ function applyTargetDamageDice(rSource, rTarget, rRoll)
 	local tComps = EffectManagerGURPS4e.getEffectComps(rTarget, EffectManagerGURPS4e.TAG_DAMAGE_AGAINST, getDamageDescriptors(rRoll, ""), rSource, { bIgnoreExpire = true });
 	for _,tComp in ipairs(tComps) do
 		local nCompMod = tComp.mod or 0;
-		local bJoins = not tComp.nMult and (#(tComp.dice or {}) > 0) and (nCompMod >= 0)
+		-- A limited effect stays with the hit so it is used only when that hit is applied.
+		local bJoins = (EffectVarManager.getEffectVarFromNode(tComp.node, "sApply", "") == "")
+			and not tComp.nMult and (#(tComp.dice or {}) > 0) and (nCompMod >= 0)
 			and (nCompMod == math.floor(nCompMod)) and not hasLocationFilter(tComp);
 		for _, sDie in ipairs(tComp.dice or {}) do
 			if sDie:match("^%-") then
@@ -301,16 +317,6 @@ end
 -- Results
 --
 
--- Crushing damage can come to nothing; any other does at least 1 (B378)
-local function limitDamage(nTotal, sDamageType)
-	if (nTotal <= 0) and StringManagerGURPS4e.containsAny({ "cr" }, sDamageType) then
-		return 0, "[NO DAMAGE]";
-	elseif nTotal < 1 then
-		return 1, "[MINIMUM 1 DAMAGE]";
-	end
-	return nTotal, nil;
-end
-
 local function outputDamageMessage(rSource, rTarget, rRoll, tAdjusted)
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
 	rRoll.nTotal = ActionsManagerGURPS4e.total(rRoll);
@@ -320,7 +326,7 @@ local function outputDamageMessage(rSource, rTarget, rRoll, tAdjusted)
 		-- The part of the modifier that isn't in the damage itself ("2d+1")
 		local nShownMod = (tonumber(rRoll.nMod) or 0) - (tonumber(rRoll.nDamageMod) or 0);
 		rMessage.text = string.format("%s%s\n%s: %s%s",
-			ActionsManagerGURPS4e.getTargetPrefix(rTarget),
+			ActionsManagerGURPS4e.getTargetPrefix(rTarget, rMessage.secret),
 			rMessage.text,
 			ActionsManagerGURPS4e.getWeaponLabel(rRoll.sWeapon, rRoll.sMode),
 			rRoll.sDamage or "",
@@ -328,6 +334,9 @@ local function outputDamageMessage(rSource, rTarget, rRoll, tAdjusted)
 		);
 	else
 		rMessage.sender = nil;
+		if CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
+			rMessage.secret = true;
+		end
 		rMessage.text = string.format("[DAMAGE] %s : %s", rTarget.sName or "", rRoll.sDamage or "");
 	end
 	if tAdjusted then
@@ -335,7 +344,7 @@ local function outputDamageMessage(rSource, rTarget, rRoll, tAdjusted)
 	end
 
 	if rSource then
-		local nLimited, sLimit = limitDamage(rRoll.nTotal, rRoll.sDamageType);
+		local nLimited, sLimit = DamageManagerGURPS4e.limitDamage(rRoll.nTotal, rRoll.sDamageType);
 		if sLimit then
 			rMessage.text = rMessage.text .. "\n" .. sLimit;
 			rMessage.nTotal = nLimited;
@@ -373,74 +382,48 @@ function onRoll(rSource, rTarget, rRoll)
 	end
 
 	outputDamageMessage(rSource, rTarget, rRoll, tAdjusted);
-
-	if rTarget then
-		local msgOOB = UtilityManager.encodeRollToOOB(rRoll);
-		msgOOB.type = ActionDamage.OOB_MSGTYPE_APPLYDMG;
-		msgOOB.sSourceNode = ActorManager.getCreatureNodeName(rSource);
-		msgOOB.sTargetNode = ActorManager.getCreatureNodeName(rTarget);
-		Comm.deliverOOBMessage(msgOOB, "");
-	end
+	ActionDamage.notifyQueueDamage(rSource, rTarget, rRoll);
 end
 
 --
--- Damage applied to the target's damage window
+-- Damage dropped on the combat tracker
 --
 
-function applyDamageFromDrop(rTarget, draginfo)
+function queueDamageFromDrop(rTarget, draginfo)
 	if not rTarget or not draginfo then
 		return;
 	end
-
-	local rRoll = {
-		sType = "damage",
-		sDesc = draginfo.getDescription() or "",
-		nTotal = tonumber(draginfo.getNumberData()) or 0,
-		sDamageType = "",
-	};
-	ActionDamage.applyDamage(nil, rTarget, rRoll);
+	local nTotal = tonumber(draginfo.getNumberData());
+	if not nTotal then
+		return;
+	end
+	local _, _, sDamage = DamageManagerGURPS4e.decodeDamageRoll(draginfo.getDescription());
+	local _, tDamage = DamageManagerGURPS4e.parseDamageString(sDamage);
+	local rSource;
+	if draginfo.getType() == "damage" then
+		local tSource = draginfo.getShortcutList()[1];
+		rSource = tSource and ActorManager.resolveActor(tSource.recordname);
+	end
+	InjuryManagerGURPS4e.queueDamageEntry(rSource, rTarget, {
+		nTotal = nTotal,
+		sDamageType = tDamage.sDamageType,
+		nDivisor = tDamage.nDivisor,
+		bPrivateResult = draginfo.getSecret(),
+	});
 end
 
+applyDamageFromDrop = queueDamageFromDrop;
+
 function applyDamage(rSource, rTarget, rRoll)
-	local nodeCT = ActorManager.getCTNode(rTarget);
-	if not nodeCT then
-		if rTarget and Session.IsHost then
-			ChatManager.SystemMessage(string.format(Interface.getString("damage_message_notinct"), ActorManager.resolveDisplayName(rTarget)));
-		end
-		return;
-	end
-
-	local nTotal = limitDamage(rRoll.nTotal or 0, rRoll.sDamageType);
-	if nTotal <= 0 then
-		return;
-	end
-
-	local sHitLocation = "Torso";
-	local nDR = InjuryManagerGURPS4e.getLocationDR(rTarget, sHitLocation);
-
-	local nodeDamage = DB.createChild(DB.createChild(nodeCT, "damage"));
-	DB.setValue(nodeDamage, "sourcenode", "string", ActorManager.getCreatureNodeName(rSource));
-	DB.setValue(nodeDamage, "targetnode", "string", ActorManager.getCreatureNodeName(rTarget));
-	DB.setValue(nodeDamage, "armordivisor", "number", tonumber(rRoll.nDivisor) or 1);
-	DB.setValue(nodeDamage, "damagetype", "string", rRoll.sDamageType or "");
-	DB.setValue(nodeDamage, "dr", "number", nDR);
-	DB.setValue(nodeDamage, "hitlocation", "string", sHitLocation);
-	DB.setValue(nodeDamage, "weapon", "string", rRoll.sWeapon or "");
-	DB.setValue(nodeDamage, "mode", "string", rRoll.sMode or "");
-	DB.setValue(nodeDamage, "attacktype", "string", rRoll.sAttackType or "");
-	DB.setValue(nodeDamage, "rolledeffects", "string", rRoll.sTargetEffects or "");
-	DB.setValue(nodeDamage, "injurytolerance", "string", DB.getValue(nodeCT, "damage_injurytolerance", "None"));
-	DB.setValue(nodeDamage, "hardened", "string", DB.getValue(nodeCT, "damage_hardened", "None"));
-	-- Last: an open damage window recalculates on it and needs the fields above
-	DB.setValue(nodeDamage, "damage", "number", nTotal);
+	InjuryManagerGURPS4e.queueDamageEntry(rSource, rTarget, rRoll);
 end
 
 --
 -- Rolls
 --
 
-function buildDamageRoll(rActor, sWeapon, sMode, sDamage, bHalfDamage, sAttackType)
-	sDamage = CharCombatManager.resolveActorDamage(rActor and ActorManager.getCreatureNode(rActor), sDamage);
+function buildDamageRoll(rActor, sWeapon, sMode, sDamage, bHalfDamage, sAttackType, nWeaponST)
+	sDamage = CharCombatManager.resolveActorDamage(rActor and ActorManager.getCreatureNode(rActor), sDamage, nWeaponST);
 	local sResult, tResult = DamageManagerGURPS4e.parseDamageString(sDamage);
 
 	local sBase = tResult.sDamage or "";
@@ -455,37 +438,45 @@ function buildDamageRoll(rActor, sWeapon, sMode, sDamage, bHalfDamage, sAttackTy
 		sDamage = sResult,
 		sDamageType = tResult.sDamageType,
 		sAttackType = sAttackType,
+		bHalfDamage = bHalfDamage and true or nil,
 	};
 
 	if ActionDamage.addSimpleDamageDice(rRoll, sBase) then
-		rRoll.bHalfDamage = bHalfDamage and true or nil;
-	elseif sBase:match("%d[dD]") or sBase:match("^[dD]") then
+		return rRoll;
+	end
+	if sBase:match("%d[dD]") or sBase:match("^[dD]") then
 		rRoll.aDice = { expr = DiceManagerGURPS4e.normalizeDice(sBase) };
 		rRoll.bDiceFormula = true;
-		rRoll.bHalfDamage = bHalfDamage and true or nil;
-	elseif tonumber((sBase:gsub("%s+", ""))) then
-		rRoll.nMod = tonumber((sBase:gsub("%s+", "")));
-		if bHalfDamage then
-			rRoll.nMod = math.floor(rRoll.nMod / 2);
-		end
-	else
-		return nil;
+		return rRoll;
 	end
-	return rRoll;
+	local nDamage = tonumber((sBase:gsub("%s+", "")));
+	if nDamage then
+		rRoll.nMod = nDamage;
+		return rRoll;
+	end
 end
 
 -- One roll for each comma-separated part of the damage
 function getRolls(rActor, sWeapon, sMode, sDamage, bHalfDamage, sNode)
 	local sAttackType = "";
+	local nWeaponST;
 	if (sNode or ""):match("rangedmodelist") then
 		sAttackType = "ranged";
+		local nodeMode = DB.findNode(sNode);
+		nWeaponST = nodeMode and CharCombatManager.getModeWeaponST(nodeMode);
+		if nWeaponST then
+			local sBaseDamage = DB.getValue(nodeMode, "basedamage", "");
+			if sBaseDamage ~= "" then
+				sDamage = sBaseDamage;
+			end
+		end
 	elseif (sNode or ""):match("meleemodelist") then
 		sAttackType = "melee";
 	end
 
 	local tRolls = {};
 	for _, sPart in ipairs(DamageManagerGURPS4e.splitDamageParts(sDamage)) do
-		local rRoll = ActionDamage.buildDamageRoll(rActor, sWeapon, sMode, sPart, bHalfDamage, sAttackType);
+		local rRoll = ActionDamage.buildDamageRoll(rActor, sWeapon, sMode, sPart, bHalfDamage, sAttackType, nWeaponST);
 		if rRoll then
 			table.insert(tRolls, rRoll);
 		end
@@ -518,6 +509,7 @@ function performOngoingRoll(rActor, sDamage, sLabel, bSecret)
 		sDamage = sResult,
 		sDamageType = tResult.sDamageType,
 		bSecret = bSecret and true or nil,
+		bPrivateResult = bSecret and true or nil,
 	};
 	if not ActionDamage.addSimpleDamageDice(rRoll, sExpr, true) then
 		if sExpr:lower():match("d") then
@@ -539,7 +531,7 @@ function getDamageText(rRoll)
 	local sText = ActionDamage.getDiceLabel(rRoll.aDice or {});
 	local nMod = tonumber(rRoll.nMod) or 0;
 	if sText == "" then
-		sText = tostring(nMod);
+		sText = tostring(rRoll.bHalfDamage and math.floor(nMod / 2) or nMod);
 	elseif nMod ~= 0 then
 		sText = sText .. string.format("%+d", nMod);
 	end

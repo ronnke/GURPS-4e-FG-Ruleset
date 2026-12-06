@@ -10,6 +10,9 @@ end
 function update()
 	local tInfo = ActionInjuryRoll.getPendingInfo(getDatabaseNode());
 	if not tInfo then
+		if not Session.IsHost and ActionInjuryRoll.isPendingPrivate(getDatabaseNode()) then
+			windowlist.applyFilter();
+		end
 		return;
 	end
 	title.setValue(tInfo.sTitle);
@@ -19,11 +22,13 @@ function update()
 	target.setValue(tInfo.sTarget);
 	note.setValue(tInfo.sNote);
 	note.setVisible(tInfo.sNote ~= "");
+	roll.setVisible(Session.IsHost or not tInfo.bChooseGroinPenalty);
+	roll_groin_penalty.setVisible(Session.IsHost and tInfo.bChooseGroinPenalty);
 	windowlist.applySort();
 end
 
-function roll()
-	ActionInjuryRoll.performPendingRoll(getDatabaseNode());
+function performRoll(bApplyGroinPenalty)
+	ActionInjuryRoll.performPendingRoll(getDatabaseNode(), bApplyGroinPenalty);
 end
 
 function removeEntry()

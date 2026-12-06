@@ -17,6 +17,9 @@
 			<datasource>.injuryrolls</datasource>
 			<class>ct_section_injuryroll</class>
 			<script>
+				function onFilter(w)
+					return Session.IsHost or not ActionInjuryRoll.isPendingPrivate(w.getDatabaseNode());
+				end
 				function onSortCompare(w1, w2)
 					return ActionInjuryRoll.comparePending(w1.getDatabaseNode(), w2.getDatabaseNode());
 				end
@@ -93,7 +96,16 @@
 				<state textres="ct_injuryroll_button_roll" />
 				<script>
 					function onButtonPress()
-						window.roll();
+						window.performRoll(false);
+					end
+				</script>
+			</button_text>
+			<button_text name="roll_groin_penalty">
+				<anchored to="roll" position="righthigh" offset="5" width="65" height="20" />
+				<state textres="ct_injuryroll_button_roll_groin_penalty" />
+				<script>
+					function onButtonPress()
+						window.performRoll(true);
 					end
 				</script>
 			</button_text>

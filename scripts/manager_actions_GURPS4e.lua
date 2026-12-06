@@ -395,8 +395,11 @@ function createActionMessage(rSource, rRoll)
 	return rMessage;
 end
 
-function getTargetPrefix(rTarget)
-	return (rTarget and rTarget.sName) and (rTarget.sName .. ", ") or "";
+function getTargetPrefix(rTarget, bSecret)
+	if not rTarget or (not bSecret and CombatManager.isCTHidden(ActorManager.getCTNode(rTarget))) then
+		return "";
+	end
+	return (rTarget.sName and (rTarget.sName .. ", ")) or "";
 end
 
 -- The letter after a defense's number ("10U")
@@ -410,7 +413,7 @@ function setSuccessRollText(rMessage, rTarget, rRoll, sLabel, sTargetFlag)
 	local nTarget = nBase + (tonumber(rRoll.nMod) or 0);
 
 	rMessage.text = string.format("%s%s\n%s %s(%d%s)\n%s",
-		ActionsManagerGURPS4e.getTargetPrefix(rTarget),
+		ActionsManagerGURPS4e.getTargetPrefix(rTarget, rMessage.secret),
 		rMessage.text,
 		sLabel,
 		ActionsManagerGURPS4e.getTargetWorkText(rRoll, nBase),
@@ -430,24 +433,54 @@ function outputRollMessage(rRoll, rMessage)
 	end
 end
 
-function messageDamageResult(rSource, rTarget, rMessageGM, rMessagePlayer)
-	local nodeCT = ActorManager.getCTNode(rTarget);
-	local bTargetHidden = nodeCT and CombatManager.isCTHidden(nodeCT);
-	if rTarget and ActorManager.isFaction(rTarget, "friend") and not bTargetHidden then
-		rMessageGM.secret = false;
-		Comm.deliverChatMessage(rMessageGM);
-		return;
-	end
+function isInjuryResultPrivate(rSource, rTarget, bPrivateResult)
+	return bPrivateResult or CombatManager.isCTHidden(ActorManager.getCTNode(rSource)) or CombatManager.isCTHidden(ActorManager.getCTNode(rTarget));
+end
 
-	rMessageGM.secret = true;
-	Comm.deliverChatMessage(rMessageGM, "");
+function hideInjuryDetails(rTarget)
+	return rTarget ~= nil and not ActorManager.isFaction(rTarget, "friend");
+end
 
-	if Session.IsHost then
-		local tUsers = User.getActiveUsers();
-		if #tUsers > 0 then
-			Comm.deliverChatMessage(rMessagePlayer, tUsers);
-		end
+function outputInjuryResult(rSource, rTarget, tApplyData)
+	local sTarget = ActorManager.resolveDisplayName(rTarget);
+	local rMessageGM = { font = "sheetlabel", icon = "action_damage" };
+	local rMessagePlayer = { font = "sheetlabel", icon = "action_damage" };
+	if tApplyData.sPool == "CP" then
+		rMessageGM.text = string.format(Interface.getString("damage_message_cp_gm"), tApplyData.nDelta, sTarget);
+		rMessagePlayer.text = string.format(Interface.getString("damage_message_cp"), sTarget);
+	elseif tApplyData.bHealing then
+		rMessageGM.text = string.format(Interface.getString("damage_message_healing_gm"), -tApplyData.nDelta, tApplyData.sPool, sTarget);
+		rMessagePlayer.text = string.format(Interface.getString("damage_message_healing"), sTarget);
 	else
-		Comm.addChatMessage(rMessagePlayer);
+		rMessageGM.text = string.format(Interface.getString("damage_message_injury_gm"), tApplyData.nDelta, tApplyData.sPool, sTarget);
+		rMessagePlayer.text = string.format(Interface.getString("damage_message_injury"), sTarget);
+	end
+	local bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, tApplyData.bPrivateResult);
+	local bFullToPlayers = not bPrivateResult and ActionsManager.getShowResultToPlayer(rSource, rTarget);
+	local bIncludesInjury = (tApplyData.sPool ~= "CP") or (tApplyData.tHit and tApplyData.tHit.bIncludesInjury);
+	local bShortOnly = bFullToPlayers and not tApplyData.bHealing and bIncludesInjury and
+		ActionsManagerGURPS4e.hideInjuryDetails(rTarget);
+	local rMessageNotes;
+	if (tApplyData.sNotes or "") ~= "" then
+		local sNotes = string.format("( %s)", tApplyData.sNotes);
+		if tApplyData.bPrivateNotes and bFullToPlayers and not bShortOnly then
+			rMessageNotes = { font = rMessageGM.font, icon = rMessageGM.icon, text = sTarget .. " " .. sNotes, secret = true };
+		else
+			rMessageGM.text = rMessageGM.text .. "\n" .. sNotes;
+		end
+	end
+	ActionsManager.outputResult(bPrivateResult or bShortOnly, rSource, rTarget, rMessageGM, rMessagePlayer);
+	if bShortOnly then
+		if Session.IsHost then
+			local tUsers = User.getActiveUsers();
+			if #tUsers > 0 then
+				Comm.deliverChatMessage(rMessagePlayer, tUsers);
+			end
+		else
+			Comm.addChatMessage(rMessagePlayer);
+		end
+	end
+	if rMessageNotes then
+		Comm.deliverChatMessage(rMessageNotes, "");
 	end
 end

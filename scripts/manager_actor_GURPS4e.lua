@@ -219,15 +219,17 @@ function updateAutoEffect(v, sName, sEffect, bWanted)
 
 	local sWanted = (InjuryManagerGURPS4e.hasAutoConditions() and bWanted(rActor)) and sEffect or "";
 	local bFound = false;
+	local nGMOnly = 0;
 	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, sName)) do
 		if (DB.getValue(nodeEffect, "label", "") == sWanted) and not bFound then
 			bFound = true;
 		else
+			nGMOnly = math.max(nGMOnly, EffectVarManager.getEffectVarFromNode(nodeEffect, "nGMOnly", 0));
 			EffectManager.removeEffectByNode(rActor, nodeEffect);
 		end
 	end
 	if (sWanted ~= "") and not bFound then
-		EffectManagerGURPS4e.addAutoEffect(rActor, sWanted, EffectManagerGURPS4e.EXPIRATION_PERM);
+		EffectManagerGURPS4e.addAutoEffect(rActor, sWanted, EffectManagerGURPS4e.EXPIRATION_PERM, nGMOnly);
 	end
 end
 

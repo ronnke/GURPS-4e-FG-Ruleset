@@ -211,6 +211,10 @@
 			function onLockModeChanged(bReadOnly)
 				super.onLockModeChanged(bReadOnly);
 				WindowManager.callSafeControlsSetLockMode(self, { "reach", "parry" }, bReadOnly);
+				self.onParryChanged();
+			end
+			function onParryChanged()
+				button_parry.setVisible(ActionDefense.getParryTarget(parry.getValue()) ~= nil);
 			end
 		</script>
 		<sheetdata>
@@ -222,6 +226,11 @@
 				<anchored width="30" />
 				<center />
 				<tabtarget next="idetails" prev="reach" />
+				<script>
+					function onValueChanged()
+						window.onParryChanged();
+					end
+				</script>
 			</string_listitem_narrow_right>
 
 			<string_listitem_narrow_right name="reach" insertbefore="damage">

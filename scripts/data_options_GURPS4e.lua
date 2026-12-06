@@ -8,6 +8,8 @@ function onInit()
 end
 
 function registerOptions()
+	OptionsManager.registerStandardOption("SHRR");
+
 	OptionsManager.registerOptionData({
 		sKey = "SHPC", sGroupRes = "option_header_combat",
 		tCustom = { labelsres = "option_val_detailed|option_val_status", values = "detailed|status", baselabelres = "option_val_off", baseval = "off", default = "detailed" },

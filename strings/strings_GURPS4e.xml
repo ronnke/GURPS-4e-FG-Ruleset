@@ -492,6 +492,8 @@
 	<string name="injuryroll_modifier_consciousness">-1 for each full multiple of HP below zero.</string>
 	<string name="injuryroll_modifier_knockdown">Major wound to the %s.</string>
 	<string name="injuryroll_note_malesonly">(the -5 is for males only)</string>
+	<string name="injuryroll_choose_groin_penalty">The GM must choose whether the -5 groin penalty applies.</string>
+	<string name="ct_injuryroll_button_roll_groin_penalty">Roll -5</string>
 	<string name="injuryroll_remind_consciousness">%s must roll %s to stay conscious.</string>
 	<string name="injuryroll_remind_death">%s must roll %s or die.</string>
 	<string name="injuryroll_remind_knockdown">%s must roll %s to avoid knockdown and stunning.</string>

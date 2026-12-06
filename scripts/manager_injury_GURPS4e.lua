@@ -3,13 +3,8 @@
 -- attribution and copyright information.
 --
 
-OOB_MSGTYPE_APPLYINJ = "applyinj";
 -- "GURPS: Apply Automatic Conditions"; the key is from when the option was for Shock alone
 OPTION_AUTO_CONDITIONS = "AUTOSHOCK";
-
-function onInit()
-	OOBManager.registerOOBMsgHandler(InjuryManagerGURPS4e.OOB_MSGTYPE_APPLYINJ, InjuryManagerGURPS4e.handleApplyInjury);
-end
 
 function onTabletopInit()
 	if not Session.IsHost then
@@ -38,21 +33,6 @@ function onAutoConditionsOptionChanged()
 		ActorManagerGURPS4e.updateLowFatigue(nodeCT);
 		ActionInjuryRoll.onHitPointsChanged(nodeCT);
 	end
-end
-
-function handleApplyInjury(msgOOB)
-	if not Session.IsHost then
-		return;
-	end
-
-	local rSource = ActorManager.resolveActor(msgOOB.sSourceNode);
-	local rTarget = ActorManager.resolveActor(msgOOB.sTargetNode);
-	if not rTarget then
-		return;
-	end
-
-	InjuryManagerGURPS4e.applyToPools(rSource, rTarget, msgOOB.sDamageType, tonumber(msgOOB.nInjury) or 0, msgOOB.sMessage or "",
-		{ sHitLocation = msgOOB.sHitLocation, sInjuryTolerance = msgOOB.sInjuryTolerance });
 end
 
 --
@@ -228,6 +208,14 @@ function getConsciousnessModifier(nHP, nLost)
 	return 0 - InjuryManagerGURPS4e.getMultiplesBelowZero(nHP, nLost);
 end
 
+local function recordEffectComponents(tUsed, tComps)
+	if tUsed and tComps then
+		for _,tComp in ipairs(tComps) do
+			table.insert(tUsed, tComp);
+		end
+	end
+end
+
 function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	local sHitLocation, sInjuryTolerance = tHit.sHitLocation, tHit.sInjuryTolerance;
 	local tOptions = _tToleranceOptions[sInjuryTolerance] or {};
@@ -262,10 +250,15 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	end
 
 	if tEffects.bImmune then
+		if nInjury > 0 then
+			recordEffectComponents(tEffects.tUsed, tEffects.tImmunity);
+		end
 		nInjury = 0;
 	elseif nInjury > 0 then
+		recordEffectComponents(tEffects.tUsed, tEffects.tVuln);
 		nInjury = EffectManagerGURPS4e.roundValue(nInjury * tEffects.nVuln, tEffects.sVulnRound);
 		if tEffects.nReduce > 1 then
+			recordEffectComponents(tEffects.tUsed, tEffects.tReduce);
 			nInjury = math.max(1, EffectManagerGURPS4e.roundValue(nInjury / tEffects.nReduce, tEffects.sReduceRound));
 		end
 	end
@@ -364,7 +357,7 @@ function getWoundEffects(tWound)
 	return tResult;
 end
 
-function getInjuryMessage(tWound)
+function getInjuryMessage(tWound, sEffectNotes)
 	local tWoundEffects = InjuryManagerGURPS4e.getWoundEffects(tWound);
 	local sLocation = tWoundEffects.sLocation;
 
@@ -404,7 +397,11 @@ function getInjuryMessage(tWound)
 		add(string.format("Knockback %s yards", tWound.nKnockback));
 	end
 
-	return (#tMessage > 0) and (table.concat(tMessage, "; ") .. "; ") or "";
+	local sMessage = (#tMessage > 0) and (table.concat(tMessage, "; ") .. "; ") or "";
+	if (sEffectNotes or "") ~= "" then
+		return sEffectNotes .. "; " .. sMessage;
+	end
+	return sMessage;
 end
 
 --
@@ -463,9 +460,10 @@ function getLocationDR(rActor, sHitLocation)
 	return nArmor + math.max(0, nGeneral - nTorsoArmor);
 end
 
--- Runs on every recalculation of the damage window: effects are not used up and no dice are rolled
-function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack)
-	local tResult = { nDR = 0, nVuln = 1, nReduce = 1, bImmune = false, tNotes = {} };
+-- Query active effects without expiring them.
+function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, bTrackEffects)
+	local tUsed = (bTrackEffects ~= false) and {} or nil;
+	local tResult = { nDR = 0, nVuln = 1, nReduce = 1, bImmune = false, tNotes = {}, tUsed = tUsed };
 	if not rTarget then
 		return tResult;
 	end
@@ -481,6 +479,7 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack)
 
 	-- The highest VULN multiplier or DMGRED divisor above 1 ("VULN: 2" and "VULN: x2" are the same)
 	local function setHighestEffect(sTag, sNumber, sRound, sOp, sNoteFormat)
+		local tHighest = {};
 		for _, tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rTarget, sTag, tDescriptors, rSource, tExtra)) do
 			local nValue = tComp.mod or 1;
 			if tComp.sMultOp then
@@ -489,8 +488,10 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack)
 			if nValue > tResult[sNumber] then
 				tResult[sNumber] = nValue;
 				tResult[sRound] = tComp.sRound;
+				tHighest = { tComp };
 			elseif (nValue == tResult[sNumber]) and (nValue > 1) then
 				tResult[sRound] = EffectManagerGURPS4e.pickRounding(tResult[sRound], tComp.sRound);
+				table.insert(tHighest, tComp);
 			end
 		end
 		if tResult[sNumber] > 1 then
@@ -500,30 +501,49 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack)
 			end
 			table.insert(tResult.tNotes, sNote);
 		end
+		return tHighest;
 	end
 
 	-- @DMG counts for an immune target too, as knockback is worked out from the damage
-	local tRolled = {};
-	for sKey in (tAttack.sRolledEffects or ""):gmatch("[^;]+") do
-		tRolled[sKey] = true;
+	local fnAlreadyRolled;
+	if (tAttack.sRolledEffects or "") ~= "" then
+		local tRolled = {};
+		for sKey in tAttack.sRolledEffects:gmatch("[^;]+") do
+			tRolled[sKey] = true;
+		end
+		fnAlreadyRolled = function(tComp)
+			local bRolled = tRolled[EffectManagerGURPS4e.getEffectCompKey(tComp)];
+			if bRolled and tUsed then
+				table.insert(tUsed, tComp);
+			end
+			return bRolled;
+		end;
 	end
-	tResult.tDamage = EffectManagerGURPS4e.getEffectAmounts(rTarget, EffectManagerGURPS4e.TAG_DAMAGE_AGAINST, tDescriptors, rSource, tExtra, nil,
-		function(tComp) return tRolled[EffectManagerGURPS4e.getEffectCompKey(tComp)]; end);
+	tResult.tDamage = EffectManagerGURPS4e.getEffectAmounts(rTarget, EffectManagerGURPS4e.TAG_DAMAGE_AGAINST, tDescriptors, rSource, tExtra, nil, fnAlreadyRolled);
 
-	if EffectManagerGURPS4e.hasImmunity(rTarget, tTypeDescriptors, rSource) then
+	local tImmunity = EffectManagerGURPS4e.getEffectComps(rTarget, EffectManagerGURPS4e.TAG_IMMUNE, tTypeDescriptors, rSource, tExtra);
+	if #tImmunity > 0 then
 		tResult.bImmune = true;
+		tResult.tImmunity = tImmunity;
 		table.insert(tResult.tNotes, "Immune (effect)");
 		return tResult;
 	end
 
-	local nDR, nCount = EffectManagerGURPS4e.getEffectModifier(rTarget, EffectManagerGURPS4e.TAG_DR, tDescriptors, rSource, tExtra);
-	if nCount > 0 and nDR ~= 0 then
+	local nDR = EffectManagerGURPS4e.getEffectModifier(rTarget, EffectManagerGURPS4e.TAG_DR, tDescriptors, rSource, tExtra);
+	if nDR ~= 0 then
 		tResult.nDR = nDR;
 		table.insert(tResult.tNotes, string.format("DR %+g (effect)", nDR));
 	end
+	if tUsed and nDR ~= 0 then
+		for _,tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rTarget, EffectManagerGURPS4e.TAG_DR, tDescriptors, rSource, tExtra)) do
+			if (tComp.mod or 0) ~= 0 then
+				table.insert(tUsed, tComp);
+			end
+		end
+	end
 
-	setHighestEffect(EffectManagerGURPS4e.TAG_VULN, "nVuln", "sVulnRound", "x", "Vulnerable x%s (effect)");
-	setHighestEffect(EffectManagerGURPS4e.TAG_DMGRED, "nReduce", "sReduceRound", "/", "Damage Reduction /%s (effect)");
+	tResult.tVuln = setHighestEffect(EffectManagerGURPS4e.TAG_VULN, "nVuln", "sVulnRound", "x", "Vulnerable x%s (effect)");
+	tResult.tReduce = setHighestEffect(EffectManagerGURPS4e.TAG_DMGRED, "nReduce", "sReduceRound", "/", "Damage Reduction /%s (effect)");
 
 	-- INJ needs an attacker, which ongoing damage does not have
 	tResult.tInjury = EffectManagerGURPS4e.getEffectAmounts(rTarget, EffectManagerGURPS4e.TAG_INJURY_AGAINST, tDescriptors, rSource, tExtra);
@@ -535,10 +555,9 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack)
 end
 
 -- Add and round (not below 0), then multiply and round (not below nMin)
-function applyEffectAmounts(nodeDamage, rTarget, nValue, tAmounts, nMin)
-	local nAdded, sMult, bPending = nil, nil, false;
+local function calculateEffectAmounts(nodeDamage, nValue, tAmounts, nMin)
 	if not tAmounts then
-		return nValue, nAdded, sMult, bPending;
+		return nValue;
 	end
 
 	local tDiceComps = {};
@@ -547,11 +566,10 @@ function applyEffectAmounts(nodeDamage, rTarget, nValue, tAmounts, nMin)
 			table.insert(tDiceComps, tComp);
 		end
 	end
+	local nAdded, sMult, tMissing;
 	if (#tDiceComps > 0) or (tAmounts.nAdd ~= 0) then
-		local nDice = 0;
-		if #tDiceComps > 0 then
-			nDice, bPending = EffectManagerGURPS4e.getEffectDiceTotal(nodeDamage, tDiceComps, rTarget);
-		end
+		local nDice;
+		nDice, tMissing = EffectManagerGURPS4e.getHitEffectDiceTotal(nodeDamage, tDiceComps);
 		nAdded = EffectManagerGURPS4e.roundValue(nValue + tAmounts.nAdd + nDice, tAmounts.sAddRound) - nValue;
 		nValue = math.max(0, nValue + nAdded);
 		-- A fraction that rounds away ("+0.4") adds nothing
@@ -566,10 +584,21 @@ function applyEffectAmounts(nodeDamage, rTarget, nValue, tAmounts, nMin)
 			nValue = math.max(nMin or 0, EffectManagerGURPS4e.roundValue(nValue * tAmounts.nMult, tAmounts.sMultRound));
 		end
 	end
-	return nValue, nAdded, sMult, bPending;
+	return nValue, nAdded, sMult, tMissing;
 end
 
-function calculateHit(nodeDamage, rTarget, tChoices)
+function applyEffectAmounts(nodeDamage, rTarget, nValue, tAmounts, nMin)
+	local nAdjusted, nAdded, sMult, tMissing = calculateEffectAmounts(nodeDamage, nValue, tAmounts, nMin);
+	EffectManagerGURPS4e.requestHitEffectDice(nodeDamage, rTarget, tMissing);
+	return nAdjusted, nAdded, sMult, tMissing ~= nil;
+end
+
+function calculateHit(nodeDamage, rTarget, tChoices, bTrackEffects)
+	tChoices = tChoices or {
+		sHitLocation = DB.getValue(nodeDamage, "hitlocation", "Torso"),
+		sHardened = DB.getValue(nodeDamage, "hardened", "None"),
+		sInjuryTolerance = DB.getValue(nodeDamage, "injurytolerance", "None"),
+	};
 	local tHit = {
 		nDamage = math.max(0, tonumber(DB.getValue(nodeDamage, "damage", 0)) or 0),
 		sDamageType = DB.getValue(nodeDamage, "damagetype", ""),
@@ -588,11 +617,128 @@ function calculateHit(nodeDamage, rTarget, tChoices)
 		sRolledEffects = DB.getValue(nodeDamage, "rolledeffects", ""),
 	};
 	local rSource = ActorManager.resolveActor(DB.getValue(nodeDamage, "sourcenode", ""));
-	local tEffects = InjuryManagerGURPS4e.getTakenEffects(rTarget, rSource, tHit.sDamageType, tHit.sHitLocation, tAttack);
+	local tEffects = InjuryManagerGURPS4e.getTakenEffects(rTarget, rSource, tHit.sDamageType, tHit.sHitLocation, tAttack, bTrackEffects);
 
-	return InjuryManagerGURPS4e.calculateInjury(tHit, tEffects, function(nValue, tAmounts, nMin)
-		return InjuryManagerGURPS4e.applyEffectAmounts(nodeDamage, rTarget, nValue, tAmounts, nMin);
+	local tMissingEffectDice;
+	local tResult = InjuryManagerGURPS4e.calculateInjury(tHit, tEffects, function(nValue, tAmounts, nMin)
+		if tEffects.tUsed and tAmounts then
+			recordEffectComponents(tEffects.tUsed, tAmounts.tAdd);
+			recordEffectComponents(tEffects.tUsed, tAmounts.tMult);
+		end
+		local nAdjusted, nAdded, sMult, tMissing = calculateEffectAmounts(nodeDamage, nValue, tAmounts, nMin);
+		tMissingEffectDice = tMissing or tMissingEffectDice;
+		return nAdjusted, nAdded, sMult, tMissing ~= nil;
 	end);
+	tResult.tMissingEffectDice = tMissingEffectDice;
+	return tResult, tHit, tEffects.tUsed, rSource;
+end
+
+-- CoreRPG spends one use per effect. Apply Each Once removes the used components, highest index first.
+local function consumeDamageEffects(tUsed)
+	local tEffects = {};
+	for _,tComp in ipairs(tUsed) do
+		local sPath = DB.getPath(tComp.node);
+		local tIndices = tEffects[sPath] or {};
+		tIndices[tComp.kComp] = true;
+		tEffects[sPath] = tIndices;
+	end
+	for sPath,tIndices in pairs(tEffects) do
+		local nodeEffect = DB.findNode(sPath);
+		local sApply = EffectVarManager.getEffectVarFromNode(nodeEffect, "sApply", "");
+		if sApply == "single" then
+			local tSorted = {};
+			for nIndex in pairs(tIndices) do
+				table.insert(tSorted, nIndex);
+			end
+			table.sort(tSorted, function(a, b) return a > b; end);
+			for _,nIndex in ipairs(tSorted) do
+				EffectManager.applyEffectExpiration(DB.findNode(sPath), nIndex);
+			end
+		elseif sApply ~= "" then
+			EffectManager.applyEffectExpiration(nodeEffect, 0);
+		end
+	end
+	return tEffects;
+end
+
+function queueDamageEntry(rSource, rTarget, rRoll)
+	local nodeCT = ActorManager.getCTNode(rTarget);
+	if not nodeCT then
+		if rTarget and Session.IsHost then
+			ChatManager.SystemMessage(string.format(Interface.getString("damage_message_notinct"), ActorManager.resolveDisplayName(rTarget)));
+		end
+		return;
+	end
+
+	local nTotal = DamageManagerGURPS4e.limitDamage(rRoll.nTotal or 0, rRoll.sDamageType);
+	if nTotal <= 0 then
+		return;
+	end
+
+	local sHitLocation = "Torso";
+	local nDR = InjuryManagerGURPS4e.getLocationDR(rTarget, sHitLocation);
+	local nodeDamage = DB.createChild(DB.createChild(nodeCT, "damage"));
+	DB.setValue(nodeDamage, "sourcenode", "string", ActorManager.getCreatureNodeName(rSource));
+	DB.setValue(nodeDamage, "targetnode", "string", ActorManager.getCreatureNodeName(rTarget));
+	local bPrivateResult = rRoll.bTower or rRoll.bPrivateResult or (rRoll.bPrivateResult == nil and rRoll.bSecret);
+	bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, bPrivateResult);
+	DB.setValue(nodeDamage, "privatechat", "number", bPrivateResult and 1 or 0);
+	DB.setValue(nodeDamage, "armordivisor", "number", tonumber(rRoll.nDivisor) or 1);
+	DB.setValue(nodeDamage, "damagetype", "string", rRoll.sDamageType or "");
+	DB.setValue(nodeDamage, "dr", "number", nDR);
+	DB.setValue(nodeDamage, "hitlocation", "string", sHitLocation);
+	DB.setValue(nodeDamage, "weapon", "string", rRoll.sWeapon or "");
+	DB.setValue(nodeDamage, "mode", "string", rRoll.sMode or "");
+	DB.setValue(nodeDamage, "attacktype", "string", rRoll.sAttackType or "");
+	DB.setValue(nodeDamage, "rolledeffects", "string", rRoll.sTargetEffects or "");
+	DB.setValue(nodeDamage, "injurytolerance", "string", DB.getValue(nodeCT, "damage_injurytolerance", "None"));
+	DB.setValue(nodeDamage, "hardened", "string", DB.getValue(nodeCT, "damage_hardened", "None"));
+	-- Last: an open damage window recalculates on it and needs the fields above
+	DB.setValue(nodeDamage, "damage", "number", nTotal);
+	return nodeDamage;
+end
+
+function getDamageTarget(nodeDamage)
+	local nodeList = nodeDamage and DB.getParent(nodeDamage);
+	if nodeList and (DB.getName(nodeList) == "damage") and CombatManager.isTrackerCT(nodeDamage) then
+		local rTarget = ActorManager.resolveActor(DB.getParent(nodeList));
+		if rTarget and ActorManager.getCTNode(rTarget) then
+			return rTarget;
+		end
+	end
+end
+
+function isDamageEntryPrivate(nodeDamage, rTarget)
+	local rSource = ActorManager.resolveActor(DB.getValue(nodeDamage, "sourcenode", ""));
+	return ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, DB.getValue(nodeDamage, "privatechat", 0) == 1);
+end
+
+function applyDamageEntry(nodeDamage)
+	local rTarget = Session.IsHost and InjuryManagerGURPS4e.getDamageTarget(nodeDamage);
+	if not rTarget then
+		return;
+	end
+	local tResult, tHit, tUsed, rSource = InjuryManagerGURPS4e.calculateHit(nodeDamage, rTarget);
+	if tResult.bDicePending then
+		EffectManagerGURPS4e.requestHitEffectDice(nodeDamage, rTarget, tResult.tMissingEffectDice);
+		ChatManager.SystemMessage(Interface.getString("ct_damage_message_dicepending"));
+		return;
+	end
+	local nEntered = DB.getValue(nodeDamage, "injury", tResult.nInjury);
+	local nPreview = DB.getValue(nodeDamage, "calculatedinjury", nEntered);
+	tHit.nInjury = (nEntered ~= nPreview) and nEntered or tResult.nInjury;
+	tHit.nKnockback = tResult.nKnockback;
+	tHit.bPrivateResult = InjuryManagerGURPS4e.isDamageEntryPrivate(nodeDamage, rTarget);
+	for _,tComp in ipairs(tUsed or {}) do
+		if EffectManagerGURPS4e.isEffectCompSecret(tComp) then
+			tHit.bPrivateNotes = true;
+			break;
+		end
+	end
+	local sMessage = InjuryManagerGURPS4e.getInjuryMessage(tHit, tResult.sNotes);
+	DB.deleteNode(nodeDamage);
+	local tEffectsUsed = consumeDamageEffects(tUsed);
+	InjuryManagerGURPS4e.applyToPools(rSource, rTarget, tHit.sDamageType, tHit.nInjury, sMessage, tHit, tEffectsUsed);
 end
 
 --
@@ -600,57 +746,56 @@ end
 --
 
 -- tWound (sHitLocation, sInjuryTolerance) is the hit as the damage window had it, for the rolls that follow injury
-function applyToPools(rSource, rTarget, sDamageType, nInjury, sMessage, tWound)
+function applyToPools(rSource, rTarget, sDamageType, nInjury, sMessage, tWound, tEffectsUsed)
+	local tPools = InjuryManagerGURPS4e.getInjuryPools(sDamageType);
 	if tWound then
 		tWound.sDamageType = sDamageType;
+		tWound.bIncludesInjury = tPools.HP or tPools.FP;
 	end
-	local tPools = InjuryManagerGURPS4e.getInjuryPools(sDamageType);
 	for _,sPool in ipairs({ "HP", "FP", "CP" }) do
 		if tPools[sPool] then
-			InjuryManagerGURPS4e.applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound);
+			InjuryManagerGURPS4e.applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound, tEffectsUsed);
 		end
 	end
 end
 
-function applyInjury(rSource, rTarget, sType, nInjury, sMessage, tWound)
+function applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound, tEffectsUsed, bPrivateResult)
 	if not rSource and not rTarget then
 		return;
 	end
 
-	if sType == "CP" then
+	local nBefore, nAfter;
+	if sPool == "CP" then
 		local nodeCT = ActorManager.getCTNode(rTarget);
 		if not nodeCT then
 			return;
 		end
-		DB.setValue(nodeCT, "controlpoints", "number", math.max(DB.getValue(nodeCT, "controlpoints", 0) + nInjury, 0));
-	elseif not InjuryManagerGURPS4e.addToPool(rTarget, sType, nInjury) then
-		return;
-	end
-
-	local sTarget = ActorManager.resolveDisplayName(rTarget);
-	local rMessageGM = { font = "sheetlabel", icon = "action_damage" };
-	local rMessagePlayer = { font = "sheetlabel", icon = "action_damage" };
-	if sType == "CP" then
-		rMessageGM.text = string.format(Interface.getString("damage_message_cp_gm"), nInjury, sTarget);
-		rMessagePlayer.text = string.format(Interface.getString("damage_message_cp"), sTarget);
-	elseif nInjury < 0 then
-		rMessageGM.text = string.format(Interface.getString("damage_message_healing_gm"), -nInjury, sType, sTarget);
-		rMessagePlayer.text = string.format(Interface.getString("damage_message_healing"), sTarget);
+		nBefore = DB.getValue(nodeCT, "controlpoints", 0);
+		nAfter = math.max(nBefore + nInjury, 0);
+		DB.setValue(nodeCT, "controlpoints", "number", nAfter);
 	else
-		rMessageGM.text = string.format(Interface.getString("damage_message_injury_gm"), nInjury, sType, sTarget);
-		rMessagePlayer.text = string.format(Interface.getString("damage_message_injury"), sTarget);
-	end
-	if (sMessage or "") ~= "" then
-		rMessageGM.text = rMessageGM.text .. string.format("\n( %s)", sMessage);
+		local bApplied;
+		bApplied, nBefore, nAfter = InjuryManagerGURPS4e.addToPool(rTarget, sPool, nInjury);
+		if not bApplied then
+			return;
+		end
 	end
 
-	ActionsManagerGURPS4e.messageDamageResult(rSource, rTarget, rMessageGM, rMessagePlayer);
-
-	-- A vehicle has no DX or IQ for Shock to lower
-	if (sType == "HP") and (nInjury > 0) and not ActorManager.isRecordType(rTarget, "vehicle") then
-		InjuryManagerGURPS4e.applyShock(rTarget, nInjury);
-		ActionInjuryRoll.onInjury(rTarget, ActorManagerGURPS4e.getInjury(rTarget) - nInjury, nInjury, tWound);
-	end
+	local tApplyData = {
+		sPool = sPool,
+		bHealing = nInjury < 0,
+		nBefore = nBefore,
+		nAfter = nAfter,
+		nDelta = nAfter - nBefore,
+		tHit = tWound,
+		tEffectsUsed = tEffectsUsed,
+		sNotes = sMessage,
+		bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, bPrivateResult or (tWound and tWound.bPrivateResult)),
+		bPrivateNotes = tWound and tWound.bPrivateNotes,
+	};
+	ActionsManagerGURPS4e.outputInjuryResult(rSource, rTarget, tApplyData);
+	GameManager.callEventFunctions("onInjuryPostApply", rSource, rTarget, tApplyData);
+	return tApplyData;
 end
 
 -- Shock (B419): -1 per HP of injury (per HP/10 at 20+ HP) to DX and IQ, maximum -4
@@ -669,6 +814,7 @@ function applyShock(rActor, nInjury)
 		return;
 	end
 
+	local nGMOnly = 0;
 	for _, nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, InjuryManagerGURPS4e.SHOCK_EFFECT)) do
 		for _, sComp in ipairs(EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))) do
 			local tCompData = EffectManager.parseEffectCompSimple(sComp);
@@ -677,13 +823,14 @@ function applyShock(rActor, nInjury)
 				break;
 			end
 		end
+		nGMOnly = math.max(nGMOnly, EffectVarManager.getEffectVarFromNode(nodeEffect, "nGMOnly", 0));
 		EffectManager.removeEffectByNode(rActor, nodeEffect);
 	end
 	nShock = math.min(nShock, InjuryManagerGURPS4e.SHOCK_MAX);
 
 	EffectManagerGURPS4e.addAutoEffect(rActor,
 		string.format("%s; CHECK: -%d dx, iq; ATK: -%d", InjuryManagerGURPS4e.SHOCK_EFFECT, nShock, nShock),
-		EffectManagerGURPS4e.EXPIRATION_DECENDNEXT);
+		EffectManagerGURPS4e.EXPIRATION_DECENDNEXT, nGMOnly);
 end
 
 --
@@ -727,10 +874,14 @@ local function getPoolThreshold(rActor, sPool)
 	return ActorManagerGURPS4e.getHPStatusThreshold(rActor);
 end
 
--- True while addToPool writes the field: the change comes from applyInjury, which tells ActionInjuryRoll of it itself
-local _bAddingToPool = false;
+local _tPoolWrite;
+
 function isAddingToPool()
-	return _bAddingToPool;
+	return _tPoolWrite ~= nil;
+end
+
+function isApplyingHPInjury(rActor)
+	return _tPoolWrite ~= nil and _tPoolWrite.bHPInjury and ActorManager.isEqual(_tPoolWrite.rActor, rActor);
 end
 
 -- A negative amount heals
@@ -739,10 +890,13 @@ function addToPool(rActor, sPool, nAmount)
 		return false;
 	end
 	local sLost = _tPools[sPool].sLost;
-	_bAddingToPool = true;
-	setPoolField(rActor, sLost, "number", math.max(GameManager.getRecordFieldValue(rActor, sLost, 0) + nAmount, 0));
-	_bAddingToPool = false;
-	return true;
+	local nBefore = GameManager.getRecordFieldValue(rActor, sLost, 0);
+	local nAfter = math.max(nBefore + nAmount, 0);
+	local tPrevious = _tPoolWrite;
+	_tPoolWrite = { rActor = rActor, bHPInjury = (sPool == "HP") and (nAmount > 0) };
+	setPoolField(rActor, sLost, "number", nAfter);
+	_tPoolWrite = tPrevious;
+	return true, nBefore, nAfter;
 end
 
 -- What is left of a pool, its threshold text and the effects that depend on it
@@ -792,13 +946,13 @@ function getCurrentInjury(rActor, sPool)
 	return ActorManagerGURPS4e.getInjury(rActor);
 end
 
-function applyHealing(rActor, sPool, nHeal, sLabel)
+function applyHealing(rActor, sPool, nHeal, sLabel, bPrivateResult)
 	local nCurrent = InjuryManagerGURPS4e.getCurrentInjury(rActor, sPool);
 	local nApply = math.min(nHeal or 0, nCurrent);
 	if nApply <= 0 then
 		return;
 	end
-	InjuryManagerGURPS4e.applyInjury(nil, rActor, sPool, -nApply, sLabel);
+	InjuryManagerGURPS4e.applyInjury(nil, rActor, sPool, -nApply, sLabel, nil, nil, bPrivateResult);
 end
 
 -- A number heals at once, dice heal when they land; nothing is rolled for an unhurt bearer
@@ -806,7 +960,7 @@ function performOngoingHealing(rActor, sPool, tCompData, sLabel)
 	local nMod = tCompData.mod or 0;
 	if #(tCompData.dice or {}) == 0 then
 		if nMod > 0 then
-			InjuryManagerGURPS4e.applyHealing(rActor, sPool, nMod, sLabel);
+			InjuryManagerGURPS4e.applyHealing(rActor, sPool, nMod, sLabel, EffectManagerGURPS4e.isEffectCompSecret(tCompData));
 		end
 		return;
 	end
