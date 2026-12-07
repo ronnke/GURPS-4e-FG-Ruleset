@@ -58,8 +58,7 @@ local _tTagOnlyTypes = { dkb = true, nkb = true, dbt = true, nbt = true, sur = t
 
 local _tHeadAndVitals = { Skull = true, Face = true, Eye = true, ["Eye Only"] = true, Vitals = true };
 
--- Modifier to the knockdown roll for a major wound (B420); the groin's is for males only
-local _tMajorWoundKnockdown = { Skull = -10, Eye = -10, Face = -5, Vitals = -5, ["Eye Only"] = -5, Groin = -5 };
+local _tKnockdownModifier = { Skull = -10, Eye = -10, Face = -5, Vitals = -5, ["Eye Only"] = -5, Groin = -5 };
 
 function getInjuryPools(sDamageType)
 	local tPools = { HP = false, FP = false, CP = false };
@@ -338,7 +337,7 @@ function getWoundEffects(tWound)
 		tResult.nKnockdown = 0;
 	elseif nInjury >= nMajorWound then
 		tResult.bMajorWound = true;
-		tResult.nKnockdown = _tMajorWoundKnockdown[sLocation] or 0;
+		tResult.nKnockdown = _tKnockdownModifier[sLocation] or 0;
 		tResult.bMalesOnly = (sLocation == "Groin");
 		if bEye then
 			tResult.sBlinded = "Eye blinded";
@@ -346,12 +345,11 @@ function getWoundEffects(tWound)
 			tResult.sBlinded = (nInjury > nHP) and "Both eyes blinded" or "One eye blinded";
 		end
 	elseif _tHeadAndVitals[sLocation] then
-		-- A hit to the head or vitals needs enough injury for a shock penalty
 		if bEye and (nInjury >= nEyeBlinding) then
-			tResult.nKnockdown = 0;
+			tResult.nKnockdown = _tKnockdownModifier[sLocation];
 			tResult.sBlinded = "Eye blinded";
 		elseif getShockPenalty(nHP, nInjury) > 0 then
-			tResult.nKnockdown = 0;
+			tResult.nKnockdown = _tKnockdownModifier[sLocation];
 		end
 	end
 	return tResult;

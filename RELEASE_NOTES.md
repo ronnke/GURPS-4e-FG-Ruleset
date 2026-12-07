@@ -33,12 +33,12 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Manual rolls** wait in the combat tracker under the combatant with the attribute, modifier, and target number. The GM sees them all, and players see public checks for their own characters. Rolling one applies its result.
 - Each player chooses Auto (the default) or Manual for the characters they control with the Per User option "GURPS: Injury Follow-up Rolls", whatever the GM's option says (unless it is Off).
 - A player character's automatic HT rolls after injury are thrown by its player's client, with the player's dice. The GM throws them when the player is not connected, or leaves before the result is back. A roll with no result after 30 seconds moves to the combat tracker. Other injury rolls can proceed while a held action still waits for its consciousness result.
-- A player character's ordinary HT rolls after injury are public, including rolls made by the GM on their behalf. NPC checks follow **Chat: Show GM rolls**. Dice-tower and secret checks stay private.
+- The result of a player character's ordinary HT roll after injury is public. When the GM throws it on the player's behalf, the dice follow **Chat: Show GM rolls**. NPC checks follow **Chat: Show GM rolls**. Dice-tower and secret checks stay private.
 - **Physical and mental stun (B420):** the Stunned condition is now two. Injury causes Physical Stun, recovered from on HT. Mental Stun is added from the Effects window and recovered from on IQ, or on Will with `RECOVER: Will` in the effect (the Mental Stun (Will) button). A combatant can have both, and rolls for each at the end of every turn. `IF: Stunned` and `IMMUNE: stunned` in existing effects still work, for either kind.
 - "Turn: Show effects on notice" set to Conditions now lists only the conditions among a combatant's effects (Prone, Shock, Physical Stun and so on, by name). It listed nothing before.
 - **Chat: Show results to players** uses the same choices and default as 5E. Injury and fatigue amounts and effect details for non-friendly combatants stay with the GM under every setting. Secret and dice-tower applications, including their queued injury checks, stay with the GM.
 - **Consciousness Roll:** this effect is added at the start of each turn at 0 HP or less, with the ACTN expiry. Its bearer rolls to stay conscious on their next ability, melee, ranged or defense roll, which ends the effect until their next turn. Moving their token on a map during their own turn calls for the roll too, once a turn. The roll follows the move, and a failure in Before Action mode puts the token back where it stood when the turn began. Doing nothing needs no roll. Its expiry setting can be changed (1/RD, ALL and so on) to change how often the roll is made.
-- The "GURPS: Roll for Consciousness" house rule offers After Action (the default) and Before Action. In Before Action, the triggering action waits for the manual or automatic consciousness roll. A success resumes it, and a failure drops it.
+- The "GURPS: Roll for Consciousness" house rule offers Before Action (the default, B419) and After Action. In Before Action, the triggering action waits for the manual or automatic consciousness roll. A success resumes it, and a failure drops it.
 - House Rule option "GURPS: Graded Knockdown": Off (the default) or On. When On, a knockdown roll failed by 1 stuns, by 2 stuns and brings to the knees, by 3 also disarms, by 4 stuns, knocks prone and disarms, and by 5 or more knocks out.
 - Death rolls are made before the knockdown roll of the same injury, one for each multiple of HP it passed. A death stops the remaining rolls.
 - Rolls waiting in the combat tracker are listed death rolls first, then knockdown rolls, then the rest in the order they were called for. Automatic rolls are made in the same order.
@@ -70,7 +70,6 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Injury never skips a turn, and "skip dead enemies" has no effect. Use the CT skip button.
 - Condition buttons time their duration on the bearer's turn.
 - A Ctrl roll is secret for the GM. A player's goes to the dice tower when it is on.
-- Magery is no longer added to spells automatically. Add it as an effect, such as `Magery 2; SPELL: +2 iq`.
 - New inventory items start carried, and items with combat entries start equipped.
 - The Advantages total includes perks.
 - Updated for the current CoreRPG health, size and effect hooks.
