@@ -104,11 +104,11 @@ function hasDefenses(nodeChar)
 end
 
 function addTrait(nodeChar, nodeTrait)
-	CharTraitManager.addTrait(nodeChar, nodeTrait);
+	return CharTraitManager.addTrait(nodeChar, nodeTrait);
 end
 
 function addAbility(nodeChar, nodeAbility)
-	CharAbilityManager.addAbility(nodeChar, nodeAbility);
+	return CharAbilityManager.addAbility(nodeChar, nodeAbility);
 end
 
 -- An item that adds combat entries is equipped (carried = 2), so they show on the Combat tab
