@@ -291,7 +291,7 @@ creaturesubtype = {};
 -- Conditions
 --
 
-conditions = {
+conditionnames = {
 	"AoA (Double)",
 	"AoA (Determined)",
 	"AoA (Strong)",
