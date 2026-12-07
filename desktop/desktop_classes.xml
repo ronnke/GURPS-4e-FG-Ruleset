@@ -7,6 +7,12 @@
 
 <root>
 
+	<template name="chatwindow_step" merge="join">
+		<chatwindow name="chat">
+			<script file="desktop/scripts/chat_window_GURPS4e.lua" />
+		</chatwindow>
+	</template>
+
 	<template name="modifierstack_base">
 		<modifierstack_base_step>
 			<bounds>5,5,100,52</bounds>
