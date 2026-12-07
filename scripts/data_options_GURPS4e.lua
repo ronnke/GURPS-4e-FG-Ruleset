@@ -44,7 +44,7 @@ function registerOptions()
 
 	OptionsManager.registerOptionData({
 		sKey = "CONSCROLL", sGroupRes = "option_header_houserule",
-		tCustom = { labelsres = "option_val_consc_after", values = "after", baselabelres = "option_val_consc_before", baseval = "before", default = "after" },
+		tCustom = { labelsres = "option_val_consc_after", values = "after", baselabelres = "option_val_consc_before", baseval = "before", default = "before" },
 	});
 
 	OptionsManager.registerOptionData({
