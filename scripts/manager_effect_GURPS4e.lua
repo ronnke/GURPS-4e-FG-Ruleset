@@ -15,6 +15,7 @@ EXPIRATION_PERM = "perm";
 local _fnParseEffectCompSimple = nil;
 local _fnGetEffectStringConditions = nil;
 local _bPrivatePreAddNotice;
+local _tConditionNames = {};
 
 local function isEffectNoticePrivate(rActor, rEffect, nodeEffect)
 	return ((rEffect.nGMOnly or 0) == 1) or EffectManager.isGMEffect(rActor, nodeEffect) or
@@ -504,7 +505,6 @@ local _tAttributeTags = {
 	["per"] = "PER", ["perception"] = "PER",
 };
 local FILTER_KEY = "gurps";
-local _tConditionNames = {};
 
 function registerEffectQueries()
 	EffectManager.registerBasicConditionals();
