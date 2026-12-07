@@ -125,7 +125,22 @@ function onCharDefenseChanged(nodeField)
 	ActorManagerGURPS4e.updateEffectDefenses(rActor and ActorManager.getCTNode(rActor));
 end
 
--- An NPC or vehicle entry is only touched while it has MOVE effects, or just lost them
+-- An NPC or vehicle entry is only touched while it has MOVE effects, or just lost them.
+-- "basemove" keeps the Move from before the first MOVE effect
+local function applyEffectMove(nodeCT, sField, sDefault, fnGetMove)
+	local bWasChanged = (DB.getValue(nodeCT, "moveeffects", 0) == 1);
+	local sBase = DB.getValue(nodeCT, bWasChanged and "basemove" or sField, sDefault);
+	local sMove, bEffects = fnGetMove(sBase);
+	if not bEffects and not bWasChanged then
+		return;
+	end
+	if not bWasChanged then
+		DB.setValue(nodeCT, "basemove", "string", sBase);
+	end
+	DB.setValue(nodeCT, "moveeffects", "number", bEffects and 1 or 0);
+	DB.setValue(nodeCT, sField, "string", bEffects and sMove or sBase);
+end
+
 function updateEffectMove(nodeCT)
 	local rActor = ActorManager.resolveActor(nodeCT);
 	if not Session.IsHost or not rActor then
@@ -140,38 +155,23 @@ function updateEffectMove(nodeCT)
 		return;
 	end
 
-	local bWasChanged = (DB.getValue(nodeCT, "moveeffects", 0) == 1);
-	local _, bEffects = EffectManagerGURPS4e.getEffectMove(rActor, "0");
-	if not bEffects and not bWasChanged then
-		return;
-	end
-	if not bWasChanged then
-		-- "basemove" keeps the Move from before the first MOVE effect
-		DB.setValue(nodeCT, "basemove", "string", DB.getValue(nodeCT, "attributes.move", "0"));
-	end
-	DB.setValue(nodeCT, "moveeffects", "number", bEffects and 1 or 0);
-	CombatManagerGURPS4e.updateMove(nodeCT);
+	applyEffectMove(nodeCT, "attributes.move", "0", function(sBase)
+		return EffectManagerGURPS4e.getEffectMove(rActor, string.match(sBase, "%d+") or "0");
+	end);
 end
 
 -- A vehicle's Move is text ("2/15*")
 function updateVehicleEffectMove(nodeCT, rActor)
-	local bWasChanged = (DB.getValue(nodeCT, "moveeffects", 0) == 1);
-	local _, bEffects = EffectManagerGURPS4e.getEffectMoveText(rActor, "");
-	if not bEffects and not bWasChanged then
-		return;
-	end
-	if not bWasChanged then
-		DB.setValue(nodeCT, "basemove", "string", DB.getValue(nodeCT, "move", ""));
-	end
-	DB.setValue(nodeCT, "moveeffects", "number", bEffects and 1 or 0);
-	DB.setValue(nodeCT, "move", "string", (EffectManagerGURPS4e.getEffectMoveText(rActor, DB.getValue(nodeCT, "basemove", ""))));
+	applyEffectMove(nodeCT, "move", "", function(sBase)
+		return EffectManagerGURPS4e.getEffectMoveText(rActor, sBase);
+	end);
 end
 
 CT_DEFENSES = { "dodge", "parry", "block" };
 
 -- A defense as written, before effects
-function getBaseDefense(nodeCT, sDefense)
-	local rActor = ActorManager.resolveActor(nodeCT);
+function getBaseDefense(nodeCT, sDefense, rActor)
+	rActor = rActor or ActorManager.resolveActor(nodeCT);
 	if rActor and ActorManager.isPC(rActor) then
 		return DB.getValue(ActorManager.getCreatureNode(rActor), "combat." .. sDefense, 0);
 	end
@@ -189,7 +189,7 @@ function updateEffectDefenses(nodeCT)
 		return;
 	end
 	for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
-		local nBase = ActorManagerGURPS4e.getBaseDefense(nodeCT, sDefense);
+		local nBase = ActorManagerGURPS4e.getBaseDefense(nodeCT, sDefense, rActor);
 		local nValue, bEffects = EffectManagerGURPS4e.getEffectDefense(rActor, sDefense, nBase);
 		local bChanged = bEffects and (nBase ~= 0) and (nValue ~= nBase);
 		if bChanged or (DB.getValue(nodeCT, sDefense .. "effects", 0) == 1) then
@@ -411,7 +411,7 @@ end
 --
 
 function getBasicSpeed(nodeActor)
-	return tonumber(string.match(tostring(DB.getValue(nodeActor, "attributes.basicspeed", "") or ""), "%-?%d+%.?%d*")) or 0;
+	return StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, "attributes.basicspeed", ""), 0);
 end
 
 function getCombatantBasicSpeed(nodeCT)
@@ -444,21 +444,21 @@ function getStat(rActor, sName)
 		return nil;
 	end
 
-	local sActorType, tAbilityLists;
+	local tAbilityLists;
 	if ActorManager.isPC(rActor) then
-		sActorType, tAbilityLists = "pc", _tPCAbilityLists;
+		tAbilityLists = _tPCAbilityLists;
 	elseif ActorManager.isRecordType(rActor, "npc") then
-		sActorType, tAbilityLists = "npc", _tNPCAbilityLists;
+		tAbilityLists = _tNPCAbilityLists;
 	else
 		return nil;
 	end
 
-	local tStat = ActorManagerGURPS4e.getAttributeStatFromList(DB.getChild(nodeActor, "attributes"), sName, sActorType);
+	local tStat = ActorManagerGURPS4e.getAttributeStatFromList(DB.getChild(nodeActor, "attributes"), sName);
 	if tStat then
 		return tStat;
 	end
 	for _,tList in ipairs(tAbilityLists) do
-		tStat = ActorManagerGURPS4e.getAbilityStatFromList(DB.getChild(nodeActor, tList.sList), sName, sActorType, tList.sStatType);
+		tStat = ActorManagerGURPS4e.getAbilityStatFromList(DB.getChild(nodeActor, tList.sList), sName, tList.sStatType);
 		if tStat then
 			return tStat;
 		end
@@ -466,8 +466,8 @@ function getStat(rActor, sName)
 	return nil;
 end
 
-function getAttributeStatFromList(nodeAttributes, sName, sActorType)
-	if not nodeAttributes or not sName or (#sName < 2) then
+function getAttributeStatFromList(nodeAttributes, sName)
+	if not nodeAttributes then
 		return nil;
 	end
 
@@ -478,34 +478,26 @@ function getAttributeStatFromList(nodeAttributes, sName, sActorType)
 	end
 
 	return {
-		requestedName = sName,
 		name = sAttribute,
-		actorType = sActorType,
 		statType = "attribute",
 		level = DB.getValue(nodeAttributes, sAttribute, 0),
-		points = DB.getValue(nodeAttributes, sAttribute .. "_points", 0),
 	};
 end
 
-function getAbilityStatFromList(nodeList, sName, sActorType, sStatType)
-	if not nodeList or not sName or (#sName < 2) then
+function getAbilityStatFromList(nodeList, sName, sStatType)
+	if not nodeList then
 		return nil;
 	end
 
 	for _,nodeAbility in ipairs(DB.getChildList(nodeList)) do
 		if DB.getValue(nodeAbility, "name", "") == sName then
 			return {
-				requestedName = sName,
 				name = sName,
-				actorType = sActorType,
 				statType = sStatType,
 				level = DB.getValue(nodeAbility, "level", 0),
-				level_adj = DB.getValue(nodeAbility, "level_adj", 0),
 				points = DB.getValue(nodeAbility, "points", 0),
 				points_adj = DB.getValue(nodeAbility, "points_adj", 0),
 				basis = DB.getValue(nodeAbility, "basis", CharAbilityManager.DEFAULT_BASIS_NAME),
-				relativelevel = DB.getValue(nodeAbility, "relativelevel", ""),
-				type = DB.getValue(nodeAbility, "type", ""),
 			};
 		end
 	end

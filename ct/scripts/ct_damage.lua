@@ -48,10 +48,8 @@ function saveTargetDefaults()
 	end
 end
 
-local function showInjuryMessage(node, tHit, sEffectNotes)
-	local sMessage = InjuryManagerGURPS4e.getInjuryMessage(tHit, sEffectNotes);
-	messagetext.setValue(sMessage);
-	CharManager.setValueIfChanged(node, "message", "string", sMessage);
+local function showInjuryMessage(tHit, sEffectNotes)
+	messagetext.setValue(InjuryManagerGURPS4e.getInjuryMessage(tHit, sEffectNotes));
 end
 
 local function updatePreview()
@@ -80,7 +78,7 @@ local function updatePreview()
 
 	tHit.nInjury = DB.getValue(node, "injury", tResult.nInjury);
 	tHit.nKnockback = tResult.nKnockback;
-	showInjuryMessage(node, tHit, tResult.sNotes);
+	showInjuryMessage(tHit, tResult.sNotes);
 	EffectManagerGURPS4e.requestHitEffectDice(node, rActor, tResult.tMissingEffectDice);
 end
 
@@ -111,7 +109,7 @@ function updateInjuryMessage()
 		return;
 	end
 
-	showInjuryMessage(node, {
+	showInjuryMessage({
 		sHitLocation = hitlocation.getValue(),
 		sInjuryTolerance = injurytolerance.getValue(),
 		sDamageType = DB.getValue(node, "damagetype", ""),

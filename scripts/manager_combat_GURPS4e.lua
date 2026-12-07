@@ -154,9 +154,9 @@ function onVehicleFieldChanged(nodeField)
 	end
 	local sField = DB.getName(nodeField);
 	if sField == "sthp" then
-		DB.setValue(nodeCT, "attributes.hitpoints", "number", CombatManagerGURPS4e.getVehicleHP(nodeCT));
+		CharManager.setValueIfChanged(nodeCT, "attributes.hitpoints", "number", CombatManagerGURPS4e.getVehicleHP(nodeCT));
 	else
-		DB.setValue(nodeCT, _tVehicleCopies[sField], "string", tostring(DB.getValue(nodeField) or ""));
+		CharManager.setValueIfChanged(nodeCT, _tVehicleCopies[sField], "string", tostring(DB.getValue(nodeField) or ""));
 	end
 end
 
@@ -450,10 +450,6 @@ function onRandomInitOptionChanged()
 	end);
 end
 
-function rollInit(sType)
-	CombatManagerGURPS4e.rollTypeInit(sType, CombatManagerGURPS4e.rollEntryInit);
-end
-
 function rollEntryInit(nodeEntry)
 	CombatManagerGURPS4e.rollStandardEntryInit(CombatManagerGURPS4e.getEntryInitRecord(nodeEntry));
 end
@@ -501,7 +497,7 @@ local function isInitType(nodeCT, sType)
 	return ActorManager.isRecordType(rActor, sType);
 end
 
-function rollTypeInit(sType, fnRollEntryInit, ...)
+function rollInit(sType)
 	local tNodesToRoll = {};
 	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
 		if isInitType(nodeCT, sType) then
@@ -509,15 +505,15 @@ function rollTypeInit(sType, fnRollEntryInit, ...)
 		end
 	end
 
-	withTurnOrderSyncPaused(function(...)
+	withTurnOrderSyncPaused(function()
 		-- Reset all before rolling so group initiative only reuses results from this batch.
 		for _,nodeCT in ipairs(tNodesToRoll) do
 			DB.setValue(nodeCT, "speed", "number", INIT_NOT_ROLLED);
 		end
 		for _,nodeCT in ipairs(tNodesToRoll) do
-			fnRollEntryInit(nodeCT, ...);
+			CombatManagerGURPS4e.rollEntryInit(nodeCT);
 		end
-	end, ...);
+	end);
 	CombatManagerGURPS4e.syncTurnOrder(false);
 end
 
@@ -556,9 +552,6 @@ function rollStandardEntryInit(tInit)
 end
 
 function helperRollEntryInit(tInit)
-	if not tInit or not tInit.nodeEntry then
-		return;
-	end
 	if tInit.nInitMatch then
 		DB.setValue(tInit.nodeEntry, "speed", "number", tInit.nInitMatch);
 		return;

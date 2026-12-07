@@ -45,10 +45,6 @@ function onTabletopInit()
 	end
 end
 
-local function toNumber(v, nDefault)
-	return tonumber(string.match(tostring(v or ""), "[%+%-]?%d+%.?%d*") or "") or (nDefault or 0);
-end
-
 function getModeActor(nodeMode)
 	return nodeMode and DB.getChild(nodeMode, "......");
 end
@@ -160,7 +156,7 @@ end
 
 local function getActorBasicDamage(nodeActor, vWeaponST)
 	local nST = DB.getValue(nodeActor, "attributes.strength", 0);
-	local nUseST = toNumber(vWeaponST, nST);
+	local nUseST = StringManagerGURPS4e.toNumber(vWeaponST, nST);
 	if nUseST <= 0 then
 		return DB.getValue(nodeActor, "attributes.thrust", ""), DB.getValue(nodeActor, "attributes.swing", ""), nST;
 	end
@@ -293,7 +289,7 @@ function getModeWeaponST(nodeMode)
 	-- Older linked ranged modes could lose their ST when it happened to match the wielder's.
 	local sItem = sRecord:match("^%.+inventorylist%.([^%.]+)$");
 	local nodeItem = sItem and DB.getChild(CharCombatManager.getModeActor(nodeMode), "inventorylist." .. sItem) or DB.findNode(sRecord);
-	nST = nodeItem and toNumber(DB.getValue(nodeItem, "weaponst", ""), 0) or 0;
+	nST = nodeItem and StringManagerGURPS4e.toNumber(DB.getValue(nodeItem, "weaponst", ""), 0) or 0;
 	return (nST > 0) and nST or nil;
 end
 
@@ -314,21 +310,20 @@ end
 -- Combat entries linked to inventory items
 --
 
-function addItem(nodeItem)
-	if not nodeItem then
+function addItem(nodeActor, nodeItem, bPC)
+	if not nodeActor or not nodeItem then
 		return false;
 	end
 
-	local nodeChar = DB.getChild(nodeItem, "...");
 	local bAdded = false;
 	if LibraryDataGURPS4e.isDefense(nodeItem) then
-		bAdded = CharCombatManager.addDefenseEntry(nodeChar, nodeItem, true) or bAdded;
+		bAdded = CharCombatManager.addDefenseEntry(nodeActor, nodeItem, bPC) or bAdded;
 	end
 	if LibraryDataGURPS4e.isMeleeWeapon(nodeItem) then
-		bAdded = CharCombatManager.addMeleeEntry(nodeChar, nodeItem, true) or bAdded;
+		bAdded = CharCombatManager.addMeleeEntry(nodeActor, nodeItem, bPC) or bAdded;
 	end
 	if LibraryDataGURPS4e.isRangedWeapon(nodeItem) then
-		bAdded = CharCombatManager.addRangedEntry(nodeChar, nodeItem, true) or bAdded;
+		bAdded = CharCombatManager.addRangedEntry(nodeActor, nodeItem, bPC) or bAdded;
 	end
 	return bAdded;
 end
@@ -447,7 +442,7 @@ local function getModesST(sItemST, nFirst, nLast)
 end
 
 local function getItemModeLevel(nodeItemMode)
-	return toNumber(DB.getValue(nodeItemMode, "level", nil) or DB.getValue(nodeItemMode, "Level", nil), 0);
+	return StringManagerGURPS4e.toNumber(DB.getValue(nodeItemMode, "level", nil) or DB.getValue(nodeItemMode, "Level", nil), 0);
 end
 
 local function getItemModeSkill(nodeItemMode, tItemSkill, sItemSkill, nMode)
@@ -473,7 +468,7 @@ function addDefenseEntry(nodeActor, nodeItem, bPC)
 	if not nodeEntry then
 		return false;
 	end
-	DB.setValue(nodeEntry, "db", "number", toNumber(DB.getValue(nodeItem, "db", ""), 0));
+	DB.setValue(nodeEntry, "db", "number", StringManagerGURPS4e.toNumber(DB.getValue(nodeItem, "db", ""), 0));
 	DB.setValue(nodeEntry, "dr", "string", DB.getValue(nodeItem, "dr", ""));
 	DB.setValue(nodeEntry, "locations", "string", DB.getValue(nodeItem, "locations", ""));
 	return true;
@@ -533,14 +528,14 @@ function addRangedEntry(nodeActor, nodeItem, bPC)
 		return false;
 	end
 	DB.setValue(nodeEntry, "st", "string", DB.getValue(nodeItem, "st", ""));
-	DB.setValue(nodeEntry, "bulk", "number", toNumber(DB.getValue(nodeItem, "bulk", ""), 0));
+	DB.setValue(nodeEntry, "bulk", "number", StringManagerGURPS4e.toNumber(DB.getValue(nodeItem, "bulk", ""), 0));
 	DB.setValue(nodeEntry, "lc", "string", DB.getValue(nodeItem, "lc", ""));
 	DB.setValue(nodeEntry, "tl", "string", DB.getValue(nodeItem, "tl", ""));
 
 	local nodeModeList = DB.createChild(nodeEntry, "rangedmodelist");
 	local sItemSkill = DB.getValue(nodeItem, "skill", "");
 	local tItemSkill = StringManager.split(sItemSkill, "|");
-	local nWeaponST = toNumber(DB.getValue(nodeItem, "weaponst", ""), 0);
+	local nWeaponST = StringManagerGURPS4e.toNumber(DB.getValue(nodeItem, "weaponst", ""), 0);
 	local nRangeST = (nWeaponST > 0) and nWeaponST or DB.getValue(nodeActor, "attributes.strength", 0);
 
 	local function addMode(tMode)
@@ -554,12 +549,12 @@ function addRangedEntry(nodeActor, nodeItem, bPC)
 		DB.setValue(nodeMode, "basedamage", "string", tMode.sDamage);
 		DB.setValue(nodeMode, "damage", "string", tMode.sDamage);
 		CharCombatManager.updateModeDamage(nodeMode, nodeActor);
-		DB.setValue(nodeMode, "acc", "number", toNumber(tMode.sAcc, 0));
+		DB.setValue(nodeMode, "acc", "number", StringManagerGURPS4e.toNumber(tMode.sAcc, 0));
 		DB.setValue(nodeMode, "baserange", "string", tMode.sRange);
 		DB.setValue(nodeMode, "range", "string", CharCombatManager.getRangeForST(nRangeST, tMode.sRange));
 		DB.setValue(nodeMode, "rof", "string", tMode.sRoF);
 		DB.setValue(nodeMode, "shots", "string", tMode.sShots);
-		DB.setValue(nodeMode, "rcl", "number", toNumber(tMode.sRcl, 0));
+		DB.setValue(nodeMode, "rcl", "number", StringManagerGURPS4e.toNumber(tMode.sRcl, 0));
 		CharCombatManager.updateModeLevel(nodeMode, nodeActor);
 	end
 
@@ -611,7 +606,7 @@ function addRangedEntry(nodeActor, nodeItem, bPC)
 		if sBonusAcc then
 			local nodeModifier = DB.createChild(DB.createChild(nodeEntry, "modifierlist"));
 			DB.setValue(nodeModifier, "name", "string", "Bonus Acc");
-			DB.setValue(nodeModifier, "modifier", "number", toNumber(sBonusAcc, 0));
+			DB.setValue(nodeModifier, "modifier", "number", StringManagerGURPS4e.toNumber(sBonusAcc, 0));
 		end
 
 		local sItemST = DB.getValue(nodeItem, "st", "");

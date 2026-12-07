@@ -373,9 +373,11 @@ function applyDeathByInjury(rActor, nLostAfter, bPrivateResult)
 		local nAfter = InjuryManagerGURPS4e.getMultiplesBelowZero(nHP, nLostAfter);
 		-- One message when both come at once
 		local bDestroyed = updateDeathEffect(rActor, ActionInjuryRoll.EFFECT_DESTROYED, InjuryManagerGURPS4e.DESTROYED_MULTIPLE, nAfter,
-			bAutomatic and not isImmuneToCondition(rActor, ActionInjuryRoll.EFFECT_DESTROYED), "injuryroll_message_destroyed", bPrivateResult);
+			bAutomatic and (nAfter >= InjuryManagerGURPS4e.DESTROYED_MULTIPLE) and not isImmuneToCondition(rActor, ActionInjuryRoll.EFFECT_DESTROYED),
+			"injuryroll_message_destroyed", bPrivateResult);
 		updateDeathEffect(rActor, ActionInjuryRoll.EFFECT_DEAD, InjuryManagerGURPS4e.DEATH_MULTIPLE, nAfter,
-			bAutomatic and not isImmune(rActor, ActionInjuryRoll.KIND_DEATH), (not bDestroyed) and "injuryroll_message_dead" or nil, bPrivateResult);
+			bAutomatic and (nAfter >= InjuryManagerGURPS4e.DEATH_MULTIPLE) and not isImmune(rActor, ActionInjuryRoll.KIND_DEATH),
+			(not bDestroyed) and "injuryroll_message_dead" or nil, bPrivateResult);
 	end
 	if hasDeathEffect(rActor) then
 		-- A conditional that has just come true leaves rolls waiting as well
@@ -437,9 +439,13 @@ function onActorEndTurn(rActor)
 	if not sMode then
 		return;
 	end
-	local bDown = ActionInjuryRoll.isDown(rActor);
+	local bDown;
 	for _,sKind in ipairs(_tStunKinds) do
-		if bDown or not hasEffect(rActor, _tKinds[sKind].sStun) then
+		local bStunned = hasEffect(rActor, _tKinds[sKind].sStun);
+		if bStunned and (bDown == nil) then
+			bDown = ActionInjuryRoll.isDown(rActor);
+		end
+		if not bStunned or bDown then
 			ActionInjuryRoll.removePendingKind(rActor, sKind);
 		else
 			ActionInjuryRoll.request(rActor, sMode, sKind, 0);
@@ -674,10 +680,7 @@ end
 function modRoll(rSource, rTarget, rRoll)
 	local tKind = _tKinds[rRoll.sKind or ""] or {};
 	local sAttribute = rRoll.sTargetDesc or tKind.sAttribute or "HT";
-	local tTags = { EffectManagerGURPS4e.TAG_CHECK };
-	for _,sTag in ipairs(EffectManagerGURPS4e.getAttributeTags(sAttribute)) do
-		table.insert(tTags, sTag);
-	end
+	local tTags = { EffectManagerGURPS4e.TAG_CHECK, EffectManagerGURPS4e.getAttributeTag(sAttribute) };
 	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, tTags, { "attribute", sAttribute, tKind.sFilter or rRoll.sKind, rRoll.sLocation });
 end
 
@@ -1257,21 +1260,16 @@ local function getKnockdownEffects(fnPosture, bDisarm)
 	end
 end
 
-local function fallUnconscious(rActor)
-	if ActionInjuryRoll.isDead(rActor) then
-		return;
+local function fallWith(sCondition)
+	return function(rActor)
+		if ActionInjuryRoll.isDead(rActor) then
+			return;
+		end
+		addOutcomeCondition(rActor, sCondition);
+		fall(rActor);
 	end
-	addOutcomeCondition(rActor, ActionInjuryRoll.EFFECT_UNCONSCIOUS);
-	fall(rActor);
 end
-
-local function sufferMortalWound(rActor)
-	if ActionInjuryRoll.isDead(rActor) then
-		return;
-	end
-	addOutcomeCondition(rActor, ActionInjuryRoll.EFFECT_MORTAL_WOUND);
-	fall(rActor);
-end
+local fallUnconscious = fallWith(EFFECT_UNCONSCIOUS);
 
 local function die(rActor)
 	addOutcomeCondition(rActor, ActionInjuryRoll.EFFECT_DEAD);
@@ -1305,7 +1303,7 @@ local _tOutcomes = {
 		sImmunity = EFFECT_UNCONSCIOUS, sImmuneOutcome = "conscious",
 	},
 	death_success = { sKind = KIND_DEATH },
-	death_mortalwound = { sKind = KIND_DEATH, fnApply = sufferMortalWound },
+	death_mortalwound = { sKind = KIND_DEATH, fnApply = fallWith(EFFECT_MORTAL_WOUND) },
 	death_dead = { sKind = KIND_DEATH, fnApply = die, sImmunity = EFFECT_DEAD, sImmuneOutcome = "death_success" },
 	stun_recovered = { sKind = KIND_STUN, fnApply = getStunRecovery(KIND_STUN) },
 	stun_remains = { sKind = KIND_STUN },
@@ -1367,16 +1365,11 @@ function onRoll(rSource, _, rRoll)
 				ActionInjuryRoll.rollNextQueued(rSource);
 			end
 		end
-	elseif (rRoll.sThrownId or "") ~= "" then
+	elseif ((rRoll.sThrownId or "") ~= "") or ((rRoll.sPendingNode or "") ~= "") then
 		Comm.deliverOOBMessage({
 			type = ActionInjuryRoll.OOB_MSGTYPE_RESULT,
 			sOutcome = sOutcome,
 			sThrownId = rRoll.sThrownId,
-		}, "");
-	elseif (rRoll.sPendingNode or "") ~= "" then
-		Comm.deliverOOBMessage({
-			type = ActionInjuryRoll.OOB_MSGTYPE_RESULT,
-			sOutcome = sOutcome,
 			sPendingNode = rRoll.sPendingNode,
 		}, "");
 	end
