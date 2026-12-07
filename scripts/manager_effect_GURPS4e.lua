@@ -316,15 +316,14 @@ end
 -- The effects whose first part is the name, in any case; bActiveOnly leaves out those that are switched off
 function getEffectNodesByName(rActor, sName, bActiveOnly)
 	local tNodes = {};
-	local nodeCT = ActorManager.getCTNode(rActor);
 	local sLower = (sName or ""):lower();
-	if nodeCT and (sLower ~= "") then
-		for _,nodeEffect in ipairs(DB.getChildList(nodeCT, "effects")) do
-			if (EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))[1] or ""):lower() == sLower then
-				if not bActiveOnly or (DB.getValue(nodeEffect, "isactive", 0) ~= 0) then
-					table.insert(tNodes, nodeEffect);
-				end
-			end
+	if sLower == "" then
+		return tNodes;
+	end
+	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
+		if ((EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))[1] or ""):lower() == sLower) and
+				(not bActiveOnly or (DB.getValue(nodeEffect, "isactive", 0) ~= 0)) then
+			table.insert(tNodes, nodeEffect);
 		end
 	end
 	return tNodes;
@@ -470,21 +469,16 @@ function onEffectTextDecode(sEffect, rEffect)
 		return s;
 	end
 
-	s, bFound = removeTag(s, "INCEND");
-	if bFound then
-		rEffect.sExpiration = EXPIRATION_INCEND;
-	end
-	s, bFound = removeTag(s, "INCSTART");
-	if bFound then
-		rEffect.sExpiration = EXPIRATION_INCSTART;
-	end
-	s, bFound = removeTag(s, "UNITS SEC");
-	if bFound then
-		rEffect.sExpiration = EXPIRATION_DECEND;
-	end
-	s, bFound = removeTag(s, "UNITS SEC%+");
-	if bFound then
-		rEffect.sExpiration = EXPIRATION_INCEND;
+	for _,tExpiration in ipairs({
+		{ "INCEND", EXPIRATION_INCEND },
+		{ "INCSTART", EXPIRATION_INCSTART },
+		{ "UNITS SEC", EXPIRATION_DECEND },
+		{ "UNITS SEC%+", EXPIRATION_INCEND },
+	}) do
+		s, bFound = removeTag(s, tExpiration[1]);
+		if bFound then
+			rEffect.sExpiration = tExpiration[2];
+		end
 	end
 
 	return s;
@@ -812,13 +806,8 @@ function onStatusCheck(rActor, sCheck)
 	return (sCheckLower == (sStatus or ""):lower());
 end
 
-function getAttributeTags(sAttribute)
-	local tTags = {};
-	local sTag = _tAttributeTags[StringManager.trim(sAttribute or ""):lower()];
-	if sTag then
-		table.insert(tTags, sTag);
-	end
-	return tTags;
+function getAttributeTag(sAttribute)
+	return _tAttributeTags[StringManager.trim(sAttribute or ""):lower()];
 end
 
 -- "Guns (Pistol)" also adds "guns"; pairs, as the list may have gaps
@@ -893,10 +882,6 @@ local _tScoreFields = {
 };
 local _tAbilityLists = { "abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist", "abilities.abilitieslist" };
 
-local function toNumber(v)
-	return tonumber(tostring(v or ""):match("%-?%d+%.?%d*") or "");
-end
-
 -- "@" tags read the scores of the other party
 function getSetActor(sTag, rActor, rTarget)
 	if (sTag or ""):sub(1, 1) == "@" then
@@ -915,17 +900,17 @@ function getScoreValues(rActor)
 	for _,sList in ipairs(_tAbilityLists) do
 		for _,nodeAbility in ipairs(DB.getChildList(nodeActor, sList)) do
 			local sName = StringManager.trim(DB.getValue(nodeAbility, "name", "")):lower();
-			local nLevel = toNumber(DB.getValue(nodeAbility, "level", 0));
+			local nLevel = StringManagerGURPS4e.toNumber(DB.getValue(nodeAbility, "level", 0));
 			if (sName ~= "") and nLevel and (not tValues[sName] or (nLevel > tValues[sName])) then
 				tValues[sName] = nLevel;
 			end
 		end
 	end
 	for sName, sField in pairs(_tScoreFields) do
-		tValues[sName] = toNumber(DB.getValue(nodeActor, sField, 0)) or 0;
+		tValues[sName] = StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, sField, 0), 0);
 	end
 	-- Basic Move: on the sheet, or the Move a CT entry was added with
-	local nBasicMove = toNumber(DB.getValue(nodeActor, "attributes.basicmove", "")) or toNumber(DB.getValue(nodeActor, "basemove", ""));
+	local nBasicMove = StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, "attributes.basicmove", "")) or StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, "basemove", ""));
 	if nBasicMove then
 		tValues["basic move"] = nBasicMove;
 	end
@@ -1179,16 +1164,24 @@ end
 -- Move and defenses after effects
 --
 
--- Move after MOVE effects, never below 0
-function getEffectMove(rActor, sMove)
+local function getMoveAmounts(rActor)
 	if not rActor or not ActorManager.getCTNode(rActor) then
-		return sMove, false;
+		return nil;
 	end
 	local tAmounts = EffectManagerGURPS4e.getEffectAmounts(rActor, TAG_MOVE, { "move" }, nil, { bIgnoreExpire = true });
 	if tAmounts.nCount <= 0 then
+		return nil;
+	end
+	return tAmounts;
+end
+
+-- Move after MOVE effects, never below 0
+function getEffectMove(rActor, sMove)
+	local tAmounts = getMoveAmounts(rActor);
+	if not tAmounts then
 		return sMove, false;
 	end
-	return tostring(math.max(0, EffectManagerGURPS4e.getAmountsValue(toNumber(sMove) or 0, tAmounts))), true;
+	return tostring(math.max(0, EffectManagerGURPS4e.getAmountsValue(StringManagerGURPS4e.toNumber(sMove, 0), tAmounts))), true;
 end
 
 -- Defense after effects, with no attacker or weapon named
@@ -1209,11 +1202,8 @@ end
 
 -- Vehicle Move text ("2/15*"): each number changes, and decimals are not rounded
 function getEffectMoveText(rActor, sMove)
-	if not rActor or not ActorManager.getCTNode(rActor) then
-		return sMove, false;
-	end
-	local tAmounts = EffectManagerGURPS4e.getEffectAmounts(rActor, TAG_MOVE, { "move" }, nil, { bIgnoreExpire = true });
-	if tAmounts.nCount <= 0 then
+	local tAmounts = getMoveAmounts(rActor);
+	if not tAmounts then
 		return sMove, false;
 	end
 	local sResult = tostring(sMove or ""):gsub("%d+%.?%d*", function(sNumber)
@@ -1398,16 +1388,12 @@ end
 local _tPendingEffectDice = {};
 local EFFECTDICE_TIMEOUT = 60;
 
-local function getTime()
-	return (os and os.time and os.time()) or 0;
-end
-
 local function isEffectDicePending(sPending)
 	local nSince = _tPendingEffectDice[sPending];
 	if not nSince then
 		return false;
 	end
-	if (getTime() - nSince) > EFFECTDICE_TIMEOUT then
+	if (os.time() - nSince) > EFFECTDICE_TIMEOUT then
 		_tPendingEffectDice[sPending] = nil;
 		return false;
 	end
@@ -1467,7 +1453,7 @@ function requestHitEffectDice(nodeDamage, rTarget, tMissing)
 		local sKey = EffectManagerGURPS4e.getEffectCompKey(tComp);
 		local sPending = sDamagePath .. "|" .. sKey;
 		if not isEffectDicePending(sPending) and not getStoredEffectDice(nodeDamage, sKey) then
-			_tPendingEffectDice[sPending] = getTime();
+			_tPendingEffectDice[sPending] = os.time();
 			EffectManagerGURPS4e.throwEffectDice(rTarget, tComp, 0, {
 				sEffectRoll = EffectManagerGURPS4e.EFFECTDICE_HIT,
 				sDamageNode = sDamagePath,
@@ -1476,10 +1462,4 @@ function requestHitEffectDice(nodeDamage, rTarget, tMissing)
 			});
 		end
 	end
-end
-
-function getEffectDiceTotal(nodeDamage, tDiceComps, rTarget)
-	local nTotal, tMissing = EffectManagerGURPS4e.getHitEffectDiceTotal(nodeDamage, tDiceComps);
-	EffectManagerGURPS4e.requestHitEffectDice(nodeDamage, rTarget, tMissing);
-	return nTotal, tMissing ~= nil;
 end

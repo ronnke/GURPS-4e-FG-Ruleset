@@ -3,6 +3,10 @@
 -- attribution and copyright information.
 --
 
+function toNumber(v, nDefault)
+	return tonumber(tostring(v or ""):match("%-?%d+%.?%d*") or "") or nDefault;
+end
+
 function containsAny(tWords, s)
 	for _,sWord in ipairs(tWords) do
 		local sEscaped = sWord:gsub("([^%w])", "%%%1");

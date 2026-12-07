@@ -7,45 +7,13 @@
 -- Damage as written on a weapon: "2d+1(2) cut", "6dx2(0.5) pi++ [2d]"
 --
 
-local _tDivisorDisplay = {
-	["(1/5)"] = "(0.2)",
-	["(0.2)"] = "(0.2)",
-	["(1/2)"] = "(0.5)",
-	["(0.5)"] = "(0.5)",
-	["(1)"] = "(1)",
-	["(2)"] = "(2)",
-	["(3)"] = "(3)",
-	["(5)"] = "(5)",
-	["(10)"] = "(10)",
-	["(100)"] = "(100)",
-	["(inf)"] = "(∞)",
-	["(inf.)"] = "(∞)",
-	["(∞)"] = "(∞)",
-};
-
-local _tDivisorValue = {
-	["(1/5)"] = 0.2,
-	["(0.2)"] = 0.2,
-	["(1/2)"] = 0.5,
-	["(0.5)"] = 0.5,
-	["(1)"] = 1,
-	["(2)"] = 2,
-	["(3)"] = 3,
-	["(5)"] = 5,
-	["(10)"] = 10,
-	["(100)"] = 100,
-	["(inf)"] = 0,
-	["(inf.)"] = 0,
-	["(∞)"] = 0,
-};
-
-local _tTypeSet, _tTypesLongestFirst, _tDivisorSet;
+local _tTypeSet, _tTypesLongestFirst;
 
 local function loadTables()
 	if _tTypeSet then
 		return;
 	end
-	_tTypeSet, _tTypesLongestFirst, _tDivisorSet = {}, {}, {};
+	_tTypeSet, _tTypesLongestFirst = {}, {};
 	for _,s in ipairs(DataCommon.aDamageTypeData) do
 		local sType = StringManager.trim(s);
 		_tTypeSet[sType] = true;
@@ -57,9 +25,6 @@ local function loadTables()
 		end
 		return #a > #b;
 	end);
-	for _,s in ipairs(DataCommon.aArmorDivisorData) do
-		_tDivisorSet[StringManager.trim(s)] = true;
-	end
 end
 
 -- Pasted text: Unicode signs to ASCII, separators to spaces, other symbols dropped
@@ -70,7 +35,7 @@ local function normalizeInput(s)
 	end
 	s = s:gsub("[,&;]", " ");
 	s = s:gsub("[^%a%d%s%(%)%[%]%+%-%./xX%*∞]", "");
-	return StringManager.trim((s:gsub("%s+", " ")));
+	return StringManager.strip(s);
 end
 
 -- "2d * 3" and "2d X 3" as "2dx3"
@@ -101,7 +66,7 @@ local function takeArmorDivisor(s)
 		if not nTokenStart then
 			break;
 		end
-		if _tDivisorSet[s:sub(nTokenStart, nTokenEnd)] then
+		if DataCommon.tArmorDivisors[s:sub(nTokenStart, nTokenEnd)] then
 			nStart, nEnd = nTokenStart, nTokenEnd;
 		end
 		nFrom = nTokenEnd + 1;
@@ -109,8 +74,9 @@ local function takeArmorDivisor(s)
 	if not nStart then
 		return s, nil, nil;
 	end
-	local sToken = s:sub(nStart, nEnd);
-	return StringManager.trim(s:sub(1, nStart - 1) .. " " .. s:sub(nEnd + 1)), _tDivisorValue[sToken], _tDivisorDisplay[sToken];
+	local nDivisor = DataCommon.tArmorDivisors[s:sub(nStart, nEnd)];
+	local sDisplay = (nDivisor == 0) and "(∞)" or string.format("(%g)", nDivisor);
+	return StringManager.trim(s:sub(1, nStart - 1) .. " " .. s:sub(nEnd + 1)), nDivisor, sDisplay;
 end
 
 -- "2dpi++" as damage "2d" of type "pi++"

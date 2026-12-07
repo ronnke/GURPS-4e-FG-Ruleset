@@ -11,17 +11,5 @@ function onDrop(_, _, draginfo)
 		return false;
 	end
 
-	local nodeItem = draginfo.getDatabaseNode();
-	local nodeNPC = getDatabaseNode();
-	local bAdded = false;
-	if LibraryDataGURPS4e.isMeleeWeapon(nodeItem) then
-		bAdded = CharCombatManager.addMeleeEntry(nodeNPC, nodeItem, false) or bAdded;
-	end
-	if LibraryDataGURPS4e.isRangedWeapon(nodeItem) then
-		bAdded = CharCombatManager.addRangedEntry(nodeNPC, nodeItem, false) or bAdded;
-	end
-	if LibraryDataGURPS4e.isDefense(nodeItem) then
-		bAdded = CharCombatManager.addDefenseEntry(nodeNPC, nodeItem, false) or bAdded;
-	end
-	return bAdded;
+	return CharCombatManager.addItem(getDatabaseNode(), draginfo.getDatabaseNode(), false);
 end

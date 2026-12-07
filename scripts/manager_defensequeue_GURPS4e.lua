@@ -319,9 +319,8 @@ function performPending(nodePending, sDefense, sModePath)
 		return;
 	end
 	rRoll.sPendingDefense = sPending;
-	rRoll.bSecret = Input.isControlPressed() or (DB.getValue(nodePending, "privatechat", 0) == 1)
-		or CombatManager.isCTHidden(ActorManager.getCTNode(rDefender))
-		or CombatManager.isCTHidden(ActorManager.getCTNode(rAttacker));
+	rRoll.bSecret = Input.isControlPressed()
+		or ActionsManagerGURPS4e.isInjuryResultPrivate(rDefender, rAttacker, DB.getValue(nodePending, "privatechat", 0) == 1);
 	ActionsManagerGURPS4e.prepareRollTarget(rRoll);
 	_tRolling[sPending] = not OptionsManager.isOption("MANUALROLL", "on") or nil;
 	local bOK, sError = pcall(ActionsManager.actionDirect, rDefender, rRoll.sType, { rRoll }, { { rAttacker } });

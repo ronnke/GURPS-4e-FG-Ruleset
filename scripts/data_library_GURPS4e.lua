@@ -7,51 +7,28 @@
 -- Record types
 --
 
-local function getRecordNode(vRecord)
-	if type(vRecord) == "string" then
-		return DB.findNode(vRecord);
-	elseif type(vRecord) == "databasenode" then
-		return vRecord;
-	end
-	return nil;
-end
-
-local function getLowerField(nodeRecord, sField)
-	return StringManager.trim(DB.getValue(nodeRecord, sField, "")):lower();
-end
-
 function getItemIsIdentified(vRecord)
 	return RecordDataManager.getIDState("item", vRecord, true);
 end
 
-function itemTypeContains(vRecord, sWord)
-	local nodeItem = getRecordNode(vRecord);
-	if not nodeItem then
-		return false, "", "";
-	end
-	local sTypeLower = getLowerField(nodeItem, "type");
-	return (sTypeLower:find(sWord, 1, true) ~= nil), sTypeLower, getLowerField(nodeItem, "subtype");
-end
-
 function recordTypeMatches(vRecord, sWord, bExact)
-	local nodeRecord = getRecordNode(vRecord);
+	local nodeRecord = CombatManager.resolveNode(vRecord);
 	if not nodeRecord then
 		return false;
 	end
-	local sTypeLower = getLowerField(nodeRecord, "type");
+	local sTypeLower = StringManager.trim(DB.getValue(nodeRecord, "type", "")):lower();
 	if bExact then
 		return (sTypeLower == sWord);
 	end
 	return (sTypeLower:find(sWord, 1, true) ~= nil);
 end
 
-function isDefense(vRecord) return LibraryDataGURPS4e.itemTypeContains(vRecord, "defense"); end
-function isMeleeWeapon(vRecord) return LibraryDataGURPS4e.itemTypeContains(vRecord, "melee"); end
-function isRangedWeapon(vRecord) return LibraryDataGURPS4e.itemTypeContains(vRecord, "ranged"); end
-function isGroundVehicle(vRecord) return LibraryDataGURPS4e.itemTypeContains(vRecord, "ground vehicle"); end
-function isWatercraft(vRecord) return LibraryDataGURPS4e.itemTypeContains(vRecord, "watercraft"); end
-function isAircraft(vRecord) return LibraryDataGURPS4e.itemTypeContains(vRecord, "aircraft"); end
-function isSpacecraft(vRecord) return LibraryDataGURPS4e.itemTypeContains(vRecord, "spacecraft"); end
+function isDefense(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "defense"); end
+function isMeleeWeapon(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "melee"); end
+function isRangedWeapon(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "ranged"); end
+function isWatercraft(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "watercraft"); end
+function isAircraft(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "aircraft"); end
+function isSpacecraft(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "spacecraft"); end
 
 function isSkill(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "skill"); end
 function isSpell(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "spell"); end

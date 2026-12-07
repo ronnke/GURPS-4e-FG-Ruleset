@@ -48,25 +48,20 @@ end
 -- Change handlers
 --
 
-local function onAbilityDataChanged(nodeField, fnReconcile)
-	fnReconcile(DB.getParent(nodeField));
-	CharManager.updatePointsTotal(DB.getChild(nodeField, "....."));
-end
-
 function onSkillDataChanged(nodeField)
-	onAbilityDataChanged(nodeField, CharAbilityManager.reconcileSkill);
+	CharAbilityManager.reconcileSkill(DB.getParent(nodeField));
 end
 
 function onSpellDataChanged(nodeField)
-	onAbilityDataChanged(nodeField, CharAbilityManager.reconcileSpell);
+	CharAbilityManager.reconcileSpell(DB.getParent(nodeField));
 end
 
 function onPowerDataChanged(nodeField)
-	onAbilityDataChanged(nodeField, CharAbilityManager.reconcileSkill);
+	CharAbilityManager.reconcileSkill(DB.getParent(nodeField));
 end
 
 function onOtherDataChanged(nodeField)
-	onAbilityDataChanged(nodeField, CharAbilityManager.reconcileOther);
+	CharAbilityManager.reconcileOther(DB.getParent(nodeField));
 end
 
 -- Skill names by node path, so a rename knows the old name

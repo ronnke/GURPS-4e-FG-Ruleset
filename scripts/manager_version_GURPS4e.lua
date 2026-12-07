@@ -52,8 +52,7 @@ function onCharImport(nodePC)
 end
 
 function onImport(node)
-	local aPath = StringManager.split(DB.getPath(node), ".");
-	if #aPath == 2 and aPath[1] == "charsheet" then
+	if UtilityManager.isPathMatch(DB.getPath(node), "charsheet.*") then
 		VersionManagerGURPS4e.updateChar(node, getImportVersion());
 	end
 end
@@ -477,83 +476,13 @@ function migrateChar4(nodeChar)
 end
 
 function migrateChar5(nodeChar)
-	if DB.getChild(nodeChar, "notelist") then
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "notelist")) do
-			local nodeValue = DB.getValue(nodeOld,"text","");
+	for _,sList in ipairs({ "notelist", "traits.adslist", "traits.disadslist",
+			"abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist",
+			"combat.meleecombatlist", "combat.rangedcombatlist", "combat.protectionlist" }) do
+		for _,nodeOld in ipairs(DB.getChildList(nodeChar, sList)) do
+			local sText = DB.getValue(nodeOld, "text", "");
 			DB.deleteChild(nodeOld, "text");
-			DB.setValue(nodeOld, "text", "formattedtext", nodeValue);
-		end
-	end
-
-	if DB.getChild(nodeChar, "traits.adslist") then
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "traits.adslist")) do
-			local nodeValue = DB.getValue(nodeOld,"text","");
-			DB.deleteChild(nodeOld, "text");
-			DB.setValue(nodeOld, "text", "formattedtext", nodeValue);
-		end
-	end
-
-	if DB.getChild(nodeChar, "traits.disadslist") then
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "traits.disadslist")) do
-			local nodeValue = DB.getValue(nodeOld,"text","");
-			DB.deleteChild(nodeOld, "text");
-			DB.setValue(nodeOld, "text", "formattedtext", nodeValue);
-		end
-	end
-
-	if DB.getChild(nodeChar, "abilities.skilllist") then
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.skilllist")) do
-			local nodeValue = DB.getValue(nodeOld,"text","");
-			DB.deleteChild(nodeOld, "text");
-			DB.setValue(nodeOld, "text", "formattedtext", nodeValue);
-		end
-	end
-
-	if DB.getChild(nodeChar, "abilities.spelllist") then
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.spelllist")) do
-			local nodeValue = DB.getValue(nodeOld,"text","");
-			DB.deleteChild(nodeOld, "text");
-			DB.setValue(nodeOld, "text", "formattedtext", nodeValue);
-		end
-	end
-
-	if DB.getChild(nodeChar, "abilities.powerlist") then
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.powerlist")) do
-			local nodeValue = DB.getValue(nodeOld,"text","");
-			DB.deleteChild(nodeOld, "text");
-			DB.setValue(nodeOld, "text", "formattedtext", nodeValue);
-		end
-	end
-
-	if DB.getChild(nodeChar, "abilities.otherlist") then
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.otherlist")) do
-			local nodeValue = DB.getValue(nodeOld,"text","");
-			DB.deleteChild(nodeOld, "text");
-			DB.setValue(nodeOld, "text", "formattedtext", nodeValue);
-		end
-	end
-
-	if DB.getChild(nodeChar, "combat.meleecombatlist") then
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "combat.meleecombatlist")) do
-			local nodeValue = DB.getValue(nodeOld,"text","");
-			DB.deleteChild(nodeOld, "text");
-			DB.setValue(nodeOld, "text", "formattedtext", nodeValue);
-		end
-	end
-
-	if DB.getChild(nodeChar, "combat.rangedcombatlist") then
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "combat.rangedcombatlist")) do
-			local nodeValue = DB.getValue(nodeOld,"text","");
-			DB.deleteChild(nodeOld, "text");
-			DB.setValue(nodeOld, "text", "formattedtext", nodeValue);
-		end
-	end
-
-	if DB.getChild(nodeChar, "combat.protectionlist") then
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "combat.protectionlist")) do
-			local nodeValue = DB.getValue(nodeOld,"text","");
-			DB.deleteChild(nodeOld, "text");
-			DB.setValue(nodeOld, "text", "formattedtext", nodeValue);
+			DB.setValue(nodeOld, "text", "formattedtext", sText);
 		end
 	end
 end
@@ -715,20 +644,16 @@ end
 -- Half Move/Dodge checkbox replaced by effects
 --
 
-function migrateChar12(nodeChar)
-	local function removeHalfMoveDodgeBox()
-		local bTicked = (DB.getValue(nodeChar, "attributes.halfmovedodge", 0) == 1);
-		for _,sField in ipairs({ "attributes.halfmovedodge", "attributes.halfmovedodge_auto" }) do
-			local nodeField = DB.getChild(nodeChar, sField);
-			if nodeField then
-				DB.deleteNode(nodeField);
-			end
-		end
-		return bTicked;
-	end
+local function removeHalfMoveDodgeBox(node)
+	local bTicked = (DB.getValue(node, "attributes.halfmovedodge", 0) == 1);
+	DB.deleteChild(node, "attributes.halfmovedodge");
+	DB.deleteChild(node, "attributes.halfmovedodge_auto");
+	return bTicked;
+end
 
+function migrateChar12(nodeChar)
 	-- Move and Dodge the checkbox had halved are restored once the tabletop is up, or at once on import
-	if removeHalfMoveDodgeBox() then
+	if removeHalfMoveDodgeBox(nodeChar) then
 		if _tTabletopMigrations then
 			table.insert(_tTabletopMigrations, function()
 				CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
@@ -750,17 +675,6 @@ function migrateChar12(nodeChar)
 end
 
 function migrateCombatants12()
-	local function removeHalfMoveDodgeBox(nodeCT)
-		local bTicked = (DB.getValue(nodeCT, "attributes.halfmovedodge", 0) == 1);
-		for _,sField in ipairs({ "attributes.halfmovedodge", "attributes.halfmovedodge_auto" }) do
-			local nodeField = DB.getChild(nodeCT, sField);
-			if nodeField then
-				DB.deleteNode(nodeField);
-			end
-		end
-		return bTicked;
-	end
-
 	local function restoreHalfMoveDodge(nodeCT)
 		local bTicked = removeHalfMoveDodgeBox(nodeCT);
 		local nodeDodge = DB.getChild(nodeCT, "basedodge");

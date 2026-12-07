@@ -113,7 +113,7 @@ end
 
 -- An item that adds combat entries is equipped (carried = 2), so they show on the Combat tab
 function onCharItemAdd(nodeItem)
-	local bCombat = CharCombatManager.addItem(nodeItem);
+	local bCombat = CharCombatManager.addItem(DB.getChild(nodeItem, "..."), nodeItem, true);
 	DB.setValue(nodeItem, "carried", "number", bCombat and 2 or 1);
 	CharCombatManager.onCarriedChanged(nodeItem);
 end
@@ -202,12 +202,11 @@ function registerPointHandlers()
 	for _,sField in ipairs(_tPointFields) do
 		DB.addHandler("charsheet.*." .. sField, "onUpdate", CharManager.onPointsChanged);
 	end
-	for _,sList in ipairs(_tTraitPointLists) do
-		DB.addHandler("charsheet.*." .. sList .. ".*.points", "onUpdate", CharManager.onPointsChanged);
-		DB.addHandler("charsheet.*." .. sList, "onChildDeleted", CharManager.onPointsChanged);
-	end
-	for _,sList in ipairs(_tAbilityPointLists) do
-		DB.addHandler("charsheet.*." .. sList, "onChildDeleted", CharManager.onPointsChanged);
+	for _,tLists in ipairs({ _tTraitPointLists, _tAbilityPointLists }) do
+		for _,sList in ipairs(tLists) do
+			DB.addHandler("charsheet.*." .. sList .. ".*.points", "onUpdate", CharManager.onPointsChanged);
+			DB.addHandler("charsheet.*." .. sList, "onChildDeleted", CharManager.onPointsChanged);
+		end
 	end
 end
 

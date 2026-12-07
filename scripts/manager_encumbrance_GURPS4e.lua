@@ -47,40 +47,53 @@ function parseWeight(sWeight)
 	return tonumber(string.match(sWeight or "", "%d+%.?%d*")) or 0;
 end
 
+local _bSettingLevels = false;
+
+local function setLevelFields(nodeChar, sSuffix, sType, tValues)
+	_bSettingLevels = true;
+	for nLevel, vValue in pairs(tValues) do
+		CharManager.setValueIfChanged(nodeChar, "encumbrance.enc" .. nLevel .. sSuffix, sType, vValue);
+	end
+	_bSettingLevels = false;
+	CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
+end
+
 -- Multiples of Basic Lift: None, Light, Medium, Heavy, Extra-Heavy (B17)
 local _tEncumbranceMultipliers = { 1, 2, 3, 6, 10 };
 
 function onBasicLiftChange(nodeField)
-	local nodeChar = DB.getChild(nodeField, "...");
 	local nBL = CharEncumbranceManagerGURPS4e.parseWeight(DB.getValue(nodeField, "", ""));
+	local tWeights = {};
 	if nBL > 0 then
 		for i, nMult in ipairs(_tEncumbranceMultipliers) do
-			CharManager.setValueIfChanged(nodeChar, "encumbrance.enc" .. (i - 1) .. "_weight", "string", CharEncumbranceManagerGURPS4e.formatWeight(nBL * nMult));
+			tWeights[i - 1] = CharEncumbranceManagerGURPS4e.formatWeight(nBL * nMult);
 		end
 	end
-	CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
+	setLevelFields(DB.getChild(nodeField, "..."), "_weight", "string", tWeights);
 end
 
 -- Move at each level in fifths of Basic Move, dropping fractions, never below 1 (B17)
 local _tEncumbranceMoveFifths = { 5, 4, 3, 2, 1 };
 
 function onBasicMoveChange(nodeField)
-	local nodeChar = DB.getChild(nodeField, "...");
 	local nBasicMove = tonumber(string.match(DB.getValue(nodeField, "", ""), "%d+"));
+	local tMoves = {};
 	if nBasicMove then
 		for i, nFifths in ipairs(_tEncumbranceMoveFifths) do
 			local nMove = math.floor(nBasicMove * nFifths / 5);
 			if nBasicMove > 0 then
 				nMove = math.max(1, nMove);
 			end
-			CharManager.setValueIfChanged(nodeChar, "encumbrance.enc" .. (i - 1) .. "_move", "string", tostring(nMove));
+			tMoves[i - 1] = tostring(nMove);
 		end
 	end
-	CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
+	setLevelFields(DB.getChild(nodeField, "..."), "_move", "string", tMoves);
 end
 
 function onEncumbranceFieldChange(nodeField)
-	CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(DB.getChild(nodeField, "..."));
+	if not _bSettingLevels then
+		CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(DB.getChild(nodeField, "..."));
+	end
 end
 
 -- Dodge is Basic Speed + 3, dropping fractions (B17); "dodgebase" keeps that part, so typed bonuses survive
@@ -124,12 +137,12 @@ end
 
 -- Dodge at each encumbrance level is Dodge at None minus the level (B17)
 function onNoEncumbranceDodgeChange(nodeField)
-	local nodeChar = DB.getChild(nodeField, "...");
 	local nDodge = DB.getValue(nodeField, "", 0);
-	for i = 1, 4 do
-		CharManager.setValueIfChanged(nodeChar, "encumbrance.enc" .. i .. "_dodge", "number", nDodge - i);
+	local tDodges = {};
+	for nLevel = 1, 4 do
+		tDodges[nLevel] = nDodge - nLevel;
 	end
-	CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
+	setLevelFields(DB.getChild(nodeField, "..."), "_dodge", "number", tDodges);
 end
 
 function calcEncumbrance(nodeChar)
