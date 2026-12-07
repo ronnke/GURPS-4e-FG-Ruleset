@@ -22,17 +22,17 @@ function onInit()
 		DB.addHandler(sResultPath, "onUpdate", DefenseQueueManagerGURPS4e.onPlayerAttackResult);
 		CombatManager.setCustomDeleteCombatantHandler(DefenseQueueManagerGURPS4e.onCombatantDeleted);
 	end
+end
 
-	local fnChatDragStart = ActionsManager.onChatDragStart;
-	ActionsManager.onChatDragStart = function(draginfo)
-		local sType, sData = (draginfo.getType() or ""):match("^" .. _sChatAttackPrefix .. "(%a+):(.+)$");
-		if not sType then
-			return fnChatDragStart(draginfo);
-		end
-		draginfo.setType(_sChatAttackDragType);
-		draginfo.setMetaData(_sChatAttackMetadata, sData);
-		draginfo.setIcon(ActionsManagerGURPS4e.actionIcon({ sType = sType }));
-	end;
+function onChatDragStart(draginfo)
+	local sType, sData = (draginfo.getType() or ""):match("^" .. _sChatAttackPrefix .. "(%a+):(.+)$");
+	if not sType then
+		return false;
+	end
+	draginfo.setType(_sChatAttackDragType);
+	draginfo.setMetaData(_sChatAttackMetadata, sData);
+	draginfo.setIcon(ActionsManagerGURPS4e.actionIcon({ sType = sType }));
+	return true;
 end
 
 -- Keep attack details outside the shared combat tracker database.

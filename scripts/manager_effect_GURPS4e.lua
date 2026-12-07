@@ -52,7 +52,7 @@ function onInit()
 	EffectManagerGURPS4e.registerEffectQueries();
 	ActionsManager.registerResultHandler("effectdice", EffectManagerGURPS4e.onEffectDiceRoll);
 
-	-- "Turn: Show effects on notice" set to Conditions
+	-- Replaces EffectManager.getEffectStringConditions, which matches only lower-case condition names
 	EffectManager.getEffectStringConditions = EffectManagerGURPS4e.getEffectStringConditions;
 
 	local tExpirationVar = EffectVarManager.getEffectVar("sExpiration");
@@ -60,20 +60,23 @@ function onInit()
 		tExpirationVar.fDisplay = EffectManagerGURPS4e.getExpirationSummary;
 	end
 
+	-- Extends EffectManager.message: CoreRPG's pre-add notices follow the effect's privacy
 	local fnMessage = EffectManager.message;
 	EffectManager.message = function(sMsg, vActor, bGMOnly, sUser)
-		fnMessage(sMsg, vActor, bGMOnly or _bPrivatePreAddNotice or EffectManager.isGMEffect(vActor, nil), sUser);
+		fnMessage(sMsg, vActor, bGMOnly or _bPrivatePreAddNotice, sUser);
 	end;
 
-	local fnAddNotify = EffectManager.onEffectAddNotify;
-	EffectManager.onEffectAddNotify = function(rActor, nodeEffect, rEffect)
+	local fnPrevPostAdd = GameManager.getFunction("onEffectPostAdd");
+	GameManager.setFunction("onEffectPostAdd", function(rActor, nodeEffect, rEffect)
+		if not fnPrevPostAdd then
+			return;
+		end
 		if isEffectNoticePrivate(rActor, rEffect, nodeEffect) and (rEffect.nGMOnly ~= 1) then
-			-- Use the GM audience for the notice while keeping the effect's saved visibility.
 			rEffect = UtilityManager.copyDeep(rEffect);
 			rEffect.nGMOnly = 1;
 		end
-		fnAddNotify(rActor, nodeEffect, rEffect);
-	end;
+		fnPrevPostAdd(rActor, nodeEffect, rEffect);
+	end);
 
 	local fnPrevPreAdd = GameManager.getFunction("onEffectPreAdd");
 	GameManager.setFunction("onEffectPreAdd", function(rActor, rEffect)
