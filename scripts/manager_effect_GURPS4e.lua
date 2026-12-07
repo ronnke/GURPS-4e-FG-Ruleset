@@ -642,6 +642,7 @@ local _tDisableTags = {
 	["ST"] = true, ["DX"] = true, ["IQ"] = true, ["HT"] = true, ["WILL"] = true, ["PER"] = true,
 	["CHECK"] = true, ["SKILL"] = true, ["SPELL"] = true, ["POWER"] = true, ["OTHER"] = true,
 	["ATK"] = true, ["@ATK"] = true, ["DEF"] = true, ["@DEF"] = true,
+	["REACT"] = true, ["DMG"] = true,
 };
 local AMOUNT_DISABLED = "disabled";
 local _tRoundingWords = { ["up"] = "up", ["down"] = "down", ["nearest"] = "nearest" };
@@ -650,6 +651,7 @@ local _tRoundingOrder = { "up", "nearest", "down" };
 function splitEffectAmount(s)
 	local sTag, sBody = (s or ""):match("^%s*(@?%w+):%s*(.*)$");
 	local bValueTag = sTag and _tValueTags[sTag:upper()];
+	local bDisableTag = sTag and _tDisableTags[sTag:upper()];
 	if not sTag or not (bValueTag or _tDamageTags[sTag:upper()]) then
 		return s, nil;
 	end
@@ -670,7 +672,7 @@ function splitEffectAmount(s)
 	end
 
 	local sWord, sAfter = sBody:match("^(%a+)(.*)$");
-	if sWord and (sWord:lower() == AMOUNT_DISABLED) and _tDisableTags[sTag:upper()] and ((sAfter == "") or sAfter:match("^[%s,]")) then
+	if bDisableTag and sWord and (sWord:lower() == AMOUNT_DISABLED) and ((sAfter == "") or sAfter:match("^[%s,]")) then
 		tAmount.bDisabled = true;
 		return sTag .. ": " .. StringManager.trim(sAfter), tAmount;
 	end
