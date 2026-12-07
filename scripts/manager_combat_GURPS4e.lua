@@ -59,7 +59,7 @@ function onActorStartTurn(rActor)
 		_fnActorStartTurn(rActor);
 	end
 	EffectManagerGURPS4e.onActorStartTurn(rActor);
-	ActionInjuryRoll.onActorStartTurn(rActor);
+	ConsciousnessManagerGURPS4e.onActorStartTurn(rActor);
 end
 
 function onActorEndTurn(rActor)
