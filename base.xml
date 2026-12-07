@@ -161,5 +161,8 @@
 	<script name="ActionReaction" file="scripts/manager_action_reaction.lua" />
 	<script name="ActionInitiative" file="scripts/manager_action_initiative.lua" />
 	<script name="ActionInjuryRoll" file="scripts/manager_action_injuryroll.lua" />
+	<script name="InjuryRollQueueManagerGURPS4e" file="scripts/manager_injuryroll_queue_GURPS4e.lua" />
+	<script name="InjuryRollPendingManagerGURPS4e" file="scripts/manager_injuryroll_pending_GURPS4e.lua" />
+	<script name="ConsciousnessManagerGURPS4e" file="scripts/manager_consciousness_GURPS4e.lua" />
 
 </root>

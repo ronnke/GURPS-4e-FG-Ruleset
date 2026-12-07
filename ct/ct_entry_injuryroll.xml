@@ -13,10 +13,10 @@
 			<class>ct_section_injuryroll</class>
 			<script>
 				function onFilter(w)
-					return Session.IsHost or not ActionInjuryRoll.isPendingPrivate(w.getDatabaseNode());
+					return Session.IsHost or not InjuryRollPendingManagerGURPS4e.isPendingPrivate(w.getDatabaseNode());
 				end
 				function onSortCompare(w1, w2)
-					return ActionInjuryRoll.comparePending(w1.getDatabaseNode(), w2.getDatabaseNode());
+					return InjuryRollPendingManagerGURPS4e.comparePending(w1.getDatabaseNode(), w2.getDatabaseNode());
 				end
 			</script>
 		</list_ct_pending_actions>
