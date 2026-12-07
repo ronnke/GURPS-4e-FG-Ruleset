@@ -17,8 +17,21 @@ end
 -- Checks
 --
 
+local function isActionRoll(rRoll)
+	return _tActionTypes[rRoll.sType or ""] == true;
+end
+
+local function hasActionRoll(tRolls)
+	for _,rRoll in ipairs(tRolls or {}) do
+		if isActionRoll(rRoll) then
+			return true;
+		end
+	end
+	return false;
+end
+
 function isRollDisabled(rActor, rRoll, rTarget)
-	if not _tActionTypes[rRoll.sType or ""] then
+	if not isActionRoll(rRoll) then
 		return false;
 	end
 	local rPreview = UtilityManager.copyDeep(rRoll);
@@ -72,9 +85,13 @@ end
 -- Stopping rolls
 --
 
-function actionRoll(rSource, tTargetGroups, rRolls)
+function actionRoll(rSource, vPreTargeted, rRolls)
+	if not hasActionRoll(rRolls) then
+		return _fnActionRoll(rSource, vPreTargeted, rRolls);
+	end
+
 	local tEnabledGroups = {};
-	for _,tTargets in ipairs(tTargetGroups) do
+	for _,tTargets in ipairs(ActionsManager.getTargetingGroups(rSource, vPreTargeted, rRolls)) do
 		local rTarget = getGroupTarget(tTargets);
 		local rDisabled = findDisabledRoll(rSource, rTarget, rRolls);
 		if rDisabled then
