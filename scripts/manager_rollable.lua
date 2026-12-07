@@ -5,7 +5,6 @@
 
 --
 -- Roll kinds
--- A control picks its kind with a <rollable_KIND /> tag (double-click) or a <rollable_button_KIND /> tag (press)
 --
 
 local function successKind(sName, fnGetRoll)

@@ -3,7 +3,6 @@
 -- attribution and copyright information.
 --
 
--- Placeholder for the dice in the working of a dice roll
 DICE_MARK = "#";
 
 --
@@ -406,7 +405,6 @@ function getTargetPrefix(rTarget, bSecret)
 	return (rTarget.sName and (rTarget.sName .. ", ")) or "";
 end
 
--- The letter after a defense's number ("10U")
 function getTargetFlag(rRoll)
 	return string.match(tostring(rRoll.sTargetText or rRoll.nTarget or ""), "[uUfF]") or "";
 end

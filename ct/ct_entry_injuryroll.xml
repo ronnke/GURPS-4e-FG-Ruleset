@@ -6,7 +6,7 @@
 -->
 
 <root>
-	<!-- Section - HT rolls after injury that wait to be made by hand (GM and the character's player) -->
+	<!-- Section - HT rolls after injury -->
 	<template name="sub_ct_section_injuryrolls">
 		<list_ct_pending_actions name="injuryrolls">
 			<datasource>.injuryrolls</datasource>
@@ -35,7 +35,6 @@
 	<windowclass name="ct_section_injuryroll">
 		<script file="ct/scripts/ct_injuryroll.lua" />
 		<sheetdata>
-			<!-- Written last by the host: the section is filled in and sorted when it arrives -->
 			<hs name="kind">
 				<script>
 					function onValueChanged()
@@ -105,7 +104,6 @@
 				</script>
 			</button_text>
 
-			<!-- Only for a roll with a modifier: where it comes from. Hidden without one -->
 			<stringcontrol name="note">
 				<anchored to="anchor_section">
 					<top anchor="bottom" relation="relative" offset="5" />

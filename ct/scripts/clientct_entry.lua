@@ -30,7 +30,6 @@ function onLinkChanged()
 	self.updateInjuryRolls();
 end
 
--- The HT rolls waiting for a character are shown to its player only
 function updateInjuryRolls()
 	local sClass, sRecord = link.getValue();
 	sub_injuryrolls.setVisible((sClass == "charsheet") and ((sRecord or "") ~= "") and DB.isOwner(sRecord));

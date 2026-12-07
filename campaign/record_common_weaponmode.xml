@@ -5,7 +5,6 @@
 	attribution and copyright information.
 -->
 
-<!--What melee and ranged weapon modes share. Each kind copies these classes and adds its own columns, buttons and fields with insertbefore.-->
 <root>
 
 	<windowclass name="common_list_weaponmode">
@@ -25,7 +24,6 @@
 				<anchored position="over" />
 			</frame_char>
 
-			<!--Each kind sets the datasource and class-->
 			<list_content_noscroll_top name="list">
 				<anchored>
 					<top position="relative" offset="10" />
@@ -41,7 +39,6 @@
 
 			<anchor_list_content_label_left_sm />
 			<anchor_list_content_label_right_sm />
-			<!--Column labels follow the 7px inset of the mode cards-->
 			<spacer_list_content_label_left name="spacer_card_left">
 				<anchored width="7" />
 			</spacer_list_content_label_left>
@@ -50,12 +47,10 @@
 			</spacer_list_content_label_right>
 			<spacer_list_content_idelete_label_left name="idelete_header" />
 
-			<!--Right to left, matching the card: details, the kind's columns, damage, level, the kind's buttons, damage roll, attack roll-->
 			<spacer_list_content_button_label_right name="spacer_details">
 				<anchored width="22" />
 			</spacer_list_content_button_label_right>
 
-			<!--Each kind sets the damage width-->
 			<label_listitem_string_narrow_right_sm name="label_damage">
 				<center />
 				<static textres="char_label_damage" />
@@ -97,14 +92,12 @@
 
 			<button_listitem_idelete_left name="idelete" />
 
-			<!--Right to left: details, the kind's columns, damage, level, the kind's buttons, damage roll, attack roll-->
 			<button_listitem_isection_right name="idetails">
 				<state icon="button_details" tooltipres="char_tooltip_modedetails" merge="resetandadd" />
 				<state icon="button_details_down" merge="add" />
 				<target>details</target>
 			</button_listitem_isection_right>
 
-			<!--Each kind sets the damage width-->
 			<string_listitem_narrow_right name="damage">
 				<tooltip textres="char_tooltip_weapondamage" />
 			</string_listitem_narrow_right>
@@ -119,20 +112,17 @@
 				<tooltip textres="char_tooltip_roll_damage" />
 			</button_listitem_rollable_right>
 
-			<!--Each kind names its attack roll-->
 			<button_listitem_rollable_right name="button_attack">
 				<icon normal="button_action_attack" pressed="button_action_attack_down" />
 				<tooltip textres="char_tooltip_roll_attack" />
 				<tabtarget next="button_damage" prev="name" />
 			</button_listitem_rollable_right>
 
-			<!--Name and details are in the card's vertical flow-->
 			<string_listitem_modename name="name">
 				<delaykeyupdate />
 				<tabtarget next="button_attack" />
 			</string_listitem_modename>
 
-			<!--Each kind sets the details class-->
 			<sub_content_top name="details">
 				<anchored>
 					<left offset="6" />

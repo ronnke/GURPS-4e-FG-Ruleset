@@ -3,7 +3,6 @@
 -- attribution and copyright information.
 --
 
--- Reaction Table (B560): the highest total of each level
 local _tReactionLevels = {
 	{ nMax = 0, sLabel = "Disastrous" },
 	{ nMax = 3, sLabel = "Very Bad" },
@@ -57,7 +56,6 @@ function onRoll(rSource, rTarget, rRoll)
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
 	local nTotal = ActionsManagerGURPS4e.total(rRoll);
 
-	-- REACT effects that set or multiply work on the dice, before the modifiers
 	local sDiceWork = "";
 	if (rRoll.sDiceWork or "") ~= "" then
 		local nMod = tonumber(rRoll.nMod) or 0;

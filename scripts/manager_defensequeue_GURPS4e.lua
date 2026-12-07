@@ -35,7 +35,6 @@ function onChatDragStart(draginfo)
 	return true;
 end
 
--- Keep attack details outside the shared combat tracker database.
 function getQueuePath(nodeCT)
 	return DB.getPath(_sQueueRoot, DB.getPath(nodeCT));
 end
@@ -79,7 +78,6 @@ local function getDefenseRequirement(tAttack)
 	if not ActionsManagerGURPS4e.isRollCriticalSuccess(nTotal, nTarget) then
 		return true;
 	end
-	-- Only the first hit of a critical burst bypasses active defense.
 	local nRapidFireHits = tonumber(tAttack.nRapidFireHits) or 0;
 	if nRapidFireHits >= 2 and nRapidFireHits < math.huge then
 		return true, math.floor(nRapidFireHits) - 1;
@@ -203,7 +201,6 @@ local function submitPlayerAttack(sKey, tAttack, sDefender, rSource, rRoll)
 		sDefender = sDefender, nTarget = tAttack.nTarget, tDice = tDice, bSecret = tAttack.bSecret,
 	});
 	if sData then
-		-- The database enforces character ownership before the host receives this result.
 		local sPath = DB.getPath(nodeChar, _sPlayerResults, sKey);
 		DB.setValue(sPath, "string", sData);
 		return sPath;
@@ -231,7 +228,6 @@ function outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, 
 			sResult = submitPlayerAttack(sKey, tAttack, sDefender, rSource, rRoll);
 		end
 	end
-	-- Chat preserves the message type when the result is dragged.
 	rMessage.type = _sChatAttackPrefix .. rRoll.sType .. ":" .. (sResult or "-");
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 	if Session.IsHost and sResult then

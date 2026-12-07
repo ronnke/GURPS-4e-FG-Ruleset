@@ -3,7 +3,6 @@
 -- attribution and copyright information.
 --
 
--- Roll kinds, by the tag that starts the roll description
 local _tAbilityKinds = {};
 
 function onInit()

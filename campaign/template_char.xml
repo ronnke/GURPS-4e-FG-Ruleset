@@ -75,7 +75,6 @@
 			<nodrop />
 		</basicnumberc>
 	</template>
-	<!-- A PC's defense after effects, shown in place of the defense named in <aftereffects> -->
 	<template name="number_attribute_aftereffects">
 		<number_charcontrol>
 			<anchored width="40" height="30" />
@@ -85,7 +84,6 @@
 			<script file="campaign/scripts/char_defense_aftereffects.lua" />
 		</number_charcontrol>
 	</template>
-	<!-- Holds the place of a defense box, whichever field is showing -->
 	<template name="anchor_attribute">
 		<genericcontrol>
 			<anchored width="40" height="30" />

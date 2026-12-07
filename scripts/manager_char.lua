@@ -7,7 +7,6 @@ COLOR_RESOURCE_MAX = "008000";
 COLOR_RESOURCE_MIN = "C11B17";
 COLOR_RESOURCE_USED = "AF7817";
 
--- Attributes that skills are based on, by sheet field
 local _tSkillBasisAttributes = {
 	["strength"] = "ST",
 	["dexterity"] = "DX",
@@ -17,7 +16,6 @@ local _tSkillBasisAttributes = {
 	["perception"] = "Per",
 };
 
--- Fields and lists whose points count toward the character's point totals
 local _tPointFields = {
 	"attributes.strength_points", "attributes.dexterity_points", "attributes.intelligence_points",
 	"attributes.health_points", "attributes.hitpoints_points", "attributes.will_points",
@@ -47,7 +45,6 @@ function onTabletopInit()
 		return;
 	end
 
-	-- One handler per attribute field
 	for sAttribute in pairs(_tSkillBasisAttributes) do
 		DB.addHandler("charsheet.*.attributes." .. sAttribute, "onUpdate", CharManager.onAttributeChanged);
 	end
@@ -111,7 +108,6 @@ function addAbility(nodeChar, nodeAbility)
 	return CharAbilityManager.addAbility(nodeChar, nodeAbility);
 end
 
--- An item that adds combat entries is equipped (carried = 2), so they show on the Combat tab
 function onCharItemAdd(nodeItem)
 	local bCombat = CharCombatManager.addItem(DB.getChild(nodeItem, "..."), nodeItem, true);
 	DB.setValue(nodeItem, "carried", "number", bCombat and 2 or 1);
@@ -126,7 +122,6 @@ end
 -- Attributes
 --
 
--- An actor with no ST keeps the thrust and swing written on its sheet
 function setBasicDamageFromST(nodeActor, nST)
 	if (nST or 0) <= 0 then
 		return false;
@@ -151,7 +146,6 @@ function onNPCStrengthChanged(nodeField)
 	end
 end
 
--- A PC's ST also sets thrust, swing and Basic Lift, before the skills based on it
 function onAttributeChanged(nodeField)
 	local sAttribute = DB.getName(nodeField);
 	if sAttribute == "strength" then

@@ -70,7 +70,6 @@ local function updatePreview()
 	CharManager.setValueIfChanged(node, "effectnotes", "string", tResult.sNotes);
 	armordivisortext.setValue(_tDivisorText[tResult.nDivisor] or string.format("(%s)", tResult.nDivisor));
 	CharManager.setValueIfChanged(node, "knockback", "number", tResult.nKnockback);
-	-- Keep a manual injury override while the calculated value is unchanged.
 	if DB.getValue(node, "calculatedinjury") ~= tResult.nInjury then
 		DB.setValue(node, "calculatedinjury", "number", tResult.nInjury);
 		DB.setValue(node, "injury", "number", tResult.nInjury);
