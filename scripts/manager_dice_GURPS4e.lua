@@ -29,7 +29,6 @@ function normalizeDice(sDice)
 	return s;
 end
 
--- Plain dice plus modifiers ("2d+1"), not "3dx2" or "5"
 function parseSimpleDice(sDice)
 	local sCount, sSides, sMods = DiceManagerGURPS4e.normalizeDice((sDice or ""):lower()):match("^(%d*)d(%d+)(.*)$");
 	if not sSides then

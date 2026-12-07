@@ -36,7 +36,6 @@
 			<script file="campaign/scripts/campaign_rollable.lua" />
 		</number_ct>
 	</template>
-	<!-- A defense after effects, shown in place of the defense named in <aftereffects> -->
 	<template name="number_ct_defense_aftereffects">
 		<number_ct_ability>
 			<readonly />
@@ -44,7 +43,6 @@
 			<script file="ct/scripts/ct_defense_aftereffects.lua" />
 		</number_ct_ability>
 	</template>
-	<!-- Holds the place of a defense box, whichever field is showing -->
 	<template name="anchor_ct_defense">
 		<genericcontrol>
 			<anchored width="40" height="20" />

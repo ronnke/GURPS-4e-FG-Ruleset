@@ -64,7 +64,6 @@ end
 
 --
 -- Weapon skill levels
--- A mode's skill may list alternatives ("Broadsword, DX-5"): the level is the best of those the actor has
 --
 
 function getWeaponSkillLevel(nodeActor, sSkill)
@@ -141,7 +140,6 @@ end
 
 --
 -- Weapon damage
--- "basedamage" is the damage as listed ("sw+2 cut"), "damage" the dice rolled ("2d+1 cut")
 --
 
 function getModeName(sDamage)
@@ -207,7 +205,6 @@ function onModeBaseDamageChanged(nodeField)
 	CharCombatManager.updateModeDamage(DB.getParent(nodeField));
 end
 
--- Thrust and swing written together update the weapons once
 local _bSettingBasicDamage = false;
 local _bBasicDamageChanged = false;
 
@@ -233,7 +230,6 @@ end
 
 --
 -- Weapon ranges
--- "baserange" is the range as listed; each "/" part is yards ("100"), a multiple of ST ("STx10", "x1.5") or ST plus a number ("ST+5")
 --
 
 local function getRangePartForST(nST, sPart)
@@ -286,7 +282,6 @@ function getModeWeaponST(nodeMode)
 	if (sRecord or "") == "" then
 		return nil;
 	end
-	-- Older linked ranged modes could lose their ST when it happened to match the wielder's.
 	local sItem = sRecord:match("^%.+inventorylist%.([^%.]+)$");
 	local nodeItem = sItem and DB.getChild(CharCombatManager.getModeActor(nodeMode), "inventorylist." .. sItem) or DB.findNode(sRecord);
 	nST = nodeItem and StringManagerGURPS4e.toNumber(DB.getValue(nodeItem, "weaponst", ""), 0) or 0;
@@ -328,7 +323,6 @@ function addItem(nodeActor, nodeItem, bPC)
 	return bAdded;
 end
 
--- Links are stored relative to the shortcut field; older ones are absolute or one level shorter
 function isLinkedToItem(sRecord, nodeItem)
 	if ((sRecord or "") == "") or not nodeItem then
 		return false;
@@ -392,7 +386,6 @@ function onItemIDChanged(nodeItem)
 	end);
 end
 
--- Only equipped items (carried = 2) show in the combat lists
 function onCarriedChanged(nodeItem)
 	local nHidden = (DB.getValue(nodeItem, "carried", 0) == 2) and 0 or 1;
 	CharCombatManager.forEachLinkedEntry(nodeItem, function(nodeEntry)
@@ -402,7 +395,6 @@ end
 
 --
 -- Combat entries built from items
--- A simple item separates its modes with "|" in each field; an imported item has a record per mode
 --
 
 local function createEntry(nodeActor, nodeItem, sList, bPC)
@@ -426,7 +418,6 @@ local function createEntry(nodeActor, nodeItem, sList, bPC)
 	return nodeEntry;
 end
 
--- The item's "|"-separated minimum ST values nFirst to nLast, without repeats
 local function getModesST(sItemST, nFirst, nLast)
 	local tValues = StringManager.splitByPattern(sItemST, "|", false, true);
 	local tModesST = {};
@@ -587,7 +578,6 @@ function addRangedEntry(nodeActor, nodeItem, bPC)
 		local tNamedModes = getNamedModes(tItemModes);
 		for i,nodeItemMode in ipairs(tNamedModes) do
 			local sDamage = DB.getValue(nodeItemMode, "damage", "");
-			-- "2+1" is Acc 2 with +1 for a scope
 			local sAcc = tostring(DB.getValue(nodeItemMode, "acc", "0"));
 			local sBaseAcc, sModeBonusAcc = sAcc:match("^([^%+]*)%+([^%+]*)");
 			sBonusAcc = sBonusAcc or sModeBonusAcc;

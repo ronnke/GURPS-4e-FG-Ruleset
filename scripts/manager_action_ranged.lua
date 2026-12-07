@@ -13,10 +13,8 @@ end
 -- Range penalties
 --
 
--- Size and Speed/Range Table (B550): linear measurements in yards, repeating every factor of 10
 local _tRangeSteps = { 2, 3, 5, 7, 10, 15 };
 
--- Yards per map distance unit
 local _tYardsPerUnit = {
 	["ft"] = 1/3,
 	["yd"] = 1,
@@ -84,7 +82,6 @@ function modRanged(rSource, rTarget, rRoll)
 	ActionRanged.applyRangeModifier(rSource, rTarget, rRoll);
 end
 
--- Rapid fire (B373): one hit, plus one per full Rcl of margin, up to the shots fired
 function getRapidFireHits(rRoll, nTotal, nTarget)
 	if not ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget) then
 		return 0;
@@ -111,7 +108,6 @@ function onRanged(rSource, rTarget, rRoll)
 	DefenseQueueManagerGURPS4e.outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, nHits);
 end
 
--- Ammo is spent once per roll, not once per target
 function onRangedRoll(_, rRoll)
 	local nodeMode = DB.findNode(rRoll.sNode or "");
 	local nodeWeapon = nodeMode and DB.getChild(nodeMode, "...");

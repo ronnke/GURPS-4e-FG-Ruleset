@@ -5,11 +5,9 @@
 
 local INIT_NOT_ROLLED = -10000;
 
--- Grid units for SM +1 to +10
 local _tSizeGridUnits = { 2, 3, 5, 7, 10, 15, 20, 30, 50, 70 };
 local MAX_SIZE_GRID_UNITS = 100;
 
--- Vehicle fields copied to where the rules read them on an NPC
 local _tVehicleCopies = { sm = "traits.sizemodifier", dr = "combat.dr" };
 
 local _tSortKeyFields = { "speed", "attributes.dexterity", "friendfoe", "name" };
@@ -110,7 +108,6 @@ function getSizeGridUnits(vSizeModifier)
 	return _tSizeGridUnits[nSizeModifier] or MAX_SIZE_GRID_UNITS;
 end
 
--- The largest number ("C,1" is 1, "1-3" is 3); "C" or blank is 0
 function parseReach(vReach)
 	local nReach = nil;
 	for sNumber in tostring(vReach or ""):gmatch("%d+%.?%d*") do
@@ -162,7 +159,6 @@ function onVehicleFieldChanged(nodeField)
 	end
 end
 
--- "ST/HP" is one number for both, or two
 function getVehicleHP(nodeVehicle)
 	if not nodeVehicle then
 		return 0;
@@ -322,7 +318,7 @@ function isCTSkipped(vEntry)
 	return (DB.getValue(vEntry, "skip", 0) ~= 0);
 end
 
--- Extends CombatManager.isActorToSkipTurn with the CT skip button
+-- Extends CombatManager.isActorToSkipTurn
 function isActorToSkipTurn(nodeEntry)
 	return CombatManagerGURPS4e.isCTSkipped(nodeEntry) or _fnIsActorToSkipTurn(nodeEntry);
 end
@@ -365,7 +361,6 @@ function onPCPostAdd(tCustom)
 	InjuryManagerGURPS4e.updatePools(tCustom.nodeCT);
 end
 
--- With random initiative, a new NPC joins its group, rolls, or waits for the next roll, as the INIT option says
 local function getNewNPCSpeed(tCustom)
 	local nSpeed = ActorManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord);
 	if OptionsManager.getOption("RNDINIT") == "" then
@@ -415,7 +410,6 @@ function onVehiclePostAdd(tCustom)
 	InjuryManagerGURPS4e.updatePools(tCustom.nodeCT);
 end
 
--- Without MOVE effects the Move stays as written ("6 (12 flying)")
 function updateMove(nodeActor)
 	if not nodeActor then
 		return;
@@ -454,7 +448,6 @@ function getEntryInitRecord(nodeEntry)
 	};
 end
 
--- INIT effects apply as they do to an initiative roll from the sheet
 function rollRandomInit(tInit)
 	local nDie = ActionInitiative.rollInitDie();
 	local rInitRoll = { nMod = 0, sDesc = "" };
@@ -494,7 +487,6 @@ function rollInit(sType)
 	end
 
 	withTurnOrderSyncPaused(function()
-		-- Reset all before rolling so group initiative only reuses results from this batch.
 		for _,nodeCT in ipairs(tNodesToRoll) do
 			DB.setValue(nodeCT, "speed", "number", INIT_NOT_ROLLED);
 		end
@@ -505,7 +497,6 @@ function rollInit(sType)
 	CombatManagerGURPS4e.syncTurnOrder(false);
 end
 
--- The initiative already rolled by a combatant of the same name and faction
 local function getGroupInit(nodeEntry)
 	local sGroupName = CombatManager.stripCreatureNumber(DB.getValue(nodeEntry, "name", ""));
 	if sGroupName == "" then
@@ -527,7 +518,6 @@ local function getGroupInit(nodeEntry)
 	return nGroupInit;
 end
 
--- PCs always roll their own initiative; NPCs share one when the INIT option is "group"
 function rollStandardEntryInit(tInit)
 	if not tInit or not tInit.nodeEntry then
 		return;

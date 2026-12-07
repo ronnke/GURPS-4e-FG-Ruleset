@@ -9,7 +9,7 @@ function onInit()
 	ModifierStack.addSlot = ModifierStackManagerGURPS4e.addSlot;
 end
 
--- Replaces ModifierStack.addSlot, which stops at 6 slots
+-- Replaces ModifierStack.addSlot
 function addSlot(sDescription, nNumber)
 	if #ModifierStack.slots < ModifierStackManagerGURPS4e.MAX_SLOTS then
 		table.insert(ModifierStack.slots, { description = sDescription, number = nNumber });

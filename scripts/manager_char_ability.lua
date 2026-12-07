@@ -64,7 +64,6 @@ function onOtherDataChanged(nodeField)
 	CharAbilityManager.reconcileOther(DB.getParent(nodeField));
 end
 
--- Skill names by node path, so a rename knows the old name
 function initSkillNames()
 	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
 		for _,nodeSkill in ipairs(DB.getChildList(nodeChar, "abilities.skilllist")) do
@@ -202,7 +201,6 @@ end
 
 --
 -- Names and defaults
--- "Guns/TL8 (Pistol)-2" is the skill "Guns/TL8 (Pistol)" at -2; a hyphen with no number after it is part of the name
 --
 
 function splitAbilityModifier(sExpression)
@@ -257,7 +255,6 @@ function parseAbilityDefaultNames(sDefaults)
 	return tNames;
 end
 
--- The actor's stat for each default it can use, by default expression. An ability counts once it has points.
 function parseAbilityDefaults(nodeActor, sDefaults)
 	local tStats = {};
 	if not nodeActor or not sDefaults then
@@ -275,7 +272,6 @@ function parseAbilityDefaults(nodeActor, sDefaults)
 			if tStat and tStat.level then
 				local bAttribute = (tStat.statType == "attribute");
 				if bAttribute or (tStat.points > 0) or (tStat.points_adj > 0) then
-					-- Rule of 20 (B173)
 					local nLevel = bAttribute and math.min(tStat.level, 20) or tStat.level;
 					tDefault.level = nLevel + (tDefault.modifier or 0);
 					tStat.defaultInfo = tDefault;
@@ -337,7 +333,6 @@ function getBasisAndDiffFromType(sType)
 	return { basis = sBasis, difficulty = sDifficulty or sUnknownDifficulty };
 end
 
--- The type as the sheet stores it: nil when the text isn't a type, "" for an unknown difficulty
 function normalizeType(sType)
 	local sBasis, sDifficulty = parseType(sType);
 	if not sBasis then
@@ -404,7 +399,6 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 	local sRelative = "";
 
 	if tType.basis == "Tech" then
-		-- Technique: bought up from its default
 		if tBestDefault then
 			nLevel = nLevel + nBestDefault;
 			if bAbilityDefault then
@@ -420,7 +414,6 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 			sRelative = CharAbilityManager.makeRelativeLevelString("Def", nLevel - nBestDefault);
 		end
 	elseif tName.wild then
-		-- Wildcard skill: triple cost, attributes only
 		local tBaseStat = ActorManagerGURPS4e.getStat(nodeChar, tType.basis);
 		if tBaseStat and (tBaseStat.statType == "attribute") then
 			if nPoints >= 6 then
@@ -434,7 +427,6 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 		local tBaseStat = ActorManagerGURPS4e.getStat(nodeChar, tType.basis);
 		if tBaseStat then
 			if nPoints <= 0 then
-				-- No points: the best default
 				if tBestDefault then
 					nLevel = nLevel + nBestDefault;
 					if bAbilityDefault then
@@ -443,7 +435,6 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 				end
 				sRelative = CharAbilityManager.makeRelativeLevelString("Def", nLevel - tBaseStat.level);
 			else
-				-- Improving a skill from its default (B173)
 				if bAbilityDefault then
 					local nDefaultPoints = CharAbilityManager.calculatePointsNeededForAbilityLevel(tBaseStat.level, tType.difficulty, nBestDefault);
 					if nDefaultPoints > 0 then

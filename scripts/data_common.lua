@@ -348,13 +348,10 @@ conditionpresets = {
 	["Shock"] = { nDuration = 0, sExpiration = "endnext" },
 	["On Fire"] = { nDuration = 0, sExpiration = "incend" },
 	["Spell"] = { nDuration = 0, sExpiration = "incend" },
-	-- Both at once are still -4 to defend, so mental stun leaves the penalty to physical stun when its bearer has both
 	["Physical Stun"] = { nDuration = 0, sExpiration = "incend", sTags = "SKIPTURN; DEF: -4" },
 	["Mental Stun"] = { nDuration = 0, sExpiration = "incend", sTags = "SKIPTURN; IF: !Physical Stun; DEF: -4" },
-	-- RECOVER names what the roll to shake it off is made on: IQ without it (see ActionInjuryRoll)
 	["Mental Stun (Will)"] = { sEffectName = "Mental Stun", nDuration = 0, sExpiration = "incend", sTags = "RECOVER: Will; SKIPTURN; IF: !Physical Stun; DEF: -4" },
 	["Surprised"] = { nDuration = 0, sExpiration = "incend" },
-	-- Expires on its bearer's next action: the roll to stay conscious that action calls for (see ActionInjuryRoll)
 	["Consciousness Roll"] = { sApply = "action" },
 	["Unconscious"] = { sTags = "SKIPTURN" },
 	["Mortally Wounded"] = { sTags = "SKIPTURN" },
@@ -367,7 +364,6 @@ conditionpresets = {
 	["Supine"] = { sTags = "ATK: -4 melee; DEF: -3; @ATK: -2 ranged" },
 };
 
--- Names conditions used to go by, with those that stand for them now: "IF: Stunned" and "IMMUNE: stunned" still work
 conditionaliases = {
 	["Stunned"] = { "Physical Stun", "Mental Stun" },
 };

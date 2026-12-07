@@ -25,7 +25,7 @@
 	<icon name="button_toggle_hour" file="graphics/buttons/button_toggle_hour.png" />
 	<icon name="button_toggle_day" file="graphics/buttons/button_toggle_day.png" />
 	<icon name="button_toggle_perm" file="graphics/buttons/button_toggle_perm.png" />
-	<!-- CoreRPG effect option buttons, recoloured by purpose -->
+	<!-- Effect option buttons -->
 	<icon name="button_toggle_endnext" file="graphics/buttons/button_toggle_endnext.png" />
 	<icon name="button_toggle_source" file="graphics/buttons/button_toggle_source.png" />
 	<icon name="button_toggle_self" file="graphics/buttons/button_toggle_self.png" />

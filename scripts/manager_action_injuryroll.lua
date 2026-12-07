@@ -3,9 +3,6 @@
 -- attribution and copyright information.
 --
 
--- Rolls that follow injury (B419-B423): knockdown and stunning, consciousness, death checks and recovery from stun
-
--- Rolled by the host for the combatant, or by hand from the combat tracker (with the modifier stack)
 ACTION_TYPE = "injuryroll";
 ACTION_TYPE_MANUAL = "injuryrollmanual";
 
@@ -26,10 +23,8 @@ KIND_MENTALSTUN = "mentalstun";
 MODE_ROLL = "roll";
 MODE_MANUAL = "manual";
 
--- Rolls waiting to be made by hand, on the CT entry
 PENDING_LIST = "injuryrolls";
 
--- The GM's option covers everything the GM runs; each player has a Per User option for the characters they control
 OPTION_GM = "AUTOINJROLL";
 GM_OFF = "off";
 GM_AUTO = "on";
@@ -37,13 +32,10 @@ GM_MANUAL = "manual";
 OPTION_USER = "PCINJROLL";
 USER_AUTO = "auto";
 USER_MANUAL = "manual";
--- House rule: the roll to stay conscious comes after the action that calls for it, or before
 OPTION_ORDER = "CONSCROLL";
 ORDER_AFTER = "after";
--- House rule: how far a knockdown roll fails by decides what it does (see getOutcome)
 OPTION_KNOCKDOWN = "KDGRADED";
 
--- Physical stun comes from injury and is shaken off on HT; mental stun is set by the GM and shaken off on IQ (B420)
 EFFECT_PHYSICAL_STUN = "Physical Stun";
 EFFECT_MENTAL_STUN = "Mental Stun";
 EFFECT_PRONE = "Prone";
@@ -55,14 +47,10 @@ EFFECT_DISARMED = "Disarmed";
 EFFECT_UNCONSCIOUS = "Unconscious";
 EFFECT_MORTAL_WOUND = "Mortally Wounded";
 EFFECT_DEAD = "Dead";
--- Added at -10xHP, with no roll (B423)
 EFFECT_DESTROYED = "Destroyed";
--- Added at the start of each turn at 0 HP or less: its bearer rolls to stay conscious on acting, and the roll uses it up (B419)
 EFFECT_CONSCIOUSNESS = "Consciousness Roll";
--- In the Mental Stun effect, "RECOVER: Will" has the roll to shake it off made on Will; it is made on IQ without it
 TAG_RECOVER = "RECOVER";
 
--- sFilter: the word effects pick the roll out by (the kind, if none); sStun: the effect a success ends
 local _tKinds = {
 	[KIND_KNOCKDOWN] = { sTag = "[KNOCKDOWN]", sAttribute = "HT", tImmune = { "knockdown" } },
 	[KIND_CONSCIOUSNESS] = { sTag = "[CONSCIOUSNESS]", sAttribute = "HT", tImmune = { "consciousness", "consciousness roll", "consciousness rolls", "roll for consciousness", "unconscious" }, bOnePending = true },
@@ -70,48 +58,35 @@ local _tKinds = {
 	[KIND_STUN] = { sTag = "[PHYSICAL STUN RECOVERY]", sAttribute = "HT", sFilter = "stun", bOnePending = true, sStun = EFFECT_PHYSICAL_STUN },
 	[KIND_MENTALSTUN] = { sTag = "[MENTAL STUN RECOVERY]", sAttribute = "IQ", sFilter = "stun", bOnePending = true, sStun = EFFECT_MENTAL_STUN },
 };
--- Death checks come first, then knockdown rolls, then the rest in the order they were called for
 local _tKindPriorities = { [KIND_DEATH] = 1, [KIND_KNOCKDOWN] = 2 };
 local LAST_PRIORITY = 3;
--- The recovery rolls, in the order they are made at the end of a turn
 local _tStunKinds = { KIND_STUN, KIND_MENTALSTUN };
 local _tAttributeFields = { HT = "attributes.health", IQ = "attributes.intelligence", Will = "attributes.will" };
--- What the RECOVER tag of the Mental Stun effect can name
 local _tRecoverAttributes = { iq = "IQ", intelligence = "IQ", will = "Will", willpower = "Will" };
 
--- The actions that call for a roll to stay conscious from the bearer of "Consciousness Roll"
 local _tStrenuousActions = { ability = true, melee = true, ranged = true, dodge = true, parry = true, block = true };
 
--- On the computer that made them: actions held back for a roll to stay conscious, by id
 local _tWaitingActions = {};
 local _nWaitingActions = 0;
--- Host: each combatant's consciousness roll, in the air or in the CT, and the action waiting for it
 local _tWaiters = {};
 
--- CoreRPG entry points for ordinary actions and dice tower actions
 local _fnActionRoll = nil;
 local _fnRoll = nil;
 
--- What each player chose, by user name. Per User options stay on the player's computer, so each player sends theirs to the host
 local _tUserChoices = {};
 local _tUserModes = { [USER_AUTO] = MODE_ROLL, [USER_MANUAL] = MODE_MANUAL };
 
--- Automatic rolls from an injury, by combatant: each is made once the one before it has its result, death checks first
 local _tQueues = {};
--- Seconds after which a roll with no result no longer holds the others back
 local QUEUE_TIMEOUT = 30;
 local function hasTimedOut(nSince)
 	return (os.time() - nSince) > QUEUE_TIMEOUT;
 end
 
--- Host: the automatic rolls in the air, by id, until their result comes back or recoverLostRolls gives up on them
 local _tThrown = {};
 local _nThrown = 0;
 
--- Host: where each combatant's token stood when their turn began, by CT node, and whether a move has called for the roll since
 local _tTurnMoves = {};
 
--- Postures that falling ends
 local _tUprightPostures = { EFFECT_CROUCHED, EFFECT_KNEELING, EFFECT_SEATED };
 
 function onInit()
@@ -129,7 +104,7 @@ function onInit()
 	OOBManager.registerOOBMsgHandler(ActionInjuryRoll.OOB_MSGTYPE_RELEASE, ActionInjuryRoll.handleRelease);
 	OOBManager.registerOOBMsgHandler(ActionInjuryRoll.OOB_MSGTYPE_FOCUS, ActionInjuryRoll.handlePendingFocus);
 
-	-- Extends ActionsManager.actionRoll and ActionsManager.roll: CoreRPG has no hook that can hold an action back
+	-- Extends ActionsManager.actionRoll and ActionsManager.roll
 	_fnActionRoll = ActionsManager.actionRoll;
 	ActionsManager.actionRoll = ActionInjuryRoll.actionRoll;
 	_fnRoll = ActionsManager.roll;
@@ -145,13 +120,11 @@ function onInit()
 end
 
 function onTabletopInit()
-	-- Values from before the options were Off, Auto, Manual for the GM and Auto, Manual for a player
 	if Session.IsHost then
 		local sOption = OptionsManager.getOption(ActionInjuryRoll.OPTION_GM);
 		if (sOption ~= ActionInjuryRoll.GM_OFF) and (sOption ~= ActionInjuryRoll.GM_AUTO) and (sOption ~= ActionInjuryRoll.GM_MANUAL) then
 			OptionsManager.setOption(ActionInjuryRoll.OPTION_GM, ActionInjuryRoll.GM_AUTO);
 		end
-		-- A player who leaves, or lets go of a character, cannot send the result of a roll handed to them
 		User.addEventHandler("onLogin", ActionInjuryRoll.onUserLogin);
 		User.addEventHandler("onIdentityActivation", ActionInjuryRoll.onIdentityActivation);
 		Token.addEventHandler("onMove", ActionInjuryRoll.onTokenMove);
@@ -167,7 +140,6 @@ end
 -- Who is rolled for
 --
 
--- A player tells the host their Per User choice, on joining and whenever they change it
 function sendUserChoice()
 	Comm.deliverOOBMessage({
 		type = ActionInjuryRoll.OOB_MSGTYPE_USER,
@@ -182,7 +154,6 @@ function handleUserChoice(msgOOB)
 	end
 end
 
--- The choice of the player who owns a PC: USER_AUTO, USER_MANUAL, or nil when no player owns it or theirs is not known
 function getUserChoice(rActor)
 	local sOwner = DB.getOwner(ActorManager.getCreatureNode(rActor)) or "";
 	if sOwner == "" then
@@ -191,7 +162,6 @@ function getUserChoice(rActor)
 	return _tUserChoices[sOwner];
 end
 
--- MODE_ROLL or MODE_MANUAL for everyone the GM runs; nil when the GM's option is Off
 local function getGMMode()
 	local sOption = OptionsManager.getOption(ActionInjuryRoll.OPTION_GM);
 	if (sOption == "") or (sOption == ActionInjuryRoll.GM_OFF) then
@@ -200,7 +170,6 @@ local function getGMMode()
 	return (sOption == ActionInjuryRoll.GM_MANUAL) and ActionInjuryRoll.MODE_MANUAL or ActionInjuryRoll.MODE_ROLL;
 end
 
--- MODE_ROLL, MODE_MANUAL or nil when the GM's option is Off; a PC follows its player's option, everyone else the GM's
 function getMode(rActor)
 	local sGMMode = getGMMode();
 	if sGMMode and ActorManager.isPC(rActor) then
@@ -222,7 +191,6 @@ local function isCharacterOrNPC(rActor)
 	return ActorManager.isPC(rActor) or ActorManager.isRecordType(rActor, "npc");
 end
 
--- Only the host rolls, and only for characters and NPCs in the combat tracker
 local function getCombatantMode(rActor)
 	if not Session.IsHost or not isCombatant(rActor) or not isCharacterOrNPC(rActor) then
 		return nil;
@@ -230,17 +198,14 @@ local function getCombatantMode(rActor)
 	return ActionInjuryRoll.getMode(rActor);
 end
 
--- An effect that is switched off does not count
 local function hasEffect(rActor, sName)
 	return #EffectManagerGURPS4e.getEffectNodesByName(rActor, sName, true) > 0;
 end
 
--- A condition that is there but switched off is switched back on
 local function addOutcomeCondition(rActor, sCondition)
 	EffectManagerGURPS4e.addAutoCondition(rActor, sCondition, nil, true);
 end
 
--- Prone, unless already lying down
 local function fall(rActor)
 	if hasEffect(rActor, ActionInjuryRoll.EFFECT_PRONE) or hasEffect(rActor, ActionInjuryRoll.EFFECT_SUPINE) then
 		return;
@@ -251,18 +216,15 @@ local function fall(rActor)
 	addOutcomeCondition(rActor, ActionInjuryRoll.EFFECT_PRONE);
 end
 
--- A kind of roll its bearer never makes: "IMMUNE: knockdown"
 local function isImmune(rActor, sKind)
 	local tWords = _tKinds[sKind].tImmune;
 	return (tWords ~= nil) and EffectManagerGURPS4e.hasImmunity(rActor, tWords);
 end
 
--- A condition its bearer cannot be given: "IMMUNE: unconscious", "IMMUNE: dead", "IMMUNE: destroyed"
 local function isImmuneToCondition(rActor, sCondition)
 	return EffectManagerGURPS4e.isImmuneToEffect(rActor, { sName = sCondition });
 end
 
--- Through CoreRPG's condition lookup, so one behind a conditional counts while it holds: "Fragile; IF: -1HP; Dead"
 local function hasConditionEffect(rActor, sEffect)
 	return (rActor ~= nil) and EffectManager.hasCondition(rActor, sEffect, { bIgnoreExpire = true });
 end
@@ -271,7 +233,6 @@ local function hasDeathEffect(rActor)
 	return hasConditionEffect(rActor, ActionInjuryRoll.EFFECT_DEAD) or hasConditionEffect(rActor, ActionInjuryRoll.EFFECT_DESTROYED);
 end
 
--- Dead by effect, or by HP: at -5xHP unless "IMMUNE: dead" (or "death"), and at -10xHP unless "IMMUNE: destroyed"
 function isDead(rActor)
 	if hasDeathEffect(rActor) then
 		return true;
@@ -284,7 +245,6 @@ function isDead(rActor)
 	return (bDestroyed or (sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DEAD)) and not isImmune(rActor, ActionInjuryRoll.KIND_DEATH);
 end
 
--- Dead, mortally wounded or unconscious (by effect or by FP): no knockdown, consciousness or stun rolls, and counted as dying or dead
 function isDown(rActor)
 	if ActionInjuryRoll.isDead(rActor) or hasConditionEffect(rActor, ActionInjuryRoll.EFFECT_MORTAL_WOUND) or hasConditionEffect(rActor, ActionInjuryRoll.EFFECT_UNCONSCIOUS) then
 		return true;
@@ -293,7 +253,6 @@ function isDown(rActor)
 	return (sFatigueStatus == ActorManagerGURPS4e.STATUS_FATIGUE_UNCONSCIOUS);
 end
 
--- The dead need no more rolls, and anyone down needs only death checks
 local function isRollNeeded(rActor, sKind)
 	if sKind == ActionInjuryRoll.KIND_DEATH then
 		return not ActionInjuryRoll.isDead(rActor);
@@ -305,7 +264,6 @@ end
 -- When a roll is due
 --
 
--- Marks only threshold effects so changes to maximum HP or injury do not undo other causes of death.
 local function updateDeathEffect(rActor, sEffect, nLine, nAfter, bCanHave, sMessageRes, bPrivateResult)
 	local nodeThreshold;
 	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, sEffect)) do
@@ -338,7 +296,6 @@ local function updateDeathEffect(rActor, sEffect, nLine, nAfter, bCanHave, sMess
 	return true;
 end
 
--- Host: Dead at -5xHP and Destroyed at -10xHP follow the injury, whatever the option for the rolls says. True when dead by effect
 function applyDeathByInjury(rActor, nLostAfter, bPrivateResult)
 	if not Session.IsHost or not isCombatant(rActor) then
 		return false;
@@ -347,7 +304,6 @@ function applyDeathByInjury(rActor, nLostAfter, bPrivateResult)
 	if isCharacterOrNPC(rActor) then
 		local bAutomatic = InjuryManagerGURPS4e.hasAutoConditions();
 		local nAfter = InjuryManagerGURPS4e.getMultiplesBelowZero(nHP, nLostAfter);
-		-- One message when both come at once
 		local bDestroyed = updateDeathEffect(rActor, ActionInjuryRoll.EFFECT_DESTROYED, InjuryManagerGURPS4e.DESTROYED_MULTIPLE, nAfter,
 			bAutomatic and (nAfter >= InjuryManagerGURPS4e.DESTROYED_MULTIPLE) and not isImmuneToCondition(rActor, ActionInjuryRoll.EFFECT_DESTROYED),
 			"injuryroll_message_destroyed", bPrivateResult);
@@ -356,16 +312,13 @@ function applyDeathByInjury(rActor, nLostAfter, bPrivateResult)
 			(not bDestroyed) and "injuryroll_message_dead" or nil, bPrivateResult);
 	end
 	if hasDeathEffect(rActor) then
-		-- A conditional that has just come true leaves rolls waiting as well
 		ActionInjuryRoll.removeUnneededPending(rActor);
 		return true;
 	end
 	return false;
 end
 
--- nLostBefore is the HP lost before this injury; tWound is the hit as the damage window had it, nil for injury without one
 function onInjuryPostApply(_, rTarget, tApplyData)
-	-- A vehicle has no DX or IQ for Shock to lower.
 	if (tApplyData.sPool ~= "HP") or (tApplyData.nDelta <= 0) or ActorManager.isRecordType(rTarget, "vehicle") then
 		return;
 	end
@@ -385,13 +338,11 @@ function onInjury(rActor, nLostBefore, nInjury, tWound, bPrivateResult)
 
 	if not isImmune(rActor, ActionInjuryRoll.KIND_DEATH) then
 		local nChecks = InjuryManagerGURPS4e.getDeathChecks(nHP, nLostBefore, nLostAfter);
-		-- One for each multiple of HP this injury passed
 		for _ = 1, nChecks do
 			ActionInjuryRoll.request(rActor, sMode, ActionInjuryRoll.KIND_DEATH, 0, nil, nil, bPrivateResult);
 		end
 	end
 
-	-- Knockdown comes after the death checks, and only for someone who is still up
 	if tWound and not ActionInjuryRoll.isDown(rActor) and not isImmune(rActor, ActionInjuryRoll.KIND_KNOCKDOWN) then
 		local tWoundEffects = InjuryManagerGURPS4e.getWoundEffects({
 			sHitLocation = tWound.sHitLocation or "",
@@ -408,7 +359,6 @@ function onInjury(rActor, nLostBefore, nInjury, tWound, bPrivateResult)
 	ActionInjuryRoll.startQueue(rActor);
 end
 
--- A roll at the end of each turn to recover from each kind of stun: HT for physical stun, IQ for mental stun
 function onActorEndTurn(rActor)
 	ActionInjuryRoll.recoverLostRolls();
 	local sMode = getCombatantMode(rActor);
@@ -434,7 +384,6 @@ end
 -- Rolls and reminders
 --
 
--- What a kind of roll is made against. For mental stun the effect itself can say: "Mental Stun; RECOVER: Will"
 local function getKindAttribute(rActor, sKind)
 	local tKind = _tKinds[sKind];
 	if sKind == ActionInjuryRoll.KIND_MENTALSTUN then
@@ -456,7 +405,6 @@ local function getAttribute(rActor, sAttribute)
 	return tonumber(string.match(tostring(vScore), "%-?%d+") or "") or 0;
 end
 
--- A hidden combatant's rolls are GM-only. Otherwise a PC's are always shown, and an NPC's follow "Chat: Show GM rolls"
 local function isSecret(rActor)
 	if CombatManager.isCTHidden(ActorManager.getCTNode(rActor)) then
 		return true;
@@ -492,7 +440,6 @@ function getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
 	return rRoll;
 end
 
--- Queued for startQueue, or left in the combat tracker with a reminder in chat; never rolled with no score to roll against
 function request(rActor, sMode, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
 	local rRoll = ActionInjuryRoll.getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult);
 	if (sMode == ActionInjuryRoll.MODE_ROLL) and (rRoll.nTarget > 0) and not bMalesOnly then
@@ -527,7 +474,6 @@ function enqueue(rActor, rRoll)
 	table.insert(tQueue.tRolls, nPos, rRoll);
 end
 
--- Starts the rolls unless one is still in the air
 function startQueue(rActor)
 	local tQueue = _tQueues[ActorManager.getCTNodeName(rActor)];
 	if tQueue and (not tQueue.nRolledAt or hasTimedOut(tQueue.nRolledAt)) then
@@ -535,7 +481,6 @@ function startQueue(rActor)
 	end
 end
 
--- Throws the next roll in line that is still needed
 function rollNextQueued(rActor)
 	local sCT = ActorManager.getCTNodeName(rActor);
 	local tQueue = _tQueues[sCT];
@@ -557,7 +502,6 @@ end
 -- Who throws an automatic roll
 --
 
--- The connected player who owns a PC and has it active
 local function getActiveOwner(rActor)
 	if not ActorManager.isPC(rActor) then
 		return nil;
@@ -571,26 +515,22 @@ local function getActiveOwner(rActor)
 	return nil;
 end
 
--- Host: an automatic roll is in the air, with sUser to throw it ("" for the GM). Returns its id
 local function track(rActor, rRoll, sUser)
 	_nThrown = _nThrown + 1;
 	local sId = tostring(_nThrown);
 	_tThrown[sId] = {
 		sActor = ActorManager.getCTNodeName(rActor), sKind = rRoll.sKind, bQueued = (rRoll.sQueued == "1"),
-		-- For a result that never comes: who has the roll, since when, and what it takes to make it again
 		sUser = sUser, nAt = os.time(), nMod = rRoll.nMod, sLocation = rRoll.sLocation, bMalesOnly = (rRoll.sMalesOnly == "1"),
 		bPrivateResult = (rRoll.sHidden == "1"),
 	};
 	return sId;
 end
 
--- Host: the roll carries its id, as CoreRPG says nothing of one the GM cancels in the manual dice window
 local function throwAsGM(rActor, rRoll)
 	rRoll.sThrownId = track(rActor, rRoll, "");
 	ActionsManager.performAction(nil, rActor, rRoll);
 end
 
--- A PC's roll is thrown by its player's client; the GM throws for NPCs, hidden combatants and PCs with no player connected
 function throw(rActor, rRoll)
 	local sOwner = (not rRoll.bSecret) and getActiveOwner(rActor) or nil;
 	if not sOwner then
@@ -610,7 +550,6 @@ function throw(rActor, rRoll)
 	}, sOwner);
 end
 
--- On the player's client: throws the roll the host asked for, or tells the host it will not
 function handleThrow(msgOOB)
 	if Session.IsHost then
 		return;
@@ -635,7 +574,6 @@ function deliverMessage(rActor, sText, bPrivateResult)
 	end
 end
 
--- "HT-5": the roll as written, without the combatant's score
 function remind(rActor, rRoll)
 	local sKind, nMod, sDesc = rRoll.sKind, rRoll.nMod, rRoll.sDesc;
 	local sRoll = rRoll.sTargetDesc;
@@ -649,7 +587,6 @@ function remind(rActor, rRoll)
 		rRoll.sHidden == "1");
 end
 
--- CHECK and the attribute's own tags; filters: "knockdown", "consciousness", "death", "stun" and the hit location
 function modRoll(rSource, rTarget, rRoll)
 	local tKind = _tKinds[rRoll.sKind or ""] or {};
 	local sAttribute = rRoll.sTargetDesc or tKind.sAttribute or "HT";
@@ -688,7 +625,6 @@ function addPending(rActor, rRoll)
 	DB.setValue(nodePending, "modifier", "number", rRoll.nMod);
 	DB.setValue(nodePending, "location", "string", rRoll.sLocation);
 	DB.setValue(nodePending, "malesonly", "number", bMalesOnly and 1 or 0);
-	-- Last: an open combat tracker fills the section in on it
 	DB.setValue(nodePending, "kind", "string", rRoll.sKind);
 	if Session.IsHost then
 		local sPendingNode = DB.getPath(nodePending);
@@ -717,7 +653,6 @@ function isPendingPrivate(nodePending)
 	return DB.getValue(nodePending, "privatechat", 0) == 1;
 end
 
--- For the combat tracker's list: true when the first entry goes below the second
 function comparePending(nodePending1, nodePending2)
 	local nPriority1 = getKindPriority(DB.getValue(nodePending1, "kind", ""));
 	local nPriority2 = getKindPriority(DB.getValue(nodePending2, "kind", ""));
@@ -737,7 +672,6 @@ function removePendingKind(rActor, sKind)
 	end
 end
 
--- The combatant and the roll of an entry in its list
 function getPendingRoll(nodePending, bApplyGroinPenalty)
 	local bPrivateResult = nodePending and ActionInjuryRoll.isPendingPrivate(nodePending);
 	if bPrivateResult and not Session.IsHost then
@@ -759,7 +693,6 @@ function getPendingRoll(nodePending, bApplyGroinPenalty)
 	return rActor, rRoll, bChooseGroinPenalty;
 end
 
--- What the combat tracker shows for a waiting roll
 function getPendingInfo(nodePending)
 	local rActor, rRoll, bChooseGroinPenalty = ActionInjuryRoll.getPendingRoll(nodePending);
 	if not rRoll then
@@ -772,7 +705,6 @@ function getPendingInfo(nodePending)
 	if sLocation ~= "" then
 		sTitle = string.format("%s: %s", sTitle, sLocation);
 	end
-	-- The note says where a modifier comes from
 	local sNote = "";
 	if bChooseGroinPenalty then
 		sNote = Interface.getString("injuryroll_choose_groin_penalty");
@@ -800,7 +732,6 @@ function performPendingRoll(nodePending, bApplyGroinPenalty)
 		return;
 	end
 	if rRoll then
-		-- A GM who holds Ctrl means the roll to stay hidden, a PC's too
 		if Session.IsHost and Input.isControlPressed() then
 			rRoll.sHidden = "1";
 		end
@@ -883,7 +814,6 @@ end
 -- Staying conscious at 0 HP or less
 --
 
--- -1 for each full multiple of HP below zero (B419); nil above 0 HP
 local function getInjuryModifier(rActor)
 	return InjuryManagerGURPS4e.getConsciousnessModifier(ActorManagerGURPS4e.getHitPoints(rActor), ActorManagerGURPS4e.getInjury(rActor));
 end
@@ -892,7 +822,6 @@ local function isAtZeroOrBelow(rActor)
 	return getInjuryModifier(rActor) ~= nil;
 end
 
--- nil for those who are down or cannot fall unconscious
 local function getConsciousnessRollModifier(rActor)
 	if ActionInjuryRoll.isDown(rActor) or isImmune(rActor, ActionInjuryRoll.KIND_CONSCIOUSNESS) then
 		return nil;
@@ -900,7 +829,6 @@ local function getConsciousnessRollModifier(rActor)
 	return getInjuryModifier(rActor) or 0;
 end
 
--- The effect that calls for the roll, while it is on: not switched off, and not used up for now
 local function getActiveConsciousnessEffect(rActor)
 	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, ActionInjuryRoll.EFFECT_CONSCIOUSNESS)) do
 		if DB.getValue(nodeEffect, "isactive", 0) == 1 then
@@ -910,7 +838,6 @@ local function getActiveConsciousnessEffect(rActor)
 	return nil;
 end
 
--- Host: the roll uses the effect as its expiry setting says: ACTN (as added) and ROLL end it, 1/RD rests it, ALL keeps it
 local function useConsciousnessEffect(rActor)
 	local nodeEffect = getActiveConsciousnessEffect(rActor);
 	if nodeEffect then
@@ -918,7 +845,6 @@ local function useConsciousnessEffect(rActor)
 	end
 end
 
--- Host: the roll is no longer called for, whatever the effect's expiry setting
 local function expireConsciousnessEffect(rActor)
 	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, ActionInjuryRoll.EFFECT_CONSCIOUSNESS)) do
 		EffectManager.expireEffectByNode(rActor, nodeEffect);
@@ -934,7 +860,6 @@ local function getTokenPlace(nodeCT)
 	return { nX = nX, nY = nY, sMap = DB.getPath(tokenCT.getContainerNode()) };
 end
 
--- Back to where the turn began, if the token is still on that map
 local function returnToken(nodeCT, tPlace)
 	local tokenCT = CombatManager.getTokenFromCT(nodeCT);
 	if tokenCT and (DB.getPath(tokenCT.getContainerNode()) == tPlace.sMap) then
@@ -942,7 +867,6 @@ local function returnToken(nodeCT, tPlace)
 	end
 end
 
--- A new turn at 0 HP or less: "Consciousness Roll" is added, and at no other time. It stays until its bearer acts
 function onActorStartTurn(rActor)
 	ActionInjuryRoll.recoverLostRolls();
 	if not rActor then
@@ -953,14 +877,12 @@ function onActorStartTurn(rActor)
 		return;
 	end
 	if isImmune(rActor, ActionInjuryRoll.KIND_CONSCIOUSNESS) then
-		-- One left from before the immunity
 		expireConsciousnessEffect(rActor);
 	elseif isAtZeroOrBelow(rActor) and not ActionInjuryRoll.isDown(rActor) then
 		EffectManagerGURPS4e.addAutoCondition(rActor, ActionInjuryRoll.EFFECT_CONSCIOUSNESS);
 	end
 end
 
--- Host: hit points or injury changed (from InjuryManagerGURPS4e). Nobody above 0 HP has to roll to stay conscious
 function onHitPointsChanged(nodeActor)
 	local rActor = Session.IsHost and resolveCombatant(nodeActor);
 	if not rActor then
@@ -983,7 +905,6 @@ function onHitPointsChanged(nodeActor)
 	end
 end
 
--- True for a combatant whose next action calls for a roll to stay conscious, as far as this computer can tell: the host decides
 local function hasConsciousnessRollDue(rSource)
 	return isCombatant(rSource) and (getGMMode() ~= nil) and (getActiveConsciousnessEffect(rSource) ~= nil);
 end
@@ -996,7 +917,6 @@ local function isRollAfterAction()
 	return OptionsManager.isOption(ActionInjuryRoll.OPTION_ORDER, ActionInjuryRoll.ORDER_AFTER);
 end
 
--- Tells the host that a combatant is acting; sId names the action this computer is holding back, if any
 local function notifyAction(rSource, sId)
 	if Session.IsHost then
 		ActionInjuryRoll.applyAction(rSource, "", sId);
@@ -1017,7 +937,6 @@ local function holdAction(rSource, fnResume, fnCancel)
 	notifyAction(rSource, sId);
 end
 
--- With the roll to stay conscious made first, the action is held back for its result.
 function actionRoll(rSource, vPreTargeted, rRolls)
 	if rRolls and not isRollAfterAction() and isConsciousnessRollDue(rSource, rRolls.sDragType or (rRolls[1] and rRolls[1].sType)) then
 		holdAction(rSource, function() _fnActionRoll(rSource, vPreTargeted, rRolls); end, function()
@@ -1038,15 +957,12 @@ function roll(rSource, vTargets, rRoll, bMultiTarget)
 	return _fnRoll(rSource, vTargets, rRoll, bMultiTarget);
 end
 
--- With the roll to stay conscious made after the action, it is called for once the action resolves
 function onStrenuousActionResolved(rSource, _, rRoll)
 	if isRollAfterAction() and isConsciousnessRollDue(rSource, rRoll.sType) then
 		notifyAction(rSource, "");
 	end
 end
 
--- Host: moving on a map in one's own turn is an action too, once a turn. The move is already made, so the roll follows it;
--- with the roll made before the action, a failure puts the token back where the turn began
 function onTokenMove(tokenMap)
 	local nodeCT = CombatManager.getCTFromToken(tokenMap);
 	if not nodeCT or not CombatManager.isActive(nodeCT) then
@@ -1081,8 +997,6 @@ function handleAction(msgOOB)
 	end
 end
 
--- Host: a combatant with "Consciousness Roll" acts; sUser ("" for the host) holds the action sId back ("" for none).
--- fnDropped undoes an action that could not be held back, when the roll fails
 function applyAction(rActor, sUser, sId, fnDropped)
 	ActionInjuryRoll.recoverLostRolls();
 	sId = sId or "";
@@ -1101,7 +1015,6 @@ function applyAction(rActor, sUser, sId, fnDropped)
 		return;
 	end
 
-	-- Keep the triggering action while its roll is in the air or waiting in the tracker.
 	local sCT = ActorManager.getCTNodeName(rActor);
 	local tWaiter = _tWaiters[sCT];
 	if tWaiter then
@@ -1152,7 +1065,6 @@ function handleRelease(msgOOB)
 	end
 end
 
--- On the computer that held the action back: make it, or forget it when its maker fell unconscious
 function resumeAction(sId, bGo)
 	local tAction = _tWaitingActions[sId or ""];
 	if not tAction then
@@ -1174,25 +1086,21 @@ function isGradedKnockdown()
 	return OptionsManager.isOption(ActionInjuryRoll.OPTION_KNOCKDOWN, "on");
 end
 
--- The result of a roll, as the key of its text and of what it does
 function getOutcome(sKind, nTotal, nTarget)
 	local bSuccess = ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget);
 	local nMargin = nTotal - nTarget;
 	if sKind == ActionInjuryRoll.KIND_KNOCKDOWN then
-		-- Failure stuns and knocks down; by 5 or more, or a critical failure, knocks out (B420)
 		if bSuccess then
 			return "knockdown_success";
 		elseif (nMargin >= 5) or ActionsManagerGURPS4e.isRollCriticalFailure(nTotal, nTarget) then
 			return "knockdown_unconscious";
 		elseif ActionInjuryRoll.isGradedKnockdown() then
-			-- House rule: a failure by 1 to 4 does more the further it fails by; a 17 that fails against a higher number fails by 1
 			return string.format("knockdown_fail%d", math.min(4, math.max(1, math.floor(nMargin))));
 		end
 		return "knockdown_stunned";
 	elseif sKind == ActionInjuryRoll.KIND_CONSCIOUSNESS then
 		return bSuccess and "conscious" or "unconscious";
 	elseif sKind == ActionInjuryRoll.KIND_DEATH then
-		-- Failure by 1 or 2 is a mortal wound (B423)
 		if bSuccess then
 			return "death_success";
 		elseif nMargin <= 2 then
@@ -1205,7 +1113,6 @@ function getOutcome(sKind, nTotal, nTarget)
 	return nil;
 end
 
--- Down on their knees, unless already there or lower
 local function kneel(rActor)
 	for _,sPosture in ipairs({ ActionInjuryRoll.EFFECT_KNEELING, ActionInjuryRoll.EFFECT_SEATED, ActionInjuryRoll.EFFECT_PRONE, ActionInjuryRoll.EFFECT_SUPINE }) do
 		if hasEffect(rActor, sPosture) then
@@ -1216,7 +1123,6 @@ local function kneel(rActor)
 	addOutcomeCondition(rActor, ActionInjuryRoll.EFFECT_KNEELING);
 end
 
--- A failed knockdown roll always stuns, and may change posture and disarm
 local function getKnockdownEffects(fnPosture, bDisarm)
 	return function(rActor)
 		if ActionInjuryRoll.isDown(rActor) then
@@ -1248,19 +1154,15 @@ local function die(rActor)
 	fall(rActor);
 end
 
--- Recovery ends that kind of stun, and leaves the other
 local function getStunRecovery(sKind)
 	return function(rActor)
 		EffectManagerGURPS4e.removeEffectsByName(rActor, _tKinds[sKind].sStun);
 	end
 end
 
--- Every result by key: the kind of roll it belongs to and what it does to the combatant.
--- sImmunity names a condition; one who cannot be given it gets sImmuneOutcome instead (sImmuneGradedOutcome with Graded Knockdown)
 local _tOutcomes = {
 	knockdown_success = { sKind = KIND_KNOCKDOWN },
 	knockdown_stunned = { sKind = KIND_KNOCKDOWN, fnApply = getKnockdownEffects(fall, false) },
-	-- Graded Knockdown, by 1: stunned. By 2: kneeling too. By 3: kneeling and disarmed. By 4: prone and disarmed
 	knockdown_fail1 = { sKind = KIND_KNOCKDOWN, fnApply = getKnockdownEffects(nil, false) },
 	knockdown_fail2 = { sKind = KIND_KNOCKDOWN, fnApply = getKnockdownEffects(kneel, false) },
 	knockdown_fail3 = { sKind = KIND_KNOCKDOWN, fnApply = getKnockdownEffects(kneel, true) },
@@ -1288,7 +1190,6 @@ local function isOutcomeOfKind(sOutcome, sKind)
 	return (tOutcome ~= nil) and (tOutcome.sKind == sKind);
 end
 
--- A result as it goes for this combatant
 function getActorOutcome(rActor, sOutcome)
 	local tOutcome = _tOutcomes[sOutcome or ""];
 	if not tOutcome or not tOutcome.sImmunity or not isImmuneToCondition(rActor, tOutcome.sImmunity) then
@@ -1312,7 +1213,6 @@ function onRoll(rSource, _, rRoll)
 	end
 
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-	-- The GM rolls these for the players' characters, so "Chat: Show GM rolls" being off does not hide them
 	if ActorManager.isPC(rSource) and not isSecret(rSource) and not rRoll.bTower and (rRoll.sHidden ~= "1") then
 		rMessage.secret = nil;
 	end
@@ -1329,7 +1229,6 @@ function onRoll(rSource, _, rRoll)
 	end
 	if Session.IsHost then
 		if (rRoll.sThrownId or "") ~= "" then
-			-- The GM's own throw of an automatic roll
 			ActionInjuryRoll.onThrownResult(rRoll.sThrownId, sOutcome);
 		else
 			ActionInjuryRoll.applyOutcome(rSource, sOutcome, rRoll.sPendingNode);
@@ -1347,7 +1246,6 @@ function onRoll(rSource, _, rRoll)
 	end
 end
 
--- A roll made by hand counts once: its entry in the combat tracker is used up
 function applyOutcome(rActor, sOutcome, sPendingNode)
 	if not Session.IsHost then
 		return;
@@ -1363,7 +1261,6 @@ function applyOutcome(rActor, sOutcome, sPendingNode)
 	if not isCombatant(rActor) then
 		return;
 	end
-	-- The host has the last word on what a result from a player's client comes to
 	local tOutcome = _tOutcomes[ActionInjuryRoll.getActorOutcome(rActor, sOutcome) or ""];
 	if not tOutcome then
 		return;
@@ -1380,13 +1277,11 @@ function applyOutcome(rActor, sOutcome, sPendingNode)
 		tOutcome.fnApply(rActor);
 		ActionInjuryRoll.removeUnneededPending(rActor);
 	end
-	-- An action held back for the roll to stay conscious goes ahead, or is lost with its maker's consciousness
 	if tOutcome.sKind == ActionInjuryRoll.KIND_CONSCIOUSNESS then
 		resolveWaiter(rActor, tOutcome.bConscious);
 	end
 end
 
--- Rolls still waiting that the result made pointless: all of them for the dead, all but death checks for anyone down
 function removeUnneededPending(rActor)
 	if not ActionInjuryRoll.isDown(rActor) then
 		return;
@@ -1402,7 +1297,6 @@ function removeUnneededPending(rActor)
 	resolveWaiter(rActor, false);
 end
 
--- Host: the result of an automatic roll is back; nothing comes of one that is no longer in the air
 function onThrownResult(sId, sOutcome)
 	local tThrown = Session.IsHost and _tThrown[sId or ""];
 	if not tThrown then
@@ -1427,7 +1321,6 @@ function onThrownResult(sId, sOutcome)
 	end
 end
 
--- From a player's client: the result of a roll made by hand, or of one the host asked that client to throw
 function handleResult(msgOOB)
 	if not Session.IsHost then
 		return;
@@ -1454,7 +1347,6 @@ end
 -- Rolls whose result never comes back
 --
 
--- Whether a roll in the air still has to be made
 local function isThrownDue(rActor, tThrown)
 	local sKind = tThrown.sKind;
 	if not isRollNeeded(rActor, sKind) then
@@ -1467,7 +1359,6 @@ local function isThrownDue(rActor, tThrown)
 	return true;
 end
 
--- The next roll in line is made, and an action held back for this one goes ahead unless its maker is down
 local function letGo(rActor, tThrown)
 	if tThrown.bQueued then
 		ActionInjuryRoll.rollNextQueued(rActor);
@@ -1477,7 +1368,6 @@ local function letGo(rActor, tThrown)
 	end
 end
 
--- Host: the GM throws a roll its player's client will not throw, or whose player has left
 function rethrow(sId)
 	local tThrown = _tThrown[sId or ""];
 	if not Session.IsHost or not tThrown then
@@ -1485,7 +1375,6 @@ function rethrow(sId)
 	end
 	_tThrown[sId] = nil;
 	if tThrown.sPendingNode then
-		-- Already waiting in the combat tracker
 		return;
 	end
 	local rActor = resolveCombatant(tThrown.sActor);
@@ -1512,7 +1401,6 @@ function rethrow(sId)
 	throwAsGM(rActor, rRoll);
 end
 
--- Host: a roll with no result in time may still be on its way, so it waits in the combat tracker and a late result counts
 local function setAside(sId)
 	local tThrown = _tThrown[sId];
 	if not tThrown then
@@ -1527,7 +1415,6 @@ local function setAside(sId)
 
 	local nodePending = nil;
 	if isThrownDue(rActor, tThrown) then
-		-- One roll of its kind at a time for some: the result goes to the one already there
 		nodePending = _tKinds[tThrown.sKind].bOnePending and getPendingNodes(rActor, tThrown.sKind)[1] or nil;
 		if not nodePending then
 			local rRoll = ActionInjuryRoll.getRoll(rActor, tThrown.sKind, tThrown.nMod, tThrown.sLocation, tThrown.bMalesOnly, tThrown.bPrivateResult);
@@ -1549,7 +1436,6 @@ local function setAside(sId)
 	letGo(rActor, tThrown);
 end
 
--- The keys are listed first, as what is done with them changes the table
 local function getMatchingKeys(tItems, fnMatch)
 	local tKeys = {};
 	for vKey,vItem in pairs(tItems) do
@@ -1560,12 +1446,10 @@ local function getMatchingKeys(tItems, fnMatch)
 	return tKeys;
 end
 
--- Rolls in the air for too long, oldest first
 local function setAsideOverdueThrows()
 	local tIds = {};
 	for sId,tThrown in pairs(_tThrown) do
 		if tThrown.sPendingNode then
-			-- Set aside before, and since made by hand or no longer needed
 			if not findPendingNode(tThrown.sPendingNode) then
 				_tThrown[sId] = nil;
 			end
@@ -1579,7 +1463,6 @@ local function setAsideOverdueThrows()
 	end
 end
 
--- A line of rolls left with nothing in the air: the next is made
 local function restartStalledQueues()
 	local tStalled = getMatchingKeys(_tQueues, function(tQueue)
 		return tQueue.nRolledAt and hasTimedOut(tQueue.nRolledAt);
@@ -1594,7 +1477,6 @@ local function restartStalledQueues()
 	end
 end
 
--- A tracker roll can wait indefinitely. Drop actions whose roll was removed or could not be recovered.
 local function dropOrphanedWaiters()
 	local tOrphaned = getMatchingKeys(_tWaiters, function(tWaiter)
 		if tWaiter.sPendingNode then
@@ -1613,7 +1495,6 @@ local function dropOrphanedWaiters()
 	end
 end
 
--- Host: nothing here can wait on a clock, so this runs when a turn starts or ends, an injury is applied or a combatant acts
 function recoverLostRolls()
 	if not Session.IsHost then
 		return;
@@ -1629,7 +1510,6 @@ local function rethrowMatching(fnMatch)
 	end
 end
 
--- Host: the GM throws the rolls a player who left was handed
 function onUserLogin(sUser, bActivated)
 	if bActivated then
 		return;
@@ -1644,7 +1524,6 @@ function onUserLogin(sUser, bActivated)
 	end);
 end
 
--- Host: and those for a character its player let go of
 function onIdentityActivation(sIdentity, sUser, bActivated)
 	if bActivated then
 		return;

@@ -5,7 +5,6 @@
 
 --
 -- Names from earlier releases, kept for extensions
--- The ruleset itself calls the managers these forward to
 --
 
 function rollResult(nTotal, nTarget)

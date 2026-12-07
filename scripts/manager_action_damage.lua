@@ -48,9 +48,7 @@ handleApplyDamage = handleQueueDamage;
 --
 
 function modDamage(rSource, rTarget, rRoll)
-	-- CoreRPG can mark the dice secret at launch when Show GM rolls is off.
 	rRoll.bPrivateResult = rRoll.bPrivateResult or rRoll.bSecret or false;
-	-- A dragged roll carries both a formula and dice: keep the one this roll uses
 	if rRoll.aDice then
 		if rRoll.bDiceFormula then
 			for i = #rRoll.aDice, 1, -1 do
@@ -127,7 +125,6 @@ function applyDamageEffects(rSource, rTarget, rRoll)
 	end
 end
 
--- A formula writes effect dice as "p": "+2p6+1"
 function getFormulaEffectBonus(tDice, nMod)
 	local sBonus = DiceManagerGURPS4e.normalizeDice(StringManager.convertDiceToString(tDice, nMod, true));
 	sBonus = sBonus:gsub("(%d*)d(%d+)", "%1p%2");
@@ -159,7 +156,6 @@ function applyTargetDamageDice(rSource, rTarget, rRoll)
 	local tComps = EffectManagerGURPS4e.getEffectComps(rTarget, EffectManagerGURPS4e.TAG_DAMAGE_AGAINST, getDamageDescriptors(rRoll, ""), rSource, { bIgnoreExpire = true });
 	for _,tComp in ipairs(tComps) do
 		local nCompMod = tComp.mod or 0;
-		-- A limited effect stays with the hit so it is used only when that hit is applied.
 		local bJoins = (EffectVarManager.getEffectVarFromNode(tComp.node, "sApply", "") == "")
 			and not tComp.nMult and (#(tComp.dice or {}) > 0) and (nCompMod >= 0)
 			and (nCompMod == math.floor(nCompMod)) and not hasLocationFilter(tComp);
@@ -264,12 +260,10 @@ function getDiceLabel(tDice)
 	return sLabel;
 end
 
--- "x2.5 /2 up" as the formula "*2.5/2"
 local function getMultiplierFormula(sMult)
 	return (sMult:gsub("%s+%a+$", ""):gsub("%s+", ""):gsub("[xX]", "*"));
 end
 
--- Working shown as a formula such as ((6d6*3+18)/2)*2.5 when FG evaluates it to the same total
 function showAdjustedTotal(rMessage, rRoll, tAdjusted)
 	local tDice = UtilityManager.copyDeep(rRoll.aDice);
 	local sRolled = tDice.expr;
@@ -280,7 +274,6 @@ function showAdjustedTotal(rMessage, rRoll, tAdjusted)
 		sBase = sBase .. string.format("%+d", nMod);
 	end
 
-	-- FG evaluates rewritten formulas if this one comes to 1 less than the dice as rolled
 	tDice.expr = string.format("(%s)-(%d)", sBase, nMod + 1);
 	if (sBase ~= "") and (Utility.getDiceTotal(tDice) == nRolled - 1) then
 		local sInner = string.format("(%s)", sBase);
@@ -323,7 +316,6 @@ local function outputDamageMessage(rSource, rTarget, rRoll, tAdjusted)
 	rMessage.nTotal = rRoll.nTotal;
 
 	if rSource then
-		-- The part of the modifier that isn't in the damage itself ("2d+1")
 		local nShownMod = (tonumber(rRoll.nMod) or 0) - (tonumber(rRoll.nDamageMod) or 0);
 		rMessage.text = string.format("%s%s\n%s: %s%s",
 			ActionsManagerGURPS4e.getTargetPrefix(rTarget, rMessage.secret),
@@ -456,7 +448,6 @@ function buildDamageRoll(rActor, sWeapon, sMode, sDamage, bHalfDamage, sAttackTy
 	end
 end
 
--- One roll for each comma-separated part of the damage
 function getRolls(rActor, sWeapon, sMode, sDamage, bHalfDamage, sNode)
 	local sAttackType = "";
 	local nWeaponST;
@@ -494,7 +485,6 @@ function performRoll(draginfo, rActor, sWeapon, sMode, sDamage, bHalfDamage, sNo
 	ActionsManagerGURPS4e.performMultiAction(draginfo, rActor, "damage", tRolls);
 end
 
--- Damage with no attacker (DMGO, FATO)
 function performOngoingRoll(rActor, sDamage, sLabel, bSecret)
 	local sResult, tResult = DamageManagerGURPS4e.parseDamageString(sDamage);
 	local sExpr = tResult.sDamage or "";

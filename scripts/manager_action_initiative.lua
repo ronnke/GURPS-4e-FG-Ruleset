@@ -5,7 +5,6 @@
 
 OOB_MSGTYPE_APPLYINIT = "applyinit";
 
--- Random initiative by RNDINIT option value: the die, and how much of it counts
 local _tRandomInit = {
 	["d4"] = { nSides = 4, nScale = 1 },
 	["d6"] = { nSides = 6, nScale = 1 },
@@ -70,14 +69,12 @@ function modRoll(rSource, rTarget, rRoll)
 	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, { EffectManagerGURPS4e.TAG_INIT }, { "initiative" });
 end
 
--- For initiative rolled from the CT menu
 function getInitEffects(rActor)
 	local rRoll = { nMod = 0, sDesc = "" };
 	ActionInitiative.modRoll(rActor, nil, rRoll);
 	return rRoll;
 end
 
--- INIT effects set or multiply the die, the option scales it, then modifiers are added
 function getInitBonus(nDie, nMod, rRoll)
 	local tRandomInit = ActionInitiative.getRandomInit();
 	local nBonus = ActionsManagerGURPS4e.applyDiceAmounts(nDie or 0, rRoll);

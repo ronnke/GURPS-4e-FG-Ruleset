@@ -291,7 +291,7 @@
 		</button_listitem_roll_right>
 	</template>
 
-	<!-- Weapon mode cards: the "modecard" frame is set on the list item window class -->
+	<!-- Weapon mode cards -->
 	<template name="anchor_listitem_left_card">
 		<genericcontrol name="leftanchor">
 			<anchored width="0" height="0">
@@ -310,7 +310,6 @@
 			<disabled />
 		</genericcontrol>
 	</template>
-	<!-- Declare first in the window class, so it draws behind the row controls -->
 	<template name="frame_modecard_header">
 		<genericcontrol>
 			<anchored height="26">
@@ -322,7 +321,6 @@
 			<disabled />
 		</genericcontrol>
 	</template>
-	<!-- Declare after the other row controls: a name that wraps makes the card taller -->
 	<template name="string_listitem_modename">
 		<string_listitem_base>
 			<anchored to="contentanchor">
@@ -335,7 +333,7 @@
 		</string_listitem_base>
 	</template>
 
-	<!-- Weapon mode details: a line's labels and fields chain off its zero-size anchor -->
+	<!-- Weapon mode details -->
 	<template name="line_modedetail">
 		<genericcontrol>
 			<anchored to="contentanchor" height="24">
@@ -389,7 +387,6 @@
 			</script>
 		</number_listitem_base>
 	</template>
-	<!-- A multi-line note pushes the next line down -->
 	<template name="string_modedetail_notes">
 		<string_modedetail>
 			<anchored to="contentanchor">

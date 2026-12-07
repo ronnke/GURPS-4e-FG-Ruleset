@@ -143,7 +143,7 @@
 			</frame_ct_section>
 		</sheetdata>
 	</windowclass>
-	<!-- The PC stats section with its fields left editable -->
+	<!-- PC stats section -->
 	<windowclass name="ct_section_stats_npc" copy="ct_section_stats">
 		<sheetdata>
 			<number_ct_ability name="strength"><readonly merge="delete" /></number_ct_ability>
@@ -377,7 +377,7 @@
 			</frame_ct_section>
 		</sheetdata>
 	</windowclass>
-	<!-- The PC combat section with its fields left editable, plus the weapon lists -->
+	<!-- PC combat section -->
 	<windowclass name="ct_section_combat_npc" copy="ct_section_combat">
 		<sheetdata>
 			<string_ct name="sizemodifier"><readonly merge="delete" /></string_ct>

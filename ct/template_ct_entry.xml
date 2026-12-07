@@ -147,7 +147,6 @@
 	</template>
 
 	<template name="button_ctentry_skip">
-		<!-- Bound to the entry's "skip" field. -->
 		<buttonfield name="activateskip">
 			<anchored to="rightanchor" width="20" height="20">
 				<top />

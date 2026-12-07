@@ -92,7 +92,6 @@ function updateCampaign()
 	end
 end
 
--- Runs the steps that migrations deferred, before ActorManagerGURPS4e adds the automatic effects
 function runTabletopMigrations()
 	for _,fnMigration in ipairs(_tTabletopMigrations or {}) do
 		fnMigration();
@@ -521,7 +520,6 @@ function migrateChar8(nodeChar)
 end
 
 function migrateChar9(nodeChar)
-	-- Skills and spells adjusted for the bonus levels feature
 	if DB.getChild(nodeChar, "abilities.skilllist") then
 		for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.skilllist")) do
 			local totalCP = DB.getValue(nodeOld, "points", 0);
@@ -652,7 +650,6 @@ local function removeHalfMoveDodgeBox(node)
 end
 
 function migrateChar12(nodeChar)
-	-- Move and Dodge the checkbox had halved are restored once the tabletop is up, or at once on import
 	if removeHalfMoveDodgeBox(nodeChar) then
 		if _tTabletopMigrations then
 			table.insert(_tTabletopMigrations, function()
@@ -689,7 +686,6 @@ function migrateCombatants12()
 		end
 	end
 
-	-- The combat tracker is only complete once the tabletop is up
 	table.insert(_tTabletopMigrations, function()
 		for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
 			restoreHalfMoveDodge(nodeCT);

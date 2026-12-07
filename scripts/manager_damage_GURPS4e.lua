@@ -27,7 +27,6 @@ local function loadTables()
 	end);
 end
 
--- Pasted text: Unicode signs to ASCII, separators to spaces, other symbols dropped
 local function normalizeInput(s)
 	s = s:gsub("×", "x");
 	for _,sDash in ipairs({ "–", "—", "−" }) do
@@ -38,7 +37,6 @@ local function normalizeInput(s)
 	return StringManager.strip(s);
 end
 
--- "2d * 3" and "2d X 3" as "2dx3"
 local function normalizeMultipliers(s)
 	for _,sTimes in ipairs({ "%*", "[xX]" }) do
 		s = s:gsub("(%d[dD])%s*" .. sTimes .. "%s*(%d+)", "%1x%2");
@@ -48,7 +46,6 @@ local function normalizeMultipliers(s)
 	return s;
 end
 
--- Fragmentation: the first "[...]"
 local function takeFragmentation(s)
 	local nStart, nEnd = s:find("%b[]");
 	if not nStart then
@@ -57,7 +54,6 @@ local function takeFragmentation(s)
 	return StringManager.trim(s:sub(1, nStart - 1) .. s:sub(nEnd + 1)), StringManager.trim(s:sub(nStart + 1, nEnd - 1));
 end
 
--- Armor divisor: the last "(...)" that is one
 local function takeArmorDivisor(s)
 	local nStart, nEnd;
 	local nFrom = 1;
@@ -79,7 +75,6 @@ local function takeArmorDivisor(s)
 	return StringManager.trim(s:sub(1, nStart - 1) .. " " .. s:sub(nEnd + 1)), nDivisor, sDisplay;
 end
 
--- "2dpi++" as damage "2d" of type "pi++"
 local function splitCompactToken(sToken)
 	for _,sType in ipairs(_tTypesLongestFirst) do
 		if (#sToken > #sType) and (sToken:sub(-#sType) == sType) then
@@ -88,7 +83,6 @@ local function splitCompactToken(sToken)
 	end
 end
 
--- Damage ends at the first damage type; later words that are not types are dropped
 local function splitDamageAndTypes(s)
 	local tDamage, tTypes = {}, {};
 	for sToken in s:gmatch("%S+") do
@@ -110,7 +104,6 @@ local function splitDamageAndTypes(s)
 	return table.concat(tDamage, " "), table.concat(tTypes, " ");
 end
 
--- "2d+2 x3" as "(2d+2)x3"
 local function tidyMultiplier(sDamage)
 	sDamage = StringManager.trim(sDamage);
 	sDamage = sDamage:gsub("(%b())%s+x(%d+)", "%1x%2");
@@ -126,7 +119,6 @@ local function tidyMultiplier(sDamage)
 	return sDamage;
 end
 
--- Crushing damage can come to nothing; any other does at least 1 (B378)
 function limitDamage(nTotal, sDamageType)
 	if (nTotal <= 0) and StringManagerGURPS4e.containsAny({ "cr" }, sDamageType) then
 		return 0, "[NO DAMAGE]";
@@ -168,7 +160,6 @@ function parseDamageString(s)
 	};
 end
 
--- Split at commas outside brackets
 function splitDamageParts(sDamage)
 	local tParts = {};
 	local nDepth = 0;
@@ -370,13 +361,11 @@ local function lookupBasicDamage(tDamage, vST)
 	end
 	nST = math.max(1, math.floor(nST));
 
-	-- Above ST 100: +1d per full 10 ST
 	if nST > 100 then
 		local sDice, sAdds = tDamage[100]:match("^(%d+)d(.*)$");
 		return tostring(tonumber(sDice) + math.floor((nST - 100) / 10)) .. "d" .. sAdds;
 	end
 
-	-- Between rows: the row below
 	while not tDamage[nST] do
 		nST = nST - 1;
 	end

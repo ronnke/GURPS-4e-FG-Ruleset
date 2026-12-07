@@ -13,7 +13,6 @@ function onInit()
 	end
 end
 
--- One defense is rolled against one attacker. With an ambiguous selection, roll without an attacker.
 function getTargeting(_, tGroups)
 	if (#tGroups == 1) and (#tGroups[1] == 1) then
 		return tGroups;
@@ -42,11 +41,9 @@ function getRoll(sType, nTarget)
 	return buildRoll(sType, _tDefenseLabels[sType], nTarget);
 end
 
--- Zero and signed values modify 3 + half skill. Unsigned positive values are fixed scores.
 function getParryTarget(sParry, nLevel)
 	local s = StringManager.trim(tostring(sParry or ""));
 	local sSign, sNumber, sSeparator, sFlags = s:match("^([%+%-]?)%s*(%d+)(%s*)(%a*)$");
-	-- Existing modes may have a space before the F or U flag.
 	if not sNumber or (sSeparator ~= "" and sFlags:find("[^FfUu]")) then
 		return nil, "";
 	end
