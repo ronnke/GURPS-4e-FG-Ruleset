@@ -17,10 +17,12 @@ local _bSyncing = false;
 local _sSortOptCTSI = nil;
 local _fnActorStartTurn;
 local _fnActorEndTurn;
+local _fnIsActorToSkipTurn;
 
 function onInit()
 	CombatManager.setCustomSort(CombatManagerGURPS4e.sortfuncGURPS);
 	CombatManager.setCustomCombatReset(CombatManagerGURPS4e.resetCombat);
+	_fnIsActorToSkipTurn = CombatManager.isActorToSkipTurn;
 	CombatManager.isActorToSkipTurn = CombatManagerGURPS4e.isActorToSkipTurn;
 
 	_fnActorStartTurn = GameManager.getFunction("onActorStartTurn");
@@ -320,23 +322,9 @@ function isCTSkipped(vEntry)
 	return (DB.getValue(vEntry, "skip", 0) ~= 0);
 end
 
--- Replaces CombatManager.isActorToSkipTurn: adds the CT's own skip flag; "Turn: Skip dead non-ally" goes by isDyingOrDead
+-- Extends CombatManager.isActorToSkipTurn with the CT skip button
 function isActorToSkipTurn(nodeEntry)
-	if CombatManagerGURPS4e.isCTSkipped(nodeEntry) then
-		return true;
-	end
-
-	local rActor = ActorManager.resolveActor(nodeEntry);
-	if EffectManager.hasCondition(rActor, "SKIPTURN") then
-		return true;
-	end
-	if ActorManager.getFaction(rActor) == "friend" then
-		return false;
-	end
-	if OptionsManager.isOption("CTSD", "on") and ActorManagerGURPS4e.isDyingOrDead(rActor) then
-		return true;
-	end
-	return OptionsManager.isOption("CTSH", "on") and CombatManager.isCTHidden(nodeEntry);
+	return CombatManagerGURPS4e.isCTSkipped(nodeEntry) or _fnIsActorToSkipTurn(nodeEntry);
 end
 
 function resetCombat()
