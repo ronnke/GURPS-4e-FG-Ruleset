@@ -32,6 +32,9 @@ function getPreviewText(rActor)
 	if not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
 		return nil;
 	end
+	if DisabledRollManagerGURPS4e.isDisabledAfterEffects(rRoll) then
+		return ActionsManagerGURPS4e.getDisabledPreviewText("Reaction");
+	end
 	return ActionsManagerGURPS4e.getPreviewText("Reaction", ActionsManagerGURPS4e.getDicePreviewText(rRoll, "3d"), "3d");
 end
 

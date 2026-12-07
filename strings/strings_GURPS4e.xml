@@ -527,6 +527,8 @@
 	<string name="init_message_randomoff">Random initiative is off, so there is nothing to roll.</string>
 	<string name="roll_tooltip_aftereffects">%s after effects</string>
 	<string name="roll_message_disabled">[ Roll Disabled ]</string>
+	<string name="roll_tooltip_disabled">Disabled by effects</string>
+	<string name="roll_tooltip_disabled_part">disabled</string>
 
 	<!-- Effects -->
 	<string name="effect_label_durunitrnd">SEC</string>

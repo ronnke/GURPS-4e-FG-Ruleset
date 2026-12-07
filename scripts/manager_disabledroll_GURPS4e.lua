@@ -30,12 +30,16 @@ local function hasActionRoll(tRolls)
 	return false;
 end
 
+function isDisabledAfterEffects(rRoll)
+	return (rRoll ~= nil) and isActionRoll(rRoll) and (rRoll.bDisabled == true);
+end
+
 function isRollDisabled(rActor, rRoll, rTarget)
 	if not isActionRoll(rRoll) then
 		return false;
 	end
 	local rPreview = UtilityManager.copyDeep(rRoll);
-	return ActionsManagerGURPS4e.applyPreviewEffects(rActor, rPreview, rTarget) and (rPreview.bDisabled == true);
+	return ActionsManagerGURPS4e.applyPreviewEffects(rActor, rPreview, rTarget) and DisabledRollManagerGURPS4e.isDisabledAfterEffects(rPreview);
 end
 
 local function getGroupTarget(tTargets)

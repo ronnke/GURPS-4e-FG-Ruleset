@@ -541,12 +541,22 @@ function getPreviewText(rActor, tRolls)
 		return nil;
 	end
 	local tBase, tAfter = {}, {};
+	local bAllDisabled = true;
 	for _, rRoll in ipairs(tRolls) do
 		table.insert(tBase, ActionDamage.getDamageText(rRoll));
 		if not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
 			return nil;
 		end
-		table.insert(tAfter, ActionDamage.getDamageText(rRoll));
+		if DisabledRollManagerGURPS4e.isDisabledAfterEffects(rRoll) then
+			table.insert(tAfter, Interface.getString("roll_tooltip_disabled_part"));
+		else
+			bAllDisabled = false;
+			table.insert(tAfter, ActionDamage.getDamageText(rRoll));
+		end
 	end
-	return ActionsManagerGURPS4e.getPreviewText(ActionsManagerGURPS4e.getRollLabel(tRolls[1]), table.concat(tAfter, ", "), table.concat(tBase, ", "));
+	local sLabel = ActionsManagerGURPS4e.getRollLabel(tRolls[1]);
+	if bAllDisabled then
+		return ActionsManagerGURPS4e.getDisabledPreviewText(sLabel);
+	end
+	return ActionsManagerGURPS4e.getPreviewText(sLabel, table.concat(tAfter, ", "), table.concat(tBase, ", "));
 end
