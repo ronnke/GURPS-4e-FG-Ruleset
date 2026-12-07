@@ -638,6 +638,12 @@ local _tValueTags = {
 	["ATK"] = true, ["@ATK"] = true, ["DEF"] = true, ["@DEF"] = true,
 	["REACT"] = true, ["INIT"] = true, ["MOVE"] = true,
 };
+local _tDisableTags = {
+	["ST"] = true, ["DX"] = true, ["IQ"] = true, ["HT"] = true, ["WILL"] = true, ["PER"] = true,
+	["CHECK"] = true, ["SKILL"] = true, ["SPELL"] = true, ["POWER"] = true, ["OTHER"] = true,
+	["ATK"] = true, ["@ATK"] = true, ["DEF"] = true, ["@DEF"] = true,
+};
+local AMOUNT_DISABLED = "disabled";
 local _tRoundingWords = { ["up"] = "up", ["down"] = "down", ["nearest"] = "nearest" };
 local _tRoundingOrder = { "up", "nearest", "down" };
 
@@ -661,6 +667,12 @@ function splitEffectAmount(s)
 	if bValueTag and (sBody:sub(1, 1) == "=") then
 		tAmount.sSet = StringManager.trim(sBody:sub(2));
 		return sTag .. ":", tAmount;
+	end
+
+	local sWord, sAfter = sBody:match("^(%a+)(.*)$");
+	if sWord and (sWord:lower() == AMOUNT_DISABLED) and _tDisableTags[sTag:upper()] and ((sAfter == "") or sAfter:match("^[%s,]")) then
+		tAmount.bDisabled = true;
+		return sTag .. ": " .. StringManager.trim(sAfter), tAmount;
 	end
 
 	local sOp, sNumber, sRest = sBody:match("^([xX%*/])%s*(%d*%.?%d+)(.*)$");
@@ -698,7 +710,7 @@ function parseEffectCompSimple(s)
 	local tCompData = _fnParseEffectCompSimple(EffectManagerGURPS4e.normalizeEffectDice(sParse));
 	if s and tCompData then
 		tCompData.original = StringManager.trim(s) or "";
-		tCompData.bAmountTag = (tAmount and (tAmount.sSet or tAmount.nMult or tAmount.sRound) and true) or nil;
+		tCompData.bAmountTag = (tAmount and (tAmount.sSet or tAmount.nMult or tAmount.sRound or tAmount.bDisabled) and true) or nil;
 		for k,v in pairs(tAmount or {}) do
 			tCompData[k] = v;
 		end
@@ -1035,7 +1047,10 @@ function getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts,
 	tAmounts = tAmounts or { tSet = {}, tAdd = {}, nAdd = 0, tMult = {}, nMult = 1, nCount = 0 };
 	for _,tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra)) do
 		if not (fnSkip and fnSkip(tComp)) then
-			if tComp.sSet then
+			if tComp.bDisabled then
+				tAmounts.nCount = tAmounts.nCount + 1;
+				tAmounts.bDisabled = true;
+			elseif tComp.sSet then
 				local nSet, _, sSum = EffectManagerGURPS4e.getCompSetValue(tComp, EffectManagerGURPS4e.getSetActor(sTag, rActor, rTarget));
 				if nSet then
 					nSet = EffectManagerGURPS4e.roundValue(nSet, tComp.sRound);

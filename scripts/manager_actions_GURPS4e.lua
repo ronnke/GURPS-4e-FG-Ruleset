@@ -151,6 +151,10 @@ function getAttackRoll(sType, sNode)
 end
 
 function sendRollsToTower(rActor, tRolls)
+	tRolls = DisabledRollManagerGURPS4e.removeDisabledRolls(rActor, tRolls);
+	if #tRolls == 0 then
+		return;
+	end
 	ActionsManager.lockModifiers();
 	local bModStackUsed = ActionsManager.applyModifiersToRolls(rActor, nil, tRolls);
 	ActionsManager.unlockModifiers(bModStackUsed);
@@ -210,6 +214,7 @@ function applyEffectModifiers(rSource, rTarget, rRoll, tSourceTags, tDescriptors
 	if tAmounts.nCount <= 0 then
 		return;
 	end
+	rRoll.bDisabled = tAmounts.bDisabled;
 
 	local sValueText = EffectManagerGURPS4e.getAmountsValueText(tAmounts);
 	if sValueText ~= "" then

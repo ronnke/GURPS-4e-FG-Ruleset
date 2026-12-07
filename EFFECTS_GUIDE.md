@@ -25,6 +25,7 @@ Prone; ATK: -4 melee; DEF: -3; @ATK: -2 ranged
 | `x2` `/2` | Multiplies or divides | `DMG: x2` |
 | `=10` `=DX+2` | Sets the value. Roll tags and `MOVE` only. | `ST: =DX+2` |
 | `[up]` `[down]` `[nearest]` | Rounds a fraction. Down if not given. | `DEF: /2 [up] dodge` |
+| `disabled` | Stops the roll. Success roll tags only (section 3). | `DEF: disabled` |
 
 A set value can use numbers, `+ - * /`, brackets, the scores `ST` `DX` `IQ` `HT` `Will` `Per` `HP` `FP` `Basic Speed` `Basic Move`, and the names of the character's skills, spells and powers.
 
@@ -48,6 +49,14 @@ A number changes effective skill, not the 3d6 roll. These tags take `+`, `x`, `/
 | `REACT` | Reaction rolls | |
 | `INIT` | Initiative rolls | |
 | `MOVE` | Current Move on the sheet and CT | |
+
+#### Disabled rolls
+
+`disabled` in place of an amount stops the rolls the part matches. No dice are thrown, the modifier stack is kept, and chat shows the roll as disabled. A disabled roll does not call for a `Consciousness Roll` and spends no effects.
+
+- It works on `ST` `DX` `IQ` `HT` `WILL` `PER`, `CHECK`, `SKILL` `SPELL` `POWER` `OTHER`, `ATK`, `@ATK`, `DEF` and `@DEF`, with the same filters and conditionals as any other amount. `ATK: disabled ranged` stops ranged attacks only, and `IFT: NAME(Orc); DEF: disabled` stops defenses against orcs.
+- It stops attribute, skill, spell, power, Other ability, attack and defense rolls. It does not stop the rolls after injury (section 7), which `IMMUNE` stops.
+- A disabled defense leaves the attack waiting in the combat tracker, so another defense can be chosen or the attack removed with no defense.
 
 ### Damage and injury
 
@@ -159,6 +168,7 @@ A major groin wound leaves the knockdown roll in the tracker for the GM to choos
 | Recovery from `Mental Stun` | `IQ`, or `WILL` with `RECOVER: Will` | `stun` | |
 
 - **`CHECK`** changes these rolls too, with the same filters.
+- **`disabled`** does not stop these rolls. `CHECK: disabled` and `HT: disabled` leave them to be made as usual.
 - **No filter means every roll on that attribute.** `HT: +1` changes all HT rolls, these included. `HT: +1 death` changes death rolls only.
 - **`IMMUNE: unconscious`** also stops the `Unconscious` effect, so a knockdown roll failed by 5 or more only stuns.
 - **`IMMUNE: stunned`** stops both `Physical Stun` and `Mental Stun`.
@@ -182,7 +192,12 @@ A major groin wound leaves the knockdown roll in the tracker for the GM to choos
 | `Smoke; @ATK: -2 ranged` | On the target: -2 to ranged attacks against it |
 | `Feint; @DEF: -3` | On the attacker, targeted at the victim: -3 to the victim's defenses |
 | `Reeling; DEF: /2 [up] dodge` | Dodge halved, rounded up |
-| `Surprised; DEF: =0` | No active defense |
+| `All Out Attack (Double); DEF: disabled` | No active defense |
+| `Hurt Arm; DEF: disabled parry, block` | Can dodge, but not parry or block |
+| `Pinned; ATK: disabled` | Cannot attack |
+| `Unseen Attacker; @DEF: disabled` | On the attacker, targeted at the victim: the victim cannot defend against the bearer |
+| `Paralyzed; CHECK: disabled` | No attribute, skill, spell, power, attack or defense rolls |
+| `Surprised; DEF: =0` | Defends at 0: only a 3 or 4 succeeds |
 | `Grapple; DX: =Wrestling+2` | DX rolls are made against Wrestling+2 |
 | `Untrained; SKILL: =DX-4 Stealth, Climbing` | Stealth and Climbing are rolled at DX-4 |
 | `Hobbled; MOVE: /2 [up]` | Half Move, rounded up |
