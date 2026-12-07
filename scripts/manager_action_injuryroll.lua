@@ -88,10 +88,9 @@ local _nWaitingActions = 0;
 -- Host: each combatant's consciousness roll, in the air or in the CT, and the action waiting for it
 local _tWaiters = {};
 
--- CoreRPG entry points for ordinary actions, dice tower actions, and results
+-- CoreRPG entry points for ordinary actions and dice tower actions
 local _fnActionRoll = nil;
 local _fnRoll = nil;
-local _fnResolveAction = nil;
 
 -- What each player chose, by user name. Per User options stay on the player's computer, so each player sends theirs to the host
 local _tUserChoices = {};
@@ -108,9 +107,6 @@ end
 -- Host: the automatic rolls in the air, by id, until their result comes back or recoverLostRolls gives up on them
 local _tThrown = {};
 local _nThrown = 0;
-
--- CoreRPG's handler for dice leaving the hand, which onDiceLaunched wraps
-local _fnDiceLaunched = nil;
 
 -- Host: where each combatant's token stood when their turn began, by CT node, and whether a move has called for the roll since
 local _tTurnMoves = {};
@@ -133,20 +129,15 @@ function onInit()
 	OOBManager.registerOOBMsgHandler(ActionInjuryRoll.OOB_MSGTYPE_RELEASE, ActionInjuryRoll.handleRelease);
 	OOBManager.registerOOBMsgHandler(ActionInjuryRoll.OOB_MSGTYPE_FOCUS, ActionInjuryRoll.handlePendingFocus);
 
-	-- A BEFORE check suspends the action before CoreRPG applies modifiers or rolls.
-	-- The dice tower enters at ActionsManager.roll after modifiers have been applied.
+	-- Extends ActionsManager.actionRoll and ActionsManager.roll: CoreRPG has no hook that can hold an action back
 	_fnActionRoll = ActionsManager.actionRoll;
 	ActionsManager.actionRoll = ActionInjuryRoll.actionRoll;
 	_fnRoll = ActionsManager.roll;
 	ActionsManager.roll = ActionInjuryRoll.roll;
 
-	-- onActionPostResolve runs before CoreRPG sends its completion notification.
-	_fnResolveAction = ActionsManager.resolveAction;
-	ActionsManager.resolveAction = ActionInjuryRoll.resolveAction;
-
-	-- CoreRPG registers DiceManager.onDiceLaunched as the dice handler once the tabletop is up, so it picks up this one
-	_fnDiceLaunched = DiceManager.onDiceLaunched;
-	DiceManager.onDiceLaunched = ActionInjuryRoll.onDiceLaunched;
+	for sType,_ in pairs(_tStrenuousActions) do
+		GameManager.setMultiKeyFunction("onActionPostResolve", sType, ActionInjuryRoll.onStrenuousActionResolved);
+	end
 
 	if not Session.IsHost then
 		OptionsManager.registerCallback(ActionInjuryRoll.OPTION_USER, ActionInjuryRoll.sendUserChoice);
@@ -170,21 +161,6 @@ function onTabletopInit()
 		end
 		ActionInjuryRoll.sendUserChoice();
 	end
-end
-
--- With "Chat: Show GM rolls" off, CoreRPG hides every throw the GM makes. A PC's HT roll after injury stays in view
-function onDiceLaunched(draginfo)
-	local vResult = _fnDiceLaunched(draginfo);
-	if Session.IsHost and draginfo.getSecret() then
-		local sType = draginfo.getType();
-		if (sType == ActionInjuryRoll.ACTION_TYPE) or (sType == ActionInjuryRoll.ACTION_TYPE_MANUAL) then
-			draginfo.setSlot(1);
-			if (draginfo.getMetaData("sShown") == "1") and (draginfo.getMetaData("sHidden") ~= "1") then
-				draginfo.setSecret(false);
-			end
-		end
-	end
-	return vResult;
 end
 
 --
@@ -512,9 +488,6 @@ function getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
 	end
 	if bPrivateResult or isSecret(rActor) then
 		rRoll.bSecret = true;
-	elseif ActorManager.isPC(rActor) then
-		-- The GM throws these for the player: the dice are shown too (see onDiceLaunched)
-		rRoll.sShown = "1";
 	end
 	return rRoll;
 end
@@ -1065,10 +1038,9 @@ function roll(rSource, vTargets, rRoll, bMultiTarget)
 	return _fnRoll(rSource, vTargets, rRoll, bMultiTarget);
 end
 
--- In place of ActionsManager.resolveAction: with the roll to stay conscious made after the action, it is called for here
-function resolveAction(rSource, rTarget, rRoll)
-	_fnResolveAction(rSource, rTarget, rRoll);
-	if rRoll and isRollAfterAction() and isConsciousnessRollDue(rSource, rRoll.sType) then
+-- With the roll to stay conscious made after the action, it is called for once the action resolves
+function onStrenuousActionResolved(rSource, _, rRoll)
+	if isRollAfterAction() and isConsciousnessRollDue(rSource, rRoll.sType) then
 		notifyAction(rSource, "");
 	end
 end
