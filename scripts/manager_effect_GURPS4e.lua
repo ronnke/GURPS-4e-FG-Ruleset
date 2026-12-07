@@ -14,6 +14,7 @@ EXPIRATION_DAY = "day";
 EXPIRATION_PERM = "perm";
 
 local _fnParseEffectCompSimple = nil;
+local _fnGetEffectStringConditions = nil;
 local _bPrivatePreAddNotice;
 
 local function isEffectNoticePrivate(rActor, rEffect, nodeEffect)
@@ -52,7 +53,8 @@ function onInit()
 	EffectManagerGURPS4e.registerEffectQueries();
 	ActionsManager.registerResultHandler("effectdice", EffectManagerGURPS4e.onEffectDiceRoll);
 
-	-- Replaces EffectManager.getEffectStringConditions, which matches only lower-case condition names
+	-- Extends EffectManager.getEffectStringConditions
+	_fnGetEffectStringConditions = EffectManager.getEffectStringConditions;
 	EffectManager.getEffectStringConditions = EffectManagerGURPS4e.getEffectStringConditions;
 
 	local tExpirationVar = EffectVarManager.getEffectVar("sExpiration");
@@ -265,20 +267,8 @@ function addAutoEffect(rActor, sEffect, sExpiration, nGMOnly)
 	});
 end
 
--- A condition's name as DataCommon writes it, whatever case it comes in
 function getConditionName(sCondition)
-	local sLower = StringManager.trim(sCondition or ""):lower();
-	for _,s in ipairs(DataCommon.conditions or {}) do
-		if s:lower() == sLower then
-			return s;
-		end
-	end
-	for sPreset,_ in pairs(DataCommon.conditionpresets or {}) do
-		if sPreset:lower() == sLower then
-			return sPreset;
-		end
-	end
-	return sCondition;
+	return _tConditionNames[StringManager.trim(sCondition or ""):lower()] or sCondition;
 end
 
 -- A condition as its preset button adds it
@@ -525,7 +515,6 @@ local _tAttributeTags = {
 };
 -- Key of the GURPS roll descriptors in CoreRPG's effect query filters
 local FILTER_KEY = "gurps";
--- The names of the conditions, in lower case (see isCondition)
 local _tConditionNames = {};
 
 function registerEffectQueries()
@@ -534,13 +523,13 @@ function registerEffectQueries()
 	local tConditions = {};
 	_tConditionNames = {};
 	local function addCondition(s)
-		s = s:lower();
-		if (s ~= "") and not _tConditionNames[s] then
-			_tConditionNames[s] = true;
-			table.insert(tConditions, s);
+		local sLower = s:lower();
+		if (sLower ~= "") and not _tConditionNames[sLower] then
+			_tConditionNames[sLower] = s;
+			table.insert(tConditions, sLower);
 		end
 	end
-	for _,s in ipairs(DataCommon.conditions or {}) do
+	for _,s in ipairs(DataCommon.conditionnames or {}) do
 		addCondition(s);
 	end
 	for sPreset,tPreset in pairs(DataCommon.conditionpresets or {}) do
@@ -549,6 +538,7 @@ function registerEffectQueries()
 	for sAlias,_ in pairs(DataCommon.conditionaliases or {}) do
 		addCondition(sAlias);
 	end
+	ActionCore.setConditions(tConditions);
 	EffectManager.setConditionalCheck("CONDITION", EffectManagerGURPS4e.onConditionCheck, tConditions);
 
 	-- STATUS checks the GURPS health statuses ("IF: Serious"); one that is a condition by name too is left to onConditionCheck
@@ -618,32 +608,25 @@ end
 
 -- A condition by name, whatever its case
 function isCondition(s)
-	return (_tConditionNames[StringManager.trim(s or ""):lower()] == true);
+	return (_tConditionNames[StringManager.trim(s or ""):lower()] ~= nil);
 end
 
 -- In place of EffectManager.getEffectStringConditions, which looks names up in lower case and finds none of the GURPS ones
 function getEffectStringConditions(nodeEffect, bPublicOnly, sSeparator)
-	if not nodeEffect or (DB.getValue(nodeEffect, "isactive", 0) ~= 1) then
+	local sOutput = _fnGetEffectStringConditions(nodeEffect, bPublicOnly, sSeparator);
+	if sOutput == "" then
 		return "";
 	end
-	local bGMOnly = false;
-	if EffectVarManager.getEffectVarFromNode(nodeEffect, "nGMOnly", 0) == 1 then
-		if not Session.IsHost or bPublicOnly then
-			return "";
-		end
-		bGMOnly = true;
+	local bGMOnly = (EffectVarManager.getEffectVarFromNode(nodeEffect, "nGMOnly", 0) == 1);
+	if bGMOnly then
+		sOutput = sOutput:sub(2, -2);
 	end
-
-	local tConditions = {};
-	for _,sComp in ipairs(EffectManager.parseEffect(EffectVarManager.getEffectVarFromNode(nodeEffect, "sName", ""))) do
-		if EffectManagerGURPS4e.isCondition(sComp) then
-			table.insert(tConditions, StringManager.trim(sComp));
-		end
+	local sJoin = sSeparator or " | ";
+	local tNames = {};
+	for sName in (sOutput .. sJoin):gmatch("(.-)" .. StringManager.encodeAsPattern(sJoin)) do
+		table.insert(tNames, EffectManagerGURPS4e.getConditionName(sName));
 	end
-	if #tConditions == 0 then
-		return "";
-	end
-	local sOutput = table.concat(tConditions, sSeparator or " | ");
+	sOutput = table.concat(tNames, sJoin);
 	if bGMOnly then
 		return string.format("(%s)", sOutput);
 	end

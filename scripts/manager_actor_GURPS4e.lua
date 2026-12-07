@@ -29,6 +29,8 @@ COLOR_FATIGUE_FATIGUED = "AF7817";
 COLOR_FATIGUE_SERIOUS = "E56717";
 COLOR_FATIGUE_UNCONSCIOUS = "C11B17";
 
+local _fnIsDyingOrDead;
+
 function onInit()
 	ActorHealthManager.registerStatusHealthColor(ActorManagerGURPS4e.STATUS_HEALTH_HEALTHY, ActorManagerGURPS4e.COLOR_HEALTH_HEALTHY);
 	ActorHealthManager.registerStatusHealthColor(ActorManagerGURPS4e.STATUS_HEALTH_GOOD, ActorManagerGURPS4e.COLOR_HEALTH_GOOD);
@@ -38,13 +40,12 @@ function onInit()
 	ActorHealthManager.registerStatusHealthColor(ActorManagerGURPS4e.STATUS_HEALTH_DEAD, ActorManagerGURPS4e.COLOR_HEALTH_DEAD);
 	ActorHealthManager.registerStatusHealthColor(ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED, ActorManagerGURPS4e.COLOR_HEALTH_DESTROYED);
 
-	-- CoreRPG reads health status, token colours and wound percentages through this hook
-	GameManager.setFunction("onActorGetHealthStatus", ActorManagerGURPS4e.getInjuryPercent);
+	GameManager.setFunction("onActorGetHealthStatus", ActorManagerGURPS4e.getHealthStatus);
 
-	-- HP summary ("current / max") in place of CoreRPG's d20 fields
 	GameManager.setFunction("onActorGetHealthSummary", ActorManagerGURPS4e.getHealthSummary);
 
-	-- Replaces ActorHealthManager.isDyingOrDead: GURPS decides who is down, immunities included
+	-- Extends ActorHealthManager.isDyingOrDead
+	_fnIsDyingOrDead = ActorHealthManager.isDyingOrDead;
 	ActorHealthManager.isDyingOrDead = ActorManagerGURPS4e.isDyingOrDead;
 
 	-- A PC's pools are under "attributes" on the sheet; an NPC's or vehicle's are on its CT entry
@@ -369,13 +370,23 @@ function getFPStatusThreshold(v)
 	return getStatusThreshold("FP", nPercent, nFP, ActorManagerGURPS4e.getFatigue(ActorManager.resolveActor(v)));
 end
 
--- Dead, destroyed, mortally wounded or unconscious (see ActionInjuryRoll.isDown). Being at -1xHP or worse does not count
+function getHealthStatus(v)
+	local nPercent, sStatus, nHP = ActorManagerGURPS4e.getInjuryPercent(v);
+	if (sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DEAD) or (sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED) then
+		local rActor = ActorManager.resolveActor(v);
+		if rActor and not ActionInjuryRoll.isDead(rActor) then
+			sStatus = ActorManagerGURPS4e.STATUS_HEALTH_CRITICAL;
+		end
+	end
+	return nPercent, sStatus, nHP;
+end
+
 function isDyingOrDead(v)
 	local rActor = ActorManager.resolveActor(v);
 	if not rActor then
 		return false;
 	end
-	return ActionInjuryRoll.isDown(rActor);
+	return ActionInjuryRoll.isDown(rActor) or _fnIsDyingOrDead(rActor);
 end
 
 --
