@@ -35,12 +35,12 @@ end
 function onInit()
 	EffectVarManager.setUnitDurationMult("minute", 60);
 
-	-- GURPS dice in effects: "1d" is 1d6
+	-- Extends EffectManager.parseEffectCompSimple: "1d" is 1d6, and GURPS amounts stay out of CoreRPG's filters
 	_fnParseEffectCompSimple = EffectManager.parseEffectCompSimple;
 	EffectManager.parseEffectCompSimple = EffectManagerGURPS4e.parseEffectCompSimple;
 	EffectManagerGURPS4e.keepAmountText();
 
-	-- Hours and days keep their number instead of becoming rounds
+	-- Extends EffectVarManager.onEffectAddSetupDuration: hours and days keep their number and never tick
 	local fnPrevSetupDuration = EffectVarManager.onEffectAddSetupDuration;
 	EffectVarManager.onEffectAddSetupDuration = function(rActor, rEffect)
 		if EffectManagerGURPS4e.setupNoTickUnits(rEffect) then
@@ -561,7 +561,7 @@ function registerEffectQueries()
 	table.insert(tStatus, "wounded");
 	EffectManager.setConditionalCheck("STATUS", EffectManagerGURPS4e.onStatusCheck, tStatus);
 
-	-- HP checks injury against a multiple of HP ("IF: -2HP"). Any number goes, so the check is known by its shape, not from a list
+	-- Extends EffectQueryManager.getConditionalCheckFromDescriptor: "IF: -2HP" takes any multiple of HP
 	EffectManager.setConditionalCheck("HP", EffectManagerGURPS4e.onHitPointsCheck, {});
 	local fnFromDescriptor = EffectQueryManager.getConditionalCheckFromDescriptor;
 	EffectQueryManager.getConditionalCheckFromDescriptor = function(s)
@@ -712,7 +712,7 @@ function splitEffectAmount(s)
 	return sTag .. ": " .. StringManager.trim(sBody), tAmount;
 end
 
--- Parts with multipliers, set values or rounding stay as typed when CoreRPG rebuilds an effect
+-- Extends EffectManager.rebuildParsedEffectCompSimple and ActorEffectManager.evalEffectTagsBonus: amount parts keep their text
 function keepAmountText()
 	local fnRebuild = EffectManager.rebuildParsedEffectCompSimple;
 	EffectManager.rebuildParsedEffectCompSimple = function(tCompData)
