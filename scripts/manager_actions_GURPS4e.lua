@@ -352,6 +352,14 @@ function getPreviewText(sLabel, vValue, vBase)
 	return sText;
 end
 
+function getDisabledPreviewText(sLabel)
+	local sText = Interface.getString("roll_tooltip_disabled");
+	if (sLabel or "") ~= "" then
+		sText = string.format("%s: %s", sLabel, sText);
+	end
+	return sText;
+end
+
 function getRollPreview(rActor, rRoll, rTarget)
 	if not rRoll then
 		return nil;
@@ -366,6 +374,9 @@ end
 
 function getRollPreviewText(rActor, rRoll, rTarget)
 	local nValue, nBase = ActionsManagerGURPS4e.getRollPreview(rActor, rRoll, rTarget);
+	if DisabledRollManagerGURPS4e.isDisabledAfterEffects(rRoll) then
+		return ActionsManagerGURPS4e.getDisabledPreviewText(ActionsManagerGURPS4e.getRollLabel(rRoll));
+	end
 	if not nValue or (nValue == nBase) then
 		return nil;
 	end

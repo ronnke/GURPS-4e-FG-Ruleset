@@ -52,7 +52,7 @@ A number changes effective skill, not the 3d6 roll. These tags take `+`, `x`, `/
 
 #### Disabled rolls
 
-`disabled` in place of an amount stops the rolls the part matches. No dice are thrown, the modifier stack is kept, and chat shows the roll as disabled. A disabled roll does not call for a `Consciousness Roll` and spends no effects.
+`disabled` in place of an amount stops the rolls the part matches. No dice are thrown, the modifier stack is kept, and chat shows the roll as disabled. Hovering over the roll on the sheet or in the CT says it is disabled, and a damage tooltip marks each disabled part. A disabled roll does not call for a `Consciousness Roll` and spends no effects.
 
 - It works on `ST` `DX` `IQ` `HT` `WILL` `PER`, `CHECK`, `SKILL` `SPELL` `POWER` `OTHER`, `ATK`, `@ATK`, `DEF`, `@DEF`, `REACT` and `DMG`, with the same filters and conditionals as any other amount. `ATK: disabled ranged` stops ranged attacks only, and `IFT: NAME(Orc); DEF: disabled` stops defenses against orcs.
 - It stops attribute, skill, spell, power, Other ability, attack, defense, reaction and damage rolls. It does not stop the rolls after injury (section 7), which `IMMUNE` stops, or ongoing damage from `DMGO`.
