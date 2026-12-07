@@ -92,6 +92,7 @@ function applyDamageEffects(rSource, rTarget, rRoll)
 	if tAmounts.nCount <= 0 then
 		return;
 	end
+	rRoll.bDisabled = tAmounts.bDisabled;
 
 	if #tAmounts.tAdd > 0 then
 		local tDice = {};

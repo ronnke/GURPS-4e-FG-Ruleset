@@ -3,7 +3,7 @@
 -- attribution and copyright information.
 --
 
-local _tActionTypes = { ability = true, melee = true, ranged = true, dodge = true, parry = true, block = true };
+local _tActionTypes = { ability = true, melee = true, ranged = true, dodge = true, parry = true, block = true, damage = true, reaction = true };
 
 local _fnActionRoll = nil;
 
@@ -45,15 +45,6 @@ local function getGroupTarget(tTargets)
 	return nil;
 end
 
-local function findDisabledRoll(rSource, rTarget, tRolls)
-	for _,rRoll in ipairs(tRolls) do
-		if DisabledRollManagerGURPS4e.isRollDisabled(rSource, rRoll, rTarget) then
-			return rRoll;
-		end
-	end
-	return nil;
-end
-
 --
 -- Chat notice
 --
@@ -85,35 +76,59 @@ end
 -- Stopping rolls
 --
 
+local function copyListFields(tRolls)
+	local tCopy = {};
+	for k,v in pairs(tRolls) do
+		if type(k) ~= "number" then
+			tCopy[k] = v;
+		end
+	end
+	return tCopy;
+end
+
+local function filterRolls(rSource, rTarget, tRolls, bSecret)
+	local tEnabled, tEnabledIndexes = copyListFields(tRolls), {};
+	for i,rRoll in ipairs(tRolls) do
+		if DisabledRollManagerGURPS4e.isRollDisabled(rSource, rRoll, rTarget) then
+			DefenseQueueManagerGURPS4e.cancelPendingRoll(rRoll.sPendingDefense);
+			DisabledRollManagerGURPS4e.outputNotice(rSource, rTarget, rRoll, bSecret or isNoticeSecret(rRoll));
+		else
+			table.insert(tEnabled, rRoll);
+			table.insert(tEnabledIndexes, i);
+		end
+	end
+	return tEnabled, table.concat(tEnabledIndexes, ",");
+end
+
+local function groupTargetsByEnabledRolls(rSource, vPreTargeted, rRolls)
+	local tActions, tActionsByKey = {}, {};
+	for _,tTargets in ipairs(ActionsManager.getTargetingGroups(rSource, vPreTargeted, rRolls)) do
+		local tEnabled, sKey = filterRolls(rSource, getGroupTarget(tTargets), rRolls);
+		if #tEnabled > 0 then
+			local tAction = tActionsByKey[sKey];
+			if not tAction then
+				tAction = { tRolls = tEnabled, tGroups = {} };
+				tActionsByKey[sKey] = tAction;
+				table.insert(tActions, tAction);
+			end
+			table.insert(tAction.tGroups, tTargets);
+		end
+	end
+	return tActions;
+end
+
 function actionRoll(rSource, vPreTargeted, rRolls)
 	if not hasActionRoll(rRolls) then
 		return _fnActionRoll(rSource, vPreTargeted, rRolls);
 	end
 
-	local tEnabledGroups = {};
-	for _,tTargets in ipairs(ActionsManager.getTargetingGroups(rSource, vPreTargeted, rRolls)) do
-		local rTarget = getGroupTarget(tTargets);
-		local rDisabled = findDisabledRoll(rSource, rTarget, rRolls);
-		if rDisabled then
-			DefenseQueueManagerGURPS4e.cancelPendingRoll(rDisabled.sPendingDefense);
-			DisabledRollManagerGURPS4e.outputNotice(rSource, rTarget, rDisabled, isNoticeSecret(rDisabled));
-		else
-			table.insert(tEnabledGroups, tTargets);
-		end
+	ActionsManager.lockModifiers();
+	for _,tAction in ipairs(groupTargetsByEnabledRolls(rSource, vPreTargeted, rRolls)) do
+		_fnActionRoll(rSource, tAction.tGroups, tAction.tRolls);
 	end
-	if #tEnabledGroups > 0 then
-		return _fnActionRoll(rSource, tEnabledGroups, rRolls);
-	end
+	ActionsManager.unlockModifiers(false);
 end
 
 function removeDisabledRolls(rActor, tRolls)
-	local tEnabled = {};
-	for _,rRoll in ipairs(tRolls) do
-		if DisabledRollManagerGURPS4e.isRollDisabled(rActor, rRoll) then
-			DisabledRollManagerGURPS4e.outputNotice(rActor, nil, rRoll, true);
-		else
-			table.insert(tEnabled, rRoll);
-		end
-	end
-	return tEnabled;
+	return (filterRolls(rActor, nil, tRolls, true));
 end

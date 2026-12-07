@@ -25,7 +25,7 @@ Prone; ATK: -4 melee; DEF: -3; @ATK: -2 ranged
 | `x2` `/2` | Multiplies or divides | `DMG: x2` |
 | `=10` `=DX+2` | Sets the value. Roll tags and `MOVE` only. | `ST: =DX+2` |
 | `[up]` `[down]` `[nearest]` | Rounds a fraction. Down if not given. | `DEF: /2 [up] dodge` |
-| `disabled` | Stops the roll. Success roll tags only (section 3). | `DEF: disabled` |
+| `disabled` | Stops the roll. Success roll tags, `REACT` and `DMG` (section 3). | `DEF: disabled` |
 
 A set value can use numbers, `+ - * /`, brackets, the scores `ST` `DX` `IQ` `HT` `Will` `Per` `HP` `FP` `Basic Speed` `Basic Move`, and the names of the character's skills, spells and powers.
 
@@ -54,8 +54,9 @@ A number changes effective skill, not the 3d6 roll. These tags take `+`, `x`, `/
 
 `disabled` in place of an amount stops the rolls the part matches. No dice are thrown, the modifier stack is kept, and chat shows the roll as disabled. A disabled roll does not call for a `Consciousness Roll` and spends no effects.
 
-- It works on `ST` `DX` `IQ` `HT` `WILL` `PER`, `CHECK`, `SKILL` `SPELL` `POWER` `OTHER`, `ATK`, `@ATK`, `DEF` and `@DEF`, with the same filters and conditionals as any other amount. `ATK: disabled ranged` stops ranged attacks only, and `IFT: NAME(Orc); DEF: disabled` stops defenses against orcs.
-- It stops attribute, skill, spell, power, Other ability, attack and defense rolls. It does not stop the rolls after injury (section 7), which `IMMUNE` stops.
+- It works on `ST` `DX` `IQ` `HT` `WILL` `PER`, `CHECK`, `SKILL` `SPELL` `POWER` `OTHER`, `ATK`, `@ATK`, `DEF`, `@DEF`, `REACT` and `DMG`, with the same filters and conditionals as any other amount. `ATK: disabled ranged` stops ranged attacks only, and `IFT: NAME(Orc); DEF: disabled` stops defenses against orcs.
+- It stops attribute, skill, spell, power, Other ability, attack, defense, reaction and damage rolls. It does not stop the rolls after injury (section 7), which `IMMUNE` stops, or ongoing damage from `DMGO`.
+- Each part of a damage roll is checked on its own: with `DMG: disabled cut`, a "1d imp, 2d cut" attack rolls only the impaling part.
 - A disabled defense leaves the attack waiting in the combat tracker, so another defense can be chosen or the attack removed with no defense.
 
 ### Damage and injury
@@ -197,6 +198,8 @@ A major groin wound leaves the knockdown roll in the tracker for the GM to choos
 | `Pinned; ATK: disabled` | Cannot attack |
 | `Unseen Attacker; @DEF: disabled` | On the attacker, targeted at the victim: the victim cannot defend against the bearer |
 | `Paralyzed; CHECK: disabled` | No attribute, skill, spell, power, attack or defense rolls |
+| `Pacified; DMG: disabled` | No damage rolls |
+| `Unnoticed; REACT: disabled` | No reaction rolls |
 | `Surprised; DEF: =0` | Defends at 0: only a 3 or 4 succeeds |
 | `Grapple; DX: =Wrestling+2` | DX rolls are made against Wrestling+2 |
 | `Untrained; SKILL: =DX-4 Stealth, Climbing` | Stealth and Climbing are rolled at DX-4 |
