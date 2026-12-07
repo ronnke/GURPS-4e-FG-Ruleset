@@ -338,9 +338,9 @@ conditionnames = {
 };
 
 conditionpresets = {
-	["AoA (Double)"] = { sEffectName = "All Out Attack (Double)", nDuration = 1, sExpiration = "", sTags = "DEF: =0" },
-	["AoA (Determined)"] = { sEffectName = "All Out Attack (Determined)", nDuration = 1, sExpiration = "", sTags = "DEF: =0;ATK: +4 melee;ATK: +1 ranged;" },
-	["AoA (Strong)"] = { sEffectName = "All Out Attack (Strong)", nDuration = 1, sExpiration = "", sTags = "DEF: =0;DMG: +2 melee" },
+	["AoA (Double)"] = { sEffectName = "All Out Attack (Double)", nDuration = 1, sExpiration = "", sTags = "DEF: disabled" },
+	["AoA (Determined)"] = { sEffectName = "All Out Attack (Determined)", nDuration = 1, sExpiration = "", sTags = "DEF: disabled;ATK: +4 melee;ATK: +1 ranged;" },
+	["AoA (Strong)"] = { sEffectName = "All Out Attack (Strong)", nDuration = 1, sExpiration = "", sTags = "DEF: disabled;DMG: +2 melee" },
 	["AoD (Dodge)"] = { sEffectName = "All Out Defense (Dodge)", nDuration = 1, sExpiration = "", sTags = "DEF: +2 dodge" },
 	["AoD (Parry)"] = { sEffectName = "All Out Defense (Parry)", nDuration = 1, sExpiration = "", sTags = "DEF: +2 parry" },
 	["AoD (Block)"] = { sEffectName = "All Out Defense (Block)", nDuration = 1, sExpiration = "", sTags = "DEF: +2 block" },

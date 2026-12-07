@@ -526,6 +526,7 @@
 	<string name="injuryroll_title_stun">Recover from Physical Stun</string>
 	<string name="init_message_randomoff">Random initiative is off, so there is nothing to roll.</string>
 	<string name="roll_tooltip_aftereffects">%s after effects</string>
+	<string name="roll_message_disabled">[ Roll Disabled ]</string>
 
 	<!-- Effects -->
 	<string name="effect_label_durunitrnd">SEC</string>
