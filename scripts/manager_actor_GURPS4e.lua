@@ -44,8 +44,7 @@ function onInit()
 	-- HP summary ("current / max") in place of CoreRPG's d20 fields
 	GameManager.setFunction("onActorGetHealthSummary", ActorManagerGURPS4e.getHealthSummary);
 
-	-- The dead, the destroyed, the mortally wounded and the unconscious count as dying or dead, not those at -1xHP or worse
-	ActorHealthManager.isDyingOrDeadStatus = ActorManagerGURPS4e.isDyingOrDeadStatus;
+	-- Replaces ActorHealthManager.isDyingOrDead: GURPS decides who is down, immunities included
 	ActorHealthManager.isDyingOrDead = ActorManagerGURPS4e.isDyingOrDead;
 
 	-- A PC's pools are under "attributes" on the sheet; an NPC's or vehicle's are on its CT entry
@@ -377,10 +376,6 @@ function isDyingOrDead(v)
 		return false;
 	end
 	return ActionInjuryRoll.isDown(rActor);
-end
-
-function isDyingOrDeadStatus(sStatus)
-	return (sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DEAD) or (sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED);
 end
 
 --
