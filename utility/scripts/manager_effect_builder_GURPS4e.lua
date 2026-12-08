@@ -190,12 +190,13 @@ function getAmountKinds(sTag)
 	return tKinds;
 end
 
-function hasRounding(sAmount)
-	return (sAmount == AMOUNT_MULTIPLY) or (sAmount == AMOUNT_DIVIDE) or (sAmount == AMOUNT_SET);
-end
-
 function hasAmountValue(sAmount)
 	return (sAmount ~= AMOUNT_DISABLED);
+end
+
+function hasRounding(sTag, sAmount)
+	local tRules = EffectManagerGURPS4e.getTagRules(sTag) or {};
+	return (tRules.bMultiply == true) and EffectBuilderManagerGURPS4e.hasAmountValue(sAmount);
 end
 
 function getFlags()
@@ -487,7 +488,7 @@ local function buildAmount(tPart)
 	else
 		sAmount = buildAddValue(tPart);
 	end
-	if EffectBuilderManagerGURPS4e.hasRounding(tPart.sAmount) and ((tPart.sRound or "") ~= "") then
+	if EffectBuilderManagerGURPS4e.hasRounding(tPart.sTag, tPart.sAmount) and ((tPart.sRound or "") ~= "") then
 		sAmount = string.format("%s [%s]", sAmount, tPart.sRound);
 	end
 	return sAmount;
@@ -592,7 +593,7 @@ local function describeFilters(tPart)
 	return tClauses;
 end
 
-local function describeAmount(tPart)
+local function describeAmountValue(tPart)
 	local sNoun = getTagNoun(tPart.sTag);
 	local sValue = StringManager.trim(tPart.sValue or "");
 	if tPart.sAmount == AMOUNT_DISABLED then
@@ -607,8 +608,12 @@ local function describeAmount(tPart)
 		end
 		return string.format(sFormat, buildAddValue(tPart), sNoun);
 	end
-	local sText = string.format(Interface.getString("effect_builder_desc_" .. tPart.sAmount), sNoun, sValue);
-	if (tPart.sRound or "") ~= "" then
+	return string.format(Interface.getString("effect_builder_desc_" .. tPart.sAmount), sNoun, sValue);
+end
+
+local function describeAmount(tPart)
+	local sText = describeAmountValue(tPart);
+	if EffectBuilderManagerGURPS4e.hasRounding(tPart.sTag, tPart.sAmount) and ((tPart.sRound or "") ~= "") then
 		sText = string.format(Interface.getString("effect_builder_desc_round"), sText, Interface.getString("effect_builder_round_" .. tPart.sRound):lower());
 	end
 	return sText;
@@ -716,6 +721,16 @@ local function addModifierWarnings(tWarnings, tPart, tTags)
 	end
 end
 
+local function addCheckWarnings(tWarnings, tPart)
+	for _,tCheck in ipairs(tPart.tChecks) do
+		if StringManager.trim(tCheck.sValue or "") == "" then
+			addWarning(tWarnings, "effect_builder_warn_emptycheck");
+		elseif hasParentheses(tCheck.sValue) then
+			addWarning(tWarnings, "effect_builder_warn_parentheses", tCheck.sValue);
+		end
+	end
+end
+
 function getWarnings(tModel)
 	local tWarnings = {};
 	if StringManager.trim(tModel.sName or "") == "" then
@@ -733,12 +748,8 @@ function getWarnings(tModel)
 		if tPart.sKind == PART_MODIFIER then
 			addModifierWarnings(tWarnings, tPart, tTags);
 		elseif tPart.sKind == PART_CONDITIONAL then
-			for _,tCheck in ipairs(tPart.tChecks) do
-				if StringManager.trim(tCheck.sValue or "") == "" then
-					addWarning(tWarnings, "effect_builder_warn_emptycheck");
-				elseif hasParentheses(tCheck.sValue) then
-					addWarning(tWarnings, "effect_builder_warn_parentheses", tCheck.sValue);
-				end
+			if tPart.sKeyword ~= KEYWORD_ELSE then
+				addCheckWarnings(tWarnings, tPart);
 			end
 			local tNext = tModel.tParts[nIndex + 1];
 			if not tNext or (tNext.sKind == PART_CONDITIONAL) then

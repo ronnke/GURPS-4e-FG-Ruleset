@@ -676,6 +676,7 @@
 	<string name="effect_builder_negate_not">not</string>
 	<string name="effect_builder_preset_choose">Choose a condition</string>
 	<string name="effect_builder_round_default">Down</string>
+	<string name="effect_builder_round_down">Down</string>
 	<string name="effect_builder_round_nearest">To nearest</string>
 	<string name="effect_builder_round_up">Up</string>
 	<string name="effect_builder_self_any">Any target</string>

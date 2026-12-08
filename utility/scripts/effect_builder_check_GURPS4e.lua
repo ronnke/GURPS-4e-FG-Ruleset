@@ -13,7 +13,11 @@ function setCheck(nIndex, tCheck)
 	_bLoading = true;
 
 	local tItems = { { sValue = "", sText = Interface.getString("effect_builder_check_raw") } };
-	for _,sCheck in ipairs(EffectBuilderManagerGURPS4e.getConditionalChecks()) do
+	local tChecks = EffectBuilderManagerGURPS4e.getConditionalChecks();
+	if ((tCheck.sCheck or "") ~= "") and not StringManager.contains(tChecks, tCheck.sCheck) then
+		table.insert(tChecks, tCheck.sCheck);
+	end
+	for _,sCheck in ipairs(tChecks) do
 		table.insert(tItems, { sValue = sCheck, sText = EffectBuilderManagerGURPS4e.getCheckLabel(sCheck) });
 	end
 	check.setItems(tItems);
