@@ -3,15 +3,17 @@
 -- attribution and copyright information.
 --
 
+local APPLIES_ALL = "";
+local APPLIES_ONLY = "only";
+local APPLIES_EXCEPT = "except";
+
 local _tPart = nil;
 local _bLoading = false;
 
 function onInit()
 	local tItems = {};
-	for _,tGroup in ipairs(EffectBuilderManagerGURPS4e.getTagGroups()) do
-		for _,sTag in ipairs(tGroup.tTags) do
-			table.insert(tItems, { sValue = sTag, sText = string.format("%s: %s", tGroup.sLabel, EffectBuilderManagerGURPS4e.getTagLabel(sTag)) });
-		end
+	for _,sTag in ipairs(EffectBuilderManagerGURPS4e.getTags()) do
+		table.insert(tItems, { sValue = sTag, sText = EffectBuilderManagerGURPS4e.getTagLabel(sTag) });
 	end
 	tag.setItems(tItems);
 	round.setItems({
@@ -21,9 +23,9 @@ function onInit()
 	});
 end
 
-local function joinWords(tWords)
-	return table.concat(tWords or {}, ", ");
-end
+--
+-- Filter words
+--
 
 local function splitWords(s)
 	local tWords = {};
@@ -35,19 +37,64 @@ local function splitWords(s)
 	return tWords;
 end
 
+local function getAppliesMode(tPart)
+	if #(tPart.tOnly or {}) > 0 then
+		return APPLIES_ONLY;
+	elseif #(tPart.tExcept or {}) > 0 then
+		return APPLIES_EXCEPT;
+	end
+	return APPLIES_ALL;
+end
+
+local function getWordsText(tPart, sMode)
+	if sMode == APPLIES_EXCEPT then
+		return table.concat(tPart.tExcept, ", ");
+	end
+	local tWords = {};
+	for _,s in ipairs(tPart.tOnly or {}) do
+		table.insert(tWords, s);
+	end
+	for _,s in ipairs(tPart.tExcept or {}) do
+		table.insert(tWords, "!" .. s);
+	end
+	return table.concat(tWords, ", ");
+end
+
+local function setFilters(tPart, sMode, sWords)
+	tPart.tOnly, tPart.tExcept = {}, {};
+	if sMode == APPLIES_ALL then
+		return;
+	end
+	for _,sWord in ipairs(splitWords(sWords)) do
+		local sExcept = sWord:match("^!%s*(.+)$");
+		if sMode == APPLIES_EXCEPT then
+			table.insert(tPart.tExcept, sExcept or sWord);
+		elseif sExcept then
+			table.insert(tPart.tExcept, sExcept);
+		else
+			table.insert(tPart.tOnly, sWord);
+		end
+	end
+end
+
+--
+-- Editing
+--
+
 function setPart(tPart)
 	_tPart = tPart;
+	local sMode = getAppliesMode(tPart);
 	_bLoading = true;
 	tag.setValue(tPart.sTag);
 	self.refreshTagOptions();
 	amount.setValue(tPart.sAmount);
 	value.setValue(tPart.sValue or "");
 	round.setValue(tPart.sRound or "");
-	only.setValue(joinWords(tPart.tOnly));
-	except.setValue(joinWords(tPart.tExcept));
+	applies.setValue(sMode);
+	words.setValue(getWordsText(tPart, sMode));
 	selftarget.setValue(tPart.sSelf or "");
 	_bLoading = false;
-	self.refreshAmountFields();
+	self.refreshFields();
 end
 
 function refreshTagOptions()
@@ -56,25 +103,28 @@ function refreshTagOptions()
 		table.insert(tKinds, { sValue = sKind, sText = Interface.getString("effect_builder_amount_" .. sKind) });
 	end
 	amount.setItems(tKinds);
-	amount.setVisible(#tKinds > 0);
-	amount_label.setVisible(#tKinds > 0);
 
 	local tWords = {};
 	for _,sWord in ipairs(EffectBuilderManagerGURPS4e.getSuggestions(tag.getValue(), parentcontrol.window.getBearerNode())) do
 		table.insert(tWords, { sValue = sWord, sText = sWord });
 	end
-	only_add.setItems(tWords);
-	except_add.setItems(tWords);
+	suggestions.setItems(tWords);
 end
 
-function refreshAmountFields()
+function refreshFields()
 	local sAmount = amount.getValue();
-	local bValue = (sAmount ~= "") and EffectBuilderManagerGURPS4e.hasAmountValue(sAmount);
+	local bAmount = (amount.getValueCount() > 0);
 	local bRound = EffectBuilderManagerGURPS4e.hasRounding(sAmount);
-	value_label.setVisible(bValue);
-	value.setVisible(bValue);
+	local bWords = (applies.getValue() ~= APPLIES_ALL);
+	amount_label.setVisible(bAmount);
+	amount.setVisible(bAmount);
+	value.setVisible(bAmount and EffectBuilderManagerGURPS4e.hasAmountValue(sAmount));
 	round_label.setVisible(bRound);
 	round.setVisible(bRound);
+	words_label.setVisible(bWords);
+	words.setVisible(bWords);
+	suggestions_label.setVisible(bWords);
+	suggestions.setVisible(bWords);
 end
 
 function onTagChanged()
@@ -96,22 +146,29 @@ function onAmountChanged()
 	if _bLoading then
 		return;
 	end
-	self.refreshAmountFields();
+	self.refreshFields();
 	self.onFieldChanged();
 end
 
-function addWord(cTarget, sWord)
+function onAppliesChanged()
+	if _bLoading then
+		return;
+	end
+	self.refreshFields();
+	self.onFieldChanged();
+end
+
+function addWord(sWord)
 	if _bLoading or (sWord == "") then
 		return;
 	end
-	local tWords = splitWords(cTarget.getValue());
+	local tWords = splitWords(words.getValue());
 	if not StringManager.contains(tWords, sWord) then
 		table.insert(tWords, sWord);
 	end
-	cTarget.setValue(joinWords(tWords));
+	words.setValue(table.concat(tWords, ", "));
 	_bLoading = true;
-	only_add.setValue("");
-	except_add.setValue("");
+	suggestions.setValue("");
 	_bLoading = false;
 end
 
@@ -123,8 +180,7 @@ function onFieldChanged()
 	_tPart.sAmount = amount.getValue();
 	_tPart.sValue = value.getValue();
 	_tPart.sRound = round.getValue();
-	_tPart.tOnly = splitWords(only.getValue());
-	_tPart.tExcept = splitWords(except.getValue());
 	_tPart.sSelf = selftarget.getValue();
+	setFilters(_tPart, applies.getValue(), words.getValue());
 	parentcontrol.window.onPartChanged();
 end

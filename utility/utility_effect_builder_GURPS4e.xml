@@ -6,6 +6,60 @@
 -->
 
 <root>
+	<!-- Templates -->
+	<template name="string_effect_builder">
+		<simplestringc>
+			<anchored height="20" />
+			<frame name="fielddark" offset="7,5,7,5" />
+			<stateframe>
+				<keyedit name="fieldfocus" offset="7,5,7,5" />
+				<hover name="fieldfocus" offset="7,5,7,5" />
+			</stateframe>
+			<script>
+				function onValueChanged()
+					window.onFieldChanged();
+				end
+			</script>
+		</simplestringc>
+	</template>
+	<template name="combobox_effect_builder">
+		<comboboxc>
+			<anchored height="20" />
+			<listdirection>down</listdirection>
+			<listmaxsize>12</listmaxsize>
+			<unsorted />
+			<script>
+				function onValueChanged()
+					window.onFieldChanged();
+				end
+			</script>
+		</comboboxc>
+	</template>
+	<template name="cycler_effect_builder">
+		<button_stringcycler_content_column>
+			<sourceless />
+			<script>
+				function onValueChanged()
+					window.onFieldChanged();
+				end
+			</script>
+		</button_stringcycler_content_column>
+	</template>
+	<template name="box_effect_builder">
+		<genericcontrol>
+			<frame name="groupbox" offset="5,5,5,5" />
+			<disabled />
+		</genericcontrol>
+	</template>
+	<template name="header_effect_builder">
+		<label>
+			<anchored position="insidetopleft" offset="5,2" height="20">
+				<right offset="-5" />
+			</anchored>
+			<font>reference-b</font>
+		</label>
+	</template>
+
 	<!-- Builder window -->
 	<windowclass name="effect_builder">
 		<frame>utilitybox</frame>
@@ -26,125 +80,49 @@
 			<anchor_content_utilitybox_top />
 			<anchor_content_utilitybox_bottom />
 
-			<label_content_column name="name_label">
+			<genericcontrol name="namebar">
+				<anchored to="contentanchor" height="20">
+					<top relation="relative" offset="5" postoffset="10" />
+					<left />
+					<right />
+				</anchored>
+				<disabled />
+			</genericcontrol>
+			<label name="name_label">
+				<anchored to="namebar" position="insidetopleft" width="45" />
 				<static textres="effect_builder_label_name" />
-			</label_content_column>
-			<stringc_content_column_single name="name">
-				<anchored>
-					<right offset="-10" />
+			</label>
+			<string_effect_builder name="name">
+				<anchored to="namebar">
+					<top />
+					<left parent="name_label" anchor="right" offset="10" />
+					<right anchor="center" offset="-20" />
 				</anchored>
 				<script>
 					function onValueChanged()
 						window.onNameChanged();
 					end
 				</script>
-			</stringc_content_column_single>
-
-			<label_content_column name="preset_label">
+			</string_effect_builder>
+			<label name="preset_label">
+				<anchored to="namebar" width="75">
+					<top />
+					<left anchor="center" />
+				</anchored>
 				<static textres="effect_builder_label_preset" />
-			</label_content_column>
-			<comboboxc_content_column name="preset">
-				<listmaxsize>12</listmaxsize>
+			</label>
+			<combobox_effect_builder name="preset">
+				<anchored to="namebar">
+					<top />
+					<left parent="preset_label" anchor="right" offset="10" />
+					<right offset="-5" />
+				</anchored>
 				<script>
 					function onValueChanged()
 						window.onPresetSelected(getValue());
 					end
 				</script>
-			</comboboxc_content_column>
-
-			<label_content_column name="preview_label">
-				<static textres="effect_builder_label_preview" />
-			</label_content_column>
-			<stringc_content_column_noframe_static name="preview" />
-			<stringc_content_column_noframe_static name="warnings">
-				<font>reference-i</font>
-				<invisible />
-			</stringc_content_column_noframe_static>
-
-			<genericcontrol name="partcontrols">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="10" postoffset="10" />
-					<left />
-					<right />
-				</anchored>
-				<disabled />
-			</genericcontrol>
-			<label name="add_label">
-				<anchored to="partcontrols" position="insidetopleft" height="20" />
-				<static textres="effect_builder_label_add" />
-			</label>
-			<button_text_sm name="add_modifier">
-				<anchored to="add_label" position="righthigh" offset="10,0" width="70" height="20" />
-				<state textres="effect_builder_kind_modifier" />
-				<script>
-					function onButtonPress()
-						window.addPart(EffectBuilderManagerGURPS4e.PART_MODIFIER);
-					end
-				</script>
-			</button_text_sm>
-			<button_text_sm name="add_conditional">
-				<anchored to="add_modifier" position="righthigh" offset="5,0" width="70" height="20" />
-				<state textres="effect_builder_kind_conditional" />
-				<script>
-					function onButtonPress()
-						window.addPart(EffectBuilderManagerGURPS4e.PART_CONDITIONAL);
-					end
-				</script>
-			</button_text_sm>
-			<button_text_sm name="add_name">
-				<anchored to="add_conditional" position="righthigh" offset="5,0" width="50" height="20" />
-				<state textres="effect_builder_kind_name" />
-				<script>
-					function onButtonPress()
-						window.addPart(EffectBuilderManagerGURPS4e.PART_NAME);
-					end
-				</script>
-			</button_text_sm>
-			<button_text_sm name="add_flag">
-				<anchored to="add_name" position="righthigh" offset="5,0" width="50" height="20" />
-				<state textres="effect_builder_kind_flag" />
-				<script>
-					function onButtonPress()
-						window.addPart(EffectBuilderManagerGURPS4e.PART_FLAG);
-					end
-				</script>
-			</button_text_sm>
-			<button_text_sm name="add_text">
-				<anchored to="add_flag" position="righthigh" offset="5,0" width="50" height="20" />
-				<state textres="effect_builder_kind_text" />
-				<script>
-					function onButtonPress()
-						window.addPart(EffectBuilderManagerGURPS4e.PART_TEXT);
-					end
-				</script>
-			</button_text_sm>
-			<button_text_sm name="part_delete">
-				<anchored to="partcontrols" position="insidetopright" width="60" height="20" />
-				<state textres="effect_builder_button_delete" />
-				<script>
-					function onButtonPress()
-						window.deleteSelectedPart();
-					end
-				</script>
-			</button_text_sm>
-			<button_text_sm name="part_down">
-				<anchored to="part_delete" position="lefthigh" offset="5,0" width="50" height="20" />
-				<state textres="effect_builder_button_down" />
-				<script>
-					function onButtonPress()
-						window.moveSelectedPart(1);
-					end
-				</script>
-			</button_text_sm>
-			<button_text_sm name="part_up">
-				<anchored to="part_down" position="lefthigh" offset="5,0" width="50" height="20" />
-				<state textres="effect_builder_button_up" />
-				<script>
-					function onButtonPress()
-						window.moveSelectedPart(-1);
-					end
-				</script>
-			</button_text_sm>
+			</combobox_effect_builder>
 
 			<genericcontrol name="buttonanchor">
 				<anchored to="contentanchor" height="20">
@@ -182,14 +160,107 @@
 				</script>
 			</button_text>
 
-			<windowlist name="parts">
-				<anchored to="contentanchor">
-					<top relation="current" offset="10" />
-					<left />
-					<right anchor="center" offset="-20" />
-					<bottom parent="bottomanchor" relation="current" offset="-10" />
+			<box_effect_builder name="previewbox">
+				<anchored to="contentanchor" height="80">
+					<bottom parent="bottomanchor" relation="relative" offset="-15" postoffset="-10" />
+					<left offset="5" />
+					<right offset="-5" />
 				</anchored>
-				<frame name="groupbox" offset="10,10,10,10" />
+			</box_effect_builder>
+			<header_effect_builder name="preview_label">
+				<anchored to="previewbox" />
+				<static textres="effect_builder_label_preview" />
+			</header_effect_builder>
+			<simplestringc name="preview">
+				<anchored to="preview_label" position="belowleft" offset="0,0">
+					<right parent="previewbox" offset="-5" />
+				</anchored>
+				<font>reference-r</font>
+				<multilinespacing>18</multilinespacing>
+				<nodrag />
+				<readonly />
+			</simplestringc>
+			<simplestringc name="warnings">
+				<anchored to="preview" position="belowleft" offset="0,2">
+					<right parent="previewbox" offset="-5" />
+					<bottom parent="previewbox" offset="-5" />
+				</anchored>
+				<font>reference-i</font>
+				<multilinespacing>18</multilinespacing>
+				<nodrag />
+				<readonly />
+			</simplestringc>
+			<scrollbar_content_base>
+				<anchored to="warnings" />
+				<target>warnings</target>
+			</scrollbar_content_base>
+
+			<box_effect_builder name="partsbox">
+				<anchored to="contentanchor">
+					<top relation="current" offset="5" />
+					<left offset="5" />
+					<right anchor="center" offset="-10" />
+					<bottom parent="bottomanchor" relation="current" offset="-15" />
+				</anchored>
+			</box_effect_builder>
+			<header_effect_builder name="parts_label">
+				<anchored to="partsbox" />
+				<static textres="effect_builder_label_parts" />
+			</header_effect_builder>
+			<combobox_effect_builder name="add_part">
+				<anchored to="partsbox" width="100">
+					<left offset="5" />
+					<bottom offset="-3" />
+				</anchored>
+				<parameters>
+					<defaultlabelres>effect_builder_button_addpart</defaultlabelres>
+					<labelsres>effect_builder_kind_modifier|effect_builder_kind_conditional|effect_builder_kind_name|effect_builder_kind_flag|effect_builder_kind_text</labelsres>
+					<values>modifier|conditional|name|flag|text</values>
+				</parameters>
+				<listdirection>up</listdirection>
+				<script>
+					function onValueChanged()
+						window.onAddPartSelected(getValue());
+					end
+				</script>
+			</combobox_effect_builder>
+			<button_text_sm name="part_delete">
+				<anchored to="partsbox" width="55" height="20">
+					<right offset="-5" />
+					<bottom offset="-3" />
+				</anchored>
+				<state textres="effect_builder_button_delete" />
+				<script>
+					function onButtonPress()
+						window.deleteSelectedPart();
+					end
+				</script>
+			</button_text_sm>
+			<button_text_sm name="part_down">
+				<anchored to="part_delete" position="lefthigh" offset="5,0" width="50" height="20" />
+				<state textres="effect_builder_button_down" />
+				<script>
+					function onButtonPress()
+						window.moveSelectedPart(1);
+					end
+				</script>
+			</button_text_sm>
+			<button_text_sm name="part_up">
+				<anchored to="part_down" position="lefthigh" offset="5,0" width="40" height="20" />
+				<state textres="effect_builder_button_up" />
+				<script>
+					function onButtonPress()
+						window.moveSelectedPart(-1);
+					end
+				</script>
+			</button_text_sm>
+			<windowlist name="parts">
+				<anchored to="partsbox">
+					<top parent="parts_label" anchor="bottom" offset="5" />
+					<left offset="5" />
+					<right offset="-15" />
+					<bottom parent="part_delete" anchor="top" offset="-8" />
+				</anchored>
 				<class>effect_builder_part</class>
 				<script>
 					function onSortCompare(w1, w2)
@@ -202,14 +273,25 @@
 				<target>parts</target>
 			</scrollbar_content_base>
 
-			<subwindow name="editor">
+			<box_effect_builder name="editorbox">
 				<anchored to="contentanchor">
-					<top relation="current" offset="10" />
+					<top relation="current" offset="5" />
 					<left anchor="center" offset="10" />
-					<right />
-					<bottom parent="bottomanchor" relation="current" offset="-10" />
+					<right offset="-5" />
+					<bottom parent="bottomanchor" relation="current" offset="-15" />
 				</anchored>
-				<frame name="groupbox" offset="10,10,10,10" />
+			</box_effect_builder>
+			<header_effect_builder name="editor_label">
+				<anchored to="editorbox" />
+			</header_effect_builder>
+			<subwindow name="editor">
+				<anchored to="editorbox">
+					<top parent="editor_label" anchor="bottom" offset="5" />
+					<left offset="5" />
+					<right offset="-5" />
+					<bottom offset="-5" />
+				</anchored>
+				<activate />
 				<fastinit />
 			</subwindow>
 
@@ -226,7 +308,7 @@
 			<anchor_listitem_right_sm />
 
 			<spacer_listitem_left name="indent">
-				<anchored width="20" />
+				<anchored width="15" />
 				<invisible />
 			</spacer_listitem_left>
 			<stringc_listitem_center_noframe_static name="description">
@@ -254,7 +336,7 @@
 			</label_content_column>
 			<comboboxc_content_column name="tag">
 				<unsorted />
-				<listmaxsize>12</listmaxsize>
+				<listmaxsize>14</listmaxsize>
 				<script>
 					function onValueChanged()
 						window.onTagChanged();
@@ -266,6 +348,9 @@
 				<static textres="effect_builder_label_amount" />
 			</label_content_column>
 			<comboboxc_content_column name="amount">
+				<anchored width="110">
+					<right merge="delete" />
+				</anchored>
 				<unsorted />
 				<script>
 					function onValueChanged()
@@ -273,20 +358,11 @@
 					end
 				</script>
 			</comboboxc_content_column>
-
-			<label_content_column name="value_label">
-				<static textres="effect_builder_label_value" />
-			</label_content_column>
-			<stringc_content_column_single name="value">
-				<anchored>
-					<right offset="-10" />
+			<string_effect_builder name="value">
+				<anchored to="amount" position="righthigh" offset="15,0">
+					<right parent="contentanchor" offset="-10" />
 				</anchored>
-				<script>
-					function onValueChanged()
-						window.onFieldChanged();
-					end
-				</script>
-			</stringc_content_column_single>
+			</string_effect_builder>
 
 			<label_content_column name="round_label">
 				<static textres="effect_builder_label_round" />
@@ -300,35 +376,26 @@
 				</script>
 			</comboboxc_content_column>
 
-			<label_content_column name="only_label">
-				<static textres="effect_builder_label_only" />
+			<label_content_column name="applies_label">
+				<static textres="effect_builder_label_applies" />
 			</label_content_column>
-			<stringc_content_column name="only">
-				<anchored>
-					<right offset="-10" />
-				</anchored>
+			<cycler_effect_builder name="applies">
+				<parameters>
+					<defaultlabelres>effect_builder_applies_all</defaultlabelres>
+					<labelsres>effect_builder_applies_only|effect_builder_applies_except</labelsres>
+					<values>only|except</values>
+				</parameters>
 				<script>
 					function onValueChanged()
-						window.onFieldChanged();
+						window.onAppliesChanged();
 					end
 				</script>
-			</stringc_content_column>
-			<label_content_column name="only_add_label">
-				<static textres="effect_builder_label_addword" />
-			</label_content_column>
-			<comboboxc_content_column name="only_add">
-				<listmaxsize>12</listmaxsize>
-				<script>
-					function onValueChanged()
-						window.addWord(only, getValue());
-					end
-				</script>
-			</comboboxc_content_column>
+			</cycler_effect_builder>
 
-			<label_content_column name="except_label">
-				<static textres="effect_builder_label_except" />
+			<label_content_column name="words_label">
+				<static textres="effect_builder_label_words" />
 			</label_content_column>
-			<stringc_content_column name="except">
+			<stringc_content_column name="words">
 				<anchored>
 					<right offset="-10" />
 				</anchored>
@@ -338,14 +405,15 @@
 					end
 				</script>
 			</stringc_content_column>
-			<label_content_column name="except_add_label">
-				<static textres="effect_builder_label_addword" />
+
+			<label_content_column name="suggestions_label">
+				<static textres="effect_builder_label_suggestions" />
 			</label_content_column>
-			<comboboxc_content_column name="except_add">
+			<comboboxc_content_column name="suggestions">
 				<listmaxsize>12</listmaxsize>
 				<script>
 					function onValueChanged()
-						window.addWord(except, getValue());
+						window.addWord(getValue());
 					end
 				</script>
 			</comboboxc_content_column>
@@ -353,26 +421,13 @@
 			<label_content_column name="selftarget_label">
 				<static textres="effect_builder_label_self" />
 			</label_content_column>
-			<button_stringcycler_content_column name="selftarget">
-				<sourceless />
+			<cycler_effect_builder name="selftarget">
 				<parameters>
 					<defaultlabelres>effect_builder_self_any</defaultlabelres>
 					<labelsres>effect_builder_self_only|effect_builder_self_never</labelsres>
 					<values>self|!self</values>
 				</parameters>
-				<script>
-					function onValueChanged()
-						window.onFieldChanged();
-					end
-				</script>
-			</button_stringcycler_content_column>
-
-			<stringc_content_column_noframe_static name="hint">
-				<anchored>
-					<left offset="10" />
-				</anchored>
-				<static textres="effect_builder_hint_words" />
-			</stringc_content_column_noframe_static>
+			</cycler_effect_builder>
 		</sheetdata>
 	</windowclass>
 
@@ -384,40 +439,28 @@
 			<label_content_column name="keyword_label">
 				<static textres="effect_builder_label_keyword" />
 			</label_content_column>
-			<button_stringcycler_content_column name="keyword">
-				<sourceless />
+			<cycler_effect_builder name="keyword">
 				<parameters>
 					<defaultlabelres>effect_builder_keyword_if</defaultlabelres>
 					<labelsres>effect_builder_keyword_elseif|effect_builder_keyword_else</labelsres>
 					<values>ELSEIF|ELSE</values>
 				</parameters>
-				<script>
-					function onValueChanged()
-						window.onFieldChanged();
-					end
-				</script>
-			</button_stringcycler_content_column>
+			</cycler_effect_builder>
 
 			<label_content_column name="subject_label">
 				<static textres="effect_builder_label_subject" />
 			</label_content_column>
-			<button_stringcycler_content_column name="subject">
-				<sourceless />
+			<cycler_effect_builder name="subject">
 				<parameters>
 					<defaultlabelres>effect_builder_subject_bearer</defaultlabelres>
 					<labelsres>effect_builder_subject_other</labelsres>
 					<values>T</values>
 				</parameters>
-				<script>
-					function onValueChanged()
-						window.onFieldChanged();
-					end
-				</script>
-			</button_stringcycler_content_column>
+			</cycler_effect_builder>
 
 			<windowlist name="checks">
 				<anchored to="contentanchor">
-					<top relation="relative" offset="10" postoffset="10" />
+					<top relation="relative" offset="10" postoffset="5" />
 					<left />
 					<right />
 				</anchored>
@@ -446,14 +489,14 @@
 	</windowclass>
 
 	<windowclass name="effect_builder_check">
-		<margins control="0,0,0,2" />
+		<margins control="0,0,0,4" />
 		<script file="utility/scripts/effect_builder_check_GURPS4e.lua" />
 		<sheetdata>
 			<anchor_listitem_left_sm />
 			<anchor_listitem_right_sm />
 
 			<stringcycler_listitem_base name="join">
-				<anchored to="leftanchor" width="35" height="20">
+				<anchored to="leftanchor" width="30" height="20">
 					<top />
 					<left relation="relative" offset="10" postoffset="10" />
 				</anchored>
@@ -470,7 +513,7 @@
 				</script>
 			</stringcycler_listitem_base>
 			<stringcycler_listitem_base name="negate">
-				<anchored to="leftanchor" width="35" height="20">
+				<anchored to="leftanchor" width="30" height="20">
 					<top />
 					<left relation="relative" offset="10" postoffset="10" />
 				</anchored>
@@ -487,11 +530,12 @@
 				</script>
 			</stringcycler_listitem_base>
 			<comboboxc_listitem_base name="check">
-				<anchored to="leftanchor" width="110">
+				<anchored to="leftanchor" width="105">
 					<top />
 					<left relation="relative" offset="10" postoffset="10" />
 				</anchored>
 				<unsorted />
+				<listmaxsize>10</listmaxsize>
 				<script>
 					function onValueChanged()
 						window.onCheckChanged();
@@ -517,23 +561,13 @@
 					end
 				</script>
 			</comboboxc_listitem_center>
-			<simplestringc name="value">
-				<anchored to="rightanchor" height="20">
+			<string_effect_builder name="value">
+				<anchored to="rightanchor">
 					<top />
 					<left parent="leftanchor" relation="current" offset="10" />
 					<right relation="current" offset="-10" />
 				</anchored>
-				<frame name="fielddark" offset="10,5,10,5" />
-				<stateframe>
-					<keyedit name="fieldfocus" offset="10,5,10,5" />
-					<hover name="fieldfocus" offset="10,5,10,5" />
-				</stateframe>
-				<script>
-					function onValueChanged()
-						window.onFieldChanged();
-					end
-				</script>
-			</simplestringc>
+			</string_effect_builder>
 		</sheetdata>
 	</windowclass>
 
@@ -542,9 +576,7 @@
 		<sheetdata>
 			<anchor_content_top />
 
-			<label_content_column name="text_label">
-				<static textres="effect_builder_label_text" />
-			</label_content_column>
+			<label_content_column name="text_label" />
 			<stringc_content_column name="text">
 				<anchored>
 					<right offset="-10" />

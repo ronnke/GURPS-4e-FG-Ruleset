@@ -39,12 +39,12 @@ local CHECK_STATUS = "STATUS";
 -- Catalog
 --
 
-local _tTagGroups = {
-	{ sKey = "rolls", tTags = { "CHECK", "ST", "DX", "IQ", "HT", "WILL", "PER", "SKILL", "SPELL", "POWER", "OTHER", "REACT", "INIT" } },
-	{ sKey = "combat", tTags = { "ATK", "@ATK", "DEF", "@DEF", "MOVE" } },
-	{ sKey = "dealt", tTags = { "DMG", "INJ" } },
-	{ sKey = "taken", tTags = { "@DMG", "DR", "VULN", "DMGRED", "IMMUNE", "@INJ" } },
-	{ sKey = "ongoing", tTags = { "DMGO", "FATO", "HEALO" } },
+local _tTagOrder = {
+	"CHECK", "ST", "DX", "IQ", "HT", "WILL", "PER", "SKILL", "SPELL", "POWER", "OTHER", "REACT", "INIT",
+	"ATK", "@ATK", "DEF", "@DEF", "MOVE",
+	"DMG", "INJ",
+	"@DMG", "DR", "VULN", "DMGRED", "IMMUNE", "@INJ",
+	"DMGO", "FATO", "HEALO",
 };
 local _tTypeWordTags = { ["DMGO"] = true, ["FATO"] = true, ["HEALO"] = true };
 local _tUnsignedTags = { ["DR"] = true, ["VULN"] = true, ["DMGRED"] = true, ["DMGO"] = true, ["FATO"] = true, ["HEALO"] = true };
@@ -112,36 +112,33 @@ local function getStringKey(sTag)
 	return sTag:lower():gsub("@", "vs_");
 end
 
-function getTagLabel(sTag)
-	local sLabel = Interface.getString("effect_builder_tag_" .. getStringKey(sTag));
-	if (sLabel or "") == "" then
-		return sTag;
-	end
-	return string.format("%s (%s)", sLabel, sTag);
+local function getTagNoun(sTag)
+	local sNoun = Interface.getString("effect_builder_tag_" .. getStringKey(sTag));
+	return ((sNoun or "") ~= "") and sNoun or sTag;
 end
 
-function getTagGroups()
-	local tGroups, tListed = {}, {};
-	for _,tGroup in ipairs(_tTagGroups) do
-		local tTags = {};
-		for _,sTag in ipairs(tGroup.tTags) do
-			if EffectManagerGURPS4e.getTagRules(sTag) then
-				tListed[sTag] = true;
-				table.insert(tTags, sTag);
-			end
-		end
-		table.insert(tGroups, { sLabel = Interface.getString("effect_builder_group_" .. tGroup.sKey), tTags = tTags });
+function getTagLabel(sTag)
+	local sNoun = getTagNoun(sTag);
+	if sNoun == sTag then
+		return sTag;
 	end
-	local tOther = {};
+	return string.format("%s (%s)", StringManager.capitalize(sNoun), sTag);
+end
+
+function getTags()
+	local tTags, tListed = {}, {};
+	for _,sTag in ipairs(_tTagOrder) do
+		if EffectManagerGURPS4e.getTagRules(sTag) then
+			tListed[sTag] = true;
+			table.insert(tTags, sTag);
+		end
+	end
 	for _,sTag in ipairs(EffectManagerGURPS4e.getTags()) do
 		if not tListed[sTag] then
-			table.insert(tOther, sTag);
+			table.insert(tTags, sTag);
 		end
 	end
-	if #tOther > 0 then
-		table.insert(tGroups, { sLabel = Interface.getString("effect_builder_group_other"), tTags = tOther });
-	end
-	return tGroups;
+	return tTags;
 end
 
 function getAmountKinds(sTag)
@@ -566,19 +563,22 @@ local function describeFilters(tPart)
 end
 
 local function describeAmount(tPart)
+	local sNoun = getTagNoun(tPart.sTag);
 	local sValue = StringManager.trim(tPart.sValue or "");
-	local sText;
 	if tPart.sAmount == AMOUNT_DISABLED then
-		return Interface.getString("effect_builder_desc_disabled");
-	elseif tPart.sAmount == AMOUNT_ADD then
+		return string.format(Interface.getString("effect_builder_desc_disabled"), sNoun);
+	elseif (tPart.sAmount == AMOUNT_ADD) or ((tPart.sAmount or "") == "") then
 		if sValue == "" then
-			return "";
+			return sNoun;
 		end
-		sText = buildAddValue(tPart);
-	else
-		sText = string.format(Interface.getString("effect_builder_desc_" .. tPart.sAmount), sValue);
+		local sFormat = Interface.getString("effect_builder_desc_add_" .. getStringKey(tPart.sTag));
+		if (sFormat or "") == "" then
+			sFormat = Interface.getString("effect_builder_desc_add");
+		end
+		return string.format(sFormat, buildAddValue(tPart), sNoun);
 	end
-	if EffectBuilderManagerGURPS4e.hasRounding(tPart.sAmount) and ((tPart.sRound or "") ~= "") then
+	local sText = string.format(Interface.getString("effect_builder_desc_" .. tPart.sAmount), sNoun, sValue);
+	if (tPart.sRound or "") ~= "" then
 		sText = string.format(Interface.getString("effect_builder_desc_round"), sText, Interface.getString("effect_builder_round_" .. tPart.sRound):lower());
 	end
 	return sText;
@@ -589,41 +589,33 @@ local function describeModifier(tPart)
 	for _,s in ipairs(describeFilters(tPart)) do
 		table.insert(tClauses, s);
 	end
-	local tWords = {};
-	for _,s in ipairs(tClauses) do
-		if s ~= "" then
-			table.insert(tWords, s);
-		end
-	end
-	local sLabel = EffectBuilderManagerGURPS4e.getTagLabel(tPart.sTag);
-	if #tWords == 0 then
-		return sLabel;
-	end
-	return string.format("%s: %s", sLabel, table.concat(tWords, "; "));
+	return StringManager.capitalize(table.concat(tClauses, ", "));
 end
 
-local function describeCheck(tCheck)
+local function describeCheck(tCheck, sSubject)
 	local sCheck = ((tCheck.sCheck or "") ~= "") and tCheck.sCheck:lower() or "raw";
 	local sFormat = Interface.getString(string.format("effect_builder_desc_check_%s%s", sCheck, tCheck.bNot and "_not" or ""));
 	if (sFormat or "") == "" then
 		return buildCheck(tCheck);
 	end
-	return string.format(sFormat, StringManager.trim(tCheck.sValue or ""));
+	return string.format(sFormat, sSubject, StringManager.trim(tCheck.sValue or ""));
 end
 
 local function describeConditional(tPart)
-	local sLead = Interface.getString("effect_builder_desc_" .. tPart.sKeyword:lower());
 	if tPart.sKeyword == KEYWORD_ELSE then
-		return sLead;
+		return Interface.getString("effect_builder_desc_else");
 	end
+	local bTarget = (tPart.sKeyword == KEYWORD_IFT) or (tPart.sKeyword == KEYWORD_ELSEIFT);
+	local sSubject = Interface.getString(bTarget and "effect_builder_desc_subject_other" or "effect_builder_desc_subject_bearer");
 	local tOutput = {};
 	for nIndex,tCheck in ipairs(tPart.tChecks) do
 		if nIndex > 1 then
 			table.insert(tOutput, Interface.getString("effect_builder_desc_join_" .. (tCheck.sJoin or JOIN_AND):lower()));
 		end
-		table.insert(tOutput, describeCheck(tCheck));
+		table.insert(tOutput, describeCheck(tCheck, sSubject));
 	end
-	return string.format("%s %s", sLead, table.concat(tOutput, " "));
+	local bElse = (tPart.sKeyword == KEYWORD_ELSEIF) or (tPart.sKeyword == KEYWORD_ELSEIFT);
+	return string.format(Interface.getString(bElse and "effect_builder_desc_elseif" or "effect_builder_desc_if"), table.concat(tOutput, " "));
 end
 
 function describePart(tPart)
