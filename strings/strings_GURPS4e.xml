@@ -679,6 +679,7 @@
 	<string name="effect_builder_warn_attribute">%s changes rolls against %s only. Add CHECK with the filter "%s" to reach skills, spells and powers too.</string>
 	<string name="effect_builder_warn_changed">The effect was changed elsewhere. Apply replaces that change; Reload shows it.</string>
 	<string name="effect_builder_warn_dice">%s takes no dice. Use a number.</string>
+	<string name="effect_builder_warn_emptycheck">A condition check has no value. Pick or type one.</string>
 	<string name="effect_builder_warn_emptycondition">A condition has no part after it, so it controls nothing.</string>
 	<string name="effect_builder_warn_noamount">%s has no amount, so it does nothing.</string>
 	<string name="effect_builder_warn_noname">The effect has no name.</string>
