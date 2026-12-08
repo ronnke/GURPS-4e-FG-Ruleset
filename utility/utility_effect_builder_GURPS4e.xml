@@ -316,12 +316,24 @@
 
 			<header_content_framed_headersimple name="header" />
 
-			<label_content_column name="tag_label">
+			<label_content_column name="category_label">
 				<static textres="effect_builder_label_tag" />
+			</label_content_column>
+			<comboboxc_content_column name="category">
+				<unsorted />
+				<listmaxsize>13</listmaxsize>
+				<script>
+					function onValueChanged()
+						window.onCategoryChanged();
+					end
+				</script>
+			</comboboxc_content_column>
+
+			<label_content_column name="tag_label">
+				<static textres="effect_builder_label_tagchoice" />
 			</label_content_column>
 			<comboboxc_content_column name="tag">
 				<unsorted />
-				<listmaxsize>14</listmaxsize>
 				<script>
 					function onValueChanged()
 						window.onTagChanged();
