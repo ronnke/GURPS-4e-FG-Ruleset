@@ -10,10 +10,10 @@
 	<template name="string_effect_builder">
 		<simplestringc>
 			<anchored height="20" />
-			<frame name="fielddark" offset="7,5,7,5" />
+			<frame name="fielddark" offset="10,5,10,5" />
 			<stateframe>
-				<keyedit name="fieldfocus" offset="7,5,7,5" />
-				<hover name="fieldfocus" offset="7,5,7,5" />
+				<keyedit name="fieldfocus" offset="10,5,10,5" />
+				<hover name="fieldfocus" offset="10,5,10,5" />
 			</stateframe>
 			<script>
 				function onValueChanged()
@@ -45,29 +45,14 @@
 			</script>
 		</button_stringcycler_content_column>
 	</template>
-	<template name="box_effect_builder">
-		<genericcontrol>
-			<frame name="groupbox" offset="5,5,5,5" />
-			<disabled />
-		</genericcontrol>
-	</template>
-	<template name="header_effect_builder">
-		<label>
-			<anchored position="insidetopleft" offset="5,2" height="20">
-				<right offset="-5" />
-			</anchored>
-			<font>reference-b</font>
-		</label>
-	</template>
-
 	<!-- Builder window -->
 	<windowclass name="effect_builder">
 		<frame>utilitybox</frame>
 		<placement>
-			<size width="760" height="560" />
+			<size width="780" height="580" />
 		</placement>
 		<sizelimits>
-			<minimum width="700" height="480" />
+			<minimum width="720" height="500" />
 			<dynamic />
 		</sizelimits>
 		<script file="utility/scripts/effect_builder_GURPS4e.lua" />
@@ -80,55 +65,16 @@
 			<anchor_content_utilitybox_top />
 			<anchor_content_utilitybox_bottom />
 
-			<genericcontrol name="namebar">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="5" postoffset="10" />
-					<left />
-					<right />
-				</anchored>
-				<disabled />
-			</genericcontrol>
-			<label name="name_label">
-				<anchored to="namebar" position="insidetopleft" width="45" />
-				<static textres="effect_builder_label_name" />
-			</label>
-			<string_effect_builder name="name">
-				<anchored to="namebar">
-					<top />
-					<left parent="name_label" anchor="right" offset="10" />
-					<right anchor="center" offset="-20" />
-				</anchored>
-				<script>
-					function onValueChanged()
-						window.onNameChanged();
-					end
-				</script>
-			</string_effect_builder>
-			<label name="preset_label">
-				<anchored to="namebar" width="75">
-					<top />
-					<left anchor="center" />
-				</anchored>
-				<static textres="effect_builder_label_preset" />
-			</label>
-			<combobox_effect_builder name="preset">
-				<anchored to="namebar">
-					<top />
-					<left parent="preset_label" anchor="right" offset="10" />
-					<right offset="-5" />
-				</anchored>
-				<script>
-					function onValueChanged()
-						window.onPresetSelected(getValue());
-					end
-				</script>
-			</combobox_effect_builder>
+			<sub_content_framed_groupbox_top name="sub_header">
+				<anchored height="20" />
+				<class>effect_builder_header</class>
+			</sub_content_framed_groupbox_top>
 
 			<genericcontrol name="buttonanchor">
 				<anchored to="contentanchor" height="20">
-					<bottom parent="bottomanchor" relation="relative" offset="-5" postoffset="-5" />
-					<left />
-					<right />
+					<bottom parent="bottomanchor" relation="relative" offset="0" postoffset="0" />
+					<left offset="15" />
+					<right offset="-15" />
 				</anchored>
 				<disabled />
 			</genericcontrol>
@@ -142,7 +88,7 @@
 				</script>
 			</button_text>
 			<button_text name="button_cancel">
-				<anchored to="button_apply" position="lefthigh" offset="15,0" width="80" height="20" />
+				<anchored to="button_apply" position="lefthigh" offset="10,0" width="80" height="20" />
 				<state textres="effect_builder_button_cancel" />
 				<script>
 					function onButtonPress()
@@ -160,58 +106,76 @@
 				</script>
 			</button_text>
 
-			<box_effect_builder name="previewbox">
-				<anchored to="contentanchor" height="80">
-					<bottom parent="bottomanchor" relation="relative" offset="-15" postoffset="-10" />
-					<left offset="5" />
-					<right offset="-5" />
-				</anchored>
-			</box_effect_builder>
-			<header_effect_builder name="preview_label">
-				<anchored to="previewbox" />
-				<static textres="effect_builder_label_preview" />
-			</header_effect_builder>
-			<simplestringc name="preview">
-				<anchored to="preview_label" position="belowleft" offset="0,0">
-					<right parent="previewbox" offset="-5" />
-				</anchored>
-				<font>reference-r</font>
-				<multilinespacing>18</multilinespacing>
-				<nodrag />
-				<readonly />
-			</simplestringc>
-			<simplestringc name="warnings">
-				<anchored to="preview" position="belowleft" offset="0,2">
-					<right parent="previewbox" offset="-5" />
-					<bottom parent="previewbox" offset="-5" />
-				</anchored>
-				<font>reference-i</font>
-				<multilinespacing>18</multilinespacing>
-				<nodrag />
-				<readonly />
-			</simplestringc>
-			<scrollbar_content_base>
-				<anchored to="warnings" />
-				<target>warnings</target>
-			</scrollbar_content_base>
+			<sub_content_framed_groupbox_bottom name="sub_preview">
+				<anchored height="90" />
+				<class>effect_builder_preview</class>
+			</sub_content_framed_groupbox_bottom>
 
-			<box_effect_builder name="partsbox">
-				<anchored to="contentanchor">
-					<top relation="current" offset="5" />
-					<left offset="5" />
-					<right anchor="center" offset="-10" />
-					<bottom parent="bottomanchor" relation="current" offset="-15" />
+			<sub_content_framed_groupbox_left name="sub_parts">
+				<class>effect_builder_parts</class>
+			</sub_content_framed_groupbox_left>
+			<sub_content_framed_groupbox_right name="sub_editor">
+				<class>effect_builder_noeditor</class>
+			</sub_content_framed_groupbox_right>
+
+			<resize_utilitybox />
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="effect_builder_header">
+		<sheetdata>
+			<label name="name_label">
+				<anchored position="insidetopleft" width="45" />
+				<static textres="effect_builder_label_name" />
+			</label>
+			<string_effect_builder name="name">
+				<anchored>
+					<top />
+					<left parent="name_label" anchor="right" offset="15" />
+					<right anchor="center" offset="-15" />
 				</anchored>
-			</box_effect_builder>
-			<header_effect_builder name="parts_label">
-				<anchored to="partsbox" />
+				<script>
+					function onValueChanged()
+						window.parentcontrol.window.onNameChanged(getValue());
+					end
+				</script>
+			</string_effect_builder>
+			<label name="preset_label">
+				<anchored width="75">
+					<top />
+					<left anchor="center" offset="15" />
+				</anchored>
+				<static textres="effect_builder_label_preset" />
+			</label>
+			<combobox_effect_builder name="preset">
+				<anchored>
+					<top />
+					<left parent="preset_label" anchor="right" offset="15" />
+					<right />
+				</anchored>
+				<script>
+					function onValueChanged()
+						window.parentcontrol.window.onPresetSelected(getValue());
+					end
+				</script>
+			</combobox_effect_builder>
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="effect_builder_parts">
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_content_bottom />
+
+			<header_content_framed_headersimple name="header">
 				<static textres="effect_builder_label_parts" />
-			</header_effect_builder>
+			</header_content_framed_headersimple>
+
+			<area_content_bottom name="partcontrols">
+				<anchored height="20" />
+			</area_content_bottom>
 			<combobox_effect_builder name="add_part">
-				<anchored to="partsbox" width="100">
-					<left offset="5" />
-					<bottom offset="-3" />
-				</anchored>
+				<anchored to="partcontrols" position="insidetopleft" width="110" />
 				<parameters>
 					<defaultlabelres>effect_builder_button_addpart</defaultlabelres>
 					<labelsres>effect_builder_kind_modifier|effect_builder_kind_conditional|effect_builder_kind_name|effect_builder_kind_flag|effect_builder_kind_text</labelsres>
@@ -220,19 +184,16 @@
 				<listdirection>up</listdirection>
 				<script>
 					function onValueChanged()
-						window.onAddPartSelected(getValue());
+						window.parentcontrol.window.onAddPartSelected(getValue());
 					end
 				</script>
 			</combobox_effect_builder>
 			<button_text_sm name="part_delete">
-				<anchored to="partsbox" width="55" height="20">
-					<right offset="-5" />
-					<bottom offset="-3" />
-				</anchored>
+				<anchored to="partcontrols" position="insidetopright" width="55" height="20" />
 				<state textres="effect_builder_button_delete" />
 				<script>
 					function onButtonPress()
-						window.deleteSelectedPart();
+						window.parentcontrol.window.deleteSelectedPart();
 					end
 				</script>
 			</button_text_sm>
@@ -241,7 +202,7 @@
 				<state textres="effect_builder_button_down" />
 				<script>
 					function onButtonPress()
-						window.moveSelectedPart(1);
+						window.parentcontrol.window.moveSelectedPart(1);
 					end
 				</script>
 			</button_text_sm>
@@ -250,16 +211,15 @@
 				<state textres="effect_builder_button_up" />
 				<script>
 					function onButtonPress()
-						window.moveSelectedPart(-1);
+						window.parentcontrol.window.moveSelectedPart(-1);
 					end
 				</script>
 			</button_text_sm>
-			<windowlist name="parts">
-				<anchored to="partsbox">
-					<top parent="parts_label" anchor="bottom" offset="5" />
-					<left offset="5" />
-					<right offset="-15" />
-					<bottom parent="part_delete" anchor="top" offset="-8" />
+
+			<list_content name="list">
+				<anchored>
+					<top offset="10" />
+					<bottom offset="-10" />
 				</anchored>
 				<class>effect_builder_part</class>
 				<script>
@@ -267,35 +227,58 @@
 						return w1.getIndex() > w2.getIndex();
 					end
 				</script>
-			</windowlist>
+			</list_content>
 			<scrollbar_content_base>
-				<anchored to="parts" />
-				<target>parts</target>
+				<anchored to="list" />
+				<target>list</target>
 			</scrollbar_content_base>
+		</sheetdata>
+	</windowclass>
 
-			<box_effect_builder name="editorbox">
+	<windowclass name="effect_builder_preview">
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_content_bottom />
+
+			<header_content_framed_headersimple name="header">
+				<static textres="effect_builder_label_preview" />
+			</header_content_framed_headersimple>
+			<simplestringc name="preview">
 				<anchored to="contentanchor">
-					<top relation="current" offset="5" />
-					<left anchor="center" offset="10" />
-					<right offset="-5" />
-					<bottom parent="bottomanchor" relation="current" offset="-15" />
+					<top relation="relative" offset="5" postoffset="0" />
+					<left />
+					<right />
 				</anchored>
-			</box_effect_builder>
-			<header_effect_builder name="editor_label">
-				<anchored to="editorbox" />
-			</header_effect_builder>
-			<subwindow name="editor">
-				<anchored to="editorbox">
-					<top parent="editor_label" anchor="bottom" offset="5" />
-					<left offset="5" />
-					<right offset="-5" />
-					<bottom offset="-5" />
+				<multilinespacing>20</multilinespacing>
+				<nodrag />
+				<readonly />
+			</simplestringc>
+			<simplestringc name="warnings">
+				<anchored to="contentanchor">
+					<top relation="relative" offset="2" />
+					<left />
+					<right offset="-15" />
+					<bottom parent="bottomanchor" />
 				</anchored>
-				<activate />
-				<fastinit />
-			</subwindow>
+				<font>reference-i</font>
+				<multilinespacing>20</multilinespacing>
+				<nodrag />
+				<readonly />
+			</simplestringc>
+			<scrollbar_content_base>
+				<anchored to="warnings" />
+				<target>warnings</target>
+			</scrollbar_content_base>
+		</sheetdata>
+	</windowclass>
 
-			<resize_utilitybox />
+	<windowclass name="effect_builder_noeditor">
+		<sheetdata>
+			<anchor_content_top />
+
+			<header_content_framed_headersimple name="header">
+				<static textres="effect_builder_label_noeditor" />
+			</header_content_framed_headersimple>
 		</sheetdata>
 	</windowclass>
 
@@ -331,6 +314,8 @@
 		<sheetdata>
 			<anchor_content_top />
 
+			<header_content_framed_headersimple name="header" />
+
 			<label_content_column name="tag_label">
 				<static textres="effect_builder_label_tag" />
 			</label_content_column>
@@ -359,7 +344,7 @@
 				</script>
 			</comboboxc_content_column>
 			<string_effect_builder name="value">
-				<anchored to="amount" position="righthigh" offset="15,0">
+				<anchored to="amount" position="righthigh" offset="20,0">
 					<right parent="contentanchor" offset="-10" />
 				</anchored>
 			</string_effect_builder>
@@ -435,6 +420,8 @@
 		<script file="utility/scripts/effect_builder_conditional_GURPS4e.lua" />
 		<sheetdata>
 			<anchor_content_top />
+
+			<header_content_framed_headersimple name="header" />
 
 			<label_content_column name="keyword_label">
 				<static textres="effect_builder_label_keyword" />
@@ -575,6 +562,8 @@
 		<script file="utility/scripts/effect_builder_text_GURPS4e.lua" />
 		<sheetdata>
 			<anchor_content_top />
+
+			<header_content_framed_headersimple name="header" />
 
 			<label_content_column name="text_label" />
 			<stringc_content_column name="text">

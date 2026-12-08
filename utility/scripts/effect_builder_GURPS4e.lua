@@ -34,7 +34,7 @@ function initPresets()
 	for _,sCondition in ipairs(DataCommon.conditionnames or {}) do
 		table.insert(tItems, { sValue = sCondition, sText = sCondition });
 	end
-	preset.setItems(tItems);
+	sub_header.subwindow.preset.setItems(tItems);
 end
 
 function loadEffect()
@@ -72,21 +72,21 @@ function onPresetSelected(sCondition)
 	self.rebuildParts(1);
 	self.setDirty();
 	_bLoading = true;
-	preset.setValue("");
+	sub_header.subwindow.preset.setValue("");
 	_bLoading = false;
 end
 
 function setModelName()
 	_bLoading = true;
-	name.setValue(_tModel.sName);
+	sub_header.subwindow.name.setValue(_tModel.sName);
 	_bLoading = false;
 end
 
-function onNameChanged()
+function onNameChanged(sName)
 	if _bLoading then
 		return;
 	end
-	_tModel.sName = name.getValue();
+	_tModel.sName = sName;
 	self.setDirty();
 end
 
@@ -96,13 +96,13 @@ function setDirty()
 end
 
 function refreshPreview()
-	preview.setValue(EffectBuilderManagerGURPS4e.buildLabel(_tModel));
+	local wPreview = sub_preview.subwindow;
+	wPreview.preview.setValue(EffectBuilderManagerGURPS4e.buildLabel(_tModel));
 	local tWarnings = EffectBuilderManagerGURPS4e.getWarnings(_tModel);
 	if _bChangedElsewhere then
 		table.insert(tWarnings, 1, Interface.getString("effect_builder_warn_changed"));
 	end
-	warnings.setValue(table.concat(tWarnings, "\n"));
-	warnings.setVisible(#tWarnings > 0);
+	wPreview.warnings.setValue(table.concat(tWarnings, "\n"));
 end
 
 --
@@ -110,17 +110,18 @@ end
 --
 
 function rebuildParts(nSelect)
-	parts.closeAll();
+	local cList = sub_parts.subwindow.list;
+	cList.closeAll();
 	for nIndex,tPart in ipairs(_tModel.tParts) do
-		parts.createWindow().setPart(nIndex, tPart);
+		cList.createWindow().setPart(nIndex, tPart);
 	end
-	parts.applySort();
+	cList.applySort();
 	self.refreshPartRows();
 	self.selectPart(math.min(nSelect or _nSelected, #_tModel.tParts));
 end
 
 function refreshPartRows()
-	for _,w in ipairs(parts.getWindows()) do
+	for _,w in ipairs(sub_parts.subwindow.list.getWindows()) do
 		local nIndex = w.getIndex();
 		w.refresh(EffectBuilderManagerGURPS4e.isGated(_tModel, nIndex), nIndex == _nSelected);
 	end
@@ -131,12 +132,11 @@ function selectPart(nIndex)
 	_nSelected = nIndex;
 	local tPart = _tModel.tParts[nIndex];
 	if tPart then
-		editor_label.setValue(string.format(Interface.getString("effect_builder_label_editor"), Interface.getString("effect_builder_kind_" .. tPart.sKind)));
-		editor.setValue(EffectBuilderManagerGURPS4e.getEditorClass(tPart.sKind), getDatabaseNode());
-		editor.subwindow.setPart(tPart);
+		sub_editor.setValue(EffectBuilderManagerGURPS4e.getEditorClass(tPart.sKind), getDatabaseNode());
+		sub_editor.subwindow.header.setValue(string.format(Interface.getString("effect_builder_label_editor"), Interface.getString("effect_builder_kind_" .. tPart.sKind)));
+		sub_editor.subwindow.setPart(tPart);
 	else
-		editor_label.setValue(Interface.getString("effect_builder_label_noeditor"));
-		editor.setValue("", "");
+		sub_editor.setValue("effect_builder_noeditor", getDatabaseNode());
 	end
 	self.refreshPartRows();
 end
@@ -156,7 +156,7 @@ function onAddPartSelected(sKind)
 	end
 	self.addPart(sKind);
 	_bLoading = true;
-	add_part.setValue("");
+	sub_parts.subwindow.add_part.setValue("");
 	_bLoading = false;
 end
 
