@@ -16,7 +16,9 @@ function getIndex()
 end
 
 function refresh(bGated, bSelected)
-	indent.setVisible(bGated);
+	local bHeader = (_tPart.sKind == EffectBuilderManagerGURPS4e.PART_CONDITIONAL);
+	indent.setVisible(bGated and not bHeader);
+	description.setFont(bHeader and "reference-b" or "reference-r");
 	description.setValue(EffectBuilderManagerGURPS4e.describePart(_tPart));
 	setFrame(bSelected and "rowshade" or nil);
 end

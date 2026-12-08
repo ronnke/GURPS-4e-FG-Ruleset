@@ -30,7 +30,7 @@ end
 --
 
 function initPresets()
-	local tItems = {};
+	local tItems = { { sValue = "", sText = Interface.getString("effect_builder_preset_choose") } };
 	for _,sCondition in ipairs(DataCommon.conditionnames or {}) do
 		table.insert(tItems, { sValue = sCondition, sText = sCondition });
 	end
@@ -131,9 +131,11 @@ function selectPart(nIndex)
 	_nSelected = nIndex;
 	local tPart = _tModel.tParts[nIndex];
 	if tPart then
+		editor_label.setValue(string.format(Interface.getString("effect_builder_label_editor"), Interface.getString("effect_builder_kind_" .. tPart.sKind)));
 		editor.setValue(EffectBuilderManagerGURPS4e.getEditorClass(tPart.sKind), getDatabaseNode());
 		editor.subwindow.setPart(tPart);
 	else
+		editor_label.setValue(Interface.getString("effect_builder_label_noeditor"));
 		editor.setValue("", "");
 	end
 	self.refreshPartRows();
@@ -146,6 +148,16 @@ function onPartChanged()
 	end
 	self.refreshPartRows();
 	self.setDirty();
+end
+
+function onAddPartSelected(sKind)
+	if _bLoading or (sKind == "") then
+		return;
+	end
+	self.addPart(sKind);
+	_bLoading = true;
+	add_part.setValue("");
+	_bLoading = false;
 end
 
 function addPart(sKind)
