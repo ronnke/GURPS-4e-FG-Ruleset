@@ -3,14 +3,6 @@
 -- attribution and copyright information.
 --
 
-local _tEditorClasses = {
-	[EffectBuilderManagerGURPS4e.PART_MODIFIER] = "effect_builder_modifier",
-	[EffectBuilderManagerGURPS4e.PART_CONDITIONAL] = "effect_builder_conditional",
-	[EffectBuilderManagerGURPS4e.PART_NAME] = "effect_builder_text",
-	[EffectBuilderManagerGURPS4e.PART_FLAG] = "effect_builder_text",
-	[EffectBuilderManagerGURPS4e.PART_TEXT] = "effect_builder_text",
-};
-
 local _tModel = { sName = "", tParts = {} };
 local _nSelected = 0;
 local _bDirty = false;
@@ -139,7 +131,7 @@ function selectPart(nIndex)
 	_nSelected = nIndex;
 	local tPart = _tModel.tParts[nIndex];
 	if tPart then
-		editor.setValue(_tEditorClasses[tPart.sKind], getDatabaseNode());
+		editor.setValue(EffectBuilderManagerGURPS4e.getEditorClass(tPart.sKind), getDatabaseNode());
 		editor.subwindow.setPart(tPart);
 	else
 		editor.setValue("", "");

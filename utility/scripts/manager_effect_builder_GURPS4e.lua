@@ -729,6 +729,18 @@ end
 -- Model editing
 --
 
+local _tEditorClasses = {
+	[PART_MODIFIER] = "effect_builder_modifier",
+	[PART_CONDITIONAL] = "effect_builder_conditional",
+	[PART_NAME] = "effect_builder_text",
+	[PART_FLAG] = "effect_builder_text",
+	[PART_TEXT] = "effect_builder_text",
+};
+
+function getEditorClass(sKind)
+	return _tEditorClasses[sKind];
+end
+
 function newPart(sKind)
 	if sKind == PART_MODIFIER then
 		return { sKind = PART_MODIFIER, sTag = "ATK", sAmount = AMOUNT_ADD, sValue = "", sRound = "", tOnly = {}, tExcept = {}, sSelf = SELF_ANY, bEdited = true };
