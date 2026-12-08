@@ -61,7 +61,7 @@ function onHover(bOnControl)
 	if super and super.onHover then
 		super.onHover(bOnControl);
 	end
-	if bOnControl and not aftereffects then
+	if bOnControl then
 		updateEffectTooltip();
 	end
 end

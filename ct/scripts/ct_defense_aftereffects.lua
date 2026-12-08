@@ -49,5 +49,4 @@ function updateDisplay()
 
 	local nBase = ActorManagerGURPS4e.getBaseDefense(nodeCT, _sDefense);
 	setColor((getValue() < nBase) and ActorManagerGURPS4e.COLOR_HEALTH_CRITICAL or ActorManagerGURPS4e.COLOR_HEALTH_HEALTHY);
-	setTooltipText(string.format(Interface.getString("ct_tooltip_defense_aftereffects"), Interface.getString("ct_label_" .. _sDefense), nBase));
 end

@@ -450,7 +450,6 @@
 	<!-- Combat tracker: tooltips -->
 	<string name="ct_tooltip_combat">Combat</string>
 	<string name="ct_tooltip_controlpoints">Control Points (Technical Grappling)</string>
-	<string name="ct_tooltip_defense_aftereffects">%s (%d base)</string>
 	<string name="ct_tooltip_skip">Skip</string>
 	<string name="ct_tooltip_stats">Stats</string>
 
