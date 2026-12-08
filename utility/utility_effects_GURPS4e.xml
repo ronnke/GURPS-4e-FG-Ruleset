@@ -12,5 +12,13 @@
 
 	<windowclass name="effectsmall" merge="join">
 		<script file="utility/scripts/effect_GURPS4e.lua" />
+		<sheetdata>
+			<button_effect_builder name="builder" insertbefore="label">
+				<anchored to="rightanchor">
+					<top />
+					<right relation="relative" offset="-2" postoffset="-2" />
+				</anchored>
+			</button_effect_builder>
+		</sheetdata>
 	</windowclass>
 </root>

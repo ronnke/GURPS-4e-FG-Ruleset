@@ -1,0 +1,572 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<!--
+	Please see the license.html file included with this distribution for
+	attribution and copyright information.
+-->
+
+<root>
+	<!-- Builder window -->
+	<windowclass name="effect_builder">
+		<frame>utilitybox</frame>
+		<placement>
+			<size width="760" height="560" />
+		</placement>
+		<sizelimits>
+			<minimum width="700" height="480" />
+			<dynamic />
+		</sizelimits>
+		<script file="utility/scripts/effect_builder_GURPS4e.lua" />
+		<sheetdata>
+			<windowtitlebar_utilitybox name="title">
+				<resource>effect_builder_title</resource>
+			</windowtitlebar_utilitybox>
+			<windowmenubar_utilitybox name="menubar" />
+
+			<anchor_content_utilitybox_top />
+			<anchor_content_utilitybox_bottom />
+
+			<label_content_column name="name_label">
+				<static textres="effect_builder_label_name" />
+			</label_content_column>
+			<stringc_content_column_single name="name">
+				<anchored>
+					<right offset="-10" />
+				</anchored>
+				<script>
+					function onValueChanged()
+						window.onNameChanged();
+					end
+				</script>
+			</stringc_content_column_single>
+
+			<label_content_column name="preset_label">
+				<static textres="effect_builder_label_preset" />
+			</label_content_column>
+			<comboboxc_content_column name="preset">
+				<listmaxsize>12</listmaxsize>
+				<script>
+					function onValueChanged()
+						window.onPresetSelected(getValue());
+					end
+				</script>
+			</comboboxc_content_column>
+
+			<label_content_column name="preview_label">
+				<static textres="effect_builder_label_preview" />
+			</label_content_column>
+			<stringc_content_column_noframe_static name="preview" />
+			<stringc_content_column_noframe_static name="warnings">
+				<font>reference-i</font>
+				<invisible />
+			</stringc_content_column_noframe_static>
+
+			<genericcontrol name="partcontrols">
+				<anchored to="contentanchor" height="20">
+					<top relation="relative" offset="10" postoffset="10" />
+					<left />
+					<right />
+				</anchored>
+				<disabled />
+			</genericcontrol>
+			<label name="add_label">
+				<anchored to="partcontrols" position="insidetopleft" height="20" />
+				<static textres="effect_builder_label_add" />
+			</label>
+			<button_text_sm name="add_modifier">
+				<anchored to="add_label" position="righthigh" offset="10,0" width="70" height="20" />
+				<state textres="effect_builder_kind_modifier" />
+				<script>
+					function onButtonPress()
+						window.addPart(EffectBuilderManagerGURPS4e.PART_MODIFIER);
+					end
+				</script>
+			</button_text_sm>
+			<button_text_sm name="add_conditional">
+				<anchored to="add_modifier" position="righthigh" offset="5,0" width="70" height="20" />
+				<state textres="effect_builder_kind_conditional" />
+				<script>
+					function onButtonPress()
+						window.addPart(EffectBuilderManagerGURPS4e.PART_CONDITIONAL);
+					end
+				</script>
+			</button_text_sm>
+			<button_text_sm name="add_name">
+				<anchored to="add_conditional" position="righthigh" offset="5,0" width="50" height="20" />
+				<state textres="effect_builder_kind_name" />
+				<script>
+					function onButtonPress()
+						window.addPart(EffectBuilderManagerGURPS4e.PART_NAME);
+					end
+				</script>
+			</button_text_sm>
+			<button_text_sm name="add_flag">
+				<anchored to="add_name" position="righthigh" offset="5,0" width="50" height="20" />
+				<state textres="effect_builder_kind_flag" />
+				<script>
+					function onButtonPress()
+						window.addPart(EffectBuilderManagerGURPS4e.PART_FLAG);
+					end
+				</script>
+			</button_text_sm>
+			<button_text_sm name="add_text">
+				<anchored to="add_flag" position="righthigh" offset="5,0" width="50" height="20" />
+				<state textres="effect_builder_kind_text" />
+				<script>
+					function onButtonPress()
+						window.addPart(EffectBuilderManagerGURPS4e.PART_TEXT);
+					end
+				</script>
+			</button_text_sm>
+			<button_text_sm name="part_delete">
+				<anchored to="partcontrols" position="insidetopright" width="60" height="20" />
+				<state textres="effect_builder_button_delete" />
+				<script>
+					function onButtonPress()
+						window.deleteSelectedPart();
+					end
+				</script>
+			</button_text_sm>
+			<button_text_sm name="part_down">
+				<anchored to="part_delete" position="lefthigh" offset="5,0" width="50" height="20" />
+				<state textres="effect_builder_button_down" />
+				<script>
+					function onButtonPress()
+						window.moveSelectedPart(1);
+					end
+				</script>
+			</button_text_sm>
+			<button_text_sm name="part_up">
+				<anchored to="part_down" position="lefthigh" offset="5,0" width="50" height="20" />
+				<state textres="effect_builder_button_up" />
+				<script>
+					function onButtonPress()
+						window.moveSelectedPart(-1);
+					end
+				</script>
+			</button_text_sm>
+
+			<genericcontrol name="buttonanchor">
+				<anchored to="contentanchor" height="20">
+					<bottom parent="bottomanchor" relation="relative" offset="-5" postoffset="-5" />
+					<left />
+					<right />
+				</anchored>
+				<disabled />
+			</genericcontrol>
+			<button_text name="button_apply">
+				<anchored to="buttonanchor" position="insidetopright" width="80" height="20" />
+				<state textres="effect_builder_button_apply" />
+				<script>
+					function onButtonPress()
+						window.applyChanges();
+					end
+				</script>
+			</button_text>
+			<button_text name="button_cancel">
+				<anchored to="button_apply" position="lefthigh" offset="15,0" width="80" height="20" />
+				<state textres="effect_builder_button_cancel" />
+				<script>
+					function onButtonPress()
+						window.close();
+					end
+				</script>
+			</button_text>
+			<button_text name="button_reload">
+				<anchored to="buttonanchor" position="insidetopleft" width="80" height="20" />
+				<state textres="effect_builder_button_reload" />
+				<script>
+					function onButtonPress()
+						window.loadEffect();
+					end
+				</script>
+			</button_text>
+
+			<windowlist name="parts">
+				<anchored to="contentanchor">
+					<top relation="current" offset="10" />
+					<left />
+					<right anchor="center" offset="-20" />
+					<bottom parent="bottomanchor" relation="current" offset="-10" />
+				</anchored>
+				<frame name="groupbox" offset="10,10,10,10" />
+				<class>effect_builder_part</class>
+				<script>
+					function onSortCompare(w1, w2)
+						return w1.getIndex() > w2.getIndex();
+					end
+				</script>
+			</windowlist>
+			<scrollbar_content_base>
+				<anchored to="parts" />
+				<target>parts</target>
+			</scrollbar_content_base>
+
+			<subwindow name="editor">
+				<anchored to="contentanchor">
+					<top relation="current" offset="10" />
+					<left anchor="center" offset="10" />
+					<right />
+					<bottom parent="bottomanchor" relation="current" offset="-10" />
+				</anchored>
+				<frame name="groupbox" offset="10,10,10,10" />
+				<fastinit />
+			</subwindow>
+
+			<resize_utilitybox />
+		</sheetdata>
+	</windowclass>
+
+	<!-- Parts list -->
+	<windowclass name="effect_builder_part">
+		<margins control="0,0,0,2" />
+		<script file="utility/scripts/effect_builder_part_GURPS4e.lua" />
+		<sheetdata>
+			<anchor_listitem_left_sm />
+			<anchor_listitem_right_sm />
+
+			<spacer_listitem_left name="indent">
+				<anchored width="20" />
+				<invisible />
+			</spacer_listitem_left>
+			<stringc_listitem_center_noframe_static name="description">
+				<script>
+					function onClickDown()
+						return true;
+					end
+					function onClickRelease()
+						window.selectRow();
+						return true;
+					end
+				</script>
+			</stringc_listitem_center_noframe_static>
+		</sheetdata>
+	</windowclass>
+
+	<!-- Part editors -->
+	<windowclass name="effect_builder_modifier">
+		<script file="utility/scripts/effect_builder_modifier_GURPS4e.lua" />
+		<sheetdata>
+			<anchor_content_top />
+
+			<label_content_column name="tag_label">
+				<static textres="effect_builder_label_tag" />
+			</label_content_column>
+			<comboboxc_content_column name="tag">
+				<unsorted />
+				<listmaxsize>12</listmaxsize>
+				<script>
+					function onValueChanged()
+						window.onTagChanged();
+					end
+				</script>
+			</comboboxc_content_column>
+
+			<label_content_column name="amount_label">
+				<static textres="effect_builder_label_amount" />
+			</label_content_column>
+			<comboboxc_content_column name="amount">
+				<unsorted />
+				<script>
+					function onValueChanged()
+						window.onAmountChanged();
+					end
+				</script>
+			</comboboxc_content_column>
+
+			<label_content_column name="value_label">
+				<static textres="effect_builder_label_value" />
+			</label_content_column>
+			<stringc_content_column_single name="value">
+				<anchored>
+					<right offset="-10" />
+				</anchored>
+				<script>
+					function onValueChanged()
+						window.onFieldChanged();
+					end
+				</script>
+			</stringc_content_column_single>
+
+			<label_content_column name="round_label">
+				<static textres="effect_builder_label_round" />
+			</label_content_column>
+			<comboboxc_content_column name="round">
+				<unsorted />
+				<script>
+					function onValueChanged()
+						window.onFieldChanged();
+					end
+				</script>
+			</comboboxc_content_column>
+
+			<label_content_column name="only_label">
+				<static textres="effect_builder_label_only" />
+			</label_content_column>
+			<stringc_content_column name="only">
+				<anchored>
+					<right offset="-10" />
+				</anchored>
+				<script>
+					function onValueChanged()
+						window.onFieldChanged();
+					end
+				</script>
+			</stringc_content_column>
+			<label_content_column name="only_add_label">
+				<static textres="effect_builder_label_addword" />
+			</label_content_column>
+			<comboboxc_content_column name="only_add">
+				<listmaxsize>12</listmaxsize>
+				<script>
+					function onValueChanged()
+						window.addWord(only, getValue());
+					end
+				</script>
+			</comboboxc_content_column>
+
+			<label_content_column name="except_label">
+				<static textres="effect_builder_label_except" />
+			</label_content_column>
+			<stringc_content_column name="except">
+				<anchored>
+					<right offset="-10" />
+				</anchored>
+				<script>
+					function onValueChanged()
+						window.onFieldChanged();
+					end
+				</script>
+			</stringc_content_column>
+			<label_content_column name="except_add_label">
+				<static textres="effect_builder_label_addword" />
+			</label_content_column>
+			<comboboxc_content_column name="except_add">
+				<listmaxsize>12</listmaxsize>
+				<script>
+					function onValueChanged()
+						window.addWord(except, getValue());
+					end
+				</script>
+			</comboboxc_content_column>
+
+			<label_content_column name="selftarget_label">
+				<static textres="effect_builder_label_self" />
+			</label_content_column>
+			<button_stringcycler_content_column name="selftarget">
+				<sourceless />
+				<parameters>
+					<defaultlabelres>effect_builder_self_any</defaultlabelres>
+					<labelsres>effect_builder_self_only|effect_builder_self_never</labelsres>
+					<values>self|!self</values>
+				</parameters>
+				<script>
+					function onValueChanged()
+						window.onFieldChanged();
+					end
+				</script>
+			</button_stringcycler_content_column>
+
+			<stringc_content_column_noframe_static name="hint">
+				<anchored>
+					<left offset="10" />
+				</anchored>
+				<static textres="effect_builder_hint_words" />
+			</stringc_content_column_noframe_static>
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="effect_builder_conditional">
+		<script file="utility/scripts/effect_builder_conditional_GURPS4e.lua" />
+		<sheetdata>
+			<anchor_content_top />
+
+			<label_content_column name="keyword_label">
+				<static textres="effect_builder_label_keyword" />
+			</label_content_column>
+			<button_stringcycler_content_column name="keyword">
+				<sourceless />
+				<parameters>
+					<defaultlabelres>effect_builder_keyword_if</defaultlabelres>
+					<labelsres>effect_builder_keyword_elseif|effect_builder_keyword_else</labelsres>
+					<values>ELSEIF|ELSE</values>
+				</parameters>
+				<script>
+					function onValueChanged()
+						window.onFieldChanged();
+					end
+				</script>
+			</button_stringcycler_content_column>
+
+			<label_content_column name="subject_label">
+				<static textres="effect_builder_label_subject" />
+			</label_content_column>
+			<button_stringcycler_content_column name="subject">
+				<sourceless />
+				<parameters>
+					<defaultlabelres>effect_builder_subject_bearer</defaultlabelres>
+					<labelsres>effect_builder_subject_other</labelsres>
+					<values>T</values>
+				</parameters>
+				<script>
+					function onValueChanged()
+						window.onFieldChanged();
+					end
+				</script>
+			</button_stringcycler_content_column>
+
+			<windowlist name="checks">
+				<anchored to="contentanchor">
+					<top relation="relative" offset="10" postoffset="10" />
+					<left />
+					<right />
+				</anchored>
+				<class>effect_builder_check</class>
+				<noscroll />
+				<script>
+					function onSortCompare(w1, w2)
+						return w1.getIndex() > w2.getIndex();
+					end
+				</script>
+			</windowlist>
+
+			<button_text_sm name="add_check">
+				<anchored to="contentanchor" width="90" height="20">
+					<top relation="relative" offset="5" postoffset="5" />
+					<left offset="5" />
+				</anchored>
+				<state textres="effect_builder_button_addcheck" />
+				<script>
+					function onButtonPress()
+						window.addCheck();
+					end
+				</script>
+			</button_text_sm>
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="effect_builder_check">
+		<margins control="0,0,0,2" />
+		<script file="utility/scripts/effect_builder_check_GURPS4e.lua" />
+		<sheetdata>
+			<anchor_listitem_left_sm />
+			<anchor_listitem_right_sm />
+
+			<stringcycler_listitem_base name="join">
+				<anchored to="leftanchor" width="35" height="20">
+					<top />
+					<left relation="relative" offset="10" postoffset="10" />
+				</anchored>
+				<sourceless />
+				<parameters>
+					<defaultlabelres>effect_builder_join_and</defaultlabelres>
+					<labelsres>effect_builder_join_or</labelsres>
+					<values>OR</values>
+				</parameters>
+				<script>
+					function onValueChanged()
+						window.onFieldChanged();
+					end
+				</script>
+			</stringcycler_listitem_base>
+			<stringcycler_listitem_base name="negate">
+				<anchored to="leftanchor" width="35" height="20">
+					<top />
+					<left relation="relative" offset="10" postoffset="10" />
+				</anchored>
+				<sourceless />
+				<parameters>
+					<defaultlabelres>effect_builder_negate_is</defaultlabelres>
+					<labelsres>effect_builder_negate_not</labelsres>
+					<values>!</values>
+				</parameters>
+				<script>
+					function onValueChanged()
+						window.onFieldChanged();
+					end
+				</script>
+			</stringcycler_listitem_base>
+			<comboboxc_listitem_base name="check">
+				<anchored to="leftanchor" width="110">
+					<top />
+					<left relation="relative" offset="10" postoffset="10" />
+				</anchored>
+				<unsorted />
+				<script>
+					function onValueChanged()
+						window.onCheckChanged();
+					end
+				</script>
+			</comboboxc_listitem_base>
+
+			<buttonc_listitem_right name="remove">
+				<icon normal="button_delete" pressed="button_delete_down" />
+				<tooltip textres="effect_builder_tooltip_removecheck" />
+				<script>
+					function onButtonPress()
+						window.remove();
+					end
+				</script>
+			</buttonc_listitem_right>
+
+			<comboboxc_listitem_center name="value_list">
+				<listmaxsize>10</listmaxsize>
+				<script>
+					function onValueChanged()
+						window.onFieldChanged();
+					end
+				</script>
+			</comboboxc_listitem_center>
+			<simplestringc name="value">
+				<anchored to="rightanchor" height="20">
+					<top />
+					<left parent="leftanchor" relation="current" offset="10" />
+					<right relation="current" offset="-10" />
+				</anchored>
+				<frame name="fielddark" offset="10,5,10,5" />
+				<stateframe>
+					<keyedit name="fieldfocus" offset="10,5,10,5" />
+					<hover name="fieldfocus" offset="10,5,10,5" />
+				</stateframe>
+				<script>
+					function onValueChanged()
+						window.onFieldChanged();
+					end
+				</script>
+			</simplestringc>
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="effect_builder_text">
+		<script file="utility/scripts/effect_builder_text_GURPS4e.lua" />
+		<sheetdata>
+			<anchor_content_top />
+
+			<label_content_column name="text_label">
+				<static textres="effect_builder_label_text" />
+			</label_content_column>
+			<stringc_content_column name="text">
+				<anchored>
+					<right offset="-10" />
+				</anchored>
+				<script>
+					function onValueChanged()
+						window.onFieldChanged();
+					end
+				</script>
+			</stringc_content_column>
+
+			<label_content_column name="flag_label">
+				<static textres="effect_builder_label_flag" />
+			</label_content_column>
+			<comboboxc_content_column name="flag">
+				<unsorted />
+				<script>
+					function onValueChanged()
+						window.onFieldChanged();
+					end
+				</script>
+			</comboboxc_content_column>
+		</sheetdata>
+	</windowclass>
+</root>

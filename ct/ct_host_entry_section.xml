@@ -10,6 +10,12 @@
 		<script file="utility/scripts/effect_GURPS4e.lua" />
 		<sheetdata>
 			<number_ct_effect_init name="init" merge="delete" />
+			<button_effect_builder name="builder" insertbefore="label">
+				<anchored to="rightanchor">
+					<top />
+					<right anchor="left" relation="relative" offset="-5" />
+				</anchored>
+			</button_effect_builder>
 		</sheetdata>
 	</windowclass>
 

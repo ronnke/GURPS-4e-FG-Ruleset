@@ -26,4 +26,18 @@
 			</parameters>
 		</button_effect_expiration>
 	</template>
+
+	<template name="button_effect_builder">
+		<buttoncontrol name="builder">
+			<anchored width="20" height="20" />
+			<icon normal="button_edit" pressed="button_edit_down" />
+			<tooltip textres="effect_builder_tooltip_open" />
+			<gmvisibleonly />
+			<script>
+				function onButtonPress()
+					Interface.openWindow("effect_builder", window.getDatabaseNode());
+				end
+			</script>
+		</buttoncontrol>
+	</template>
 </root>
