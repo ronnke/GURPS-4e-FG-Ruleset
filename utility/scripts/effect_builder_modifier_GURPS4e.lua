@@ -140,11 +140,12 @@ end
 function refreshFields()
 	local sAmount = amount.getValue();
 	local bAmount = (amount.getValueCount() > 0);
-	local bRound = EffectBuilderManagerGURPS4e.hasRounding(sAmount);
+	local bValue = bAmount and EffectBuilderManagerGURPS4e.hasAmountValue(sAmount);
+	local bRound = bValue and EffectBuilderManagerGURPS4e.hasRounding(tag.getValue(), sAmount);
 	local bWords = (applies.getValue() ~= APPLIES_ALL);
 	amount_label.setVisible(bAmount);
 	amount.setVisible(bAmount);
-	value.setVisible(bAmount and EffectBuilderManagerGURPS4e.hasAmountValue(sAmount));
+	value.setVisible(bValue);
 	round_label.setVisible(bRound);
 	round.setVisible(bRound);
 	words_label.setVisible(bWords);
@@ -204,8 +205,8 @@ function onFieldChanged()
 	end
 	_tPart.sTag = tag.getValue();
 	_tPart.sAmount = amount.getValue();
-	_tPart.sValue = value.getValue();
-	_tPart.sRound = round.getValue();
+	_tPart.sValue = value.isVisible() and value.getValue() or "";
+	_tPart.sRound = round.isVisible() and round.getValue() or "";
 	_tPart.sSelf = selftarget.getValue();
 	setFilters(_tPart, applies.getValue(), words.getValue());
 	parentcontrol.window.onPartChanged();
