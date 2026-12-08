@@ -7,15 +7,17 @@ local APPLIES_ALL = "";
 local APPLIES_ONLY = "only";
 local APPLIES_EXCEPT = "except";
 
+local _tCategoryTags = {};
 local _tPart = nil;
 local _bLoading = false;
 
 function onInit()
 	local tItems = {};
-	for _,sTag in ipairs(EffectBuilderManagerGURPS4e.getTags()) do
-		table.insert(tItems, { sValue = sTag, sText = EffectBuilderManagerGURPS4e.getTagLabel(sTag) });
+	for _,tCategory in ipairs(EffectBuilderManagerGURPS4e.getTagCategories()) do
+		table.insert(tItems, { sValue = tCategory.sKey, sText = tCategory.sLabel });
+		_tCategoryTags[tCategory.sKey] = tCategory.tTags;
 	end
-	tag.setItems(tItems);
+	category.setItems(tItems);
 	round.setItems({
 		{ sValue = "", sText = Interface.getString("effect_builder_round_default") },
 		{ sValue = "up", sText = Interface.getString("effect_builder_round_up") },
@@ -85,6 +87,9 @@ function setPart(tPart)
 	_tPart = tPart;
 	local sMode = getAppliesMode(tPart);
 	_bLoading = true;
+	local tCategory = EffectBuilderManagerGURPS4e.getTagCategory(tPart.sTag);
+	category.setValue(tCategory and tCategory.sKey or "");
+	self.refreshTagChoices();
 	tag.setValue(tPart.sTag);
 	self.refreshTagOptions();
 	amount.setValue(tPart.sAmount);
@@ -95,6 +100,27 @@ function setPart(tPart)
 	selftarget.setValue(tPart.sSelf or "");
 	_bLoading = false;
 	self.refreshFields();
+end
+
+function refreshTagChoices()
+	local tItems = {};
+	for _,sTag in ipairs(_tCategoryTags[category.getValue()] or {}) do
+		table.insert(tItems, { sValue = sTag, sText = EffectBuilderManagerGURPS4e.getTagChoiceLabel(sTag) });
+	end
+	tag.setItems(tItems);
+	tag_label.setVisible(#tItems > 1);
+	tag.setVisible(#tItems > 1);
+end
+
+function onCategoryChanged()
+	if _bLoading then
+		return;
+	end
+	_bLoading = true;
+	self.refreshTagChoices();
+	tag.setValue(tag.getValues()[1] or "");
+	_bLoading = false;
+	self.onTagChanged();
 end
 
 function refreshTagOptions()

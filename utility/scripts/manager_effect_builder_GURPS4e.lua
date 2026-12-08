@@ -39,12 +39,20 @@ local CHECK_STATUS = "STATUS";
 -- Catalog
 --
 
-local _tTagOrder = {
-	"CHECK", "ST", "DX", "IQ", "HT", "WILL", "PER", "SKILL", "SPELL", "POWER", "OTHER", "REACT", "INIT",
-	"ATK", "@ATK", "DEF", "@DEF", "MOVE",
-	"DMG", "INJ",
-	"@DMG", "DR", "VULN", "DMGRED", "IMMUNE", "@INJ",
-	"DMGO", "FATO", "HEALO",
+local CATEGORY_OTHER = "other";
+local _tTagCategories = {
+	{ sKey = "check", tTags = { "CHECK" } },
+	{ sKey = "attribute", tTags = { "ST", "DX", "IQ", "HT", "WILL", "PER" } },
+	{ sKey = "ability", tTags = { "SKILL", "SPELL", "POWER", "OTHER" } },
+	{ sKey = "attack", tTags = { "ATK", "@ATK" } },
+	{ sKey = "defense", tTags = { "DEF", "@DEF" } },
+	{ sKey = "damage", tTags = { "DMG", "@DMG" } },
+	{ sKey = "injury", tTags = { "INJ", "@INJ" } },
+	{ sKey = "protection", tTags = { "DR", "VULN", "DMGRED", "IMMUNE" } },
+	{ sKey = "ongoing", tTags = { "DMGO", "FATO", "HEALO" } },
+	{ sKey = "react", tTags = { "REACT" } },
+	{ sKey = "init", tTags = { "INIT" } },
+	{ sKey = "move", tTags = { "MOVE" } },
 };
 local _tTypeWordTags = { ["DMGO"] = true, ["FATO"] = true, ["HEALO"] = true };
 local _tUnsignedTags = { ["DR"] = true, ["VULN"] = true, ["DMGRED"] = true, ["DMGO"] = true, ["FATO"] = true, ["HEALO"] = true };
@@ -117,28 +125,50 @@ local function getTagNoun(sTag)
 	return ((sNoun or "") ~= "") and sNoun or sTag;
 end
 
-function getTagLabel(sTag)
-	local sNoun = getTagNoun(sTag);
-	if sNoun == sTag then
+function getTagChoiceLabel(sTag)
+	local sChoice = Interface.getString("effect_builder_choice_" .. getStringKey(sTag));
+	if (sChoice or "") == "" then
 		return sTag;
 	end
-	return string.format("%s (%s)", StringManager.capitalize(sNoun), sTag);
+	return string.format("%s (%s)", sChoice, sTag);
 end
 
-function getTags()
-	local tTags, tListed = {}, {};
-	for _,sTag in ipairs(_tTagOrder) do
-		if EffectManagerGURPS4e.getTagRules(sTag) then
-			tListed[sTag] = true;
-			table.insert(tTags, sTag);
+function getTagCategories()
+	local tCategories, tListed = {}, {};
+	for _,tCategory in ipairs(_tTagCategories) do
+		local tTags = {};
+		for _,sTag in ipairs(tCategory.tTags) do
+			if EffectManagerGURPS4e.getTagRules(sTag) then
+				tListed[sTag] = true;
+				table.insert(tTags, sTag);
+			end
+		end
+		if #tTags > 0 then
+			table.insert(tCategories, { sKey = tCategory.sKey, tTags = tTags });
 		end
 	end
+	local tOther = {};
 	for _,sTag in ipairs(EffectManagerGURPS4e.getTags()) do
 		if not tListed[sTag] then
-			table.insert(tTags, sTag);
+			table.insert(tOther, sTag);
 		end
 	end
-	return tTags;
+	if #tOther > 0 then
+		table.insert(tCategories, { sKey = CATEGORY_OTHER, tTags = tOther });
+	end
+	for _,tCategory in ipairs(tCategories) do
+		tCategory.sLabel = Interface.getString("effect_builder_category_" .. tCategory.sKey);
+	end
+	return tCategories;
+end
+
+function getTagCategory(sTag)
+	for _,tCategory in ipairs(EffectBuilderManagerGURPS4e.getTagCategories()) do
+		if StringManager.contains(tCategory.tTags, sTag) then
+			return tCategory;
+		end
+	end
+	return nil;
 end
 
 function getAmountKinds(sTag)
