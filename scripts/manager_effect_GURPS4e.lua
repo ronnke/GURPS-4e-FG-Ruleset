@@ -631,28 +631,44 @@ function normalizeEffectDice(s)
 	return sHead .. sNew .. sTail;
 end
 
-local _tDamageTags = { ["DMG"] = true, ["@DMG"] = true, ["INJ"] = true, ["@INJ"] = true, ["VULN"] = true, ["DMGRED"] = true };
-local _tValueTags = {
-	["ST"] = true, ["DX"] = true, ["IQ"] = true, ["HT"] = true, ["WILL"] = true, ["PER"] = true,
-	["CHECK"] = true, ["SKILL"] = true, ["SPELL"] = true, ["POWER"] = true, ["OTHER"] = true,
-	["ATK"] = true, ["@ATK"] = true, ["DEF"] = true, ["@DEF"] = true,
-	["REACT"] = true, ["INIT"] = true, ["MOVE"] = true,
-};
-local _tDisableTags = {
-	["ST"] = true, ["DX"] = true, ["IQ"] = true, ["HT"] = true, ["WILL"] = true, ["PER"] = true,
-	["CHECK"] = true, ["SKILL"] = true, ["SPELL"] = true, ["POWER"] = true, ["OTHER"] = true,
-	["ATK"] = true, ["@ATK"] = true, ["DEF"] = true, ["@DEF"] = true,
-	["REACT"] = true, ["DMG"] = true,
+local RULES_ROLL = { bAdd = true, bMultiply = true, bSet = true, bDisable = true };
+local RULES_VALUE = { bAdd = true, bMultiply = true, bSet = true };
+local RULES_DAMAGE_ROLL = { bAdd = true, bDice = true, bMultiply = true, bDisable = true };
+local RULES_DAMAGE = { bAdd = true, bDice = true, bMultiply = true };
+local RULES_INJURY_FACTOR = { bAdd = true, bMultiply = true };
+local RULES_ONGOING = { bAdd = true, bDice = true };
+local RULES_ADD = { bAdd = true };
+local RULES_FILTERS = {};
+local _tTagRules = {
+	["ST"] = RULES_ROLL, ["DX"] = RULES_ROLL, ["IQ"] = RULES_ROLL, ["HT"] = RULES_ROLL, ["WILL"] = RULES_ROLL, ["PER"] = RULES_ROLL,
+	[TAG_CHECK] = RULES_ROLL, [TAG_SKILL] = RULES_ROLL, [TAG_SPELL] = RULES_ROLL, [TAG_POWER] = RULES_ROLL, [TAG_OTHER] = RULES_ROLL,
+	[TAG_ATTACK] = RULES_ROLL, [TAG_ATTACK_AGAINST] = RULES_ROLL, [TAG_DEFENSE] = RULES_ROLL, [TAG_DEFENSE_AGAINST] = RULES_ROLL,
+	[TAG_REACTION] = RULES_ROLL, [TAG_INIT] = RULES_VALUE, [TAG_MOVE] = RULES_VALUE,
+	[TAG_DAMAGE] = RULES_DAMAGE_ROLL, [TAG_DAMAGE_AGAINST] = RULES_DAMAGE, [TAG_INJURY] = RULES_DAMAGE, [TAG_INJURY_AGAINST] = RULES_DAMAGE,
+	[TAG_VULN] = RULES_INJURY_FACTOR, [TAG_DMGRED] = RULES_INJURY_FACTOR, [TAG_DR] = RULES_ADD, [TAG_IMMUNE] = RULES_FILTERS,
+	[TAG_DAMAGE_ONGOING] = RULES_ONGOING, [TAG_FATIGUE_ONGOING] = RULES_ONGOING, [TAG_HEAL_ONGOING] = RULES_ONGOING,
 };
 local AMOUNT_DISABLED = "disabled";
 local _tRoundingWords = { ["up"] = "up", ["down"] = "down", ["nearest"] = "nearest" };
 local _tRoundingOrder = { "up", "nearest", "down" };
 
+function getTagRules(sTag)
+	return _tTagRules[(sTag or ""):upper()];
+end
+
+function getTags()
+	local tTags = {};
+	for sTag in pairs(_tTagRules) do
+		table.insert(tTags, sTag);
+	end
+	table.sort(tTags);
+	return tTags;
+end
+
 function splitEffectAmount(s)
 	local sTag, sBody = (s or ""):match("^%s*(@?%w+):%s*(.*)$");
-	local bValueTag = sTag and _tValueTags[sTag:upper()];
-	local bDisableTag = sTag and _tDisableTags[sTag:upper()];
-	if not sTag or not (bValueTag or _tDamageTags[sTag:upper()]) then
+	local tRules = EffectManagerGURPS4e.getTagRules(sTag);
+	if not (tRules and tRules.bMultiply) then
 		return s, nil;
 	end
 
@@ -666,13 +682,13 @@ function splitEffectAmount(s)
 	end);
 	sBody = StringManager.trim(sBody);
 
-	if bValueTag and (sBody:sub(1, 1) == "=") then
+	if tRules.bSet and (sBody:sub(1, 1) == "=") then
 		tAmount.sSet = StringManager.trim(sBody:sub(2));
 		return sTag .. ":", tAmount;
 	end
 
 	local sWord, sAfter = sBody:match("^(%a+)(.*)$");
-	if bDisableTag and sWord and (sWord:lower() == AMOUNT_DISABLED) and ((sAfter == "") or sAfter:match("^[%s,]")) then
+	if tRules.bDisable and sWord and (sWord:lower() == AMOUNT_DISABLED) and ((sAfter == "") or sAfter:match("^[%s,]")) then
 		tAmount.bDisabled = true;
 		return sTag .. ": " .. StringManager.trim(sAfter), tAmount;
 	end
@@ -854,6 +870,14 @@ local _tScoreFields = {
 	["basic speed"] = "attributes.basicspeed", ["speed"] = "attributes.basicspeed",
 };
 local _tAbilityLists = { "abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist", "abilities.abilitieslist" };
+
+function getScoreNames()
+	local tNames = { "basic move" };
+	for sName in pairs(_tScoreFields) do
+		table.insert(tNames, sName);
+	end
+	return tNames;
+end
 
 function getSetActor(sTag, rActor, rTarget)
 	if (sTag or ""):sub(1, 1) == "@" then

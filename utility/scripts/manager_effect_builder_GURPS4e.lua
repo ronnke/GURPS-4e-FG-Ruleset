@@ -1,0 +1,749 @@
+--
+-- Please see the license.html file included with this distribution for
+-- attribution and copyright information.
+--
+
+PART_MODIFIER = "modifier";
+PART_CONDITIONAL = "conditional";
+PART_NAME = "name";
+PART_FLAG = "flag";
+PART_TEXT = "text";
+
+AMOUNT_ADD = "add";
+AMOUNT_MULTIPLY = "multiply";
+AMOUNT_DIVIDE = "divide";
+AMOUNT_SET = "set";
+AMOUNT_DISABLED = "disabled";
+
+SELF_ANY = "";
+SELF_ONLY = "self";
+SELF_NEVER = "!self";
+
+KEYWORD_IF = "IF";
+KEYWORD_IFT = "IFT";
+KEYWORD_ELSEIF = "ELSEIF";
+KEYWORD_ELSEIFT = "ELSEIFT";
+KEYWORD_ELSE = "ELSE";
+
+JOIN_AND = "AND";
+JOIN_OR = "OR";
+
+FLAG_SKIPTURN = "SKIPTURN";
+FLAG_RECOVER_WILL = "RECOVER: Will";
+
+local CHECK_CONDITION = "CONDITION";
+local CHECK_HP = "HP";
+local CHECK_STATUS = "STATUS";
+
+--
+-- Catalog
+--
+
+local _tTagGroups = {
+	{ sKey = "rolls", tTags = { "CHECK", "ST", "DX", "IQ", "HT", "WILL", "PER", "SKILL", "SPELL", "POWER", "OTHER", "REACT", "INIT" } },
+	{ sKey = "combat", tTags = { "ATK", "@ATK", "DEF", "@DEF", "MOVE" } },
+	{ sKey = "dealt", tTags = { "DMG", "INJ" } },
+	{ sKey = "taken", tTags = { "@DMG", "DR", "VULN", "DMGRED", "IMMUNE", "@INJ" } },
+	{ sKey = "ongoing", tTags = { "DMGO", "FATO", "HEALO" } },
+};
+local _tTypeWordTags = { ["DMGO"] = true, ["FATO"] = true, ["HEALO"] = true };
+local _tUnsignedTags = { ["DR"] = true, ["VULN"] = true, ["DMGRED"] = true, ["DMGO"] = true, ["FATO"] = true, ["HEALO"] = true };
+local _tFlags = { FLAG_SKIPTURN, FLAG_RECOVER_WILL };
+local _tChecks = { CHECK_CONDITION, "CUSTOM", CHECK_STATUS, CHECK_HP, "FACTION", "NAME", "RANGE" };
+local _tDescriptorChecks = { [CHECK_CONDITION] = true, [CHECK_STATUS] = true };
+
+local ATTRIBUTE_WORDS = { "st", "dx", "iq", "ht", "will", "per" };
+local INJURY_ROLL_WORDS = { "knockdown", "consciousness", "death", "stun" };
+local ATTACK_WORDS = { "attack", "melee", "ranged" };
+local DEFENSE_WORDS = { "defense", "dodge", "parry", "block" };
+
+local function lowerList(tList)
+	local tLower = {};
+	for _,s in ipairs(tList or {}) do
+		table.insert(tLower, s:lower());
+	end
+	return tLower;
+end
+
+local function joinLists(...)
+	local tResult, tSeen = {}, {};
+	for _,tList in ipairs({ ... }) do
+		for _,s in ipairs(tList) do
+			if not tSeen[s] then
+				tSeen[s] = true;
+				table.insert(tResult, s);
+			end
+		end
+	end
+	return tResult;
+end
+
+local function getTagWords(sTag)
+	local tDamageTypes = DataCommon.aDamageTypeData or {};
+	local tLocations = lowerList(DataCommon.aHitLocationData);
+	local tTagWords = {
+		["CHECK"] = joinLists(ATTRIBUTE_WORDS, { "skill", "spell", "power", "other" }, ATTACK_WORDS, DEFENSE_WORDS, INJURY_ROLL_WORDS),
+		["SKILL"] = joinLists({ "skill", "ability" }, ATTRIBUTE_WORDS),
+		["SPELL"] = joinLists({ "spell" }, ATTRIBUTE_WORDS),
+		["POWER"] = joinLists({ "power" }, ATTRIBUTE_WORDS),
+		["OTHER"] = joinLists({ "other" }, ATTRIBUTE_WORDS),
+		["ATK"] = ATTACK_WORDS,
+		["@ATK"] = ATTACK_WORDS,
+		["DEF"] = DEFENSE_WORDS,
+		["@DEF"] = DEFENSE_WORDS,
+		["REACT"] = { "reaction" },
+		["INIT"] = { "initiative" },
+		["MOVE"] = { "move" },
+		["DMG"] = joinLists({ "damage", "melee", "ranged" }, tDamageTypes),
+		["IMMUNE"] = joinLists(tDamageTypes, INJURY_ROLL_WORDS, { "unconscious", "dead", "shock", "stunned" }),
+		["DMGO"] = tDamageTypes,
+		["HEALO"] = { "fp" },
+	};
+	for _,s in ipairs(ATTRIBUTE_WORDS) do
+		tTagWords[s:upper()] = joinLists(INJURY_ROLL_WORDS, tLocations);
+	end
+	for _,s in ipairs({ "@DMG", "DR", "VULN", "DMGRED", "INJ", "@INJ" }) do
+		tTagWords[s] = joinLists(tLocations, { "melee", "ranged" }, tDamageTypes);
+	end
+	return tTagWords[sTag] or {};
+end
+
+local function getStringKey(sTag)
+	return sTag:lower():gsub("@", "vs_");
+end
+
+function getTagLabel(sTag)
+	local sLabel = Interface.getString("effect_builder_tag_" .. getStringKey(sTag));
+	if (sLabel or "") == "" then
+		return sTag;
+	end
+	return string.format("%s (%s)", sLabel, sTag);
+end
+
+function getTagGroups()
+	local tGroups, tListed = {}, {};
+	for _,tGroup in ipairs(_tTagGroups) do
+		local tTags = {};
+		for _,sTag in ipairs(tGroup.tTags) do
+			if EffectManagerGURPS4e.getTagRules(sTag) then
+				tListed[sTag] = true;
+				table.insert(tTags, sTag);
+			end
+		end
+		table.insert(tGroups, { sLabel = Interface.getString("effect_builder_group_" .. tGroup.sKey), tTags = tTags });
+	end
+	local tOther = {};
+	for _,sTag in ipairs(EffectManagerGURPS4e.getTags()) do
+		if not tListed[sTag] then
+			table.insert(tOther, sTag);
+		end
+	end
+	if #tOther > 0 then
+		table.insert(tGroups, { sLabel = Interface.getString("effect_builder_group_other"), tTags = tOther });
+	end
+	return tGroups;
+end
+
+function getAmountKinds(sTag)
+	local tRules = EffectManagerGURPS4e.getTagRules(sTag) or {};
+	local tKinds = {};
+	if tRules.bAdd then
+		table.insert(tKinds, AMOUNT_ADD);
+	end
+	if tRules.bMultiply then
+		table.insert(tKinds, AMOUNT_MULTIPLY);
+		table.insert(tKinds, AMOUNT_DIVIDE);
+	end
+	if tRules.bSet then
+		table.insert(tKinds, AMOUNT_SET);
+	end
+	if tRules.bDisable then
+		table.insert(tKinds, AMOUNT_DISABLED);
+	end
+	return tKinds;
+end
+
+function hasRounding(sAmount)
+	return (sAmount == AMOUNT_MULTIPLY) or (sAmount == AMOUNT_DIVIDE) or (sAmount == AMOUNT_SET);
+end
+
+function hasAmountValue(sAmount)
+	return (sAmount ~= AMOUNT_DISABLED);
+end
+
+function getFlags()
+	return _tFlags;
+end
+
+local _tFlagLabels = {
+	[FLAG_SKIPTURN] = "effect_builder_desc_flag_skipturn",
+	[FLAG_RECOVER_WILL] = "effect_builder_desc_flag_recover",
+};
+
+function getFlagLabel(sFlag)
+	local sRes = _tFlagLabels[sFlag];
+	return sRes and Interface.getString(sRes) or (sFlag or "");
+end
+
+function getConditionalChecks()
+	local tChecks = {};
+	for _,sCheck in ipairs(_tChecks) do
+		if EffectQueryManager.hasConditionalCheck(sCheck) then
+			table.insert(tChecks, sCheck);
+		end
+	end
+	return tChecks;
+end
+
+function getCheckLabel(sCheck)
+	local sLabel = Interface.getString("effect_builder_check_" .. sCheck:lower());
+	if (sLabel or "") == "" then
+		return sCheck;
+	end
+	return sLabel;
+end
+
+local function getDescriptorName(sCheck, s)
+	if sCheck == CHECK_CONDITION then
+		return EffectManagerGURPS4e.getConditionName(s);
+	elseif sCheck == CHECK_STATUS then
+		return StringManager.capitalize(s);
+	end
+	return s;
+end
+
+local function hasParentheses(s)
+	return (s or ""):find("[()]") ~= nil;
+end
+
+function getCheckSuggestions(sCheck)
+	local tWords = {};
+	for _,s in ipairs(EffectQueryManager.getConditionalCheckDescriptors(sCheck) or {}) do
+		local sWord = getDescriptorName(sCheck, s);
+		if not hasParentheses(sWord) and not StringManager.contains(tWords, sWord) then
+			table.insert(tWords, sWord);
+		end
+	end
+	table.sort(tWords);
+	return tWords;
+end
+
+--
+-- Suggestions from the bearer
+--
+
+local _tBearerAbilityLists = {
+	["SKILL"] = { "abilities.skilllist", "abilities.abilitieslist" },
+	["SPELL"] = { "abilities.spelllist", "abilities.abilitieslist" },
+	["POWER"] = { "abilities.powerlist", "abilities.abilitieslist" },
+	["OTHER"] = { "abilities.otherlist", "abilities.abilitieslist" },
+	["CHECK"] = { "abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist", "abilities.abilitieslist" },
+};
+local _tBearerWeaponTags = { ["ATK"] = true, ["DEF"] = true, ["DMG"] = true };
+local _tWeaponLists = {
+	{ sWeapons = "combat.meleecombatlist", sModes = "meleemodelist" },
+	{ sWeapons = "combat.rangedcombatlist", sModes = "rangedmodelist" },
+};
+
+function getBearerNode(nodeEffect)
+	local nodeEffects = nodeEffect and DB.getParent(nodeEffect);
+	if not nodeEffects or (DB.getName(nodeEffects) ~= "effects") then
+		return nil;
+	end
+	local nodeCT = DB.getParent(nodeEffects);
+	if not nodeCT or (DB.getPath(DB.getParent(nodeCT)) ~= CombatManager.CT_LIST) then
+		return nil;
+	end
+	return ActorManager.getCreatureNode(ActorManager.resolveActor(nodeCT));
+end
+
+local function addChildNames(tNames, node, sList)
+	for _,nodeChild in ipairs(DB.getChildList(node, sList)) do
+		local sName = StringManager.trim(DB.getValue(nodeChild, "name", ""));
+		if sName ~= "" then
+			table.insert(tNames, sName);
+		end
+	end
+end
+
+local function getBearerWords(sTag, nodeBearer)
+	local tNames = {};
+	if not nodeBearer then
+		return tNames;
+	end
+	for _,sList in ipairs(_tBearerAbilityLists[sTag] or {}) do
+		addChildNames(tNames, nodeBearer, sList);
+	end
+	if _tBearerWeaponTags[sTag] then
+		for _,tLists in ipairs(_tWeaponLists) do
+			for _,nodeWeapon in ipairs(DB.getChildList(nodeBearer, tLists.sWeapons)) do
+				local sWeapon = StringManager.trim(DB.getValue(nodeWeapon, "name", ""));
+				if sWeapon ~= "" then
+					table.insert(tNames, sWeapon);
+				end
+				addChildNames(tNames, nodeWeapon, tLists.sModes);
+			end
+		end
+	end
+	table.sort(tNames);
+	return tNames;
+end
+
+function getSuggestions(sTag, nodeBearer)
+	return joinLists(getTagWords(sTag), getBearerWords(sTag, nodeBearer));
+end
+
+--
+-- Parsing
+--
+
+local function splitSetExpression(sSet)
+	local tValues = {};
+	local tNames = EffectManagerGURPS4e.getScoreNames();
+	for _,sName in ipairs(tNames) do
+		tValues[sName] = 1;
+	end
+	table.sort(tNames, function(a, b) return #a > #b; end);
+
+	local nValue, sRest = EffectManagerGURPS4e.evalSetValue(sSet, tValues, tNames);
+	if not nValue then
+		return sSet, {};
+	end
+	return StringManager.trim(sSet:sub(1, #sSet - #sRest)), StringManager.split(sRest, ",", true);
+end
+
+local function setFilters(tPart, tFilters)
+	tPart.tOnly, tPart.tExcept, tPart.sSelf = {}, {}, SELF_ANY;
+	for _,sFilter in ipairs(tFilters) do
+		local sWord = StringManager.trim(sFilter);
+		local sLower = sWord:lower();
+		if (sLower == SELF_ONLY) or (sLower == SELF_NEVER) then
+			tPart.sSelf = sLower;
+		elseif sWord:sub(1, 1) == "!" then
+			table.insert(tPart.tExcept, StringManager.trim(sWord:sub(2)));
+		elseif sWord ~= "" then
+			table.insert(tPart.tOnly, sWord);
+		end
+	end
+end
+
+local function formatDice(tDice, nMod, bSigned)
+	local sDice = StringManager.convertDiceToString(tDice, nMod, bSigned);
+	return (sDice:gsub("d6$", "d"):gsub("d6([^%d])", "d%1"));
+end
+
+local function formatNumber(n)
+	if n == math.floor(n) then
+		return tostring(math.floor(n));
+	end
+	return tostring(n);
+end
+
+local function parseModifier(tComp)
+	local tPart = { sKind = PART_MODIFIER, sTag = tComp.type:upper(), sAmount = AMOUNT_ADD, sValue = "", sRound = tComp.sRound or "" };
+	local tFilters = tComp.remainder or {};
+	if tComp.bDisabled then
+		tPart.sAmount = AMOUNT_DISABLED;
+	elseif tComp.sSet then
+		tPart.sAmount = AMOUNT_SET;
+		tPart.sValue, tFilters = splitSetExpression(tComp.sSet);
+	elseif tComp.sMultOp then
+		tPart.sAmount = (tComp.sMultOp == "/") and AMOUNT_DIVIDE or AMOUNT_MULTIPLY;
+		tPart.sValue = formatNumber(tComp.nMultValue);
+	elseif (#(tComp.dice or {}) > 0) or ((tComp.mod or 0) ~= 0) then
+		tPart.sValue = formatDice(tComp.dice, tComp.mod, not _tUnsignedTags[tPart.sTag]);
+	end
+	setFilters(tPart, tFilters);
+	return tPart;
+end
+
+local function parseCheck(sText, sJoin)
+	local sCheck, sValue, bNot = EffectQueryManager.checkConditionParse(sText);
+	if not EffectQueryManager.hasConditionalCheck(sCheck) or ((sValue or "") == "") then
+		return { sJoin = sJoin, bNot = false, sCheck = "", sValue = StringManager.trim(sText) };
+	end
+	return { sJoin = sJoin, bNot = bNot, sCheck = sCheck:upper(), sValue = sValue };
+end
+
+local function parseConditional(tComp)
+	local tPart = { sKind = PART_CONDITIONAL, sKeyword = tComp.type, tChecks = {} };
+	local sChecks = table.concat(tComp.remainder or {}, " OR ");
+	for nOr,sOr in ipairs(StringManager.splitByPattern(sChecks, "%s+OR%s+", true)) do
+		for nAnd,sAnd in ipairs(StringManager.splitByPattern(sOr, "%s+AND%s+", true)) do
+			local sJoin = (nAnd > 1) and JOIN_AND or ((nOr > 1) and JOIN_OR or nil);
+			table.insert(tPart.tChecks, parseCheck(sAnd, sJoin));
+		end
+	end
+	return tPart;
+end
+
+local _tConditionalKeywords = {
+	[KEYWORD_IF] = true, [KEYWORD_IFT] = true, [KEYWORD_ELSEIF] = true, [KEYWORD_ELSEIFT] = true,
+};
+
+function parsePart(sPhrase)
+	if sPhrase == KEYWORD_ELSE then
+		return { sKind = PART_CONDITIONAL, sKeyword = KEYWORD_ELSE, tChecks = {}, sOriginal = sPhrase };
+	end
+	if sPhrase:upper() == FLAG_SKIPTURN then
+		return { sKind = PART_FLAG, sText = FLAG_SKIPTURN, sOriginal = sPhrase };
+	end
+
+	local tComp = EffectManagerGURPS4e.parseEffectCompSimple(sPhrase);
+	local sType = tComp.type or "";
+	local tPart;
+	if sType == "" then
+		tPart = { sKind = PART_NAME, sText = sPhrase };
+	elseif _tConditionalKeywords[sType] then
+		tPart = parseConditional(tComp);
+	elseif sType:upper() == ActionInjuryRoll.TAG_RECOVER then
+		tPart = { sKind = PART_FLAG, sText = sPhrase };
+	elseif EffectManagerGURPS4e.getTagRules(sType) then
+		tPart = parseModifier(tComp);
+	else
+		tPart = { sKind = PART_TEXT, sText = sPhrase };
+	end
+	tPart.sOriginal = sPhrase;
+	return tPart;
+end
+
+function parseLabel(sLabel)
+	local tModel = { sName = "", tParts = {} };
+	for nIndex,sPhrase in ipairs(EffectManager.parseEffect(sLabel)) do
+		local tPart = EffectBuilderManagerGURPS4e.parsePart(sPhrase);
+		if (nIndex == 1) and (tPart.sKind == PART_NAME) then
+			tModel.sName = tPart.sText;
+		else
+			table.insert(tModel.tParts, tPart);
+		end
+	end
+	return tModel;
+end
+
+--
+-- Building
+--
+
+local function buildFilters(tPart)
+	local tFilters = {};
+	for _,s in ipairs(tPart.tOnly or {}) do
+		table.insert(tFilters, s);
+	end
+	for _,s in ipairs(tPart.tExcept or {}) do
+		table.insert(tFilters, "!" .. s);
+	end
+	if (tPart.sSelf or "") ~= "" then
+		table.insert(tFilters, tPart.sSelf);
+	end
+	return table.concat(tFilters, ", ");
+end
+
+local function buildAddValue(tPart)
+	local sValue = StringManager.trim(tPart.sValue or "");
+	if sValue:match("^%d") and not _tUnsignedTags[tPart.sTag] then
+		return "+" .. sValue;
+	end
+	return sValue;
+end
+
+local function buildAmount(tPart)
+	local sValue = StringManager.trim(tPart.sValue or "");
+	local sAmount;
+	if tPart.sAmount == AMOUNT_DISABLED then
+		sAmount = AMOUNT_DISABLED;
+	elseif tPart.sAmount == AMOUNT_SET then
+		sAmount = "=" .. sValue;
+	elseif tPart.sAmount == AMOUNT_MULTIPLY then
+		sAmount = "x" .. sValue;
+	elseif tPart.sAmount == AMOUNT_DIVIDE then
+		sAmount = "/" .. sValue;
+	else
+		sAmount = buildAddValue(tPart);
+	end
+	if EffectBuilderManagerGURPS4e.hasRounding(tPart.sAmount) and ((tPart.sRound or "") ~= "") then
+		sAmount = string.format("%s [%s]", sAmount, tPart.sRound);
+	end
+	return sAmount;
+end
+
+local function buildModifier(tPart)
+	local tWords = {};
+	for _,s in ipairs({ buildAmount(tPart), buildFilters(tPart) }) do
+		if s ~= "" then
+			table.insert(tWords, s);
+		end
+	end
+	if #tWords == 0 then
+		return tPart.sTag .. ":";
+	end
+	return tPart.sTag .. ": " .. table.concat(tWords, " ");
+end
+
+local function isDescriptorCheck(sCheck, sValue)
+	if (sCheck == "") or (sCheck == CHECK_HP) then
+		return true;
+	end
+	if not _tDescriptorChecks[sCheck] then
+		return false;
+	end
+	return StringManager.contains(EffectQueryManager.getConditionalCheckDescriptors(sCheck) or {}, sValue:lower());
+end
+
+local function buildCheck(tCheck)
+	local sValue = StringManager.trim(tCheck.sValue or "");
+	local sCheck = tCheck.sCheck or "";
+	local sText;
+	if isDescriptorCheck(sCheck, sValue) then
+		sText = sValue;
+	else
+		sText = string.format("%s(%s)", sCheck, sValue);
+	end
+	if tCheck.bNot then
+		sText = "!" .. sText;
+	end
+	return sText;
+end
+
+local function buildConditional(tPart)
+	if tPart.sKeyword == KEYWORD_ELSE then
+		return KEYWORD_ELSE;
+	end
+	local tOutput = {};
+	for nIndex,tCheck in ipairs(tPart.tChecks) do
+		if nIndex > 1 then
+			table.insert(tOutput, tCheck.sJoin or JOIN_AND);
+		end
+		table.insert(tOutput, buildCheck(tCheck));
+	end
+	return tPart.sKeyword .. ": " .. table.concat(tOutput, " ");
+end
+
+function buildPart(tPart)
+	if not tPart.bEdited and tPart.sOriginal then
+		return tPart.sOriginal;
+	end
+	if tPart.sKind == PART_MODIFIER then
+		return buildModifier(tPart);
+	elseif tPart.sKind == PART_CONDITIONAL then
+		return buildConditional(tPart);
+	end
+	return StringManager.trim(tPart.sText or "");
+end
+
+function buildLabel(tModel)
+	local tPhrases = {};
+	if StringManager.trim(tModel.sName or "") ~= "" then
+		table.insert(tPhrases, StringManager.trim(tModel.sName));
+	end
+	for _,tPart in ipairs(tModel.tParts) do
+		local sPhrase = EffectBuilderManagerGURPS4e.buildPart(tPart);
+		if sPhrase ~= "" then
+			table.insert(tPhrases, sPhrase);
+		end
+	end
+	return EffectManager.rebuildParsedEffect(tPhrases);
+end
+
+--
+-- Descriptions
+--
+
+local function describeFilters(tPart)
+	local tClauses = {};
+	if #(tPart.tOnly or {}) > 0 then
+		local sRes = _tTypeWordTags[tPart.sTag] and "effect_builder_desc_types" or "effect_builder_desc_only";
+		table.insert(tClauses, string.format(Interface.getString(sRes), table.concat(tPart.tOnly, ", ")));
+	end
+	if #(tPart.tExcept or {}) > 0 then
+		table.insert(tClauses, string.format(Interface.getString("effect_builder_desc_except"), table.concat(tPart.tExcept, ", ")));
+	end
+	if tPart.sSelf == SELF_ONLY then
+		table.insert(tClauses, Interface.getString("effect_builder_desc_selfonly"));
+	elseif tPart.sSelf == SELF_NEVER then
+		table.insert(tClauses, Interface.getString("effect_builder_desc_selfnever"));
+	end
+	return tClauses;
+end
+
+local function describeAmount(tPart)
+	local sValue = StringManager.trim(tPart.sValue or "");
+	local sText;
+	if tPart.sAmount == AMOUNT_DISABLED then
+		return Interface.getString("effect_builder_desc_disabled");
+	elseif tPart.sAmount == AMOUNT_ADD then
+		if sValue == "" then
+			return "";
+		end
+		sText = buildAddValue(tPart);
+	else
+		sText = string.format(Interface.getString("effect_builder_desc_" .. tPart.sAmount), sValue);
+	end
+	if EffectBuilderManagerGURPS4e.hasRounding(tPart.sAmount) and ((tPart.sRound or "") ~= "") then
+		sText = string.format(Interface.getString("effect_builder_desc_round"), sText, Interface.getString("effect_builder_round_" .. tPart.sRound):lower());
+	end
+	return sText;
+end
+
+local function describeModifier(tPart)
+	local tClauses = { describeAmount(tPart) };
+	for _,s in ipairs(describeFilters(tPart)) do
+		table.insert(tClauses, s);
+	end
+	local tWords = {};
+	for _,s in ipairs(tClauses) do
+		if s ~= "" then
+			table.insert(tWords, s);
+		end
+	end
+	local sLabel = EffectBuilderManagerGURPS4e.getTagLabel(tPart.sTag);
+	if #tWords == 0 then
+		return sLabel;
+	end
+	return string.format("%s: %s", sLabel, table.concat(tWords, "; "));
+end
+
+local function describeCheck(tCheck)
+	local sCheck = ((tCheck.sCheck or "") ~= "") and tCheck.sCheck:lower() or "raw";
+	local sFormat = Interface.getString(string.format("effect_builder_desc_check_%s%s", sCheck, tCheck.bNot and "_not" or ""));
+	if (sFormat or "") == "" then
+		return buildCheck(tCheck);
+	end
+	return string.format(sFormat, StringManager.trim(tCheck.sValue or ""));
+end
+
+local function describeConditional(tPart)
+	local sLead = Interface.getString("effect_builder_desc_" .. tPart.sKeyword:lower());
+	if tPart.sKeyword == KEYWORD_ELSE then
+		return sLead;
+	end
+	local tOutput = {};
+	for nIndex,tCheck in ipairs(tPart.tChecks) do
+		if nIndex > 1 then
+			table.insert(tOutput, Interface.getString("effect_builder_desc_join_" .. (tCheck.sJoin or JOIN_AND):lower()));
+		end
+		table.insert(tOutput, describeCheck(tCheck));
+	end
+	return string.format("%s %s", sLead, table.concat(tOutput, " "));
+end
+
+function describePart(tPart)
+	if tPart.sKind == PART_MODIFIER then
+		return describeModifier(tPart);
+	elseif tPart.sKind == PART_CONDITIONAL then
+		return describeConditional(tPart);
+	elseif tPart.sKind == PART_FLAG then
+		return EffectBuilderManagerGURPS4e.getFlagLabel(tPart.sText);
+	end
+	return string.format(Interface.getString("effect_builder_desc_" .. tPart.sKind), tPart.sText or "");
+end
+
+function isGated(tModel, nIndex)
+	for i = nIndex - 1, 1, -1 do
+		if tModel.tParts[i].sKind == PART_CONDITIONAL then
+			return true;
+		end
+	end
+	return false;
+end
+
+--
+-- Warnings
+--
+
+local function getPhraseFilter(tPart)
+	local tKnown = joinLists(ATTRIBUTE_WORDS, ATTACK_WORDS, DEFENSE_WORDS, INJURY_ROLL_WORDS, DataCommon.aDamageTypeData or {});
+	for _,s in ipairs(joinLists(tPart.tOnly or {}, tPart.tExcept or {})) do
+		local tWords = StringManager.split(s:lower(), " ", true);
+		if #tWords > 1 then
+			local bAllKnown = true;
+			for _,sWord in ipairs(tWords) do
+				if not StringManager.contains(tKnown, sWord) then
+					bAllKnown = false;
+				end
+			end
+			if bAllKnown then
+				return s;
+			end
+		end
+	end
+	return nil;
+end
+
+local function addWarning(tWarnings, sRes, ...)
+	local sWarning = string.format(Interface.getString(sRes), ...);
+	if not StringManager.contains(tWarnings, sWarning) then
+		table.insert(tWarnings, sWarning);
+	end
+end
+
+local function addModifierWarnings(tWarnings, tPart, tTags)
+	local tRules = EffectManagerGURPS4e.getTagRules(tPart.sTag) or {};
+	local sValue = StringManager.trim(tPart.sValue or "");
+	if StringManager.contains(ATTRIBUTE_WORDS, tPart.sTag:lower()) and (#(tPart.tOnly or {}) == 0) and not tTags["CHECK"] then
+		addWarning(tWarnings, "effect_builder_warn_attribute", tPart.sTag, tPart.sTag, tPart.sTag:lower());
+	end
+	if EffectBuilderManagerGURPS4e.hasAmountValue(tPart.sAmount) and (sValue == "") and tRules.bAdd then
+		addWarning(tWarnings, "effect_builder_warn_noamount", tPart.sTag);
+	end
+	if (tPart.sAmount == AMOUNT_ADD) and sValue:match("%d[dD]") and not tRules.bDice then
+		addWarning(tWarnings, "effect_builder_warn_dice", tPart.sTag);
+	end
+	local sPhrase = getPhraseFilter(tPart);
+	if sPhrase then
+		addWarning(tWarnings, "effect_builder_warn_phrase", sPhrase);
+	end
+end
+
+function getWarnings(tModel)
+	local tWarnings = {};
+	if StringManager.trim(tModel.sName or "") == "" then
+		addWarning(tWarnings, "effect_builder_warn_noname");
+	end
+
+	local tTags = {};
+	for _,tPart in ipairs(tModel.tParts) do
+		if tPart.sKind == PART_MODIFIER then
+			tTags[tPart.sTag] = true;
+		end
+	end
+
+	for nIndex,tPart in ipairs(tModel.tParts) do
+		if tPart.sKind == PART_MODIFIER then
+			addModifierWarnings(tWarnings, tPart, tTags);
+		elseif tPart.sKind == PART_CONDITIONAL then
+			for _,tCheck in ipairs(tPart.tChecks) do
+				if hasParentheses(tCheck.sValue) then
+					addWarning(tWarnings, "effect_builder_warn_parentheses", tCheck.sValue);
+				end
+			end
+			local tNext = tModel.tParts[nIndex + 1];
+			if not tNext or (tNext.sKind == PART_CONDITIONAL) then
+				addWarning(tWarnings, "effect_builder_warn_emptycondition");
+			end
+		end
+	end
+	return tWarnings;
+end
+
+--
+-- Model editing
+--
+
+function newPart(sKind)
+	if sKind == PART_MODIFIER then
+		return { sKind = PART_MODIFIER, sTag = "ATK", sAmount = AMOUNT_ADD, sValue = "", sRound = "", tOnly = {}, tExcept = {}, sSelf = SELF_ANY, bEdited = true };
+	elseif sKind == PART_CONDITIONAL then
+		return { sKind = PART_CONDITIONAL, sKeyword = KEYWORD_IF, tChecks = { { bNot = false, sCheck = CHECK_CONDITION, sValue = "" } }, bEdited = true };
+	elseif sKind == PART_FLAG then
+		return { sKind = PART_FLAG, sText = FLAG_SKIPTURN, bEdited = true };
+	end
+	return { sKind = sKind, sText = "", bEdited = true };
+end
+
+function newCheck()
+	return { sJoin = JOIN_AND, bNot = false, sCheck = CHECK_CONDITION, sValue = "" };
+end
+
+function getPresetLabel(sCondition)
+	return EffectManagerGURPS4e.getConditionEffect(sCondition).sName;
+end

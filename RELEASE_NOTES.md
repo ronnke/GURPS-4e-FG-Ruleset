@@ -19,6 +19,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Immunity:** `IMMUNE: physical stun` stops an effect of that name being added.
 - **Expirations:** count up at start or end of turn, hours, days and permanent.
 - **Condition buttons** add their GURPS modifiers and duration.
+- **Effect Builder:** the edit button on an effect in the combat tracker or the Effects window (GM only) opens a window to build the effect from lists: name, modifiers, conditions and flags, or a condition to start from. It shows each part in plain words, previews the effect text and warns about common mistakes. Parts it does not change are kept as written.
 
 ### Automatic effects
 - New automatic conditions follow the combatant's visibility, including on visible enemies. Existing effects keep their saved GM-only setting when refreshed or reactivated.
