@@ -704,7 +704,9 @@ function getWarnings(tModel)
 			addModifierWarnings(tWarnings, tPart, tTags);
 		elseif tPart.sKind == PART_CONDITIONAL then
 			for _,tCheck in ipairs(tPart.tChecks) do
-				if hasParentheses(tCheck.sValue) then
+				if StringManager.trim(tCheck.sValue or "") == "" then
+					addWarning(tWarnings, "effect_builder_warn_emptycheck");
+				elseif hasParentheses(tCheck.sValue) then
 					addWarning(tWarnings, "effect_builder_warn_parentheses", tCheck.sValue);
 				end
 			end

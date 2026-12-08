@@ -34,7 +34,7 @@ function initPresets()
 	for _,sCondition in ipairs(DataCommon.conditionnames or {}) do
 		table.insert(tItems, { sValue = sCondition, sText = sCondition });
 	end
-	sub_header.subwindow.preset.setItems(tItems);
+	preset.setItems(tItems);
 end
 
 function loadEffect()
@@ -72,13 +72,13 @@ function onPresetSelected(sCondition)
 	self.rebuildParts(1);
 	self.setDirty();
 	_bLoading = true;
-	sub_header.subwindow.preset.setValue("");
+	preset.setValue("");
 	_bLoading = false;
 end
 
 function setModelName()
 	_bLoading = true;
-	sub_header.subwindow.name.setValue(_tModel.sName);
+	name.setValue(_tModel.sName);
 	_bLoading = false;
 end
 

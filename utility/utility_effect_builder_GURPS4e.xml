@@ -65,10 +65,50 @@
 			<anchor_content_utilitybox_top />
 			<anchor_content_utilitybox_bottom />
 
-			<sub_content_framed_groupbox_top name="sub_header">
-				<anchored height="20" />
-				<class>effect_builder_header</class>
-			</sub_content_framed_groupbox_top>
+			<genericcontrol name="header">
+				<anchored to="contentanchor" height="20">
+					<top relation="relative" offset="15" postoffset="15" />
+					<left offset="15" />
+					<right offset="-15" />
+				</anchored>
+				<frame name="groupbox" offset="15,15,15,15" />
+				<disabled />
+			</genericcontrol>
+			<label name="name_label">
+				<anchored to="header" position="insidetopleft" width="45" />
+				<static textres="effect_builder_label_name" />
+			</label>
+			<string_effect_builder name="name">
+				<anchored to="header">
+					<top />
+					<left parent="name_label" anchor="right" offset="15" />
+					<right anchor="center" offset="-15" />
+				</anchored>
+				<script>
+					function onValueChanged()
+						window.onNameChanged(getValue());
+					end
+				</script>
+			</string_effect_builder>
+			<label name="preset_label">
+				<anchored to="header" width="75">
+					<top />
+					<left anchor="center" offset="15" />
+				</anchored>
+				<static textres="effect_builder_label_preset" />
+			</label>
+			<combobox_effect_builder name="preset">
+				<anchored to="header">
+					<top />
+					<left parent="preset_label" anchor="right" offset="15" />
+					<right offset="-10" />
+				</anchored>
+				<script>
+					function onValueChanged()
+						window.onPresetSelected(getValue());
+					end
+				</script>
+			</combobox_effect_builder>
 
 			<genericcontrol name="buttonanchor">
 				<anchored to="contentanchor" height="20">
@@ -122,46 +162,6 @@
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="effect_builder_header">
-		<sheetdata>
-			<label name="name_label">
-				<anchored position="insidetopleft" width="45" />
-				<static textres="effect_builder_label_name" />
-			</label>
-			<string_effect_builder name="name">
-				<anchored>
-					<top />
-					<left parent="name_label" anchor="right" offset="15" />
-					<right anchor="center" offset="-15" />
-				</anchored>
-				<script>
-					function onValueChanged()
-						window.parentcontrol.window.onNameChanged(getValue());
-					end
-				</script>
-			</string_effect_builder>
-			<label name="preset_label">
-				<anchored width="75">
-					<top />
-					<left anchor="center" offset="15" />
-				</anchored>
-				<static textres="effect_builder_label_preset" />
-			</label>
-			<combobox_effect_builder name="preset">
-				<anchored>
-					<top />
-					<left parent="preset_label" anchor="right" offset="15" />
-					<right />
-				</anchored>
-				<script>
-					function onValueChanged()
-						window.parentcontrol.window.onPresetSelected(getValue());
-					end
-				</script>
-			</combobox_effect_builder>
-		</sheetdata>
-	</windowclass>
-
 	<windowclass name="effect_builder_parts">
 		<sheetdata>
 			<anchor_content_top />
@@ -175,7 +175,7 @@
 				<anchored height="20" />
 			</area_content_bottom>
 			<combobox_effect_builder name="add_part">
-				<anchored to="partcontrols" position="insidetopleft" width="110" />
+				<anchored to="partcontrols" position="insidetopleft" offset="10,0" width="110" />
 				<parameters>
 					<defaultlabelres>effect_builder_button_addpart</defaultlabelres>
 					<labelsres>effect_builder_kind_modifier|effect_builder_kind_conditional|effect_builder_kind_name|effect_builder_kind_flag|effect_builder_kind_text</labelsres>
