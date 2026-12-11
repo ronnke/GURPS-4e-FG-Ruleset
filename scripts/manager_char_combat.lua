@@ -152,13 +152,22 @@ function getModeName(sDamage)
 	return "";
 end
 
-local function getActorBasicDamage(nodeActor, vWeaponST)
-	local nST = DB.getValue(nodeActor, "attributes.strength", 0);
-	local nUseST = StringManagerGURPS4e.toNumber(vWeaponST, nST);
-	if nUseST <= 0 then
-		return DB.getValue(nodeActor, "attributes.thrust", ""), DB.getValue(nodeActor, "attributes.swing", ""), nST;
+local function getActorBasicDamage(nodeActor, nWeaponST)
+	if (nWeaponST or 0) > 0 then
+		return DamageManagerGURPS4e.getThrust(nWeaponST), DamageManagerGURPS4e.getSwing(nWeaponST);
 	end
-	return DamageManagerGURPS4e.getThrust(nUseST), DamageManagerGURPS4e.getSwing(nUseST), nUseST;
+	local sThrust = DB.getValue(nodeActor, "attributes.thrust", "");
+	local sSwing = DB.getValue(nodeActor, "attributes.swing", "");
+	local nST = DB.getValue(nodeActor, "attributes.strength", 0);
+	if nST > 0 then
+		if sThrust == "" then
+			sThrust = DamageManagerGURPS4e.getThrust(nST);
+		end
+		if sSwing == "" then
+			sSwing = DamageManagerGURPS4e.getSwing(nST);
+		end
+	end
+	return sThrust, sSwing;
 end
 
 function resolveActorDamage(nodeActor, sDamage, nWeaponST)
