@@ -133,6 +133,10 @@ function getTagChoiceLabel(sTag)
 	return string.format("%s (%s)", sChoice, sTag);
 end
 
+function getTagChoiceTooltip(sTag)
+	return Interface.getString("effect_builder_tooltip_choice_" .. getStringKey(sTag));
+end
+
 function getTagCategories()
 	local tCategories, tListed = {}, {};
 	for _,tCategory in ipairs(_tTagCategories) do
@@ -158,6 +162,7 @@ function getTagCategories()
 	end
 	for _,tCategory in ipairs(tCategories) do
 		tCategory.sLabel = Interface.getString("effect_builder_category_" .. tCategory.sKey);
+		tCategory.sTooltip = Interface.getString("effect_builder_tooltip_category_" .. tCategory.sKey);
 	end
 	return tCategories;
 end
@@ -203,14 +208,16 @@ function getFlags()
 	return _tFlags;
 end
 
-local _tFlagLabels = {
-	[FLAG_SKIPTURN] = "effect_builder_desc_flag_skipturn",
-	[FLAG_RECOVER_WILL] = "effect_builder_desc_flag_recover",
-};
+local _tFlagKeys = { [FLAG_SKIPTURN] = "skipturn", [FLAG_RECOVER_WILL] = "recover" };
 
 function getFlagLabel(sFlag)
-	local sRes = _tFlagLabels[sFlag];
-	return sRes and Interface.getString(sRes) or (sFlag or "");
+	local sKey = _tFlagKeys[sFlag];
+	return sKey and Interface.getString("effect_builder_desc_flag_" .. sKey) or (sFlag or "");
+end
+
+function getFlagTooltip(sFlag)
+	local sKey = _tFlagKeys[sFlag];
+	return sKey and Interface.getString("effect_builder_tooltip_flag_" .. sKey) or "";
 end
 
 function getConditionalChecks()
@@ -229,6 +236,10 @@ function getCheckLabel(sCheck)
 		return sCheck;
 	end
 	return sLabel;
+end
+
+function getCheckTooltip(sCheck)
+	return Interface.getString("effect_builder_tooltip_check_" .. sCheck:lower());
 end
 
 local function getDescriptorName(sCheck, s)

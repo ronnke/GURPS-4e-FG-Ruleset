@@ -2,7 +2,7 @@
 
 How to write effects for the GURPS 4e ruleset (v3.20.0) in Fantasy Grounds Unity. Effects work on combatants in the Combat Tracker (CT).
 
-The GM can also build an effect without typing it. The edit button on an effect in the CT or the Effects window opens the **Effect Builder**, which lists the parts of the effect in plain words, picks tags, amounts, filters and conditions from lists, and shows the effect text as it changes. It warns about common mistakes, and keeps any part you do not change exactly as written. **Apply** saves the effect.
+The GM can also build an effect without typing it. The edit button on an effect in the CT or the Effects window opens the **Effect Builder**, which lists the parts of the effect in plain words, picks tags, amounts, filters and conditions from lists, and shows the effect text as it changes. Hover over a choice to see what it does. It warns about common mistakes, and keeps any part you do not change exactly as written. **Apply** saves the effect.
 
 ## 1. Structure
 
