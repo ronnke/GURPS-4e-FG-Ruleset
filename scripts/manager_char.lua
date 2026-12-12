@@ -30,9 +30,6 @@ local _tAbilityPointLists = {
 	"abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist",
 };
 
-local _tPCDerivedFields = { "thrust", "swing", "basiclift" };
-local _tNPCDerivedFields = { "thrust", "swing" };
-
 function onInit()
 	ItemManager.setCustomCharAdd(CharManager.onCharItemAdd);
 	ItemManager.setCustomCharRemove(CharManager.onCharItemDelete);
@@ -53,7 +50,6 @@ function onTabletopInit()
 	end
 	DB.addHandler("npc.*.attributes.strength", "onUpdate", CharManager.onNPCStrengthChanged);
 	DB.addHandler(CombatManager.CT_LIST .. ".*.attributes.strength", "onUpdate", CharManager.onNPCStrengthChanged);
-	CharManager.rememberDerivedSTs();
 
 	for _,sField in ipairs({ "min_level", "max_level", "resource_level" }) do
 		DB.addHandler("charsheet.*.traits.resourcelist.*." .. sField, "onUpdate", CharManager.onResourceChanged);
@@ -126,77 +122,27 @@ end
 -- Attributes
 --
 
-function getDerivedFromST(sField, nST)
-	if sField == "thrust" then
-		return DamageManagerGURPS4e.getThrust(nST);
-	elseif sField == "swing" then
-		return DamageManagerGURPS4e.getSwing(nST);
+function setBasicDamageFromST(nodeActor, nST)
+	if (nST or 0) <= 0 then
+		return false;
 	end
-	return CharEncumbranceManagerGURPS4e.formatWeight(CharEncumbranceManagerGURPS4e.calcBasicLift(nST));
-end
-
-function isDerivedFromST(nodeActor, tFields, nST)
-	for _,sField in ipairs(tFields) do
-		local sValue = DB.getValue(nodeActor, "attributes." .. sField, "");
-		if (sValue ~= "") and (sValue ~= CharManager.getDerivedFromST(sField, nST)) then
-			return false;
-		end
-	end
+	CharCombatManager.setBasicDamage(nodeActor, DamageManagerGURPS4e.getThrust(nST), DamageManagerGURPS4e.getSwing(nST));
 	return true;
 end
 
-function rememberDerivedST(nodeActor, tFields)
-	if DB.getValue(nodeActor, "attributes.derivedst", 0) > 0 then
-		return;
-	end
-	local nST = DB.getValue(nodeActor, "attributes.strength", 0);
-	if (nST > 0) and CharManager.isDerivedFromST(nodeActor, tFields, nST) then
-		DB.setValue(nodeActor, "attributes.derivedst", "number", nST);
-	end
-end
-
-function rememberDerivedSTs()
-	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
-		CharManager.rememberDerivedST(nodeChar, _tPCDerivedFields);
-	end
-	for _,nodeNPC in ipairs(DB.getChildList("npc")) do
-		CharManager.rememberDerivedST(nodeNPC, _tNPCDerivedFields);
-	end
-	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
-		if not ActorManager.isPC(nodeCT) then
-			CharManager.rememberDerivedST(nodeCT, _tNPCDerivedFields);
-		end
-	end
-end
-
-function updateDerivedFromST(nodeActor, nST, tFields)
-	if nST <= 0 then
-		return;
-	end
-	local nPreviousST = DB.getValue(nodeActor, "attributes.derivedst", 0);
-	local tValues = {};
-	for _,sField in ipairs(tFields) do
-		local sValue = DB.getValue(nodeActor, "attributes." .. sField, "");
-		if (sValue == "") or ((nPreviousST > 0) and (sValue == CharManager.getDerivedFromST(sField, nPreviousST))) then
-			sValue = CharManager.getDerivedFromST(sField, nST);
-		end
-		tValues[sField] = sValue;
-	end
-	CharCombatManager.setBasicDamage(nodeActor, tValues.thrust, tValues.swing);
-	if tValues.basiclift then
-		CharManager.setValueIfChanged(nodeActor, "attributes.basiclift", "string", tValues.basiclift);
-	end
-	CharManager.setValueIfChanged(nodeActor, "attributes.derivedst", "number", nST);
-end
-
 function onStrengthChanged(nodeField)
-	CharManager.updateDerivedFromST(DB.getChild(nodeField, "..."), DB.getValue(nodeField, "", 0), _tPCDerivedFields);
+	local nodeChar = DB.getChild(nodeField, "...");
+	local nST = DB.getValue(nodeField, "", 0);
+	if CharManager.setBasicDamageFromST(nodeChar, nST) then
+		local sBasicLift = CharEncumbranceManagerGURPS4e.formatWeight(CharEncumbranceManagerGURPS4e.calcBasicLift(nST));
+		CharManager.setValueIfChanged(nodeChar, "attributes.basiclift", "string", sBasicLift);
+	end
 end
 
 function onNPCStrengthChanged(nodeField)
 	local nodeActor = DB.getChild(nodeField, "...");
 	if not ActorManager.isPC(ActorManager.resolveActor(nodeActor)) then
-		CharManager.updateDerivedFromST(nodeActor, DB.getValue(nodeField, "", 0), _tNPCDerivedFields);
+		CharManager.setBasicDamageFromST(nodeActor, DB.getValue(nodeField, "", 0));
 	end
 end
 
