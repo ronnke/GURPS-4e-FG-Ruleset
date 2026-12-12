@@ -32,7 +32,7 @@ end
 function initPresets()
 	local tItems = { { sValue = "", sText = Interface.getString("effect_builder_preset_choose") } };
 	for _,sCondition in ipairs(DataCommon.conditionnames or {}) do
-		table.insert(tItems, { sValue = sCondition, sText = sCondition });
+		table.insert(tItems, { sValue = sCondition, sText = sCondition, sTooltip = EffectBuilderManagerGURPS4e.getPresetLabel(sCondition) });
 	end
 	preset.setItems(tItems);
 end

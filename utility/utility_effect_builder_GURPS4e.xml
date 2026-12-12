@@ -179,6 +179,7 @@
 				<parameters>
 					<defaultlabelres>effect_builder_button_addpart</defaultlabelres>
 					<labelsres>effect_builder_kind_modifier|effect_builder_kind_conditional|effect_builder_kind_name|effect_builder_kind_flag|effect_builder_kind_text</labelsres>
+					<tooltipsres>effect_builder_tooltip_kind_modifier|effect_builder_tooltip_kind_conditional|effect_builder_tooltip_kind_name|effect_builder_tooltip_kind_flag|effect_builder_tooltip_kind_text</tooltipsres>
 					<values>modifier|conditional|name|flag|text</values>
 				</parameters>
 				<listdirection>up</listdirection>
@@ -379,7 +380,9 @@
 			<cycler_effect_builder name="applies">
 				<parameters>
 					<defaultlabelres>effect_builder_applies_all</defaultlabelres>
+					<defaulttooltipres>effect_builder_tooltip_applies_all</defaulttooltipres>
 					<labelsres>effect_builder_applies_only|effect_builder_applies_except</labelsres>
+					<tooltipsres>effect_builder_tooltip_applies_only|effect_builder_tooltip_applies_except</tooltipsres>
 					<values>only|except</values>
 				</parameters>
 				<script>
@@ -441,7 +444,9 @@
 			<cycler_effect_builder name="keyword">
 				<parameters>
 					<defaultlabelres>effect_builder_keyword_if</defaultlabelres>
+					<defaulttooltipres>effect_builder_tooltip_keyword_if</defaulttooltipres>
 					<labelsres>effect_builder_keyword_elseif|effect_builder_keyword_else</labelsres>
+					<tooltipsres>effect_builder_tooltip_keyword_elseif|effect_builder_tooltip_keyword_else</tooltipsres>
 					<values>ELSEIF|ELSE</values>
 				</parameters>
 			</cycler_effect_builder>
@@ -452,7 +457,9 @@
 			<cycler_effect_builder name="subject">
 				<parameters>
 					<defaultlabelres>effect_builder_subject_bearer</defaultlabelres>
+					<defaulttooltipres>effect_builder_tooltip_subject_bearer</defaulttooltipres>
 					<labelsres>effect_builder_subject_other</labelsres>
+					<tooltipsres>effect_builder_tooltip_subject_other</tooltipsres>
 					<values>T</values>
 				</parameters>
 			</cycler_effect_builder>
@@ -502,7 +509,9 @@
 				<sourceless />
 				<parameters>
 					<defaultlabelres>effect_builder_join_and</defaultlabelres>
+					<defaulttooltipres>effect_builder_tooltip_join_and</defaulttooltipres>
 					<labelsres>effect_builder_join_or</labelsres>
+					<tooltipsres>effect_builder_tooltip_join_or</tooltipsres>
 					<values>OR</values>
 				</parameters>
 				<script>
@@ -519,7 +528,9 @@
 				<sourceless />
 				<parameters>
 					<defaultlabelres>effect_builder_negate_is</defaultlabelres>
+					<defaulttooltipres>effect_builder_tooltip_negate_is</defaulttooltipres>
 					<labelsres>effect_builder_negate_not</labelsres>
+					<tooltipsres>effect_builder_tooltip_negate_not</tooltipsres>
 					<values>!</values>
 				</parameters>
 				<script>

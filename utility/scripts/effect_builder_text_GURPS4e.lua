@@ -19,7 +19,7 @@ function setPart(tPart)
 		end
 		local tItems = {};
 		for _,sFlag in ipairs(tFlags) do
-			table.insert(tItems, { sValue = sFlag, sText = EffectBuilderManagerGURPS4e.getFlagLabel(sFlag) });
+			table.insert(tItems, { sValue = sFlag, sText = EffectBuilderManagerGURPS4e.getFlagLabel(sFlag), sTooltip = EffectBuilderManagerGURPS4e.getFlagTooltip(sFlag) });
 		end
 		flag.setItems(tItems);
 		flag.setValue(tPart.sText or "");
