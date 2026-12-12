@@ -368,6 +368,12 @@ conditionaliases = {
 	["Stunned"] = { "Physical Stun", "Mental Stun" },
 };
 
+conditiongroups = {
+	["Posture"] = { "Crouched", "Kneeling", "Prone", "Seated", "Supine" },
+	["Cover"] = { "Cover", "Cover (Very Light)", "Cover (Light)", "Cover (Medium)", "Cover (Heavy)", "Cover (Full)" },
+	["Maneuver"] = { "AoA (Double)", "AoA (Determined)", "AoA (Strong)", "AoD (Dodge)", "AoD (Parry)", "AoD (Block)" },
+};
+
 --
 -- Effect icons on tokens
 --
