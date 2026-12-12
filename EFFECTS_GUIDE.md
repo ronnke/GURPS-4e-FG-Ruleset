@@ -135,6 +135,7 @@ Effects used in the combat tracker damage window are spent when you click **Appl
 - **Targeted effects** apply only to rolls against their targets.
 - **A switched-off effect does nothing**, and does not count for `IF:`.
 - **An effect named `Aim`** shows an aim icon on the token.
+- **One condition per group.** Adding a posture (Crouched, Kneeling, Prone, Seated, Supine), a level of cover, or an All Out Attack or All Out Defense removes any other from the same group. An effect counts by any of its names, so `Knocked Down; Prone` replaces Kneeling. A label typed straight into the CT does not.
 - **Only the roll changes**, not the scores on the sheet. The CT and the locked character sheet show Dodge, Parry and Block after `DEF` effects, and the tooltip of a roll shows it after effects.
 
 ## 6. Automatic effects

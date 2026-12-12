@@ -16,6 +16,7 @@ local _fnParseEffectCompSimple = nil;
 local _fnGetEffectStringConditions = nil;
 local _bPrivatePreAddNotice;
 local _tConditionNames = {};
+local _tConditionGroups = {};
 
 local function isEffectNoticePrivate(rActor, rEffect, nodeEffect)
 	return ((rEffect.nGMOnly or 0) == 1) or EffectManager.isGMEffect(rActor, nodeEffect);
@@ -54,6 +55,7 @@ function onInit()
 	end;
 
 	EffectManagerGURPS4e.registerEffectQueries();
+	EffectManagerGURPS4e.registerConditionGroups();
 	ActionsManager.registerResultHandler("effectdice", EffectManagerGURPS4e.onEffectDiceRoll);
 
 	-- Extends EffectManager.getEffectStringConditions
@@ -73,6 +75,7 @@ function onInit()
 
 	local fnPrevPostAdd = GameManager.getFunction("onEffectPostAdd");
 	GameManager.setFunction("onEffectPostAdd", function(rActor, nodeEffect, rEffect)
+		EffectManagerGURPS4e.replaceGroupedEffects(rActor, nodeEffect);
 		if not fnPrevPostAdd then
 			return;
 		end
@@ -387,6 +390,54 @@ function onEffectPreAdd(rActor, rEffect)
 		end
 	end
 	return true;
+end
+
+--
+-- Condition groups: adding a condition replaces any other from its group
+--
+
+function registerConditionGroups()
+	_tConditionGroups = {};
+	for sGroup,tConditions in pairs(DataCommon.conditiongroups or {}) do
+		for _,sCondition in ipairs(tConditions) do
+			local tPreset = (DataCommon.conditionpresets or {})[sCondition] or {};
+			_tConditionGroups[sCondition:lower()] = sGroup;
+			_tConditionGroups[(tPreset.sEffectName or sCondition):lower()] = sGroup;
+		end
+	end
+end
+
+function getEffectConditionGroups(sEffect)
+	local tGroups = {};
+	for _,sName in ipairs(EffectManagerGURPS4e.getEffectNames(sEffect)) do
+		local sGroup = _tConditionGroups[sName];
+		if sGroup then
+			tGroups[sGroup] = true;
+		end
+	end
+	return tGroups;
+end
+
+local function isInConditionGroups(nodeEffect, tGroups)
+	for sGroup in pairs(EffectManagerGURPS4e.getEffectConditionGroups(DB.getValue(nodeEffect, "label", ""))) do
+		if tGroups[sGroup] then
+			return true;
+		end
+	end
+	return false;
+end
+
+function replaceGroupedEffects(rActor, nodeNew)
+	local tGroups = EffectManagerGURPS4e.getEffectConditionGroups(DB.getValue(nodeNew, "label", ""));
+	if not next(tGroups) then
+		return;
+	end
+	local sPathNew = DB.getPath(nodeNew);
+	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
+		if (DB.getPath(nodeEffect) ~= sPathNew) and isInConditionGroups(nodeEffect, tGroups) then
+			EffectManager.removeEffectByNode(rActor, nodeEffect);
+		end
+	end
 end
 
 --
