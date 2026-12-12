@@ -139,7 +139,9 @@ Effects used in the combat tracker damage window are spent when you click **Appl
 
 ## 6. Automatic effects
 
-Automatic conditions use the combatant's normal visibility in the Combat Tracker. The GM can make any of them GM-only. Refreshing or reactivating an existing effect keeps its saved visibility. Automatic conditions are added without a separate chat notice.
+Automatic conditions use the combatant's normal visibility in the Combat Tracker. Shock, Fatigued, Half Move & Dodge and Consciousness Roll show how hurt a combatant is, so they are GM-only on non-friendly combatants. The GM can make any automatic condition GM-only. Refreshing or reactivating an existing effect keeps its saved GM-only setting. Automatic conditions are added without a separate chat notice.
+
+Effect notices in chat follow the visibility of the combatant who bears the effect, as in CoreRPG. An effect from a hidden combatant is announced without naming who applied it.
 
 Set **Chat: Show results to players** to control how much detail players see when injury, fatigue, healing, or control points are applied. It defaults to **On**. For non-friendly combatants, players see at most a brief injury or fatigue notice. The amount and effect details stay with the GM under every setting. Dice-tower results, explicitly secret applications, and applications involving hidden combatants stay with the GM.
 
