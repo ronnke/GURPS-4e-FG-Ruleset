@@ -273,6 +273,10 @@ local _tWeaponLists = {
 	{ sWeapons = "combat.rangedcombatlist", sModes = "rangedmodelist" },
 };
 
+function isApplied(nodeEffect)
+	return StringManager.startsWith(DB.getPath(nodeEffect), CombatManager.CT_MAIN_PATH .. ".");
+end
+
 function getBearerNode(nodeEffect)
 	local nodeEffects = nodeEffect and DB.getParent(nodeEffect);
 	if not nodeEffects or (DB.getName(nodeEffects) ~= "effects") then
@@ -385,6 +389,27 @@ local function parseModifier(tComp)
 	return tPart;
 end
 
+local function isScoreAmount(s)
+	if s:find("{_", 1, true) then
+		return s:match("{_[^_]+_}") ~= nil;
+	end
+	return EffectManagerGURPS4e.hasBracketScore(s);
+end
+
+local function parseScoreModifier(sPhrase)
+	local sTag, sAmount, sFilters = sPhrase:match("^(@?%w+:)%s*([^%s,=][^%s,]*)(.*)$");
+	if not sAmount or not isScoreAmount(sAmount) then
+		return nil;
+	end
+	local tPart = parseModifier(EffectManagerGURPS4e.parseEffectCompSimple(sTag .. sFilters));
+	local sOp, sValue = sAmount:match("^([xX%*/])(.+)$");
+	if sOp then
+		tPart.sAmount = (sOp == "/") and AMOUNT_DIVIDE or AMOUNT_MULTIPLY;
+	end
+	tPart.sValue = sValue or sAmount;
+	return tPart;
+end
+
 local function parseCheck(sText, sJoin)
 	local sCheck, sValue, bNot = EffectQueryManager.checkConditionParse(sText);
 	if not EffectQueryManager.hasConditionalCheck(sCheck) or ((sValue or "") == "") then
@@ -427,7 +452,7 @@ function parsePart(sPhrase)
 	elseif sType:upper() == ActionInjuryRoll.TAG_RECOVER then
 		tPart = { sKind = PART_FLAG, sText = sPhrase };
 	elseif EffectManagerGURPS4e.getTagRules(sType) then
-		tPart = parseModifier(tComp);
+		tPart = parseScoreModifier(sPhrase) or parseModifier(tComp);
 	else
 		tPart = { sKind = PART_TEXT, sText = sPhrase };
 	end
@@ -703,7 +728,7 @@ local function addWarning(tWarnings, sRes, ...)
 	end
 end
 
-local function addModifierWarnings(tWarnings, tPart, tTags)
+local function addModifierWarnings(tWarnings, tPart, tTags, bApplied)
 	local tRules = EffectManagerGURPS4e.getTagRules(tPart.sTag) or {};
 	local sValue = StringManager.trim(tPart.sValue or "");
 	if StringManager.contains(ATTRIBUTE_WORDS, tPart.sTag:lower()) and (#(tPart.tOnly or {}) == 0) and not tTags["CHECK"] then
@@ -711,6 +736,9 @@ local function addModifierWarnings(tWarnings, tPart, tTags)
 	end
 	if EffectBuilderManagerGURPS4e.hasAmountValue(tPart.sAmount) and (sValue == "") and tRules.bAdd then
 		addWarning(tWarnings, "effect_builder_warn_noamount", tPart.sTag);
+	end
+	if bApplied and EffectManagerGURPS4e.hasBracketScore(sValue) then
+		addWarning(tWarnings, "effect_builder_warn_brackets", tPart.sTag);
 	end
 	if (tPart.sAmount == AMOUNT_ADD) and sValue:match("%d[dD]") and not tRules.bDice then
 		addWarning(tWarnings, "effect_builder_warn_dice", tPart.sTag);
@@ -731,7 +759,7 @@ local function addCheckWarnings(tWarnings, tPart)
 	end
 end
 
-function getWarnings(tModel)
+function getWarnings(tModel, bApplied)
 	local tWarnings = {};
 	if StringManager.trim(tModel.sName or "") == "" then
 		addWarning(tWarnings, "effect_builder_warn_noname");
@@ -746,7 +774,7 @@ function getWarnings(tModel)
 
 	for nIndex,tPart in ipairs(tModel.tParts) do
 		if tPart.sKind == PART_MODIFIER then
-			addModifierWarnings(tWarnings, tPart, tTags);
+			addModifierWarnings(tWarnings, tPart, tTags, bApplied);
 		elseif tPart.sKind == PART_CONDITIONAL then
 			if tPart.sKeyword ~= KEYWORD_ELSE then
 				addCheckWarnings(tWarnings, tPart);

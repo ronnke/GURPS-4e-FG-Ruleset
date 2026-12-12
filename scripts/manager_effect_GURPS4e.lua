@@ -56,6 +56,7 @@ function onInit()
 
 	EffectManagerGURPS4e.registerEffectQueries();
 	EffectManagerGURPS4e.registerConditionGroups();
+	GameManager.setFunction("onActorGetBonus", EffectManagerGURPS4e.getScoreBonus);
 	ActionsManager.registerResultHandler("effectdice", EffectManagerGURPS4e.onEffectDiceRoll);
 
 	-- Extends EffectManager.getEffectStringConditions
@@ -766,6 +767,11 @@ function splitEffectAmount(s)
 	return sTag .. ": " .. StringManager.trim(sBody), tAmount;
 end
 
+local function bypassHalfPrefix(sTag)
+	local sSign, sScore = (sTag or ""):match("^%[([%+%-]?)(H[TP]%d*)%]$");
+	return sScore and string.format("[%s1%s]", sSign, sScore) or sTag;
+end
+
 -- Extends EffectManager.rebuildParsedEffectCompSimple and ActorEffectManager.evalEffectTagsBonus
 function keepAmountText()
 	local fnRebuild = EffectManager.rebuildParsedEffectCompSimple;
@@ -781,7 +787,7 @@ function keepAmountText()
 		if _tRoundingWords[StringManager.trim(tostring(sTag or ""):sub(2, -2)):lower()] then
 			return nil;
 		end
-		return fnTagBonus(rActor, sTag, ...);
+		return fnTagBonus(rActor, bypassHalfPrefix(sTag), ...);
 	end;
 end
 
@@ -1100,6 +1106,29 @@ function getCompSetValue(tCompData, rActor)
 		end
 	end
 	return nValue, tFilters, StringManager.trim(tCompData.sSet:sub(1, #tCompData.sSet - #sRest));
+end
+
+--
+-- Scores in brackets ("DR: [HT]"), filled in when an effect is applied
+--
+
+local _tBracketScores = {
+	["ST"] = "st", ["DX"] = "dx", ["IQ"] = "iq", ["HT"] = "ht", ["WILL"] = "will", ["PER"] = "per",
+	["HP"] = "hp", ["FP"] = "fp", ["SPEED"] = "basic speed", ["MOVE"] = "basic move",
+};
+
+function hasBracketScore(s)
+	for sScore in (s or ""):gmatch("%[[^%]%a]*(%u+)[^%]]*%]") do
+		if _tBracketScores[sScore] then
+			return true;
+		end
+	end
+	return false;
+end
+
+function getScoreBonus(rActor, sKey)
+	local tValues = EffectManagerGURPS4e.getScoreValues(rActor);
+	return tValues[_tBracketScores[sKey] or ""] or 0;
 end
 
 --
