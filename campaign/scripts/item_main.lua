@@ -15,7 +15,7 @@ function update()
 	local bMeleeWeapon = LibraryDataGURPS4e.isMeleeWeapon(nodeRecord);
 	local bRangedWeapon = LibraryDataGURPS4e.isRangedWeapon(nodeRecord);
 
-	-- Unidentified name (GM only) and notes
+	-- Unidentified name and notes
 	local bSection1 = WindowManagerGURPS4e.updateControls(self, { "nonid_name" }, bReadOnly, not Session.IsHost);
 	bSection1 = WindowManagerGURPS4e.updateControls(self, { "nonid_notes" }, bReadOnly, not Session.IsHost and bID) or bSection1;
 	divider1.setVisible(bSection1);

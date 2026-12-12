@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
 <root>
-
 	<template name="chatwindow_step" merge="join">
 		<chatwindow name="chat">
 			<script file="desktop/scripts/chat_window_GURPS4e.lua" />
@@ -28,6 +27,4 @@
 			<bounds>9,34,90,12</bounds>
 		</modifierstack_label_step>
 	</template>
-
 </root>
-

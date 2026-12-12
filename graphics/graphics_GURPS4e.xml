@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
 <root>
-
 	<!-- Graphics -->
 	<includefile source="graphics/graphics_frames.xml" />
 
@@ -14,8 +13,8 @@
 	<includefile source="graphics/graphics_fonts.xml" />
 
 	<!-- Decals -->
-	<icon name="desktopdecal_gurps" file="graphics/decals/desktopdecal_gurps.png"/>
-	<icon name="desktopdecal_dfrpg" file="graphics/decals/desktopdecal_dfrpg.png"/>
+	<icon name="desktopdecal_gurps" file="graphics/decals/desktopdecal_gurps.png" />
+	<icon name="desktopdecal_dfrpg" file="graphics/decals/desktopdecal_dfrpg.png" />
 
 	<!-- Buttons -->
 	<icon name="button_toggle_decstart" file="graphics/buttons/button_toggle_decstart.png" />
@@ -118,7 +117,7 @@
 	<!-- Modifier stack -->
 	<icon name="modcollector" file="graphics/icons/modcollector.png" />
 	<icon name="modcollector_counter" file="graphics/icons/modcollector_counter.png" />
-	
+
 	<!-- Dice tower -->
 	<icon name="dicetower_icon" file="graphics/icons/dicetower_icon.png" />
 	<icon name="dicetower_normal" file="graphics/icons/dicetower_normal.png" />
@@ -161,5 +160,4 @@
 
 	<icon name="effect_GURPS4e_aim" file="graphics/token/gurps-cond-aim.png" />
 	<icon name="effect_GURPS4e_generic" file="graphics/token/token_cond_generic.png" />
-
 </root>

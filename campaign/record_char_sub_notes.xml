@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
-
 
 <root>
 	<template name="charsheet_sub_notes">
@@ -22,7 +21,7 @@
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", }, bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
 			end
 		</script>
 		<sheetdata>
@@ -59,7 +58,6 @@
 				<newfocus>name</newfocus>
 			</list_content_alternating>
 			<scrollbar_list />
-        
 		</sheetdata>
 	</windowclass>
 
@@ -89,8 +87,6 @@
 				<delaykeyupdate />
 				<tabtarget next="shortcut" />
 			</string_listitem_center>
-
 		</sheetdata>
 	</windowclass>
-
 </root>

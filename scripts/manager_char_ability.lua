@@ -313,7 +313,7 @@ function isBasedOnAbility(nodeChar, sName, sNameToFind, tVisited)
 end
 
 --
--- Types: "DX/A" is basis DX, difficulty Average
+-- Types
 --
 
 local function parseType(sType)
@@ -342,7 +342,7 @@ function normalizeType(sType)
 end
 
 --
--- Level from points (B170) and defaults (B173)
+-- Levels from points (B170) and defaults (B173)
 --
 
 function calculatePointsNeededForAbilityLevel(nStatLevel, sDifficulty, nDesiredLevel)

@@ -19,7 +19,7 @@ function registerDiceRolls()
 end
 
 --
--- Dice notation: "2d+1" is 2d6+1, "x" multiplies
+-- Dice notation
 --
 
 function normalizeDice(sDice)

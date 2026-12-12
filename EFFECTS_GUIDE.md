@@ -8,7 +8,7 @@ The GM can also build an effect without typing it. The edit button on an effect 
 
 ```
 Name; TAG: amount filter, filter; TAG: amount
-Prone; ATK: -4 melee; DEF: -3; @ATK: -2 ranged
+Prone; ATK: -4 melee; DEF: -3; @ATK: -2 ranged; MOVE: =1
 ```
 
 - **Parts** are separated by semicolons.
@@ -62,7 +62,7 @@ A number changes effective skill, not the 3d6 roll. These tags take `+`, `x`, `/
 | `SKILL` `SPELL` `POWER` `OTHER` | Skill, spell, power or Other ability rolls | the name, or its attribute (`dx`, `iq`) |
 | `ATK` | The bearer's attack rolls | `melee`, `ranged`, weapon name, mode name |
 | `@ATK` | Attack rolls against the bearer | same as `ATK` |
-| `DEF` | The bearer's defense rolls | `dodge`, `parry`, `block`, weapon name |
+| `DEF` | The bearer's defense rolls | `dodge`, `parry`, `block`, weapon name, mode name. For a weapon's parry, also its skill, and `fencing` or `unbalanced` when its Parry field has F or U. |
 | `@DEF` | Defense rolls against the bearer's attacks. Select the bearer as the only target or drag the defense onto them. | same as `DEF` |
 | `REACT` | Reaction rolls | |
 | `INIT` | Initiative rolls | |
@@ -103,6 +103,10 @@ These apply at the start of the bearer's turn and take a number or dice.
 | `DMGO` | Damage to the bearer | `On Fire; DMGO: 1d-1 burn` |
 | `FATO` | Fatigue loss | `Exertion; FATO: 1` |
 | `HEALO` | Heals HP, or FP with the word `FP` | `Regeneration; HEALO: 1` |
+
+### FP cost
+
+`FPCOST` takes FP from the bearer once, when the effect is added in the CT, as in `Mighty Blow; DMG: +2 melee; FPCOST: 1`. It takes a whole number, and needs no Apply click. Editing the effect, or switching it off and on, costs nothing more.
 
 ### Conditionals
 
@@ -151,7 +155,10 @@ Effects used in the combat tracker damage window are spent when you click **Appl
 - **Targeted effects** apply only to rolls against their targets.
 - **A switched-off effect does nothing**, and does not count for `IF:`.
 - **An effect named `Aim`** shows an aim icon on the token.
-- **One condition per group.** Adding a posture (Crouched, Kneeling, Prone, Seated, Supine), a level of cover, or an All Out Attack or All Out Defense removes any other from the same group. An effect counts by any of its names, so `Knocked Down; Prone` replaces Kneeling. A label typed straight into the CT does not.
+- **One condition per group.** Adding a posture (Crawling, Crouched, Kneeling, Prone, Seated, Supine), a level of cover, or an All Out Attack, All Out Defense or Committed Attack removes any other from the same group. An effect counts by any of its names, so `Knocked Down; Prone` replaces Kneeling. A label typed straight into the CT does not.
+- **Postures** change Move as well as attacks and defenses (B551): Crouched gives 2/3 Move, Kneeling and Crawling 1/3, Prone and Supine 1 yard, and Seated none.
+- **Shock** and **Spell On** add up. Add Shock once for each -1, and Spell On once for each spell the bearer keeps up. Shock from an injury adds to any already there, and stops at -4 (B419). Shock added by hand has no limit.
+- **Cover** gives ranged attacks against the bearer a penalty: -1 for Very Light, -2 for Light, -3 for Medium and -4 for Heavy, as in `Cover (Light); @ATK: -2 ranged`. With Cover (Full) the bearer cannot be targeted, so `@ATK: disabled` stops every attack roll against them, melee included.
 - **Only the roll changes**, not the scores on the sheet. The CT and the locked character sheet show Dodge, Parry and Block after `DEF` effects, and the tooltip of a roll shows it after effects.
 
 ## 6. Automatic effects
@@ -177,9 +184,9 @@ The option "GURPS: Apply Automatic Conditions" (On by default) covers Shock, Fat
 
 ## 7. Rolls after injury
 
-The ruleset makes these rolls for characters and NPCs in the CT. The option "GURPS: Injury Follow-up Rolls" sets them to Off, Auto or Manual. Effects change them like any other attribute roll, and a filter picks one roll out.
+The ruleset makes these rolls for characters and NPCs in the CT. The GM option "GURPS: Injury Follow-up Rolls" sets who gets them: All, PCs Only, NPCs Only or Off. The Per User options "GURPS: Automate Knockdown Rolls", "Automate Consciousness Rolls", "Automate Death Rolls" and "Automate Stun Recovery Rolls" choose, for each roll, between an automatic roll (On) and a manual roll left in the tracker (Off). Players set them for their own characters, and the GM for everyone else. Effects change them like any other attribute roll, and a filter picks one roll out.
 
-A major groin wound leaves the knockdown roll in the tracker for the GM to choose **Roll** or **Roll -5**, even in Auto mode.
+A major groin wound leaves the knockdown roll in the tracker for the GM to choose **Roll** or **Roll -5**, even when knockdown rolls are automated.
 
 | Roll | Tag | Filter | Not rolled with |
 |---|---|---|---|
@@ -233,7 +240,7 @@ A major groin wound leaves the knockdown roll in the tracker for the GM to choos
 |---|---|
 | `Might; DMG: +2 melee` | +2 to melee damage |
 | `Flaming Sword; DMG: 1d Broadsword` | +1d to Broadsword damage |
-| `Mighty Blow; DMG: x2` | Double damage |
+| `Critical Hit; DMG: x2` | Double damage |
 | `Armor; DR: 3` | +3 DR |
 | `Helmet; DR: 4 skull, face` | +4 DR on the skull and face |
 | `Ward; DR: [WILL/5]` | +1 DR for every 5 points of Will of the combatant who applies it |
@@ -267,3 +274,17 @@ A major groin wound leaves the knockdown roll in the tracker for the GM to choos
 | `Orc Hunter; IFT: NAME(Orc); ATK: +1; DEF: +1` | +1 to attack and defend against orcs |
 | `Last Stand; IF: Serious; CHECK: +1` | +1 to success rolls at 0 HP or less, down to -1xHP |
 | `Point-Blank; IFT: RANGE(1); ATK: +1 ranged` | +1 to ranged attacks on a target within 1 |
+
+## 9. Built-in effects
+
+The ruleset adds a set of ready-made effects to the **Custom** list of the Effects window in every campaign: Aim, All Out Attack (Determined, Double and Strong), All Out Defense (Block, Dodge, Double and Parry), Committed Attack (Determined), Committed Attack (Strong), Deceptive Attack, Feverish Defense, Mighty Blow, Reloading, Retreat and Unready. Use them like any other custom effect. An All Out Defense stops the bearer's attack rolls. Feverish Defense costs 1 FP when it is added, and ends after the next defense roll (B357). Mighty Blow also costs 1 FP, and ends after the next melee damage roll or with the bearer's turn. Retreat gives +3 to dodge and +1 to parry and block until the start of the bearer's next turn (B377). Parries with a fencing weapon, Boxing, Judo or Karate get +3, when rolled from the weapon and not from the Parry box. Reloading and Unready are only reminders. Aim adds up: each one is another +1 to ranged attacks, for the weapon's Acc and for extra turns of aiming (B364). Deceptive Attack adds up too: each one is another -2 to melee attacks and -1 to the target's defense (B369), and they all end with the bearer's turn.
+
+They are restored each time the campaign is opened:
+
+- **Edit one** and your version is kept as your own effect. A fresh built-in effect appears beside it the next time the campaign is opened. Any change counts, including the duration, expiration and visibility.
+- **Delete one** and it comes back the next time the campaign is opened.
+- **Your own effects** and those from modules are never changed.
+
+`IF:`, `IFT:` and `IMMUNE:` recognise their names, as in `IF: Aim`. `IF: All Out Attack` and `IF: All Out Defense` are true for any of their kinds.
+
+The list is `effectpresets` in `scripts/data_common.lua`, and an extension can add to it.

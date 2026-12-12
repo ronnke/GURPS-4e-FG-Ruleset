@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
-
 
 <root>
 	<template name="charsheet_sub_currentattributes">
@@ -68,8 +67,6 @@
 				<anchored to="move" />
 				<static>Move</static>
 			</label_attribute>
-
 		</sheetdata>
 	</windowclass>
-	
 </root>

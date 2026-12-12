@@ -18,14 +18,16 @@ KIND_MENTALSTUN = "mentalstun";
 MODE_ROLL = "roll";
 MODE_MANUAL = "manual";
 
-OPTION_GM = "AUTOINJROLL";
-GM_OFF = "off";
-GM_AUTO = "on";
-GM_MANUAL = "manual";
-OPTION_USER = "PCINJROLL";
-USER_AUTO = "auto";
-USER_MANUAL = "manual";
-OPTION_KNOCKDOWN = "KDGRADED";
+OPTION_SCOPE = "AUTOINJROLL";
+SCOPE_ALL = "all";
+SCOPE_PC = "pc";
+SCOPE_NPC = "npc";
+SCOPE_OFF = "off";
+OPTION_AUTOMATE_KNOCKDOWN = "INJROLLKD";
+OPTION_AUTOMATE_CONSCIOUSNESS = "INJROLLCONSC";
+OPTION_AUTOMATE_DEATH = "INJROLLDEATH";
+OPTION_AUTOMATE_STUN = "INJROLLSTUN";
+OPTION_GRADED_KNOCKDOWN = "KDGRADED";
 
 EFFECT_PHYSICAL_STUN = "Physical Stun";
 EFFECT_MENTAL_STUN = "Mental Stun";
@@ -34,6 +36,7 @@ EFFECT_SUPINE = "Supine";
 EFFECT_KNEELING = "Kneeling";
 EFFECT_SEATED = "Seated";
 EFFECT_CROUCHED = "Crouched";
+EFFECT_CRAWLING = "Crawling";
 EFFECT_DISARMED = "Disarmed";
 EFFECT_UNCONSCIOUS = "Unconscious";
 EFFECT_MORTAL_WOUND = "Mortally Wounded";
@@ -43,11 +46,11 @@ EFFECT_CONSCIOUSNESS = "Consciousness Roll";
 TAG_RECOVER = "RECOVER";
 
 local _tKinds = {
-	[KIND_KNOCKDOWN] = { sTag = "[KNOCKDOWN]", sAttribute = "HT", tImmune = { "knockdown" } },
-	[KIND_CONSCIOUSNESS] = { sTag = "[CONSCIOUSNESS]", sAttribute = "HT", tImmune = { "consciousness", "consciousness roll", "consciousness rolls", "roll for consciousness", "unconscious" }, bOnePending = true },
-	[KIND_DEATH] = { sTag = "[DEATH ROLL]", sAttribute = "HT", tImmune = { "death", "dead" } },
-	[KIND_STUN] = { sTag = "[PHYSICAL STUN RECOVERY]", sAttribute = "HT", sFilter = "stun", bOnePending = true, sStun = EFFECT_PHYSICAL_STUN },
-	[KIND_MENTALSTUN] = { sTag = "[MENTAL STUN RECOVERY]", sAttribute = "IQ", sFilter = "stun", bOnePending = true, sStun = EFFECT_MENTAL_STUN },
+	[KIND_KNOCKDOWN] = { sTag = "[KNOCKDOWN]", sAttribute = "HT", sOption = OPTION_AUTOMATE_KNOCKDOWN, tImmune = { "knockdown" } },
+	[KIND_CONSCIOUSNESS] = { sTag = "[CONSCIOUSNESS]", sAttribute = "HT", sOption = OPTION_AUTOMATE_CONSCIOUSNESS, tImmune = { "consciousness", "consciousness roll", "consciousness rolls", "roll for consciousness", "unconscious" }, bOnePending = true },
+	[KIND_DEATH] = { sTag = "[DEATH ROLL]", sAttribute = "HT", sOption = OPTION_AUTOMATE_DEATH, tImmune = { "death", "dead" } },
+	[KIND_STUN] = { sTag = "[PHYSICAL STUN RECOVERY]", sAttribute = "HT", sOption = OPTION_AUTOMATE_STUN, sFilter = "stun", bOnePending = true, sStun = EFFECT_PHYSICAL_STUN },
+	[KIND_MENTALSTUN] = { sTag = "[MENTAL STUN RECOVERY]", sAttribute = "IQ", sOption = OPTION_AUTOMATE_STUN, sFilter = "stun", bOnePending = true, sStun = EFFECT_MENTAL_STUN },
 };
 local _tKindPriorities = { [KIND_DEATH] = 1, [KIND_KNOCKDOWN] = 2 };
 local LAST_PRIORITY = 3;
@@ -55,10 +58,15 @@ local _tStunKinds = { KIND_STUN, KIND_MENTALSTUN };
 local _tAttributeFields = { HT = "attributes.health", IQ = "attributes.intelligence", Will = "attributes.will" };
 local _tRecoverAttributes = { iq = "IQ", intelligence = "IQ", will = "Will", willpower = "Will" };
 
+local _tScopes = {
+	[SCOPE_ALL] = { bPC = true, bNPC = true },
+	[SCOPE_PC] = { bPC = true },
+	[SCOPE_NPC] = { bNPC = true },
+};
+local _tAutomateOptions = { OPTION_AUTOMATE_KNOCKDOWN, OPTION_AUTOMATE_CONSCIOUSNESS, OPTION_AUTOMATE_DEATH, OPTION_AUTOMATE_STUN };
 local _tUserChoices = {};
-local _tUserModes = { [USER_AUTO] = MODE_ROLL, [USER_MANUAL] = MODE_MANUAL };
 
-local _tUprightPostures = { EFFECT_CROUCHED, EFFECT_KNEELING, EFFECT_SEATED };
+local _tRaisedPostures = { EFFECT_CROUCHED, EFFECT_KNEELING, EFFECT_SEATED, EFFECT_CRAWLING };
 
 function onInit()
 	EffectVarManager.setEffectVar("nInjuryThreshold", { sDBType = "number", sDBField = "injurythreshold" });
@@ -68,24 +76,23 @@ function onInit()
 		ActionsManager.registerResultHandler(sType, ActionInjuryRoll.onRoll);
 	end
 	OOBManager.registerOOBMsgHandler(ActionInjuryRoll.OOB_MSGTYPE_RESULT, ActionInjuryRoll.handleResult);
-	OOBManager.registerOOBMsgHandler(ActionInjuryRoll.OOB_MSGTYPE_USER, ActionInjuryRoll.handleUserChoice);
+	OOBManager.registerOOBMsgHandler(ActionInjuryRoll.OOB_MSGTYPE_USER, ActionInjuryRoll.handleUserChoices);
 
 	if not Session.IsHost then
-		OptionsManager.registerCallback(ActionInjuryRoll.OPTION_USER, ActionInjuryRoll.sendUserChoice);
+		for _,sOption in ipairs(_tAutomateOptions) do
+			OptionsManager.registerCallback(sOption, ActionInjuryRoll.sendUserChoices);
+		end
 	end
 end
 
 function onTabletopInit()
 	if Session.IsHost then
-		local sOption = OptionsManager.getOption(ActionInjuryRoll.OPTION_GM);
-		if (sOption ~= ActionInjuryRoll.GM_OFF) and (sOption ~= ActionInjuryRoll.GM_AUTO) and (sOption ~= ActionInjuryRoll.GM_MANUAL) then
-			OptionsManager.setOption(ActionInjuryRoll.OPTION_GM, ActionInjuryRoll.GM_AUTO);
+		local sScope = OptionsManager.getOption(ActionInjuryRoll.OPTION_SCOPE);
+		if (sScope ~= ActionInjuryRoll.SCOPE_OFF) and not _tScopes[sScope] then
+			OptionsManager.setOption(ActionInjuryRoll.OPTION_SCOPE, ActionInjuryRoll.SCOPE_ALL);
 		end
 	else
-		if not _tUserModes[OptionsManager.getOption(ActionInjuryRoll.OPTION_USER)] then
-			OptionsManager.setOption(ActionInjuryRoll.OPTION_USER, ActionInjuryRoll.USER_AUTO);
-		end
-		ActionInjuryRoll.sendUserChoice();
+		ActionInjuryRoll.sendUserChoices();
 	end
 end
 
@@ -114,42 +121,47 @@ end
 -- Who is rolled for
 --
 
-function sendUserChoice()
-	Comm.deliverOOBMessage({
-		type = ActionInjuryRoll.OOB_MSGTYPE_USER,
-		user = Session.UserName,
-		sChoice = OptionsManager.getOption(ActionInjuryRoll.OPTION_USER),
-	}, "");
-end
-
-function handleUserChoice(msgOOB)
-	if Session.IsHost and ((msgOOB.user or "") ~= "") then
-		_tUserChoices[msgOOB.user] = _tUserModes[msgOOB.sChoice or ""] and msgOOB.sChoice or nil;
+function sendUserChoices()
+	local msgOOB = { type = ActionInjuryRoll.OOB_MSGTYPE_USER, user = Session.UserName };
+	for _,sOption in ipairs(_tAutomateOptions) do
+		msgOOB[sOption] = OptionsManager.getOption(sOption);
 	end
+	Comm.deliverOOBMessage(msgOOB, "");
 end
 
-function getUserChoice(rActor)
-	local sOwner = DB.getOwner(ActorManager.getCreatureNode(rActor)) or "";
-	if sOwner == "" then
+function handleUserChoices(msgOOB)
+	if not Session.IsHost or ((msgOOB.user or "") == "") then
+		return;
+	end
+	local tChoices = {};
+	for _,sOption in ipairs(_tAutomateOptions) do
+		tChoices[sOption] = (msgOOB[sOption] ~= "off");
+	end
+	_tUserChoices[msgOOB.user] = tChoices;
+end
+
+function getUserChoices(rActor)
+	if not ActorManager.isPC(rActor) then
 		return nil;
 	end
-	return _tUserChoices[sOwner];
+	return _tUserChoices[DB.getOwner(ActorManager.getCreatureNode(rActor)) or ""];
 end
 
-function getGMMode()
-	local sOption = OptionsManager.getOption(ActionInjuryRoll.OPTION_GM);
-	if (sOption == "") or (sOption == ActionInjuryRoll.GM_OFF) then
-		return nil;
+function isInScope(rActor)
+	local tScope = _tScopes[OptionsManager.getOption(ActionInjuryRoll.OPTION_SCOPE)] or {};
+	if ActorManager.isPC(rActor) then
+		return tScope.bPC == true;
 	end
-	return (sOption == ActionInjuryRoll.GM_MANUAL) and ActionInjuryRoll.MODE_MANUAL or ActionInjuryRoll.MODE_ROLL;
+	return (tScope.bNPC == true) and ActorManager.isRecordType(rActor, "npc");
 end
 
-function getMode(rActor)
-	local sGMMode = ActionInjuryRoll.getGMMode();
-	if sGMMode and ActorManager.isPC(rActor) then
-		return _tUserModes[ActionInjuryRoll.getUserChoice(rActor) or ""] or sGMMode;
+function isAutomated(rActor, sKind)
+	local sOption = _tKinds[sKind].sOption;
+	local tChoices = ActionInjuryRoll.getUserChoices(rActor);
+	if tChoices then
+		return tChoices[sOption];
 	end
-	return sGMMode;
+	return not OptionsManager.isOption(sOption, "off");
 end
 
 function isCombatant(rActor)
@@ -165,11 +177,15 @@ local function isCharacterOrNPC(rActor)
 	return ActorManager.isPC(rActor) or ActorManager.isRecordType(rActor, "npc");
 end
 
-function getCombatantMode(rActor)
-	if not Session.IsHost or not ActionInjuryRoll.isCombatant(rActor) or not isCharacterOrNPC(rActor) then
+function isCombatantInScope(rActor)
+	return Session.IsHost and ActionInjuryRoll.isCombatant(rActor) and ActionInjuryRoll.isInScope(rActor);
+end
+
+function getCombatantMode(rActor, sKind)
+	if not ActionInjuryRoll.isCombatantInScope(rActor) then
 		return nil;
 	end
-	return ActionInjuryRoll.getMode(rActor);
+	return ActionInjuryRoll.isAutomated(rActor, sKind) and ActionInjuryRoll.MODE_ROLL or ActionInjuryRoll.MODE_MANUAL;
 end
 
 function getActiveOwner(rActor)
@@ -201,7 +217,7 @@ local function fall(rActor)
 	if ActionInjuryRoll.hasEffect(rActor, ActionInjuryRoll.EFFECT_PRONE) or ActionInjuryRoll.hasEffect(rActor, ActionInjuryRoll.EFFECT_SUPINE) then
 		return;
 	end
-	for _,sPosture in ipairs(_tUprightPostures) do
+	for _,sPosture in ipairs(_tRaisedPostures) do
 		EffectManagerGURPS4e.removeEffectsByName(rActor, sPosture);
 	end
 	addOutcomeCondition(rActor, ActionInjuryRoll.EFFECT_PRONE);
@@ -321,8 +337,7 @@ function onInjury(rActor, nLostBefore, nInjury, tWound, bPrivateResult)
 	InjuryRollQueueManagerGURPS4e.recoverLostRolls();
 	local nLostAfter = nLostBefore + nInjury;
 	local bDead = ActionInjuryRoll.applyDeathByInjury(rActor, nLostAfter, bPrivateResult);
-	local sMode = ActionInjuryRoll.getCombatantMode(rActor);
-	local nHP = sMode and ActorManagerGURPS4e.getHitPoints(rActor) or 0;
+	local nHP = ActionInjuryRoll.isCombatantInScope(rActor) and ActorManagerGURPS4e.getHitPoints(rActor) or 0;
 	if bDead or (nHP <= 0) then
 		return;
 	end
@@ -330,7 +345,7 @@ function onInjury(rActor, nLostBefore, nInjury, tWound, bPrivateResult)
 	if not ActionInjuryRoll.isImmune(rActor, ActionInjuryRoll.KIND_DEATH) then
 		local nChecks = InjuryManagerGURPS4e.getDeathChecks(nHP, nLostBefore, nLostAfter);
 		for _ = 1, nChecks do
-			ActionInjuryRoll.request(rActor, sMode, ActionInjuryRoll.KIND_DEATH, 0, nil, nil, bPrivateResult);
+			ActionInjuryRoll.request(rActor, ActionInjuryRoll.KIND_DEATH, 0, nil, nil, bPrivateResult);
 		end
 	end
 
@@ -343,7 +358,7 @@ function onInjury(rActor, nLostBefore, nInjury, tWound, bPrivateResult)
 			nHP = nHP,
 		});
 		if tWoundEffects.nKnockdown then
-			ActionInjuryRoll.request(rActor, sMode, ActionInjuryRoll.KIND_KNOCKDOWN, tWoundEffects.nKnockdown, tWoundEffects.sLocation, tWoundEffects.bMalesOnly, bPrivateResult);
+			ActionInjuryRoll.request(rActor, ActionInjuryRoll.KIND_KNOCKDOWN, tWoundEffects.nKnockdown, tWoundEffects.sLocation, tWoundEffects.bMalesOnly, bPrivateResult);
 		end
 	end
 
@@ -352,8 +367,7 @@ end
 
 function onActorEndTurn(rActor)
 	InjuryRollQueueManagerGURPS4e.recoverLostRolls();
-	local sMode = ActionInjuryRoll.getCombatantMode(rActor);
-	if not sMode then
+	if not ActionInjuryRoll.isCombatantInScope(rActor) then
 		return;
 	end
 	local bDown;
@@ -365,7 +379,7 @@ function onActorEndTurn(rActor)
 		if not bStunned or bDown then
 			InjuryRollPendingManagerGURPS4e.removePendingKind(rActor, sKind);
 		else
-			ActionInjuryRoll.request(rActor, sMode, sKind, 0);
+			ActionInjuryRoll.request(rActor, sKind, 0);
 		end
 	end
 	InjuryRollQueueManagerGURPS4e.startQueue(rActor);
@@ -442,9 +456,9 @@ function getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
 	return rRoll;
 end
 
-function request(rActor, sMode, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
+function request(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
 	local rRoll = ActionInjuryRoll.getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult);
-	if (sMode == ActionInjuryRoll.MODE_ROLL) and (rRoll.nTarget > 0) and not bMalesOnly then
+	if (ActionInjuryRoll.getCombatantMode(rActor, sKind) == ActionInjuryRoll.MODE_ROLL) and (rRoll.nTarget > 0) and not bMalesOnly then
 		InjuryRollQueueManagerGURPS4e.enqueue(rActor, rRoll);
 		return;
 	end
@@ -487,7 +501,7 @@ end
 --
 
 function isGradedKnockdown()
-	return OptionsManager.isOption(ActionInjuryRoll.OPTION_KNOCKDOWN, "on");
+	return OptionsManager.isOption(ActionInjuryRoll.OPTION_GRADED_KNOCKDOWN, "on");
 end
 
 function getOutcome(sKind, nTotal, nTarget)
@@ -518,7 +532,7 @@ function getOutcome(sKind, nTotal, nTarget)
 end
 
 local function kneel(rActor)
-	for _,sPosture in ipairs({ ActionInjuryRoll.EFFECT_KNEELING, ActionInjuryRoll.EFFECT_SEATED, ActionInjuryRoll.EFFECT_PRONE, ActionInjuryRoll.EFFECT_SUPINE }) do
+	for _,sPosture in ipairs({ ActionInjuryRoll.EFFECT_KNEELING, ActionInjuryRoll.EFFECT_SEATED, ActionInjuryRoll.EFFECT_CRAWLING, ActionInjuryRoll.EFFECT_PRONE, ActionInjuryRoll.EFFECT_SUPINE }) do
 		if ActionInjuryRoll.hasEffect(rActor, sPosture) then
 			return;
 		end

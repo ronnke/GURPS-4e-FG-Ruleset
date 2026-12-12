@@ -82,7 +82,7 @@ function getInitBonus(nDie, nMod, rRoll)
 end
 
 --
--- Results (Basic Speed is added when the host applies the result)
+-- Results
 --
 
 function onRoll(rSource, _, rRoll)

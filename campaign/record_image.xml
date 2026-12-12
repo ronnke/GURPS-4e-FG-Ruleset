@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -47,7 +47,7 @@
 			<script file="campaign/scripts/image_record.lua" />
 		</imagecontrol>
 	</template>
-  
+
 	<windowclass name="imagewindow_toolbar" merge="join">
 		<script>
 			function updateDisplay()
@@ -58,7 +58,7 @@
 				if Session.IsHost then
 					local cImage = WindowManager.callOuterWindowFunction(self, "getImage");
 					local bRangeModifierOn = (rangemodifer.getValue() ~= 0);
-			    
+
 					scaleunits.setVisible(bRangeModifierOn);
 					rangescale_h1.setVisible(bRangeModifierOn);
 

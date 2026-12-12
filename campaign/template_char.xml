@@ -1,17 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
 <root>
-  
 	<template name="tabs_char_h">
 		<buttongroup_tabs_h name="tabs">
 			<anchored width="92" height="18">
 				<top />
-				<left offset="10"/>
+				<left offset="10" />
 			</anchored>
 		</buttongroup_tabs_h>
 	</template>
@@ -19,8 +18,8 @@
 	<template name="label_attribute">
 		<label_fieldtop>
 			<anchored offset="0,-6" height="15">
-				<left offset="-2"/>
-				<right offset="2"/>
+				<left offset="-2" />
+				<right offset="2" />
 			</anchored>
 			<frame name="attributelabel" />
 			<color>#000000</color>
@@ -57,7 +56,6 @@
 			<nodrop />
 		</basicstring>
 	</template>
-
 
 	<template name="number_attribute">
 		<number_charfield>
@@ -112,7 +110,7 @@
 			<lineoffset default="on">1</lineoffset>
 			<script>
 				labelwidget = nil;
-			
+
 				function onInit()
 					if labelres then
 						labelwidget = addTextWidget("sheetlabelinline", string.upper(Interface.getString(labelres[1])));
@@ -127,7 +125,6 @@
 			</script>
 		</numberfield>
 	</template>
-
 
 	<template name="number_charpoint">
 		<number_charfield>
@@ -151,7 +148,7 @@
 	<template name="number_charpointfield">
 		<simplenumber>
 			<anchored width="40" height="20" />
-			<frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true"/>
+			<frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
 			<stateframe>
 				<keyedit name="fieldfocus" offset="5,5,5,5" />
 				<hover name="fieldfocus" offset="5,5,5,5" hidereadonly="true" />
@@ -161,7 +158,7 @@
 			<center />
 			<nodrag />
 			<nodrop />
-		</simplenumber>    
+		</simplenumber>
 	</template>
 
 	<template name="number_charpointtotals">
@@ -182,6 +179,4 @@
 			<script file="campaign/scripts/campaign_rollable.lua" />
 		</button_roll>
 	</template>
-	
-  
 </root>

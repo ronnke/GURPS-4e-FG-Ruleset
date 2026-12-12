@@ -1,15 +1,14 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
 <root>
 	<windowclass name="charsheet_notes">
 		<sheetdata>
-
-			<!-- NOTES -->
+			<!-- Notes -->
 			<charsheet_sub_notes name="notes">
 				<anchored position="insidetopleft" offset="0,0" height="245">
 					<right offset="-165" />
@@ -17,7 +16,7 @@
 				<tabtarget prev="summary" />
 			</charsheet_sub_notes>
 
-			<!-- POINT SUMMARY -->
+			<!-- Point Summary -->
 			<charsheet_sub_summary name="summary">
 				<anchored position="insidetopright" width="165" height="245">
 					<right />
@@ -25,7 +24,7 @@
 				<tabtarget next="notes" prev="description" />
 			</charsheet_sub_summary>
 
-			<!-- DESCRIPTION -->
+			<!-- Description -->
 			<charsheet_sub_description name="description">
 				<anchored position="insidetopleft" offset="0,245">
 					<left />
@@ -34,8 +33,6 @@
 				</anchored>
 				<tabtarget next="summary" />
 			</charsheet_sub_description>
-
 		</sheetdata>
 	</windowclass>
-
 </root>

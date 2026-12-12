@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -12,7 +12,7 @@
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", }, bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
 			end
 		</script>
 		<sheetdata>
@@ -55,10 +55,9 @@
 			<anchor_list_content_label_left />
 			<anchor_list_content_label_right />
 			<spacer_list_content_idelete_label_left name="idelete_header" />
-
 		</sheetdata>
 	</windowclass>
-	
+
 	<windowclass name="char_resource">
 		<margins control="0,0,0,2" />
 		<script>
@@ -77,7 +76,7 @@
 			<linkc_listitem_left name="shortcut">
 				<class>resource</class>
 			</linkc_listitem_left>
-      
+
 			<number_listitem_right name="resource_level">
 				<script>
 					function onInit()
@@ -100,8 +99,6 @@
 				<delaykeyupdate />
 				<tabtarget next="resource_level" />
 			</string_listitem_center>
-      
 		</sheetdata>
 	</windowclass>
-
 </root>

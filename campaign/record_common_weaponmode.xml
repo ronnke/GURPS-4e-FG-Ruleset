@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
 <root>
-
 	<windowclass name="common_list_weaponmode">
 		<script>
 			function onInit()
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", }, bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
 			end
 		</script>
 		<sheetdata>
@@ -68,7 +67,6 @@
 				<center />
 				<static textres="char_label_mode" />
 			</label_listitem_string_narrow_noframe_sm>
-
 		</sheetdata>
 	</windowclass>
 
@@ -133,7 +131,6 @@
 			<spacer_content_top name="spacer_bottom">
 				<anchored height="4" />
 			</spacer_content_top>
-
 		</sheetdata>
 	</windowclass>
 
@@ -147,7 +144,7 @@
 				<anchored height="3" />
 			</spacer_content_top>
 
-			<!--Notes line-->
+			<!-- Notes line -->
 			<string_modedetail_notes name="notes">
 				<tabtarget next="skill" />
 			</string_modedetail_notes>
@@ -155,7 +152,7 @@
 				<static textres="char_label_notes" />
 			</label_modedetail_notes>
 
-			<!--Skill and base damage line-->
+			<!-- Skill and base damage line -->
 			<line_modedetail name="line_skill" />
 			<anchor_modedetail_line name="line_skill_left">
 				<anchored to="line_skill" position="insidetopleft" offset="0,2" width="0" height="0" />
@@ -193,8 +190,6 @@
 				<tooltip textres="char_tooltip_weaponbasedamage" />
 				<tabtarget prev="skill" />
 			</string_modedetail>
-
 		</sheetdata>
 	</windowclass>
-
 </root>

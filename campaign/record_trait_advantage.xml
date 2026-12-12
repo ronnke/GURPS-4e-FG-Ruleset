@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -30,7 +30,7 @@
 			<label_column name="points_label">
 				<static textres="trait_points_label" />
 			</label_column>
-			<number_columnh name="points" min="0"/>
+			<number_columnh name="points" min="0" />
 
 			<line_column name="divider2" />
 

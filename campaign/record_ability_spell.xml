@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -111,11 +111,11 @@
 					<top parent="columnanchor" anchor="bottom" relation="relative" offset="7" />
 					<left offset="97" />
 				</anchored>
-				<readonly/>
+				<readonly />
 			</simplenumber>
 
 			<line_column name="divider1" />
-      
+
 			<ft_columnh name="text">
 				<empty textres="ft_empty" hidereadonly="true" />
 			</ft_columnh>

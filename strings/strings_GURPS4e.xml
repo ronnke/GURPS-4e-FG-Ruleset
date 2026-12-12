@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -28,13 +28,19 @@
 	<string name="option_label_AUTORANGE">GURPS: Apply Range Penalties</string>
 	<string name="option_label_AUTOSHOCK">GURPS: Apply Automatic Conditions</string>
 	<string name="option_label_CONSCROLL">GURPS: Roll for Consciousness</string>
+	<string name="option_label_INJROLLCONSC">GURPS: Automate Consciousness Rolls</string>
+	<string name="option_label_INJROLLDEATH">GURPS: Automate Death Rolls</string>
+	<string name="option_label_INJROLLKD">GURPS: Automate Knockdown Rolls</string>
+	<string name="option_label_INJROLLSTUN">GURPS: Automate Stun Recovery Rolls</string>
 	<string name="option_label_KDGRADED">GURPS: Graded Knockdown</string>
-	<string name="option_label_PCINJROLL">GURPS: Injury Follow-up Rolls</string>
 	<string name="option_label_RNDINIT">GURPS: Randomize Turn/Initiative order</string>
+	<string name="option_label_TARGETSM">GURPS: Target SM on Attacks</string>
 	<string name="option_val_consc_after">After Action</string>
 	<string name="option_val_consc_before">Before Action</string>
-	<string name="option_val_injroll_auto">Auto</string>
-	<string name="option_val_injroll_manual">Manual</string>
+	<string name="option_val_npcs_only">NPCs Only</string>
+	<string name="option_val_pcs_only">PCs Only</string>
+	<string name="option_val_targetsm_relative">Relative (Melee)</string>
+	<string name="option_val_targetsm_standard">Standard</string>
 
 	<!-- Library: record types -->
 	<string name="library_recordtype_empty_ability">&#171; New Ability &#187;</string>
@@ -558,6 +564,7 @@
 	<string name="effect_builder_category_attack">Attacks</string>
 	<string name="effect_builder_category_attribute">Attributes</string>
 	<string name="effect_builder_category_check">All success rolls</string>
+	<string name="effect_builder_category_cost">FP cost</string>
 	<string name="effect_builder_category_damage">Damage</string>
 	<string name="effect_builder_category_defense">Defenses</string>
 	<string name="effect_builder_category_init">Initiative</string>
@@ -605,6 +612,7 @@
 	<string name="effect_builder_desc_add_dmgred">Injury divided by %s</string>
 	<string name="effect_builder_desc_add_dr">%s extra DR</string>
 	<string name="effect_builder_desc_add_fato">%s fatigue each turn</string>
+	<string name="effect_builder_desc_add_fpcost">Costs %s FP when added</string>
 	<string name="effect_builder_desc_add_healo">Heal %s each turn</string>
 	<string name="effect_builder_desc_add_vuln">Injury multiplied by %s</string>
 	<string name="effect_builder_desc_check_condition">%s conditions include %s</string>
@@ -674,7 +682,7 @@
 	<string name="effect_builder_label_words">Words</string>
 	<string name="effect_builder_negate_is">is</string>
 	<string name="effect_builder_negate_not">not</string>
-	<string name="effect_builder_preset_choose">Choose a condition</string>
+	<string name="effect_builder_preset_choose">Choose a condition or effect</string>
 	<string name="effect_builder_round_default">Down</string>
 	<string name="effect_builder_round_down">Down</string>
 	<string name="effect_builder_round_nearest">To nearest</string>
@@ -693,6 +701,7 @@
 	<string name="effect_builder_tag_dr">extra DR</string>
 	<string name="effect_builder_tag_dx">my DX rolls</string>
 	<string name="effect_builder_tag_fato">ongoing fatigue each turn</string>
+	<string name="effect_builder_tag_fpcost">FP cost when added</string>
 	<string name="effect_builder_tag_healo">healing each turn</string>
 	<string name="effect_builder_tag_ht">my HT rolls</string>
 	<string name="effect_builder_tag_immune">immunity</string>
@@ -726,6 +735,7 @@
 	<string name="effect_builder_tooltip_category_attack">Attack rolls, made by you or against you.</string>
 	<string name="effect_builder_tooltip_category_attribute">Rolls against one attribute. Skills based on it do not change.</string>
 	<string name="effect_builder_tooltip_category_check">Attribute, skill, spell, power, attack and defense rolls. Add words to narrow it: dx changes DX rolls and DX-based skills.</string>
+	<string name="effect_builder_tooltip_category_cost">Costs you FP once, when the effect is added in the combat tracker.</string>
 	<string name="effect_builder_tooltip_category_damage">Damage you roll, or damage you take before DR.</string>
 	<string name="effect_builder_tooltip_category_defense">Dodge, parry and block rolls, made by you or against your attacks.</string>
 	<string name="effect_builder_tooltip_category_init">Initiative rolls.</string>

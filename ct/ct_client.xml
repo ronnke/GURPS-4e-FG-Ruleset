@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -16,7 +16,7 @@
 		</sizelimits>
 		<script file="ct/scripts/clientct_window.lua" />
 	</windowclass>
-  
+
 	<windowclass name="sub_ct_header_client" merge="join">
 		<script file="ct/scripts/clientct_header.lua" />
 		<sheetdata>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -57,7 +57,7 @@
 				<static textres="ability_basis_label" />
 			</label_column>
 			<string_columnh name="basis">
-				<readonly/>
+				<readonly />
 			</string_columnh>
 
 			<label_column name="level_adj_label">
@@ -78,11 +78,11 @@
 					<top parent="columnanchor" anchor="bottom" relation="relative" offset="7" />
 					<left offset="97" />
 				</anchored>
-				<readonly/>
+				<readonly />
 			</simplenumber>
 
 			<line_column name="divider1" />
-      
+
 			<ft_columnh name="text">
 				<empty textres="ft_empty" hidereadonly="true" />
 			</ft_columnh>

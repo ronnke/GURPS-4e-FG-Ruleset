@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -23,7 +23,7 @@
 		<sheetdata>
 			<anchor_content_top />
 			<anchor_content_bottom />
-      
+
 			<frame_char name="frame">
 				<anchored position="over" />
 			</frame_char>
@@ -31,9 +31,9 @@
 			<number_attribute name="strength" source="attributes.strength">
 				<rollable_attribute />
 				<stat>ST</stat>
-				<anchored position="insidetopleft" >
+				<anchored position="insidetopleft">
 					<top offset="35" />
-					<left anchor="center" offset="-170"/>
+					<left anchor="center" offset="-170" />
 				</anchored>
 				<tabtarget next="dexterity" />
 				<readonly />
@@ -46,9 +46,9 @@
 			<number_attribute name="dexterity" source="attributes.dexterity">
 				<rollable_attribute />
 				<stat>DX</stat>
-				<anchored position="insidetopleft" >
+				<anchored position="insidetopleft">
 					<top offset="35" />
-					<left anchor="center" offset="-110"/>
+					<left anchor="center" offset="-110" />
 				</anchored>
 				<tabtarget prev="strength" next="intelligence" />
 				<readonly />
@@ -61,9 +61,9 @@
 			<number_attribute name="intelligence" source="attributes.intelligence">
 				<rollable_attribute />
 				<stat>IQ</stat>
-				<anchored position="insidetopleft" >
+				<anchored position="insidetopleft">
 					<top offset="35" />
-					<left anchor="center" offset="-50"/>
+					<left anchor="center" offset="-50" />
 				</anchored>
 				<tabtarget prev="dexterity" next="health" />
 				<readonly />
@@ -73,12 +73,12 @@
 				<static>IQ</static>
 			</label_attribute>
 
-			<number_attribute name="health"	source="attributes.health">
+			<number_attribute name="health" source="attributes.health">
 				<rollable_attribute />
 				<stat>HT</stat>
-				<anchored position="insidetopleft" >
+				<anchored position="insidetopleft">
 					<top offset="35" />
-					<left anchor="center" offset="10"/>
+					<left anchor="center" offset="10" />
 				</anchored>
 				<tabtarget prev="intelligence" next="will" />
 				<readonly />
@@ -91,11 +91,11 @@
 			<number_attribute name="will" source="attributes.will">
 				<rollable_attribute />
 				<stat>WILL</stat>
-				<anchored position="insidetopleft" >
+				<anchored position="insidetopleft">
 					<top offset="35" />
-					<left anchor="center" offset="70"/>
+					<left anchor="center" offset="70" />
 				</anchored>
-				<tabtarget prev="intelligence" next="perception" />
+				<tabtarget prev="health" next="perception" />
 				<readonly />
 			</number_attribute>
 			<label_attribute>
@@ -106,9 +106,9 @@
 			<number_attribute name="perception" source="attributes.perception">
 				<rollable_attribute />
 				<stat>PER</stat>
-				<anchored position="insidetopleft" >
+				<anchored position="insidetopleft">
 					<top offset="35" />
-					<left anchor="center" offset="130"/>
+					<left anchor="center" offset="130" />
 				</anchored>
 				<tabtarget prev="will" />
 				<readonly />
@@ -182,7 +182,6 @@
 				<center />
 				<static textres="char_label_abilities_name" />
 			</label_list_content_noframe>
-
 		</sheetdata>
 	</windowclass>
 
@@ -228,7 +227,7 @@
 
 			<number_listitem_right_noframe_static name="level">
 				<anchored width="25" />
-				<tabtarget next="button_roll" prev="imodifier" />
+				<tabtarget next="type" prev="imodifier" />
 			</number_listitem_right_noframe_static>
 
 			<button_listitem_isection_right name="imodifier">
@@ -253,13 +252,12 @@
 				<anchored height="20" />
 			</spacer_content_top>
 
-			<!--Modifiers Section-->
+			<!-- Modifiers Section -->
 			<sub_content_section_top name="modifiers">
 				<class>common_list_modifier</class>
 			</sub_content_section_top>
 
 			<spacer_content_top name="spacer_bottom" />
-
 		</sheetdata>
 	</windowclass>
 </root>

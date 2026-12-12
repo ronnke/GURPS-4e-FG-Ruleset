@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
-
 
 <root>
 	<template name="charsheet_sub_secondarycharacteristics">
@@ -21,7 +20,7 @@
 		<script>
 			function onInit()
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-      
+
 				OptionsManager.registerCallback("RNDINIT", onRNDINITOptionChanged);
 				self.onRNDINITOptionChanged();
 			end
@@ -31,18 +30,16 @@
 			end
 
 			function onRNDINITOptionChanged()
-				local sOptionRNDINIT = OptionsManager.getOption("RNDINIT");
-        
-				local bShowRNDINIT = not (sOptionRNDINIT == "");
-				init.setVisible(bShowRNDINIT);
-				init_btn.setVisible(bShowRNDINIT);
+				local bRandomInit = not OptionsManager.isOption("RNDINIT", "");
+				init.setVisible(bRandomInit);
+				init_btn.setVisible(bRandomInit);
 			end
 
 			function onLockModeChanged(bReadOnly)
 				WindowManager.callSafeControlsSetLockMode(self, { "basiclift", "thrust", "swing", "basicspeed", "basicmove" }, bReadOnly);
 				WindowManager.callSafeControlsSetLockMode(self, { "basicspeed_points", "basicmove_points" }, bReadOnly);
 			end
-		</script>    
+		</script>
 		<sheetdata>
 			<anchor_content_top />
 
@@ -116,8 +113,6 @@
 				<anchored to="init" position="insidetopleft" offset="10,30" />
 				<tooltip textres="char_tooltip_initiative" />
 			</button_charroll>
-
 		</sheetdata>
 	</windowclass>
-	
 </root>

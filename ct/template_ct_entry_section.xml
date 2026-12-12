@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -23,7 +23,7 @@
 
 	<template name="label_ct_ability">
 		<label_fieldtop>
-			<anchored offset="0,-5" height="13"/>
+			<anchored offset="0,-5" height="13" />
 			<frame name="attributelabel" />
 			<color>#000000</color>
 		</label_fieldtop>
@@ -58,7 +58,7 @@
 			<center />
 		</basicstring>
 	</template>
-  
+
 	<!-- Section - Stats -->
 	<template name="button_ct_section_stats">
 		<button_ct_section>

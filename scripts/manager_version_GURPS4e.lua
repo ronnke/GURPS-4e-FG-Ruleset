@@ -3,7 +3,7 @@
 -- attribution and copyright information.
 --
 
-local rsname = "GURPS";
+local RULESET_NAME = "GURPS";
 
 local _tTabletopMigrations = nil;
 
@@ -22,16 +22,16 @@ local function getMigrations()
 	};
 end
 
-local function getMajorVersion(aMajor)
-	if not aMajor then
+local function getMajorVersion(tMajorVersions)
+	if not tMajorVersions then
 		return nil;
 	end
-	return aMajor[Session.RulesetName] or aMajor[rsname];
+	return tMajorVersions[Session.RulesetName] or tMajorVersions[RULESET_NAME];
 end
 
 local function getImportVersion()
-	local _, _, aMajor = DB.getImportRulesetVersion();
-	return getMajorVersion(aMajor);
+	local _, _, tMajorVersions = DB.getImportRulesetVersion();
+	return getMajorVersion(tMajorVersions);
 end
 
 function onInit()
@@ -67,14 +67,14 @@ function updateChar(nodePC, nVersion)
 end
 
 function updateCampaign()
-	local _, _, aMajor = DB.getRulesetVersion();
-	local nVersion = getMajorVersion(aMajor);
+	local _, _, tMajorVersions = DB.getRulesetVersion();
+	local nVersion = getMajorVersion(tMajorVersions);
 	local tMigrations = getMigrations();
 	if not nVersion or nVersion <= 0 or nVersion >= tMigrations[#tMigrations].nVersion then
 		return;
 	end
 
-	print("Migrating campaign database to latest data version. (" .. rsname ..")");
+	print("Migrating campaign database to latest data version. (" .. RULESET_NAME .. ")");
 	DB.backup();
 
 	_tTabletopMigrations = {};
@@ -100,350 +100,324 @@ function runTabletopMigrations()
 end
 
 --
+-- Field copies
+--
+
+local function copyFields(nodeSource, nodeTarget, tFields)
+	for _,tField in ipairs(tFields) do
+		local vValue = DB.getValue(nodeSource, tField.sFrom, tField.vDefault or ((tField.sType == "number") and 0 or ""));
+		if tField.bFromText then
+			vValue = tonumber(vValue);
+		end
+		DB.setValue(nodeTarget, tField.sTo, tField.sType, vValue);
+	end
+end
+
+local function moveList(nodeChar, sOldList, sNewList, tFields)
+	local nodeNewList = DB.createChild(nodeChar, sNewList);
+	for _,nodeOld in ipairs(DB.getChildList(nodeChar, sOldList)) do
+		copyFields(nodeOld, DB.createChild(nodeNewList), tFields);
+	end
+	DB.deleteChild(nodeChar, sOldList);
+end
+
+local function getFirstText(node, tFields)
+	for _,sField in ipairs(tFields) do
+		local sText = DB.getValue(node, sField, "");
+		if sText ~= "" then
+			return sText;
+		end
+	end
+	return "";
+end
+
+local function moveWeaponList(nodeChar, sOldList, sNewList, tWeapon)
+	local nodeNewList = DB.createChild(nodeChar, sNewList);
+	for _,nodeOld in ipairs(DB.getChildList(nodeChar, sOldList)) do
+		local nodeWeapon = nil;
+		for _,nodeExisting in ipairs(DB.getChildList(nodeChar, sNewList)) do
+			if DB.getValue(nodeOld, tWeapon.tNameFields[1]) == DB.getValue(nodeExisting, "name") then
+				nodeWeapon = nodeExisting;
+				break;
+			end
+		end
+
+		if not nodeWeapon then
+			local sName = getFirstText(nodeOld, tWeapon.tNameFields);
+			if sName ~= "" then
+				nodeWeapon = DB.createChild(nodeNewList);
+				DB.setValue(nodeWeapon, "name", "string", sName);
+				copyFields(nodeOld, nodeWeapon, tWeapon.tFields);
+			end
+		end
+
+		if nodeWeapon then
+			copyFields(nodeOld, DB.createChild(DB.createChild(nodeWeapon, tWeapon.sModeList)), tWeapon.tModeFields);
+		end
+	end
+	DB.deleteChild(nodeChar, sOldList);
+end
+
+--
 -- Character migrations
 --
 
+local function migrateStats3(nodeChar)
+	copyFields(nodeChar, nodeChar, {
+		{ sFrom = "stats.strength", sTo = "attributes.strength", sType = "number" },
+		{ sFrom = "stats.strength_points", sTo = "attributes.strength_points", sType = "number" },
+		{ sFrom = "stats.dexterity", sTo = "attributes.dexterity", sType = "number" },
+		{ sFrom = "stats.dexterity_points", sTo = "attributes.dexterity_points", sType = "number" },
+		{ sFrom = "stats.intelligence", sTo = "attributes.intelligence", sType = "number" },
+		{ sFrom = "stats.intelligence_points", sTo = "attributes.intelligence_points", sType = "number" },
+		{ sFrom = "stats.health", sTo = "attributes.health", sType = "number" },
+		{ sFrom = "stats.health_points", sTo = "attributes.health_points", sType = "number" },
+		{ sFrom = "stats.hps", sTo = "attributes.hps", sType = "number" },
+		{ sFrom = "stats.hps_points", sTo = "attributes.hps_points", sType = "number" },
+		{ sFrom = "stats.will", sTo = "attributes.will", sType = "number" },
+		{ sFrom = "stats.will_points", sTo = "attributes.will_points", sType = "number" },
+		{ sFrom = "stats.perception", sTo = "attributes.perception", sType = "number" },
+		{ sFrom = "stats.perception_points", sTo = "attributes.perception_points", sType = "number" },
+		{ sFrom = "stats.fps", sTo = "attributes.fps", sType = "number" },
+		{ sFrom = "stats.fps_points", sTo = "attributes.fps_points", sType = "number" },
+
+		{ sFrom = "stats.basic_lift", sTo = "attributes.basiclift", sType = "string" },
+		{ sFrom = "stats.speed", sTo = "attributes.basicspeed", sType = "string" },
+		{ sFrom = "stats.speed_points", sTo = "attributes.basicspeed_points", sType = "number" },
+		{ sFrom = "stats.move", sTo = "attributes.basicmove", sType = "string" },
+		{ sFrom = "stats.move_points", sTo = "attributes.basicmove_points", sType = "number" },
+
+		{ sFrom = "stats.swing", sTo = "attributes.swing", sType = "string" },
+		{ sFrom = "stats.thrust", sTo = "attributes.thrust", sType = "string" },
+
+		{ sFrom = "stats.current_hps", sTo = "attributes.current_hps", sType = "number" },
+		{ sFrom = "stats.current_fps", sTo = "attributes.current_fps", sType = "number" },
+
+		{ sFrom = "stats.block", sTo = "combat.block", sType = "number" },
+		{ sFrom = "stats.block_notes", sTo = "combat.block_notes", sType = "string", vDefault = 0 },
+		{ sFrom = "stats.parry", sTo = "combat.parry", sType = "number" },
+		{ sFrom = "stats.parry_notes", sTo = "combat.parry_notes", sType = "string", vDefault = 0 },
+		{ sFrom = "stats.dr_torso", sTo = "combat.dr", sType = "string" },
+	});
+	DB.setValue(nodeChar, "attributes.current_move", "string", "");
+	DB.deleteChild(nodeChar, "stats");
+end
+
+local function migrateEncumbrance3(nodeChar)
+	for i = 0, 4 do
+		DB.setValue(nodeChar, "encumbrance.enc_" .. i, "number", DB.getValue(nodeChar, "enc_" .. i, 0));
+	end
+	for i = 0, 4 do
+		DB.deleteChild(nodeChar, "enc_" .. i);
+	end
+
+	local tDodges = {};
+	for i = 0, 4 do
+		tDodges[i] = DB.getValue(nodeChar, "encumbrance.enc" .. i .. "_dodge", 0);
+	end
+	for i = 0, 4 do
+		DB.deleteChild(nodeChar, "encumbrance.enc" .. i .. "_dodge");
+	end
+	for i = 0, 4 do
+		DB.setValue(nodeChar, "encumbrance.enc" .. i .. "_dodge", "number", tDodges[i]);
+	end
+end
+
+local function migrateGeneral3(nodeChar)
+	copyFields(nodeChar, nodeChar, {
+		{ sFrom = "general.race", sTo = "traits.race", sType = "string" },
+		{ sFrom = "general.age", sTo = "traits.age", sType = "string" },
+		{ sFrom = "general.height", sTo = "traits.height", sType = "string" },
+		{ sFrom = "general.weight", sTo = "traits.weight", sType = "string" },
+		{ sFrom = "general.size_modifier", sTo = "traits.sizemodifier", sType = "string" },
+		{ sFrom = "general.appearance", sTo = "traits.appearance", sType = "string" },
+		{ sFrom = "general.tl_score", sTo = "traits.tl", sType = "string" },
+		{ sFrom = "general.tl_points", sTo = "traits.tl_points", sType = "number" },
+		{ sFrom = "general.description", sTo = "description", sType = "string" },
+		{ sFrom = "general.reaction_modifiers", sTo = "traits.reactionmodifiers", sType = "string" },
+	});
+
+	local sNotes = DB.getValue(nodeChar, "general.notes", "");
+	if sNotes ~= "" then
+		local nodeNote = DB.createChild(DB.createChild(nodeChar, "notelist"));
+		DB.setValue(nodeNote, "name", "string", "Imported Note");
+		DB.setValue(nodeNote, "text", "string", sNotes);
+	end
+
+	DB.deleteChild(nodeChar, "general");
+end
+
+local function migrateTraits3(nodeChar)
+	local tTraitFields = {
+		{ sFrom = "trait_name", sTo = "name", sType = "string" },
+		{ sFrom = "trait_points", sTo = "points", sType = "number" },
+	};
+
+	if DB.getChild(nodeChar, "adslist") then
+		moveList(nodeChar, "languagelist", "traits.languagelist", {
+			{ sFrom = "language_name", sTo = "name", sType = "string" },
+			{ sFrom = "language_spoken", sTo = "spoken", sType = "string" },
+			{ sFrom = "language_written", sTo = "written", sType = "string" },
+			{ sFrom = "language_points", sTo = "points", sType = "number" },
+		});
+	end
+	if DB.getChild(nodeChar, "culturelist") then
+		moveList(nodeChar, "culturelist", "traits.culturalfamiliaritylist", {
+			{ sFrom = "culture_name", sTo = "name", sType = "string" },
+			{ sFrom = "culture_points", sTo = "points", sType = "number" },
+		});
+	end
+	if DB.getChild(nodeChar, "adslist") then
+		moveList(nodeChar, "adslist", "traits.adslist", tTraitFields);
+	end
+	if DB.getChild(nodeChar, "disadslist") then
+		moveList(nodeChar, "disadslist", "traits.disadslist", tTraitFields);
+	end
+end
+
+local function migrateAbilities3(nodeChar)
+	if DB.getChild(nodeChar, "skilllist") then
+		moveList(nodeChar, "skilllist", "abilities.skilllist", {
+			{ sFrom = "skill_name", sTo = "name", sType = "string" },
+			{ sFrom = "skill_level", sTo = "level", sType = "number" },
+			{ sFrom = "skill_type", sTo = "type", sType = "string" },
+			{ sFrom = "skill_relative_level", sTo = "relativelevel", sType = "string" },
+			{ sFrom = "skill_points", sTo = "points", sType = "number" },
+		});
+	end
+	if DB.getChild(nodeChar, "spelllist") then
+		moveList(nodeChar, "spelllist", "abilities.spelllist", {
+			{ sFrom = "skill_name", sTo = "name", sType = "string" },
+			{ sFrom = "skill_level", sTo = "level", sType = "number" },
+			{ sFrom = "skill_type", sTo = "type", sType = "string" },
+			{ sFrom = "skill_points", sTo = "points", sType = "number" },
+		});
+	end
+	if DB.getChild(nodeChar, "powerlist") then
+		moveList(nodeChar, "powerlist", "abilities.powerlist", {
+			{ sFrom = "power_name", sTo = "name", sType = "string" },
+			{ sFrom = "power_points", sTo = "points", sType = "number" },
+		});
+	end
+end
+
+local function migrateCombat3(nodeChar)
+	if DB.getChild(nodeChar, "handweaponlist") then
+		moveWeaponList(nodeChar, "handweaponlist", "combat.meleecombatlist", {
+			tNameFields = { "handweapon_name", "handweapon_mode" },
+			tFields = {
+				{ sFrom = "handweapon_notes", sTo = "text", sType = "string" },
+				{ sFrom = "handweapon_ST", sTo = "st", sType = "string" },
+				{ sFrom = "handweapon_weight", sTo = "weight", sType = "string" },
+				{ sFrom = "handweapon_cost", sTo = "cost", sType = "string" },
+			},
+			sModeList = "meleemodelist",
+			tModeFields = {
+				{ sFrom = "handweapon_mode", sTo = "name", sType = "string" },
+				{ sFrom = "handweapon_skilllevel", sTo = "level", sType = "number" },
+				{ sFrom = "handweapon_damage", sTo = "damage", sType = "string" },
+				{ sFrom = "handweapon_reach", sTo = "reach", sType = "string" },
+				{ sFrom = "handweapon_parry", sTo = "parry", sType = "string" },
+			},
+		});
+	end
+	if DB.getChild(nodeChar, "rangedweaponlist") then
+		moveWeaponList(nodeChar, "rangedweaponlist", "combat.rangedcombatlist", {
+			tNameFields = { "rangedweapon_name", "rangedweapon_name_mode", "rangedweapon_mode" },
+			tFields = {
+				{ sFrom = "rangedweapon_notes", sTo = "text", sType = "string" },
+				{ sFrom = "rangedweapon_ST", sTo = "st", sType = "string" },
+				{ sFrom = "rangedweapon_bulk", sTo = "bulk", sType = "number", bFromText = true },
+				{ sFrom = "rangedweapon_weight", sTo = "weight", sType = "string" },
+				{ sFrom = "rangedweapon_cost", sTo = "cost", sType = "string" },
+				{ sFrom = "rangedweapon_lc", sTo = "lc", sType = "string" },
+			},
+			sModeList = "rangedmodelist",
+			tModeFields = {
+				{ sFrom = "rangedweapon_name_mode", sTo = "name", sType = "string" },
+				{ sFrom = "rangedweapon_skilllevel", sTo = "level", sType = "number", bFromText = true },
+				{ sFrom = "rangedweapon_damage", sTo = "damage", sType = "string" },
+				{ sFrom = "rangedweapon_acc", sTo = "acc", sType = "number", bFromText = true },
+				{ sFrom = "rangedweapon_range", sTo = "range", sType = "string" },
+				{ sFrom = "rangedweapon_rof", sTo = "rof", sType = "string", vDefault = 0 },
+				{ sFrom = "rangedweapon_shots", sTo = "shots", sType = "string" },
+				{ sFrom = "rangedweapon_recoil", sTo = "rcl", sType = "number", bFromText = true },
+			},
+		});
+	end
+	if DB.getChild(nodeChar, "DRlist") then
+		moveList(nodeChar, "DRlist", "combat.protectionlist", {
+			{ sFrom = "DR_score", sTo = "dr", sType = "string", vDefault = 0 },
+			{ sFrom = "DR_location", sTo = "location", sType = "string" },
+		});
+	end
+end
+
+local function migrateInventory3(nodeChar)
+	for _,nodeItem in ipairs(DB.getChildList(nodeChar, "inventorylist")) do
+		local nQuantity = tonumber(DB.getValue(nodeItem, "inventory_quantity", 0));
+		local nWeight = tonumber(DB.getValue(nodeItem, "inventory_weight", 0));
+		local nCost = tonumber(DB.getValue(nodeItem, "inventory_cost", "0"));
+		if nQuantity and (nQuantity ~= 0) then
+			nWeight = nWeight / nQuantity;
+			nCost = nCost / nQuantity;
+		end
+
+		DB.setValue(nodeItem, "name", "string", DB.getValue(nodeItem, "inventory_name", ""));
+		DB.setValue(nodeItem, "weight", "number", nWeight);
+		DB.setValue(nodeItem, "count", "number", nQuantity);
+		DB.setValue(nodeItem, "location", "string", DB.getValue(nodeItem, "inventory_location", ""));
+		DB.setValue(nodeItem, "cost", "string", nCost);
+
+		for _,sField in ipairs({ "name", "weight", "quantity", "location", "cost" }) do
+			DB.deleteChild(nodeItem, "inventory_" .. sField);
+		end
+	end
+end
+
+local function migrateCurrentMove3(nodeChar)
+	for i = 0, 4 do
+		if DB.getValue(nodeChar, "encumbrance.enc_" .. i, 0) == 1 then
+			DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc" .. i .. "_move", ""));
+			DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc" .. i .. "_dodge", 0));
+			return;
+		end
+	end
+end
+
+local function migratePointTotals3(nodeChar)
+	copyFields(nodeChar, nodeChar, {
+		{ sFrom = "points_cost_totals.total_stats_points", sTo = "pointtotals.attributes", sType = "number" },
+		{ sFrom = "points_cost_totals.total_ads_points", sTo = "pointtotals.ads", sType = "number" },
+		{ sFrom = "points_cost_totals.total_disads_points", sTo = "pointtotals.disads", sType = "number" },
+		{ sFrom = "points_cost_totals.total_quirks_points", sTo = "pointtotals.quirks", sType = "number" },
+		{ sFrom = "points_cost_totals.total_skills_points", sTo = "pointtotals.skills", sType = "number" },
+		{ sFrom = "points_cost_totals.total_spells_points", sTo = "pointtotals.spells", sType = "number" },
+		{ sFrom = "points_cost_totals.total_powers_points", sTo = "pointtotals.powers", sType = "number" },
+		{ sFrom = "points_cost_totals.total_points", sTo = "pointtotals.totalpoints", sType = "number" },
+		{ sFrom = "points_cost_totals.unspent_points", sTo = "pointtotals.unspent", sType = "number" },
+	});
+	DB.setValue(nodeChar, "pointtotals.others", "number", 0);
+	DB.deleteChild(nodeChar, "points_cost_totals");
+end
+
 function migrateChar3(nodeChar)
 	if DB.getChild(nodeChar, "stats") then
-		DB.setValue(nodeChar, "attributes.strength", "number", DB.getValue(nodeChar, "stats.strength", 0));
-		DB.setValue(nodeChar, "attributes.strength_points", "number", DB.getValue(nodeChar, "stats.strength_points", 0));
-		DB.setValue(nodeChar, "attributes.dexterity", "number", DB.getValue(nodeChar, "stats.dexterity", 0));
-		DB.setValue(nodeChar, "attributes.dexterity_points", "number", DB.getValue(nodeChar, "stats.dexterity_points", 0));
-		DB.setValue(nodeChar, "attributes.intelligence", "number", DB.getValue(nodeChar, "stats.intelligence", 0));
-		DB.setValue(nodeChar, "attributes.intelligence_points", "number", DB.getValue(nodeChar, "stats.intelligence_points", 0));
-		DB.setValue(nodeChar, "attributes.health", "number", DB.getValue(nodeChar, "stats.health", 0));
-		DB.setValue(nodeChar, "attributes.health_points", "number", DB.getValue(nodeChar, "stats.health_points", 0));
-		DB.setValue(nodeChar, "attributes.hps", "number", DB.getValue(nodeChar, "stats.hps", 0));
-		DB.setValue(nodeChar, "attributes.hps_points", "number", DB.getValue(nodeChar, "stats.hps_points", 0));
-		DB.setValue(nodeChar, "attributes.will", "number", DB.getValue(nodeChar, "stats.will", 0));
-		DB.setValue(nodeChar, "attributes.will_points", "number", DB.getValue(nodeChar, "stats.will_points", 0));
-		DB.setValue(nodeChar, "attributes.perception", "number", DB.getValue(nodeChar, "stats.perception", 0));
-		DB.setValue(nodeChar, "attributes.perception_points", "number", DB.getValue(nodeChar, "stats.perception_points", 0));
-		DB.setValue(nodeChar, "attributes.fps", "number", DB.getValue(nodeChar, "stats.fps", 0));
-		DB.setValue(nodeChar, "attributes.fps_points", "number", DB.getValue(nodeChar, "stats.fps_points", 0));
-
-		DB.setValue(nodeChar, "attributes.basiclift", "string", DB.getValue(nodeChar, "stats.basic_lift", ""));
-		DB.setValue(nodeChar, "attributes.basicspeed", "string", DB.getValue(nodeChar, "stats.speed", ""));
-		DB.setValue(nodeChar, "attributes.basicspeed_points", "number", DB.getValue(nodeChar, "stats.speed_points", 0));
-		DB.setValue(nodeChar, "attributes.basicmove", "string", DB.getValue(nodeChar, "stats.move", ""));
-		DB.setValue(nodeChar, "attributes.basicmove_points", "number", DB.getValue(nodeChar, "stats.move_points", 0));
-
-		DB.setValue(nodeChar, "attributes.swing", "string", DB.getValue(nodeChar, "stats.swing", ""));
-		DB.setValue(nodeChar, "attributes.thrust", "string", DB.getValue(nodeChar, "stats.thrust", ""));
-
-		DB.setValue(nodeChar, "attributes.current_hps", "number", DB.getValue(nodeChar, "stats.current_hps", 0));
-		DB.setValue(nodeChar, "attributes.current_fps", "number", DB.getValue(nodeChar, "stats.current_fps", 0));
-		DB.setValue(nodeChar, "attributes.current_move", "string", "");
-
-		DB.setValue(nodeChar, "combat.block", "number", DB.getValue(nodeChar, "stats.block", 0));
-		DB.setValue(nodeChar, "combat.block_notes", "string", DB.getValue(nodeChar, "stats.block_notes", 0));
-		DB.setValue(nodeChar, "combat.parry", "number", DB.getValue(nodeChar, "stats.parry", 0));
-		DB.setValue(nodeChar, "combat.parry_notes", "string", DB.getValue(nodeChar, "stats.parry_notes", 0));
-		DB.setValue(nodeChar, "combat.dr", "string", DB.getValue(nodeChar, "stats.dr_torso", ""));
-
-		DB.deleteChild(nodeChar, "stats");
+		migrateStats3(nodeChar);
 	end
-
 	if DB.getChild(nodeChar, "encumbrance") then
-
-		DB.setValue(nodeChar, "encumbrance.enc_0", "number", DB.getValue(nodeChar, "enc_0", 0));
-		DB.setValue(nodeChar, "encumbrance.enc_1", "number", DB.getValue(nodeChar, "enc_1", 0));
-		DB.setValue(nodeChar, "encumbrance.enc_2", "number", DB.getValue(nodeChar, "enc_2", 0));
-		DB.setValue(nodeChar, "encumbrance.enc_3", "number", DB.getValue(nodeChar, "enc_3", 0));
-		DB.setValue(nodeChar, "encumbrance.enc_4", "number", DB.getValue(nodeChar, "enc_4", 0));
-
-		DB.deleteChild(nodeChar, "enc_0");
-		DB.deleteChild(nodeChar, "enc_1");
-		DB.deleteChild(nodeChar, "enc_2");
-		DB.deleteChild(nodeChar, "enc_3");
-		DB.deleteChild(nodeChar, "enc_4");
-
-		local nDodge0 = DB.getValue(nodeChar, "encumbrance.enc0_dodge", 0);
-		local nDodge1 = DB.getValue(nodeChar, "encumbrance.enc1_dodge", 0);
-		local nDodge2 = DB.getValue(nodeChar, "encumbrance.enc2_dodge", 0);
-		local nDodge3 = DB.getValue(nodeChar, "encumbrance.enc3_dodge", 0);
-		local nDodge4 = DB.getValue(nodeChar, "encumbrance.enc4_dodge", 0);
-
-		DB.deleteChild(nodeChar, "encumbrance.enc0_dodge");
-		DB.deleteChild(nodeChar, "encumbrance.enc1_dodge");
-		DB.deleteChild(nodeChar, "encumbrance.enc2_dodge");
-		DB.deleteChild(nodeChar, "encumbrance.enc3_dodge");
-		DB.deleteChild(nodeChar, "encumbrance.enc4_dodge");
-
-		DB.setValue(nodeChar, "encumbrance.enc0_dodge", "number", nDodge0);
-		DB.setValue(nodeChar, "encumbrance.enc1_dodge", "number", nDodge1);
-		DB.setValue(nodeChar, "encumbrance.enc2_dodge", "number", nDodge2);
-		DB.setValue(nodeChar, "encumbrance.enc3_dodge", "number", nDodge3);
-		DB.setValue(nodeChar, "encumbrance.enc4_dodge", "number", nDodge4);
+		migrateEncumbrance3(nodeChar);
 	end
-
 	if DB.getChild(nodeChar, "general") then
-		DB.setValue(nodeChar, "traits.race", "string", DB.getValue(nodeChar, "general.race", ""));
-		DB.setValue(nodeChar, "traits.age", "string", DB.getValue(nodeChar, "general.age", ""));
-		DB.setValue(nodeChar, "traits.height", "string", DB.getValue(nodeChar, "general.height", ""));
-		DB.setValue(nodeChar, "traits.weight", "string", DB.getValue(nodeChar, "general.weight", ""));
-		DB.setValue(nodeChar, "traits.sizemodifier", "string", DB.getValue(nodeChar, "general.size_modifier", ""));
-		DB.setValue(nodeChar, "traits.appearance", "string", DB.getValue(nodeChar, "general.appearance", ""));
-		DB.setValue(nodeChar, "traits.tl", "string", DB.getValue(nodeChar, "general.tl_score", ""));
-		DB.setValue(nodeChar, "traits.tl_points", "number", DB.getValue(nodeChar, "general.tl_points", 0));
-
-		DB.setValue(nodeChar, "description", "string", DB.getValue(nodeChar, "general.description", ""));
-
-		DB.setValue(nodeChar, "traits.reactionmodifiers", "string", DB.getValue(nodeChar, "general.reaction_modifiers", ""));
-
-		if DB.getValue(nodeChar, "general.notes", "") ~= "" then
-			local nodeNew = DB.createChild(DB.createChild(nodeChar, "notelist"));
-			DB.setValue(nodeNew, "name", "string", "Imported Note");
-			DB.setValue(nodeNew, "text", "string", DB.getValue(nodeChar, "general.notes", ""));
-		end
-
-		DB.deleteChild(nodeChar, "general");
+		migrateGeneral3(nodeChar);
 	end
-
-	if DB.getChild(nodeChar, "adslist") then
-		local nodeLang = DB.createChild(nodeChar, "traits.languagelist");
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "languagelist")) do
-			local nodeNew = DB.createChild(nodeLang);
-			DB.setValue(nodeNew, "name", "string", DB.getValue(nodeOld,"language_name",""));
-			DB.setValue(nodeNew, "spoken", "string", DB.getValue(nodeOld,"language_spoken",""));
-			DB.setValue(nodeNew, "written", "string", DB.getValue(nodeOld,"language_written",""));
-			DB.setValue(nodeNew, "points", "number", DB.getValue(nodeOld,"language_points",0));
-		end
-
-		DB.deleteChild(nodeChar, "languagelist");
-	end
-
-	if DB.getChild(nodeChar, "culturelist") then
-		local nodeCF = DB.createChild(nodeChar, "traits.culturalfamiliaritylist");
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "culturelist")) do
-			local nodeNew = DB.createChild(nodeCF);
-			DB.setValue(nodeNew, "name", "string", DB.getValue(nodeOld,"culture_name",""));
-			DB.setValue(nodeNew, "points", "number", DB.getValue(nodeOld,"culture_points",0));
-		end
-
-		DB.deleteChild(nodeChar, "culturelist");
-	end
-
-	if DB.getChild(nodeChar, "adslist") then
-		local nodeAds = DB.createChild(nodeChar, "traits.adslist");
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "adslist")) do
-			local nodeNew = DB.createChild(nodeAds);
-			DB.setValue(nodeNew, "name", "string", DB.getValue(nodeOld,"trait_name",""));
-			DB.setValue(nodeNew, "points", "number", DB.getValue(nodeOld,"trait_points",0));
-		end
-
-		DB.deleteChild(nodeChar, "adslist");
-	end
-
-	if DB.getChild(nodeChar, "disadslist") then
-		local nodeDisads = DB.createChild(nodeChar, "traits.disadslist");
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "disadslist")) do
-			local nodeNew = DB.createChild(nodeDisads);
-			DB.setValue(nodeNew, "name", "string", DB.getValue(nodeOld,"trait_name",""));
-			DB.setValue(nodeNew, "points", "number", DB.getValue(nodeOld,"trait_points",0));
-		end
-
-		DB.deleteChild(nodeChar, "disadslist");
-	end
-
-	if DB.getChild(nodeChar, "skilllist") then
-		local nodeSkills = DB.createChild(nodeChar, "abilities.skilllist");
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "skilllist")) do
-			local nodeNew = DB.createChild(nodeSkills);
-			DB.setValue(nodeNew, "name", "string", DB.getValue(nodeOld,"skill_name",""));
-			DB.setValue(nodeNew, "level", "number", DB.getValue(nodeOld,"skill_level",0));
-			DB.setValue(nodeNew, "type", "string", DB.getValue(nodeOld,"skill_type",""));
-			DB.setValue(nodeNew, "relativelevel", "string", DB.getValue(nodeOld,"skill_relative_level",""));
-			DB.setValue(nodeNew, "points", "number", DB.getValue(nodeOld,"skill_points",0));
-		end
-
-		DB.deleteChild(nodeChar, "skilllist");
-	end
-
-	if DB.getChild(nodeChar, "spelllist") then
-		local nodeSpells = DB.createChild(nodeChar, "abilities.spelllist");
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "spelllist")) do
-			local nodeNew = DB.createChild(nodeSpells);
-			DB.setValue(nodeNew, "name", "string", DB.getValue(nodeOld,"skill_name",""));
-			DB.setValue(nodeNew, "level", "number", DB.getValue(nodeOld,"skill_level",0));
-			DB.setValue(nodeNew, "type", "string", DB.getValue(nodeOld,"skill_type",""));
-			DB.setValue(nodeNew, "points", "number", DB.getValue(nodeOld,"skill_points",0));
-		end
-
-		DB.deleteChild(nodeChar, "spelllist");
-	end
-
-	if DB.getChild(nodeChar, "powerlist") then
-		local nodePowers = DB.createChild(nodeChar, "abilities.powerlist");
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "powerlist")) do
-			local nodeNew = DB.createChild(nodePowers);
-			DB.setValue(nodeNew, "name", "string", DB.getValue(nodeOld,"power_name",""));
-			DB.setValue(nodeNew, "points", "number", DB.getValue(nodeOld,"power_points",0));
-		end
-
-		DB.deleteChild(nodeChar, "powerlist");
-	end
-
-	if DB.getChild(nodeChar, "handweaponlist") then
-		local nodeWeapon = DB.createChild(nodeChar, "combat.meleecombatlist");
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "handweaponlist")) do
-
-			local nodeNew = nil;
-			for _,nodeExisting in pairs(DB.getChildren(nodeChar, "combat.meleecombatlist")) do
-				if DB.getValue(nodeOld,"handweapon_name") == DB.getValue(nodeExisting,"name") then
-					nodeNew = nodeExisting;
-					break;
-				end
-			end
-
-			if nodeNew == nil then
-				local sName = "";
-				if DB.getValue(nodeOld,"handweapon_name","") ~= "" then
-					sName = DB.getValue(nodeOld,"handweapon_name","");
-				elseif DB.getValue(nodeOld,"handweapon_mode","") ~= "" then
-					sName = DB.getValue(nodeOld,"handweapon_mode","");
-				end
-
-				if sName ~= "" then
-					nodeNew = DB.createChild(nodeWeapon);
-					DB.setValue(nodeNew, "name", "string", sName);
-					DB.setValue(nodeNew, "text", "string", DB.getValue(nodeOld,"handweapon_notes",""));
-					DB.setValue(nodeNew, "st", "string", DB.getValue(nodeOld,"handweapon_ST",""));
-					DB.setValue(nodeNew, "weight", "string", DB.getValue(nodeOld,"handweapon_weight",""));
-					DB.setValue(nodeNew, "cost", "string", DB.getValue(nodeOld,"handweapon_cost",""));
-				end
-			end
-
-			if nodeNew ~= nil then
-				local nodeMode = DB.createChild(DB.createChild(nodeNew,"meleemodelist"));
-				DB.setValue(nodeMode, "name", "string", DB.getValue(nodeOld,"handweapon_mode",""));
-				DB.setValue(nodeMode, "level", "number", DB.getValue(nodeOld,"handweapon_skilllevel",0));
-				DB.setValue(nodeMode, "damage", "string", DB.getValue(nodeOld,"handweapon_damage",""));
-				DB.setValue(nodeMode, "reach", "string", DB.getValue(nodeOld,"handweapon_reach",""));
-				DB.setValue(nodeMode, "parry", "string", DB.getValue(nodeOld,"handweapon_parry",""));
-			end
-		end
-
-		DB.deleteChild(nodeChar, "handweaponlist");
-	end
-
-	if DB.getChild(nodeChar, "rangedweaponlist") then
-		local nodeWeapon = DB.createChild(nodeChar, "combat.rangedcombatlist");
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "rangedweaponlist")) do
-
-			local nodeNew = nil;
-			for _,nodeExisting in pairs(DB.getChildren(nodeChar, "combat.rangedcombatlist")) do
-				if DB.getValue(nodeOld,"rangedweapon_name") == DB.getValue(nodeExisting,"name") then
-					nodeNew = nodeExisting;
-					break;
-				end
-			end
-
-			if nodeNew == nil then
-				local sName = "";
-				if DB.getValue(nodeOld,"rangedweapon_name","") ~= "" then
-					sName = DB.getValue(nodeOld,"rangedweapon_name","");
-				elseif DB.getValue(nodeOld,"rangedweapon_name_mode","") ~= "" then
-					sName = DB.getValue(nodeOld,"rangedweapon_name_mode","");
-				elseif DB.getValue(nodeOld,"rangedweapon_mode","") ~= "" then
-					sName = DB.getValue(nodeOld,"rangedweapon_mode","");
-				end
-
-				if sName ~= "" then
-					nodeNew = DB.createChild(nodeWeapon);
-					DB.setValue(nodeNew, "name", "string", sName);
-					DB.setValue(nodeNew, "text", "string", DB.getValue(nodeOld,"rangedweapon_notes",""));
-					DB.setValue(nodeNew, "st", "string", DB.getValue(nodeOld,"rangedweapon_ST",""));
-					DB.setValue(nodeNew, "bulk", "number", tonumber(DB.getValue(nodeOld,"rangedweapon_bulk","0")));
-					DB.setValue(nodeNew, "weight", "string", DB.getValue(nodeOld,"rangedweapon_weight",""));
-					DB.setValue(nodeNew, "cost", "string", DB.getValue(nodeOld,"rangedweapon_cost",""));
-					DB.setValue(nodeNew, "lc", "string", DB.getValue(nodeOld,"rangedweapon_lc",""));
-				end
-			end
-
-			if nodeNew ~= nil then
-				local nodeMode = DB.createChild(DB.createChild(nodeNew,"rangedmodelist"));
-				DB.setValue(nodeMode, "name", "string", DB.getValue(nodeOld,"rangedweapon_name_mode",""));
-				DB.setValue(nodeMode, "level", "number", tonumber(DB.getValue(nodeOld,"rangedweapon_skilllevel","0")));
-				DB.setValue(nodeMode, "damage", "string", DB.getValue(nodeOld,"rangedweapon_damage",""));
-				DB.setValue(nodeMode, "acc", "number", tonumber(DB.getValue(nodeOld,"rangedweapon_acc",0)));
-				DB.setValue(nodeMode, "range", "string", DB.getValue(nodeOld,"rangedweapon_range",""));
-				DB.setValue(nodeMode, "rof", "string", DB.getValue(nodeOld,"rangedweapon_rof",0));
-				DB.setValue(nodeMode, "shots", "string", DB.getValue(nodeOld,"rangedweapon_shots",""));
-				DB.setValue(nodeMode, "rcl", "number", tonumber(DB.getValue(nodeOld,"rangedweapon_recoil",0)));
-			end
-		end
-
-		DB.deleteChild(nodeChar, "rangedweaponlist");
-	end
-
-	if DB.getChild(nodeChar, "DRlist") then
-		local nodeProtection = DB.createChild(nodeChar, "combat.protectionlist");
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "DRlist")) do
-			local nodeNew = DB.createChild(nodeProtection);
-			DB.setValue(nodeNew, "dr", "string", DB.getValue(nodeOld,"DR_score",0));
-			DB.setValue(nodeNew, "location", "string", DB.getValue(nodeOld,"DR_location",""));
-		end
-
-		DB.deleteChild(nodeChar, "DRlist");
-	end
-
-	if DB.getChild(nodeChar, "inventorylist") then
-		for _,nodeInv in pairs(DB.getChildren(nodeChar, "inventorylist")) do
-
-			local nQty = tonumber(DB.getValue(nodeInv,"inventory_quantity",0))
-			local nWeight = tonumber(DB.getValue(nodeInv,"inventory_weight",0));
-			local nCost = tonumber(DB.getValue(nodeInv,"inventory_cost","0"));
-
-			if nQty ~= 0 and nQty ~= nil then
-				nWeight = nWeight / nQty;
-				nCost = nCost / nQty;
-			end
-
-			DB.setValue(nodeInv, "name", "string", DB.getValue(nodeInv,"inventory_name",""));
-			DB.setValue(nodeInv, "weight", "number", nWeight);
-			DB.setValue(nodeInv, "count", "number", nQty);
-			DB.setValue(nodeInv, "location", "string", DB.getValue(nodeInv,"inventory_location",""));
-			DB.setValue(nodeInv, "cost", "string", nCost);
-
-			DB.deleteChild(nodeInv,"inventory_name");
-			DB.deleteChild(nodeInv,"inventory_weight");
-			DB.deleteChild(nodeInv,"inventory_quantity");
-			DB.deleteChild(nodeInv,"inventory_location");
-			DB.deleteChild(nodeInv,"inventory_cost");
-		end
-	end
-
-	if DB.getValue(nodeChar, "encumbrance.enc_0", 0) == 1 then
-		DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc0_move", ""));
-		DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc0_dodge", 0));
-	elseif DB.getValue(nodeChar, "encumbrance.enc_1", 0) == 1 then
-		DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc1_move", ""));
-		DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc1_dodge", 0));
-	elseif DB.getValue(nodeChar, "encumbrance.enc_2", 0) == 1 then
-		DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc2_move", ""));
-		DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc2_dodge", 0));
-	elseif DB.getValue(nodeChar, "encumbrance.enc_3", 0) == 1 then
-		DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc3_move", ""));
-		DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc3_dodge", 0));
-	elseif DB.getValue(nodeChar, "encumbrance.enc_4", 0) == 1 then
-		DB.setValue(nodeChar, "attributes.current_move", "string", DB.getValue(nodeChar, "encumbrance.enc4_move", ""));
-		DB.setValue(nodeChar, "combat.dodge", "number", DB.getValue(nodeChar, "encumbrance.enc4_dodge", 0));
-	end
-
+	migrateTraits3(nodeChar);
+	migrateAbilities3(nodeChar);
+	migrateCombat3(nodeChar);
+	migrateInventory3(nodeChar);
+	migrateCurrentMove3(nodeChar);
 	if DB.getChild(nodeChar, "points_cost_totals") then
-		DB.setValue(nodeChar, "pointtotals.attributes", "number", DB.getValue(nodeChar, "points_cost_totals.total_stats_points", 0));
-		DB.setValue(nodeChar, "pointtotals.ads", "number", DB.getValue(nodeChar, "points_cost_totals.total_ads_points", 0));
-		DB.setValue(nodeChar, "pointtotals.disads", "number", DB.getValue(nodeChar, "points_cost_totals.total_disads_points", 0));
-		DB.setValue(nodeChar, "pointtotals.quirks", "number", DB.getValue(nodeChar, "points_cost_totals.total_quirks_points", 0));
-		DB.setValue(nodeChar, "pointtotals.skills", "number", DB.getValue(nodeChar, "points_cost_totals.total_skills_points", 0));
-		DB.setValue(nodeChar, "pointtotals.spells", "number", DB.getValue(nodeChar, "points_cost_totals.total_spells_points", 0));
-		DB.setValue(nodeChar, "pointtotals.powers", "number", DB.getValue(nodeChar, "points_cost_totals.total_powers_points", 0));
-		DB.setValue(nodeChar, "pointtotals.others", "number", 0);
-		DB.setValue(nodeChar, "pointtotals.totalpoints", "number", DB.getValue(nodeChar, "points_cost_totals.total_points", 0));
-		DB.setValue(nodeChar, "pointtotals.unspent", "number", DB.getValue(nodeChar, "points_cost_totals.unspent_points", 0));
-
-		DB.deleteChild(nodeChar, "points_cost_totals");
+		migratePointTotals3(nodeChar);
 	end
 
 	DB.deleteChild(nodeChar, "use_powers");
@@ -452,28 +426,29 @@ function migrateChar3(nodeChar)
 end
 
 function migrateChar4(nodeChar)
-	if DB.getChild(nodeChar, "attributes") then
+	if not DB.getChild(nodeChar, "attributes") then
+		return;
+	end
 
-		DB.setValue(nodeChar, "attributes.hitpoints", "number", DB.getValue(nodeChar, "attributes.hps", 0));
-		DB.setValue(nodeChar, "attributes.hitpoints_points", "number", DB.getValue(nodeChar, "attributes.hps_points", 0));
-		DB.setValue(nodeChar, "attributes.fatiguepoints", "number", DB.getValue(nodeChar, "attributes.fps", 0));
-		DB.setValue(nodeChar, "attributes.fatiguepoints_points", "number", DB.getValue(nodeChar, "attributes.fps_points", 0));
+	copyFields(nodeChar, nodeChar, {
+		{ sFrom = "attributes.hps", sTo = "attributes.hitpoints", sType = "number" },
+		{ sFrom = "attributes.hps_points", sTo = "attributes.hitpoints_points", sType = "number" },
+		{ sFrom = "attributes.fps", sTo = "attributes.fatiguepoints", sType = "number" },
+		{ sFrom = "attributes.fps_points", sTo = "attributes.fatiguepoints_points", sType = "number" },
+	});
+	for _,sField in ipairs({ "hps", "hps_points", "fps", "fps_points" }) do
+		DB.deleteChild(nodeChar, "attributes." .. sField);
+	end
 
-		DB.deleteChild(nodeChar, "attributes.hps");
-		DB.deleteChild(nodeChar, "attributes.hps_points");
-		DB.deleteChild(nodeChar, "attributes.fps");
-		DB.deleteChild(nodeChar, "attributes.fps_points");
-
-		DB.setValue(nodeChar, "attributes.hps", "number", DB.getValue(nodeChar, "attributes.current_hps", 0));
-		DB.setValue(nodeChar, "attributes.fps", "number", DB.getValue(nodeChar, "attributes.current_fps", 0));
-		DB.setValue(nodeChar, "attributes.move", "string", DB.getValue(nodeChar, "attributes.current_move", ""));
-
-		DB.deleteChild(nodeChar, "attributes.current_hps");
-		DB.deleteChild(nodeChar, "attributes.current_fps");
-		DB.deleteChild(nodeChar, "attributes.current_move");
+	copyFields(nodeChar, nodeChar, {
+		{ sFrom = "attributes.current_hps", sTo = "attributes.hps", sType = "number" },
+		{ sFrom = "attributes.current_fps", sTo = "attributes.fps", sType = "number" },
+		{ sFrom = "attributes.current_move", sTo = "attributes.move", sType = "string" },
+	});
+	for _,sField in ipairs({ "current_hps", "current_fps", "current_move" }) do
+		DB.deleteChild(nodeChar, "attributes." .. sField);
 	end
 end
-
 function migrateChar5(nodeChar)
 	for _,sList in ipairs({ "notelist", "traits.adslist", "traits.disadslist",
 			"abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist",
@@ -488,85 +463,66 @@ end
 
 function migrateChar6(nodeChar)
 	if DB.getChild(nodeChar, "combat.protectionlist") then
-		local nodeDefenses = DB.createChild(nodeChar, "combat.defenseslist");
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "combat.protectionlist")) do
-			local nodeNew = DB.createChild(nodeDefenses);
-			DB.setValue(nodeNew, "name", "string", DB.getValue(nodeOld,"name",""));
-			DB.setValue(nodeNew, "db", "number", DB.getValue(nodeOld,"db",0));
-			DB.setValue(nodeNew, "dr", "string", DB.getValue(nodeOld,"dr",""));
-			DB.setValue(nodeNew, "locations", "string", DB.getValue(nodeOld,"location",""));
-			DB.setValue(nodeNew, "text", "formattedtext", DB.getValue(nodeOld,"text",""));
-		end
-
-		DB.deleteChild(nodeChar, "combat.protectionlist");
+		moveList(nodeChar, "combat.protectionlist", "combat.defenseslist", {
+			{ sFrom = "name", sTo = "name", sType = "string" },
+			{ sFrom = "db", sTo = "db", sType = "number" },
+			{ sFrom = "dr", sTo = "dr", sType = "string" },
+			{ sFrom = "location", sTo = "locations", sType = "string" },
+			{ sFrom = "text", sTo = "text", sType = "formattedtext" },
+		});
 	end
 end
 
 function migrateChar7(nodeChar)
-	if DB.getChild(nodeChar, "inventorylist") then
-		for _,nodeInv in pairs(DB.getChildren(nodeChar, "inventorylist")) do
-			DB.setValue(nodeInv, "isidentified", "number", 1);
-		end
+	for _,nodeItem in ipairs(DB.getChildList(nodeChar, "inventorylist")) do
+		DB.setValue(nodeItem, "isidentified", "number", 1);
 	end
 end
 
 function migrateChar8(nodeChar)
 	if DB.getChild(nodeChar, "attributes") then
-		local nInjury = DB.getValue(nodeChar, "attributes.hitpoints",  0) - DB.getValue(nodeChar, "attributes.hps",  0);
-		local nFatigue = DB.getValue(nodeChar, "attributes.fatiguepoints",  0) - DB.getValue(nodeChar, "attributes.fps",  0);
-		DB.setValue(nodeChar, "attributes.injury", "number", (nInjury < 0 and 0 or nInjury));
-		DB.setValue(nodeChar, "attributes.fatigue", "number", (nFatigue < 0 and 0 or nFatigue));
+		local nInjury = DB.getValue(nodeChar, "attributes.hitpoints", 0) - DB.getValue(nodeChar, "attributes.hps", 0);
+		local nFatigue = DB.getValue(nodeChar, "attributes.fatiguepoints", 0) - DB.getValue(nodeChar, "attributes.fps", 0);
+		DB.setValue(nodeChar, "attributes.injury", "number", math.max(nInjury, 0));
+		DB.setValue(nodeChar, "attributes.fatigue", "number", math.max(nFatigue, 0));
+	end
+end
+
+local function getAbilityInfo9(nodeChar, nodeAbility, sDefaults)
+	return CharAbilityManager.calculateAbilityInfo(nodeChar, DB.getValue(nodeAbility, "type", ""), DB.getValue(nodeAbility, "points", 0),
+		DB.getValue(nodeAbility, "name", ""), sDefaults, DB.getValue(nodeAbility, "level_adj", 0));
+end
+
+local function keepLevel9(nodeAbility, nCalculatedLevel)
+	local nLevel = DB.getValue(nodeAbility, "level", 0);
+	if nCalculatedLevel ~= nLevel then
+		DB.setValue(nodeAbility, "level_adj", "number", nLevel - nCalculatedLevel);
 	end
 end
 
 function migrateChar9(nodeChar)
-	if DB.getChild(nodeChar, "abilities.skilllist") then
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.skilllist")) do
-			local totalCP = DB.getValue(nodeOld, "points", 0);
-			local abilityName = DB.getValue(nodeOld, "name", "");
-			local abilityType = DB.getValue(nodeOld, "type", "");
-			local desiredLevel = DB.getValue(nodeOld, "level", 0);
-			local defaultsLine = DB.getValue(nodeOld, "defaults", "");
-			local level_adjust = DB.getValue(nodeOld, "level_adj", 0);
-			local abilityInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, abilityType, totalCP, abilityName, defaultsLine, level_adjust);
-			if abilityInfo then
-				DB.setValue(nodeOld, "basis", "string", abilityInfo.basis);
-				if abilityInfo.level ~= desiredLevel then
-					DB.setValue(nodeOld, "level_adj", "number", desiredLevel - abilityInfo.level);
-				end
-			end
+	for _,nodeSkill in ipairs(DB.getChildList(nodeChar, "abilities.skilllist")) do
+		local tInfo = getAbilityInfo9(nodeChar, nodeSkill, DB.getValue(nodeSkill, "defaults", ""));
+		if tInfo then
+			DB.setValue(nodeSkill, "basis", "string", tInfo.basis);
+			keepLevel9(nodeSkill, tInfo.level);
 		end
 	end
-
-	if DB.getChild(nodeChar, "abilities.spelllist") then
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.spelllist")) do
-			local totalCP = DB.getValue(nodeOld, "points", 0);
-			local abilityName = DB.getValue(nodeOld, "name", "");
-			local abilityType = DB.getValue(nodeOld, "type", "");
-			local desiredLevel = DB.getValue(nodeOld, "level", 0);
-			local level_adjust = DB.getValue(nodeOld, "level_adj", 0);
-			local abilityInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, abilityType, totalCP, abilityName, "", level_adjust);
-			if abilityInfo and abilityInfo.level ~= desiredLevel then
-				DB.setValue(nodeOld, "level_adj", "number", desiredLevel - abilityInfo.level);
-			end
+	for _,nodeSpell in ipairs(DB.getChildList(nodeChar, "abilities.spelllist")) do
+		local tInfo = getAbilityInfo9(nodeChar, nodeSpell, "");
+		if tInfo then
+			keepLevel9(nodeSpell, tInfo.level);
 		end
 	end
 end
-
 function migrateChar10(nodeChar)
-	if DB.getChild(nodeChar, "abilities.powerlist") then
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.powerlist")) do
-			DB.setValue(nodeOld, "level_adj", "number", DB.getValue(nodeOld, "level", 0));
-		end
+	for _,nodePower in ipairs(DB.getChildList(nodeChar, "abilities.powerlist")) do
+		DB.setValue(nodePower, "level_adj", "number", DB.getValue(nodePower, "level", 0));
 	end
-
-	if DB.getChild(nodeChar, "abilities.otherlist") then
-		for _,nodeOld in pairs(DB.getChildren(nodeChar, "abilities.otherlist")) do
-			DB.setValue(nodeOld, "otherlevel", "number", DB.getValue(nodeOld, "level", 0));
-		end
+	for _,nodeOther in ipairs(DB.getChildList(nodeChar, "abilities.otherlist")) do
+		DB.setValue(nodeOther, "otherlevel", "number", DB.getValue(nodeOther, "level", 0));
 	end
 end
-
 --
 -- Effect migrations
 --

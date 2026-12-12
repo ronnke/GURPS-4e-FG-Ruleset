@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -22,7 +22,7 @@
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "description", }, bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "description" }, bReadOnly);
 			end
 		</script>
 		<sheetdata>
@@ -54,8 +54,6 @@
 				<anchored to="description" offset="0,-5,0,-5" />
 				<target>description</target>
 			</scrollbar>
-
 		</sheetdata>
 	</windowclass>
-
 </root>

@@ -4,7 +4,7 @@
 --
 
 --
--- Names from earlier releases, kept for extensions
+-- Names from earlier releases
 --
 
 function rollResult(nTotal, nTarget)

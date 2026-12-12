@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
-
 
 <root>
 	<windowclass name="common_content_injuryandfatigue">
@@ -29,7 +28,6 @@
 			end
 		</script>
 		<sheetdata>
-
 			<number_combat_attribute name="hps" source="attributes.hps">
 				<anchored position="insidetopleft" />
 				<tabtarget next="injury" />
@@ -63,7 +61,7 @@
 			</simplestring>
 
 			<number_combat_attribute name="fps" source="attributes.fps">
-				<anchored position="insidetopleft" offset="105,0"/>
+				<anchored position="insidetopleft" offset="105,0" />
 				<tabtarget prev="injury" next="fatigue" />
 				<readonly />
 			</number_combat_attribute>
@@ -93,8 +91,6 @@
 				<center />
 				<readonly />
 			</simplestring>
-
 		</sheetdata>
 	</windowclass>
-	
 </root>

@@ -4,15 +4,16 @@
 --
 
 local INIT_NOT_ROLLED = -10000;
+local MAX_SIZE_GRID_UNITS = 100;
+local MAX_RELATIVE_SIZE_BONUS = 4;
 
 local _tSizeGridUnits = { 2, 3, 5, 7, 10, 15, 20, 30, 50, 70 };
-local MAX_SIZE_GRID_UNITS = 100;
-
 local _tVehicleCopies = { sm = "traits.sizemodifier", dr = "combat.dr" };
-
 local _tSortKeyFields = { "speed", "attributes.dexterity", "friendfoe", "name" };
+
 local _bSyncing = false;
 local _sSortOptCTSI = nil;
+
 local _fnActorStartTurn;
 local _fnActorEndTurn;
 local _fnIsActorToSkipTurn;
@@ -108,6 +109,23 @@ function getSizeGridUnits(vSizeModifier)
 	return _tSizeGridUnits[nSizeModifier] or MAX_SIZE_GRID_UNITS;
 end
 
+function getActorSizeModifier(rActor)
+	local nodeActor = ActorManager.getCreatureNode(rActor);
+	local sSizeModifier = nodeActor and DB.getValue(nodeActor, "traits.sizemodifier", "") or "";
+	return tonumber(tostring(sSizeModifier):match("%-?%d+") or "") or 0;
+end
+
+function getAttackSizeModifier(rSource, rTarget, sAttackType)
+	if not rTarget or OptionsManager.isOption("TARGETSM", "off") then
+		return 0;
+	end
+	local nTargetSizeModifier = CombatManagerGURPS4e.getActorSizeModifier(rTarget);
+	if not OptionsManager.isOption("TARGETSM", "relative") or (sAttackType ~= "melee") then
+		return nTargetSizeModifier;
+	end
+	return math.min(nTargetSizeModifier - CombatManagerGURPS4e.getActorSizeModifier(rSource), MAX_RELATIVE_SIZE_BONUS);
+end
+
 function parseReach(vReach)
 	local nReach = nil;
 	for sNumber in tostring(vReach or ""):gmatch("%d+%.?%d*") do
@@ -168,7 +186,7 @@ function getVehicleHP(nodeVehicle)
 end
 
 --
--- Turn order: Basic Speed, then DX, friends first
+-- Turn order
 --
 
 function initTurnOrderSync()
@@ -262,6 +280,10 @@ function updateEffectInit(nodeEffect, nodeCT)
 	end
 end
 
+local function isRandomInit()
+	return OptionsManager.getOption("RNDINIT") ~= "";
+end
+
 local function isInitShown(sFaction, sOptCTSI)
 	return Session.IsHost or (sOptCTSI == "on") or ((sOptCTSI == "friend") and (sFaction == "friend"));
 end
@@ -324,7 +346,7 @@ function isActorToSkipTurn(nodeEntry)
 end
 
 function resetCombat()
-	local bRandomInit = (OptionsManager.getOption("RNDINIT") ~= "");
+	local bRandomInit = isRandomInit();
 	withTurnOrderSyncPaused(CombatManager.callForEachCombatant, function(nodeCT)
 		if bRandomInit then
 			DB.setValue(nodeCT, "speed", "number", 0);
@@ -352,9 +374,8 @@ function onPCPostAdd(tCustom)
 		return;
 	end
 
-	local bRandomInit = (OptionsManager.getOption("RNDINIT") ~= "");
 	DB.setValue(tCustom.nodeCT, "skip", "number", 0);
-	DB.setValue(tCustom.nodeCT, "speed", "number", bRandomInit and 0 or ActorManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord));
+	DB.setValue(tCustom.nodeCT, "speed", "number", isRandomInit() and 0 or ActorManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord));
 	DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hps", 0));
 	DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fps", 0));
 
@@ -363,7 +384,7 @@ end
 
 local function getNewNPCSpeed(tCustom)
 	local nSpeed = ActorManagerGURPS4e.getBasicSpeed(tCustom.nodeRecord);
-	if OptionsManager.getOption("RNDINIT") == "" then
+	if not isRandomInit() then
 		return nSpeed;
 	end
 
@@ -420,11 +441,11 @@ function updateMove(nodeActor)
 end
 
 --
--- Initiative: Basic Speed plus a random bonus when the RNDINIT option is on
+-- Initiative
 --
 
 function onRandomInitOptionChanged()
-	if not Session.IsHost or (OptionsManager.getOption("RNDINIT") ~= "") then
+	if not Session.IsHost or isRandomInit() then
 		return;
 	end
 	CombatManager.callForEachCombatant(function(nodeCT)

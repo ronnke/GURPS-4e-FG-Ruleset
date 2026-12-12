@@ -29,7 +29,7 @@ function onInit()
 	_fnRoll = ActionsManager.roll;
 	ActionsManager.roll = ConsciousnessManagerGURPS4e.roll;
 
-	for sType,_ in pairs(_tStrenuousActions) do
+	for sType in pairs(_tStrenuousActions) do
 		GameManager.setMultiKeyFunction("onActionPostResolve", sType, ConsciousnessManagerGURPS4e.onStrenuousActionResolved);
 	end
 end
@@ -107,7 +107,7 @@ function onActorStartTurn(rActor)
 		return;
 	end
 	_tTurnMoves[ActorManager.getCTNodeName(rActor)] = getTokenPlace(ActorManager.getCTNode(rActor));
-	if not ActionInjuryRoll.getCombatantMode(rActor) then
+	if not ActionInjuryRoll.isCombatantInScope(rActor) then
 		return;
 	end
 	if ActionInjuryRoll.isImmune(rActor, ActionInjuryRoll.KIND_CONSCIOUSNESS) then
@@ -132,7 +132,7 @@ end
 --
 
 local function hasRollDue(rSource)
-	return ActionInjuryRoll.isCombatant(rSource) and (ActionInjuryRoll.getGMMode() ~= nil) and (ConsciousnessManagerGURPS4e.getActiveEffect(rSource) ~= nil);
+	return ActionInjuryRoll.isCombatant(rSource) and ActionInjuryRoll.isInScope(rSource) and (ConsciousnessManagerGURPS4e.getActiveEffect(rSource) ~= nil);
 end
 
 local function isRollDue(rSource, sType)
@@ -226,7 +226,7 @@ end
 function applyAction(rActor, sUser, sId, fnDropped)
 	InjuryRollQueueManagerGURPS4e.recoverLostRolls();
 	sId = sId or "";
-	local sMode = ActionInjuryRoll.getCombatantMode(rActor);
+	local sMode = ActionInjuryRoll.getCombatantMode(rActor, ActionInjuryRoll.KIND_CONSCIOUSNESS);
 	local nMod = nil;
 	if sMode and ConsciousnessManagerGURPS4e.getActiveEffect(rActor) then
 		nMod = ConsciousnessManagerGURPS4e.getRollModifier(rActor);
@@ -244,7 +244,7 @@ function applyAction(rActor, sUser, sId, fnDropped)
 	local sCT = ActorManager.getCTNodeName(rActor);
 	local tWaiter = _tWaiters[sCT];
 	if tWaiter then
-		if (tWaiter.sId == "") then
+		if tWaiter.sId == "" then
 			tWaiter.sUser, tWaiter.sId = sUser, sId;
 		elseif (sId ~= "") and ((tWaiter.sUser ~= sUser) or (tWaiter.sId ~= sId)) then
 			ConsciousnessManagerGURPS4e.release(sUser, sId, false);
@@ -291,7 +291,7 @@ end
 
 function handleRelease(msgOOB)
 	if not Session.IsHost then
-		ConsciousnessManagerGURPS4e.resumeAction(msgOOB.sId, (msgOOB.sGo == "1"));
+		ConsciousnessManagerGURPS4e.resumeAction(msgOOB.sId, msgOOB.sGo == "1");
 	end
 end
 

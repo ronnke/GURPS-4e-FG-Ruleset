@@ -5,6 +5,11 @@
 
 OPTION_AUTO_CONDITIONS = "AUTOSHOCK";
 
+DEATH_MULTIPLE = 5;
+DESTROYED_MULTIPLE = 10;
+SHOCK_MAX = 4;
+SHOCK_EFFECT = "Shock";
+
 function onTabletopInit()
 	if not Session.IsHost then
 		return;
@@ -32,33 +37,26 @@ function onAutoConditionsOptionChanged()
 end
 
 --
--- Rules: values in, values out, nothing here touches the database
+-- Rules
 --
 
 local _tModifierTypes = { dkb = true, nkb = true, dbt = true, nbt = true, ex = true, exp = true, inc = true, frag = true, sur = true };
-
+local _tTagOnlyTypes = { dkb = true, nkb = true, dbt = true, nbt = true, sur = true };
+local _tSmallWoundTypes = { imp = true, ["pi-"] = true, pi = true, ["pi+"] = true, ["pi++"] = true };
 local _tToleranceOptions = {
 	Diffuse = { noBrain = true, noVitals = true, noBlood = true },
 	Homogeneous = { noBrain = true, noVitals = true },
 };
-
 local _tHardenedStep = { [0] = 100, [100] = 10, [10] = 5, [5] = 3, [3] = 2, [2] = 1 };
-
 local _tCrippleDivisor = { Arm = 2, Leg = 2, Hand = 3, Foot = 3 };
-
-local _tSmallWoundTypes = { imp = true, ["pi-"] = true, pi = true, ["pi+"] = true, ["pi++"] = true };
-
-local _tTagOnlyTypes = { dkb = true, nkb = true, dbt = true, nbt = true, sur = true };
-
 local _tHeadAndVitals = { Skull = true, Face = true, Eye = true, ["Eye Only"] = true, Vitals = true };
-
 local _tKnockdownModifier = { Skull = -10, Eye = -10, Face = -5, Vitals = -5, ["Eye Only"] = -5, Groin = -5 };
 
 function getInjuryPools(sDamageType)
 	local tPools = { HP = false, FP = false, CP = false };
 	local bAffliction = false;
 
-	for _, sType in ipairs(StringManagerGURPS4e.splitDamageTypes(sDamageType or "")) do
+	for _,sType in ipairs(StringManagerGURPS4e.splitDamageTypes(sDamageType or "")) do
 		sType = sType:lower();
 		if sType == "fat" then
 			tPools.FP = true;
@@ -117,7 +115,7 @@ local function getInjuryCap(tHit, tTypes, tIs)
 		return 0;
 	end
 	local bSmallWound = false;
-	for _, sType in ipairs(tTypes) do
+	for _,sType in ipairs(tTypes) do
 		if _tSmallWoundTypes[sType] then
 			bSmallWound = true;
 		elseif not _tTagOnlyTypes[sType] then
@@ -129,7 +127,7 @@ end
 
 local function getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance, tOptions)
 	local nHighest = nil;
-	for _, sType in ipairs(tTypes) do
+	for _,sType in ipairs(tTypes) do
 		if DataCommon.aWoundsData[sType] then
 			local nModifier = InjuryManagerGURPS4e.getWoundModifier(sType, sHitLocation, sInjuryTolerance, tOptions);
 			if not nHighest or (nModifier > nHighest) then
@@ -170,7 +168,6 @@ function getMultiplesBelowZero(nHP, nLost)
 	return math.max(0, math.floor(nLost / nHP) - 1);
 end
 
-DEATH_MULTIPLE = 5;
 function getDeathChecks(nHP, nLostBefore, nLostAfter)
 	local nBefore = InjuryManagerGURPS4e.getMultiplesBelowZero(nHP, nLostBefore);
 	local nAfter = InjuryManagerGURPS4e.getMultiplesBelowZero(nHP, nLostAfter);
@@ -179,8 +176,6 @@ function getDeathChecks(nHP, nLostBefore, nLostAfter)
 	end
 	return math.max(0, nAfter - nBefore);
 end
-
-DESTROYED_MULTIPLE = 10;
 
 function getConsciousnessModifier(nHP, nLost)
 	if (nHP <= 0) or (nLost < nHP) then
@@ -202,7 +197,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	local tOptions = _tToleranceOptions[sInjuryTolerance] or {};
 	local tTypes = StringManagerGURPS4e.splitDamageTypes(tHit.sDamageType);
 	local tIs = {};
-	for _, sType in ipairs(tTypes) do
+	for _,sType in ipairs(tTypes) do
 		tIs[sType] = true;
 	end
 	local tNotes = tEffects.tNotes;
@@ -441,14 +436,14 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, b
 	local tTypeDescriptors = StringManagerGURPS4e.splitDamageTypes(sDamageType or "");
 	tAttack = tAttack or {};
 	local tDescriptors = { sHitLocation or "", tAttack.sAttackType or "", tAttack.sWeapon or "", tAttack.sMode or "" };
-	for _, dt in ipairs(tTypeDescriptors) do
+	for _,dt in ipairs(tTypeDescriptors) do
 		table.insert(tDescriptors, dt);
 	end
 	local tExtra = { bIgnoreExpire = true };
 
 	local function setHighestEffect(sTag, sNumber, sRound, sOp, sNoteFormat)
 		local tHighest = {};
-		for _, tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rTarget, sTag, tDescriptors, rSource, tExtra)) do
+		for _,tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rTarget, sTag, tDescriptors, rSource, tExtra)) do
 			local nValue = tComp.mod or 1;
 			if tComp.sMultOp then
 				nValue = (tComp.sMultOp == sOp) and tComp.nMultValue or (1 / tComp.nMultValue);
@@ -500,11 +495,11 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, b
 	if nDR ~= 0 then
 		tResult.nDR = nDR;
 		table.insert(tResult.tNotes, string.format("DR %+g (effect)", nDR));
-	end
-	if tUsed and nDR ~= 0 then
-		for _,tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rTarget, EffectManagerGURPS4e.TAG_DR, tDescriptors, rSource, tExtra)) do
-			if (tComp.mod or 0) ~= 0 then
-				table.insert(tUsed, tComp);
+		if tUsed then
+			for _,tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rTarget, EffectManagerGURPS4e.TAG_DR, tDescriptors, rSource, tExtra)) do
+				if (tComp.mod or 0) ~= 0 then
+					table.insert(tUsed, tComp);
+				end
 			end
 		end
 	end
@@ -526,7 +521,7 @@ local function calculateEffectAmounts(nodeDamage, nValue, tAmounts, nMin)
 	end
 
 	local tDiceComps = {};
-	for _, tComp in ipairs(tAmounts.tAdd) do
+	for _,tComp in ipairs(tAmounts.tAdd) do
 		if #(tComp.dice or {}) > 0 then
 			table.insert(tDiceComps, tComp);
 		end
@@ -753,8 +748,6 @@ function applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivat
 	GameManager.callEventFunctions("onInjuryPostApply", rSource, rTarget, tApplyData);
 end
 
-SHOCK_MAX = 4;
-SHOCK_EFFECT = "Shock";
 function applyShock(rActor, nInjury)
 	if not InjuryManagerGURPS4e.hasAutoConditions() or not ActorManager.getCTNode(rActor) then
 		return;
@@ -769,8 +762,8 @@ function applyShock(rActor, nInjury)
 	end
 
 	local nGMOnly = 0;
-	for _, nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, InjuryManagerGURPS4e.SHOCK_EFFECT)) do
-		for _, sComp in ipairs(EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))) do
+	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, InjuryManagerGURPS4e.SHOCK_EFFECT)) do
+		for _,sComp in ipairs(EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))) do
 			local tCompData = EffectManager.parseEffectCompSimple(sComp);
 			if tCompData.type == EffectManagerGURPS4e.TAG_CHECK then
 				nShock = nShock - tCompData.mod;
@@ -796,6 +789,7 @@ local _tPools = {
 	FP = { sMax = "fatiguepoints", sLost = "fatigue", sCurrent = "fps", sStatus = "fpstatus" },
 };
 local _tFieldPools = { hitpoints = "HP", injury = "HP", fatiguepoints = "FP", fatigue = "FP" };
+local _tPoolWrite;
 
 local function hasPool(rActor, sPool)
 	if not _tPools[sPool] then
@@ -825,8 +819,6 @@ local function getPoolThreshold(rActor, sPool)
 	end
 	return ActorManagerGURPS4e.getHPStatusThreshold(rActor);
 end
-
-local _tPoolWrite;
 
 function isApplyingHPInjury(rActor)
 	return _tPoolWrite ~= nil and _tPoolWrite.bHPInjury and ActorManager.isEqual(_tPoolWrite.rActor, rActor);

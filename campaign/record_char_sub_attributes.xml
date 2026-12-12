@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
-
 
 <root>
 	<template name="charsheet_sub_attributes">
@@ -26,7 +25,7 @@
 				WindowManager.callSafeControlsSetLockMode(self, { "strength", "hitpoints", "dexterity", "will", "intelligence", "perception", "health", "fatiguepoints" }, bReadOnly);
 				WindowManager.callSafeControlsSetLockMode(self, { "strength_points", "hitpoints_points", "dexterity_points", "will_points", "intelligence_points", "perception_points", "health_points", "fatiguepoints_points" }, bReadOnly);
 			end
-		</script>    
+		</script>
 		<sheetdata>
 			<anchor_content_top />
 
@@ -77,7 +76,7 @@
 					<left anchor="right" offset="7" />
 				</anchored>
 			</number_charpointfield>
-     
+
 			<number_attribute name="dexterity" source="attributes.dexterity">
 				<rollable_attribute />
 				<stat>DX</stat>
@@ -152,7 +151,7 @@
 				</anchored>
 			</number_charpointfield>
 
-			<number_attribute name="health"	source="attributes.health">
+			<number_attribute name="health" source="attributes.health">
 				<rollable_attribute />
 				<stat>HT</stat>
 				<anchored to="contentanchor" position="insidetopleft" offset="20,0" width="40">
@@ -186,8 +185,6 @@
 					<left anchor="right" offset="7" />
 				</anchored>
 			</number_charpointfield>
-
 		</sheetdata>
 	</windowclass>
-	
 </root>

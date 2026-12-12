@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -12,14 +12,14 @@
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "reactionmodifiers", "list_iadd", }, bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "reactionmodifiers", "list_iadd" }, bReadOnly);
 			end
-		</script>		
+		</script>
 		<sheetdata>
 			<anchor_content_top />
 			<anchor_content_bottom />
 
-			<!-- Reaction Modifiers-->
+			<!-- Reaction Modifiers -->
 
 			<frame_char name="frame">
 				<anchored position="over" />
@@ -52,12 +52,12 @@
 				<anchored to="roll" position="insidetopleft" offset="10,30" />
 				<tooltip textres="char_tooltip_reaction" />
 			</button_charroll>
-      
+
 			<basicstring name="reactionmodifiers" source="traits.reactionmodifiers">
 				<anchored height="60">
 					<top offset="50" />
 					<left offset="80" />
-					<right offset="-15"/>
+					<right offset="-15" />
 				</anchored>
 				<multilinespacing>15</multilinespacing>
 			</basicstring>
@@ -74,74 +74,19 @@
 				<sortby><control>name</control></sortby>
 				<newfocus>name</newfocus>
 			</list_content_alternating>
-			<scrollbar_list/>
+			<scrollbar_list />
 
 			<anchor_list_content_label_left />
 			<anchor_list_content_label_right />
 			<spacer_list_content_idelete_label_left name="idelete_header" />
-
 		</sheetdata>
 	</windowclass>
-	
-	<windowclass name="char_reactionmodifier">
-		<margins control="0,0,0,2" />
-		<script>
-			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-			end
-			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "name", "modifier", "idelete" }, bReadOnly);
-			end
-      
-			function actionDrag(draginfo)
-				if not name.isEmpty() then
-					draginfo.setType("number");
-					draginfo.setDescription(name.getValue());
-					draginfo.setStringData(name.getValue());
-					draginfo.setNumberData(modifier.getValue());
-				end
-				return true;
-			end
-			
-			function action()
-				ModifierStack.addSlot(name.getValue(), modifier.getValue());
-				return true;
-			end
-		</script>
+
+	<windowclass name="char_reactionmodifier" copy="common_listitem_modifier">
 		<sheetdata>
-			<anchor_listitem_left_sm />
-			<anchor_listitem_right_sm />
-
-			<button_listitem_idelete_left name="idelete" />
-
-			<button_listitem_right name="button_modifier">
-				<script>
-					function onDragStart(button, x, y, draginfo)
-						return window.actionDrag(draginfo);
-					end
-
-					function onButtonPress()
-						return window.action();
-					end
-				</script>
-				<anchored width="20" height="20" />
-				<icon normal="button_action_modifier" pressed="button_action_modifier_down" />
-				<tabtarget prev="modifier" />
-			</button_listitem_right>
-
-			<number_listitem_right name="modifier">
-				<anchored width="30" />
-				<frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
-				<displaysign />
-				<tabtarget next="button_modifier" prev="name" />
-			</number_listitem_right>
-      
 			<string_listitem_center name="name">
 				<delaykeyupdate />
-				<tabtarget next="modifier" />
 			</string_listitem_center>
-		
 		</sheetdata>
 	</windowclass>
-	
 </root>

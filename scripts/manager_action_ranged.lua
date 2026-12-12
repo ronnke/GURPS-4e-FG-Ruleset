@@ -32,7 +32,7 @@ function getRangePenalty(nYards)
 	local nScale = 1;
 	local nPenalty = 0;
 	while true do
-		for i, nStep in ipairs(_tRangeSteps) do
+		for i,nStep in ipairs(_tRangeSteps) do
 			if nYards <= nStep * nScale then
 				return -(nPenalty + i - 1);
 			end
@@ -79,6 +79,7 @@ end
 
 function modRanged(rSource, rTarget, rRoll)
 	ActionsManagerGURPS4e.applyAttackEffects(rSource, rTarget, rRoll, "ranged");
+	ActionsManagerGURPS4e.applyAttackSizeModifier(rSource, rTarget, rRoll, "ranged");
 	ActionRanged.applyRangeModifier(rSource, rTarget, rRoll);
 end
 

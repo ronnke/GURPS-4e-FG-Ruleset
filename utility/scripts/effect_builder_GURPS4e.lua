@@ -31,8 +31,8 @@ end
 
 function initPresets()
 	local tItems = { { sValue = "", sText = Interface.getString("effect_builder_preset_choose") } };
-	for _,sCondition in ipairs(DataCommon.conditionnames or {}) do
-		table.insert(tItems, { sValue = sCondition, sText = sCondition, sTooltip = EffectBuilderManagerGURPS4e.getPresetLabel(sCondition) });
+	for _,tItem in ipairs(EffectBuilderManagerGURPS4e.getPresetItems()) do
+		table.insert(tItems, tItem);
 	end
 	preset.setItems(tItems);
 end
@@ -63,11 +63,11 @@ function applyChanges()
 	close();
 end
 
-function onPresetSelected(sCondition)
-	if _bLoading or (sCondition == "") then
+function onPresetSelected(sLabel)
+	if _bLoading or (sLabel == "") then
 		return;
 	end
-	_tModel = EffectBuilderManagerGURPS4e.parseLabel(EffectBuilderManagerGURPS4e.getPresetLabel(sCondition));
+	_tModel = EffectBuilderManagerGURPS4e.parseLabel(sLabel);
 	self.setModelName();
 	self.rebuildParts(1);
 	self.setDirty();

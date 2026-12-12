@@ -4,6 +4,7 @@
 --
 
 local _tDefenseLabels = { dodge = "Dodge", parry = "Parry", block = "Block" };
+local _tParryFlagWords = { F = "fencing", U = "unbalanced" };
 
 function onInit()
 	for sType in pairs(_tDefenseLabels) do
@@ -58,25 +59,47 @@ function getParryTarget(sParry, nLevel)
 	return 3 + math.floor((tonumber(nLevel) or 0) / 2) + nValue, sFlags;
 end
 
+local function getParrySkill(nodeMode)
+	local _, sSkill = CharCombatManager.getWeaponSkillLevel(CharCombatManager.getModeActor(nodeMode), DB.getValue(nodeMode, "skill", ""));
+	if EffectManagerGURPS4e.getAttributeTag(sSkill) then
+		return nil;
+	end
+	return sSkill;
+end
+
 function getWeaponParryRoll(nodeMode)
 	local nParry, sFlags = ActionDefense.getParryTarget(DB.getValue(nodeMode, "parry", ""), DB.getValue(nodeMode, "level", 0));
 	if not nParry then
 		return nil;
 	end
 	local sMode = DB.getValue(nodeMode, "name", "");
-	return buildRoll("parry", sMode, tostring(nParry) .. sFlags, DB.getValue(DB.getChild(nodeMode, "..."), "name", ""), sMode);
+	local rRoll = buildRoll("parry", sMode, tostring(nParry) .. sFlags, DB.getValue(DB.getChild(nodeMode, "..."), "name", ""), sMode);
+	rRoll.sParryFlags = sFlags;
+	rRoll.sSkill = getParrySkill(nodeMode);
+	return rRoll;
 end
 
 --
--- Effects: DEF from the defender, @DEF from the attacker
+-- Effects
 --
 
-function getEffectQuery(sType, sWeapon, sMode)
-	return { EffectManagerGURPS4e.TAG_CHECK, EffectManagerGURPS4e.TAG_DEFENSE }, { "defense", sType, sWeapon, sMode };
+function getEffectQuery(sType, rRoll)
+	local tDescriptors = { "defense", sType };
+	if rRoll then
+		for _,sField in ipairs({ "sWeapon", "sMode", "sSkill" }) do
+			table.insert(tDescriptors, rRoll[sField] or "");
+		end
+		for sFlag,sWord in pairs(_tParryFlagWords) do
+			if (rRoll.sParryFlags or ""):find(sFlag, 1, true) then
+				table.insert(tDescriptors, sWord);
+			end
+		end
+	end
+	return { EffectManagerGURPS4e.TAG_CHECK, EffectManagerGURPS4e.TAG_DEFENSE }, tDescriptors;
 end
 
 function modRoll(rSource, rTarget, rRoll)
-	local tTags, tDescriptors = ActionDefense.getEffectQuery(rRoll.sType, rRoll.sWeapon, rRoll.sMode);
+	local tTags, tDescriptors = ActionDefense.getEffectQuery(rRoll.sType, rRoll);
 	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors, { EffectManagerGURPS4e.TAG_DEFENSE_AGAINST });
 end
 

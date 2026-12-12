@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -12,7 +12,7 @@
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", }, bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
 			end
 			function onDrop(x, y, draginfo)
 				if draginfo.isType("shortcut") and LibraryDataGURPS4e.isOther(draginfo.getDatabaseNode()) then
@@ -80,7 +80,6 @@
 				<center />
 				<static textres="char_label_abilities_name" />
 			</label_list_content_noframe>
-
 		</sheetdata>
 	</windowclass>
 
@@ -100,11 +99,11 @@
 			<anchor_listitem_right_sm />
 
 			<button_listitem_idelete_left name="idelete" />
-      
+
 			<linkc_listitem_left name="shortcut">
 				<class>ability_other</class>
 			</linkc_listitem_left>
-      
+
 			<number_listitem_right name="points">
 				<anchored width="25" />
 				<frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
@@ -139,14 +138,12 @@
 				<anchored height="20" />
 			</spacer_content_top>
 
-			<!--Modifiers Section-->
+			<!-- Modifiers Section -->
 			<sub_content_section_top name="modifiers">
 				<class>common_list_modifier</class>
 			</sub_content_section_top>
 
 			<spacer_content_top name="spacer_bottom" />
-
 		</sheetdata>
 	</windowclass>
-
 </root>

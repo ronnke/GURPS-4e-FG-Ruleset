@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -22,7 +22,7 @@
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "unspent_points", }, bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "unspent_points" }, bReadOnly);
 			end
 		</script>
 		<sheetdata>
@@ -135,9 +135,6 @@
 				<anchored to="unspent_points" position="insidetopleft" offset="-97,4" />
 				<static textres="char_pointtotal_unspent" />
 			</label_charsheet>
-
-
 		</sheetdata>
 	</windowclass>
-
 </root>
