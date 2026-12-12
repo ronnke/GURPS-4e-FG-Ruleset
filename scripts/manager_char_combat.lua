@@ -13,6 +13,9 @@ local _tWeaponSkillAttributes = { "strength", "dexterity", "intelligence", "heal
 local _tPCAbilityLists = { "skilllist", "spelllist", "powerlist", "otherlist" };
 local _tNPCAbilityLists = { "abilitieslist" };
 
+local _bSettingBasicDamage = false;
+local _bBasicDamageChanged = false;
+
 function onTabletopInit()
 	if not Session.IsHost then
 		return;
@@ -70,15 +73,18 @@ function getWeaponSkillLevel(nodeActor, sSkill)
 	if not nodeActor or ((sSkill or "") == "") then
 		return nil;
 	end
-	local nBest = nil;
+	local nBest, sBest = nil, nil;
 	for _,sAlternative in ipairs(StringManager.split(sSkill, ",", true)) do
 		local sName, nMod = CharAbilityManager.splitAbilityModifier(sAlternative);
 		local tStat = ActorManagerGURPS4e.getStat(nodeActor, sName);
 		if tStat and tStat.level then
-			nBest = math.max(nBest or -math.huge, tStat.level + (nMod or 0));
+			local nLevel = tStat.level + (nMod or 0);
+			if not nBest or (nLevel > nBest) then
+				nBest, sBest = nLevel, sName;
+			end
 		end
 	end
-	return nBest;
+	return nBest, sBest;
 end
 
 function modeNamesSkill(sModeSkill, sName)
@@ -213,9 +219,6 @@ end
 function onModeBaseDamageChanged(nodeField)
 	CharCombatManager.updateModeDamage(DB.getParent(nodeField));
 end
-
-local _bSettingBasicDamage = false;
-local _bBasicDamageChanged = false;
 
 function onBasicDamageChanged(nodeField)
 	if _bSettingBasicDamage then

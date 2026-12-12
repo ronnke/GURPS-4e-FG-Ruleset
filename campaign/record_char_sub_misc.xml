@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -46,13 +46,11 @@
 				<anchored to="tech_level" position="righthigh" offset="20,0" width="25" />
 				<static>Pts:</static>
 			</label>
-			<basicnumber name="tl_points"  source="traits.tl_points">
+			<basicnumber name="tl_points" source="traits.tl_points">
 				<anchored to="points_label" position="right" offset="5,0" width="20" />
 				<frame mergerule="replace" name="fielddark" offset="7,5,7,5" hidereadonly="true" />
 				<color>#808080</color>
 			</basicnumber>
-      
 		</sheetdata>
 	</windowclass>
-	
 </root>

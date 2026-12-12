@@ -29,6 +29,24 @@ COLOR_FATIGUE_FATIGUED = "AF7817";
 COLOR_FATIGUE_SERIOUS = "E56717";
 COLOR_FATIGUE_UNCONSCIOUS = "C11B17";
 
+CT_DEFENSES = { "dodge", "parry", "block" };
+
+HALF_MOVE_DODGE_EFFECT = "Half Move & Dodge";
+HALF_MOVE_DODGE_EFFECT_TEXT = "Half Move & Dodge; MOVE: /2 [up]; DEF: /2 [up] dodge";
+LOW_FATIGUE_EFFECT = "Fatigued";
+LOW_FATIGUE_EFFECT_TEXT = "Fatigued; ST: /2 [up]";
+
+local _tAttributeNames = { ["st"] = "strength", ["dx"] = "dexterity", ["iq"] = "intelligence", ["ht"] = "health", ["per"] = "perception" };
+local _tPCAbilityLists = {
+	{ sList = "abilities.skilllist", sStatType = "skill" },
+	{ sList = "abilities.spelllist", sStatType = "spell" },
+	{ sList = "abilities.powerlist", sStatType = "power" },
+	{ sList = "abilities.otherlist", sStatType = "ability" },
+};
+local _tNPCAbilityLists = {
+	{ sList = "abilities.abilitieslist", sStatType = "ability" },
+};
+
 local _fnIsDyingOrDead;
 
 function onInit()
@@ -41,7 +59,6 @@ function onInit()
 	ActorHealthManager.registerStatusHealthColor(ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED, ActorManagerGURPS4e.COLOR_HEALTH_DESTROYED);
 
 	GameManager.setFunction("onActorGetHealthStatus", ActorManagerGURPS4e.getHealthStatus);
-
 	GameManager.setFunction("onActorGetHealthSummary", ActorManagerGURPS4e.getHealthSummary);
 
 	-- Extends ActorHealthManager.isDyingOrDead
@@ -54,6 +71,35 @@ function onInit()
 	GameManager.setRecordFieldMap("", "hitpoints", "attributes.hitpoints");
 	GameManager.setRecordFieldMap("", "fatiguepoints", "attributes.fatiguepoints");
 end
+
+function onTabletopInit()
+	if not Session.IsHost then
+		return;
+	end
+
+	for _,sField in ipairs({ "label", "isactive" }) do
+		CombatManager.addAllCombatantEffectFieldChangeHandler(sField, "onAdd", ActorManagerGURPS4e.onCTEffectFieldChanged);
+		CombatManager.addAllCombatantEffectFieldChangeHandler(sField, "onUpdate", ActorManagerGURPS4e.onCTEffectFieldChanged);
+	end
+	CombatManager.setCustomDeleteCombatantEffectHandler(ActorManagerGURPS4e.onCTEffectDeleted);
+
+	for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
+		DB.addHandler("charsheet.*.combat." .. sDefense, "onUpdate", ActorManagerGURPS4e.onCharDefenseChanged);
+		DB.addHandler(CombatManager.CT_LIST .. ".*.combat." .. sDefense, "onAdd", ActorManagerGURPS4e.onCTDefenseChanged);
+		DB.addHandler(CombatManager.CT_LIST .. ".*.combat." .. sDefense, "onUpdate", ActorManagerGURPS4e.onCTDefenseChanged);
+	end
+	DB.addHandler(CombatManager.CT_LIST .. ".*.dodge", "onAdd", ActorManagerGURPS4e.onCTDefenseChanged);
+	DB.addHandler(CombatManager.CT_LIST .. ".*.dodge", "onUpdate", ActorManagerGURPS4e.onCTDefenseChanged);
+
+	VersionManagerGURPS4e.runTabletopMigrations();
+
+	CombatManager.callForEachCombatant(InjuryManagerGURPS4e.updatePools);
+	CombatManager.callForEachCombatant(ActorManagerGURPS4e.updateEffectDefenses);
+end
+
+--
+-- HP and FP
+--
 
 function getHitPoints(rActor)
 	return GameManager.getRecordFieldValue(rActor, "hitpoints", 0);
@@ -69,29 +115,6 @@ end
 
 function getFatigue(rActor)
 	return GameManager.getRecordFieldValue(rActor, "fatigue", 0);
-end
-
-function onTabletopInit()
-	if Session.IsHost then
-		for _,sField in ipairs({ "label", "isactive" }) do
-			CombatManager.addAllCombatantEffectFieldChangeHandler(sField, "onAdd", ActorManagerGURPS4e.onCTEffectFieldChanged);
-			CombatManager.addAllCombatantEffectFieldChangeHandler(sField, "onUpdate", ActorManagerGURPS4e.onCTEffectFieldChanged);
-		end
-		CombatManager.setCustomDeleteCombatantEffectHandler(ActorManagerGURPS4e.onCTEffectDeleted);
-
-		for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
-			DB.addHandler("charsheet.*.combat." .. sDefense, "onUpdate", ActorManagerGURPS4e.onCharDefenseChanged);
-			DB.addHandler(CombatManager.CT_LIST .. ".*.combat." .. sDefense, "onAdd", ActorManagerGURPS4e.onCTDefenseChanged);
-			DB.addHandler(CombatManager.CT_LIST .. ".*.combat." .. sDefense, "onUpdate", ActorManagerGURPS4e.onCTDefenseChanged);
-		end
-		DB.addHandler(CombatManager.CT_LIST .. ".*.dodge", "onAdd", ActorManagerGURPS4e.onCTDefenseChanged);
-		DB.addHandler(CombatManager.CT_LIST .. ".*.dodge", "onUpdate", ActorManagerGURPS4e.onCTDefenseChanged);
-
-		VersionManagerGURPS4e.runTabletopMigrations();
-
-		CombatManager.callForEachCombatant(InjuryManagerGURPS4e.updatePools);
-		CombatManager.callForEachCombatant(ActorManagerGURPS4e.updateEffectDefenses);
-	end
 end
 
 --
@@ -159,8 +182,6 @@ function updateVehicleEffectMove(nodeCT, rActor)
 	end);
 end
 
-CT_DEFENSES = { "dodge", "parry", "block" };
-
 function getBaseDefense(nodeCT, sDefense, rActor)
 	rActor = rActor or ActorManager.resolveActor(nodeCT);
 	if rActor and ActorManager.isPC(rActor) then
@@ -197,7 +218,7 @@ function isBelowOneThird(nMax, nLost)
 	return (nMax > 0) and ((nLost * 3) > (nMax * 2));
 end
 
-function updateAutoEffect(v, sName, sEffect, bWanted)
+function updateAutoEffect(v, sName, sEffect, fnIsWanted)
 	if not Session.IsHost then
 		return;
 	end
@@ -206,7 +227,7 @@ function updateAutoEffect(v, sName, sEffect, bWanted)
 		return;
 	end
 
-	local sWanted = (InjuryManagerGURPS4e.hasAutoConditions() and bWanted(rActor)) and sEffect or "";
+	local sWanted = (InjuryManagerGURPS4e.hasAutoConditions() and fnIsWanted(rActor)) and sEffect or "";
 	local bFound = false;
 	local nGMOnly = 0;
 	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, sName)) do
@@ -222,9 +243,6 @@ function updateAutoEffect(v, sName, sEffect, bWanted)
 	end
 end
 
-HALF_MOVE_DODGE_EFFECT = "Half Move & Dodge";
-HALF_MOVE_DODGE_EFFECT_TEXT = "Half Move & Dodge; MOVE: /2 [up]; DEF: /2 [up] dodge";
-
 function isHalfMoveDodge(rActor)
 	return ActorManagerGURPS4e.isBelowOneThird(ActorManagerGURPS4e.getHitPoints(rActor), ActorManagerGURPS4e.getInjury(rActor))
 			or ActorManagerGURPS4e.isLowFatigue(rActor);
@@ -233,9 +251,6 @@ end
 function updateHalfMoveDodge(v)
 	ActorManagerGURPS4e.updateAutoEffect(v, ActorManagerGURPS4e.HALF_MOVE_DODGE_EFFECT, ActorManagerGURPS4e.HALF_MOVE_DODGE_EFFECT_TEXT, ActorManagerGURPS4e.isHalfMoveDodge);
 end
-
-LOW_FATIGUE_EFFECT = "Fatigued";
-LOW_FATIGUE_EFFECT_TEXT = "Fatigued; ST: /2 [up]";
 
 function isLowFatigue(rActor)
 	if ActorManager.isRecordType(rActor, "vehicle") then
@@ -398,7 +413,7 @@ function resolveActor(node)
 end
 
 --
--- Basic Speed: text on the sheet, which may be blank or carry extra text ("5.25 (5)")
+-- Basic Speed
 --
 
 function getBasicSpeed(nodeActor)
@@ -416,18 +431,6 @@ end
 --
 -- Attributes and abilities by name
 --
-
-local _tAttributeNames = { ["st"] = "strength", ["dx"] = "dexterity", ["iq"] = "intelligence", ["ht"] = "health", ["per"] = "perception" };
-
-local _tPCAbilityLists = {
-	{ sList = "abilities.skilllist", sStatType = "skill" },
-	{ sList = "abilities.spelllist", sStatType = "spell" },
-	{ sList = "abilities.powerlist", sStatType = "power" },
-	{ sList = "abilities.otherlist", sStatType = "ability" },
-};
-local _tNPCAbilityLists = {
-	{ sList = "abilities.abilitieslist", sStatType = "ability" },
-};
 
 function getStat(rActor, sName)
 	local nodeActor = ActorManager.getCreatureNode(rActor);

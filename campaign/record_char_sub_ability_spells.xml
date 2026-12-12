@@ -1,20 +1,18 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
 <root>
-
-
 	<windowclass name="charsheet_sub_ability_spells">
 		<script>
 			function onInit()
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", }, bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
 			end
 			function onDrop(x, y, draginfo)
 				if draginfo.isType("shortcut") and LibraryDataGURPS4e.isSpell(draginfo.getDatabaseNode()) then
@@ -95,7 +93,6 @@
 				<center />
 				<static textres="char_label_abilities_name" />
 			</label_list_content_noframe>
-
 		</sheetdata>
 	</windowclass>
 
@@ -123,19 +120,19 @@
 				<anchored width="25" />
 				<frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
 				<color>#808080</color>
-				<tabtarget prev="relativelevel" />
+				<tabtarget prev="type" />
 			</number_listitem_right>
 
 			<string_listitem_right_noframe_static name="type">
 				<anchored width="40" />
 				<center />
-				<tabtarget next="relativelevel" prev="button_roll" />
+				<tabtarget next="points" prev="class" />
 			</string_listitem_right_noframe_static>
 
 			<string_listitem_right_noframe_static name="class">
 				<anchored width="75" />
 				<center />
-				<tabtarget next="points" prev="level" />
+				<tabtarget next="type" prev="level" />
 			</string_listitem_right_noframe_static>
 
 			<number_listitem_right_noframe_static name="level">
@@ -147,14 +144,14 @@
 				<state icon="modifiers" tooltipres="char_tooltip_modifiers" merge="resetandadd" />
 				<state icon="modifiers_down" merge="add" />
 				<target>modifiers</target>
-				<tabtarget next="level" prev="name" />
+				<tabtarget next="level" prev="idetails" />
 			</button_listitem_isection_right>
 
 			<button_listitem_isection_right name="idetails">
 				<state icon="details" tooltipres="char_tooltip_details" merge="resetandadd" />
 				<state icon="details_down" merge="add" />
 				<target>details</target>
-				<tabtarget next="level" prev="name" />
+				<tabtarget next="imodifier" prev="button_roll" />
 			</button_listitem_isection_right>
 
 			<button_listitem_rollable_right name="button_roll">
@@ -172,21 +169,19 @@
 				<anchored height="20" />
 			</spacer_content_top>
 
-			<!--Spell Detail Section-->
+			<!-- Spell Detail Section -->
 			<sub_content_section_top name="details">
 				<class>char_section_spelldetails</class>
 			</sub_content_section_top>
 
-			<!--Modifiers Section-->
+			<!-- Modifiers Section -->
 			<sub_content_section_top name="modifiers">
 				<class>common_list_modifier</class>
 			</sub_content_section_top>
 
 			<spacer_content_top name="spacer_bottom" />
-        
 		</sheetdata>
 	</windowclass>
-
 
 	<windowclass name="char_section_spelldetails">
 		<margins control="0,0,0,2" />
@@ -228,11 +223,9 @@
 			<string_content_columnh name="college" />
 
 			<label_content_column name="page_label">
-				<static textres="ability_page_label" /> 
+				<static textres="ability_page_label" />
 			</label_content_column>
 			<string_content_columnh name="page" />
-
 		</sheetdata>
 	</windowclass>
-  
 </root>

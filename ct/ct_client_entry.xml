@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -12,9 +12,8 @@
 		</sizelimits>
 		<script file="ct/scripts/clientct_entry.lua" />
 		<sheetdata>
-
 			<number_clientct_init name="initresult" merge="delete" />
-      
+
 			<base_clientct_health name="healthbase" insertbefore="name">
 				<anchored width="150" />
 			</base_clientct_health>
@@ -26,8 +25,6 @@
 			<number_clientct_speed name="speed" insertbefore="name" />
 
 			<sub_ct_section_injuryrolls name="sub_injuryrolls" insertbefore="summary_targets" />
-      
 		</sheetdata>
 	</windowclass>
-
 </root>

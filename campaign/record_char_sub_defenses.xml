@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -30,7 +30,7 @@
 				</anchored>
 				<static textres="char_label_combat_defenses" />
 			</label_charframetop>
-      
+
 			<sub_content_top name="defenses">
 				<anchored to="header" position="below">
 					<top offset="5" />
@@ -41,5 +41,4 @@
 			</sub_content_top>
 		</sheetdata>
 	</windowclass>
-	
 </root>

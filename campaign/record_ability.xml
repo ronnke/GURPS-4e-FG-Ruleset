@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -47,7 +47,7 @@
 
 			<line_column name="divider1" />
 
-			<!--Skill-->
+			<!-- Skill -->
 			<label_column name="skilltype_label">
 				<static textres="ability_skilltype_label" />
 			</label_column>
@@ -75,7 +75,7 @@
 
 			<line_column name="divider2" />
 
-			<!--Spell-->
+			<!-- Spell -->
 			<label_column name="spellcollege_label">
 				<static textres="ability_spellcollege_label" />
 			</label_column>
@@ -140,7 +140,7 @@
 
 			<line_column name="divider3" />
 
-			<!--Power-->
+			<!-- Power -->
 			<label_column name="powerskill_label">
 				<static textres="ability_powerskill_label" />
 			</label_column>
@@ -164,12 +164,12 @@
 
 			<line_column name="divider4" />
 
-			<!--Other-->
+			<!-- Other -->
 			<label_column name="otherpoints_label">
 				<static textres="ability_otherpoints_label" />
 			</label_column>
 			<number_columnh name="otherpoints">
-				<min value="0"/>
+				<min value="0" />
 				<hideonvalue value="0" />
 			</number_columnh>
 
@@ -177,7 +177,7 @@
 				<static textres="ability_otherlevel_label" />
 			</label_column>
 			<number_columnh name="otherlevel">
-				<min value="0"/>
+				<min value="0" />
 				<hideonvalue value="0" />
 			</number_columnh>
 

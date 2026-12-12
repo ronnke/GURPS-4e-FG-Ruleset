@@ -48,7 +48,7 @@
 			</label>
 			<simplestring name="damagetype">
 				<anchored to="label_type" position="righthigh" offset="5" width="70" height="20" />
-				<readonly/>
+				<readonly />
 			</simplestring>
 
 			<label name="label_hitlocation">
@@ -127,9 +127,8 @@
 			</label>
 			<simplestring name="armordivisortext">
 				<anchored to="label_armordivisor" position="righthigh" offset="5" width="40" height="20" />
-				<readonly/>
+				<readonly />
 			</simplestring>
-
 
 			<label name="label_injurytolerance">
 				<anchored to="anchor_section">

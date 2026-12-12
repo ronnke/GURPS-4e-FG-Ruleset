@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -87,7 +87,7 @@
 			<recordpath>reference.feature</recordpath>
 		</button_masterindex_option_view>
 	</template>
-  
+
 	<template name="button_item_bytype">
 		<button_masterindex_option_view>
 			<recordtype>item</recordtype>
@@ -159,7 +159,7 @@
 		</sub_content_framed_groupbox_top>
 	</template>
 
-	<!--Anchors and spacers for listitems-->
+	<!-- Anchors and spacers for listitems -->
 	<template name="anchor_list_content_label_left_sm">
 		<anchor_list_content_label_left>
 			<anchored height="15" />
@@ -171,7 +171,7 @@
 		</anchor_list_content_label_right>
 	</template>
 
-	<!--Labels and listitems small-->
+	<!-- Labels and listitems small -->
 	<template name="label_listitem_number_right_sm">
 		<label_list_content_number_right>
 			<anchored height="15" />
@@ -219,7 +219,7 @@
 		</label_listitem_string_noframe_sm>
 	</template>
 
-	<!--Listitems narrow (right)-->
+	<!-- Listitems narrow (right) -->
 	<template name="string_listitem_narrow_right">
 		<string_listitem_right>
 			<anchored>
@@ -237,7 +237,7 @@
 			<nodrag />
 		</number_listitem_right>
 	</template>
-	<!--Listitems narrow (center)-->
+	<!-- Listitems narrow (center) -->
 	<template name="string_listitem_narrow_center">
 		<string_listitem_center>
 			<anchored>
@@ -260,7 +260,7 @@
 				end
 			</script>
 		</button_listitem_right>
-	</template>  
+	</template>
 	<template name="button_listitem_rollable_right">
 		<button_listitem_roll_right name="button_roll">
 			<script file="campaign/scripts/campaign_rollable.lua" />
@@ -402,5 +402,4 @@
 			<anchored to="notes" position="lefthigh" offset="7,0" width="40" height="20" />
 		</label_modedetail>
 	</template>
-
 </root>

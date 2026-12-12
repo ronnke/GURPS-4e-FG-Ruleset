@@ -32,14 +32,11 @@ function registerOptions()
 
 	OptionsManager.registerOptionData({
 		sKey = "AUTOINJROLL", sGroupRes = "option_header_combat",
-		tCustom = { labelsres = "option_val_injroll_auto|option_val_injroll_manual", values = "on|manual", baselabelres = "option_val_off", baseval = "off", default = "on" },
+		tCustom = { labelsres = "option_val_all|option_val_pcs_only|option_val_npcs_only", values = "all|pc|npc", baselabelres = "option_val_off", baseval = "off", default = "all" },
 	});
 
-	if not Session.IsHost then
-		OptionsManager.registerOptionData({
-			sKey = "PCINJROLL", sGroupRes = "option_header_client", bLocal = true,
-			tCustom = { labelsres = "option_val_injroll_manual", values = "manual", baselabelres = "option_val_injroll_auto", baseval = "auto", default = "auto" },
-		});
+	for _,sKey in ipairs({ "INJROLLKD", "INJROLLCONSC", "INJROLLDEATH", "INJROLLSTUN" }) do
+		OptionsManager.registerOptionData({ sKey = sKey, sGroupRes = "option_header_client", bLocal = true, tCustom = { default = "on" } });
 	end
 
 	OptionsManager.registerOptionData({
@@ -50,6 +47,11 @@ function registerOptions()
 	OptionsManager.registerOptionData({
 		sKey = "KDGRADED", sGroupRes = "option_header_houserule",
 		tCustom = { labelsres = "option_val_on", values = "on", baselabelres = "option_val_off", baseval = "off", default = "off" },
+	});
+
+	OptionsManager.registerOptionData({
+		sKey = "TARGETSM", sGroupRes = "option_header_houserule",
+		tCustom = { labelsres = "option_val_targetsm_standard|option_val_targetsm_relative", values = "standard|relative", baselabelres = "option_val_off", baseval = "off", default = "off" },
 	});
 
 	OptionsManager.registerOptionData({

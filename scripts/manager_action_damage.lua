@@ -44,7 +44,7 @@ end
 handleApplyDamage = handleQueueDamage;
 
 --
--- Effects: DMG from the attacker, @DMG from the target
+-- Effects
 --
 
 function modDamage(rSource, rTarget, rRoll)
@@ -96,8 +96,8 @@ function applyDamageEffects(rSource, rTarget, rRoll)
 
 	if #tAmounts.tAdd > 0 then
 		local tDice = {};
-		for _, tComp in ipairs(tAmounts.tAdd) do
-			for _, sDie in ipairs(tComp.dice or {}) do
+		for _,tComp in ipairs(tAmounts.tAdd) do
+			for _,sDie in ipairs(tComp.dice or {}) do
 				table.insert(tDice, sDie);
 			end
 		end
@@ -136,9 +136,9 @@ function getFormulaEffectBonus(tDice, nMod)
 end
 
 local function hasLocationFilter(tComp)
-	for _, s in ipairs(tComp.remainder or {}) do
+	for _,s in ipairs(tComp.remainder or {}) do
 		local sWord = StringManager.trim(s):lower():gsub("^!%s*", "");
-		for _, sLocation in ipairs(DataCommon.aHitLocationData) do
+		for _,sLocation in ipairs(DataCommon.aHitLocationData) do
 			if sWord == sLocation:lower() then
 				return true;
 			end
@@ -160,7 +160,7 @@ function applyTargetDamageDice(rSource, rTarget, rRoll)
 		local bJoins = (EffectVarManager.getEffectVarFromNode(tComp.node, "sApply", "") == "")
 			and not tComp.nMult and (#(tComp.dice or {}) > 0) and (nCompMod >= 0)
 			and (nCompMod == math.floor(nCompMod)) and not hasLocationFilter(tComp);
-		for _, sDie in ipairs(tComp.dice or {}) do
+		for _,sDie in ipairs(tComp.dice or {}) do
 			if sDie:match("^%-") then
 				bJoins = false;
 			end
@@ -218,7 +218,7 @@ function addSimpleDamageDice(rRoll, sExpr, bEffect)
 end
 
 --
--- Half damage (rounded down), then DMG multipliers
+-- Half damage and multipliers
 --
 
 function getAdjustedDamage(rRoll)
@@ -242,7 +242,7 @@ function getDiceLabel(tDice)
 		return tDice.expr;
 	end
 	local tTypes, tCount = {}, {};
-	for _, vDie in ipairs(tDice) do
+	for _,vDie in ipairs(tDice) do
 		local sType = tostring((type(vDie) == "table") and vDie.type or vDie);
 		if not tCount[sType] then
 			table.insert(tTypes, sType);
@@ -251,7 +251,7 @@ function getDiceLabel(tDice)
 		tCount[sType] = tCount[sType] + 1;
 	end
 	local sLabel = "";
-	for _, sType in ipairs(tTypes) do
+	for _,sType in ipairs(tTypes) do
 		local sSign, sDie = sType:match("^(%-?)(.*)$");
 		if (sSign == "") and (sLabel ~= "") then
 			sSign = "+";
@@ -336,12 +336,10 @@ local function outputDamageMessage(rSource, rTarget, rRoll, tAdjusted)
 		ActionDamage.showAdjustedTotal(rMessage, rRoll, tAdjusted);
 	end
 
-	if rSource then
-		local nLimited, sLimit = DamageManagerGURPS4e.limitDamage(rRoll.nTotal, rRoll.sDamageType);
-		if sLimit then
-			rMessage.text = rMessage.text .. "\n" .. sLimit;
-			rMessage.nTotal = nLimited;
-		end
+	local nLimited, sLimit = DamageManagerGURPS4e.limitDamage(rRoll.nTotal, rRoll.sDamageType);
+	if sLimit then
+		rMessage.text = rMessage.text .. "\n" .. sLimit;
+		rMessage.nTotal = nLimited;
 	end
 
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
@@ -467,7 +465,7 @@ function getRolls(rActor, sWeapon, sMode, sDamage, bHalfDamage, sNode)
 	end
 
 	local tRolls = {};
-	for _, sPart in ipairs(DamageManagerGURPS4e.splitDamageParts(sDamage)) do
+	for _,sPart in ipairs(DamageManagerGURPS4e.splitDamageParts(sDamage)) do
 		local rRoll = ActionDamage.buildDamageRoll(rActor, sWeapon, sMode, sPart, bHalfDamage, sAttackType, nWeaponST);
 		if rRoll then
 			table.insert(tRolls, rRoll);
@@ -515,7 +513,7 @@ function performOngoingRoll(rActor, sDamage, sLabel, bSecret)
 end
 
 --
--- Preview of the damage after DMG effects
+-- Tooltip previews
 --
 
 function getDamageText(rRoll)
@@ -542,7 +540,7 @@ function getPreviewText(rActor, tRolls)
 	end
 	local tBase, tAfter = {}, {};
 	local bAllDisabled = true;
-	for _, rRoll in ipairs(tRolls) do
+	for _,rRoll in ipairs(tRolls) do
 		table.insert(tBase, ActionDamage.getDamageText(rRoll));
 		if not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
 			return nil;

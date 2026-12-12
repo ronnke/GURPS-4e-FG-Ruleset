@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- Please see the license.html file included with this distribution for 
+<!-- Please see the license.html file included with this distribution for
 	attribution and copyright information. -->
 
 <root>
 	<windowclass name="charsheet_main">
 		<margins control="0,0,0,2" />
+		<script>
+			function onInit()
+				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+			end
+			function onLockModeChanged(bReadOnly)
+				WindowManager.callSafeControlsSetLockMode(self, { "race", "age", "height", "weight", "sizemodifier", "reach", "appearance" }, bReadOnly);
+			end
+		</script>
 		<sheetdata>
 			<anchor_content_top />
 			<anchor_content_bottom />
@@ -18,30 +26,37 @@
 			<string_labeled name="race" source="traits.race">
 				<anchored to="detailframe" position="insidetopleft" offset="15,10" width="160" height="20" />
 				<labelres>char_label_race</labelres>
+				<tabtarget next="age" />
 			</string_labeled>
 			<string_labeled name="age" source="traits.age">
 				<anchored to="race" position="righthigh" offset="5,0" width="50" />
 				<labelres>char_label_age</labelres>
+				<tabtarget next="height" prev="race" />
 			</string_labeled>
 			<string_labeled name="height" source="traits.height">
 				<anchored to="age" position="righthigh" offset="5,0" width="70" />
 				<labelres>char_label_height</labelres>
+				<tabtarget next="weight" prev="age" />
 			</string_labeled>
 			<string_labeled name="weight" source="traits.weight">
 				<anchored to="height" position="righthigh" offset="5,0" width="70" />
 				<labelres>char_label_weight</labelres>
+				<tabtarget next="sizemodifier" prev="height" />
 			</string_labeled>
 			<string_labeled name="sizemodifier" source="traits.sizemodifier">
 				<anchored to="weight" position="righthigh" offset="5,0" width="40" />
 				<labelres>char_label_sizemodifier</labelres>
+				<tabtarget next="reach" prev="weight" />
 			</string_labeled>
 			<string_labeled name="reach" source="traits.reach">
 				<anchored to="sizemodifier" position="righthigh" offset="5,0" width="40" />
 				<labelres>char_label_reach</labelres>
+				<tabtarget next="appearance" prev="sizemodifier" />
 			</string_labeled>
 			<string_labeled name="appearance" source="traits.appearance">
 				<anchored to="detailframe" position="insidetopleft" offset="15,40" width="460" height="20" />
 				<labelres>char_label_appearance</labelres>
+				<tabtarget next="attributes" prev="reach" />
 			</string_labeled>
 
 			<!-- Attributes -->
@@ -71,13 +86,13 @@
 
 			<charsheet_sub_languages name="languages">
 				<anchored position="insidetopleft" offset="0,395">
-					<right anchor="center" offset="60"/>
+					<right anchor="center" offset="60" />
 					<bottom />
 				</anchored>
-				<tabtarget next="culturalfamiliarities" prev="resources" />
+				<tabtarget next="culturalfamiliarities" prev="misc" />
 			</charsheet_sub_languages>
 
-			<!-- Cultural Familiarity-->
+			<!-- Cultural Familiarity -->
 
 			<charsheet_sub_culturalfamiliarities name="culturalfamiliarities">
 				<anchored position="insidetopleft" offset="0,395">
@@ -88,7 +103,7 @@
 				<tabtarget prev="languages" />
 			</charsheet_sub_culturalfamiliarities>
 
-			<!-- Tabs-->
+			<!-- Tabs -->
 
 			<subwindow name="encumbrance">
 				<anchored position="insidetopleft" offset="180,175" height="220">
@@ -145,7 +160,6 @@
 				</tab>
 				<activate>1</activate>
 			</tabs_char_h>
-
 		</sheetdata>
 	</windowclass>
 </root>

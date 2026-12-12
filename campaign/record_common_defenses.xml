@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -20,7 +20,6 @@
 			end
 		</script>
 		<sheetdata>
-
 			<anchor_attribute name="anchor_dodge">
 				<anchored position="insidetopleft" />
 			</anchor_attribute>
@@ -87,17 +86,16 @@
 				<anchored to="dr" />
 				<static textres="char_label_dr" />
 			</label_attribute>
-
 		</sheetdata>
 	</windowclass>
-	
+
 	<windowclass name="common_list_defense">
 		<script>
 			function onInit()
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", }, bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
 			end
 			function onDrop(x, y, draginfo)
 				if not draginfo.isType("shortcut") then
@@ -108,7 +106,7 @@
 				if LibraryDataGURPS4e.isDefense(sRecord) then
 					return ItemManager.handleAnyDrop(getDatabaseNode(), draginfo);
 				end
-			end      
+			end
 		</script>
 		<sheetdata>
 			<anchor_content_top />
@@ -166,7 +164,6 @@
 				<center />
 				<static textres="char_label_armorshield" />
 			</label_list_content_noframe>
-		
 		</sheetdata>
 	</windowclass>
 
@@ -207,7 +204,7 @@
 				<frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
 				<anchored width="30" />
 				<displaysign />
-				<tabtarget next="dr" prev="button_db" />
+				<tabtarget next="dr" prev="locations" />
 				<script>
 					function onValueChanged()
 						window.onDBChanged();
@@ -236,8 +233,6 @@
 				<delaykeyupdate />
 				<tabtarget next="locations" />
 			</string_listitem_narrow_center>
-
 		</sheetdata>
 	</windowclass>
-
 </root>

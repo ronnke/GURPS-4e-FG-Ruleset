@@ -50,12 +50,13 @@ local _tTagCategories = {
 	{ sKey = "injury", tTags = { "INJ", "@INJ" } },
 	{ sKey = "protection", tTags = { "DR", "VULN", "DMGRED", "IMMUNE" } },
 	{ sKey = "ongoing", tTags = { "DMGO", "FATO", "HEALO" } },
+	{ sKey = "cost", tTags = { "FPCOST" } },
 	{ sKey = "react", tTags = { "REACT" } },
 	{ sKey = "init", tTags = { "INIT" } },
 	{ sKey = "move", tTags = { "MOVE" } },
 };
 local _tTypeWordTags = { ["DMGO"] = true, ["FATO"] = true, ["HEALO"] = true };
-local _tUnsignedTags = { ["DR"] = true, ["VULN"] = true, ["DMGRED"] = true, ["DMGO"] = true, ["FATO"] = true, ["HEALO"] = true };
+local _tUnsignedTags = { ["DR"] = true, ["VULN"] = true, ["DMGRED"] = true, ["DMGO"] = true, ["FATO"] = true, ["HEALO"] = true, ["FPCOST"] = true };
 local _tFlags = { FLAG_SKIPTURN, FLAG_RECOVER_WILL };
 local _tChecks = { CHECK_CONDITION, "CUSTOM", CHECK_STATUS, CHECK_HP, "FACTION", "NAME", "RANGE" };
 local _tDescriptorChecks = { [CHECK_CONDITION] = true, [CHECK_STATUS] = true };
@@ -63,7 +64,7 @@ local _tDescriptorChecks = { [CHECK_CONDITION] = true, [CHECK_STATUS] = true };
 local ATTRIBUTE_WORDS = { "st", "dx", "iq", "ht", "will", "per" };
 local INJURY_ROLL_WORDS = { "knockdown", "consciousness", "death", "stun" };
 local ATTACK_WORDS = { "attack", "melee", "ranged" };
-local DEFENSE_WORDS = { "defense", "dodge", "parry", "block" };
+local DEFENSE_WORDS = { "defense", "dodge", "parry", "block", "fencing", "unbalanced" };
 
 local function lowerList(tList)
 	local tLower = {};
@@ -251,15 +252,11 @@ local function getDescriptorName(sCheck, s)
 	return s;
 end
 
-local function hasParentheses(s)
-	return (s or ""):find("[()]") ~= nil;
-end
-
 function getCheckSuggestions(sCheck)
 	local tWords = {};
 	for _,s in ipairs(EffectQueryManager.getConditionalCheckDescriptors(sCheck) or {}) do
 		local sWord = getDescriptorName(sCheck, s);
-		if not hasParentheses(sWord) and not StringManager.contains(tWords, sWord) then
+		if not StringManager.contains(tWords, sWord) then
 			table.insert(tWords, sWord);
 		end
 	end
@@ -276,6 +273,7 @@ local _tBearerAbilityLists = {
 	["SPELL"] = { "abilities.spelllist", "abilities.abilitieslist" },
 	["POWER"] = { "abilities.powerlist", "abilities.abilitieslist" },
 	["OTHER"] = { "abilities.otherlist", "abilities.abilitieslist" },
+	["DEF"] = { "abilities.skilllist", "abilities.abilitieslist" },
 	["CHECK"] = { "abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist", "abilities.abilitieslist" },
 };
 local _tBearerWeaponTags = { ["ATK"] = true, ["DEF"] = true, ["DMG"] = true };
@@ -760,11 +758,19 @@ local function addModifierWarnings(tWarnings, tPart, tTags, bApplied)
 	end
 end
 
+local function hasUnreadableParentheses(tCheck)
+	if not tCheck.sValue:find("[()]") then
+		return false;
+	end
+	local sCheck = EffectQueryManager.checkConditionParse(buildCheck(tCheck));
+	return not EffectQueryManager.hasConditionalCheck(sCheck);
+end
+
 local function addCheckWarnings(tWarnings, tPart)
 	for _,tCheck in ipairs(tPart.tChecks) do
 		if StringManager.trim(tCheck.sValue or "") == "" then
 			addWarning(tWarnings, "effect_builder_warn_emptycheck");
-		elseif hasParentheses(tCheck.sValue) then
+		elseif hasUnreadableParentheses(tCheck) then
 			addWarning(tWarnings, "effect_builder_warn_parentheses", tCheck.sValue);
 		end
 	end
@@ -830,6 +836,19 @@ function newCheck()
 	return { sJoin = JOIN_AND, bNot = false, sCheck = CHECK_CONDITION, sValue = "" };
 end
 
-function getPresetLabel(sCondition)
-	return EffectManagerGURPS4e.getConditionEffect(sCondition).sName;
+local function newPresetItem(sName, sLabel)
+	return { sValue = sLabel, sText = sName, sTooltip = sLabel };
+end
+
+function getPresetItems()
+	local tItems = {};
+	for _,sCondition in ipairs(DataCommon.conditionnames or {}) do
+		table.insert(tItems, newPresetItem(sCondition, EffectManagerGURPS4e.getConditionEffect(sCondition).sName));
+	end
+	local tBuiltIns = {};
+	for _,tPreset in pairs(DataCommon.effectpresets or {}) do
+		table.insert(tBuiltIns, newPresetItem(EffectManager.parseEffect(tPreset.sName)[1] or "", tPreset.sName));
+	end
+	table.sort(tBuiltIns, function(a, b) return a.sText < b.sText; end);
+	return joinLists(tItems, tBuiltIns);
 end

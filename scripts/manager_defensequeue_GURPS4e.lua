@@ -3,40 +3,31 @@
 -- attribution and copyright information.
 --
 
-local _sQueueRoot = "gurps_pendingdefenses";
-local _sAttackDropMessage = "gurps_drop_attack_result";
-local _sPlayerResults = "gurps_defense_results";
-local _sChatAttackDragType = "gurps_attack_result";
-local _sChatAttackPrefix = _sChatAttackDragType .. ":";
-local _sChatAttackMetadata = "gurps_attack";
+local OOB_MSGTYPE_ATTACKDROP = "gurps_drop_attack_result";
+
+local QUEUE_ROOT = "gurps_pendingdefenses";
+local PLAYER_RESULTS = "gurps_defense_results";
+local CHAT_ATTACK_DRAG_TYPE = "gurps_attack_result";
+local CHAT_ATTACK_PREFIX = CHAT_ATTACK_DRAG_TYPE .. ":";
+local CHAT_ATTACK_METADATA = "gurps_attack";
+
 local _nResult = 0;
 local _tAttackResults = {};
 local _tRolling = {};
 
 function onInit()
-	CombatDropManager.setDragTypeDropCallback(_sChatAttackDragType, DefenseQueueManagerGURPS4e.onChatAttackDrop);
+	CombatDropManager.setDragTypeDropCallback(CHAT_ATTACK_DRAG_TYPE, DefenseQueueManagerGURPS4e.onChatAttackDrop);
 	if Session.IsHost then
-		OOBManager.registerOOBMsgHandler(_sAttackDropMessage, DefenseQueueManagerGURPS4e.handleAttackDrop);
-		local sResultPath = DB.getPath("charsheet.*", _sPlayerResults, "*");
+		OOBManager.registerOOBMsgHandler(OOB_MSGTYPE_ATTACKDROP, DefenseQueueManagerGURPS4e.handleAttackDrop);
+		local sResultPath = DB.getPath("charsheet.*", PLAYER_RESULTS, "*");
 		DB.addHandler(sResultPath, "onAdd", DefenseQueueManagerGURPS4e.onPlayerAttackResult);
 		DB.addHandler(sResultPath, "onUpdate", DefenseQueueManagerGURPS4e.onPlayerAttackResult);
 		CombatManager.setCustomDeleteCombatantHandler(DefenseQueueManagerGURPS4e.onCombatantDeleted);
 	end
 end
 
-function onChatDragStart(draginfo)
-	local sType, sData = (draginfo.getType() or ""):match("^" .. _sChatAttackPrefix .. "(%a+):(.+)$");
-	if not sType then
-		return false;
-	end
-	draginfo.setType(_sChatAttackDragType);
-	draginfo.setMetaData(_sChatAttackMetadata, sData);
-	draginfo.setIcon(ActionsManagerGURPS4e.actionIcon({ sType = sType }));
-	return true;
-end
-
 function getQueuePath(nodeCT)
-	return DB.getPath(_sQueueRoot, DB.getPath(nodeCT));
+	return DB.getPath(QUEUE_ROOT, DB.getPath(nodeCT));
 end
 
 function onCombatantDeleted(nodeCT)
@@ -54,6 +45,10 @@ function onCombatantDeleted(nodeCT)
 	end
 	DB.deleteNode(sQueue);
 end
+
+--
+-- Attack results
+--
 
 local function getAttackerPath(rSource)
 	local sAttacker = ActorManager.getCTNodeName(rSource);
@@ -105,7 +100,7 @@ local function queueAttack(tAttack, sDefender, bPrivate)
 		sAttack = string.format(Interface.getString("ct_defense_label_critical_burst"),
 			sAttack, tAttack.nCriticalFollowUpHits, tAttack.nCriticalFollowUpHits + 1);
 	end
-	local sCounter = DB.getPath(_sQueueRoot, "nextattack");
+	local sCounter = DB.getPath(QUEUE_ROOT, "nextattack");
 	local nOrder = DB.getValue(sCounter, 0) + 1;
 	DB.setValue(sCounter, "number", nOrder);
 	local nodeQueue = DB.createNode(DefenseQueueManagerGURPS4e.getQueuePath(nodeDefender));
@@ -201,7 +196,7 @@ local function submitPlayerAttack(sKey, tAttack, sDefender, rSource, rRoll)
 		sDefender = sDefender, nTarget = tAttack.nTarget, tDice = tDice, bSecret = tAttack.bSecret,
 	});
 	if sData then
-		local sPath = DB.getPath(nodeChar, _sPlayerResults, sKey);
+		local sPath = DB.getPath(nodeChar, PLAYER_RESULTS, sKey);
 		DB.setValue(sPath, "string", sData);
 		return sPath;
 	end
@@ -228,16 +223,31 @@ function outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, 
 			sResult = submitPlayerAttack(sKey, tAttack, sDefender, rSource, rRoll);
 		end
 	end
-	rMessage.type = _sChatAttackPrefix .. rRoll.sType .. ":" .. (sResult or "-");
+	rMessage.type = CHAT_ATTACK_PREFIX .. rRoll.sType .. ":" .. (sResult or "-");
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 	if Session.IsHost and sResult then
 		recordAttack(sResult, tAttack, sDefender);
 	end
 end
 
+--
+-- Attacks dropped from chat
+--
+
+function onChatDragStart(draginfo)
+	local sType, sData = (draginfo.getType() or ""):match("^" .. CHAT_ATTACK_PREFIX .. "(%a+):(.+)$");
+	if not sType then
+		return false;
+	end
+	draginfo.setType(CHAT_ATTACK_DRAG_TYPE);
+	draginfo.setMetaData(CHAT_ATTACK_METADATA, sData);
+	draginfo.setIcon(ActionsManagerGURPS4e.actionIcon({ sType = sType }));
+	return true;
+end
+
 function onChatAttackDrop(tDrop)
 	local rTarget = ActorManager.resolveActor(tDrop.sTargetPath);
-	local sResult = tDrop.draginfo.getMetaData(_sChatAttackMetadata);
+	local sResult = tDrop.draginfo.getMetaData(CHAT_ATTACK_METADATA);
 	if not rTarget or not sResult then
 		return false;
 	end
@@ -248,7 +258,7 @@ function onChatAttackDrop(tDrop)
 			queueAttack(tAttack, sDefender, tDrop.draginfo.getSecret());
 		end
 	elseif sResult ~= "-" and sDefender ~= "" then
-		Comm.deliverOOBMessage({ type = _sAttackDropMessage, sResult = sResult, sDefender = sDefender }, "");
+		Comm.deliverOOBMessage({ type = OOB_MSGTYPE_ATTACKDROP, sResult = sResult, sDefender = sDefender }, "");
 	end
 	return true;
 end
@@ -259,6 +269,10 @@ function handleAttackDrop(msg)
 		queueAttack(tAttack, msg.sDefender);
 	end
 end
+
+--
+-- Pending defenses
+--
 
 function getDefender(nodePending)
 	return ActorManager.resolveActor(DB.getValue(nodePending, "defender", ""));

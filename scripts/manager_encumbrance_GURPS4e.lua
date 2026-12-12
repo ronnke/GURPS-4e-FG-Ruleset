@@ -3,6 +3,12 @@
 -- attribution and copyright information.
 --
 
+local _tEncumbranceMultipliers = { 1, 2, 3, 6, 10 };
+local _tEncumbranceMoveFifths = { 5, 4, 3, 2, 1 };
+local _tEncumbranceLevelNames = { [0] = "None", "Light", "Medium", "Heavy", "X-Heavy", "Overloaded" };
+
+local _bSettingLevels = false;
+
 function onInit()
 	CharEncumbranceManager.addCustomCalc(CharEncumbranceManagerGURPS4e.calcEncumbrance);
 end
@@ -29,6 +35,10 @@ function onTabletopInit()
 	CharEncumbranceManagerGURPS4e.initDodgeBase();
 end
 
+--
+-- Basic Lift and weights
+--
+
 function calcBasicLift(nST)
 	local nBL = (nST * nST) / 5;
 	if nBL >= 10 then
@@ -45,37 +55,35 @@ function parseWeight(sWeight)
 	return tonumber(string.match(sWeight or "", "%d+%.?%d*")) or 0;
 end
 
-local _bSettingLevels = false;
+--
+-- Encumbrance levels
+--
 
 local function setLevelFields(nodeChar, sSuffix, sType, tValues)
 	_bSettingLevels = true;
-	for nLevel, vValue in pairs(tValues) do
+	for nLevel,vValue in pairs(tValues) do
 		CharManager.setValueIfChanged(nodeChar, "encumbrance.enc" .. nLevel .. sSuffix, sType, vValue);
 	end
 	_bSettingLevels = false;
 	CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
 end
 
-local _tEncumbranceMultipliers = { 1, 2, 3, 6, 10 };
-
 function onBasicLiftChange(nodeField)
 	local nBL = CharEncumbranceManagerGURPS4e.parseWeight(DB.getValue(nodeField, "", ""));
 	local tWeights = {};
 	if nBL > 0 then
-		for i, nMult in ipairs(_tEncumbranceMultipliers) do
+		for i,nMult in ipairs(_tEncumbranceMultipliers) do
 			tWeights[i - 1] = CharEncumbranceManagerGURPS4e.formatWeight(nBL * nMult);
 		end
 	end
 	setLevelFields(DB.getChild(nodeField, "..."), "_weight", "string", tWeights);
 end
 
-local _tEncumbranceMoveFifths = { 5, 4, 3, 2, 1 };
-
 function onBasicMoveChange(nodeField)
 	local nBasicMove = tonumber(string.match(DB.getValue(nodeField, "", ""), "%d+"));
 	local tMoves = {};
 	if nBasicMove then
-		for i, nFifths in ipairs(_tEncumbranceMoveFifths) do
+		for i,nFifths in ipairs(_tEncumbranceMoveFifths) do
 			local nMove = math.floor(nBasicMove * nFifths / 5);
 			if nBasicMove > 0 then
 				nMove = math.max(1, nMove);
@@ -91,6 +99,10 @@ function onEncumbranceFieldChange(nodeField)
 		CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(DB.getChild(nodeField, "..."));
 	end
 end
+
+--
+-- Dodge
+--
 
 function getDodgeBase(nodeChar)
 	local nBasicSpeed = ActorManagerGURPS4e.getBasicSpeed(nodeChar);
@@ -137,6 +149,10 @@ function onNoEncumbranceDodgeChange(nodeField)
 	setLevelFields(DB.getChild(nodeField, "..."), "_dodge", "number", tDodges);
 end
 
+--
+-- Current encumbrance
+--
+
 function calcEncumbrance(nodeChar)
 	local nEncumbrance = CharEncumbranceManager.calcDefaultInventoryEncumbrance(nodeChar);
 	nEncumbrance = nEncumbrance + CharEncumbranceManager.calcDefaultCurrencyEncumbrance(nodeChar);
@@ -144,8 +160,6 @@ function calcEncumbrance(nodeChar)
 
 	CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
 end
-
-local _tEncumbranceLevelNames = { [0] = "None", "Light", "Medium", "Heavy", "X-Heavy", "Overloaded" };
 
 function updateEncumbranceLevel(nodeChar)
 	if not DB.isOwner(nodeChar) then

@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
-
 
 <root>
 	<template name="charsheet_sub_languages">
@@ -23,7 +22,7 @@
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", }, bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
 			end
 		</script>
 		<sheetdata>
@@ -60,7 +59,7 @@
 				<newfocus>name</newfocus>
 			</list_content_labeled_alternating>
 			<scrollbar_list />
-        
+
 			<anchor_list_content_label_left />
 			<anchor_list_content_label_right />
 			<spacer_list_content_idelete_label_left name="idelete_header" />
@@ -87,7 +86,6 @@
 				<center />
 				<static textres="char_label_languages_name" />
 			</label_list_content_noframe>
-
 		</sheetdata>
 	</windowclass>
 
@@ -129,8 +127,6 @@
 			<string_listitem_center name="name">
 				<tabtarget next="spoken" />
 			</string_listitem_center>
-
 		</sheetdata>
 	</windowclass>
-
 </root>

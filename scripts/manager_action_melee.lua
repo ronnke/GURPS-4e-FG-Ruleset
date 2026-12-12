@@ -14,6 +14,7 @@ end
 
 function modRoll(rSource, rTarget, rRoll)
 	ActionsManagerGURPS4e.applyAttackEffects(rSource, rTarget, rRoll, "melee");
+	ActionsManagerGURPS4e.applyAttackSizeModifier(rSource, rTarget, rRoll, "melee");
 end
 
 function onRoll(rSource, rTarget, rRoll)

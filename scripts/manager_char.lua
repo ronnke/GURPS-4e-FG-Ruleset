@@ -155,7 +155,7 @@ function onAttributeChanged(nodeField)
 end
 
 --
--- Resources: a maximum that is not above the minimum means no maximum
+-- Resources
 --
 
 function onResourceChanged(nodeField)

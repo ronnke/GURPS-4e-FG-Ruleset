@@ -266,6 +266,14 @@ function applyAttackEffects(rSource, rTarget, rRoll, sAttackType)
 			{ "attack", sAttackType, sWeapon, sMode }, { EffectManagerGURPS4e.TAG_ATTACK_AGAINST });
 end
 
+function applyAttackSizeModifier(rSource, rTarget, rRoll, sAttackType)
+	local nSizeModifier = CombatManagerGURPS4e.getAttackSizeModifier(rSource, rTarget, sAttackType);
+	if nSizeModifier ~= 0 then
+		rRoll.nMod = (rRoll.nMod or 0) + nSizeModifier;
+		rRoll.sDesc = string.format("%s [SM %+d]", rRoll.sDesc or "", nSizeModifier);
+	end
+end
+
 function applyDiceAmounts(nDice, rRoll)
 	local nValue = tonumber(rRoll and rRoll.nDiceSet) or nDice or 0;
 	local nMult = tonumber(rRoll and rRoll.nDiceMult);
@@ -276,7 +284,7 @@ function applyDiceAmounts(nDice, rRoll)
 end
 
 --
--- Working shown in chat: "(12/2+2)=" for a target, "(11/2+2)=(8)" for dice
+-- Working shown in chat
 --
 
 function getTargetWorkText(rRoll, nTarget)
@@ -309,7 +317,7 @@ function getDiceWorkText(rRoll, nDice, nTotal)
 end
 
 --
--- Tooltip previews (modifier stack not counted)
+-- Tooltip previews
 --
 
 function applyPreviewEffects(rActor, rRoll, rTarget)

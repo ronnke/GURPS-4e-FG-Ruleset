@@ -4,7 +4,7 @@
 --
 
 --
--- Damage as written on a weapon: "2d+1(2) cut", "6dx2(0.5) pi++ [2d]"
+-- Damage notation
 --
 
 local _tTypeSet, _tTypesLongestFirst;
@@ -160,6 +160,10 @@ function parseDamageString(s)
 	};
 end
 
+local function startsDamagePart(s)
+	return (s:find("%d") ~= nil) or (DamageManagerGURPS4e.getDamageBase(s) ~= nil);
+end
+
 function splitDamageParts(sDamage)
 	local tParts = {};
 	local nDepth = 0;
@@ -182,7 +186,9 @@ function splitDamageParts(sDamage)
 	local tResult = {};
 	for _,s in ipairs(tParts) do
 		s = StringManager.trim(s);
-		if s ~= "" then
+		if (#tResult > 0) and (s ~= "") and not startsDamagePart(s) then
+			tResult[#tResult] = tResult[#tResult] .. " " .. s;
+		elseif s ~= "" then
 			table.insert(tResult, s);
 		end
 	end
@@ -190,7 +196,7 @@ function splitDamageParts(sDamage)
 end
 
 --
--- Damage rolls in chat: "Name, [DAMAGE] Mode: 2d+1 cut"
+-- Damage rolls in chat
 --
 
 local function matchDamageTag(sText)
@@ -381,7 +387,7 @@ function getSwing(nST)
 end
 
 --
--- Damage based on thrust or swing ("sw+2 cut")
+-- Damage based on thrust or swing
 --
 
 function getDamageBase(sDamage)
@@ -394,12 +400,17 @@ function getDamageBase(sDamage)
 	return nil;
 end
 
+local function joinDamageAdds(sDamage)
+	sDamage = sDamage:gsub("^(%a+)%s*([%+%-])%s*(%d)", "%1%2%3");
+	return (sDamage:gsub("^(%S+)%s+%(", "%1("));
+end
+
 function addToBasicDamage(sBasic, sDamage)
 	if not sBasic or not sDamage then
 		return "";
 	end
 	sBasic = StringManager.trim(tostring(sBasic));
-	sDamage = StringManager.trim(tostring(sDamage));
+	sDamage = joinDamageAdds(StringManager.trim(tostring(sDamage)));
 
 	local nDice = tonumber(sBasic:match("([^d]+)")) or 0;
 	local nBasicAdds = tonumber(sBasic:match("[^d]-$")) or 0;

@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
 <root>
-
 	<!-- Number fields -->
 	<font name="sheetnumberlarge">
 		<fgffile name="graphics/fonts/bold-14.fgf" />
@@ -40,5 +39,4 @@
 		<ttf file="graphics/fonts/Noto_Sans/NotoSans-Bold.ttf" name="Noto Sans Bold" size="16" />
 		<color value="#000000" />
 	</font>
-  
 </root>

@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
 <root>
-
 	<windowclass name="charsheet_inventory">
 		<script>
 			function onInit()
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "currency_iadd", }, bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "currency_iadd" }, bReadOnly);
 			end
 			function onDrop(x, y, draginfo)
 				return ItemManager.handleAnyDrop(getDatabaseNode(), draginfo);
@@ -32,7 +31,7 @@
 			</sub_content_framed_groupbox>
 			<scrollbar_content />
 
-			<!--Encumberance Frame-->
+			<!-- Encumbrance Frame -->
 			<frame_char name="encumbranceframe">
 				<anchored position="insidebottomleft" offset="0,0" width="240" height="160" />
 			</frame_char>
@@ -55,7 +54,7 @@
 				<static textres="char_label_encumbrancelevel" />
 			</label>
 
-			<!--Currency Frame-->
+			<!-- Currency Frame -->
 			<frame_char name="coinframe">
 				<anchored position="insidebottomright" offset="0,0" height="160">
 					<left offset="240" />
@@ -76,8 +75,6 @@
 			<button_iadd_sub_charcurrency name="currency_iadd">
 				<anchored to="coinheader" position="insidetopright" offset="5,0" />
 			</button_iadd_sub_charcurrency>
-
-
 		</sheetdata>
 	</windowclass>
 
@@ -99,7 +96,7 @@
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", "idelete_header", }, bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", "idelete_header" }, bReadOnly);
 			end
 		</script>
 		<sheetdata>
@@ -153,6 +150,4 @@
 			</label_list_content_noframe>
 		</sheetdata>
 	</windowclass>
-
-
 </root>

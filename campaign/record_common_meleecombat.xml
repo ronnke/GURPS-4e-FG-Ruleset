@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
 <root>
-  
 	<windowclass name="common_list_meleeweapon">
 		<script>
 			function onInit()
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", }, bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
 			end
 			function onDrop(x, y, draginfo)
 				if not draginfo.isType("shortcut") then
@@ -24,7 +23,7 @@
 				if LibraryDataGURPS4e.isMeleeWeapon(sRecord) then
 					return ItemManager.handleAnyDrop(getDatabaseNode(), draginfo);
 				end
-			end      
+			end
 		</script>
 		<sheetdata>
 			<anchor_content_top />
@@ -93,7 +92,6 @@
 				<center />
 				<static textres="char_label_weapon" />
 			</label_list_content_noframe>
-			
 		</sheetdata>
 	</windowclass>
 
@@ -112,11 +110,11 @@
 			<anchor_listitem_right_sm />
 
 			<button_listitem_idelete_left name="idelete" />
-      
+
 			<link_listitem_left name="shortcut">
 				<tabtarget prev="tl" />
 			</link_listitem_left>
-      
+
 			<string_listitem_right name="tl">
 				<anchored width="20" />
 				<center />
@@ -164,18 +162,17 @@
 				<anchored height="20" />
 			</spacer_content_top>
 
-			<!--Modes Section-->
+			<!-- Modes Section -->
 			<sub_content_section_top name="modes">
 				<class>common_list_meleeweaponmode</class>
 			</sub_content_section_top>
 
-			<!--Modifiers Section-->
+			<!-- Modifiers Section -->
 			<sub_content_section_top name="modifiers">
 				<class>common_list_modifier</class>
 			</sub_content_section_top>
 
 			<spacer_content_top name="spacer_bottom" />
-			
 		</sheetdata>
 	</windowclass>
 
@@ -270,5 +267,4 @@
 	</windowclass>
 
 	<windowclass name="common_meleeweaponmode_detail" copy="common_weaponmode_detail" />
-
 </root>

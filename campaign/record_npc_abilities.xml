@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
 <root>
-	
 	<windowclass name="npc_abilities">
 		<sheetdata>
 			<anchor_content_top />
@@ -15,10 +14,9 @@
 			<sub_content name="abilities">
 				<class>npc_content_abilities</class>
 			</sub_content>
-
 		</sheetdata>
 	</windowclass>
-  
+
 	<windowclass name="npc_content_abilities">
 		<sheetdata>
 			<anchor_content_top />
@@ -27,7 +25,6 @@
 			<sub_content name="abilities">
 				<class>npc_list_abilities</class>
 			</sub_content>
-      
 		</sheetdata>
 	</windowclass>
 
@@ -95,7 +92,7 @@
 			<scrollbar_list>
 				<anchored offset="-10,0" />
 			</scrollbar_list>
-      
+
 			<anchor_list_content_label_left />
 			<anchor_list_content_label_right />
 			<spacer_list_content_idelete_label_left name="idelete_header" />
@@ -113,7 +110,6 @@
 				<center />
 				<static textres="char_label_abilities_name" />
 			</label_list_content_noframe>
-
 		</sheetdata>
 	</windowclass>
 
@@ -163,14 +159,12 @@
 				<anchored height="20" />
 			</spacer_content_top>
 
-			<!--Modifiers Section-->
+			<!-- Modifiers Section -->
 			<sub_content_section_top name="modifiers">
 				<class>common_list_modifier</class>
 			</sub_content_section_top>
 
 			<spacer_content_top name="spacer_bottom" />
-		
 		</sheetdata>
 	</windowclass>
-	
 </root>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -10,7 +10,7 @@
 	<announcement text="Produced with the permission of Steve Jackson Games." font="emotefont" />
 	<announcement text="This work is based on GURPS 4E System and is the accumulated effort of several members of the Fantasy Grounds community. This release was authored by Brian Ronnle, building on previous releases by Eric Hilerio and Graham Brand. Contributors: Jesse Meigs (Jaxilon), Charles Durham (Baoghal), Ray Lunceford (Gigermann), Marlene Lim" font="emotefont" />
 	<announcement text="GURPS is a trademark of Steve Jackson Games, and its rules and art are copyrighted by Steve Jackson Games. All rights are reserved by Steve Jackson Games. This game aid is the original creation of the Fantasy Grounds GURPS community and is released for free distribution and not for resale under the permissions granted in the Steve Jackson Games Online Policy" font="emotefont" />
-	
+
 	<!-- Attributes -->
 	<description>
 		<displayname>GURPS</displayname>
@@ -29,7 +29,7 @@
 	<!-- Strings -->
 	<includefile source="strings/strings_GURPS4e.xml" />
 
-	<!-- Graphics -->	
+	<!-- Graphics -->
 	<includefile source="graphics/graphics_GURPS4e.xml" />
 
 	<!-- Campaign Records -->
@@ -131,6 +131,7 @@
 
 	<script name="ManagerGURPS4e" file="scripts/manager_GURPS4e.lua" />
 	<script name="EffectManagerGURPS4e" file="scripts/manager_effect_GURPS4e.lua" />
+	<script name="EffectPresetManagerGURPS4e" file="scripts/manager_effectpresets_GURPS4e.lua" />
 	<script name="EffectBuilderManagerGURPS4e" file="utility/scripts/manager_effect_builder_GURPS4e.lua" />
 	<script name="LanguageManager2" file="scripts/manager_language_GURPS4e.lua" />
 	<script name="ActionsManagerGURPS4e" file="scripts/manager_actions_GURPS4e.lua" />
@@ -167,5 +168,4 @@
 	<script name="InjuryRollPendingManagerGURPS4e" file="scripts/manager_injuryroll_pending_GURPS4e.lua" />
 	<script name="ConsciousnessManagerGURPS4e" file="scripts/manager_consciousness_GURPS4e.lua" />
 	<script name="DisabledRollManagerGURPS4e" file="scripts/manager_disabledroll_GURPS4e.lua" />
-
 </root>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -36,7 +36,7 @@
 			<embed />
 		</tab>
 	</windowclass>
-	
+
 	<windowclass name="vehicle_main">
 		<margins control="0,0,0,2" />
 		<script file="campaign/scripts/vehicle_main.lua" />
@@ -69,7 +69,7 @@
 				<unsorted />
 				<listmaxsize>6</listmaxsize>
 			</combobox_columnh>
-			
+
 			<label_column name="subtype_label">
 				<static textres="vehicle_label_subtype" />
 			</label_column>
@@ -198,5 +198,4 @@
 			</label_charsheet>
 		</sheetdata>
 	</windowclass>
-
 </root>

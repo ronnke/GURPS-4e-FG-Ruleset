@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -140,7 +140,7 @@
 				</anchored>
 				<disabled />
 			</genericcontrol>
-      
+
 			<frame_ct_section name="frame_section">
 				<anchored>
 					<left parent="icon_section" anchor="right" offset="0" />
@@ -149,7 +149,8 @@
 			</frame_ct_section>
 		</sheetdata>
 	</windowclass>
-	<!-- PC stats section -->
+
+	<!-- NPC stats section -->
 	<windowclass name="ct_section_stats_npc" copy="ct_section_stats">
 		<sheetdata>
 			<number_ct_ability name="strength"><readonly merge="delete" /></number_ct_ability>
@@ -162,6 +163,7 @@
 			<number_ct_ability name="fatiguepoints"><readonly merge="delete" /></number_ct_ability>
 		</sheetdata>
 	</windowclass>
+
 	<windowclass name="ct_section_stats_vehicle">
 		<sheetdata>
 			<icon_ct_section name="icon_section">
@@ -215,7 +217,7 @@
 				</anchored>
 				<disabled />
 			</genericcontrol>
-      
+
 			<frame_ct_section name="frame_section">
 				<anchored>
 					<left parent="icon_section" anchor="right" offset="0" />
@@ -253,7 +255,7 @@
 				<static textres="ct_label_reach" />
 			</label>
 			<string_ct name="reach" source="traits.reach">
-				<anchored to="label_reach" position="right" offset="10" width="30"/>
+				<anchored to="label_reach" position="right" offset="10" width="30" />
 				<description textres="ct_label_reach" />
 				<default>0</default>
 				<readonly />
@@ -374,7 +376,7 @@
 				</anchored>
 				<disabled />
 			</genericcontrol>
-      
+
 			<frame_ct_section name="frame_section">
 				<anchored>
 					<left parent="icon_section" anchor="right" offset="0" />
@@ -383,7 +385,8 @@
 			</frame_ct_section>
 		</sheetdata>
 	</windowclass>
-	<!-- PC combat section -->
+
+	<!-- NPC combat section -->
 	<windowclass name="ct_section_combat_npc" copy="ct_section_combat">
 		<sheetdata>
 			<string_ct name="sizemodifier"><readonly merge="delete" /></string_ct>
@@ -414,6 +417,7 @@
 			</label_ct_section>
 		</sheetdata>
 	</windowclass>
+
 	<windowclass name="ct_section_combat_vehicle">
 		<sheetdata>
 			<icon_ct_section name="icon_section">
@@ -487,7 +491,7 @@
 				</anchored>
 				<disabled />
 			</genericcontrol>
-      
+
 			<frame_ct_section name="frame_section">
 				<anchored>
 					<left parent="icon_section" anchor="right" offset="0" />
@@ -504,7 +508,6 @@
 			end
 		</script>
 		<sheetdata>
-
 			<link_listitem_left name="shortcut" merge="delete" />
 			<string_listitem_right name="tl" merge="delete" />
 			<string_listitem_right name="cost" merge="delete" />
@@ -523,17 +526,16 @@
 				</anchored>
 				<static>ST:</static>
 			</label>
-      
-			<!--Modes Section-->
+
+			<!-- Modes Section -->
 			<sub_content_section_top name="modes">
 				<class>ct_list_meleeweaponmode</class>
 			</sub_content_section_top>
 
-			<!--Modifiers Section-->
+			<!-- Modifiers Section -->
 			<sub_content_section_top name="modifiers">
 				<class>ct_list_modifier</class>
 			</sub_content_section_top>
-
 		</sheetdata>
 	</windowclass>
 
@@ -544,11 +546,9 @@
 			end
 		</script>
 		<sheetdata>
-
 			<list_content_noscroll_top name="list">
 				<class>ct_listitem_meleeweaponmode</class>
 			</list_content_noscroll_top>
-
 		</sheetdata>
 	</windowclass>
 
@@ -559,12 +559,10 @@
 			end
 		</script>
 		<sheetdata>
-
-			<!--Details Section-->
+			<!-- Details Section -->
 			<sub_content_top name="details">
 				<class>ct_meleeweaponmode_detail</class>
 			</sub_content_top>
-
 		</sheetdata>
 	</windowclass>
 
@@ -584,10 +582,16 @@
 			end
 		</script>
 		<sheetdata>
-      
 			<link_listitem_left name="shortcut" merge="delete" />
 			<string_listitem_right name="tl" merge="delete" />
 			<string_listitem_right name="lc" merge="delete" />
+
+			<number_listitem_right name="ammo">
+				<tabtarget prev="bulk" />
+			</number_listitem_right>
+			<number_listitem_right name="bulk">
+				<tabtarget next="ammo" prev="button_bulk" />
+			</number_listitem_right>
 			<label name="ammo_label" insertbefore="bulk">
 				<anchored to="rightanchor" width="45" height="20">
 					<top />
@@ -610,16 +614,15 @@
 				<static>ST:</static>
 			</label>
 
-			<!--Modes Section-->
+			<!-- Modes Section -->
 			<sub_content_section_top name="modes">
 				<class>ct_list_rangedweaponmode</class>
 			</sub_content_section_top>
 
-			<!--Modifiers Section-->
+			<!-- Modifiers Section -->
 			<sub_content_section_top name="modifiers">
 				<class>ct_list_modifier</class>
 			</sub_content_section_top>
-
 		</sheetdata>
 	</windowclass>
 
@@ -630,11 +633,9 @@
 			end
 		</script>
 		<sheetdata>
-
 			<list_content_noscroll_top name="list">
 				<class>ct_listitem_rangedweaponmode</class>
 			</list_content_noscroll_top>
-
 		</sheetdata>
 	</windowclass>
 
@@ -646,12 +647,10 @@
 			end
 		</script>
 		<sheetdata>
-
-			<!--Details Section-->
+			<!-- Details Section -->
 			<sub_content_top name="details">
 				<class>ct_rangedweaponmode_detail</class>
 			</sub_content_top>
-
 		</sheetdata>
 	</windowclass>
 
@@ -670,11 +669,9 @@
 			end
 		</script>
 		<sheetdata>
-      
 			<list_content_noscroll_alternating_top name="list">
 				<class>ct_listitem_modifier</class>
 			</list_content_noscroll_alternating_top>
-
 		</sheetdata>
 	</windowclass>
 

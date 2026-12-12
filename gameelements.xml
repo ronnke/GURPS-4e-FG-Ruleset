@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
 <root>
-
 	<lightingsettings>
 		<preset key="candle" nameres="lighting_candle" color="FFFFFCC3" bright="1" dim="2" animtype="flicker" animspeed="100" />
 		<preset key="lamp" nameres="lighting_lamp" color="FFFFF3E1" bright="3" dim="9" animtype="flicker" animspeed="25" />
@@ -49,11 +48,10 @@
 			<right merge="delete" />
 		</anchored>
 	</panel>
-  
+
 	<panel name="dicepanel" merge="join">
 		<anchored>
 			<left offset="250" />
 		</anchored>
 	</panel>
-  
 </root>

@@ -1,28 +1,27 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
 <root>
-
 	<framedef name="attributelabel">
 		<bitmap file="graphics/frames/attributelabel.png" />
 		<offset>7,7,7,7</offset>
 	</framedef>
 
 	<framedef name="textline">
-		<bitmap file="graphics/frames/textline.png"/>
+		<bitmap file="graphics/frames/textline.png" />
 		<offset>0,1,0,0</offset>
-		<middle rect="0,0,100,20"/>
+		<middle rect="0,0,100,20" />
 	</framedef>
 
 	<framedef name="textlinesmall">
-		<bitmap file="graphics/frames/textline.png"/>
-		<middle rect="0,2,100,14"/>
+		<bitmap file="graphics/frames/textline.png" />
+		<middle rect="0,2,100,14" />
 	</framedef>
-	
+
 	<!-- Modifier Stack -->
 	<framedef name="modstackfocus">
 		<bitmap file="graphics/frames/modstackfocus.png" />
@@ -42,5 +41,4 @@
 		<bottom rect="24,238,202,8" />
 		<bottomright rect="226,238,20,8" />
 	</framedef>
-
 </root>

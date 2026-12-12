@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- 
-	Please see the license.html file included with this distribution for 
+<!--
+	Please see the license.html file included with this distribution for
 	attribution and copyright information.
 -->
 
@@ -60,7 +60,7 @@
 	</template>
 	<template name="custom_ctentry_status">
 		<subwindow name="ct_status">
-			<anchored to="rightanchor" width="40" height="20" >
+			<anchored to="rightanchor" width="40" height="20">
 				<top />
 				<right anchor="left" relation="relative" offset="-5" />
 			</anchored>
@@ -150,7 +150,7 @@
 		<buttonfield name="activateskip">
 			<anchored to="rightanchor" width="20" height="20">
 				<top />
-				<right anchor="left" relation="relative"  offset="-5"/>
+				<right anchor="left" relation="relative" offset="-5" />
 			</anchored>
 			<state icon="button_skip" tooltipres="ct_tooltip_skip" />
 			<state icon="button_skip_down" />

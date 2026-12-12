@@ -14,8 +14,16 @@ EXPIRATION_PERM = "perm";
 
 local _fnParseEffectCompSimple = nil;
 local _fnGetEffectStringConditions = nil;
-local _bPrivatePreAddNotice;
+local _fnSetupDuration = nil;
+local _fnMessage = nil;
+local _fnEffectPostAdd = nil;
+local _fnEffectPreAdd = nil;
+local _fnEffectTextEncode = nil;
+local _fnEffectTextDecode = nil;
+
+local _bPrivatePreAddNotice = nil;
 local _tConditionNames = {};
+local _tConditionButtons = {};
 local _tConditionGroups = {};
 
 local function isEffectNoticePrivate(rActor, rEffect, nodeEffect)
@@ -37,6 +45,63 @@ local function hasPrivateDuplicate(rActor, rEffect)
 	return false;
 end
 
+local function setupEffectDuration(rActor, rEffect)
+	if not EffectManagerGURPS4e.setupNoTickUnits(rEffect) then
+		_fnSetupDuration(rActor, rEffect);
+	end
+end
+
+local function sendEffectMessage(sMsg, vActor, bGMOnly, sUser)
+	_fnMessage(sMsg, vActor, bGMOnly or _bPrivatePreAddNotice, sUser);
+end
+
+local function handleEffectPostAdd(rActor, nodeEffect, rEffect)
+	EffectManagerGURPS4e.replaceGroupedEffects(rActor, nodeEffect);
+	if _fnEffectPostAdd then
+		if isEffectSourceHidden(rEffect) then
+			rEffect = UtilityManager.copyDeep(rEffect);
+			rEffect.sSource = "";
+		end
+		_fnEffectPostAdd(rActor, nodeEffect, rEffect);
+	end
+	EffectManagerGURPS4e.applyFatigueCost(rActor, nodeEffect);
+end
+
+local function handleEffectPreAdd(rActor, rEffect)
+	if not EffectManagerGURPS4e.onEffectPreAdd(rActor, rEffect) then
+		return false;
+	end
+	if not _fnEffectPreAdd then
+		return true;
+	end
+	local bPrevious = _bPrivatePreAddNotice;
+	_bPrivatePreAddNotice = isEffectNoticePrivate(rActor, rEffect) or (not rEffect.bSkipAnnounce and hasPrivateDuplicate(rActor, rEffect));
+	local bOK, vResult = pcall(_fnEffectPreAdd, rActor, rEffect);
+	_bPrivatePreAddNotice = bPrevious;
+	if not bOK then
+		error(vResult, 0);
+	end
+	return vResult;
+end
+
+local function handleEffectTextEncode(rEffect)
+	local tOutput = {};
+	local sPrevious = _fnEffectTextEncode and _fnEffectTextEncode(rEffect) or "";
+	if sPrevious ~= "" then
+		table.insert(tOutput, sPrevious);
+	end
+	local sGURPS = EffectManagerGURPS4e.onEffectTextEncode(rEffect) or "";
+	if sGURPS ~= "" then
+		table.insert(tOutput, sGURPS);
+	end
+	return table.concat(tOutput, " ");
+end
+
+local function handleEffectTextDecode(sEffect, rEffect)
+	local s = _fnEffectTextDecode and _fnEffectTextDecode(sEffect, rEffect) or sEffect;
+	return EffectManagerGURPS4e.onEffectTextDecode(s, rEffect);
+end
+
 function onInit()
 	EffectVarManager.setUnitDurationMult("minute", 60);
 
@@ -46,13 +111,8 @@ function onInit()
 	EffectManagerGURPS4e.keepAmountText();
 
 	-- Extends EffectVarManager.onEffectAddSetupDuration
-	local fnPrevSetupDuration = EffectVarManager.onEffectAddSetupDuration;
-	EffectVarManager.onEffectAddSetupDuration = function(rActor, rEffect)
-		if EffectManagerGURPS4e.setupNoTickUnits(rEffect) then
-			return;
-		end
-		fnPrevSetupDuration(rActor, rEffect);
-	end;
+	_fnSetupDuration = EffectVarManager.onEffectAddSetupDuration;
+	EffectVarManager.onEffectAddSetupDuration = setupEffectDuration;
 
 	EffectManagerGURPS4e.registerEffectQueries();
 	EffectManagerGURPS4e.registerConditionGroups();
@@ -69,66 +129,17 @@ function onInit()
 	end
 
 	-- Extends EffectManager.message
-	local fnMessage = EffectManager.message;
-	EffectManager.message = function(sMsg, vActor, bGMOnly, sUser)
-		fnMessage(sMsg, vActor, bGMOnly or _bPrivatePreAddNotice, sUser);
-	end;
+	_fnMessage = EffectManager.message;
+	EffectManager.message = sendEffectMessage;
 
-	local fnPrevPostAdd = GameManager.getFunction("onEffectPostAdd");
-	GameManager.setFunction("onEffectPostAdd", function(rActor, nodeEffect, rEffect)
-		EffectManagerGURPS4e.replaceGroupedEffects(rActor, nodeEffect);
-		if not fnPrevPostAdd then
-			return;
-		end
-		if isEffectSourceHidden(rEffect) then
-			rEffect = UtilityManager.copyDeep(rEffect);
-			rEffect.sSource = "";
-		end
-		fnPrevPostAdd(rActor, nodeEffect, rEffect);
-	end);
-
-	local fnPrevPreAdd = GameManager.getFunction("onEffectPreAdd");
-	GameManager.setFunction("onEffectPreAdd", function(rActor, rEffect)
-		if not EffectManagerGURPS4e.onEffectPreAdd(rActor, rEffect) then
-			return false;
-		end
-		if fnPrevPreAdd then
-			local bPrevious = _bPrivatePreAddNotice;
-			_bPrivatePreAddNotice = isEffectNoticePrivate(rActor, rEffect) or (not rEffect.bSkipAnnounce and hasPrivateDuplicate(rActor, rEffect));
-			local bOK, vResult = pcall(fnPrevPreAdd, rActor, rEffect);
-			_bPrivatePreAddNotice = bPrevious;
-			if not bOK then
-				error(vResult, 0);
-			end
-			return vResult;
-		end
-		return true;
-	end);
-
-	local fnPrevTextEncode = GameManager.getFunction("onEffectTextEncode");
-	GameManager.setFunction("onEffectTextEncode", function(rEffect)
-		local tOutput = {};
-		if fnPrevTextEncode then
-			local sPrev = fnPrevTextEncode(rEffect);
-			if (sPrev or "") ~= "" then
-				table.insert(tOutput, sPrev);
-			end
-		end
-		local sGURPS = EffectManagerGURPS4e.onEffectTextEncode(rEffect);
-		if (sGURPS or "") ~= "" then
-			table.insert(tOutput, sGURPS);
-		end
-		return table.concat(tOutput, " ");
-	end);
-
-	local fnPrevTextDecode = GameManager.getFunction("onEffectTextDecode");
-	GameManager.setFunction("onEffectTextDecode", function(sEffect, rEffect)
-		local s = sEffect;
-		if fnPrevTextDecode then
-			s = fnPrevTextDecode(s, rEffect) or s;
-		end
-		return EffectManagerGURPS4e.onEffectTextDecode(s, rEffect);
-	end);
+	_fnEffectPostAdd = GameManager.getFunction("onEffectPostAdd");
+	_fnEffectPreAdd = GameManager.getFunction("onEffectPreAdd");
+	_fnEffectTextEncode = GameManager.getFunction("onEffectTextEncode");
+	_fnEffectTextDecode = GameManager.getFunction("onEffectTextDecode");
+	GameManager.setFunction("onEffectPostAdd", handleEffectPostAdd);
+	GameManager.setFunction("onEffectPreAdd", handleEffectPreAdd);
+	GameManager.setFunction("onEffectTextEncode", handleEffectTextEncode);
+	GameManager.setFunction("onEffectTextDecode", handleEffectTextDecode);
 end
 
 --
@@ -243,6 +254,7 @@ end
 --
 
 local _tNoTickUnits = { ["hour"] = EXPIRATION_HOUR, ["day"] = EXPIRATION_DAY };
+
 function setupNoTickUnits(rEffect)
 	if not rEffect then
 		return false;
@@ -394,7 +406,7 @@ function onEffectPreAdd(rActor, rEffect)
 end
 
 --
--- Condition groups: adding a condition replaces any other from its group
+-- Condition groups
 --
 
 function registerConditionGroups()
@@ -445,6 +457,13 @@ end
 -- Expirations in effect text
 --
 
+local _tExpirationTags = {
+	[EXPIRATION_INCSTART] = "[INCSTART]",
+	[EXPIRATION_INCEND] = "[INCEND]",
+	[EXPIRATION_HOUR] = "[UNITS HR]",
+	[EXPIRATION_DAY] = "[UNITS DAY]",
+	[EXPIRATION_PERM] = "[PERM]",
+};
 local _tLegacyUnitTags = {
 	["sec"] = "[UNITS SEC]",
 	["sec+"] = "[UNITS SEC+]",
@@ -473,13 +492,6 @@ function getExpirationSummary(nodeEffect)
 	return EffectManagerGURPS4e.getExpirationTag({ sExpiration = EffectVarManager.getEffectVarFromNode(nodeEffect, "sExpiration", "") });
 end
 
-local _tExpirationTags = {
-	[EXPIRATION_INCSTART] = "[INCSTART]",
-	[EXPIRATION_INCEND] = "[INCEND]",
-	[EXPIRATION_HOUR] = "[UNITS HR]",
-	[EXPIRATION_DAY] = "[UNITS DAY]",
-	[EXPIRATION_PERM] = "[PERM]",
-};
 function getExpirationTag(rEffect)
 	return _tExpirationTags[rEffect.sExpiration or ""] or "";
 end
@@ -558,6 +570,7 @@ TAG_INJURY_AGAINST = "@INJ";
 TAG_DAMAGE_ONGOING = "DMGO";
 TAG_FATIGUE_ONGOING = "FATO";
 TAG_HEAL_ONGOING = "HEALO";
+TAG_FATIGUE_COST = "FPCOST";
 
 local _tAttributeTags = {
 	["st"] = "ST", ["strength"] = "ST",
@@ -573,10 +586,12 @@ function registerEffectQueries()
 	EffectManager.registerBasicConditionals();
 	local tConditions = {};
 	_tConditionNames = {};
-	local function addCondition(s)
+	_tConditionButtons = {};
+	local function addCondition(s, bNoButton)
 		local sLower = s:lower();
 		if (sLower ~= "") and not _tConditionNames[sLower] then
 			_tConditionNames[sLower] = s;
+			_tConditionButtons[sLower] = not bNoButton;
 			table.insert(tConditions, sLower);
 		end
 	end
@@ -586,8 +601,14 @@ function registerEffectQueries()
 	for sPreset,tPreset in pairs(DataCommon.conditionpresets or {}) do
 		addCondition(tPreset.sEffectName or sPreset);
 	end
-	for sAlias,_ in pairs(DataCommon.conditionaliases or {}) do
-		addCondition(sAlias);
+	for sAlias in pairs(DataCommon.conditionaliases or {}) do
+		addCondition(sAlias, true);
+	end
+	for sName in pairs(DataCommon.condcomps or {}) do
+		addCondition(sName, true);
+	end
+	for _,tPreset in pairs(DataCommon.effectpresets or {}) do
+		addCondition(EffectManager.parseEffect(tPreset.sName)[1] or "", true);
 	end
 	ActionCore.setConditions(tConditions);
 	EffectManager.setConditionalCheck("CONDITION", EffectManagerGURPS4e.onConditionCheck, tConditions);
@@ -610,6 +631,16 @@ function registerEffectQueries()
 			return "HP", sCheck, bInvert;
 		end
 		return sKey, sCheck, bInvert;
+	end;
+
+	-- Extends EffectQueryManager.checkConditionParse
+	local fnConditionParse = EffectQueryManager.checkConditionParse;
+	EffectQueryManager.checkConditionParse = function(s)
+		local sInvert, sName = StringManager.trim(s or ""):match("^(!?)%s*(.*)$");
+		if ActionCore.isCondition(sName:lower()) then
+			return "CONDITION", sName, (sInvert == "!");
+		end
+		return fnConditionParse(s);
 	end;
 
 	local fnPrevCompFilter = GameManager.getFunction("onEffectCheckCompFilter");
@@ -657,6 +688,10 @@ function isCondition(s)
 	return (_tConditionNames[StringManager.trim(s or ""):lower()] ~= nil);
 end
 
+function hasConditionButton(s)
+	return _tConditionButtons[StringManager.trim(s or ""):lower()] ~= false;
+end
+
 function getEffectStringConditions(nodeEffect, bPublicOnly, sSeparator)
 	local sOutput = _fnGetEffectStringConditions(nodeEffect, bPublicOnly, sSeparator);
 	if sOutput == "" then
@@ -679,7 +714,7 @@ function getEffectStringConditions(nodeEffect, bPublicOnly, sSeparator)
 end
 
 --
--- Parsing: dice, multipliers, set values and rounding
+-- Amounts: dice, multipliers, set values and rounding
 --
 
 function normalizeEffectDice(s)
@@ -710,6 +745,7 @@ local _tTagRules = {
 	[TAG_DAMAGE] = RULES_DAMAGE_ROLL, [TAG_DAMAGE_AGAINST] = RULES_DAMAGE, [TAG_INJURY] = RULES_DAMAGE, [TAG_INJURY_AGAINST] = RULES_DAMAGE,
 	[TAG_VULN] = RULES_INJURY_FACTOR, [TAG_DMGRED] = RULES_INJURY_FACTOR, [TAG_DR] = RULES_ADD, [TAG_IMMUNE] = RULES_FILTERS,
 	[TAG_DAMAGE_ONGOING] = RULES_ONGOING, [TAG_FATIGUE_ONGOING] = RULES_ONGOING, [TAG_HEAL_ONGOING] = RULES_ONGOING,
+	[TAG_FATIGUE_COST] = RULES_ADD,
 };
 local AMOUNT_DISABLED = "disabled";
 local _tRoundingWords = { ["up"] = "up", ["down"] = "down", ["nearest"] = "nearest" };
@@ -923,7 +959,7 @@ function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
 end
 
 --
--- Set values ("ST: =DX+2"): numbers, + - * / x, brackets, and score and ability names; filters follow the sum
+-- Set values
 --
 
 local _tScoreFields = {
@@ -970,7 +1006,7 @@ function getScoreValues(rActor)
 			end
 		end
 	end
-	for sName, sField in pairs(_tScoreFields) do
+	for sName,sField in pairs(_tScoreFields) do
 		tValues[sName] = StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, sField, 0), 0);
 	end
 	local nBasicMove = StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, "attributes.basicmove", "")) or StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, "basemove", ""));
@@ -1109,7 +1145,7 @@ function getCompSetValue(tCompData, rActor)
 end
 
 --
--- Scores in brackets ("DR: [HT]"), filled in when an effect is applied
+-- Scores in brackets
 --
 
 local _tBracketScores = {
@@ -1408,11 +1444,27 @@ function applyOngoingHealing(rActor, tCompData)
 end
 
 --
--- Effect dice (HEALO, @DMG, INJ, @INJ): the host throws them and acts when they land
+-- Fatigue cost
+--
+
+function applyFatigueCost(rActor, nodeEffect)
+	for _,tCompData in ipairs(EffectQueryManager.getActiveEffectCompsData(rActor, nodeEffect)) do
+		if (tCompData.type == TAG_FATIGUE_COST) and (tCompData.mod > 0) then
+			local _, sName = getOngoingText(tCompData);
+			InjuryManagerGURPS4e.applyInjury(nil, rActor, "FP", tCompData.mod, sName, nil, EffectManagerGURPS4e.isEffectCompSecret(tCompData));
+		end
+	end
+end
+
+--
+-- Effect dice
 --
 
 EFFECTDICE_HEAL = "heal";
 EFFECTDICE_HIT = "hit";
+
+local EFFECTDICE_TIMEOUT = 60;
+local _tPendingEffectDice = {};
 
 function getEffectCompKey(tComp)
 	return string.format("%s|%d|%s", tComp.node and DB.getPath(tComp.node) or "", tComp.kComp or 0, tComp.original or "");
@@ -1426,7 +1478,7 @@ function throwEffectDice(rTarget, tCompData, nMod, tRoll)
 		nMod = nMod or 0,
 		sEffect = tCompData.original or "",
 	};
-	for k, v in pairs(tRoll or {}) do
+	for k,v in pairs(tRoll or {}) do
 		rRoll[k] = v;
 	end
 	rRoll.bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(nil, rTarget,
@@ -1462,9 +1514,6 @@ function onEffectDiceRoll(_, rTarget, rRoll)
 	end
 end
 
-local _tPendingEffectDice = {};
-local EFFECTDICE_TIMEOUT = 60;
-
 local function isEffectDicePending(sPending)
 	local nSince = _tPendingEffectDice[sPending];
 	if not nSince then
@@ -1478,7 +1527,7 @@ local function isEffectDicePending(sPending)
 end
 
 local function getStoredEffectDice(nodeDamage, sKey)
-	for _, nodeRoll in ipairs(DB.getChildList(nodeDamage, "effectdice")) do
+	for _,nodeRoll in ipairs(DB.getChildList(nodeDamage, "effectdice")) do
 		if DB.getValue(nodeRoll, "key", "") == sKey then
 			return DB.getValue(nodeRoll, "roll", 0);
 		end

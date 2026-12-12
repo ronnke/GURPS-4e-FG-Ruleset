@@ -13,15 +13,21 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Multipliers and rounding:** `x` or `/` in place of a number multiplies or divides, as in `DEF: /2 [up] dodge` or `DMG: x2.5`. Decimals such as `+2.4` work too. `[up]`, `[down]` or `[nearest]` sets the rounding, and down is the default. Rolls multiply first and then add. Damage and injury add first and then multiply.
 - **Set values:** `=` in place of a number sets the value a roll is made against, as a number or a sum of scores and skills: `DEF: =0`, `ST: =DX+2`, `DX: =Wrestling+2`.
 - **Scores in brackets:** `[ST]`, `[DX]`, `[IQ]`, `[HT]`, `[WILL]`, `[PER]`, `[HP]`, `[FP]`, `[SPEED]` and `[MOVE]` are replaced with the score when an effect is applied, as in `DR: [HT]` or `DMG: [ST/5]`. Sums work too, as in `DR: {_([ST]+[HT])/2_}`.
-- **Disabled rolls:** `disabled` in place of an amount stops the rolls a part matches, as in `DEF: disabled`, `ATK: disabled ranged`, `CHECK: disabled`, `REACT: disabled` or `DMG: disabled cut`. No roll is made, chat shows it as disabled, and it does not call for a consciousness roll. The roll's tooltip shows it as disabled. The All Out Attack condition buttons use `DEF: disabled` (B324).
+- **Disabled rolls:** `disabled` in place of an amount stops the rolls a part matches, as in `DEF: disabled`, `ATK: disabled ranged`, `CHECK: disabled`, `REACT: disabled` or `DMG: disabled cut`. No roll is made, chat shows it as disabled, and it does not call for a consciousness roll. The roll's tooltip shows it as disabled. The built-in All Out Attack effects use `DEF: disabled` (B324).
 - **Current Move:** `MOVE` changes the current Move on the sheet and combat tracker, as in `MOVE: /2 [up]` or `MOVE: =0`.
 - **Ongoing:** `DMGO`, `FATO` and `HEALO` apply at the start of the bearer's turn.
+- **Parry filters:** `DEF` can pick out a weapon's parry by its skill, or with `fencing` or `unbalanced` when its Parry field has F or U, as in `DEF: +2 fencing, Karate`.
+- **FP cost:** `FPCOST: 1` takes FP from the bearer once, when the effect is added in the combat tracker.
 - **Conditionals:** `IF:` and `IFT:` recognise GURPS conditions and health statuses (`IF: Prone`, `IF: Serious`). `IF: Dead` is true for the Dead health status or a Dead effect.
 - **Immunity:** `IMMUNE: physical stun` stops an effect of that name being added.
 - **Expirations:** count up at start or end of turn, hours, days and permanent.
 - **Condition buttons** add their GURPS modifiers and duration.
-- **Condition groups:** a new posture, level of cover, or All Out Attack or All Out Defense replaces any other from its group on the combatant. Groups are set in `conditiongroups` in `scripts/data_common.lua`.
-- **Effect Builder:** the edit button on an effect in the combat tracker or the Effects window (GM only) opens a window to build the effect from lists: name, modifiers, conditions and flags, or a condition to start from. It shows each part in plain words, previews the effect text and warns about common mistakes. Hovering over a choice explains it. Parts it does not change are kept as written.
+- **Posture buttons** change Move too (B551): Crouched gives 2/3 Move, Kneeling 1/3, Prone and Supine 1 yard, and Seated none. Crawling is a new one: -4 to melee attacks, -3 to defenses, -2 to be hit by ranged attacks and 1/3 Move.
+- **Cover buttons** give ranged attacks against the bearer a penalty, from -1 for Very Light to -4 for Heavy. Cover (Full) stops attack rolls against the bearer, as they cannot be targeted.
+- **Condition buttons with modifiers:** Blinded, Bound, Drunk, Grappled, On Fire, Pinned and Shock now carry their modifiers. Nauseated, On Fire (Partial), Spell On and Tipsy are new. Shock and Spell On can be added more than once, and add up.
+- **Built-in effects:** the Custom list of the Effects window has ready-made GURPS effects in every campaign: Aim, All Out Attack (Determined, Double and Strong), All Out Defense (Block, Dodge, Double and Parry), Committed Attack (Determined and Strong), Deceptive Attack, Feverish Defense, Mighty Blow, Reloading, Retreat and Unready. They are restored each time the campaign is opened. Editing one keeps your version as your own effect and puts a fresh one beside it, and a deleted one comes back. Aim can be added once for each +1 to ranged attacks, and Deceptive Attack once for each -2 to melee attacks. An All Out Defense stops attack rolls, and Feverish Defense costs 1 FP and lasts for one defense roll. Mighty Blow costs 1 FP and lasts for one melee damage roll, or until the end of the turn. Retreat lasts until the bearer's next turn, and gives +3 to parries with a fencing weapon, Boxing, Judo or Karate. The list is `effectpresets` in `scripts/data_common.lua`.
+- **Condition groups:** a new posture, level of cover, or All Out Attack, All Out Defense or Committed Attack replaces any other from its group on the combatant. Groups are set in `conditiongroups` in `scripts/data_common.lua`.
+- **Effect Builder:** the edit button on an effect in the combat tracker or the Effects window (GM only) opens a window to build the effect from lists: name, modifiers, conditions and flags, or a condition or built-in effect to start from. It shows each part in plain words, previews the effect text and warns about common mistakes. Hovering over a choice explains it. Parts it does not change are kept as written.
 
 ### Automatic effects
 - New automatic conditions follow the combatant's visibility, including on visible enemies. Shock, Fatigued, Half Move & Dodge and Consciousness Roll are GM-only on non-friendly combatants, as they show how hurt the combatant is. Existing effects keep their saved GM-only setting when refreshed or reactivated.
@@ -34,9 +40,9 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Fatigued and Half Move & Dodge are removed on recovery.
 - **Defenses after effects:** the GM's combat tracker and the locked character sheet show Dodge, Parry and Block after `DEF` effects, with the defense as written in the tooltip.
 - **Rolls after effects:** hovering over a roll shows it after the character's effects, when they change it: the value an attribute, skill, spell, power, attack, parry or defense roll will be made against, or the dice of a damage, reaction or initiative roll. Effects that depend on a target or attacker are not counted until the roll is made, and one-use effects are not spent by looking.
-- **HT rolls after injury (B419-B423):** knockdown and stunning on a major wound or a hit to the head or vitals (at -10 for the skull or eye, and -5 for the face or vitals), consciousness when acting at 0 HP or less, death rolls at each multiple of -HP, and recovery from stun. Failures add Physical Stun, Prone, Unconscious, Mortally Wounded or Dead. Option "GURPS: Injury Follow-up Rolls": Off, Auto (the default) or Manual. It covers NPCs and the player characters no player owns, and Off turns the rolls off for everyone.
+- **HT rolls after injury (B419-B423):** knockdown and stunning on a major wound or a hit to the head or vitals (at -10 for the skull or eye, and -5 for the face or vitals), consciousness when acting at 0 HP or less, death rolls at each multiple of -HP, and recovery from stun. Failures add Physical Stun, Prone, Unconscious, Mortally Wounded or Dead. Option "GURPS: Injury Follow-up Rolls" chooses who gets them: All (the default), PCs Only, NPCs Only or Off.
 - **Manual rolls** wait in the combat tracker under the combatant with the attribute, modifier, and target number. The GM sees them all, and players see public checks for their own characters. Rolling one applies its result.
-- Each player chooses Auto (the default) or Manual for the characters they control with the Per User option "GURPS: Injury Follow-up Rolls", whatever the GM's option says (unless it is Off).
+- Per User options choose, roll by roll, whether a roll is automatic (On, the default) or manual (Off): "GURPS: Automate Knockdown Rolls", "Automate Consciousness Rolls", "Automate Death Rolls" and "Automate Stun Recovery Rolls". Each player's settings apply to the characters they own once they connect, and the GM's to everyone else.
 - A player character's automatic HT rolls after injury are thrown by its player's client, with the player's dice. The GM throws them when the player is not connected, or leaves before the result is back. A roll with no result after 30 seconds moves to the combat tracker. Other injury rolls can proceed while a held action still waits for its consciousness result.
 - The result of a player character's ordinary HT roll after injury is public. When the GM throws it on the player's behalf, the dice follow **Chat: Show GM rolls**. NPC checks follow **Chat: Show GM rolls**. Dice-tower and secret checks stay private.
 - **Physical and mental stun (B420):** the Stunned condition is now two. Injury causes Physical Stun, recovered from on HT. Mental Stun is added from the Effects window and recovered from on IQ, or on Will with `RECOVER: Will` in the effect (the Mental Stun (Will) button). A combatant can have both, and rolls for each at the end of every turn. `IF: Stunned` and `IMMUNE: stunned` in existing effects still work, for either kind.
@@ -55,13 +61,14 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - `HT` and `CHECK` effects can filter on `knockdown`, `consciousness`, `death` and `stun`, as in `Hard to Kill 2; HT: +2 death`.
 
 ### Combat and damage
-- Damage in parts, such as "1d imp, 2d cut", rolls each part as its own hit instead of one combined roll.
+- Damage in parts, such as "1d imp, 2d cut", rolls each part as its own hit instead of one combined roll. A damage type after a comma, as in "6d cr, ex", belongs to the damage before it.
 - The CT damage window works out DR by hit location from equipped defenses. Layered armor adds (B286).
 - Damage dice use the dice skin for their damage type.
 - Weapon modes have a Skill field with defaults ("Broadsword, DX-5"), and the level follows the character's skills.
 - Melee modes store base damage ("sw+2 cut") and show dice from current thrust or swing.
 - Weapon modes show as cards on the Combat tab. Mode details have their labels beside the fields, and a locked sheet hides the empty ones.
 - Control Points (CP) field in the CT for Technical Grappling.
+- House Rule option "GURPS: Target SM on Attacks": Off (the default), Standard or Relative (Melee). Standard adds the target's SM to melee and ranged attack rolls against a target (B19). Relative (Melee) uses the target's SM minus the attacker's for melee attacks, with the bonus capped at +4 (GURPS FAQ 3.4.2.23), and the target's SM for ranged attacks. The modifier shows in the roll as [SM +1].
 
 ### Characters and items
 - Thrust, swing, Basic Lift, encumbrance weights and Move follow ST and Basic Move on sheets and NPCs (B15-17).
@@ -84,6 +91,8 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 
 ### Rolls and combat
 - Rolls from CT weapon and attack lines, including module NPCs, post results and apply damage.
+- Damage with a space before the adds or armor divisor, such as "sw +2 cut" or "thr (2) imp", no longer counts them twice.
+- Ongoing damage rolled at 0 or less shows the minimum of 1 in chat, the same as the damage applied. Crushing damage can still be 0.
 - Weapon parry uses 3 + half skill, and "No" can't parry.
 - Ammo is spent once per roll, not per target.
 - Rapid fire reports hits only on a success.
@@ -114,3 +123,5 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 ## Removed
 - The Half Move/Dodge checkbox on the sheet and combat tracker, replaced by the automatic effect.
 - The effect unit button (SEC+/SEC/MIN/HR/DAY), replaced by the expiration button.
+- The plain Cover condition button. Use the button for the level of cover.
+- The Sickened and Spell condition buttons, replaced by Nauseated and Spell On, and the AoA, AoD, Committed, Reloading and Unready ones, replaced by built-in effects. `IF:` and `IMMUNE:` still recognise the names, with All Out Attack and All Out Defense written in full: `IF: All Out Attack` is true for any of its kinds.
