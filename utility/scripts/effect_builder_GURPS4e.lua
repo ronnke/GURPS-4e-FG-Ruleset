@@ -98,7 +98,7 @@ end
 function refreshPreview()
 	local wPreview = sub_preview.subwindow;
 	wPreview.preview.setValue(EffectBuilderManagerGURPS4e.buildLabel(_tModel));
-	local tWarnings = EffectBuilderManagerGURPS4e.getWarnings(_tModel);
+	local tWarnings = EffectBuilderManagerGURPS4e.getWarnings(_tModel, EffectBuilderManagerGURPS4e.isApplied(getDatabaseNode()));
 	if _bChangedElsewhere then
 		table.insert(tWarnings, 1, Interface.getString("effect_builder_warn_changed"));
 	end

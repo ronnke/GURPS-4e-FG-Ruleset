@@ -33,6 +33,22 @@ A set value can use numbers, `+ - * /`, brackets, the scores `ST` `DX` `IQ` `HT`
 
 A part does one thing. To add and multiply, write two parts: `Rage; DMG: +2; DMG: x2`.
 
+### Scores in brackets
+
+A score in square brackets is replaced with its number when the effect is applied, so `Ward; DR: [HT]` becomes `Ward; DR: 10` for HT 10. It works wherever an amount takes a number, for any tag.
+
+| Written | Gives |
+|---|---|
+| `[ST]` `[DX]` `[IQ]` `[HT]` `[WILL]` `[PER]` `[HP]` `[FP]` `[SPEED]` `[MOVE]` | The score on the sheet, in capitals. `[HP]` and `[FP]` are the full scores, and `[SPEED]` and `[MOVE]` are Basic Speed and Basic Move. Fractions are dropped. |
+| `[-HT]` | The score as a penalty |
+| `[ST/5]` `[HP*2]` | The score divided or multiplied, rounded down. `[ST^/5]` rounds up. |
+| `[HT5]` | The score, up to 5 |
+| `{_([ST]+[HT])/2_}` | A sum, with any fraction dropped. Write it without spaces. |
+
+- The scores are those of the combatant who applies the effect. From the GM's Effects window, that is the combatant whose turn it is, or the bearer if it is nobody's turn.
+- The number is fixed when the effect is applied and does not follow later changes. Use `=` for a set value that does.
+- Brackets are only read when an effect is applied. Typed straight into an effect already in the CT, or dropped on the CT as a global effect, they do nothing.
+
 ## 3. Tags
 
 ### Rolls
@@ -220,6 +236,7 @@ A major groin wound leaves the knockdown roll in the tracker for the GM to choos
 | `Mighty Blow; DMG: x2` | Double damage |
 | `Armor; DR: 3` | +3 DR |
 | `Helmet; DR: 4 skull, face` | +4 DR on the skull and face |
+| `Ward; DR: [WILL/5]` | +1 DR for every 5 points of Will of the combatant who applies it |
 | `Oil-Soaked; @DMG: +2 burn` | Takes +2 damage from each burning hit |
 | `Stone Skin; @DMG: /2 cut, imp` | Takes half damage from cutting and impaling hits |
 | `Vulnerability; VULN: 2 burn` | Double injury from burning damage |
