@@ -22,7 +22,8 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Effect Builder:** the edit button on an effect in the combat tracker or the Effects window (GM only) opens a window to build the effect from lists: name, modifiers, conditions and flags, or a condition to start from. It shows each part in plain words, previews the effect text and warns about common mistakes. Parts it does not change are kept as written.
 
 ### Automatic effects
-- New automatic conditions follow the combatant's visibility, including on visible enemies. Existing effects keep their saved GM-only setting when refreshed or reactivated.
+- New automatic conditions follow the combatant's visibility, including on visible enemies. Shock, Fatigued, Half Move & Dodge and Consciousness Roll are GM-only on non-friendly combatants, as they show how hurt the combatant is. Existing effects keep their saved GM-only setting when refreshed or reactivated.
+- Effect notices in chat follow the bearer's visibility, as in CoreRPG. An effect from a hidden combatant is announced without naming who applied it.
 - **Shock** when injured (maximum -4). Stop it with `IMMUNE: shock`.
 - **Dead and Destroyed:** Dead is kept on at -5xHP or worse and Destroyed at -10xHP or worse, with no roll, and each is removed when the injury comes back over its line. This follows the injury however it changes: applied as damage, healed or typed in. `IMMUNE: dead` and `IMMUNE: destroyed` stop them.
 - Option "GURPS: Apply Automatic Conditions" (was "Combat: Add Shock when injured") turns Shock, Fatigued, Half Move & Dodge, Dead at -5xHP and Destroyed at -10xHP on or off together. It is On by default.

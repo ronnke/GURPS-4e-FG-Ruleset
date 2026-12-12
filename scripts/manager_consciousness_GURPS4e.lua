@@ -113,7 +113,7 @@ function onActorStartTurn(rActor)
 	if ActionInjuryRoll.isImmune(rActor, ActionInjuryRoll.KIND_CONSCIOUSNESS) then
 		ConsciousnessManagerGURPS4e.expireEffect(rActor);
 	elseif ConsciousnessManagerGURPS4e.isAtZeroOrBelow(rActor) and not ActionInjuryRoll.isDown(rActor) then
-		EffectManagerGURPS4e.addAutoCondition(rActor, ActionInjuryRoll.EFFECT_CONSCIOUSNESS);
+		EffectManagerGURPS4e.addAutoCondition(rActor, ActionInjuryRoll.EFFECT_CONSCIOUSNESS, nil, false, EffectManagerGURPS4e.getHealthEffectGMOnly(rActor));
 	end
 end
 

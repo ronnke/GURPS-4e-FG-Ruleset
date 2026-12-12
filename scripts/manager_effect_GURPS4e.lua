@@ -18,8 +18,11 @@ local _bPrivatePreAddNotice;
 local _tConditionNames = {};
 
 local function isEffectNoticePrivate(rActor, rEffect, nodeEffect)
-	return ((rEffect.nGMOnly or 0) == 1) or EffectManager.isGMEffect(rActor, nodeEffect) or
-		((rEffect.sSource or "") ~= "" and EffectManager.isGMEffect(EffectManager.getSourceActor(rEffect), nil));
+	return ((rEffect.nGMOnly or 0) == 1) or EffectManager.isGMEffect(rActor, nodeEffect);
+end
+
+local function isEffectSourceHidden(rEffect)
+	return ((rEffect.sSource or "") ~= "") and CombatManager.isCTHidden(ActorManager.getCTNode(EffectManager.getSourceActor(rEffect)));
 end
 
 local function hasPrivateDuplicate(rActor, rEffect)
@@ -73,9 +76,9 @@ function onInit()
 		if not fnPrevPostAdd then
 			return;
 		end
-		if isEffectNoticePrivate(rActor, rEffect, nodeEffect) and (rEffect.nGMOnly ~= 1) then
+		if isEffectSourceHidden(rEffect) then
 			rEffect = UtilityManager.copyDeep(rEffect);
-			rEffect.nGMOnly = 1;
+			rEffect.sSource = "";
 		end
 		fnPrevPostAdd(rActor, nodeEffect, rEffect);
 	end);
@@ -254,12 +257,19 @@ function setupNoTickUnits(rEffect)
 	return true;
 end
 
+function getHealthEffectGMOnly(rActor, nGMOnly)
+	if ActionsManagerGURPS4e.hideInjuryDetails(rActor) then
+		return 1;
+	end
+	return nGMOnly or 0;
+end
+
 function addAutoEffect(rActor, sEffect, sExpiration, nGMOnly)
 	EffectManager.addEffectByTable(rActor, {
 		sName = sEffect,
 		nDuration = 0,
 		sExpiration = sExpiration,
-		nGMOnly = nGMOnly,
+		nGMOnly = EffectManagerGURPS4e.getHealthEffectGMOnly(rActor, nGMOnly),
 		bSkipAnnounce = true,
 	});
 end
@@ -284,8 +294,9 @@ function getConditionEffect(sCondition)
 	};
 end
 
-function addAutoCondition(rActor, sCondition, sNote, bReactivate)
+function addAutoCondition(rActor, sCondition, sNote, bReactivate, nGMOnly)
 	local rEffect = EffectManagerGURPS4e.getConditionEffect(sCondition);
+	rEffect.nGMOnly = nGMOnly;
 	rEffect.bSkipAnnounce = true;
 	local sName = EffectManager.parseEffect(rEffect.sName)[1];
 	local tNodes = EffectManagerGURPS4e.getEffectNodesByName(rActor, sName);
