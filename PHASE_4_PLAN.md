@@ -70,9 +70,11 @@ The test runner needs Python 3 and Lupa with Lua 5.1 support. The last reviewed 
 
 ## 4.5 — Power and ability integration
 
-- [ ] Compare 5E's `scripts/manager_power.lua` and `scripts/manager_power_5E.lua` with [ability actions](scripts/manager_ability_actions_GURPS4e.lua), [sequences](scripts/manager_ability_sequence_GURPS4e.lua) and the [character controls](campaign/record_char_actions.xml).
-- [ ] Evaluate `PowerManagerCore.registerPowerHandlers` for shared ability behaviour. Retain the existing `PowerActionManagerCore.registerActionType`, `onActionGetRoll` and `ActionsPerformManager.performActionQueue` integrations. Avoid duplicate registration or dispatch.
-- [ ] Exercise skills, spells, powers and other abilities. Check manual and automatic branches, consecutive self-targeted actions of the same type, target snapshots, resistance, disabled steps, delayed effects and stale queue metadata.
+- [x] Compare 5E's `scripts/manager_power.lua` and `scripts/manager_power_5E.lua` with [ability actions](scripts/manager_ability_actions_GURPS4e.lua), [sequences](scripts/manager_ability_sequence_GURPS4e.lua) and the [character controls](campaign/record_char_actions.xml).
+- [x] Evaluate `PowerManagerCore.registerPowerHandlers` for shared ability behaviour. Retain the existing `PowerActionManagerCore.registerActionType`, `onActionGetRoll` and `ActionsPerformManager.performActionQueue` integrations. Avoid duplicate registration or dispatch.
+- [x] Exercise skills, spells, powers and other abilities. Check manual and automatic branches, consecutive self-targeted actions of the same type, target snapshots, resistance, disabled steps, delayed effects and stale queue metadata.
+
+**Outcome** — 5E uses a global power handler table and a queue converter. Core replaces the entire table, so GURPS keeps per-type action handlers, preserves unrelated type metadata and chains the queue converter. All four ability lists were exercised. All 37 test groups and whitespace checks passed.
 
 ## 4.6 — Multiplayer requests
 

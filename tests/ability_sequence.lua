@@ -83,7 +83,12 @@ ActionAbility.onInit()
 ActionHeal.onInit()
 ActionDamage.onInit()
 ActionsManagerGURPS4e.onInit()
+local uses = 0
+PowerManagerCore.registerPowerHandlers({fnUsePower=function() uses = uses + 1 end})
+PowerActionManagerCore.registerActionType("heal", {fnExtension=function() return "retained" end})
 AbilityActionsGURPS4e.onInit()
+PowerManagerCore.usePower(spell)
+assert(uses == 1 and PowerManagerCore.getPowerActionsPath() == "actions")
 core.onInit()
 seq.onInit()
 resist.onInit()
@@ -484,3 +489,27 @@ InjuryManagerGURPS4e.applyHealing = function(actor, kind, amount, label, secret)
 end
 assert(resources.restore(pc, "", 2, "Test", true) and healed)
 print("PASS resource limits, restoration, private records and host-only writes")
+
+for _,kind in ipairs({"skill", "spell", "power", "other"}) do
+	local parent = node(pc.path .. ".abilities." .. kind .. "list", {parent=pc})
+	local ability = node(parent.path .. ".id-5", {parent=parent, name=kind, level=14, seqenabled=1,
+		seqtarget="self", gurpsactions={manual,heal}})
+	seq.start(ability)
+	local check = step("ability", pc, 7)
+	assert(check.roll.sKind == kind:upper())
+	flush()
+	assert(#thrown == 1 and step("heal",pc).targets[1] == pc)
+	flush()
+	idle()
+end
+assert(uses == 1)
+print("PASS all ability lists use one native queue without invoking global power handlers")
+assert(PowerActionManagerCore.callActionTypeFunction("fnExtension", heal, {sType="heal"}) == "retained")
+local built = 0
+PowerActionManagerCore.overrideActionType("heal", {fnGetGurpsRolls=function(n, data)
+	built = built + 1
+	assert(n == heal and data.rActor == pc and data.sName == "Restore")
+	return {ActionHeal.getRoll(data.sName, "", "1 HP")}
+end})
+assert(#AbilityActionsGURPS4e.getLinkedRolls(heal,pc,"Restore") == 1 and built == 1)
+print("PASS per-type extension metadata and single linked dispatch")

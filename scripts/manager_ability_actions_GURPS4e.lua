@@ -6,13 +6,24 @@
 local _tKinds = { skilllist = "SKILL", spelllist = "SPELL", powerlist = "POWER", otherlist = "OTHER" };
 local _tIcons = { heal = "button_action_heal", damage = "button_action_damage", effect = "button_action_effect" };
 
+-- These are action records under gurpsactions. Core's global power handlers
+-- also control unrelated records and default use, which must stay independent.
+function getActionTypes()
+	return { "heal", "damage", "effect" };
+end
+
 function onInit()
-	for sType in pairs(_tIcons) do
-		PowerActionManagerCore.registerActionType(sType, {
+	for _,sType in ipairs(AbilityActionsGURPS4e.getActionTypes()) do
+		local fnRegister = PowerActionManagerCore.registerActionType;
+		if PowerActionManagerCore.isActionType(sType) then
+			fnRegister = PowerActionManagerCore.overrideActionType;
+		end
+		fnRegister(sType, {
 			fnGetButtonIcons = AbilityActionsGURPS4e.getIcons,
 			fnGetText = AbilityActionsGURPS4e.getText,
 			fnGetTooltip = AbilityActionsGURPS4e.getTooltip,
 			fnPerform = AbilityActionsGURPS4e.perform,
+			fnGetGurpsRolls = AbilityActionsGURPS4e.buildLinkedRolls,
 		});
 	end
 end
@@ -53,7 +64,7 @@ end
 local function getContext(nodeAction)
 	local nodeAbility = DB.getChild(nodeAction, "...");
 	return ActorManagerGURPS4e.resolveActor(nodeAbility), DB.getValue(nodeAbility, "name", ""),
-			AbilityActionsGURPS4e.getText(nodeAction);
+			PowerActionManagerCore.getActionText(nodeAction);
 end
 
 function getTooltip(nodeAction, tData)
@@ -81,8 +92,16 @@ end
 
 -- Queue entries need individual rolls, including each part of a damage expression.
 function getLinkedRolls(nodeAction, rActor, sName)
-	local sType = PowerActionManagerCore.getActionType(nodeAction);
-	local sText = AbilityActionsGURPS4e.getText(nodeAction);
+	local tData = PowerActionManagerCore.resolveActionTypeData(nodeAction, { rActor = rActor, sName = sName });
+	if not _tIcons[tData.sType] then
+		return {};
+	end
+	return PowerActionManagerCore.callActionTypeFunction("fnGetGurpsRolls", nodeAction, tData) or {};
+end
+
+function buildLinkedRolls(nodeAction, tData)
+	local sType, rActor, sName = tData.sType, tData.rActor, tData.sName;
+	local sText = PowerActionManagerCore.getActionText(nodeAction);
 	if sText == "" then
 		return {};
 	elseif sType == "heal" then
