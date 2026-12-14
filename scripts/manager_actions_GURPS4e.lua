@@ -5,37 +5,92 @@
 
 DICE_MARK = "#";
 
-local _fnActionRoll;
-
 function onInit()
-	-- CoreRPG's modifier and targeting callbacks cannot suspend or cancel an action.
-	_fnActionRoll = ActionsManager.actionRoll;
-	ActionsManager.actionRoll = ActionsManagerGURPS4e.actionRoll;
+	GameManager.addEventFunction("onActionPostTargeting", ActionsManagerGURPS4e.onPostTargeting);
 end
 
-local function dispatchAction(rSource, vTargets, tRolls)
-	-- Resume at CoreRPG, without repeating the checks or spending effects twice.
-	if ConsciousnessManagerGURPS4e.holdIfRequired(rSource, tRolls, function()
-		_fnActionRoll(rSource, vTargets, tRolls);
-	end) then
+-- CoreRPG provides one post-resolution callback per action type.
+function addPostResolveHandler(sType, fn)
+	local fnPrevious = GameManager.getMultiKeyFunction("onActionPostResolve", sType);
+	GameManager.setMultiKeyFunction("onActionPostResolve", sType, function(...)
+		if fnPrevious then
+			fnPrevious(...);
+		end
+		fn(...);
+	end);
+end
+
+-- Held and partially blocked rolls already have their final target groups.
+-- Re-entering actionRoll would run targeting callbacks a second time.
+local function rollResolvedGroups(rSource, tActions, tStack)
+	local bUsed = false;
+	ActionsManager.lockModifiers();
+	for _,tAction in ipairs(tActions) do
+		for _,tGroup in ipairs(tAction.tGroups) do
+			local tRolls = UtilityManager.copyDeep(tAction.tRolls);
+			if tStack then
+				-- Skip the live stack for automated rolls and a resumed party check.
+				local rRoll = tRolls[1];
+				ActionsManager.applyModifiers(rSource, #tGroup == 1 and tGroup[1] or nil, rRoll, true);
+				if tStack.sDesc and tStack.sDesc ~= "" then
+					rRoll.sDesc = rRoll.sDesc .. " [" .. tStack.sDesc .. "]";
+				end
+				rRoll.nMod = rRoll.nMod + (tStack.nMod or 0);
+			elseif ActionsManager.applyModifiersToRolls(rSource, tGroup, tRolls) then
+				bUsed = true;
+			end
+			for _,rRoll in ipairs(tRolls) do
+				ActionsManager.roll(rSource, tGroup, rRoll, true);
+			end
+		end
+	end
+	ActionsManager.unlockModifiers(bUsed);
+end
+
+function onPostTargeting(rSource, tGroups, tRolls)
+	local rFirst = tRolls[1];
+	if not rFirst then
 		return;
 	end
-	return _fnActionRoll(rSource, vTargets, tRolls);
-end
-
-function actionRoll(rSource, vPreTargeted, tRolls)
-	if Session.IsHost and tRolls and #tRolls == 1 and tRolls[1].sGurpsStep and vPreTargeted then
-		return AbilitySequenceGURPS4e.rollLinked(rSource, vPreTargeted, tRolls);
+	-- A saved roll may still carry metadata from an earlier sequence.
+	local bLinked = Session.IsHost and #tRolls == 1 and rFirst.sGurpsStep
+			and AbilitySequenceGURPS4e.getCurrentStep(rSource, rFirst.sGurpsStep) ~= nil;
+	if not bLinked and not DisabledRollManagerGURPS4e.hasActionRoll(tRolls) then
+		return;
 	end
-	if not DisabledRollManagerGURPS4e.hasActionRoll(tRolls) then
-		return dispatchAction(rSource, vPreTargeted, tRolls);
+	local tStack = rFirst.tGurpsPartyStack;
+	rFirst.tGurpsPartyStack = nil;
+	local tActions;
+	if bLinked then
+		-- Linked actions have already excluded disabled targets in getQueuedRoll.
+		tActions = { { tGroups = { unpack(tGroups) }, tRolls = tRolls } };
+		tStack = {};
+	else
+		tActions = DisabledRollManagerGURPS4e.groupTargetsByEnabledRolls(rSource, tGroups, tRolls);
 	end
-
-	ActionsManager.lockModifiers();
-	for _,tAction in ipairs(DisabledRollManagerGURPS4e.groupTargetsByEnabledRolls(rSource, vPreTargeted, tRolls)) do
-		dispatchAction(rSource, tAction.tGroups, tAction.tRolls);
+	local function dispatch()
+		rollResolvedGroups(rSource, tActions, tStack);
 	end
-	ActionsManager.unlockModifiers(false);
+	local bHeld = not bLinked and #tActions > 0 and ConsciousnessManagerGURPS4e.holdIfRequired(rSource, tRolls, dispatch);
+	if bHeld and tStack then
+		tStack.bHeld = true;
+	end
+	if not bHeld and not bLinked and #tActions == 1 and #tActions[1].tRolls == #tRolls then
+		-- Let CoreRPG perform ordinary rolls with the eligible target groups.
+		local tEligible = tActions[1].tGroups;
+		for i = 1, #tGroups do
+			tGroups[i] = tEligible[i];
+		end
+		return;
+	end
+	-- CoreRPG iterates the groups after this event. Take ownership only of
+	-- the held, split or stack-independent groups, leaving no duplicate roll.
+	for i = #tGroups, 1, -1 do
+		tGroups[i] = nil;
+	end
+	if not bHeld and #tActions > 0 then
+		dispatch();
+	end
 end
 
 --
@@ -118,6 +173,10 @@ end
 --
 -- Performing rolls
 --
+
+function isRollSecret(rRoll)
+	return rRoll.bSecret or rRoll.bTower or (Session.IsHost and OptionsManager.isOption("REVL", "off"));
+end
 
 local function setRollsSecret(tRolls)
 	for _,rRoll in ipairs(tRolls) do

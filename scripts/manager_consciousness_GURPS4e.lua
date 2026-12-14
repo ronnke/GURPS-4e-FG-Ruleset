@@ -29,13 +29,7 @@ function onInit()
 	ActionsManager.roll = ConsciousnessManagerGURPS4e.roll;
 
 	for sType in pairs(_tStrenuousActions) do
-		local fnPrevious = GameManager.getMultiKeyFunction("onActionPostResolve", sType);
-		GameManager.setMultiKeyFunction("onActionPostResolve", sType, function(rSource, rTarget, rRoll)
-			if fnPrevious then
-				fnPrevious(rSource, rTarget, rRoll);
-			end
-			ConsciousnessManagerGURPS4e.onStrenuousActionResolved(rSource, rTarget, rRoll);
-		end);
+		ActionsManagerGURPS4e.addPostResolveHandler(sType, ConsciousnessManagerGURPS4e.onStrenuousActionResolved);
 	end
 	GameManager.addEventFunction("onEffectAdd", ConsciousnessManagerGURPS4e.onEffectAdd);
 	CombatManager.setCustomPreDeleteCombatantEffectHandler(ConsciousnessManagerGURPS4e.onEffectDelete);

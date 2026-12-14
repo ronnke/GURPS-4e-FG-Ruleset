@@ -130,7 +130,7 @@ function onRoll(rSource, rTarget, rRoll)
 	end
 	local bPassed = rRoll.bDisabled or AbilitySequenceGURPS4e.succeeded(rRoll);
 	if rRoll.bDisabled then
-		DisabledRollManagerGURPS4e.outputNotice(rSource, nil, rRoll, rRoll.bSecret or OptionsManager.isOption("REVL", "off"));
+		DisabledRollManagerGURPS4e.outputNotice(rSource, nil, rRoll, ActionsManagerGURPS4e.isRollSecret(rRoll));
 	else
 		ActionAbility.onRoll(rSource, rTarget, rRoll);
 	end
@@ -165,7 +165,8 @@ function onIdentityActivation(sIdentity, sUser, bActive)
 	for sId,t in pairs(_tPending) do
 		if t.sUser == sUser then
 			local rActor = ActorManager.resolveActor(t.sTarget);
-			if not sIdentity or not rActor or ActionInjuryRoll.getActiveOwner(rActor) ~= sUser then
+			local node = rActor and ActorManager.getCreatureNode(rActor);
+			if not sIdentity or not node or DB.getName(node) == sIdentity then
 				throwAsHost(sId);
 			end
 		end

@@ -38,6 +38,7 @@ DB = {
 		return node.parent.parent
 	end,
 	createNode = function(path) return nodes[path] or record(path, {}) end,
+	isPublic = function(node) return node.public end,
 	setPublic = function(node, value) node.public = value end,
 	createChild = function(node, key)
 		key = key or tostring(#node + 1)
@@ -70,6 +71,7 @@ EffectVarManager.onInit()
 Session.IsHost = true
 ps.onInit()
 assert(tabs.partysheet_host.sClass == "ps_gurps" and not tabs.partysheet_client)
+record("gurpsgm", {public = true})
 local private = ps.getPrivateNode(roster[1])
 assert(private.path == "gurpsgm.id-1" and nodes.gurpsgm.public == false)
 private.notes = "Secret"
@@ -183,6 +185,10 @@ apply(msg)
 msg.sPool, msg.nHeal = "FP", "-1"
 apply(msg)
 assert(applied == 1)
+OptionsManager.isOption = function(key, value) return key == "REVL" and value == "off" end
+ActionHeal.notifyApplyHeal(b, flat, 3)
+assert(messages[2].sPrivateResult == "1", "GM-only roll disclosed the applied amount")
+OptionsManager.isOption = function() return false end
 print("PASS healing previews, recipient modifiers, caps, privacy and host validation")
 
 local checks = {}
@@ -222,6 +228,22 @@ assert(ps.getPreview(a, "Per") == "roll_tooltip_disabled")
 ps.rollParty("Per", true)
 assert(skipped == 2 and #checks == 3 and ModifierStack.getSum() == 2)
 print("PASS party checks, actor effects, shared modifiers, missing and ambiguous skills")
+
+-- One party member waits for consciousness while the second rolls immediately.
+effects.getEffectComps = function() return {} end
+local cm = ConsciousnessManagerGURPS4e
+local waitID
+ActionInjuryRoll.isCombatant = function(actor) return actor == a end
+ActionInjuryRoll.isInScope = function() return true end
+cm.getActiveEffect = function() return {} end
+cm.applyAction = function(_, _, id) waitID = id end
+ps.rollParty("Per", false)
+assert(waitID and #checks == 4 and checks[4].nMod == 2)
+ModifierStack.setFreeAdjustment(5)
+cm.resumeAction(waitID, true)
+assert(#checks == 5 and checks[5].nMod == 2, "held party check lost its original modifier")
+assert(ModifierStack.getSum() == 5, "held party check spent a later modifier")
+print("PASS deferred party member keeps the shared modifier")
 
 local view, filter = combat_contents, combat_equipment_filter
 local mode, locked, shown, callbacks = "", false, false, 0

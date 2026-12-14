@@ -45,10 +45,6 @@ end
 -- Chat notice
 --
 
-local function isNoticeSecret(rRoll)
-	return rRoll.bSecret or (Session.IsHost and OptionsManager.isOption("REVL", "off"));
-end
-
 function outputNotice(rSource, rTarget, rRoll, bSecret)
 	local tLines = { ActionsManagerGURPS4e.getTargetPrefix(rTarget, bSecret) .. (rRoll.sDesc or "") };
 	local sLabel = ActionsManagerGURPS4e.getRollLabel(rRoll);
@@ -87,7 +83,7 @@ local function filterRolls(rSource, rTarget, tRolls, bSecret)
 	for i,rRoll in ipairs(tRolls) do
 		if DisabledRollManagerGURPS4e.isRollDisabled(rSource, rRoll, rTarget) then
 			DefenseQueueManagerGURPS4e.cancelPendingRoll(rRoll.sPendingDefense);
-			DisabledRollManagerGURPS4e.outputNotice(rSource, rTarget, rRoll, bSecret or isNoticeSecret(rRoll));
+			DisabledRollManagerGURPS4e.outputNotice(rSource, rTarget, rRoll, bSecret or ActionsManagerGURPS4e.isRollSecret(rRoll));
 		else
 			table.insert(tEnabled, rRoll);
 			table.insert(tEnabledIndexes, i);
@@ -96,9 +92,9 @@ local function filterRolls(rSource, rTarget, tRolls, bSecret)
 	return tEnabled, table.concat(tEnabledIndexes, ",");
 end
 
-function groupTargetsByEnabledRolls(rSource, vPreTargeted, rRolls)
+function groupTargetsByEnabledRolls(rSource, tGroups, rRolls)
 	local tActions, tActionsByKey = {}, {};
-	for _,tTargets in ipairs(ActionsManager.getTargetingGroups(rSource, vPreTargeted, rRolls)) do
+	for _,tTargets in ipairs(tGroups) do
 		local tEnabled, sKey = filterRolls(rSource, getGroupTarget(tTargets), rRolls);
 		if #tEnabled > 0 then
 			local tAction = tActionsByKey[sKey];

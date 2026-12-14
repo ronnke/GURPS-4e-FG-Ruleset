@@ -3,7 +3,6 @@
 -- attribution and copyright information.
 --
 
-
 function onInit()
 	if Session.IsHost then
 		WindowTabManager.registerTab("partysheet_host", { sName = "gurps", sTabRes = "tab_gurps_party", sClass = "ps_gurps" });
@@ -20,7 +19,9 @@ function getPrivateNode(nodePS)
 	local sID = nodeChar and DB.getPath(nodeChar):match("^charsheet%.([%w_%-]+)$");
 	if sID then
 		local nodeRoot = DB.createNode("gurpsgm");
-		DB.setPublic(nodeRoot, false);
+		if DB.isPublic(nodeRoot) then
+			DB.setPublic(nodeRoot, false);
+		end
 		return DB.createChild(nodeRoot, sID);
 	end
 end
@@ -71,14 +72,17 @@ function rollParty(sQuery, bSecret)
 	end
 	-- Keep the modifier stack available until the last check has used it.
 	ModifierManager.lock();
+	local sDesc, nMod = ModifierStack.getStack(true);
+	local tStack = { sDesc = sDesc, nMod = nMod };
 	for _,rActor in ipairs(PartyManager.getPartyActors()) do
 		local rRoll = PartyManagerGURPS4e.getRoll(rActor, sQuery);
 		if rRoll then
+			rRoll.tGurpsPartyStack = tStack;
 			if bSecret then
 				rRoll.bSecret = true;
 			end
 			ActionsManagerGURPS4e.performAction(nil, rActor, rRoll);
 		end
 	end
-	ModifierManager.unlock(false);
+	ModifierManager.unlock(tStack.bHeld);
 end

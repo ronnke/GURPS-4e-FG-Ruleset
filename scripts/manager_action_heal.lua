@@ -181,7 +181,7 @@ function notifyApplyHeal(rTarget, rRoll, nHeal)
 		sPool = rRoll.sPool,
 		nHeal = tostring(nHeal),
 		sLabel = ActionsManagerGURPS4e.getRollLabel(rRoll),
-		sPrivateResult = (rRoll.bSecret or rRoll.bTower) and "1" or "0",
+		sPrivateResult = ActionsManagerGURPS4e.isRollSecret(rRoll) and "1" or "0",
 	}, "");
 end
 
@@ -191,7 +191,7 @@ function handleApplyHeal(msgOOB)
 	end
 	local rTarget = ActorManager.resolveActor(msgOOB.sTargetNode);
 	if rTarget then
-		ActionHeal.applyHeal(rTarget, msgOOB.sPool, tonumber(msgOOB.nHeal) or 0, msgOOB.sLabel, msgOOB.sPrivateResult == "1");
+		ActionHeal.applyHeal(rTarget, msgOOB.sPool, msgOOB.nHeal, msgOOB.sLabel, msgOOB.sPrivateResult == "1");
 	end
 end
 

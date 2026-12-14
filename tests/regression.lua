@@ -65,7 +65,9 @@ skill.sDesc = "[OTHER] text added by an extension"
 ActionAbility.applyEffects(actor, nil, skill)
 skill.sKind, skill.sDesc = nil, "[SKILL] old hotkey"
 ActionAbility.applyEffects(actor, nil, skill)
-assert(queries == 2)
+skill.sKind = ""
+ActionAbility.applyEffects(actor, nil, skill)
+assert(queries == 3)
 ActionsManagerGURPS4e.applyEffectModifiers = apply
 print("PASS roll construction, ability metadata and legacy descriptions")
 
@@ -160,6 +162,7 @@ ActionsManager.roll = function(_, targets, roll)
 	table.insert(rolls, { targets = targets, roll = roll })
 end
 GameManager.setMultiKeyFunction("onActionPostResolve", "ability", function() previous = previous + 1 end)
+local originalActionRoll = ActionsManager.actionRoll
 ActionsManagerGURPS4e.onInit()
 cm.onInit()
 ActionInjuryRoll.isCombatant = function() return true end
@@ -229,12 +232,16 @@ assert(previous == 1 and pending == "")
 pending, due, after = nil, false, false
 
 local first, second = check(), check()
+local targeted = 0
+GameManager.addEventFunction("onActionPostTargeting", function() targeted = targeted + 1 end)
 first.index, second.index = 1, 2
 local a, b = {block = 2}, {block = 1}
 ActionsManager.actionDirect(actor, "ability", {first, second}, {{a}, {b}})
 assert(#disabled == 3 and #rolls == 5)
 assert(rolls[4].targets[1] == a and rolls[4].roll.index == 1)
 assert(rolls[5].targets[1] == b and rolls[5].roll.index == 2)
+assert(targeted == 1, "a single action invoked targeting " .. targeted .. " times")
+assert(ActionsManager.actionRoll == originalActionRoll)
 assert(not ModifierManager.isLocked() and not EffectManager.isDelayedUpdate())
 print("PASS disabled rolls, held actions, defense cancellation, dice tower and multi-target groups")
 

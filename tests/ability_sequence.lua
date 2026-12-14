@@ -409,3 +409,50 @@ step("heal", pc)
 flush()
 idle()
 print("PASS synchronous effects wait for native delayed updates")
+
+ActionsManager.roll = throw
+spell.seqtarget, spell.seqcost, spell.seqresist = "", 1, "WILL"
+spell.gurpsactions = {heal}
+seq.start(spell)
+spell.seqcost = 2
+step("ability", pc, 9)
+flush()
+assert(warnings[#warnings] == "gurps_sequence_changed" and pool.resource_level == 7)
+idle()
+spell.seqtarget = "self"
+seq.start(spell)
+thrown[1].roll.sGurpsTargets = a.path
+step("ability", pc, 9)
+flush()
+assert(warnings[#warnings] == "gurps_sequence_target" and pool.resource_level == 7)
+idle()
+spell.seqcost = 1.5
+seq.start(spell)
+assert(warnings[#warnings] == "gurps_sequence_invalid")
+idle()
+print("PASS in-flight cost changes, invalid costs and self-target validation")
+
+spell.seqtarget, spell.seqcost, a.owner = "", 1, "Player"
+OptionsManager.isOption = function(k, v) return k == "REVL" and v == "off" end
+seq.start(spell)
+step("ability", pc, 10)
+flush()
+assert(step("resistance", a, 15).roll.bSecret)
+flush()
+assert(step("heal", pc).roll.bSecret)
+flush()
+idle()
+print("PASS GM reveal option protects resistance and linked effects")
+
+
+-- A previous queue token on a copied roll must not bypass normal modifiers.
+OptionsManager.isOption = no
+local copied = ActionHeal.getRoll("Restore", "", "2 HP")
+copied.sGurpsStep = "gurpslinked1"
+ModifierStack.setFreeAdjustment(3)
+ActionsManager.actionDirect(pc, "heal", {copied}, {{a}})
+assert(step("heal", pc).roll.nMod == 5)
+flush()
+assert(ModifierStack.getSum() == 0)
+idle()
+print("PASS stale queue metadata leaves manual roll handling intact")
