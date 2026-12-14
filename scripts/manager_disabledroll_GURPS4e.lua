@@ -5,14 +5,6 @@
 
 local _tActionTypes = { ability = true, melee = true, ranged = true, dodge = true, parry = true, block = true, damage = true, reaction = true };
 
-local _fnActionRoll = nil;
-
-function onInit()
-	-- Extends ActionsManager.actionRoll, ahead of ConsciousnessManagerGURPS4e
-	_fnActionRoll = ActionsManager.actionRoll;
-	ActionsManager.actionRoll = DisabledRollManagerGURPS4e.actionRoll;
-end
-
 --
 -- Checks
 --
@@ -21,7 +13,7 @@ local function isActionRoll(rRoll)
 	return _tActionTypes[rRoll.sType or ""] == true;
 end
 
-local function hasActionRoll(tRolls)
+function hasActionRoll(tRolls)
 	for _,rRoll in ipairs(tRolls or {}) do
 		if isActionRoll(rRoll) then
 			return true;
@@ -104,7 +96,7 @@ local function filterRolls(rSource, rTarget, tRolls, bSecret)
 	return tEnabled, table.concat(tEnabledIndexes, ",");
 end
 
-local function groupTargetsByEnabledRolls(rSource, vPreTargeted, rRolls)
+function groupTargetsByEnabledRolls(rSource, vPreTargeted, rRolls)
 	local tActions, tActionsByKey = {}, {};
 	for _,tTargets in ipairs(ActionsManager.getTargetingGroups(rSource, vPreTargeted, rRolls)) do
 		local tEnabled, sKey = filterRolls(rSource, getGroupTarget(tTargets), rRolls);
@@ -119,18 +111,6 @@ local function groupTargetsByEnabledRolls(rSource, vPreTargeted, rRolls)
 		end
 	end
 	return tActions;
-end
-
-function actionRoll(rSource, vPreTargeted, rRolls)
-	if not hasActionRoll(rRolls) then
-		return _fnActionRoll(rSource, vPreTargeted, rRolls);
-	end
-
-	ActionsManager.lockModifiers();
-	for _,tAction in ipairs(groupTargetsByEnabledRolls(rSource, vPreTargeted, rRolls)) do
-		_fnActionRoll(rSource, tAction.tGroups, tAction.tRolls);
-	end
-	ActionsManager.unlockModifiers(false);
 end
 
 function removeDisabledRolls(rActor, tRolls)

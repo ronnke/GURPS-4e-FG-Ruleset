@@ -19,15 +19,5 @@ function onLockModeChanged(bReadOnly)
 end
 
 function onDrop(_, _, draginfo)
-	if WindowManager.getReadOnlyState(getDatabaseNode()) then
-		return true;
-	end
-
-	if draginfo.isType("shortcut") then
-		local sClass = draginfo.getShortcutData();
-		if (sClass == "reference_trait") or (sClass == "trait") then
-			CharManager.addTrait(getDatabaseNode(), draginfo.getDatabaseNode());
-		end
-		return true;
-	end
+	return CharDropManagerGURPS4e.handleNPCDrop(getDatabaseNode(), draginfo, "main", WindowManager.getReadOnlyState(getDatabaseNode()));
 end

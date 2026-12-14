@@ -26,16 +26,10 @@ end
 --
 
 local function buildRoll(sType, sTargetDesc, nTarget, sWeapon, sMode)
-	return {
-		sType = sType,
-		sDesc = "[" .. sType:upper() .. "]",
-		aDice = { "d6", "d6", "d6" },
-		nMod = 0,
-		sWeapon = sWeapon,
-		sMode = sMode,
-		sTargetDesc = sTargetDesc,
-		nTarget = nTarget,
-	};
+	local rRoll = ActionsManagerGURPS4e.build3d6Roll(sType, nil, sTargetDesc, nTarget);
+	rRoll.sWeapon = sWeapon;
+	rRoll.sMode = sMode;
+	return rRoll;
 end
 
 function getRoll(sType, nTarget)

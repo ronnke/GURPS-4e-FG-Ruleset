@@ -5,6 +5,36 @@
 
 DICE_MARK = "#";
 
+local _fnActionRoll;
+
+function onInit()
+	-- CoreRPG's modifier and targeting callbacks cannot suspend or cancel an action.
+	_fnActionRoll = ActionsManager.actionRoll;
+	ActionsManager.actionRoll = ActionsManagerGURPS4e.actionRoll;
+end
+
+local function dispatchAction(rSource, vTargets, tRolls)
+	-- Resume at CoreRPG, without repeating the checks or spending effects twice.
+	if ConsciousnessManagerGURPS4e.holdIfRequired(rSource, tRolls, function()
+		_fnActionRoll(rSource, vTargets, tRolls);
+	end) then
+		return;
+	end
+	return _fnActionRoll(rSource, vTargets, tRolls);
+end
+
+function actionRoll(rSource, vPreTargeted, tRolls)
+	if not DisabledRollManagerGURPS4e.hasActionRoll(tRolls) then
+		return dispatchAction(rSource, vPreTargeted, tRolls);
+	end
+
+	ActionsManager.lockModifiers();
+	for _,tAction in ipairs(DisabledRollManagerGURPS4e.groupTargetsByEnabledRolls(rSource, vPreTargeted, tRolls)) do
+		dispatchAction(rSource, tAction.tGroups, tAction.tRolls);
+	end
+	ActionsManager.unlockModifiers(false);
+end
+
 --
 -- Success rolls (B345, B556)
 --
@@ -138,8 +168,20 @@ function performMultiAction(draginfo, rActor, sType, tRolls)
 	ActionsManager.performMultiAction(draginfo, rActor, sType, tRolls);
 end
 
+function build3d6Roll(sType, sDesc, sTargetDesc, nTarget, nMod)
+	return {
+		sType = sType,
+		sDesc = sDesc or ("[" .. sType:upper() .. "]"),
+		aDice = { "d6", "d6", "d6" },
+		nMod = nMod or 0,
+		sTargetDesc = sTargetDesc,
+		nTarget = nTarget,
+	};
+end
+
 function getAttackRoll(sType, sNode)
-	local rRoll = { sType = sType, sDesc = "[" .. sType:upper() .. "]", aDice = { "d6", "d6", "d6" }, nMod = 0, sNode = sNode };
+	local rRoll = ActionsManagerGURPS4e.build3d6Roll(sType);
+	rRoll.sNode = sNode;
 
 	local nodeMode = DB.findNode(sNode or "");
 	if nodeMode then

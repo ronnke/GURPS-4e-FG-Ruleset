@@ -603,8 +603,14 @@ function registerEffectQueries()
 	for sPreset,tPreset in pairs(DataCommon.conditionpresets or {}) do
 		addCondition(tPreset.sEffectName or sPreset);
 	end
-	for sAlias in pairs(DataCommon.conditionaliases or {}) do
+	for sAlias,tMembers in pairs(DataCommon.conditionaliases or {}) do
 		addCondition(sAlias, true);
+		-- CoreRPG searches only the members. Include literal legacy effects too.
+		local tTags = { sAlias };
+		for _,sMember in ipairs(tMembers) do
+			table.insert(tTags, sMember);
+		end
+		EffectManager.addConditionGroup({ sKey = sAlias, tTags = tTags });
 	end
 	for sName in pairs(DataCommon.condcomps or {}) do
 		addCondition(sName, true);
@@ -658,6 +664,7 @@ function registerEffectQueries()
 	end);
 end
 
+-- Keep the member lookup available to extensions using the original API.
 function getConditionAliases(s)
 	local sLower = StringManager.trim(s or ""):lower();
 	for sAlias,tNames in pairs(DataCommon.conditionaliases or {}) do
@@ -669,15 +676,11 @@ function getConditionAliases(s)
 end
 
 function onConditionCheck(rActor, sCheck, ...)
-	if EffectQueryManager.onConditionCheck(rActor, sCheck, ...) then
+	local sLower = StringManager.trim(sCheck or ""):lower();
+	-- CoreRPG condition group keys are case-sensitive.
+	if EffectQueryManager.onConditionCheck(rActor, _tConditionNames[sLower] or sCheck, ...) then
 		return true;
 	end
-	for _,sName in ipairs(EffectManagerGURPS4e.getConditionAliases(sCheck)) do
-		if EffectQueryManager.onConditionCheck(rActor, sName, ...) then
-			return true;
-		end
-	end
-	local sLower = StringManager.trim(sCheck or ""):lower();
 	for _,s in ipairs(EffectManagerGURPS4e.getHealthStatusNames()) do
 		if s:lower() == sLower then
 			return EffectManagerGURPS4e.onStatusCheck(rActor, sCheck);

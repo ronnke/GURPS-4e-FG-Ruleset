@@ -39,10 +39,6 @@ function onInit()
 	CombatRecordManager.setRecordTypePostAddCallback("npc", CombatManagerGURPS4e.onNPCPostAdd);
 	CombatRecordManager.setRecordTypePostAddCallback("vehicle", CombatManagerGURPS4e.onVehiclePostAdd);
 
-	if Session.IsHost and ImageDeathMarkerManager.isEnabled() then
-		CombatManager.setCustomPreDeleteCombatantHandler(CombatManagerGURPS4e.onPreCombatantDelete);
-	end
-
 	CombatManagerGURPS4e.initTurnOrderSync();
 	CombatManagerGURPS4e.initSizeSync();
 	CombatManagerGURPS4e.initVehicleSync();
@@ -329,12 +325,6 @@ end
 --
 -- Turns
 --
-
-function onPreCombatantDelete(nodeCT)
-	if ActorManagerGURPS4e.isDyingOrDead(nodeCT) then
-		ImageDeathMarkerManager.addMarker(nodeCT);
-	end
-end
 
 function isCTSkipped(vEntry)
 	return (DB.getValue(vEntry, "skip", 0) ~= 0);

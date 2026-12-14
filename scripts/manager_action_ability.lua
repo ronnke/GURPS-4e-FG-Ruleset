@@ -21,16 +21,11 @@ function onInit()
 end
 
 function getRoll(sKind, sTargetDesc, nTarget, sAbilityNode, sAttribute)
-	return {
-		sType = "ability",
-		sDesc = "[" .. sKind .. "]",
-		aDice = { "d6", "d6", "d6" },
-		nMod = 0,
-		sTargetDesc = sTargetDesc,
-		nTarget = nTarget,
-		sAbilityNode = sAbilityNode,
-		sAttribute = sAttribute,
-	};
+	local rRoll = ActionsManagerGURPS4e.build3d6Roll("ability", "[" .. sKind .. "]", sTargetDesc, nTarget);
+	rRoll.sKind = sKind;
+	rRoll.sAbilityNode = sAbilityNode;
+	rRoll.sAttribute = sAttribute;
+	return rRoll;
 end
 
 function performRelativeSkillRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode, sAttribute)
@@ -42,7 +37,8 @@ function modRoll(rSource, rTarget, rRoll)
 end
 
 function applyEffects(rSource, rTarget, rRoll)
-	local sKind = (rRoll.sDesc or ""):match("^%[([^%]]+)%]") or "";
+	-- Hotkeys saved before sKind was added only have the description.
+	local sKind = rRoll.sKind or (rRoll.sDesc or ""):match("^%[([^%]]+)%]") or "";
 	local tKind = _tAbilityKinds[sKind];
 	if not tKind then
 		return;
