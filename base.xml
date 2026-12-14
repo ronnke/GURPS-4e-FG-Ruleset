@@ -152,6 +152,7 @@
 	<script name="ModifierStackManagerGURPS4e" file="scripts/manager_modifierstack_GURPS4e.lua" />
 	<script name="WindowManagerGURPS4e" file="scripts/manager_window_GURPS4e.lua" />
 
+	<script name="ResourceManagerGURPS4e" file="scripts/manager_resource_GURPS4e.lua" />
 	<script name="CharManager" file="scripts/manager_char.lua" />
 	<script name="CharDropManagerGURPS4e" file="scripts/manager_char_drop.lua" />
 	<script name="CharTraitManager" file="scripts/manager_char_trait.lua" />

@@ -456,3 +456,31 @@ flush()
 assert(ModifierStack.getSum() == 0)
 idle()
 print("PASS stale queue metadata leaves manual roll handling intact")
+
+local resources = ResourceManagerGURPS4e
+pool.min_level, pool.max_level, pool.resource_level = 2, 6, 9
+CharManager.onResourceChanged({parent = pool})
+assert(pool.resource_level == 6 and CharManager.getResourceColor(pool) == CharManager.COLOR_RESOURCE_MAX)
+assert(resources.getAvailable(pc, " mana ") == 4)
+assert(resources.spend(pc, "Mana", 4) and pool.resource_level == 2)
+assert(not resources.spend(pc, "Mana", 1) and pool.resource_level == 2)
+assert(resources.restore(pc, "Mana", 20) and pool.resource_level == 6)
+pool.max_level = 0
+assert(resources.restore(pc, "Mana", 2) and pool.resource_level == 8)
+pool.resource_level = -1
+CharManager.onResourceChanged({parent = pool})
+assert(pool.resource_level == 2 and CharManager.getResourceColor(pool) == CharManager.COLOR_RESOURCE_MIN)
+pc["traits.resourcelist"][2] = {name = " MANA "}
+assert(not resources.restore(pc, "Mana", 2))
+pc["traits.resourcelist"][2] = nil
+assert(not resources.getResource({path = "gurpsgm.id", ["traits.resourcelist"] = {pool}}, "Mana"))
+assert(not resources.spend(pc, "Mana", -1) and not resources.restore(pc, "Mana", 0.5))
+Session.IsHost = false
+assert(not resources.restore(pc, "Mana", 1) and pool.resource_level == 2)
+Session.IsHost = true
+local healed
+InjuryManagerGURPS4e.applyHealing = function(actor, kind, amount, label, secret)
+    healed = actor == pc and kind == "FP" and amount == 2 and label == "Test" and secret
+end
+assert(resources.restore(pc, "", 2, "Test", true) and healed)
+print("PASS resource limits, restoration, private records and host-only writes")

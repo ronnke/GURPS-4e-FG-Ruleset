@@ -159,33 +159,11 @@ end
 --
 
 function onResourceChanged(nodeField)
-	local nodeResource = DB.getParent(nodeField);
-	local nLevel = DB.getValue(nodeResource, "resource_level", 0);
-	local nMin = DB.getValue(nodeResource, "min_level", 0);
-	local nMax = DB.getValue(nodeResource, "max_level", 0);
-
-	if nLevel < nMin then
-		DB.setValue(nodeResource, "resource_level", "number", nMin);
-	elseif (nMax > nMin) and (nLevel > nMax) then
-		DB.setValue(nodeResource, "resource_level", "number", nMax);
-	end
+	return ResourceManagerGURPS4e.onResourceChanged(nodeField);
 end
 
 function getResourceColor(nodeResource)
-	if not nodeResource then
-		return nil;
-	end
-
-	local nLevel = DB.getValue(nodeResource, "resource_level", 0);
-	local nMin = DB.getValue(nodeResource, "min_level", 0);
-	local nMax = DB.getValue(nodeResource, "max_level", 0);
-
-	if (nMax > nMin) and (nLevel >= nMax) then
-		return CharManager.COLOR_RESOURCE_MAX;
-	elseif nLevel <= nMin then
-		return CharManager.COLOR_RESOURCE_MIN;
-	end
-	return CharManager.COLOR_RESOURCE_USED;
+	return ResourceManagerGURPS4e.getResourceColor(nodeResource);
 end
 
 --
