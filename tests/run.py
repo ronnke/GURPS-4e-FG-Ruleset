@@ -10,14 +10,15 @@ ROOT = Path(__file__).resolve().parents[1]
 CORE = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "CoreRPG.pak"
 lua = LuaRuntime()
 compile_lua = lua.eval("function(s, name) return assert(loadstring(s, '@' .. name)) end")
-load_manager = lua.eval("""
+loader = """
 function(name, code, file)
     local env = setmetatable({}, { __index = _G })
     _G[name] = env
     setfenv(assert(loadstring(code, '@' .. file)), env)()
 end
-""")
+"""
 
+sources = []
 # Use the installed CoreRPG implementation for dispatch, targeting and effect queries.
 with ZipFile(CORE) as core:
     managers = {s.get("name"): s.get("file") for s in ET.fromstring(core.read("base.xml")).findall("script")}
@@ -25,9 +26,11 @@ with ZipFile(CORE) as core:
         "GameManager", "UtilityManager", "StringManager", "ActionsManager", "CombatManager",
         "ImageDeathMarkerManager", "ActorHealthManager", "EffectManager", "EffectQueryManager",
         "ActionCore", "ActionHealthD20", "ModifierStack", "ModifierManager", "SetManager",
+        "PowerActionManagerCore", "PartyManager", "DiceRollManager", "DiceManager",
+        "ActionEffect", "EffectVarManager", "ActionHealCore",
     ):
         file = managers[name]
-        load_manager(name, core.read(file), file)
+        sources.append((name, core.read(file), file))
 
     for path in ROOT.rglob("*.xml"):
         if path.relative_to(ROOT).parts[0].startswith("."):
@@ -44,6 +47,16 @@ for path in ROOT.rglob("*.lua"):
         compile_lua(path.read_bytes(), str(path))
 for script in ET.parse(ROOT / "base.xml").findall("script"):
     file = script.attrib["file"]
-    load_manager(script.attrib["name"], (ROOT / file).read_bytes(), file)
+    sources.append((script.attrib["name"], (ROOT / file).read_bytes(), file))
 
-compile_lua((ROOT / "tests/regression.lua").read_bytes(), "tests/regression.lua")()
+for suite in ("tests/regression.lua", "tests/character_party.lua"):
+    # Each suite replaces different FG services and needs fresh callback lists.
+    runtime = LuaRuntime()
+    load_manager = runtime.eval(loader)
+    for source in sources:
+        load_manager(*source)
+    if suite == "tests/character_party.lua":
+        for name in ("combat_contents", "combat_equipment_filter", "ready_ability"):
+            path = ROOT / "campaign/scripts" / (name + ".lua")
+            load_manager(name, path.read_bytes(), str(path))
+    runtime.execute((ROOT / suite).read_bytes(), name="@" + suite)

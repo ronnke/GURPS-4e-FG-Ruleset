@@ -812,4 +812,50 @@
 	<string name="effect_builder_warn_noname">The effect has no name.</string>
 	<string name="effect_builder_warn_parentheses">"%s" has brackets, which a check cannot read.</string>
 	<string name="effect_builder_warn_phrase">"%s" matches only that whole phrase. Put commas between the words to match any of them.</string>
+
+	<string name="effect_builder_category_healing">Healing</string>
+	<string name="effect_builder_choice_heal">Healing I roll</string>
+	<string name="effect_builder_choice_vs_heal">Healing I receive</string>
+	<string name="effect_builder_tag_heal">healing I roll</string>
+	<string name="effect_builder_tag_vs_heal">healing I receive</string>
+	<string name="effect_builder_tooltip_category_healing">Change a healing roll for the healer or the recipient.</string>
+	<string name="effect_builder_tooltip_choice_heal">Change your healing rolls. Filter by HP, FP or ability name.</string>
+	<string name="effect_builder_tooltip_choice_vs_heal">Change healing rolled for you. Filter by HP, FP or ability name.</string>
+
+	<string name="gurps_view_standard">Standard</string>
+	<string name="gurps_view_prepare">Preparation</string>
+	<string name="gurps_view_combat">Combat</string>
+	<string name="gurps_hint_standard">Switch views to prepare ability actions.</string>
+	<string name="gurps_hint_prepare">Tick abilities to show them in Combat.</string>
+	<string name="gurps_hint_combat">Prepared abilities and equipped items</string>
+	<string name="gurps_action_ready">Show this ability and its actions in Combat.</string>
+	<string name="gurps_add_heal">+ Heal</string>
+	<string name="gurps_add_damage">+ Damage</string>
+	<string name="gurps_add_effect">+ Effect</string>
+	<string name="gurps_action_skill">Skill</string>
+	<string name="gurps_action_spell">Spell</string>
+	<string name="gurps_action_power">Power</string>
+	<string name="gurps_action_other">Other</string>
+	<string name="gurps_action_heal">Heal</string>
+	<string name="gurps_action_damage">Damage</string>
+	<string name="gurps_action_effect">Effect</string>
+	<string name="gurps_duration">Duration in turns. Use 0 for no expiry.</string>
+	<string name="gurps_action_hint_heal">Enter a healing amount such as 1d+1 HP or 3 FP.</string>
+	<string name="gurps_action_hint_damage">Enter a damage expression such as 2d burn.</string>
+	<string name="gurps_action_hint_effect">Enter an effect such as Blessing; CHECK: 1.</string>
+
+	<string name="tab_gurps_party">GM</string>
+	<string name="gurps_party_query">Attribute or skill</string>
+	<string name="gurps_party_preview">Refresh</string>
+	<string name="gurps_party_roll">Roll party</string>
+	<string name="gurps_party_secret">Secret roll</string>
+	<string name="gurps_party_hint">Enter ST, DX, IQ, HT, Will, Per or an exact skill name. Missing or duplicate matches are skipped.</string>
+	<string name="gurps_party_missing">No match</string>
+	<string name="gurps_party_ambiguous">Multiple matches</string>
+	<string name="gurps_party_notes">Private GM notes</string>
+	<string name="gurps_party_add">+ Resource</string>
+	<string name="gurps_party_resource">Resource name</string>
+	<string name="gurps_party_limits">Current / Maximum</string>
+	<string name="gurps_party_current">Current value</string>
+	<string name="gurps_party_maximum">Maximum value</string>
 </root>

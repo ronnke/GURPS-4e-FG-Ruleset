@@ -28,6 +28,10 @@ function getRoll(sKind, sTargetDesc, nTarget, sAbilityNode, sAttribute)
 	return rRoll;
 end
 
+function getNodeRoll(sKind, node)
+	return ActionAbility.getRoll(sKind, DB.getValue(node, "name", ""), DB.getValue(node, "level", ""), DB.getPath(node));
+end
+
 function performRelativeSkillRoll(draginfo, rActor, sTargetDesc, nTarget, sAbilityNode, sAttribute)
 	ActionsManagerGURPS4e.performAction(draginfo, rActor, ActionAbility.getRoll("RELATIVE SKILL", sTargetDesc, nTarget, sAbilityNode, sAttribute));
 end

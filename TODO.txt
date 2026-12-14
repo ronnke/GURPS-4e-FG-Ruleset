@@ -3,7 +3,6 @@
 - Look at the hidden, hard to see description edit box in skill/advantage note window.
 
 - Pointer range not correct for SM. Computed to edge not center
-- Add a GM only page in the Party Sheet to track notes for characters and secret "resources"
 - Implement Dice effects for NPCs
 - Check the doubling of the ApplyDamage when using non legacy CoreRPG
 - Fix the modifiers not applying correctly. nMod is being applied to roll when Gamesystem.Actions.bAddMod is false

@@ -4,6 +4,13 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 
 ## New features
 
+### Character actions and party checks
+
+- On the PC Combat tab, click **Standard** to cycle through **Preparation** and **Combat**. Standard keeps the full equipment lists. Preparation shows skills, spells, powers and other abilities. Tick an ability to show it in Combat alongside equipped items. Switching views leaves the underlying lists intact.
+- In Preparation, use **+ Heal**, **+ Damage** or **+ Effect** to add an action to an ability and prepare it. Enter an amount such as `1d+1 HP`, a damage expression such as `2d burn`, or an effect such as `Focus; IQ: 1`. The number beside an effect sets its duration in turns. Use zero for no expiry. Click a roll button or drag it to a target. Each action runs separately.
+- The party sheet's **GM** tab rolls an attribute or a named skill for the party. Enter an attribute such as `Per` or the exact skill name, including any specialisation. Matching ignores case. **Refresh** updates the targets after changes. **Roll party** uses normal roll visibility and **Secret roll** sends results to the GM. Each character needs one matching entry with a positive target number.
+- The GM tab also keeps private notes and named counters with current and maximum values for each PC. Removing and re-adding the same character retains these records.
+
 ### Effects
 - **Roll modifiers:** `ATK`, `DEF`, `DMG`, `INIT`, `REACT`, `CHECK`, attribute tags, `SKILL`, `SPELL`, `POWER` and `OTHER`, plus `@ATK` and `@DEF` for rolls against the bearer. Filter by name, weapon, melee or ranged, and damage type.
 - **Damage taken:** `DR`, `VULN`, `DMGRED`, `IMMUNE` and `@DMG` (added to each hit before DR), applied in the CT damage window. Filter by hit location, damage type, weapon and mode, and melee or ranged.

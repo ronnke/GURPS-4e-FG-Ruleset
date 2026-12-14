@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+	Please see the license.html file included with this distribution for
+	attribution and copyright information.
+-->
+
+<root>
+	<windowclass name="ps_gurps">
+		<script>
+			function onInit()
+				query.setValue("Per");
+				self.refresh();
+			end
+			function onDrop(x, y, draginfo)
+				return PartyManager.onDrop(draginfo);
+			end
+			function refresh()
+				if list then
+					for _,w in pairs(list.getWindows()) do
+						w.updatePreview();
+					end
+				end
+			end
+			function roll(bSecret)
+				self.refresh();
+				PartyManagerGURPS4e.rollParty(query.getValue(), bSecret);
+			end
+		</script>
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_content_bottom />
+			<stringcontrol name="query">
+				<bounds>14,10,220,20</bounds>
+				<font>sheettext</font>
+				<frame name="fielddark" offset="5,4,5,4" />
+				<empty textres="gurps_party_query" />
+				<script>
+					function onValueChanged()
+						window.refresh();
+					end
+				</script>
+			</stringcontrol>
+			<button_text_sm name="preview">
+				<anchored to="query" position="righthigh" offset="16,0" width="78" />
+				<state textres="gurps_party_preview" />
+				<script>
+					function onButtonPress()
+						window.refresh();
+					end
+				</script>
+			</button_text_sm>
+			<button_text_sm name="roll_public">
+				<anchored to="preview" position="righthigh" offset="12,0" width="100" />
+				<state textres="gurps_party_roll" />
+				<script>
+					function onButtonPress()
+						window.roll(false);
+					end
+				</script>
+			</button_text_sm>
+			<button_text_sm name="roll_secret">
+				<anchored to="roll_public" position="righthigh" offset="12,0" width="100" />
+				<state textres="gurps_party_secret" />
+				<script>
+					function onButtonPress()
+						window.roll(true);
+					end
+				</script>
+			</button_text_sm>
+			<label name="hint">
+				<bounds>12,37,720,20</bounds>
+				<static textres="gurps_party_hint" />
+			</label>
+			<spacer_content_top name="header_space"><anchored height="64" /></spacer_content_top>
+			<list_content name="list">
+				<datasource>.partyinformation</datasource>
+				<class>ps_gurps_member</class>
+				<sortby><control>name</control></sortby>
+				<empty font="list-empty" textres="ps_emptylist" />
+			</list_content>
+			<scrollbar_content_list />
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="ps_gurps_member">
+		<margins control="0,0,0,10" />
+		<frame>fieldlight</frame>
+		<script>
+			function onInit()
+				self.updateMember();
+			end
+			function updateMember()
+				if not private_data then
+					return;
+				end
+				local node = PartyManagerGURPS4e.getPrivateNode(getDatabaseNode());
+				if node then
+					private_data.setValue("ps_gurps_private", node);
+				end
+				private_data.setVisible(node ~= nil);
+				self.updatePreview();
+			end
+			function updatePreview()
+				local nodeChar = PartyManager.mapPStoChar(getDatabaseNode());
+				local rActor = nodeChar and ActorManager.resolveActor(nodeChar);
+				target.setValue(PartyManagerGURPS4e.getPreview(rActor, windowlist.window.query.getValue()));
+			end
+		</script>
+		<sheetdata>
+			<anchor_content_top />
+			<hlink name="link">
+				<script>
+					function onValueChanged()
+						window.updateMember();
+					end
+				</script>
+			</hlink>
+			<string_ps name="name">
+				<anchored position="insidetopleft" offset="12,5" width="210" />
+			</string_ps>
+			<label name="target"><bounds>235,5,165,20</bounds></label>
+			<spacer_content_top name="member_space"><anchored height="30" /></spacer_content_top>
+			<sub_content_hidden_top name="private_data" />
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="ps_gurps_private">
+		<sheetdata>
+			<anchor_content_top />
+			<stringfield name="notes">
+				<bounds>14,5,340,58</bounds>
+				<font>sheettext</font>
+				<frame name="fielddark" offset="4,3,4,3" />
+				<multilinespacing>18</multilinespacing>
+				<empty textres="gurps_party_notes" />
+			</stringfield>
+			<button_text_sm name="add_resource">
+				<anchored to="notes" position="righthigh" offset="20,0" width="110" />
+				<state textres="gurps_party_add" />
+				<script>
+					function onButtonPress()
+						local w = window.resources.createWindow();
+						if w then
+							w.name.setFocus();
+						end
+					end
+				</script>
+			</button_text_sm>
+			<label name="resource_hint">
+				<anchored position="insidetopright" offset="36,5" width="140" height="20" />
+				<static textres="gurps_party_limits" />
+			</label>
+			<spacer_content_top name="resource_space"><anchored height="32" /></spacer_content_top>
+			<list_content_noscroll_top name="resources">
+				<anchored>
+					<left offset="372" />
+					<right offset="-6" />
+				</anchored>
+				<datasource>.resources</datasource>
+				<class>ps_gurps_resource</class>
+			</list_content_noscroll_top>
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="ps_gurps_resource">
+		<margins control="0,0,0,5" />
+		<sheetdata>
+			<button_idelete name="idelete">
+				<anchored position="insidetopright" offset="4,4" />
+				<invisible merge="delete" />
+			</button_idelete>
+			<numberfield name="maximum">
+				<anchored to="idelete" position="lefthigh" offset="10,0" width="54" height="20" />
+				<font>sheetnumber</font>
+				<frame name="fielddark" offset="4,3,4,3" />
+				<tooltip textres="gurps_party_maximum" />
+			</numberfield>
+			<numberfield name="current">
+				<anchored to="maximum" position="lefthigh" offset="16,0" width="54" height="20" />
+				<font>sheetnumber</font>
+				<frame name="fielddark" offset="4,3,4,3" />
+				<tooltip textres="gurps_party_current" />
+			</numberfield>
+			<stringfield name="name">
+				<anchored height="20">
+					<top offset="4" />
+					<left offset="4" />
+					<right parent="current" anchor="left" offset="-14" />
+				</anchored>
+				<font>sheettext</font>
+				<frame name="fielddark" offset="4,3,4,3" />
+				<empty textres="gurps_party_resource" />
+			</stringfield>
+		</sheetdata>
+	</windowclass>
+</root>

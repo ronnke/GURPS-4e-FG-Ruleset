@@ -48,6 +48,8 @@
 	<includefile source="campaign/record_char_traits.xml" />
 	<includefile source="campaign/record_char_abilities.xml" />
 	<includefile source="campaign/record_char_combat.xml" />
+	<includefile source="campaign/record_char_actions.xml" />
+	<includefile source="ps/ps_gurps.xml" />
 	<includefile source="campaign/record_char_inventory.xml" />
 	<includefile source="campaign/record_char_notes.xml" />
 
@@ -163,6 +165,8 @@
 	<script name="ActionDefense" file="scripts/manager_action_defense.lua" />
 	<script name="ActionDamage" file="scripts/manager_action_damage.lua" />
 	<script name="ActionHeal" file="scripts/manager_action_heal.lua" />
+	<script name="AbilityActionsGURPS4e" file="scripts/manager_ability_actions_GURPS4e.lua" />
+	<script name="PartyManagerGURPS4e" file="scripts/manager_party_GURPS4e.lua" />
 	<script name="ActionReaction" file="scripts/manager_action_reaction.lua" />
 	<script name="ActionInitiative" file="scripts/manager_action_initiative.lua" />
 	<script name="ActionInjuryRoll" file="scripts/manager_action_injuryroll.lua" />

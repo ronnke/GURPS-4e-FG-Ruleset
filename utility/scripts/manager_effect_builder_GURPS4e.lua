@@ -47,6 +47,7 @@ local _tTagCategories = {
 	{ sKey = "attack", tTags = { "ATK", "@ATK" } },
 	{ sKey = "defense", tTags = { "DEF", "@DEF" } },
 	{ sKey = "damage", tTags = { "DMG", "@DMG" } },
+	{ sKey = "healing", tTags = { "HEAL", "@HEAL" } },
 	{ sKey = "injury", tTags = { "INJ", "@INJ" } },
 	{ sKey = "protection", tTags = { "DR", "VULN", "DMGRED", "IMMUNE" } },
 	{ sKey = "ongoing", tTags = { "DMGO", "FATO", "HEALO" } },
@@ -107,6 +108,8 @@ local function getTagWords(sTag)
 		["IMMUNE"] = joinLists(tDamageTypes, INJURY_ROLL_WORDS, { "unconscious", "dead", "shock", "stunned" }),
 		["DMGO"] = tDamageTypes,
 		["HEALO"] = { "fp" },
+		["HEAL"] = { "hp", "fp" },
+		["@HEAL"] = { "hp", "fp" },
 	};
 	for _,s in ipairs(ATTRIBUTE_WORDS) do
 		tTagWords[s:upper()] = joinLists(INJURY_ROLL_WORDS, tLocations);
@@ -275,6 +278,7 @@ local _tBearerAbilityLists = {
 	["OTHER"] = { "abilities.otherlist", "abilities.abilitieslist" },
 	["DEF"] = { "abilities.skilllist", "abilities.abilitieslist" },
 	["CHECK"] = { "abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist", "abilities.abilitieslist" },
+	["HEAL"] = { "abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist" },
 };
 local _tBearerWeaponTags = { ["ATK"] = true, ["DEF"] = true, ["DMG"] = true };
 local _tWeaponLists = {
