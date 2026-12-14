@@ -35,3 +35,6 @@ Icon
 # ==========================
 .project
 .vs
+
+# Python test runner
+/tests/__pycache__/

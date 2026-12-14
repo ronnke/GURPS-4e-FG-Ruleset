@@ -9,7 +9,7 @@ python tests/run.py
 
 The runner looks for `../CoreRPG.pak` by default. To use another installed copy, pass its full path as the first argument. Use a trusted package because the runner executes Lua from it.
 
-The runner parses the XML, checks included scripts and XML files, compiles Lua including inline scripts with Lua 5.1, and runs `regression.lua`, `character_party.lua` and `ability_sequence.lua` in separate runtimes. These use CoreRPG's callback dispatch, party roster, power actions, action queue, effect queries, modifier stack and turn traversal. The tests substitute in-memory records, UI callbacks, dice throws and network responses.
+The runner follows XML includes from base.xml, checks case-sensitive file references, control templates, window classes and literal strings, and compiles runtime Lua including inline scripts with Lua 5.1. It runs regression, character and party, ability sequence, effect, action and multiplayer request suites in separate runtimes. These use CoreRPG's callback dispatch, party roster, power actions, action queue, effect queries, modifier stack and turn traversal. The tests substitute in-memory records, UI callbacks, dice throws and network responses.
 
 ## In-app checks before release
 

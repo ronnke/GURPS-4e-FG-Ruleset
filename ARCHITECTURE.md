@@ -33,3 +33,36 @@ Keep these APIs. Risk and coverage are grouped by lifecycle. Desktop, rendering,
 | Action managers, ability actions and party | Native mod/result, ranged post-roll and defense targeting. Host application OOB for damage, healing and initiative. PowerActionManagerCore action types and host party tab. | Test handler bindings, old metadata, checks and party stack. Verify chat and drags live. |
 | Injury, pending, consciousness | onInjuryPostApply, OOB choices, throws, results, focus, removal, action and release. Login and identity events, onEffectAdd, CT pre-delete effect, token move and keyed onActionPostResolve. | Chain the previous keyed handler. Check stale results and holds. Verify movement live. |
 | Sequences and resistance | Chain onActionGetRoll, keyed post-resolve and onEffectDelayedUpdateComplete. OOB use, request and result, resistance mod/result, cancel command and user events. | Test queue order, cancellation, privacy and fallback. Verify recipients live. |
+
+## Manager boundaries
+
+The script order in base.xml preserves all existing relative positions. New helpers have no registration side effects. Keep GameSystem and DataCommon ahead of consumers, the action dispatch manager ahead of action types, and consciousness ahead of sequence post-resolution handlers.
+
+- **EffectManagerGURPS4e** owns the public constants, condition registry, CoreRPG registrations, add/remove decisions and message privacy. Its delegates keep signatures and return values intact. Internal cross-module calls go through the public manager so existing extension wrappers still run.
+- **EffectAmountGURPS4e** parses component amounts using the previous Core parser, evaluates scores and handles rounding. **EffectQueryGURPS4e** combines filtered components, checks conditions and immunity, and computes effective move and defense. **EffectDurationGURPS4e** handles units, counters and text encoding. **EffectOngoingGURPS4e** processes turn effects, FPCOST and pending effect dice.
+- **ResourceManagerGURPS4e** reads current PC balances. A maximum only applies above the minimum. Missing and ambiguous names fail closed. Blank and FP mean fatigue for sequence costs. The host spends once after resistance. InjuryManagerGURPS4e remains responsible for injury, fatigue, healing and GM damage decisions.
+- **RequestManagerGURPS4e** provides request IDs, owner lookups and safe removal before callbacks. Managers keep their own queue rules. The host registers additional CT delete handlers alongside defense cleanup.
+
+## Roll flow
+
+1. RollableManager pairs each control with its builder and preview. Success rolls use the shared performAction and getRollPreviewText paths. Damage can produce multiple rolls. Dice previews use the registered modifier with bPreview and ignore expiration.
+2. CoreRPG selects targets. The GURPS post-targeting callback filters disabled actions before testing consciousness. Ordinary groups stay in Core. Resume held or split groups directly with their saved targets. Held party rolls use their captured modifier and leave the current GM stack alone.
+3. Each type keeps native mod and result handlers. Ranged post-roll and defense targeting stay separate. Shared success messages feed chat or the defense queue. Damage is queued for the GM. Healing and initiative retain independent payloads. notifyApply and handleApply are aliases on those three managers. Existing entry points remain registered.
+4. Preparation edits actions. Standard is unchanged. Only Run puts use metadata on a check. PowerActionManagerCore handles individual actions and linked roll builders. Unlike 5E's global power setup, the ruleset leaves PowerManagerCore's single handler table and default actions path alone. Replacing them would affect unrelated records and extensions.
+5. The host checks the PC path and current settings, resolves the target snapshot, waits for any resistance, checks settings and funds again, then calls performActionQueue. The chained onActionGetRoll delegates other entries. A unique step key separates consecutive self actions. Each eligible target completes once. Delayed effects flush before the next step.
+
+## Records and messages
+
+No migration is required. PCs keep abilities under charsheet.*.abilities in skilllist, spelllist, powerlist or otherlist. Preparation uses actionready, gurpsactions and seq fields. Absent fields leave actions manual. Character pools use traits.resourcelist. GM party notes and counters stay in gurpsgm, outside both PC and party records. CT injuryrolls retain their privatechat flag. The separate gurps_pendingdefenses tree is host-managed.
+
+| Message or channel | Resolution |
+|---|---|
+| gurpssequence | Host verifies actor, ability, claimed owner for remote uses, target selection, settings and duplicate use before spending. |
+| gurpsresist / gurpsresistresult | Public requests may go to the active owner. The host matches ID, actor and expected owner. Private rolls and disconnected identities use the GM. /cancelresists discards outstanding groups. |
+| injuryrollthrow / injuryrollresult / injuryrolluser | Per-user choices select manual or automatic handling. A player echoes request ID, CT path, roll kind and user. The host compares the outstanding request and active identity. Disconnects rethrow on the GM. A timeout can move a still-needed roll to a manual row. Its outstanding result remains valid only while that row exists. |
+| injuryrollfocus / injuryrollremove and manual results | Focus routes to the owner. Host verifies CT ancestry, visibility flag, kind, actor and claimed owner for player changes. GM choices stay manual. |
+| injuryrollaction / injuryrollrelease | The host checks PC ownership for remote actions. A release consumes its waiting action once. A failed check cancels the held defense. |
+| gurps_drop_attack_result | Player results arrive via owned PC records. The host validates them and stores chat keys. Public drops reference an existing result. Deleting the combatant clears defense state. |
+| applydmg / applyheal / applyinit | Existing host application paths retain their payloads. Damage awaits GM review. |
+
+CoreRPG manager_oob.lua calls the handler with msg only. User fields are claims. Request IDs correlate replies and do not establish identity or prove client dice totals. Use matching host and client versions. Extensions constructing injury replies or removals must include sUser, sActor and sKind. Older messages missing these fields are ignored. Private rolls rely on host-side routing and the existing visibility checks.
