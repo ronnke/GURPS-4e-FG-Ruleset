@@ -10,11 +10,13 @@ OPTION_ORDER = "CONSCROLL";
 ORDER_AFTER = "after";
 
 local _tStrenuousActions = { ability = true, melee = true, ranged = true, dodge = true, parry = true, block = true };
+local POSTURE_GROUP = "Posture";
 
 local _tWaitingActions = {};
 local _nWaitingActions = 0;
 local _tWaiters = {};
 local _tTurnMoves = {};
+local _bForcedPostureChange = false;
 
 local _fnActionRoll = nil;
 local _fnRoll = nil;
@@ -32,6 +34,8 @@ function onInit()
 	for sType in pairs(_tStrenuousActions) do
 		GameManager.setMultiKeyFunction("onActionPostResolve", sType, ConsciousnessManagerGURPS4e.onStrenuousActionResolved);
 	end
+	GameManager.addEventFunction("onEffectAdd", ConsciousnessManagerGURPS4e.onEffectAdd);
+	CombatManager.setCustomPreDeleteCombatantEffectHandler(ConsciousnessManagerGURPS4e.onEffectDelete);
 end
 
 function onTabletopInit()
@@ -209,6 +213,42 @@ function onTokenMove(tokenMap)
 		end;
 	end
 	ConsciousnessManagerGURPS4e.applyAction(rActor, "", "", fnDropped);
+end
+
+local function isPostureEffect(nodeEffect)
+	return (DB.getValue(nodeEffect, "isactive", 0) == 1) and
+			(EffectManagerGURPS4e.getEffectConditionGroups(DB.getValue(nodeEffect, "label", ""))[POSTURE_GROUP] == true);
+end
+
+local function onPostureChanged(rActor)
+	if _bForcedPostureChange or not rActor or not CombatManager.isActive(ActorManager.getCTNode(rActor)) then
+		return;
+	end
+	if hasRollDue(rActor) then
+		ConsciousnessManagerGURPS4e.applyAction(rActor, "", "");
+	end
+end
+
+function onEffectAdd(rActor, nodeEffect)
+	if isPostureEffect(nodeEffect) then
+		onPostureChanged(rActor);
+	end
+end
+
+function onEffectDelete(nodeEffect)
+	if Session.IsHost and isPostureEffect(nodeEffect) then
+		onPostureChanged(ActorManager.resolveActor(DB.getChild(nodeEffect, "...")));
+	end
+end
+
+function applyForcedPostureChange(fnApply, rActor)
+	local bPrevious = _bForcedPostureChange;
+	_bForcedPostureChange = true;
+	local bOK, sError = pcall(fnApply, rActor);
+	_bForcedPostureChange = bPrevious;
+	if not bOK then
+		error(sError, 0);
+	end
 end
 
 function handleAction(msgOOB)
