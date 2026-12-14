@@ -981,6 +981,10 @@ local _tScoreFields = {
 };
 local _tAbilityLists = { "abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist", "abilities.abilitieslist" };
 
+function getAttributeScore(nodeChar, sTag)
+	return DB.getValue(nodeChar, _tScoreFields[sTag:lower()], 0);
+end
+
 function getScoreNames()
 	local tNames = { "basic move" };
 	for sName in pairs(_tScoreFields) do

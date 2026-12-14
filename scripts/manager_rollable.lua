@@ -21,7 +21,7 @@ end
 
 local function abilityKind(sName, sRollKind)
 	return successKind(sName, function(_, node)
-		return ActionAbility.getRoll(sRollKind, DB.getValue(node, "name", ""), DB.getValue(node, "level", ""), DB.getPath(node));
+		return ActionAbility.getNodeRoll(sRollKind, node);
 	end);
 end
 
@@ -63,6 +63,12 @@ local _tKinds = {
 	abilityKind("power", "POWER"),
 	abilityKind("other", "OTHER"),
 	abilityKind("ability", "ABILITY"),
+	successKind("prepared", function(_, node) return AbilityActionsGURPS4e.getCheck(node); end),
+	{
+		name = "abilityaction",
+		roll = function(draginfo, _, node) PowerActionManagerCore.performAction(draginfo, node); end,
+		preview = function(_, node) return PowerActionManagerCore.getActionTooltip(node); end,
+	},
 	successKind("melee", function(_, node, rActor) return ActionMelee.getRoll(rActor, DB.getPath(node)); end),
 	successKind("ranged", function(_, node, rActor) return ActionRanged.getRoll(rActor, DB.getPath(node)); end),
 	defenseKind("dodge"),

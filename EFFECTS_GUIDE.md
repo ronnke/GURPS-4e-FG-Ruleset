@@ -94,6 +94,17 @@ Filters for `DMG`: `melee`, `ranged`, weapon name, mode name and damage type (`c
 
 `IMMUNE:` also takes an effect name, which stops that effect being added (`IMMUNE: shock`), or one of the rolls after injury (section 7).
 
+### Healing rolls
+
+On the PC Combat tab, switch to **Preparation**, add **+ Heal** to an ability and enter a fixed amount or dice. Use `3` or `1d+1 HP` to restore HP and `2 FP` to restore FP. Click with a target selected or drag the action onto a recipient. An untargeted roll reports the result without applying it.
+
+| Tag | Put on | Changes | Example |
+|---|---|---|---|
+| `HEAL` | Healer | Healing the bearer rolls | `Healer; HEAL: 1 hp` |
+| `@HEAL` | Recipient | Healing rolled for the bearer | `Slow recovery; @HEAL: /2 fp` |
+
+Both tags accept fixed modifiers, dice, multiplication and division. Filter by `hp`, `fp` or the ability name. The GM applies at most the missing points to each living recipient. Use `HEALO` for automatic start-of-turn healing.
+
 ### Ongoing
 
 These apply at the start of the bearer's turn and take a number or dice.

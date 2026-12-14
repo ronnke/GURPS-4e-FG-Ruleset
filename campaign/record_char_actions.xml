@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+	Please see the license.html file included with this distribution for
+	attribution and copyright information.
+-->
+
+<root>
+	<template name="list_gurps_ready">
+		<list_content_noscroll_alternating_top>
+			<class>gurps_ready_ability</class>
+			<sortby><control>name</control></sortby>
+			<script>
+				function onFilter(w)
+					return window.isPreparing() or DB.getValue(w.getDatabaseNode(), "actionready", 0) == 1;
+				end
+			</script>
+		</list_content_noscroll_alternating_top>
+	</template>
+
+	<windowclass name="gurps_quick_actions">
+		<script>
+			function isPreparing()
+				return parentcontrol.window.actionmode.getValue() == "prepare";
+			end
+			function updateMode()
+				for _,cList in ipairs({ skills, spells, powers, other }) do
+					cList.applyFilter();
+					for _,w in pairs(cList.getWindows()) do
+						w.updateMode();
+					end
+				end
+			end
+		</script>
+		<sheetdata>
+			<anchor_content_top />
+			<list_gurps_ready name="skills">
+				<datasource>.abilities.skilllist</datasource>
+			</list_gurps_ready>
+			<list_gurps_ready name="spells">
+				<datasource>.abilities.spelllist</datasource>
+			</list_gurps_ready>
+			<list_gurps_ready name="powers">
+				<datasource>.abilities.powerlist</datasource>
+			</list_gurps_ready>
+			<list_gurps_ready name="other">
+				<datasource>.abilities.otherlist</datasource>
+			</list_gurps_ready>
+			<spacer_content_top name="bottom_space"><anchored height="6" /></spacer_content_top>
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="gurps_ready_ability">
+		<script file="campaign/scripts/ready_ability.lua" />
+		<sheetdata>
+			<anchor_content_top />
+			<button_checkbox name="actionready">
+				<bounds>3,3,20,20</bounds>
+				<tooltip textres="gurps_action_ready" />
+				<script>
+					function onValueChanged()
+						if window.windowlist and not window.windowlist.window.isPreparing() then
+							window.windowlist.applyFilter();
+						end
+					end
+				</script>
+			</button_checkbox>
+			<buttoncontrol name="check">
+				<bounds>27,3,20,20</bounds>
+				<icon normal="button_roll" pressed="button_roll_down" />
+				<rollable_button_prepared />
+				<script file="campaign/scripts/campaign_rollable.lua" />
+			</buttoncontrol>
+			<label name="kind"><bounds>51,3,54,20</bounds></label>
+			<numberfield name="level">
+				<anchored position="insidetopright" offset="5,3" width="32" height="20" />
+				<font>sheetnumber</font>
+				<readonly />
+			</numberfield>
+			<button_text_sm name="add_effect">
+				<anchored to="level" position="lefthigh" offset="6,0" width="73" />
+				<state textres="gurps_add_effect" />
+				<script>
+					function onButtonPress()
+						window.addAction("effect");
+					end
+				</script>
+			</button_text_sm>
+			<button_text_sm name="add_damage">
+				<anchored to="add_effect" position="lefthigh" offset="6,0" width="74" />
+				<state textres="gurps_add_damage" />
+				<script>
+					function onButtonPress()
+						window.addAction("damage");
+					end
+				</script>
+			</button_text_sm>
+			<button_text_sm name="add_heal">
+				<anchored to="add_damage" position="lefthigh" offset="6,0" width="56" />
+				<state textres="gurps_add_heal" />
+				<script>
+					function onButtonPress()
+						window.addAction("heal");
+					end
+				</script>
+			</button_text_sm>
+			<stringfield name="name">
+				<anchored to="contentanchor" height="20">
+					<left offset="108" />
+					<right offset="-43" />
+					<top offset="3" />
+				</anchored>
+				<font>sheettext</font>
+				<readonly />
+			</stringfield>
+			<spacer_content_top name="row_height"><anchored height="26" /></spacer_content_top>
+			<list_content_noscroll_top name="actions">
+				<datasource>.gurpsactions</datasource>
+				<class>gurps_ability_action</class>
+			</list_content_noscroll_top>
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="gurps_ability_action">
+		<margins control="0,0,0,4" />
+		<script file="campaign/scripts/ability_action.lua" />
+		<sheetdata>
+			<buttoncontrol name="execute">
+				<bounds>28,3,20,20</bounds>
+				<icon normal="button_roll" pressed="button_roll_down" />
+				<rollable_button_abilityaction />
+				<script file="campaign/scripts/campaign_rollable.lua" />
+			</buttoncontrol>
+			<label name="kind"><bounds>51,3,58,20</bounds></label>
+			<stringfield name="expression">
+				<anchored height="20">
+					<left offset="112" />
+					<right offset="-92" />
+					<top offset="3" />
+				</anchored>
+				<font>sheettext</font>
+				<frame name="fielddark" offset="4,3,4,3" hidereadonly="true" />
+			</stringfield>
+			<numberfield name="duration">
+				<anchored position="insidetopright" offset="45,3" width="34" height="20" />
+				<font>sheetnumber</font>
+				<frame name="fielddark" offset="4,3,4,3" hidereadonly="true" />
+				<tooltip textres="gurps_duration" />
+				<min>0</min>
+			</numberfield>
+			<button_idelete name="idelete">
+				<anchored position="insidetopright" offset="6,3" />
+			</button_idelete>
+		</sheetdata>
+	</windowclass>
+</root>

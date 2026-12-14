@@ -44,6 +44,32 @@
 		<sheetdata>
 			<anchor_content_top />
 
+			<button_stringcycler name="actionmode">
+				<anchored position="insidetopleft" offset="14,4" width="105" />
+				<sourceless />
+				<parameters>
+					<defaultlabelres>gurps_view_standard</defaultlabelres>
+					<labelsres>gurps_view_prepare|gurps_view_combat</labelsres>
+					<values>prepare|combat</values>
+				</parameters>
+				<script>
+					function onValueChanged()
+						window.updateMode();
+					end
+				</script>
+			</button_stringcycler>
+			<label name="modehint">
+				<anchored to="actionmode" position="righthigh" offset="16,0">
+					<right parent="contentanchor" offset="-4" />
+				</anchored>
+			</label>
+			<spacer_content_top name="mode_space">
+				<anchored height="32" />
+			</spacer_content_top>
+			<sub_content_hidden_top name="quickactions">
+				<invisible />
+			</sub_content_hidden_top>
+
 			<sub_content_top name="meleecombat">
 				<anchored>
 					<top position="relative" postoffset="10" />
@@ -68,6 +94,7 @@
 	<windowclass name="char_list_meleeweapon" copy="common_list_meleeweapon">
 		<sheetdata>
 			<list_content_labeled_alternating_top name="list">
+				<script file="campaign/scripts/combat_equipment_filter.lua" />
 				<datasource>.combat.meleecombatlist</datasource>
 				<class>char_listitem_meleeweapon</class>
 				<sortby>
@@ -105,6 +132,7 @@
 	<windowclass name="char_list_rangedweapon" copy="common_list_rangedweapon">
 		<sheetdata>
 			<list_content_labeled_alternating_top name="list">
+				<script file="campaign/scripts/combat_equipment_filter.lua" />
 				<datasource>.combat.rangedcombatlist</datasource>
 				<class>char_listitem_rangedweapon</class>
 				<sortby>
@@ -151,6 +179,7 @@
 	<windowclass name="char_list_defense" copy="common_list_defense">
 		<sheetdata>
 			<list_content_labeled_alternating_top name="list">
+				<script file="campaign/scripts/combat_equipment_filter.lua" />
 				<datasource>.combat.defenseslist</datasource>
 				<class>char_listitem_defense</class>
 				<sortby>

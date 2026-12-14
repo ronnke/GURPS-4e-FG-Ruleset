@@ -81,7 +81,7 @@ end
 --
 
 local function getDescriptors(rRoll)
-	return { rRoll.sPool:lower(), rRoll.sWeapon or "", rRoll.sMode or "" };
+	return { (rRoll.sPool or ActionHeal.POOL_HP):lower(), rRoll.sWeapon or "", rRoll.sMode or "" };
 end
 
 local function applyEffectAdds(rSource, rRoll, tAmounts)
@@ -196,6 +196,10 @@ function handleApplyHeal(msgOOB)
 end
 
 function applyHeal(rTarget, sPool, nHeal, sLabel, bPrivateResult)
+	nHeal = tonumber(nHeal) or 0;
+	if (sPool ~= ActionHeal.POOL_HP and sPool ~= ActionHeal.POOL_FP) or not (nHeal > 0 and nHeal < math.huge) then
+		return;
+	end
 	if ActionInjuryRoll.isDead(rTarget) then
 		ActionInjuryRoll.deliverMessage(rTarget, string.format(Interface.getString("heal_message_dead"), ActorManager.resolveDisplayName(rTarget)), bPrivateResult);
 		return;
