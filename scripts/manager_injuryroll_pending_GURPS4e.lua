@@ -191,6 +191,17 @@ function findPlayerPendingNode(sPath)
 	end
 end
 
+function resolvePlayerRequest(msg)
+	local node = InjuryRollPendingManagerGURPS4e.findPlayerPendingNode(msg.sPendingNode);
+	if not node or DB.getValue(node, "kind", "") ~= msg.sKind then
+		return;
+	end
+	local rActor = ActorManager.resolveActor(DB.getChild(node, "..."));
+	if RequestManagerGURPS4e.matchesOwner(rActor, msg.sUser) and ActorManager.getCTNodeName(rActor) == msg.sActor then
+		return node;
+	end
+end
+
 local function removePendingNode(nodePending)
 	if not nodePending then
 		return;
@@ -209,12 +220,14 @@ function removePending(nodePending)
 	if Session.IsHost then
 		removePendingNode(InjuryRollPendingManagerGURPS4e.findPendingNode(sPath));
 	else
-		Comm.deliverOOBMessage({ type = InjuryRollPendingManagerGURPS4e.OOB_MSGTYPE_REMOVE, sPendingNode = sPath }, "");
+		Comm.deliverOOBMessage({ type = InjuryRollPendingManagerGURPS4e.OOB_MSGTYPE_REMOVE, sPendingNode = sPath,
+			sActor = DB.getPath(DB.getChild(nodePending, "...")), sKind = DB.getValue(nodePending, "kind", ""),
+			sUser = Session.UserName }, "");
 	end
 end
 
 function handleRemove(msgOOB)
 	if Session.IsHost then
-		removePendingNode(InjuryRollPendingManagerGURPS4e.findPlayerPendingNode(msgOOB.sPendingNode));
+		removePendingNode(InjuryRollPendingManagerGURPS4e.resolvePlayerRequest(msgOOB));
 	end
 end

@@ -211,16 +211,7 @@ function getCombatantMode(rActor, sKind)
 end
 
 function getActiveOwner(rActor)
-	if not ActorManager.isPC(rActor) then
-		return nil;
-	end
-	local nodeChar = ActorManager.getCreatureNode(rActor);
-	local sOwner = nodeChar and DB.getOwner(nodeChar) or "";
-	if (sOwner ~= "") and StringManager.contains(User.getActiveUsers(), sOwner)
-			and StringManager.contains(User.getActiveIdentities(sOwner), DB.getName(nodeChar)) then
-		return sOwner;
-	end
-	return nil;
+	return RequestManagerGURPS4e.getActiveOwner(rActor);
 end
 
 --
@@ -677,6 +668,7 @@ function onRoll(rSource, _, rRoll)
 	elseif ((rRoll.sThrownId or "") ~= "") or ((rRoll.sPendingNode or "") ~= "") then
 		Comm.deliverOOBMessage({
 			type = ActionInjuryRoll.OOB_MSGTYPE_RESULT,
+			sUser = Session.UserName, sActor = ActorManager.getCTNodeName(rSource), sKind = rRoll.sKind,
 			sOutcome = sOutcome,
 			sThrownId = rRoll.sThrownId,
 			sPendingNode = rRoll.sPendingNode,
@@ -740,11 +732,11 @@ function handleResult(msgOOB)
 		return;
 	end
 	if (msgOOB.sPendingNode or "") ~= "" then
-		local nodePending = InjuryRollPendingManagerGURPS4e.findPlayerPendingNode(msgOOB.sPendingNode);
+		local nodePending = InjuryRollPendingManagerGURPS4e.resolvePlayerRequest(msgOOB);
 		if nodePending and DB.getValue(nodePending, "malesonly", 0) ~= 1 then
 			ActionInjuryRoll.applyOutcome(nil, msgOOB.sOutcome, msgOOB.sPendingNode);
 		end
 		return;
 	end
-	InjuryRollQueueManagerGURPS4e.onPlayerResult(msgOOB.sThrownId, msgOOB.sOutcome, msgOOB.sDeclined == "1");
+	InjuryRollQueueManagerGURPS4e.handlePlayerResult(msgOOB);
 end
