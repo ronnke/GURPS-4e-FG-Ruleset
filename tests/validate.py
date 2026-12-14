@@ -24,8 +24,9 @@ def documents(read):
     return docs
 
 
-def validate(files, read, core, compile_lua):
+def validate(files, core, compile_lua):
     """Use case-sensitive paths even when checking a Windows checkout."""
+    read = files.__getitem__
     docs = documents(read)
     layers = [*documents(core.read).values(), *docs.values()]
     available = set(files) | set(core.namelist())

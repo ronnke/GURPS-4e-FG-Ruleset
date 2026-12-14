@@ -1,6 +1,6 @@
 # Phase 4 — Architectural consolidation
 
-**Status** — In progress on `codex/phase-4-architecture` from `18bef5a`.
+**Status** — Test build, live validation pending. Built on `codex/phase-4-architecture` from `18bef5a`.
 
 **Goal** — Make the Fantasy Grounds GURPS 4e ruleset easier to maintain and update. Use native CoreRPG hooks and handlers wherever they support GURPS behaviour. Use the installed 5E ruleset as a reference for organising managers and action lifecycles.
 
@@ -92,7 +92,9 @@ The test runner needs Python 3 and Lupa with Lua 5.1 support. The last reviewed 
 
 ## 4.8 — Review, validation and packaging
 
-- [ ] Review the full change set against `18bef5a`. Run the expanded suite and `git diff --check 18bef5a HEAD`. Resolve regressions and document outstanding risks.
-- [ ] Build a separate `GURPS.pak` from the reviewed commit. Include runtime assets and licences, put `base.xml` at the archive root, and exclude Git metadata, tests and planning files. Check archive integrity, included scripts, XML references, controls and strings. Preserve existing builds and the installed ruleset.
+- [x] Review the full change set against `18bef5a`. Run the expanded suite and `git diff --check 18bef5a HEAD`. Resolve regressions and document outstanding risks.
+- [x] Build a separate `GURPS.pak` from the reviewed commit. Include runtime assets and licences, put `base.xml` at the archive root, and exclude Git metadata, tests and planning files. Check archive integrity, included scripts, XML references, controls and strings. Preserve existing builds and the installed ruleset.
 - [ ] Run the [in-app checklist](tests/README.md) with a GM and a connected player using a copy of an existing campaign. Record results separately from automated checks. If live testing is unavailable, identify the unverified cases and label the package a test build.
-- [ ] Report the branch, stage commits, retained overrides and reasons, test results, live validation status, package location and any compatibility limitations.
+- [x] Report the branch, stage commits, retained overrides and reasons, test results, live validation status, package location and any compatibility limitations.
+
+**Outcome** — Reviewed against 18bef5a and corrected the ownership check for controlled non-PC actors using CoreRPG. The commit-based test build goes under build/phase-4-test-<commit>/GURPS.pak. The archive validator checks 275 runtime files including licences and runs the suite directly from the package. No live GM and connected player were available. All in-app cases in tests/README.md remain outstanding. All 45 test groups and whitespace checks passed.

@@ -18,9 +18,11 @@ function normalizeEffectDice(s)
 	end
 	return sHead .. sNew .. sTail;
 end
+
 local AMOUNT_DISABLED = "disabled";
 local _tRoundingWords = { ["up"] = "up", ["down"] = "down", ["nearest"] = "nearest" };
 local _tRoundingOrder = { "up", "nearest", "down" };
+
 function isRoundingTag(sTag)
 	return _tRoundingWords[StringManager.trim(tostring(sTag or ""):sub(2, -2)):lower()] ~= nil;
 end
@@ -63,6 +65,7 @@ function splitEffectAmount(s)
 	end
 	return sTag .. ": " .. StringManager.trim(sBody), tAmount;
 end
+
 function parseEffectCompSimple(s, fnParse)
 	local sParse, tAmount = EffectManagerGURPS4e.splitEffectAmount(s);
 	local tCompData = fnParse(EffectManagerGURPS4e.normalizeEffectDice(sParse));
@@ -94,6 +97,7 @@ function pickRounding(sRound1, sRound2)
 	end
 	return nil;
 end
+
 --
 -- Set values
 --
@@ -306,6 +310,7 @@ function getScoreBonus(rActor, sKey)
 	local tValues = EffectManagerGURPS4e.getScoreValues(rActor);
 	return tValues[_tBracketScores[sKey] or ""] or 0;
 end
+
 function getAmountsMultiplierText(tAmounts)
 	local tText = {};
 	for _,tComp in ipairs(tAmounts.tMult or {}) do

@@ -114,7 +114,6 @@ end
 -- Adding effects
 --
 
-
 function setupNoTickUnits(rEffect)
 	if not rEffect then
 		return false;
@@ -132,6 +131,7 @@ function setupNoTickUnits(rEffect)
 	rEffect.sUnits = "";
 	return true;
 end
+
 --
 -- Expirations in effect text
 --

@@ -11,6 +11,12 @@ The runner looks for `../CoreRPG.pak` by default. To use another installed copy,
 
 The runner follows XML includes from base.xml, checks case-sensitive file references, control templates, window classes and literal strings, and compiles runtime Lua including inline scripts with Lua 5.1. It runs regression, character and party, ability sequence, effect, action and multiplayer request suites in separate runtimes. These use CoreRPG's callback dispatch, party roster, power actions, action queue, effect queries, modifier stack and turn traversal. The tests substitute in-memory records, UI callbacks, dice throws and network responses.
 
+## Phase 4 test build
+
+Run `python tests/build.py` after committing the reviewed changes. The script archives the runtime files and licences from HEAD into `build/phase-4-test-<commit>/GURPS.pak`. It checks the archive against the commit and runs the suite using the packaged runtime. To retest a package, use `python tests/run.py --package <path>`. The installed ruleset is left in place.
+
+**Live validation pending.** No connected GM and player session was available. All items below remain unverified in Fantasy Grounds. Use a copy of an existing campaign with matching host and player code. In particular, verify a manual injury roll and removal, owner disconnect and identity switch during automatic injury and resistance rolls, a CT deletion during a hold, and delivery of private chat and dice-tower results.
+
 ## In-app checks before release
 
 - With an extension observing `onActionPostTargeting`, check for a single targeting callback on a split roll. During a party check, leave one actor waiting on consciousness, enter another GM modifier and release the held actor. It should use the original group bonus and leave the new modifier untouched.

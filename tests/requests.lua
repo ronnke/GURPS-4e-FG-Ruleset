@@ -6,6 +6,7 @@ local function identity(v) return v end
 local function noop() end
 local messages, thrown, applied, deleted = {}, {}, {}, 0
 ActorManager = {
+	getOwner = ActorManager.getOwner, isOwner = ActorManager.isOwner,
 	resolveActor=function(v) if v==actor or v==actor.path then return actor end end,
 	getCreatureNode=identity, getCTNode=identity, getCTNodeName=function(a) return a.path end,
 	isPC=function(v) return v==actor end,
@@ -159,3 +160,13 @@ send(result)
 send(result)
 assert(#applied==5 and not queue.isThrown(req.sId))
 print("PASS player injury round trip through native OOB dispatch")
+
+-- Ownership of a controlled non-PC is resolved by Core, too. Injury requests
+-- and sequence payments remain restricted to PCs.
+local isPC = ActorManager.isPC
+ActorManager.isPC = function() return false end
+appliedAction = false
+consciousness.handleAction({user="Pat",sActor=actor.path,sId="3"})
+assert(appliedAction and not RequestManagerGURPS4e.ownsPC(actor))
+ActorManager.isPC = isPC
+print("PASS CoreRPG actor ownership for controlled combatants")
