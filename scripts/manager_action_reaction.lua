@@ -15,8 +15,7 @@ local _tReactionLevels = {
 local REACTION_LEVEL_BEST = "Excellent";
 
 function onInit()
-	ActionsManager.registerModHandler("reaction", ActionReaction.modRoll);
-	ActionsManager.registerResultHandler("reaction", ActionReaction.onRoll);
+	ActionsManagerGURPS4e.registerRollHandlers("reaction", ActionReaction.modRoll, ActionReaction.onRoll);
 end
 
 function getRoll()
@@ -28,14 +27,7 @@ function performRoll(draginfo, rActor)
 end
 
 function getPreviewText(rActor)
-	local rRoll = ActionReaction.getRoll();
-	if not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
-		return nil;
-	end
-	if DisabledRollManagerGURPS4e.isDisabledAfterEffects(rRoll) then
-		return ActionsManagerGURPS4e.getDisabledPreviewText("Reaction");
-	end
-	return ActionsManagerGURPS4e.getPreviewText("Reaction", ActionsManagerGURPS4e.getDicePreviewText(rRoll, "3d"), "3d");
+	return ActionsManagerGURPS4e.getDiceRollPreview(rActor, ActionReaction.getRoll(), "Reaction", "3d", nil, true);
 end
 
 function modRoll(rSource, rTarget, rRoll)

@@ -4,9 +4,7 @@
 --
 
 function onInit()
-	ActionsManager.registerModHandler("ranged", ActionRanged.modRanged);
-	ActionsManager.registerPostRollHandler("ranged", ActionRanged.onRangedRoll);
-	ActionsManager.registerResultHandler("ranged", ActionRanged.onRanged);
+	ActionsManagerGURPS4e.registerRollHandlers("ranged", ActionRanged.modRanged, ActionRanged.onRanged, ActionRanged.onRangedRoll);
 end
 
 --
@@ -78,8 +76,7 @@ function getRoll(_, sNode)
 end
 
 function modRanged(rSource, rTarget, rRoll)
-	ActionsManagerGURPS4e.applyAttackEffects(rSource, rTarget, rRoll, "ranged");
-	ActionsManagerGURPS4e.applyAttackSizeModifier(rSource, rTarget, rRoll, "ranged");
+	ActionsManagerGURPS4e.modAttack(rSource, rTarget, rRoll, "ranged");
 	ActionRanged.applyRangeModifier(rSource, rTarget, rRoll);
 end
 
@@ -97,9 +94,7 @@ function onRanged(rSource, rTarget, rRoll)
 		return;
 	end
 
-	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-	local sWeapon = ActionsManagerGURPS4e.getWeaponLabel(rRoll.sWeapon, rRoll.sMode);
-	local nTotal, nTarget = ActionsManagerGURPS4e.setSuccessRollText(rMessage, rTarget, rRoll, sWeapon);
+	local rMessage, nTotal, nTarget = ActionsManagerGURPS4e.createAttackMessage(rSource, rTarget, rRoll);
 
 	local nHits = ActionRanged.getRapidFireHits(rRoll, nTotal, nTarget);
 	if nHits > 0 then

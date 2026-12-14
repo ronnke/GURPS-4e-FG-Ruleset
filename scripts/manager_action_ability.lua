@@ -16,8 +16,7 @@ function onInit()
 		["OTHER"] = { tDescriptors = { "other" }, sTag = EffectManagerGURPS4e.TAG_OTHER },
 	};
 
-	ActionsManager.registerModHandler("ability", ActionAbility.modRoll);
-	ActionsManager.registerResultHandler("ability", ActionAbility.onRoll);
+	ActionsManagerGURPS4e.registerRollHandlers("ability", ActionAbility.modRoll, ActionAbility.onRoll);
 end
 
 function getRoll(sKind, sTargetDesc, nTarget, sAbilityNode, sAttribute)
@@ -89,7 +88,6 @@ function onRoll(rSource, rTarget, rRoll)
 		return;
 	end
 
-	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-	ActionsManagerGURPS4e.setSuccessRollText(rMessage, rTarget, rRoll, rRoll.sTargetDesc or "");
+	local rMessage = ActionsManagerGURPS4e.createSuccessMessage(rSource, rTarget, rRoll, rRoll.sTargetDesc or "");
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end

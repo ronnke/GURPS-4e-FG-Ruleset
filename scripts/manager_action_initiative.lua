@@ -15,8 +15,7 @@ local _tRandomInit = {
 function onInit()
 	OOBManager.registerOOBMsgHandler(OOB_MSGTYPE_APPLYINIT, ActionInitiative.handleApplyInit);
 
-	ActionsManager.registerModHandler("initiative", ActionInitiative.modRoll);
-	ActionsManager.registerResultHandler("initiative", ActionInitiative.onRoll);
+	ActionsManagerGURPS4e.registerRollHandlers("initiative", ActionInitiative.modRoll, ActionInitiative.onRoll);
 end
 
 function getRandomInit()
@@ -53,12 +52,12 @@ end
 function getPreviewText(rActor)
 	local tRandomInit = ActionInitiative.getRandomInit();
 	local rRoll = ActionInitiative.getRoll();
-	if not rRoll or not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
+	if not rRoll then
 		return nil;
 	end
 	local sDice = (tRandomInit.nSides == 6) and "1d" or ("1d" .. tRandomInit.nSides);
 	local sScale = (tRandomInit.nScale == 1) and "" or ("/" .. (1 / tRandomInit.nScale));
-	return ActionsManagerGURPS4e.getPreviewText("Initiative", ActionsManagerGURPS4e.getDicePreviewText(rRoll, sDice, sScale), sDice .. sScale);
+	return ActionsManagerGURPS4e.getDiceRollPreview(rActor, rRoll, "Initiative", sDice, sScale);
 end
 
 --
@@ -101,20 +100,19 @@ function onRoll(rSource, _, rRoll)
 end
 
 function notifyApplyInit(rSource, rRoll, nTotal)
-	local msgOOB = UtilityManager.encodeRollToOOB(rRoll);
-	msgOOB.type = ActionInitiative.OOB_MSGTYPE_APPLYINIT;
-	msgOOB.sSourceNode = ActorManager.getCreatureNodeName(rSource);
+	local msgOOB = ActionsManagerGURPS4e.buildApplyMessage(ActionInitiative.OOB_MSGTYPE_APPLYINIT, rSource, rRoll);
 	msgOOB.nTotal = nTotal;
 	Comm.deliverOOBMessage(msgOOB, "");
 end
 
 function handleApplyInit(msgOOB)
-	if not Session.IsHost then
-		return;
-	end
-	local nodeCT = ActorManager.getCTNode(ActorManager.resolveActor(msgOOB.sSourceNode));
+	local rSource = ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sSourceNode);
+	local nodeCT = rSource and ActorManager.getCTNode(rSource);
 	if not nodeCT then
 		return;
 	end
 	DB.setValue(nodeCT, "speed", "number", (tonumber(msgOOB.nTotal) or 0) + ActorManagerGURPS4e.getCombatantBasicSpeed(nodeCT));
 end
+
+notifyApply = notifyApplyInit;
+handleApply = handleApplyInit;

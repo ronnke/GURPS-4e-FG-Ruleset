@@ -9,6 +9,30 @@ function onInit()
 	GameManager.addEventFunction("onActionPostTargeting", ActionsManagerGURPS4e.onPostTargeting);
 end
 
+-- Use the native per-type slots. Preserve legacy callback names at registration
+-- so extensions wrapping those functions before onInit still participate.
+function registerRollHandlers(sType, fnMod, fnResult, fnPostRoll)
+	ActionsManager.registerModHandler(sType, fnMod);
+	if fnPostRoll then
+		ActionsManager.registerPostRollHandler(sType, fnPostRoll);
+	end
+	ActionsManager.registerResultHandler(sType, fnResult);
+end
+
+-- Damage and initiative carry a full roll. Healing has a smaller wire format.
+function buildApplyMessage(sType, rSource, rRoll)
+	local msg = UtilityManager.encodeRollToOOB(rRoll);
+	msg.type = sType;
+	msg.sSourceNode = ActorManager.getCreatureNodeName(rSource);
+	return msg;
+end
+
+function resolveApplyActor(sNode)
+	if Session.IsHost and (sNode or "") ~= "" then
+		return ActorManager.resolveActor(sNode);
+	end
+end
+
 -- CoreRPG provides one post-resolution callback per action type.
 function addPostResolveHandler(sType, fn)
 	local fnPrevious = GameManager.getMultiKeyFunction("onActionPostResolve", sType);
@@ -360,6 +384,11 @@ function applyRollEffectModifier(rRoll, nMod, nCount)
 	end
 end
 
+function modAttack(rSource, rTarget, rRoll, sType)
+	ActionsManagerGURPS4e.applyAttackEffects(rSource, rTarget, rRoll, sType);
+	ActionsManagerGURPS4e.applyAttackSizeModifier(rSource, rTarget, rRoll, sType);
+end
+
 function applyAttackEffects(rSource, rTarget, rRoll, sAttackType)
 	local nodeMode = DB.findNode(rRoll.sNode or "");
 	local sMode = nodeMode and DB.getValue(nodeMode, "name", "") or "";
@@ -435,6 +464,17 @@ function applyPreviewEffects(rActor, rRoll, rTarget)
 	rRoll.bPreview = true;
 	fnMod(rActor, rTarget, rRoll);
 	return true;
+end
+
+function getDiceRollPreview(rActor, rRoll, sLabel, sDice, sScale, bCanDisable)
+	if not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
+		return nil;
+	end
+	if bCanDisable and DisabledRollManagerGURPS4e.isDisabledAfterEffects(rRoll) then
+		return ActionsManagerGURPS4e.getDisabledPreviewText(sLabel);
+	end
+	local sValue = ActionsManagerGURPS4e.getDicePreviewText(rRoll, sDice, sScale);
+	return ActionsManagerGURPS4e.getPreviewText(sLabel, sValue, sDice .. (sScale or ""));
 end
 
 function getWeaponLabel(sWeapon, sMode)
@@ -552,6 +592,17 @@ function setSuccessRollText(rMessage, rTarget, rRoll, sLabel, sTargetFlag)
 		ActionsManagerGURPS4e.getRollResultText(nTotal, nTarget)
 	);
 	return nTotal, nTarget;
+end
+
+function createSuccessMessage(rSource, rTarget, rRoll, sLabel, sFlag)
+	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
+	local nTotal, nTarget = ActionsManagerGURPS4e.setSuccessRollText(rMessage, rTarget, rRoll, sLabel, sFlag);
+	return rMessage, nTotal, nTarget;
+end
+
+function createAttackMessage(rSource, rTarget, rRoll)
+	local sLabel = ActionsManagerGURPS4e.getWeaponLabel(rRoll.sWeapon, rRoll.sMode);
+	return ActionsManagerGURPS4e.createSuccessMessage(rSource, rTarget, rRoll, sLabel);
 end
 
 function outputRollMessage(rRoll, rMessage)
