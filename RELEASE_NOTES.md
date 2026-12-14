@@ -11,6 +11,14 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - The party sheet's **GM** tab rolls an attribute or a named skill for the party. Enter an attribute such as `Per` or the exact skill name, including any specialisation. Matching ignores case. **Refresh** updates the targets after changes. **Roll party** uses normal roll visibility and **Secret roll** sends results to the GM. Each character needs one matching entry with a positive target number.
 - The GM tab also keeps private notes and named counters with current and maximum values for each PC. Removing and re-adding the same character retains these records.
 
+### Optional ability sequences
+
+- In **Combat → Preparation**, tick the box immediately before **+ Heal** to configure a sequence. Choose **Targets** or **Self** and, optionally, an attribute for resistance. Tick the left box to include the ability in Combat.
+- Set each linked action to **Success**, **Failure** or **Either**. **Manual** is the default for existing and new actions. The ordinary check and individual action buttons still work independently.
+- Enter the exact name of a character resource, or leave the field blank for FP. Enter separate whole-number costs for success and failure. Both default to zero.
+- In the **Combat** view, select the intended combat tracker targets and click **Run**. The ability rolls once. After a success, each target that passes its resistance check is excluded. A fully resisted use costs nothing. The GM spends the applicable cost once and queues the matching actions in creation order.
+- See the [sequence guide](EFFECTS_GUIDE.md#ability-sequences) for examples, visibility and cancellation.
+
 ### Effects
 - **Roll modifiers:** `ATK`, `DEF`, `DMG`, `INIT`, `REACT`, `CHECK`, attribute tags, `SKILL`, `SPELL`, `POWER` and `OTHER`, plus `@ATK` and `@DEF` for rolls against the bearer. Filter by name, weapon, melee or ranged, and damage type.
 - **Damage taken:** `DR`, `VULN`, `DMGRED`, `IMMUNE` and `@DMG` (added to each hit before DR), applied in the CT damage window. Filter by hit location, damage type, weapon and mode, and melee or ranged.

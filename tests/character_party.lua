@@ -262,3 +262,39 @@ assert(not shown and filter.onFilter(hidden) and callbacks == 1)
 view.onClose()
 assert(callbacks == 0)
 print("PASS NPC compatibility, view changes, editing and equipment filters")
+
+local function control()
+	local c = { setReadOnly = noop, setAnchor = noop, setTooltipText = noop, setIcons = noop, setValue = noop }
+	c.setVisible = function(visible) c.visible = visible end
+	return c
+end
+local row, child = ready_ability, ability_action
+row.self, child.self = row, child
+row.getDatabaseNode = function() return spell end
+child.getDatabaseNode = function() return heal end
+child.windowlist = {window = row}
+row.actions = {getWindows = function() return {child} end}
+for _,key in ipairs({"actionready", "seqenabled", "settings", "run", "name", "add_heal", "add_effect", "add_damage"}) do
+	row[key] = control()
+end
+for _,key in ipairs({"kind", "execute", "expression", "duration", "seqwhen", "idelete"}) do
+	child[key] = control()
+end
+row.seqenabled.getValue = function() return spell.seqenabled or 0 end
+row.settings.setValue = function(class, node)
+	assert(class == "gurps_sequence_settings" and node == spell)
+	row.settings.subwindow = {}
+end
+mode = "prepare"
+row.updateMode()
+assert(not row.settings.subwindow and row.seqenabled.visible and not child.seqwhen.visible)
+spell.seqenabled = 1
+row.updateMode()
+assert(row.settings.visible and child.seqwhen.visible and not row.run.visible)
+mode = "combat"
+row.updateMode()
+assert(row.run.visible and not row.settings.visible and not child.seqwhen.visible and not child.idelete.visible)
+spell.seqenabled = 0
+row.updateMode()
+assert(not row.run.visible)
+print("PASS sequence opt-in, lazy settings and Combat controls")

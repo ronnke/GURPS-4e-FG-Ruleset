@@ -9,9 +9,13 @@ python tests/run.py
 
 The runner looks for `../CoreRPG.pak` by default. To use another installed copy, pass its full path as the first argument. Use a trusted package because the runner executes Lua from it.
 
-The runner parses the XML, checks included scripts and XML files, compiles Lua including inline scripts with Lua 5.1, and runs `regression.lua` and `character_party.lua` in separate runtimes. These use CoreRPG's callback dispatch, party roster, power actions, effect queries, modifier stack and turn traversal. The tests substitute in-memory records, UI callbacks, dice throws and network responses.
+The runner parses the XML, checks included scripts and XML files, compiles Lua including inline scripts with Lua 5.1, and runs `regression.lua`, `character_party.lua` and `ability_sequence.lua` in separate runtimes. These use CoreRPG's callback dispatch, party roster, power actions, action queue, effect queries, modifier stack and turn traversal. The tests substitute in-memory records, UI callbacks, dice throws and network responses.
 
 ## In-app checks before release
+
+- Open an existing PC in Standard and confirm all prior actions remain manual. Configure a sequence at minimum sheet width, reopen the sheet, then check the linked actions, costs and Run button in Combat. Confirm that the individual check, drag, hotkey and party roll still run independently.
+- Run the healing example in the [sequence guide](../EFFECTS_GUIDE.md#ability-sequences) on self and multiple targets. Check both branches, a disabled roll, a pending consciousness check, an insufficient pool, and a timed effect followed by a check of its modifier. Confirm the GM's modifier stack survives a player's sequence.
+- With a second client, test public, secret and dice-tower checks, mixed resistance results, changing targets mid-roll, disconnecting a targeted player and cancelling a pending request. Verify the chat recipients and exactly one resource deduction. Check that a late reply has no effect.
 
 - Cycle a populated PC sheet through Standard, Preparation and Combat. Prepare an ability from each list, add actions, then change equipped items. Reopen the sheet and check that Standard shows every entry and that the selections persist. Check the locked sheet and an NPC sheet.
 - Click and drag each action. Compare a skill with its original sheet roll. Apply a timed effect, check its expiry, then delete the action in Preparation. Check HP and FP healing with zero, one and multiple targets, including a full pool and a dead actor. Try `HEAL: 1 hp` and `@HEAL: /2 fp` in the Effect Builder.

@@ -20,7 +20,14 @@ function updateMode()
 	add_heal.setVisible(bEdit);
 	add_damage.setVisible(bEdit);
 	add_effect.setVisible(bEdit);
-	name.setAnchor("right", "contentanchor", "right", "absolute", bEdit and -267 or -43);
+	local bSequence = seqenabled.getValue() == 1;
+	seqenabled.setVisible(bEdit);
+	run.setVisible(bSequence and not bEdit);
+	if bEdit and bSequence and not settings.subwindow then
+		settings.setValue("gurps_sequence_settings", getDatabaseNode());
+	end
+	settings.setVisible(bEdit and bSequence);
+	name.setAnchor("right", "contentanchor", "right", "absolute", bEdit and -292 or (bSequence and -112 or -43));
 	for _,w in pairs(actions.getWindows()) do
 		w.updateMode();
 	end

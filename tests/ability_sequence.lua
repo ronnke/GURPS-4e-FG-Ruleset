@@ -1,0 +1,411 @@
+-- Real CoreRPG dispatch, queue and completion handling, with controlled dice and OOB delivery.
+local function noop() end
+local function identity(x) return x end
+local function no() return false end
+local function yes() return true end
+Session = {IsHost = false, UserName = "GM"}
+Interface = {getString = identity}
+Input = {isControlPressed = no, isShiftPressed = no}
+OptionsManager = {isOption = no}
+Utility = {encodeJSON = identity, decodeJSON = identity, getDiceTotal = function() return 0 end}
+local handlers, outgoing, warnings, thrown, records = {}, {}, {}, {}, {}
+OOBManager = {registerOOBMsgHandler = function(k, fn) handlers[k] = fn end}
+Comm = {
+	registerSlashHandler = noop,
+	deliverOOBMessage = function(msg, recipient)
+		table.insert(outgoing, {msg = msg, recipient = recipient})
+	end,
+}
+ChatManager = {SystemMessage = function(s) table.insert(warnings, s) end}
+local function node(path, fields)
+	fields.path = path
+	records[path] = fields
+	return fields
+end
+local pc = node("charsheet.id-1", {owner = "Pat"})
+local a = node("combattracker.list.id-2", {["attributes.will"] = 12})
+local b = node("combattracker.list.id-3", {["attributes.will"] = 14})
+pc.ct = "combattracker.list.id-1"
+records[pc.ct] = pc
+local list = node(pc.path .. ".abilities.spelllist", {parent = pc})
+local spell = node(list.path .. ".id-1", {name = "Restore", level = 13, parent = list})
+local pool = {name = "Mana", resource_level = 7, min_level = 1}
+pc["traits.resourcelist"] = {pool}
+local heal = {path = "id-1", type = "heal", expression = "2 HP", seqwhen = "success"}
+local effect = {path = "id-2", type = "effect", expression = "Light; PER: 1", duration = 3, seqwhen = "either"}
+local fail = {path = "id-3", type = "effect", expression = "Dazed", seqwhen = "failure"}
+local manual = {path = "id-4", type = "heal", expression = "1d"}
+spell.gurpsactions = {effect, fail, manual, heal}
+DB = {
+	getPath = function(v) return v.path end,
+	findNode = function(path) return records[path] end,
+	getName = function(v) return v.path:match("[^.]+$") end,
+	getParent = function(v) return v.parent end,
+	getValue = function(v, key, default) return v[key] or default end,
+	setValue = function(v, key, _, value) v[key] = value end,
+	getChildList = function(v, key)
+		local result = {}
+		for i,value in ipairs(v[key] or {}) do result[i] = value end
+		return result
+	end,
+	getOwner = function(v) return v.owner end,
+	isOwner = yes,
+}
+ActorManager = {
+	getCreatureNodeName = function(v) return v and v.path or "" end,
+	getCreatureNode = identity,
+	getCTNode = identity,
+	getCTNodeName = function(v) return v and (v.ct or v.path) or "" end,
+	resolveActor = function(v)
+		if type(v) == "string" then return records[v] end
+		if v == pc or v == a or v == b then return v end
+	end,
+	isEqual = function(x,y) return x == y end,
+	isPC = yes,
+}
+local targets = {a, b}
+TargetingManager = {getFullTargets = function() return targets end}
+CombatManager.isTrackerCT = no
+CombatManager.isCTHidden = function(v) return v and v.hidden end
+ActionInjuryRoll.isCombatant = no
+ActionInjuryRoll.getActiveOwner = function(v) return v.owner end
+DiceRollManager.resolveAction = noop
+DiceRollManager.getActorDiceSkin = noop
+EffectManagerGURPS4e.getEffectComps = function() return {} end
+EffectVarManager.onInit()
+Session.IsHost = true
+local seq, resist = AbilitySequenceGURPS4e, ResistanceManagerGURPS4e
+local core = ActionsPerformManager
+local after = 0
+GameManager.setMultiKeyFunction("onActionPostResolve", "ability", function() after = after + 1 end)
+GameManager.setFunction("onActionGetRoll", function(_, _, entry) return entry.other end)
+ActionAbility.onInit()
+ActionHeal.onInit()
+ActionDamage.onInit()
+ActionsManagerGURPS4e.onInit()
+AbilityActionsGURPS4e.onInit()
+core.onInit()
+seq.onInit()
+resist.onInit()
+assert(GameManager.callFunction("onActionGetRoll", pc, {}, {other = 7}) == 7)
+ActionsManager.roll = function(actor, selected, roll)
+	table.insert(thrown, {actor = actor, targets = selected, roll = roll})
+end
+-- Chat and the final application are tested separately.
+ActionAbility.onRoll = noop
+for _,kind in ipairs({"ability", "heal", "damage", "effect"}) do
+	ActionsManager.registerResultHandler(kind, noop)
+end
+local function deliver()
+	local nextMsg = table.remove(outgoing, 1)
+	assert(nextMsg, "expected a network message")
+	handlers[nextMsg.msg.type](nextMsg.msg)
+	return nextMsg.msg
+end
+local function step(kind, expectedActor, nDice)
+	local t = table.remove(thrown, 1)
+	assert(t and t.roll.sType == kind, "expected " .. kind .. ", got " .. (t and t.roll.sType or "nothing"))
+	assert(t.actor == expectedActor)
+	local roll = t.roll
+	roll.nTotal = (nDice or 0) + roll.nMod
+	if #(t.targets or {}) == 0 then
+		ActionsManager.resolveAction(t.actor, nil, roll)
+	else
+		for _,target in ipairs(t.targets) do
+			ActionsManager.resolveAction(t.actor, target, roll)
+		end
+	end
+	return t
+end
+local function flush()
+	while #outgoing > 0 do deliver() end
+end
+local function idle()
+	assert(not core.peekActorActionQueueData(pc) and #thrown == 0 and #outgoing == 0)
+	assert(not ModifierManager.isLocked() and not EffectManager.isDelayedUpdate())
+end
+
+seq.start(spell)
+idle()
+ActionsManager.performAction(nil, pc, AbilityActionsGURPS4e.getCheck(spell))
+step("ability", pc, 10)
+flush()
+assert(after == 1)
+idle()
+spell.seqenabled, spell.seqpool, spell.seqcost, spell.seqfailcost = 1, " mana ", 3, 1
+ModifierStack.setFreeAdjustment(2)
+seq.start(spell)
+targets = {b} -- selection changes in flight must not redirect the actions
+local cast = step("ability", pc, 14)
+assert(after == 2 and pool.resource_level == 4 and #thrown == 2)
+seq.onCheck(pc, cast.roll)
+assert(pool.resource_level == 4 and #thrown == 2)
+flush()
+assert(step("heal", pc).targets[1] == a)
+flush()
+assert(#thrown == 1)
+assert(step("heal", pc).targets[1] == b)
+flush()
+local linked = step("effect", pc)
+assert(linked.roll.nMod == 3 and #linked.targets == 2)
+flush()
+idle()
+print("PASS opt-in sequences, target snapshots, native queue, chained hooks and one cost per cast")
+
+spell.seqresist = "WILL"
+seq.start(spell)
+step("ability", pc, 17)
+flush()
+assert(pool.resource_level == 3)
+assert(step("effect", pc).roll.sDesc:find("Light"))
+flush()
+assert(step("effect", pc).roll.sDesc:find("Dazed"))
+flush()
+idle()
+seq.start(spell)
+assert(warnings[#warnings] == "gurps_sequence_insufficient")
+pool.resource_level = 7
+pc["traits.resourcelist"][2] = {name = "mana"}
+seq.start(spell)
+assert(warnings[#warnings] == "gurps_sequence_pool")
+pc["traits.resourcelist"][2] = nil
+targets = {}
+seq.start(spell)
+assert(warnings[#warnings] == "gurps_sequence_target")
+idle()
+print("PASS failure branch, manual exclusion, resource floor, ambiguous resource and absent target")
+
+targets = {a,b}
+seq.start(spell)
+step("ability", pc, 10)
+flush()
+step("resistance", a, 9)
+flush()
+assert(pool.resource_level == 7 and #thrown == 1)
+step("resistance", b, 16)
+flush()
+assert(pool.resource_level == 4 and #thrown == 1)
+assert(step("heal", pc).targets[1] == b)
+flush()
+assert(step("effect", pc).targets[1] == b)
+flush()
+idle()
+targets = {a}
+seq.start(spell)
+step("ability", pc, 10)
+flush()
+step("resistance", a, 4)
+flush()
+assert(pool.resource_level == 4)
+idle()
+print("PASS mixed resistance results and fully resisted casts")
+
+
+-- A normal player cast is resolved on its owner, then checked on the GM.
+pool.resource_level = 7
+Session.IsHost, Session.UserName, a.owner = false, "Pat", "Player"
+seq.start(spell)
+step("ability", pc, 8)
+assert(pool.resource_level == 7 and #thrown == 0)
+Session.IsHost, Session.UserName = true, "GM"
+local result = outgoing[1].msg
+local wrong = UtilityManager.copyDeep(result)
+wrong.sUser = "Other"
+seq.handleResult(wrong)
+assert(#outgoing == 2)
+deliver()
+deliver()
+assert(outgoing[1].recipient == "Player")
+local request = outgoing[1].msg
+resist.handleResult({sId = request.sId, sTarget = b.path, sUser = "Player", sResult = "failed"})
+assert(#thrown == 0)
+Session.IsHost, Session.UserName = false, "Player"
+deliver()
+step("resistance", a, 16)
+Session.IsHost, Session.UserName = true, "GM"
+local answer = deliver()
+deliver()
+resist.handleResult(answer)
+assert(pool.resource_level == 4 and #thrown == 1)
+step("heal", pc)
+flush()
+step("effect", pc)
+flush()
+idle()
+print("PASS owner requests, host validation, unrelated and late replies")
+
+-- GM fallback and cancelling pending requests must not charge the caster twice.
+seq.start(spell)
+step("ability", pc, 9)
+local pending = table.remove(outgoing, 1).msg
+flush()
+resist.onLogin("Player", false)
+resist.handleResult({sId = pending.sId, sTarget = a.path, sUser = "Player", sResult = "failed"})
+step("resistance", a, 9)
+flush()
+assert(pool.resource_level == 4)
+idle()
+seq.start(spell)
+step("ability", pc, 9)
+pending = table.remove(outgoing, 1).msg
+flush()
+resist.cancel()
+resist.handleResult({sId = pending.sId, sTarget = a.path, sUser = "Player", sResult = "failed"})
+assert(pool.resource_level == 4)
+idle()
+print("PASS resistance fallback and cancellation")
+
+local fatigue = 0
+ActorManagerGURPS4e.getFatiguePoints = function() return 10 end
+ActorManagerGURPS4e.getFatigue = function() return fatigue end
+InjuryManagerGURPS4e.applyInjury = function(_, actor, kind, amount, label, _, secret)
+	assert(actor == pc and kind == "FP" and label == "Restore" and secret)
+	fatigue = fatigue + amount
+end
+spell.seqpool = ""
+Input.isControlPressed = yes
+seq.start(spell)
+assert(step("ability", pc, 9).roll.bSecret)
+flush()
+assert(step("resistance", a, 15).roll.bSecret)
+flush()
+assert(step("heal", pc).roll.bSecret)
+flush()
+assert(step("effect", pc).roll.bSecret)
+flush()
+assert(fatigue == 3)
+idle()
+print("PASS secret resistance and fatigue costs through injury manager")
+
+Input.isControlPressed = no
+a.owner = nil
+spell.seqpool, spell.seqresist, spell.seqcost = "Mana", "", 0
+local damage = {path = "id-0", type = "damage", expression = "1d burn", seqwhen = "success"}
+spell.gurpsactions = {damage, effect}
+local disabled = 0
+DisabledRollManagerGURPS4e.outputNotice = function() disabled = disabled + 1 end
+EffectManagerGURPS4e.getEffectComps = function(_, tag)
+	if tag == "DMG" then return {{bDisabled = true}} end
+	return {}
+end
+seq.start(spell)
+step("ability", pc, 8)
+flush()
+assert(disabled == 1)
+step("effect", pc)
+flush()
+idle()
+EffectManagerGURPS4e.getEffectComps = function() return {} end
+seq.start(spell)
+step("ability", pc, 7)
+flush()
+assert(step("damage", pc).roll.sDamageType == "burn")
+flush()
+step("effect", pc)
+flush()
+idle()
+print("PASS disabled linked rolls do not block later actions")
+
+spell.seqtarget = "self"
+spell.gurpsactions = {heal, {path = "id-5", type = "heal", expression = "3 FP", seqwhen = "success"}, {path = "id-6", type = "effect", expression = "Done", seqwhen = "success"}}
+seq.start(spell)
+step("ability", pc, 9)
+flush()
+assert(step("heal", pc).targets[1] == pc)
+flush()
+assert(#thrown == 1, "self-targeted step was advanced twice")
+step("heal", pc)
+flush()
+step("effect", pc)
+flush()
+idle()
+print("PASS sequential same-type self actions")
+
+
+-- The GM may have prepared a modifier during the time between check and response.
+spell.seqtarget, spell.seqresist, spell.seqcost = "", "WILL", 2
+spell.gurpsactions = {heal, effect}
+pool.resource_level = 6
+seq.start(spell)
+step("ability", pc, 8)
+flush()
+ModifierStack.setFreeAdjustment(4)
+step("resistance", a, 15)
+flush()
+assert(step("heal", pc).roll.nMod == 2)
+flush()
+assert(step("effect", pc).roll.nMod == 3)
+flush()
+assert(ModifierStack.getSum() == 4 and pool.resource_level == 4)
+ModifierStack.reset()
+idle()
+
+seq.start(spell)
+step("ability", pc, 11)
+flush()
+spell.seqcost = 3
+step("resistance", a, 16)
+flush()
+assert(warnings[#warnings] == "gurps_sequence_changed" and pool.resource_level == 4)
+idle()
+seq.start(spell)
+step("ability", pc, 9)
+flush()
+pool.resource_level = 2
+step("resistance", a, 15)
+flush()
+assert(warnings[#warnings] == "gurps_sequence_insufficient" and pool.resource_level == 2)
+idle()
+pool.resource_level = 7
+heal.expression = "bad input"
+seq.start(spell)
+step("ability", pc, 10)
+flush()
+assert(warnings[#warnings] == "gurps_sequence_invalid" and pool.resource_level == 7)
+idle()
+print("PASS GM stack preservation, changed costs, depleted resources and invalid expressions")
+
+heal.expression = "2 HP"
+local blocked = "WILL"
+EffectManagerGURPS4e.getEffectComps = function(_, tag, _, _, extra)
+	if tag == blocked then
+		assert(extra.bIgnoreExpire)
+		return {{bDisabled = true}}
+	end
+	return {}
+end
+local before = disabled
+seq.start(spell)
+step("ability", pc, 10)
+flush()
+assert(disabled == before + 1 and pool.resource_level == 7)
+idle()
+blocked = "SPELL"
+seq.start(spell)
+assert(disabled == before + 2 and pool.resource_level == 7)
+idle()
+print("PASS disabled checks and resistance without rolling or spending")
+
+
+-- A no-dice effect resolves before CoreRPG flushes delayed changes.
+blocked = nil
+spell.seqresist, spell.seqcost = "", 0
+spell.gurpsactions = {effect, {path = "id-5", type = "heal", expression = "1d FP", seqwhen = "success"}}
+local throw = ActionsManager.roll
+ActionsManager.roll = function(actor, selected, roll, multi)
+	if roll.sType == "effect" then
+		assert(EffectManager.isDelayedUpdate())
+		ActionsManager.handleResolution(roll, actor, selected)
+		assert(#thrown == 0, "next roll started before delayed effects were flushed")
+	else
+		throw(actor, selected, roll, multi)
+	end
+end
+seq.start(spell)
+step("ability", pc, 9)
+flush()
+assert(#thrown == 1)
+step("heal", pc)
+flush()
+idle()
+print("PASS synchronous effects wait for native delayed updates")
