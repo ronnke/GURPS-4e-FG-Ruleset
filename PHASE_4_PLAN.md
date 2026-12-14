@@ -85,8 +85,10 @@ The test runner needs Python 3 and Lupa with Lua 5.1 support. The last reviewed 
 
 ## 4.7 — Naming and structure
 
-- [ ] Organise manager registrations by responsibility while preserving dependency and initialisation order. Keep existing global names and compatibility entry points. Avoid renaming files solely for appearance.
-- [ ] Document manager responsibilities, action flow, database ownership, multiplayer messages and remaining CoreRPG customisations. Check XML references, saved campaigns and extension callbacks.
+- [x] Organise manager registrations by responsibility while preserving dependency and initialisation order. Keep existing global names and compatibility entry points. Avoid renaming files solely for appearance.
+- [x] Document manager responsibilities, action flow, database ownership, multiplayer messages and remaining CoreRPG customisations. Check XML references, saved campaigns and extension callbacks.
+
+**Outcome** — Verified all 48 original manager paths and relative positions, 691 public Lua declarations and the record structure of nine existing GURPS databases read into memory. No campaign writes or migrations. The static validator checks XML, templates, scripts and literal strings. All 44 test groups and whitespace checks passed.
 
 ## 4.8 — Review, validation and packaging
 

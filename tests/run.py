@@ -6,6 +6,8 @@ from zipfile import ZipFile
 
 from lupa.lua51 import LuaRuntime
 
+from validate import ROOT_FILES, RUNTIME_DIRS, validate
+
 ROOT = Path(__file__).resolve().parents[1]
 CORE = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "CoreRPG.pak"
 lua = LuaRuntime()
@@ -33,24 +35,19 @@ with ZipFile(CORE) as core:
         file = managers[name]
         sources.append((name, core.read(file), file))
 
-    for path in ROOT.rglob("*.xml"):
-        if path.relative_to(ROOT).parts[0].startswith("."):
-            continue
-        for element in ET.parse(path).iter():
-            if element.tag in ("includefile", "script"):
-                file = element.get("file") or element.get("source")
-                if file and not (ROOT / file).is_file() and file not in core.namelist():
-                    raise AssertionError(f"{path}: missing {file}")
-                if element.tag == "script" and element.text and element.text.strip():
-                    compile_lua(element.text, str(path))
-for path in ROOT.rglob("*.lua"):
-    if not path.relative_to(ROOT).parts[0].startswith("."):
-        compile_lua(path.read_bytes(), str(path))
+    files = set(ROOT_FILES)
+    for folder in RUNTIME_DIRS:
+        files.update(p.relative_to(ROOT).as_posix() for p in (ROOT / folder).rglob("*") if p.is_file())
+    print("PASS", validate(files, lambda p: (ROOT / p).read_bytes(), core, compile_lua), flush=True)
+
 for script in ET.parse(ROOT / "base.xml").findall("script"):
     file = script.attrib["file"]
     sources.append((script.attrib["name"], (ROOT / file).read_bytes(), file))
 
-for suite in ("tests/regression.lua", "tests/character_party.lua", "tests/ability_sequence.lua", "tests/effects.lua", "tests/actions.lua", "tests/requests.lua"):
+for suite in (
+    "tests/regression.lua", "tests/character_party.lua", "tests/ability_sequence.lua",
+    "tests/effects.lua", "tests/actions.lua", "tests/requests.lua",
+):
     # Each suite replaces different FG services and needs fresh callback lists.
     runtime = LuaRuntime()
     load_manager = runtime.eval(loader)

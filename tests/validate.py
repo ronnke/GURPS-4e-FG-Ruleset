@@ -1,0 +1,80 @@
+"""Static checks shared by the working tree and the packaged ruleset."""
+import re
+import xml.etree.ElementTree as ET
+
+RUNTIME_DIRS = ("campaign", "ct", "desktop", "graphics", "ps", "scripts", "strings", "utility")
+ROOT_FILES = ("base.xml", "gameelements.xml", "license.html", "license.txt", "logo.png")
+BUILTINS = {
+    "buttoncontrol", "buttonfield", "chatwindow", "genericcontrol", "imagecontrol",
+    "numberfield", "stringcontrol", "stringfield", "subwindow", "windowlist",
+}
+
+
+def documents(read):
+    docs = {}
+
+    def visit(path):
+        if path in docs:
+            return
+        root = docs[path] = ET.fromstring(read(path))
+        for include in root.findall("includefile"):
+            visit(include.attrib["source"])
+
+    visit("base.xml")
+    return docs
+
+
+def validate(files, read, core, compile_lua):
+    """Use case-sensitive paths even when checking a Windows checkout."""
+    docs = documents(read)
+    layers = [*documents(core.read).values(), *docs.values()]
+    available = set(files) | set(core.namelist())
+    referenced = set(docs)
+    managers = [e.attrib["name"] for e in docs["base.xml"].findall("script")]
+    if len(set(managers)) != len(managers):
+        raise AssertionError("Duplicate manager registration")
+
+    def names(tag):
+        return {e.get("name") for root in layers for e in root.findall(tag)}
+
+    controls = names("template") | BUILTINS
+    classes = names("windowclass")
+    strings = names("string")
+    used_strings = set()
+
+    for path, root in docs.items():
+        for e in root.iter():
+            for attr in ("file", "logo", "bitmap"):
+                if e.get(attr):
+                    referenced.add(e.get(attr))
+            if e.tag == "bitmap" and e.text:
+                referenced.add(e.text.strip())
+            if e.tag == "class" and e.text and e.text.strip() not in classes:
+                raise AssertionError(f"{path}: unknown window class {e.text}")
+            if e.tag in ("sheetdata", "template"):
+                for control in e:
+                    if control.tag not in controls:
+                        raise AssertionError(f"{path}: unknown control {control.tag}")
+            for attr in ("textres", "nameres", "tooltipres"):
+                if e.get(attr):
+                    used_strings.add(e.get(attr))
+            if e.tag == "script" and e.text and e.text.strip():
+                compile_lua(e.text, path)
+                used_strings.update(literal_strings(e.text))
+
+    for path in files:
+        if path.endswith(".lua"):
+            code = read(path)
+            compile_lua(code, path)
+            used_strings.update(literal_strings(code.decode("utf-8-sig")))
+        if path.endswith((".xml", ".lua")) and path not in referenced:
+            raise AssertionError(f"Unreferenced ruleset file {path}")
+    if referenced - available:
+        raise AssertionError(f"Missing files {sorted(referenced - available)}")
+    if used_strings - strings:
+        raise AssertionError(f"Missing strings {sorted(used_strings - strings)}")
+    return f"{len(managers)} managers, {len(docs)} XML files, {len(used_strings)} string resources"
+
+
+def literal_strings(source):
+    return re.findall(r'Interface[.]getString[(]"([^"]+)"[)]', source)
