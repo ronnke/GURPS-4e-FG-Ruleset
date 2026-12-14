@@ -20,7 +20,7 @@ function onInit()
 end
 
 function getRoll()
-	return { sType = "reaction", sDesc = "[REACTION]", aDice = { "d6", "d6", "d6" }, nMod = 0 };
+	return ActionsManagerGURPS4e.build3d6Roll("reaction");
 end
 
 function performRoll(draginfo, rActor)

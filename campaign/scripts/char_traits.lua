@@ -3,8 +3,6 @@
 -- attribution and copyright information.
 --
 
-function onDrop(x, y, draginfo)
-	if draginfo.isType("shortcut") then
-		return CharManager.addTrait(getDatabaseNode(), draginfo.getDatabaseNode());
-	end
+function onDrop(_, _, draginfo)
+	return CharDropManagerGURPS4e.handleDrop(getDatabaseNode(), draginfo, "traits");
 end

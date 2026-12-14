@@ -4,12 +4,5 @@
 --
 
 function onDrop(_, _, draginfo)
-	if WindowManager.getReadOnlyState(getDatabaseNode()) then
-		return true;
-	end
-	if not draginfo.isType("shortcut") then
-		return false;
-	end
-
-	return CharCombatManager.addItem(getDatabaseNode(), draginfo.getDatabaseNode(), false);
+	return CharDropManagerGURPS4e.handleNPCDrop(getDatabaseNode(), draginfo, "combat", WindowManager.getReadOnlyState(getDatabaseNode()));
 end

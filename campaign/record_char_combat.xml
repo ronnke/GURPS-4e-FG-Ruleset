@@ -8,20 +8,8 @@
 <root>
 	<windowclass name="charsheet_combat">
 		<script>
-			function onDrop(x, y, draginfo)
-				if not draginfo.isType("shortcut") then
-					return;
-				end
-
-				local _, sRecord = draginfo.getShortcutData();
-				local bIsWeaponOrDefense =
-					LibraryDataGURPS4e.isMeleeWeapon(sRecord) or
-					LibraryDataGURPS4e.isRangedWeapon(sRecord) or
-					LibraryDataGURPS4e.isDefense(sRecord);
-
-				if bIsWeaponOrDefense then
-					return ItemManager.handleAnyDrop(getDatabaseNode(), draginfo);
-				end
+			function onDrop(_, _, draginfo)
+				return CharDropManagerGURPS4e.handleDrop(getDatabaseNode(), draginfo, "combat");
 			end
 		</script>
 		<sheetdata>

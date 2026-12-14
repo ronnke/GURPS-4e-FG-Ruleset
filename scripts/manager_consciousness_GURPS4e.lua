@@ -18,21 +18,24 @@ local _tWaiters = {};
 local _tTurnMoves = {};
 local _bForcedPostureChange = false;
 
-local _fnActionRoll = nil;
 local _fnRoll = nil;
 
 function onInit()
 	OOBManager.registerOOBMsgHandler(ConsciousnessManagerGURPS4e.OOB_MSGTYPE_ACTION, ConsciousnessManagerGURPS4e.handleAction);
 	OOBManager.registerOOBMsgHandler(ConsciousnessManagerGURPS4e.OOB_MSGTYPE_RELEASE, ConsciousnessManagerGURPS4e.handleRelease);
 
-	-- Extends ActionsManager.actionRoll and ActionsManager.roll
-	_fnActionRoll = ActionsManager.actionRoll;
-	ActionsManager.actionRoll = ConsciousnessManagerGURPS4e.actionRoll;
+	-- CoreRPG's dice tower calls roll directly, bypassing actionRoll.
 	_fnRoll = ActionsManager.roll;
 	ActionsManager.roll = ConsciousnessManagerGURPS4e.roll;
 
 	for sType in pairs(_tStrenuousActions) do
-		GameManager.setMultiKeyFunction("onActionPostResolve", sType, ConsciousnessManagerGURPS4e.onStrenuousActionResolved);
+		local fnPrevious = GameManager.getMultiKeyFunction("onActionPostResolve", sType);
+		GameManager.setMultiKeyFunction("onActionPostResolve", sType, function(rSource, rTarget, rRoll)
+			if fnPrevious then
+				fnPrevious(rSource, rTarget, rRoll);
+			end
+			ConsciousnessManagerGURPS4e.onStrenuousActionResolved(rSource, rTarget, rRoll);
+		end);
 	end
 	GameManager.addEventFunction("onEffectAdd", ConsciousnessManagerGURPS4e.onEffectAdd);
 	CombatManager.setCustomPreDeleteCombatantEffectHandler(ConsciousnessManagerGURPS4e.onEffectDelete);
@@ -167,16 +170,16 @@ local function holdAction(rSource, fnResume, fnCancel)
 	notifyAction(rSource, sId);
 end
 
-function actionRoll(rSource, vPreTargeted, rRolls)
+function holdIfRequired(rSource, rRolls, fnResume)
 	if rRolls and not isRollAfterAction() and isRollDue(rSource, rRolls.sDragType or (rRolls[1] and rRolls[1].sType)) then
-		holdAction(rSource, function() _fnActionRoll(rSource, vPreTargeted, rRolls); end, function()
+		holdAction(rSource, fnResume, function()
 			for _,rRoll in ipairs(rRolls) do
 				DefenseQueueManagerGURPS4e.cancelPendingRoll(rRoll.sPendingDefense);
 			end
 		end);
-		return;
+		return true;
 	end
-	return _fnActionRoll(rSource, vPreTargeted, rRolls);
+	return false;
 end
 
 function roll(rSource, vTargets, rRoll, bMultiTarget)

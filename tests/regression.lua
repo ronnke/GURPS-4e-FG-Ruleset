@@ -1,0 +1,269 @@
+-- Stand-ins for the FG desktop and database. Keep CoreRPG's callback lists intact.
+local function noop() end
+Session = { IsHost = true }
+DB = { addHandler = noop }
+OptionsManager = { registerButton = noop }
+ImageDeathMarkerData = { registerDefaultSets = noop }
+ActorCommonManager = { setRecordTypeSpaceReachCallback = noop }
+CombatRecordManager = { addStandardVehicleCombatRecordType = noop, setRecordTypePostAddCallback = noop }
+ActorManager = { resolveActor = function(v) return v end }
+
+-- Reproduce host registration in base.xml order and count actual pre-delete callbacks.
+GameSystem.registerStandardDeathMarkersGURPS()
+ActorManagerGURPS4e.onInit()
+CombatManagerGURPS4e.initTurnOrderSync = noop
+CombatManagerGURPS4e.initSizeSync = noop
+CombatManagerGURPS4e.initVehicleSync = noop
+CombatManagerGURPS4e.onInit()
+ImageDeathMarkerManager.loadSettings = noop
+ImageDeathMarkerManager.onTabletopInit()
+local stamps = 0
+ImageDeathMarkerManager.addMarker = function() stamps = stamps + 1 end
+ActionInjuryRoll.isDown = function(actor) return actor.down end
+GameManager.setFunction("onActorGetHealthStatus", function() return 0, "Healthy" end)
+CombatManager.onPreDeleteCombatantEvent({ down = false })
+assert(stamps == 0, "healthy actor received a death marker")
+CombatManager.onPreDeleteCombatantEvent({ down = true })
+assert(stamps == 1, "expected one death marker, got " .. stamps)
+print("PASS death marker registration")
+
+local actor = { ["attributes.health"] = 12 }
+DB.getValue = function(node, field, default) return node[field] or default end
+DB.findNode = function() return nil end
+ActorManager.getCreatureNode = function(v) return v end
+ActorManager.getCTNode = function(v) return v end
+ActorManager.isPC = function() return true end
+CombatManager.isCTHidden = function() return false end
+OptionsManager.isOption = function() return false end
+
+-- All builders must allocate independent dice and retain their specialised fields.
+ActionAbility.onInit()
+ActionDefense.onInit()
+local skill = ActionAbility.getRoll("SKILL", "Tracking", "13*", "skill.id", "Per")
+local defense = ActionDefense.getRoll("block", 11)
+local death = ActionInjuryRoll.getRoll(actor, "death", -2, "torso", false, true)
+local melee = ActionMelee.getRoll(actor, "mode.id")
+local reaction = ActionReaction.getRoll()
+assert(defense.sDesc == "[BLOCK]" and defense.nTarget == 11)
+assert(death.nMod == -2 and death.sKind == "death" and death.nTarget == 12)
+assert(death.sLocation == "torso" and death.sHidden == "1" and death.bSecret)
+assert(melee.sNode == "mode.id" and melee.sDesc == "[MELEE]")
+assert(reaction.sDesc == "[REACTION]" and reaction.nTarget == nil)
+for _,roll in ipairs({ skill, defense, death, melee, reaction }) do
+	assert(table.concat(roll.aDice, ",") == "d6,d6,d6")
+	roll.aDice[1] = "changed"
+end
+ActionsManagerGURPS4e.prepareRollTarget(skill)
+assert(skill.nTarget == 13 and skill.sTargetText == "13*")
+local apply = ActionsManagerGURPS4e.applyEffectModifiers
+local queries = 0
+ActionsManagerGURPS4e.applyEffectModifiers = function(_, _, _, tags, descriptors)
+	assert(tags[2] == "SKILL" and descriptors[2] == "Tracking" and descriptors[3] == "Per")
+	queries = queries + 1
+end
+skill.sDesc = "[OTHER] text added by an extension"
+ActionAbility.applyEffects(actor, nil, skill)
+skill.sKind, skill.sDesc = nil, "[SKILL] old hotkey"
+ActionAbility.applyEffects(actor, nil, skill)
+assert(queries == 2)
+ActionsManagerGURPS4e.applyEffectModifiers = apply
+print("PASS roll construction, ability metadata and legacy descriptions")
+
+-- Check both the literal legacy labels and the new names through Core's group lookup.
+EffectQueryManager.onInit()
+EffectManagerGURPS4e.registerEffectQueries()
+EffectManagerGURPS4e.registerConditionGroups()
+local active
+DB.getChildCount = function() return 0 end
+ActorEffectManager = { getEffectsData = function()
+	return { { sLabel = active, nActive = 1, node = {} } }
+end }
+local expire = EffectManager.applyEffectExpiration
+EffectManager.applyEffectExpiration = function() error("condition query spent an effect") end
+for alias, members in pairs(DataCommon.conditionaliases) do
+	active = alias:lower()
+	assert(EffectManagerGURPS4e.onConditionCheck(actor, alias:upper()))
+	for _,name in ipairs(members) do
+		active = name:lower()
+		assert(EffectManagerGURPS4e.onConditionCheck(actor, alias:lower()), name)
+	end
+	active = "unrelated"
+	assert(not EffectManagerGURPS4e.onConditionCheck(actor, alias))
+end
+assert(EffectManagerGURPS4e.getEffectConditionGroups("Fall; Prone").Posture)
+assert(not EffectManager.getConditionGroup("Posture"))
+local key, name, inverted = EffectQueryManager.checkConditionParse("!All Out Defense (Dodge)")
+assert(key == "CONDITION" and name == "All Out Defense (Dodge)" and inverted)
+EffectManager.applyEffectExpiration = expire
+print("PASS conditional aliases, literal names and posture groups")
+
+-- Use real record classifiers. The database node and shortcut path resolve to the same item.
+local drops = CharDropManagerGURPS4e
+local record = {}
+local drag = {
+	isType = function(s) return s == "shortcut" end,
+	getDatabaseNode = function() return record end,
+	getShortcutData = function() return record.class, "record.id" end,
+}
+local function route(label)
+	return function(node, source)
+		assert(node == actor and source == record)
+		return label
+	end
+end
+CombatManager.resolveNode = function(node)
+	assert(node == record or node == "record.id")
+	return record
+end
+ItemManager = { handleAnyDrop = function(node, info)
+	assert(node == actor and info == drag)
+	return "inventory"
+end }
+CharManager.addTrait = route("trait")
+CharManager.addAbility = route("ability")
+CharCombatManager.addItem = function(node, source, pc)
+	assert(node == actor and source == record and pc == false)
+	return "npc item"
+end
+for _,kind in ipairs({ "skill", "spell", "power", "other" }) do
+	record.type = kind:upper()
+	assert(drops.handleDrop(actor, drag, kind) == "ability")
+	assert(drops.handleDrop(actor, drag, "combat") == nil)
+	assert(drops.handleNPCDrop(actor, drag, "abilities", false) == "ability")
+end
+record.type = "melee ranged"
+for _,kind in ipairs({ "combat", "melee", "ranged" }) do
+	assert(drops.handleDrop(actor, drag, kind) == "inventory")
+end
+assert(drops.handleDrop(actor, drag, "defense") == nil)
+record.type = "defense"
+assert(drops.handleDrop(actor, drag, "defense") == "inventory")
+assert(drops.handleNPCDrop(actor, drag, "combat", false) == "npc item")
+assert(drops.handleNPCDrop(actor, drag, "combat", true) == true)
+assert(drops.handleNPCDrop(actor, drag, "abilities", false) == false)
+record.class = "reference_trait"
+assert(drops.handleDrop(actor, drag, "traits") == "trait")
+assert(drops.handleNPCDrop(actor, drag, "main", false) == true)
+drag.isType = function() return false end
+assert(drops.handleDrop(actor, drag, "combat") == nil)
+assert(drops.handleNPCDrop(actor, drag, "combat", false) == false)
+print("PASS PC and NPC record drops")
+
+-- Run the installed actionRoll, targeting, modifier stack and delayed-effect machinery.
+-- Stop at the dice boundary and simulate the later response to a consciousness request.
+OOBManager = { registerOOBMsgHandler = noop }
+Interface = { getString = function(key) return key end }
+local cm = ConsciousnessManagerGURPS4e
+local due, after, pending = false, false, nil
+local rolls, disabled, cancelled, previous = {}, {}, {}, 0
+ActionsManager.roll = function(_, targets, roll)
+	table.insert(rolls, { targets = targets, roll = roll })
+end
+GameManager.setMultiKeyFunction("onActionPostResolve", "ability", function() previous = previous + 1 end)
+ActionsManagerGURPS4e.onInit()
+cm.onInit()
+ActionInjuryRoll.isCombatant = function() return true end
+ActionInjuryRoll.isInScope = function() return true end
+cm.getActiveEffect = function() if due then return {} end end
+cm.applyAction = function(_, _, id)
+	assert(pending == nil, "duplicate request")
+	pending = id
+end
+OptionsManager.isOption = function(key, value) return key == "CONSCROLL" and value == "after" and after end
+DisabledRollManagerGURPS4e.outputNotice = function(_, target, roll, secret)
+	table.insert(disabled, { target = target, roll = roll, secret = secret })
+end
+DefenseQueueManagerGURPS4e.cancelPendingRoll = function(id)
+	if id then table.insert(cancelled, id) end
+end
+local function mod(_, target, roll)
+	if roll.bPreview then
+		roll.bDisabled = roll.blocked == true or (target and target.block and target.block == roll.index)
+	else
+		roll.applied = (roll.applied or 0) + 1
+	end
+end
+ActionsManager.registerModHandler("ability", mod)
+ActionsManager.registerModHandler("block", mod)
+local function check()
+	return ActionAbility.getRoll("ATTRIBUTE", "HT", 12)
+end
+local function answer(success)
+	assert(pending and pending ~= "")
+	local id = pending
+	pending = nil
+	cm.resumeAction(id, success)
+	cm.resumeAction(id, success) -- Ignore late duplicate replies.
+end
+
+due = true
+ModifierStack.setFreeAdjustment(3)
+local blocked = check()
+blocked.blocked = true
+ActionsManager.performAction(nil, actor, blocked)
+assert(#disabled == 1 and not pending and #rolls == 0)
+assert(ModifierStack.getSum() == 3 and not ModifierManager.isLocked())
+assert(not EffectManager.isDelayedUpdate() and not blocked.bPreview)
+ActionsManager.performAction(nil, actor, check())
+assert(pending and #rolls == 0 and ModifierStack.getSum() == 3)
+answer(true)
+assert(#rolls == 1 and rolls[1].roll.nMod == 3 and rolls[1].roll.applied == 1)
+assert(ModifierStack.getSum() == 0 and not ModifierManager.isLocked())
+local block = ActionDefense.getRoll("block", 11)
+block.sPendingDefense = "pending.id"
+ActionsManager.actionDirect(actor, "block", {block}, {{actor}})
+answer(false)
+assert(#rolls == 1 and #cancelled == 1 and cancelled[1] == "pending.id")
+
+local tower = check()
+tower.bTower, tower.bSecret = true, true
+ActionsManager.roll(actor, nil, tower)
+assert(pending and #rolls == 1)
+answer(true)
+assert(#rolls == 2 and rolls[2].roll.bTower and rolls[2].roll.bSecret)
+after = true
+ActionsManager.actionDirect(actor, "ability", {check()})
+assert(not pending and #rolls == 3)
+GameManager.callMultiKeyFunctionPostLayered("onActionPostResolve", "ability", actor, nil, rolls[3].roll)
+assert(previous == 1 and pending == "")
+pending, due, after = nil, false, false
+
+local first, second = check(), check()
+first.index, second.index = 1, 2
+local a, b = {block = 2}, {block = 1}
+ActionsManager.actionDirect(actor, "ability", {first, second}, {{a}, {b}})
+assert(#disabled == 3 and #rolls == 5)
+assert(rolls[4].targets[1] == a and rolls[4].roll.index == 1)
+assert(rolls[5].targets[1] == b and rolls[5].roll.index == 2)
+assert(not ModifierManager.isLocked() and not EffectManager.isDelayedUpdate())
+print("PASS disabled rolls, held actions, defense cancellation, dice tower and multi-target groups")
+
+-- Cross a skipped initiative entry using CoreRPG's real effect traversal. The stunned
+-- actor still needs one recovery request, even though it never becomes active.
+local current, stunned, nextActor = {}, {}, {}
+CombatManager.getSortedCombatantList = function() return {current, stunned, nextActor} end
+active = "Physical Stun; SKIPTURN"
+assert(CombatManager.isActorToSkipTurn(stunned))
+assert(CombatManager.isActorToSkipTurn({ skip = 1 }))
+ActorEffectManager.getEffectsData = function() return {} end
+EffectManager.resetPerTurnUses = noop
+EffectManager.resetActorPerRoundUses = noop
+EffectManager.processActorEffectsExpire = noop
+TableManager = { applyOngoingTable = noop }
+EffectManager.applyTurnChangeEffect = noop
+EffectManagerGURPS4e.incrementCounters = noop
+cm.onActorStartTurn = noop
+InjuryRollQueueManagerGURPS4e.recoverLostRolls = noop
+InjuryRollQueueManagerGURPS4e.startQueue = noop
+InjuryRollPendingManagerGURPS4e.removePendingKind = noop
+ActionInjuryRoll.hasEffect = function(who, name)
+	return who == stunned and name == "Physical Stun"
+end
+local requests = 0
+ActionInjuryRoll.request = function(who, kind)
+	assert(who == stunned and kind == "stun")
+	requests = requests + 1
+end
+EffectManager.processEffects(current, nextActor)
+assert(requests == 1, "expected one recovery request for the skipped actor")
+print("PASS stun recovery on a skipped turn")

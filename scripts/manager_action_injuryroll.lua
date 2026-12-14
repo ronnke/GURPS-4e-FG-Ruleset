@@ -456,16 +456,10 @@ end
 
 function getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
 	local sAttribute = getKindAttribute(rActor, sKind);
-	local rRoll = {
-		sType = ActionInjuryRoll.ACTION_TYPE,
-		sDesc = _tKinds[sKind].sTag,
-		aDice = { "d6", "d6", "d6" },
-		nMod = nMod or 0,
-		sTargetDesc = sAttribute,
-		nTarget = getAttribute(rActor, sAttribute),
-		sKind = sKind,
-		sLocation = sLocation or "",
-	};
+	local rRoll = ActionsManagerGURPS4e.build3d6Roll(ActionInjuryRoll.ACTION_TYPE,
+			_tKinds[sKind].sTag, sAttribute, getAttribute(rActor, sAttribute), nMod);
+	rRoll.sKind = sKind;
+	rRoll.sLocation = sLocation or "";
 	if bMalesOnly then
 		rRoll.sDesc = string.format("%s %s", rRoll.sDesc, Interface.getString("injuryroll_note_malesonly"));
 		rRoll.sMalesOnly = "1";

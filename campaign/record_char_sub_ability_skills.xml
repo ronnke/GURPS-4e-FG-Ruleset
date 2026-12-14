@@ -14,10 +14,8 @@
 			function onLockModeChanged(bReadOnly)
 				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
 			end
-			function onDrop(x, y, draginfo)
-				if draginfo.isType("shortcut") and LibraryDataGURPS4e.isSkill(draginfo.getDatabaseNode()) then
-					return CharManager.addAbility(getDatabaseNode(), draginfo.getDatabaseNode());
-				end
+			function onDrop(_, _, draginfo)
+				return CharDropManagerGURPS4e.handleDrop(getDatabaseNode(), draginfo, "skill");
 			end
 		</script>
 		<sheetdata>
