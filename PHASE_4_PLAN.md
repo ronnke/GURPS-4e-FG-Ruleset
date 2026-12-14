@@ -48,9 +48,11 @@ The test runner needs Python 3 and Lupa with Lua 5.1 support. The last reviewed 
 
 ## 4.2 — Resource management
 
-- [ ] Extract resource lookup, availability, spending and restoration from [ability sequences](scripts/manager_ability_sequence_GURPS4e.lua) and [character resources](scripts/manager_char.lua). Proposed API — `ResourceManagerGURPS4e.getResource`, `getAvailable`, `canSpend`, `spend` and `restore`.
-- [ ] Keep HP and FP changes in the [injury manager](scripts/manager_injury_GURPS4e.lua). Preserve the separate rules for sequence costs, healing and `FPCOST` on effect addition. Never expose the private `gurpsgm` tree to player automation.
-- [ ] Test minimums, optional maximums, duplicate names, changed balances and settings, success and failure costs, and one charge per use across targets. Fully resisted uses incur no success cost.
+- [x] Extract resource lookup, availability, spending and restoration from [ability sequences](scripts/manager_ability_sequence_GURPS4e.lua) and [character resources](scripts/manager_char.lua). Proposed API — `ResourceManagerGURPS4e.getResource`, `getAvailable`, `canSpend`, `spend` and `restore`.
+- [x] Keep HP and FP changes in the [injury manager](scripts/manager_injury_GURPS4e.lua). Preserve the separate rules for sequence costs, healing and `FPCOST` on effect addition. Never expose the private `gurpsgm` tree to player automation.
+- [x] Test minimums, optional maximums, duplicate names, changed balances and settings, success and failure costs, and one charge per use across targets. Fully resisted uses incur no success cost.
+
+**Outcome** — Centralised named PC pools and FP payments. Host writes re-read balances. Healing and effect FPCOST still use injury rules. All 29 test groups and whitespace checks passed.
 
 ## 4.3 — Effect manager refactoring
 

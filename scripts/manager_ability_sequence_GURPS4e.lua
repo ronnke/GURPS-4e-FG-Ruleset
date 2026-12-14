@@ -104,48 +104,18 @@ local function getSettings(node)
 	}, "|");
 end
 
--- Only PC resources are eligible. Never search the GM's private party records.
 local function pay(rSource, node, nCost, bCommit, bSecret)
-	if not nCost then
-		warn("invalid");
-		return false;
-	elseif nCost == 0 then
-		return true;
-	end
-	local sPool = StringManager.trim(DB.getValue(node, "seqpool", "")):lower();
-	if sPool == "" or sPool == "fp" then
-		if ActorManagerGURPS4e.getFatiguePoints(rSource) - ActorManagerGURPS4e.getFatigue(rSource) < nCost then
-			warn("insufficient");
-			return false;
-		end
-		if bCommit then
-			InjuryManagerGURPS4e.applyInjury(nil, rSource, "FP", nCost, DB.getValue(node, "name", ""), nil, bSecret);
-		end
-		return true;
-	end
-	local nodePool;
-	for _,v in ipairs(DB.getChildList(ActorManager.getCreatureNode(rSource), "traits.resourcelist")) do
-		if StringManager.trim(DB.getValue(v, "name", "")):lower() == sPool then
-			if nodePool then
-				warn("pool");
-				return false;
-			end
-			nodePool = v;
-		end
-	end
-	if not nodePool then
-		warn("pool");
-		return false;
-	end
-	local nRemaining = DB.getValue(nodePool, "resource_level", 0) - nCost;
-	if nRemaining < DB.getValue(nodePool, "min_level", 0) then
-		warn("insufficient");
-		return false;
-	end
+	local sPool = DB.getValue(node, "seqpool", "");
+	local bOK, sError;
 	if bCommit then
-		DB.setValue(nodePool, "resource_level", "number", nRemaining);
+		bOK, sError = ResourceManagerGURPS4e.spend(rSource, sPool, nCost, DB.getValue(node, "name", ""), bSecret);
+	else
+		bOK, sError = ResourceManagerGURPS4e.canSpend(rSource, sPool, nCost);
 	end
-	return true;
+	if not bOK then
+		warn(sError);
+	end
+	return bOK;
 end
 
 local function buildEntries(rSource, node, sOutcome)
