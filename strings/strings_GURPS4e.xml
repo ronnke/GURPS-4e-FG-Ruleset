@@ -877,7 +877,7 @@
 	<string name="gurps_sequence_when_hint">Select which check result runs this action. Manual actions run only when clicked or dragged.</string>
 	<string name="gurps_sequence_invalid">Check the ability level, costs and linked action expressions.</string>
 	<string name="gurps_sequence_insufficient">The character has too few points to pay the sequence cost.</string>
-	<string name="gurps_sequence_changed">The cost changed while waiting for resistance. The sequence was cancelled.</string>
+	<string name="gurps_sequence_changed">The sequence settings changed while a roll was pending. No points were spent.</string>
 	<string name="gurps_sequence_pool">The resource name must match exactly one character resource.</string>
 	<string name="gurps_sequence_target">Select a combat tracker target or choose Self in Preparation.</string>
 	<string name="gurps_resistance_roll">[RESISTANCE]</string>

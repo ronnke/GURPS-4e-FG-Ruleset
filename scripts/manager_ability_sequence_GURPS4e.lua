@@ -13,12 +13,7 @@ function onInit()
 	OOBManager.registerOOBMsgHandler(RESULT, AbilitySequenceGURPS4e.handleResult);
 	GameManager.addEventFunction("onEffectDelayedUpdateComplete", AbilitySequenceGURPS4e.onEffectsReady);
 
-	-- Keep the existing consciousness callback and other ruleset consumers.
-	local fnAfter = GameManager.getMultiKeyFunction("onActionPostResolve", "ability");
-	GameManager.setMultiKeyFunction("onActionPostResolve", "ability", function(rSource, rTarget, rRoll)
-		if fnAfter then
-			fnAfter(rSource, rTarget, rRoll);
-		end
+	ActionsManagerGURPS4e.addPostResolveHandler("ability", function(rSource, _, rRoll)
 		if rSource and rRoll.sGurpsUse and not rRoll.bPreview then
 			AbilitySequenceGURPS4e.onCheck(rSource, rRoll);
 		end
@@ -34,11 +29,7 @@ function onInit()
 		end
 	end);
 	for _,sType in ipairs({ "heal", "damage", "effect" }) do
-		local fnPrevious = GameManager.getMultiKeyFunction("onActionPostResolve", sType);
-		GameManager.setMultiKeyFunction("onActionPostResolve", sType, function(rSource, rTarget, rRoll)
-			if fnPrevious then
-				fnPrevious(rSource, rTarget, rRoll);
-			end
+		ActionsManagerGURPS4e.addPostResolveHandler(sType, function(rSource, rTarget, rRoll)
 			if Session.IsHost and rRoll.sGurpsStep then
 				AbilitySequenceGURPS4e.completeStep(rSource, rTarget, rRoll.sGurpsStep);
 			end
@@ -46,13 +37,20 @@ function onInit()
 	end
 end
 
+function getCurrentStep(rSource, sStep)
+	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
+	local tEntry = tQueue and tQueue.tSet[1];
+	if tEntry and tEntry.rGurpsRoll and tEntry.sType == sStep then
+		return tEntry;
+	end
+end
+
 -- Core's normal completion message checks both directions, so a self roll
 -- can advance two consecutive actions of the same type. Match this step
 -- explicitly and let the native queue count each target once.
 function completeStep(rSource, rTarget, sStep)
-	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
-	local tEntry = tQueue and tQueue.tSet[1];
-	if not tEntry or tEntry.sType ~= sStep or not tEntry.rGurpsRoll then
+	local tEntry = AbilitySequenceGURPS4e.getCurrentStep(rSource, sStep);
+	if not tEntry then
 		return;
 	end
 	local sTarget = ActorManager.getCreatureNodeName(rTarget);
@@ -78,8 +76,7 @@ function onEffectsReady()
 	local tWaiting = _tWaitingForEffects;
 	_tWaitingForEffects = {};
 	for sStep,rSource in pairs(tWaiting) do
-		local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
-		if tQueue and tQueue.tSet[1] and tQueue.tSet[1].sType == sStep then
+		if AbilitySequenceGURPS4e.getCurrentStep(rSource, sStep) then
 			ActionsPerformManager.finalizeQueueAction(rSource);
 		end
 	end
@@ -90,10 +87,21 @@ local function warn(sKey)
 end
 
 local function getCost(node, bSuccess)
-	local nCost = DB.getValue(node, bSuccess and "seqcost" or "seqfailcost", 0);
-	if nCost >= 0 and nCost < math.huge and nCost == math.floor(nCost) then
+	local nCost = tonumber(DB.getValue(node, bSuccess and "seqcost" or "seqfailcost", 0));
+	if nCost and nCost >= 0 and nCost < math.huge and nCost == math.floor(nCost) then
 		return nCost;
 	end
+	return nil;
+end
+
+-- Carry the selected terms through the dice tower. The host still reads
+-- amounts and resource names from the character record before spending.
+local function getSettings(node)
+	return table.concat({
+		DB.getValue(node, "seqtarget", ""), DB.getValue(node, "seqresist", ""),
+		tostring(getCost(node, true)), tostring(getCost(node, false)),
+		StringManager.trim(DB.getValue(node, "seqpool", "")):lower(),
+	}, "|");
 end
 
 -- Only PC resources are eligible. Never search the GM's private party records.
@@ -197,6 +205,7 @@ function start(node)
 	_nUse = _nUse + 1;
 	rRoll.sGurpsUse = table.concat({ Session.UserName or "", os.time(), _nUse }, "-");
 	rRoll.sGurpsTargets = table.concat(tTargets, "|");
+	rRoll.sGurpsSettings = getSettings(node);
 	ActionsManagerGURPS4e.performAction(nil, rSource, rRoll);
 end
 
@@ -209,8 +218,9 @@ function onCheck(rSource, rRoll)
 	local msg = {
 		type = RESULT, sSource = ActorManager.getCreatureNodeName(rSource), sUser = Session.UserName,
 		sUse = rRoll.sGurpsUse, sAbility = rRoll.sAbilityNode, sTargets = rRoll.sGurpsTargets,
+		sSettings = rRoll.sGurpsSettings,
 		sOutcome = AbilitySequenceGURPS4e.succeeded(rRoll) and "success" or "failure",
-		sSecret = (rRoll.bTower or rRoll.bSecret) and "1" or "0",
+		sSecret = ActionsManagerGURPS4e.isRollSecret(rRoll) and "1" or "0",
 	};
 	if Session.IsHost then
 		AbilitySequenceGURPS4e.handleResult(msg, true);
@@ -252,6 +262,14 @@ function handleResult(msg, bLocal)
 		return;
 	end
 	_tSeen[sKey] = true;
+	if getSettings(node) ~= msg.sSettings then
+		warn("changed");
+		return;
+	end
+	if DB.getValue(node, "seqtarget", "") == "self" and msg.sTargets ~= ActorManager.getCTNodeName(rSource) then
+		warn("target");
+		return;
+	end
 	local tTargets = resolveTargets(msg.sTargets);
 	if #tTargets == 0 then
 		warn("target");
@@ -262,7 +280,6 @@ function handleResult(msg, bLocal)
 	local bSecret = msg.sSecret == "1" or CombatManager.isCTHidden(ActorManager.getCTNode(rSource));
 	local sResist = DB.getValue(node, "seqresist", "");
 	local nCost = getCost(node, bSuccess);
-	local sPool = DB.getValue(node, "seqpool", "");
 	local tEntries = buildEntries(rSource, node, msg.sOutcome);
 	if not tEntries then
 		return;
@@ -275,7 +292,7 @@ function handleResult(msg, bLocal)
 		if not nodeAbility or DB.getValue(nodeAbility, "seqenabled", 0) ~= 1 then
 			return;
 		end
-		if getCost(nodeAbility, bSuccess) ~= nCost or DB.getValue(nodeAbility, "seqpool", "") ~= sPool then
+		if getSettings(nodeAbility) ~= msg.sSettings then
 			warn("changed");
 			return;
 		end
@@ -285,8 +302,8 @@ function handleResult(msg, bLocal)
 		if not pay(rSource, nodeAbility, nCost, true, bSecret) then
 			return;
 		end
-		for _,tEntry in ipairs(tEntries) do
-			if bSecret then
+		if bSecret then
+			for _,tEntry in ipairs(tEntries) do
 				tEntry.rGurpsRoll.bSecret = true;
 			end
 		end
@@ -299,20 +316,6 @@ function handleResult(msg, bLocal)
 	end
 end
 
--- A queued follow-up runs on the host, possibly while the GM is preparing
--- an unrelated check. Only apply the stack to the original ability check.
--- Core exposes bSkipModStack on applyModifiers, not on actionDirect.
-function rollLinked(rSource, vPreTargeted, tRolls)
-	local tGroups = ActionsManager.getTargetingGroups(rSource, vPreTargeted, tRolls);
-	ActionsManager.lockModifiers();
-	for _,tGroup in ipairs(tGroups) do
-		local rRoll = UtilityManager.copyDeep(tRolls[1]);
-		ActionsManager.applyModifiers(rSource, #tGroup == 1 and tGroup[1] or nil, rRoll, true);
-		ActionsManager.roll(rSource, tGroup, rRoll, true);
-	end
-	ActionsManager.unlockModifiers(false);
-end
-
 function getQueuedRoll(rSource, tTargets, rRoll)
 	-- Core counts each target's result. A suppressed roll has no completion
 	-- event, so exclude it from this step's target list before dispatch.
@@ -321,8 +324,10 @@ function getQueuedRoll(rSource, tTargets, rRoll)
 		if not ActorManager.getCTNode(rTarget) then
 			table.remove(tTargets, i);
 		elseif DisabledRollManagerGURPS4e.isRollDisabled(rSource, rRoll, rTarget) then
-			DisabledRollManagerGURPS4e.outputNotice(rSource, rTarget, rRoll, rRoll.bSecret or OptionsManager.isOption("REVL", "off"));
+			DisabledRollManagerGURPS4e.outputNotice(rSource, rTarget, rRoll, ActionsManagerGURPS4e.isRollSecret(rRoll));
 			table.remove(tTargets, i);
+		elseif CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
+			rRoll.bSecret = true;
 		end
 	end
 	if #tTargets > 0 then

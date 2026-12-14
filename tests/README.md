@@ -13,6 +13,9 @@ The runner parses the XML, checks included scripts and XML files, compiles Lua i
 
 ## In-app checks before release
 
+- With an extension observing `onActionPostTargeting`, check for a single targeting callback on a split roll. During a party check, leave one actor waiting on consciousness, enter another GM modifier and release the held actor. It should use the original group bonus and leave the new modifier untouched.
+- Set the GM reveal option to off. Test a healing roll and a sequence with a player-owned target. Check that the receiving player sees neither the private result nor an automatic resistance roll. Change the cost while the initial dice are in flight and check that no points are charged.
+
 - Open an existing PC in Standard and confirm all prior actions remain manual. Configure a sequence at minimum sheet width, reopen the sheet, then check the linked actions, costs and Run button in Combat. Confirm that the individual check, drag, hotkey and party roll still run independently.
 - Run the healing example in the [sequence guide](../EFFECTS_GUIDE.md#ability-sequences) on self and multiple targets. Check both branches, a disabled roll, a pending consciousness check, an insufficient pool, and a timed effect followed by a check of its modifier. Confirm the GM's modifier stack survives a player's sequence.
 - With a second client, test public, secret and dice-tower checks, mixed resistance results, changing targets mid-roll, disconnecting a targeted player and cancelling a pending request. Verify the chat recipients and exactly one resource deduction. Check that a late reply has no effect.

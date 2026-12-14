@@ -42,7 +42,10 @@ end
 
 function applyEffects(rSource, rTarget, rRoll)
 	-- Hotkeys saved before sKind was added only have the description.
-	local sKind = rRoll.sKind or (rRoll.sDesc or ""):match("^%[([^%]]+)%]") or "";
+	local sKind = rRoll.sKind;
+	if (sKind or "") == "" then
+		sKind = (rRoll.sDesc or ""):match("^%[([^%]]+)%]");
+	end
 	local tKind = _tAbilityKinds[sKind];
 	if not tKind then
 		return;
