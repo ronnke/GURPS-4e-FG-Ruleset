@@ -74,8 +74,7 @@ function onInit()
 	EffectVarManager.setEffectVar("nInjuryThreshold", { sDBType = "number", sDBField = "injurythreshold" });
 	GameManager.addEventFunction("onInjuryPostApply", ActionInjuryRoll.onInjuryPostApply);
 	for _,sType in ipairs({ ActionInjuryRoll.ACTION_TYPE, ActionInjuryRoll.ACTION_TYPE_MANUAL }) do
-		ActionsManager.registerModHandler(sType, ActionInjuryRoll.modRoll);
-		ActionsManager.registerResultHandler(sType, ActionInjuryRoll.onRoll);
+		ActionsManagerGURPS4e.registerRollHandlers(sType, ActionInjuryRoll.modRoll, ActionInjuryRoll.onRoll);
 	end
 	OOBManager.registerOOBMsgHandler(ActionInjuryRoll.OOB_MSGTYPE_RESULT, ActionInjuryRoll.handleResult);
 	OOBManager.registerOOBMsgHandler(ActionInjuryRoll.OOB_MSGTYPE_USER, ActionInjuryRoll.handleUserChoices);

@@ -9,8 +9,7 @@ local _tParryFlagWords = { F = "fencing", U = "unbalanced" };
 function onInit()
 	for sType in pairs(_tDefenseLabels) do
 		ActionsManager.registerTargetingHandler(sType, ActionDefense.getTargeting);
-		ActionsManager.registerModHandler(sType, ActionDefense.modRoll);
-		ActionsManager.registerResultHandler(sType, ActionDefense.onRoll);
+		ActionsManagerGURPS4e.registerRollHandlers(sType, ActionDefense.modRoll, ActionDefense.onRoll);
 	end
 end
 
@@ -114,8 +113,7 @@ function onRoll(rSource, rTarget, rRoll)
 		return;
 	end
 
-	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-	ActionsManagerGURPS4e.setSuccessRollText(rMessage, rTarget, rRoll, getDefenseLabel(rRoll), ActionsManagerGURPS4e.getTargetFlag(rRoll));
+	local rMessage = ActionsManagerGURPS4e.createSuccessMessage(rSource, rTarget, rRoll, getDefenseLabel(rRoll), ActionsManagerGURPS4e.getTargetFlag(rRoll));
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 	DefenseQueueManagerGURPS4e.onDefenseResult(rSource, rRoll);
 end

@@ -63,8 +63,10 @@ The test runner needs Python 3 and Lupa with Lua 5.1 support. The last reviewed 
 
 ## 4.4 — Action lifecycle
 
-- [ ] Standardise applicable `getRoll`, `performRoll`, `modRoll`, `onRoll`, `getPreviewText`, `notifyApply` and `handleApply` functions. Share roll metadata, validation, modifiers and chat handling where the semantics match.
-- [ ] Preserve the specialised timing of active defence, GM damage decisions, injury and consciousness. Test every registered action type, old hotkeys, multiple targets, disabled actions and held party checks. A resumed check must keep its original modifier and leave the GM's next modifier intact.
+- [x] Standardise applicable `getRoll`, `performRoll`, `modRoll`, `onRoll`, `getPreviewText`, `notifyApply` and `handleApply` functions. Share roll metadata, validation, modifiers and chat handling where the semantics match.
+- [x] Preserve the specialised timing of active defence, GM damage decisions, injury and consciousness. Test every registered action type, old hotkeys, multiple targets, disabled actions and held party checks. A resumed check must keep its original modifier and leave the GM's next modifier intact.
+
+**Outcome** — Shared native handler registration, success messages, attack modifiers, dice previews and host application helpers. Kept the original callback names and specialised timing. All 35 test groups and whitespace checks passed.
 
 ## 4.5 — Power and ability integration
 

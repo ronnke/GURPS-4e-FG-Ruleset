@@ -11,32 +11,25 @@ SWING_NAME = "Basic Swing";
 function onInit()
 	OOBManager.registerOOBMsgHandler(ActionDamage.OOB_MSGTYPE_APPLYDMG, ActionDamage.handleQueueDamage);
 
-	ActionsManager.registerModHandler("damage", ActionDamage.modDamage);
-	ActionsManager.registerResultHandler("damage", ActionDamage.onRoll);
+	ActionsManagerGURPS4e.registerRollHandlers("damage", ActionDamage.modDamage, ActionDamage.onRoll);
 end
 
 function notifyQueueDamage(rSource, rTarget, rRoll)
 	if not rTarget then
 		return;
 	end
-	local msgOOB = UtilityManager.encodeRollToOOB(rRoll);
-	msgOOB.type = ActionDamage.OOB_MSGTYPE_APPLYDMG;
-	msgOOB.sSourceNode = ActorManager.getCreatureNodeName(rSource);
+	local msgOOB = ActionsManagerGURPS4e.buildApplyMessage(ActionDamage.OOB_MSGTYPE_APPLYDMG, rSource, rRoll);
 	msgOOB.sTargetNode = ActorManager.getCreatureNodeName(rTarget);
 	Comm.deliverOOBMessage(msgOOB, "");
 end
 
 function handleQueueDamage(msgOOB)
-	if not Session.IsHost then
-		return;
-	end
-
-	local rSource = ActorManager.resolveActor(msgOOB.sSourceNode);
-	local rTarget = ActorManager.resolveActor(msgOOB.sTargetNode);
+	local rTarget = ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sTargetNode);
 	if not rTarget then
 		return;
 	end
 
+	local rSource = ActorManager.resolveActor(msgOOB.sSourceNode);
 	local rRoll = UtilityManager.decodeRollFromOOB(msgOOB);
 	InjuryManagerGURPS4e.queueDamageEntry(rSource, rTarget, rRoll);
 end
@@ -558,3 +551,6 @@ function getPreviewText(rActor, tRolls)
 	end
 	return ActionsManagerGURPS4e.getPreviewText(sLabel, table.concat(tAfter, ", "), table.concat(tBase, ", "));
 end
+
+notifyApply = notifyQueueDamage;
+handleApply = handleQueueDamage;

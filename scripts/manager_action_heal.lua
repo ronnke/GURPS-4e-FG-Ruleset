@@ -13,8 +13,7 @@ local _tPoolWords = { hp = POOL_HP, fp = POOL_FP, fat = POOL_FP };
 function onInit()
 	OOBManager.registerOOBMsgHandler(ActionHeal.OOB_MSGTYPE_APPLYHEAL, ActionHeal.handleApplyHeal);
 
-	ActionsManager.registerModHandler("heal", ActionHeal.modHeal);
-	ActionsManager.registerResultHandler("heal", ActionHeal.onRoll);
+	ActionsManagerGURPS4e.registerRollHandlers("heal", ActionHeal.modHeal, ActionHeal.onRoll);
 end
 
 --
@@ -186,10 +185,7 @@ function notifyApplyHeal(rTarget, rRoll, nHeal)
 end
 
 function handleApplyHeal(msgOOB)
-	if not Session.IsHost then
-		return;
-	end
-	local rTarget = ActorManager.resolveActor(msgOOB.sTargetNode);
+	local rTarget = ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sTargetNode);
 	if rTarget then
 		ActionHeal.applyHeal(rTarget, msgOOB.sPool, msgOOB.nHeal, msgOOB.sLabel, msgOOB.sPrivateResult == "1");
 	end
@@ -232,3 +228,7 @@ function getPreviewText(rActor, rRoll)
 	end
 	return ActionsManagerGURPS4e.getPreviewText(ActionsManagerGURPS4e.getRollLabel(rRoll), ActionHeal.getHealText(rRoll), sBase);
 end
+
+notifyApply = notifyApplyHeal;
+handleApply = handleApplyHeal;
+modRoll = modHeal;

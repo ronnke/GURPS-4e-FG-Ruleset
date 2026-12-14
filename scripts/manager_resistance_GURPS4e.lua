@@ -11,8 +11,7 @@ local _nRequest = 0;
 function onInit()
 	OOBManager.registerOOBMsgHandler(REQUEST, ResistanceManagerGURPS4e.handleRequest);
 	OOBManager.registerOOBMsgHandler(RESULT, ResistanceManagerGURPS4e.handleResult);
-	ActionsManager.registerModHandler("resistance", ActionAbility.modRoll);
-	ActionsManager.registerResultHandler("resistance", ResistanceManagerGURPS4e.onRoll);
+	ActionsManagerGURPS4e.registerRollHandlers("resistance", ActionAbility.modRoll, ResistanceManagerGURPS4e.onRoll);
 	if Session.IsHost then
 		Comm.registerSlashHandler("cancelresists", ResistanceManagerGURPS4e.cancel);
 	end

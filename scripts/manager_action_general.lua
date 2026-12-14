@@ -4,8 +4,7 @@
 --
 
 function onInit()
-	ActionsManager.registerModHandler("dice", ActionGeneral.modRoll);
-	ActionsManager.registerResultHandler("dice", ActionGeneral.onRoll);
+	ActionsManagerGURPS4e.registerRollHandlers("dice", ActionGeneral.modRoll, ActionGeneral.onRoll);
 end
 
 function modRoll()
