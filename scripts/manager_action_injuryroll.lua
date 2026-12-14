@@ -65,6 +65,8 @@ local _tScopes = {
 };
 local _tAutomateOptions = { OPTION_AUTOMATE_KNOCKDOWN, OPTION_AUTOMATE_CONSCIOUSNESS, OPTION_AUTOMATE_DEATH, OPTION_AUTOMATE_STUN };
 local _tUserChoices = {};
+local LEGACY_MANUAL = "manual";
+local LEGACY_USER_OPTION = "OptPCINJROLL";
 
 local _tRaisedPostures = { EFFECT_CROUCHED, EFFECT_KNEELING, EFFECT_SEATED, EFFECT_CRAWLING };
 
@@ -85,13 +87,34 @@ function onInit()
 	end
 end
 
+local function setAllRollsManual()
+	for _,sOption in ipairs(_tAutomateOptions) do
+		OptionsManager.setOption(sOption, "off");
+	end
+end
+
+local function migrateScopeOption()
+	local sScope = OptionsManager.getOption(ActionInjuryRoll.OPTION_SCOPE);
+	if sScope == LEGACY_MANUAL then
+		setAllRollsManual();
+	end
+	if (sScope ~= ActionInjuryRoll.SCOPE_OFF) and not _tScopes[sScope] then
+		OptionsManager.setOption(ActionInjuryRoll.OPTION_SCOPE, ActionInjuryRoll.SCOPE_ALL);
+	end
+end
+
+local function migrateUserOption()
+	if CampaignRegistry[LEGACY_USER_OPTION] == LEGACY_MANUAL then
+		setAllRollsManual();
+	end
+	CampaignRegistry[LEGACY_USER_OPTION] = nil;
+end
+
 function onTabletopInit()
 	if Session.IsHost then
-		local sScope = OptionsManager.getOption(ActionInjuryRoll.OPTION_SCOPE);
-		if (sScope ~= ActionInjuryRoll.SCOPE_OFF) and not _tScopes[sScope] then
-			OptionsManager.setOption(ActionInjuryRoll.OPTION_SCOPE, ActionInjuryRoll.SCOPE_ALL);
-		end
+		migrateScopeOption();
 	else
+		migrateUserOption();
 		ActionInjuryRoll.sendUserChoices();
 	end
 end
@@ -696,7 +719,7 @@ function applyOutcome(rActor, sOutcome, sPendingNode)
 		return;
 	end
 	if tOutcome.fnApply then
-		tOutcome.fnApply(rActor);
+		ConsciousnessManagerGURPS4e.applyForcedPostureChange(tOutcome.fnApply, rActor);
 		ActionInjuryRoll.removeUnneededPending(rActor);
 	end
 	if tOutcome.sKind == ActionInjuryRoll.KIND_CONSCIOUSNESS then

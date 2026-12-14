@@ -13,6 +13,7 @@ end
 
 function registerDiceRolls()
 	DiceRollManager.registerDamageKey();
+	DiceRollManager.registerHealKey();
 	for _,sKey in ipairs(_tDamageTypeKeys) do
 		DiceRollManager.registerDamageTypeKey(sKey);
 	end

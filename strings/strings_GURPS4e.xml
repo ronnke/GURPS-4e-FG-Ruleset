@@ -496,6 +496,9 @@
 	<string name="damage_message_notinct">[DAMAGE] %s is not in the combat tracker, so the damage was not applied.</string>
 	<string name="effectdice_message_heal">[EFFECT] %s\nHealing %s</string>
 	<string name="effectdice_message_hit">[EFFECT] %s\nHit on %s</string>
+	<string name="heal_message_dead">[HEALING] %s is dead and cannot be healed.</string>
+	<string name="heal_message_nodice">%s: %s has no healing to roll.</string>
+	<string name="heal_message_none">[NO HEALING]</string>
 	<string name="injuryroll_message_dead">[DEATH] %s is at -5xHP or worse and dies.</string>
 	<string name="injuryroll_message_destroyed">[DESTROYED] %s is at -10xHP or worse and is destroyed.</string>
 	<string name="injuryroll_modifier_consciousness">-1 for each full multiple of HP below zero.</string>
