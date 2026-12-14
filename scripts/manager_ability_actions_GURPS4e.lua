@@ -71,6 +71,33 @@ function getTooltip(nodeAction, tData)
 	return sPreview or (sName .. " - " .. sText);
 end
 
+local function getEffect(nodeAction, sText)
+	local rEffect = EffectManager.decodeEffectFromText(sText);
+	if rEffect then
+		rEffect.nDuration = math.max(0, DB.getValue(nodeAction, "duration", 0));
+	end
+	return rEffect;
+end
+
+-- Queue entries need individual rolls, including each part of a damage expression.
+function getLinkedRolls(nodeAction, rActor, sName)
+	local sType = PowerActionManagerCore.getActionType(nodeAction);
+	local sText = AbilityActionsGURPS4e.getText(nodeAction);
+	if sText == "" then
+		return {};
+	elseif sType == "heal" then
+		return { ActionHeal.getRoll(sName, "", sText) };
+	elseif sType == "damage" then
+		return ActionDamage.getRolls(rActor, sName, "", sText);
+	elseif sType == "effect" then
+		local rEffect = getEffect(nodeAction, sText);
+		if rEffect then
+			return { ActionEffect.getRoll(rActor, rEffect) };
+		end
+	end
+	return {};
+end
+
 function perform(nodeAction, tData)
 	local rActor, sName, sText = getContext(nodeAction);
 	if not rActor then
@@ -85,9 +112,8 @@ function perform(nodeAction, tData)
 	elseif tData.sType == "damage" then
 		ActionDamage.performRoll(tData.draginfo, rActor, sName, "", sText);
 	elseif tData.sType == "effect" then
-		local rEffect = EffectManager.decodeEffectFromText(sText);
+		local rEffect = getEffect(nodeAction, sText);
 		if rEffect then
-			rEffect.nDuration = math.max(0, DB.getValue(nodeAction, "duration", 0));
 			ActionEffect.performRoll(tData.draginfo, rActor, rEffect);
 		end
 	end

@@ -94,6 +94,30 @@ Filters for `DMG`: `melee`, `ranged`, weapon name, mode name and damage type (`c
 
 `IMMUNE:` also takes an effect name, which stops that effect being added (`IMMUNE: shock`), or one of the rolls after injury (section 7).
 
+### Ability sequences
+
+**Run** on a prepared ability can link a check to healing, damage and timed effects. Individual action buttons, ordinary checks and party checks remain independent. A sequence uses its own settings. It does not infer costs, maintenance or resistance from the descriptive text of a spell.
+
+To set up a healing spell, follow these steps.
+
+1. Open the PC's **Combat** tab, switch to **Preparation** and tick the spell's left checkbox. Tick the box beside **+ Heal** to open the sequence settings.
+2. Leave **Targets** and **No resist** selected. Leave the resource field blank for FP. Set **Success** to 2 and **Failure** to 1.
+3. Add **+ Heal**, enter `1d+1 HP` and change **Manual** to **Success**. Add **+ Effect**, enter `Rested; PER: 1`, set the duration to 3 turns and choose **Success**.
+4. Switch to **Combat**, select a recipient in the combat tracker and click **Run**. A successful check spends 2 FP, rolls healing and applies the timed effect. Failure spends 1 FP and skips both actions.
+
+| Trigger | When the action runs |
+|---|---|
+| Manual | Only from its own button or drag |
+| Success | The ability succeeds and the target does not resist |
+| Failure | The initial ability check fails |
+| Either | Either branch, excluding targets that resisted |
+
+**Targeting and resistance.** Run captures the selected combat tracker targets when clicked. Choose **Self** to use the caster's own tracker entry instead. Selecting a resistance attribute requests a separate success roll for each target after a successful check. This uses the target's modified score. A Quick Contest requires manual resolution. A missing or disabled resistance check excludes that target. If every target resists, the sequence ends without charging a success cost.
+
+**Costs.** An exact, case-insensitive resource name must identify one resource on the PC sheet. The character needs enough points for the larger of the two costs before rolling. The GM checks the balance again before spending, respects the resource minimum, and charges once per use across all targets. Automatic FP costs stop at zero. Changing the cost or pool while resistance is pending cancels the sequence. An effect containing `FPCOST` still charges its bearer separately, so avoid entering the same cost twice.
+
+**Order and privacy.** Linked actions run in creation order. An action completes when its roll resolves. Damage decisions still go through the existing GM damage workflow. An active player rolls public resistance automatically for their PC. The GM handles unowned characters, secret checks and disconnected owners. Secret follow-ups stay secret. The GM can use `/cancelresists` to discard all pending resistance requests or CoreRPG's `/cq` to clear queued actions. Neither command reverses completed actions or paid costs.
+
 ### Healing rolls
 
 On the PC Combat tab, switch to **Preparation**, add **+ Heal** to an ability and enter a fixed amount or dice. Use `3` or `1d+1 HP` to restore HP and `2 FP` to restore FP. Click with a target selected or drag the action onto a recipient. An untargeted roll reports the result without applying it.

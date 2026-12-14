@@ -16,6 +16,9 @@ function updateMode()
 	local node = getDatabaseNode();
 	local sType = PowerActionManagerCore.getActionType(node);
 	local bEdit = windowlist.window.canEdit();
+	local bConfigure = bEdit and windowlist.window.seqenabled.getValue() == 1;
+	seqwhen.setVisible(bConfigure);
+	expression.setAnchor("left", "", "left", "absolute", bConfigure and 209 or 112);
 	expression.setReadOnly(not bEdit);
 	duration.setReadOnly(not bEdit);
 	duration.setVisible(sType == "effect");

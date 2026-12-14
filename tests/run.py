@@ -28,6 +28,7 @@ with ZipFile(CORE) as core:
         "ActionCore", "ActionHealthD20", "ModifierStack", "ModifierManager", "SetManager",
         "PowerActionManagerCore", "PartyManager", "DiceRollManager", "DiceManager",
         "ActionEffect", "EffectVarManager", "ActionHealCore",
+        "ActionsPerformManager", "ActionDamageCore", "ActionAttackCore",
     ):
         file = managers[name]
         sources.append((name, core.read(file), file))
@@ -49,14 +50,14 @@ for script in ET.parse(ROOT / "base.xml").findall("script"):
     file = script.attrib["file"]
     sources.append((script.attrib["name"], (ROOT / file).read_bytes(), file))
 
-for suite in ("tests/regression.lua", "tests/character_party.lua"):
+for suite in ("tests/regression.lua", "tests/character_party.lua", "tests/ability_sequence.lua"):
     # Each suite replaces different FG services and needs fresh callback lists.
     runtime = LuaRuntime()
     load_manager = runtime.eval(loader)
     for source in sources:
         load_manager(*source)
     if suite == "tests/character_party.lua":
-        for name in ("combat_contents", "combat_equipment_filter", "ready_ability"):
+        for name in ("combat_contents", "combat_equipment_filter", "ready_ability", "ability_action"):
             path = ROOT / "campaign/scripts" / (name + ".lua")
             load_manager(name, path.read_bytes(), str(path))
     runtime.execute((ROOT / suite).read_bytes(), name="@" + suite)

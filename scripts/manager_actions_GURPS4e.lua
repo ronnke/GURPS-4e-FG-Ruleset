@@ -24,6 +24,9 @@ local function dispatchAction(rSource, vTargets, tRolls)
 end
 
 function actionRoll(rSource, vPreTargeted, tRolls)
+	if Session.IsHost and tRolls and #tRolls == 1 and tRolls[1].sGurpsStep and vPreTargeted then
+		return AbilitySequenceGURPS4e.rollLinked(rSource, vPreTargeted, tRolls);
+	end
 	if not DisabledRollManagerGURPS4e.hasActionRoll(tRolls) then
 		return dispatchAction(rSource, vPreTargeted, tRolls);
 	end

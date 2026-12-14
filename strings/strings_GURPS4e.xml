@@ -826,7 +826,7 @@
 	<string name="gurps_view_prepare">Preparation</string>
 	<string name="gurps_view_combat">Combat</string>
 	<string name="gurps_hint_standard">Switch views to prepare ability actions.</string>
-	<string name="gurps_hint_prepare">Tick abilities to show them in Combat.</string>
+	<string name="gurps_hint_prepare">Tick left for Combat, right to link actions.</string>
 	<string name="gurps_hint_combat">Prepared abilities and equipped items</string>
 	<string name="gurps_action_ready">Show this ability and its actions in Combat.</string>
 	<string name="gurps_add_heal">+ Heal</string>
@@ -858,4 +858,29 @@
 	<string name="gurps_party_limits">Current / Maximum</string>
 	<string name="gurps_party_current">Current value</string>
 	<string name="gurps_party_maximum">Maximum value</string>
+
+	<string name="gurps_sequence_enable">Enable a sequence and configure its linked actions. Use Run in Combat.</string>
+	<string name="gurps_sequence_run">Run</string>
+	<string name="gurps_sequence_run_hint">Check this ability, resolve resistance, spend the cost once and run linked actions.</string>
+	<string name="gurps_sequence_targets">Targets</string>
+	<string name="gurps_sequence_self">Self</string>
+	<string name="gurps_sequence_noresist">No resist</string>
+	<string name="gurps_sequence_resist_hint">Each target rolls against this attribute. A success prevents the linked actions for that target.</string>
+	<string name="gurps_sequence_hint">Set costs and triggers</string>
+	<string name="gurps_sequence_fp">FP</string>
+	<string name="gurps_sequence_pool_hint">Leave blank for FP, or enter an exact resource name from this character.</string>
+	<string name="gurps_sequence_cost_hint">Spend this many points once for this check result. Zero is free.</string>
+	<string name="gurps_sequence_manual">Manual</string>
+	<string name="gurps_sequence_success">Success</string>
+	<string name="gurps_sequence_failure">Failure</string>
+	<string name="gurps_sequence_either">Either</string>
+	<string name="gurps_sequence_when_hint">Select which check result runs this action. Manual actions run only when clicked or dragged.</string>
+	<string name="gurps_sequence_invalid">Check the ability level, costs and linked action expressions.</string>
+	<string name="gurps_sequence_insufficient">The character has too few points to pay the sequence cost.</string>
+	<string name="gurps_sequence_changed">The cost changed while waiting for resistance. The sequence was cancelled.</string>
+	<string name="gurps_sequence_pool">The resource name must match exactly one character resource.</string>
+	<string name="gurps_sequence_target">Select a combat tracker target or choose Self in Preparation.</string>
+	<string name="gurps_resistance_roll">[RESISTANCE]</string>
+	<string name="gurps_resistance_missing">Skipped a target with no resistance score.</string>
+	<string name="gurps_resistance_cancelled">Cancelled pending GURPS resistance requests.</string>
 </root>

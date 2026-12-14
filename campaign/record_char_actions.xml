@@ -104,6 +104,32 @@
 					end
 				</script>
 			</button_text_sm>
+			<button_checkbox name="seqenabled">
+				<anchored to="add_heal" position="lefthigh" offset="5,0" width="20" height="20" />
+				<tooltip textres="gurps_sequence_enable" />
+				<script>
+					function onButtonPress()
+						if getValue() == 1 and window.canEdit() then
+							window.actionready.setValue(1);
+						end
+					end
+					function onValueChanged()
+						if window.actions then
+							window.updateMode();
+						end
+					end
+				</script>
+			</button_checkbox>
+			<button_text_sm name="run">
+				<anchored to="level" position="lefthigh" offset="8,0" width="60" />
+				<state textres="gurps_sequence_run" />
+				<tooltip textres="gurps_sequence_run_hint" />
+				<script>
+					function onButtonPress()
+						AbilitySequenceGURPS4e.start(window.getDatabaseNode());
+					end
+				</script>
+			</button_text_sm>
 			<stringfield name="name">
 				<anchored to="contentanchor" height="20">
 					<left offset="108" />
@@ -114,10 +140,69 @@
 				<readonly />
 			</stringfield>
 			<spacer_content_top name="row_height"><anchored height="26" /></spacer_content_top>
+			<sub_content_hidden_top name="settings">
+				<invisible />
+			</sub_content_hidden_top>
 			<list_content_noscroll_top name="actions">
 				<datasource>.gurpsactions</datasource>
 				<class>gurps_ability_action</class>
 			</list_content_noscroll_top>
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="gurps_sequence_settings">
+		<margins control="0,0,0,7" />
+		<sheetdata>
+			<button_stringcycler name="seqtarget">
+				<anchored position="insidetopleft" offset="38,7" width="76" />
+				<parameters>
+					<defaultlabelres>gurps_sequence_targets</defaultlabelres>
+					<labelsres>gurps_sequence_self</labelsres>
+					<values>self</values>
+				</parameters>
+			</button_stringcycler>
+			<button_stringcycler name="seqresist">
+				<anchored to="seqtarget" position="righthigh" offset="26,0" width="94" />
+				<parameters>
+					<defaultlabelres>gurps_sequence_noresist</defaultlabelres>
+					<labelsres>effect_builder_choice_will|effect_builder_choice_ht|effect_builder_choice_iq|effect_builder_choice_dx|effect_builder_choice_st|effect_builder_choice_per</labelsres>
+					<values>WILL|HT|IQ|DX|ST|PER</values>
+				</parameters>
+				<tooltip textres="gurps_sequence_resist_hint" />
+			</button_stringcycler>
+			<label name="hint">
+				<bounds>253,7,175,20</bounds>
+				<static textres="gurps_sequence_hint" />
+			</label>
+			<stringfield name="seqpool">
+				<bounds>34,37,118,20</bounds>
+				<font>sheettext</font>
+				<frame name="fielddark" offset="4,3,4,3" />
+				<empty textres="gurps_sequence_fp" />
+				<tooltip textres="gurps_sequence_pool_hint" />
+			</stringfield>
+			<label name="cost_label">
+				<bounds>166,37,78,20</bounds>
+				<static textres="gurps_sequence_success" />
+			</label>
+			<numberfield name="seqcost">
+				<bounds>240,37,36,20</bounds>
+				<font>sheetnumber</font>
+				<frame name="fielddark" offset="4,3,4,3" />
+				<min>0</min>
+				<tooltip textres="gurps_sequence_cost_hint" />
+			</numberfield>
+			<label name="fail_label">
+				<bounds>292,37,66,20</bounds>
+				<static textres="gurps_sequence_failure" />
+			</label>
+			<numberfield name="seqfailcost">
+				<bounds>360,37,36,20</bounds>
+				<font>sheetnumber</font>
+				<frame name="fielddark" offset="4,3,4,3" />
+				<min>0</min>
+				<tooltip textres="gurps_sequence_cost_hint" />
+			</numberfield>
 		</sheetdata>
 	</windowclass>
 
@@ -132,6 +217,15 @@
 				<script file="campaign/scripts/campaign_rollable.lua" />
 			</buttoncontrol>
 			<label name="kind"><bounds>51,3,58,20</bounds></label>
+			<button_stringcycler name="seqwhen">
+				<anchored position="insidetopleft" offset="121,3" width="70" />
+				<parameters>
+					<defaultlabelres>gurps_sequence_manual</defaultlabelres>
+					<labelsres>gurps_sequence_success|gurps_sequence_failure|gurps_sequence_either</labelsres>
+					<values>success|failure|either</values>
+				</parameters>
+				<tooltip textres="gurps_sequence_when_hint" />
+			</button_stringcycler>
 			<stringfield name="expression">
 				<anchored height="20">
 					<left offset="112" />
