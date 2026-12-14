@@ -199,17 +199,21 @@ local function answer(success)
 	cm.resumeAction(id, success) -- Ignore late duplicate replies.
 end
 
+local targeted = 0
+GameManager.addEventFunction("onActionPostTargeting", function() targeted = targeted + 1 end)
 due = true
 ModifierStack.setFreeAdjustment(3)
 local blocked = check()
 blocked.blocked = true
 ActionsManager.performAction(nil, actor, blocked)
+assert(targeted == 1)
 assert(#disabled == 1 and not pending and #rolls == 0)
 assert(ModifierStack.getSum() == 3 and not ModifierManager.isLocked())
 assert(not EffectManager.isDelayedUpdate() and not blocked.bPreview)
 ActionsManager.performAction(nil, actor, check())
 assert(pending and #rolls == 0 and ModifierStack.getSum() == 3)
 answer(true)
+assert(targeted == 2, "resuming a held roll repeated targeting")
 assert(#rolls == 1 and rolls[1].roll.nMod == 3 and rolls[1].roll.applied == 1)
 assert(ModifierStack.getSum() == 0 and not ModifierManager.isLocked())
 local block = ActionDefense.getRoll("block", 11)
@@ -232,8 +236,8 @@ assert(previous == 1 and pending == "")
 pending, due, after = nil, false, false
 
 local first, second = check(), check()
-local targeted = 0
-GameManager.addEventFunction("onActionPostTargeting", function() targeted = targeted + 1 end)
+assert(targeted == 4, "direct tower roll unexpectedly retargeted")
+targeted = 0
 first.index, second.index = 1, 2
 local a, b = {block = 2}, {block = 1}
 ActionsManager.actionDirect(actor, "ability", {first, second}, {{a}, {b}})
@@ -274,3 +278,13 @@ end
 EffectManager.processEffects(current, nextActor)
 assert(requests == 1, "expected one recovery request for the skipped actor")
 print("PASS stun recovery on a skipped turn")
+
+ModifierStackManagerGURPS4e.onInit()
+for i = 1, 11 do ModifierStack.addSlot("slot", 1) end
+assert(#ModifierStack.slots == 10 and ModifierStack.getSum() == 10)
+assert(CombatManager.isActorToSkipTurn({skip = 1}))
+ActorManager.getFaction = function() return "foe" end
+assert(not CombatManager.isActorToSkipTurn({}))
+OptionsManager.isOption = function(k) return k == "CTSD" end
+assert(CombatManager.isActorToSkipTurn({down = true}))
+print("PASS ten modifier slots and native skip fallback")
