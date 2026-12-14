@@ -11,7 +11,6 @@ local CHAT_ATTACK_DRAG_TYPE = "gurps_attack_result";
 local CHAT_ATTACK_PREFIX = CHAT_ATTACK_DRAG_TYPE .. ":";
 local CHAT_ATTACK_METADATA = "gurps_attack";
 
-local _nResult = 0;
 local _tAttackResults = {};
 local _tRolling = {};
 
@@ -184,7 +183,7 @@ end
 
 local function submitPlayerAttack(sKey, tAttack, sDefender, rSource, rRoll)
 	local nodeChar = ActorManager.isPC(rSource) and ActorManager.getCreatureNode(rSource);
-	if not nodeChar or not DB.isOwner(nodeChar) then
+	if not RequestManagerGURPS4e.ownsPC(rSource) then
 		return;
 	end
 	local tDice = {};
@@ -214,8 +213,7 @@ function outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, 
 	};
 	local sResult, sDefender;
 	if getDefenseRequirement(tAttack) then
-		_nResult = _nResult + 1;
-		local sKey = string.format("attack-%d-%d-%d", os.time(), math.random(1, 1000000000), _nResult);
+		local sKey = string.format("attack-%d-%d-%s", os.time(), math.random(1, 1000000000), RequestManagerGURPS4e.nextId());
 		sDefender = ActorManager.getCTNodeName(rTarget);
 		if Session.IsHost then
 			sResult = sKey;

@@ -13,7 +13,6 @@ local _tStrenuousActions = { ability = true, melee = true, ranged = true, dodge 
 local POSTURE_GROUP = "Posture";
 
 local _tWaitingActions = {};
-local _nWaitingActions = 0;
 local _tWaiters = {};
 local _tTurnMoves = {};
 local _bForcedPostureChange = false;
@@ -21,6 +20,9 @@ local _bForcedPostureChange = false;
 local _fnRoll = nil;
 
 function onInit()
+	if Session.IsHost then
+		CombatManager.setCustomDeleteCombatantHandler(ConsciousnessManagerGURPS4e.onCombatantDeleted);
+	end
 	OOBManager.registerOOBMsgHandler(ConsciousnessManagerGURPS4e.OOB_MSGTYPE_ACTION, ConsciousnessManagerGURPS4e.handleAction);
 	OOBManager.registerOOBMsgHandler(ConsciousnessManagerGURPS4e.OOB_MSGTYPE_RELEASE, ConsciousnessManagerGURPS4e.handleRelease);
 
@@ -158,8 +160,7 @@ local function notifyAction(rSource, sId)
 end
 
 local function holdAction(rSource, fnResume, fnCancel)
-	_nWaitingActions = _nWaitingActions + 1;
-	local sId = tostring(_nWaitingActions);
+	local sId = RequestManagerGURPS4e.nextId();
 	_tWaitingActions[sId] = { fnResume = fnResume, fnCancel = fnCancel };
 	notifyAction(rSource, sId);
 end
@@ -253,10 +254,10 @@ function handleAction(msgOOB)
 		return;
 	end
 	local rActor = ActorManager.resolveActor(msgOOB.sActor);
-	if rActor then
+	if RequestManagerGURPS4e.matchesOwner(rActor, msgOOB.user) then
 		ConsciousnessManagerGURPS4e.applyAction(rActor, msgOOB.user, msgOOB.sId or "");
 	else
-		ConsciousnessManagerGURPS4e.release(msgOOB.user, msgOOB.sId or "", true);
+		ConsciousnessManagerGURPS4e.release(msgOOB.user, msgOOB.sId or "", not rActor);
 	end
 end
 
@@ -333,11 +334,10 @@ function handleRelease(msgOOB)
 end
 
 function resumeAction(sId, bGo)
-	local tAction = _tWaitingActions[sId or ""];
+	local tAction = RequestManagerGURPS4e.take(_tWaitingActions, sId);
 	if not tAction then
 		return;
 	end
-	_tWaitingActions[sId] = nil;
 	if bGo then
 		tAction.fnResume();
 	elseif tAction.fnCancel then
@@ -346,9 +346,8 @@ function resumeAction(sId, bGo)
 end
 
 local function resolveWaiterForCombatant(sCT, bGo)
-	local tWaiter = _tWaiters[sCT];
+	local tWaiter = RequestManagerGURPS4e.take(_tWaiters, sCT);
 	if tWaiter then
-		_tWaiters[sCT] = nil;
 		if not bGo and tWaiter.fnDropped then
 			tWaiter.fnDropped();
 		end
@@ -411,5 +410,14 @@ function dropOrphanedWaiters()
 			end
 			resolveWaiterForCombatant(sCT, false);
 		end
+	end
+end
+
+function onCombatantDeleted(nodeCT)
+	local sPath = DB.getPath(nodeCT);
+	_tTurnMoves[sPath] = nil;
+	local tWaiter = RequestManagerGURPS4e.take(_tWaiters, sPath);
+	if tWaiter then
+		ConsciousnessManagerGURPS4e.release(tWaiter.sUser, tWaiter.sId, false);
 	end
 end

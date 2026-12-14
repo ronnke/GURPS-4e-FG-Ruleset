@@ -78,8 +78,10 @@ The test runner needs Python 3 and Lupa with Lua 5.1 support. The last reviewed 
 
 ## 4.6 — Multiplayer requests
 
-- [ ] Compare [resistance](scripts/manager_resistance_GURPS4e.lua), [injury rolls](scripts/manager_injuryroll_queue_GURPS4e.lua), [pending injury](scripts/manager_injuryroll_pending_GURPS4e.lua), [defence](scripts/manager_defensequeue_GURPS4e.lua) and consciousness. Share request IDs, ownership checks, cancellation and cleanup where compatible. Preserve separate queues for different resolution rules.
-- [ ] Verify what sender identity CoreRPG supplies. A user name in a message alone does not authenticate the sender. Keep spending and application decisions on the host. Test incorrect, duplicate and late replies, disconnects, identity changes, GM fallback, cancellation and private results.
+- [x] Compare [resistance](scripts/manager_resistance_GURPS4e.lua), [injury rolls](scripts/manager_injuryroll_queue_GURPS4e.lua), [pending injury](scripts/manager_injuryroll_pending_GURPS4e.lua), [defence](scripts/manager_defensequeue_GURPS4e.lua) and consciousness. Share request IDs, ownership checks, cancellation and cleanup where compatible. Preserve separate queues for different resolution rules.
+- [x] Verify what sender identity CoreRPG supplies. A user name in a message alone does not authenticate the sender. Keep spending and application decisions on the host. Test incorrect, duplicate and late replies, disconnects, identity changes, GM fallback, cancellation and private results.
+
+**Outcome** — Shared request IDs, owner checks, retirement and native CT deletion callbacks. Kept distinct resolution queues. Core passes only the OOB message, so identity remains unauthenticated. Updated injury clients must supply user, actor and kind. All 43 test groups and whitespace checks passed.
 
 ## 4.7 — Naming and structure
 

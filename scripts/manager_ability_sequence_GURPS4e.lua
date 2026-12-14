@@ -4,8 +4,6 @@
 --
 
 local RESULT = "gurpssequence";
-local _nUse = 0;
-local _nStep = 0;
 local _tSeen = {};
 local _tWaitingForEffects = {};
 
@@ -131,8 +129,7 @@ local function buildEntries(rSource, node, sOutcome)
 				return;
 			end
 			for _,rRoll in ipairs(tRolls) do
-				_nStep = _nStep + 1;
-				rRoll.sGurpsStep = "gurpslinked" .. _nStep;
+				rRoll.sGurpsStep = "gurpslinked" .. RequestManagerGURPS4e.nextId();
 				table.insert(tEntries, { sType = rRoll.sGurpsStep, rGurpsRoll = rRoll, tCompleted = {},
 					sTargeting = (rRoll.sType == "effect") and "all" or "each" });
 			end
@@ -172,8 +169,7 @@ function start(node)
 		return;
 	end
 	-- Only scalar metadata survives a dice throw or tower transfer.
-	_nUse = _nUse + 1;
-	rRoll.sGurpsUse = table.concat({ Session.UserName or "", os.time(), _nUse }, "-");
+	rRoll.sGurpsUse = (Session.UserName or "") .. "-" .. RequestManagerGURPS4e.nextId();
 	rRoll.sGurpsTargets = table.concat(tTargets, "|");
 	rRoll.sGurpsSettings = getSettings(node);
 	ActionsManagerGURPS4e.performAction(nil, rSource, rRoll);
@@ -224,7 +220,7 @@ function handleResult(msg, bLocal)
 	if not rSource or not node or not AbilityActionsGURPS4e.getKind(node) or DB.getValue(node, "seqenabled", 0) ~= 1 then
 		return;
 	end
-	if not bLocal and ((msg.sUser or "") == "" or DB.getOwner(ActorManager.getCreatureNode(rSource)) ~= msg.sUser) then
+	if not bLocal and not RequestManagerGURPS4e.matchesOwner(rSource, msg.sUser) then
 		return;
 	end
 	local sKey = sSource .. "|" .. msg.sUse;
@@ -260,6 +256,9 @@ function handleResult(msg, bLocal)
 		end
 		local nodeAbility = DB.findNode(msg.sAbility);
 		if not nodeAbility or DB.getValue(nodeAbility, "seqenabled", 0) ~= 1 then
+			return;
+		end
+		if not ActorManager.getCreatureNode(rSource) or (not bLocal and not RequestManagerGURPS4e.matchesOwner(rSource, msg.sUser)) then
 			return;
 		end
 		if getSettings(nodeAbility) ~= msg.sSettings then

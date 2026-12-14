@@ -6,9 +6,11 @@
 local REQUEST = "gurpsresist";
 local RESULT = "gurpsresistresult";
 local _tPending = {};
-local _nRequest = 0;
 
 function onInit()
+	if Session.IsHost then
+		CombatManager.setCustomDeleteCombatantHandler(ResistanceManagerGURPS4e.onCombatantDeleted);
+	end
 	OOBManager.registerOOBMsgHandler(REQUEST, ResistanceManagerGURPS4e.handleRequest);
 	OOBManager.registerOOBMsgHandler(RESULT, ResistanceManagerGURPS4e.handleResult);
 	ActionsManagerGURPS4e.registerRollHandlers("resistance", ActionAbility.modRoll, ResistanceManagerGURPS4e.onRoll);
@@ -39,11 +41,10 @@ local function getRoll(rTarget, sTag, sId, bSecret)
 end
 
 local function complete(sId, bPassed)
-	local tPending = _tPending[sId];
+	local tPending = RequestManagerGURPS4e.take(_tPending, sId);
 	if not tPending then
 		return;
 	end
-	_tPending[sId] = nil;
 	local tGroup = tPending.tGroup;
 	if not bPassed then
 		table.insert(tGroup.tFailed, tPending.sTarget);
@@ -75,7 +76,8 @@ local function throwAsHost(sId)
 	local t = _tPending[sId];
 	t.sUser = nil;
 	local rTarget = ActorManager.resolveActor(t.sTarget);
-	local rRoll = rTarget and getRoll(rTarget, t.sTag, sId, t.bSecret);
+	local bSecret = t.bSecret or (rTarget and CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)));
+	local rRoll = rTarget and getRoll(rTarget, t.sTag, sId, bSecret);
 	if rRoll then
 		throwResistance(rTarget, rRoll);
 	else
@@ -92,8 +94,7 @@ function request(tTargets, sAttribute, bSecret, fnFinish)
 	end
 	local tGroup = { nLeft = #tTargets, tFailed = {}, finish = fnFinish };
 	for _,rTarget in ipairs(tTargets) do
-		_nRequest = _nRequest + 1;
-		local sId = tostring(_nRequest);
+		local sId = RequestManagerGURPS4e.nextId();
 		local bPrivate = bSecret or CombatManager.isCTHidden(ActorManager.getCTNode(rTarget));
 		local sUser = not bPrivate and ActionInjuryRoll.getActiveOwner(rTarget) or nil;
 		local sTarget = ActorManager.getCTNodeName(rTarget);
@@ -112,7 +113,7 @@ function handleRequest(msg)
 	end
 	local rActor = ActorManager.resolveActor(msg.sTarget);
 	local sTag = EffectManagerGURPS4e.getAttributeTag(msg.sTag);
-	if sTag and rActor and ActorManager.isPC(rActor) and DB.isOwner(ActorManager.getCreatureNode(rActor)) then
+	if sTag and RequestManagerGURPS4e.ownsPC(rActor) and ActorManager.getCTNodeName(rActor) == msg.sTarget then
 		local rRoll = getRoll(rActor, sTag, msg.sId, false);
 		if rRoll then
 			throwResistance(rActor, rRoll);
@@ -150,7 +151,8 @@ function handleResult(msg, bLocal)
 	if (bLocal and t.sUser) or (not bLocal and (not t.sUser or t.sUser ~= msg.sUser)) then
 		return;
 	end
-	if msg.sResult == "declined" and t.sUser then
+	local rTarget = ActorManager.resolveActor(t.sTarget);
+	if t.sUser and (msg.sResult == "declined" or not rTarget or ActionInjuryRoll.getActiveOwner(rTarget) ~= t.sUser) then
 		throwAsHost(msg.sId);
 	elseif msg.sResult == "passed" or msg.sResult == "failed" then
 		complete(msg.sId, msg.sResult == "passed");
@@ -161,13 +163,17 @@ function onIdentityActivation(sIdentity, sUser, bActive)
 	if bActive then
 		return;
 	end
-	for sId,t in pairs(_tPending) do
-		if t.sUser == sUser then
-			local rActor = ActorManager.resolveActor(t.sTarget);
-			local node = rActor and ActorManager.getCreatureNode(rActor);
-			if not sIdentity or not node or DB.getName(node) == sIdentity then
-				throwAsHost(sId);
-			end
+	local tIds = RequestManagerGURPS4e.matchingKeys(_tPending, function(t)
+		if t.sUser ~= sUser then
+			return false;
+		end
+		local rActor = ActorManager.resolveActor(t.sTarget);
+		local node = rActor and ActorManager.getCreatureNode(rActor);
+		return not sIdentity or not node or DB.getName(node) == sIdentity;
+	end);
+	for _,sId in ipairs(tIds) do
+		if _tPending[sId] then
+			throwAsHost(sId);
 		end
 	end
 end
@@ -179,4 +185,13 @@ end
 function cancel()
 	_tPending = {};
 	ChatManager.SystemMessage(Interface.getString("gurps_resistance_cancelled"));
+end
+
+function onCombatantDeleted(nodeCT)
+	local sPath = DB.getPath(nodeCT);
+	local tIds = RequestManagerGURPS4e.matchingKeys(_tPending, function(t) return t.sTarget == sPath; end);
+	for _,sId in ipairs(tIds) do
+		-- A removed target cannot fail its resistance or hold the other targets.
+		complete(sId, true);
+	end
 end

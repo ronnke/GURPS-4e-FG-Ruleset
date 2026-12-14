@@ -9,9 +9,11 @@ local QUEUE_TIMEOUT = 30;
 
 local _tQueues = {};
 local _tThrown = {};
-local _nThrown = 0;
 
 function onInit()
+	if Session.IsHost then
+		CombatManager.setCustomDeleteCombatantHandler(InjuryRollQueueManagerGURPS4e.onCombatantDeleted);
+	end
 	OOBManager.registerOOBMsgHandler(InjuryRollQueueManagerGURPS4e.OOB_MSGTYPE_THROW, InjuryRollQueueManagerGURPS4e.handleThrow);
 end
 
@@ -75,8 +77,7 @@ end
 --
 
 local function track(rActor, rRoll, sUser)
-	_nThrown = _nThrown + 1;
-	local sId = tostring(_nThrown);
+	local sId = RequestManagerGURPS4e.nextId();
 	_tThrown[sId] = {
 		sActor = ActorManager.getCTNodeName(rActor), sKind = rRoll.sKind, bQueued = (rRoll.sQueued == "1"),
 		sUser = sUser, nAt = os.time(), nMod = rRoll.nMod, sLocation = rRoll.sLocation, bMalesOnly = (rRoll.sMalesOnly == "1"),
@@ -114,8 +115,9 @@ function handleThrow(msgOOB)
 		return;
 	end
 	local rActor = ActionInjuryRoll.isKind(msgOOB.sKind) and ActorManager.resolveActor(msgOOB.sActor);
-	if not rActor or not ActorManager.isPC(rActor) or not DB.isOwner(ActorManager.getCreatureNode(rActor)) then
-		Comm.deliverOOBMessage({ type = ActionInjuryRoll.OOB_MSGTYPE_RESULT, sThrownId = msgOOB.sId, sDeclined = "1" }, "");
+	if not RequestManagerGURPS4e.ownsPC(rActor) or ActorManager.getCTNodeName(rActor) ~= msgOOB.sActor then
+		Comm.deliverOOBMessage({ type = ActionInjuryRoll.OOB_MSGTYPE_RESULT, sThrownId = msgOOB.sId,
+			sActor = msgOOB.sActor, sKind = msgOOB.sKind, sUser = Session.UserName, sDeclined = "1" }, "");
 		return;
 	end
 	local rRoll = ActionInjuryRoll.getRoll(rActor, msgOOB.sKind, tonumber(msgOOB.nMod) or 0, msgOOB.sLocation, (msgOOB.sMalesOnly == "1"));
@@ -140,11 +142,10 @@ end
 --
 
 function onThrownResult(sId, sOutcome)
-	local tThrown = Session.IsHost and _tThrown[sId or ""];
+	local tThrown = Session.IsHost and RequestManagerGURPS4e.take(_tThrown, sId);
 	if not tThrown then
 		return;
 	end
-	_tThrown[sId] = nil;
 	if tThrown.sPendingNode then
 		if ActionInjuryRoll.isOutcomeOfKind(sOutcome, tThrown.sKind) then
 			ActionInjuryRoll.applyOutcome(nil, sOutcome, tThrown.sPendingNode);
@@ -161,6 +162,20 @@ function onThrownResult(sId, sOutcome)
 	if rActor and tThrown.bQueued then
 		InjuryRollQueueManagerGURPS4e.rollNextQueued(rActor);
 	end
+end
+
+-- Validate network data before the existing local result entry point.
+function handlePlayerResult(msg)
+	local t = Session.IsHost and _tThrown[msg.sThrownId or ""];
+	if not t or t.sUser == "" or t.sUser ~= msg.sUser or t.sActor ~= msg.sActor or t.sKind ~= msg.sKind then
+		return;
+	end
+	local rActor = ActorManager.resolveActor(t.sActor);
+	if not rActor or ActionInjuryRoll.getActiveOwner(rActor) ~= t.sUser then
+		InjuryRollQueueManagerGURPS4e.rethrow(msg.sThrownId);
+		return;
+	end
+	InjuryRollQueueManagerGURPS4e.onPlayerResult(msg.sThrownId, msg.sOutcome, msg.sDeclined == "1");
 end
 
 function onPlayerResult(sId, sOutcome, bDeclined)
@@ -268,16 +283,6 @@ local function setAside(sId)
 	letGo(rActor, tThrown);
 end
 
-local function getMatchingKeys(tItems, fnMatch)
-	local tKeys = {};
-	for vKey,vItem in pairs(tItems) do
-		if fnMatch(vItem) then
-			table.insert(tKeys, vKey);
-		end
-	end
-	return tKeys;
-end
-
 local function setAsideOverdueThrows()
 	local tIds = {};
 	for sId,tThrown in pairs(_tThrown) do
@@ -296,7 +301,7 @@ local function setAsideOverdueThrows()
 end
 
 local function restartStalledQueues()
-	local tStalled = getMatchingKeys(_tQueues, function(tQueue)
+	local tStalled = RequestManagerGURPS4e.matchingKeys(_tQueues, function(tQueue)
 		return tQueue.nRolledAt and InjuryRollQueueManagerGURPS4e.hasTimedOut(tQueue.nRolledAt);
 	end);
 	for _,sCT in ipairs(tStalled) do
@@ -323,7 +328,7 @@ end
 --
 
 local function rethrowMatching(fnMatch)
-	for _,sId in ipairs(getMatchingKeys(_tThrown, fnMatch)) do
+	for _,sId in ipairs(RequestManagerGURPS4e.matchingKeys(_tThrown, fnMatch)) do
 		InjuryRollQueueManagerGURPS4e.rethrow(sId);
 	end
 end
@@ -350,4 +355,14 @@ function onIdentityActivation(sIdentity, sUser, bActivated)
 		local nodeChar = rActor and ActorManager.getCreatureNode(rActor);
 		return nodeChar and (DB.getName(nodeChar) == sIdentity);
 	end);
+end
+
+function onCombatantDeleted(nodeCT)
+	local sPath = DB.getPath(nodeCT);
+	_tQueues[sPath] = nil;
+	for sId,t in pairs(_tThrown) do
+		if t.sActor == sPath then
+			_tThrown[sId] = nil;
+		end
+	end
 end
