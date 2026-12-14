@@ -28,7 +28,7 @@ function onInit()
 			return fnGetRoll(rSource, tTargets, tEntry);
 		end
 	end);
-	for _,sType in ipairs({ "heal", "damage", "effect" }) do
+	for _,sType in ipairs(AbilityActionsGURPS4e.getActionTypes()) do
 		ActionsManagerGURPS4e.addPostResolveHandler(sType, function(rSource, rTarget, rRoll)
 			if Session.IsHost and rRoll.sGurpsStep then
 				AbilitySequenceGURPS4e.completeStep(rSource, rTarget, rRoll.sGurpsStep);
@@ -40,7 +40,7 @@ end
 function getCurrentStep(rSource, sStep)
 	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
 	local tEntry = tQueue and tQueue.tSet[1];
-	if tEntry and tEntry.rGurpsRoll and tEntry.sType == sStep then
+	if tEntry and tEntry.rGurpsRoll and tEntry.sType == sStep and tEntry.rGurpsRoll.sGurpsStep == sStep then
 		return tEntry;
 	end
 end
@@ -151,7 +151,7 @@ function start(node)
 		return;
 	end
 	local nCost, nFailure = getCost(node, true), getCost(node, false);
-	if not nCost or not nFailure or ActionsManagerGURPS4e.getRollTargetNumber(rRoll) <= 0 then
+	if not rRoll or not nCost or not nFailure or ActionsManagerGURPS4e.getRollTargetNumber(rRoll) <= 0 then
 		warn("invalid");
 		return;
 	end

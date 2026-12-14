@@ -26,7 +26,7 @@ with ZipFile(CORE) as core:
         "GameManager", "UtilityManager", "StringManager", "ActionsManager", "CombatManager",
         "ImageDeathMarkerManager", "ActorHealthManager", "EffectManager", "EffectQueryManager",
         "ActorEffectManager", "ActionCore", "ActionHealthD20", "ModifierStack", "ModifierManager", "SetManager",
-        "PowerActionManagerCore", "PartyManager", "DiceRollManager", "DiceManager",
+        "PowerManagerCore", "PowerActionManagerCore", "PartyManager", "DiceRollManager", "DiceManager",
         "ActionEffect", "EffectVarManager", "ActionHealCore",
         "ActionsPerformManager", "ActionDamageCore", "ActionAttackCore",
     ):
