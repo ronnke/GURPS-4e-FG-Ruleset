@@ -132,6 +132,10 @@
 	<script name="OptionsGURPS4e" file="scripts/data_options_GURPS4e.lua" />
 
 	<script name="ManagerGURPS4e" file="scripts/manager_GURPS4e.lua" />
+	<script name="EffectDurationGURPS4e" file="scripts/manager_effect_duration_GURPS4e.lua" />
+	<script name="EffectAmountGURPS4e" file="scripts/manager_effect_amount_GURPS4e.lua" />
+	<script name="EffectQueryGURPS4e" file="scripts/manager_effect_query_GURPS4e.lua" />
+	<script name="EffectOngoingGURPS4e" file="scripts/manager_effect_ongoing_GURPS4e.lua" />
 	<script name="EffectManagerGURPS4e" file="scripts/manager_effect_GURPS4e.lua" />
 	<script name="EffectPresetManagerGURPS4e" file="scripts/manager_effectpresets_GURPS4e.lua" />
 	<script name="EffectBuilderManagerGURPS4e" file="utility/scripts/manager_effect_builder_GURPS4e.lua" />

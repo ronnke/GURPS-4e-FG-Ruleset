@@ -1,0 +1,359 @@
+--
+-- Please see the license.html file included with this distribution for
+-- attribution and copyright information.
+--
+
+--
+-- Amounts: dice, multipliers, set values and rounding
+--
+
+function normalizeEffectDice(s)
+	local sHead, sDice, sTail = (s or ""):match("^(%s*@?%w+:%s*)([%.%w%+%-]+)(.*)$");
+	if not sDice or not sDice:match("[dD]") then
+		return s;
+	end
+	local sNew = sDice:gsub("%f[%w](%d*)[dD]%f[^%w]", "%1d6");
+	if (sNew == sDice) or not DiceManager.isDiceString(sNew) then
+		return s;
+	end
+	return sHead .. sNew .. sTail;
+end
+local AMOUNT_DISABLED = "disabled";
+local _tRoundingWords = { ["up"] = "up", ["down"] = "down", ["nearest"] = "nearest" };
+local _tRoundingOrder = { "up", "nearest", "down" };
+function isRoundingTag(sTag)
+	return _tRoundingWords[StringManager.trim(tostring(sTag or ""):sub(2, -2)):lower()] ~= nil;
+end
+
+function splitEffectAmount(s)
+	local sTag, sBody = (s or ""):match("^%s*(@?%w+):%s*(.*)$");
+	local tRules = EffectManagerGURPS4e.getTagRules(sTag);
+	if not (tRules and tRules.bMultiply) then
+		return s, nil;
+	end
+
+	local tAmount = {};
+	sBody = sBody:gsub("%[%s*(%a+)%s*%]", function(sWord)
+		local sRound = _tRoundingWords[sWord:lower()];
+		if sRound and not tAmount.sRound then
+			tAmount.sRound = sRound;
+			return " ";
+		end
+	end);
+	sBody = StringManager.trim(sBody);
+
+	if tRules.bSet and (sBody:sub(1, 1) == "=") then
+		tAmount.sSet = StringManager.trim(sBody:sub(2));
+		return sTag .. ":", tAmount;
+	end
+
+	local sWord, sAfter = sBody:match("^(%a+)(.*)$");
+	if tRules.bDisable and sWord and (sWord:lower() == AMOUNT_DISABLED) and ((sAfter == "") or sAfter:match("^[%s,]")) then
+		tAmount.bDisabled = true;
+		return sTag .. ": " .. StringManager.trim(sAfter), tAmount;
+	end
+
+	local sOp, sNumber, sRest = sBody:match("^([xX%*/])%s*(%d*%.?%d+)(.*)$");
+	local nValue = tonumber(sNumber or "") or 0;
+	if sOp and (nValue > 0) and ((sRest == "") or sRest:match("^[%s,]")) then
+		tAmount.sMultOp = (sOp == "/") and "/" or "x";
+		tAmount.nMultValue = nValue;
+		tAmount.nMult = (sOp == "/") and (1 / nValue) or nValue;
+		sBody = sRest;
+	end
+	return sTag .. ": " .. StringManager.trim(sBody), tAmount;
+end
+function parseEffectCompSimple(s, fnParse)
+	local sParse, tAmount = EffectManagerGURPS4e.splitEffectAmount(s);
+	local tCompData = fnParse(EffectManagerGURPS4e.normalizeEffectDice(sParse));
+	if s and tCompData then
+		tCompData.original = StringManager.trim(s) or "";
+		tCompData.bAmountTag = (tAmount and (tAmount.sSet or tAmount.nMult or tAmount.sRound or tAmount.bDisabled) and true) or nil;
+		for k,v in pairs(tAmount or {}) do
+			tCompData[k] = v;
+		end
+	end
+	return tCompData;
+end
+
+function roundValue(n, sRound)
+	n = math.floor((n or 0) * 1000000 + 0.5) / 1000000;
+	if sRound == "up" then
+		return math.ceil(n);
+	elseif sRound == "nearest" then
+		return math.floor(n + 0.5);
+	end
+	return math.floor(n);
+end
+
+function pickRounding(sRound1, sRound2)
+	for _,sRound in ipairs(_tRoundingOrder) do
+		if (sRound1 == sRound) or (sRound2 == sRound) then
+			return sRound;
+		end
+	end
+	return nil;
+end
+--
+-- Set values
+--
+
+local _tScoreFields = {
+	["st"] = "attributes.strength", ["strength"] = "attributes.strength",
+	["dx"] = "attributes.dexterity", ["dexterity"] = "attributes.dexterity",
+	["iq"] = "attributes.intelligence", ["intelligence"] = "attributes.intelligence",
+	["ht"] = "attributes.health", ["health"] = "attributes.health",
+	["will"] = "attributes.will", ["willpower"] = "attributes.will",
+	["per"] = "attributes.perception", ["perception"] = "attributes.perception",
+	["hp"] = "attributes.hitpoints",
+	["fp"] = "attributes.fatiguepoints",
+	["basic speed"] = "attributes.basicspeed", ["speed"] = "attributes.basicspeed",
+};
+local _tAbilityLists = { "abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist", "abilities.abilitieslist" };
+
+function getAttributeScore(nodeChar, sTag)
+	return DB.getValue(nodeChar, _tScoreFields[sTag:lower()], 0);
+end
+
+function getScoreNames()
+	local tNames = { "basic move" };
+	for sName in pairs(_tScoreFields) do
+		table.insert(tNames, sName);
+	end
+	return tNames;
+end
+
+function getSetActor(sTag, rActor, rTarget)
+	if (sTag or ""):sub(1, 1) == "@" then
+		return rTarget;
+	end
+	return rActor;
+end
+
+function getScoreValues(rActor)
+	local tValues, tNames = {}, {};
+	local nodeActor = rActor and ActorManager.getCreatureNode(rActor);
+	if not nodeActor then
+		return tValues, tNames;
+	end
+
+	for _,sList in ipairs(_tAbilityLists) do
+		for _,nodeAbility in ipairs(DB.getChildList(nodeActor, sList)) do
+			local sName = StringManager.trim(DB.getValue(nodeAbility, "name", "")):lower();
+			local nLevel = StringManagerGURPS4e.toNumber(DB.getValue(nodeAbility, "level", 0));
+			if (sName ~= "") and nLevel and (not tValues[sName] or (nLevel > tValues[sName])) then
+				tValues[sName] = nLevel;
+			end
+		end
+	end
+	for sName,sField in pairs(_tScoreFields) do
+		tValues[sName] = StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, sField, 0), 0);
+	end
+	local nBasicMove = StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, "attributes.basicmove", "")) or StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, "basemove", ""));
+	if nBasicMove then
+		tValues["basic move"] = nBasicMove;
+	end
+
+	for sName in pairs(tValues) do
+		table.insert(tNames, sName);
+	end
+	table.sort(tNames, function(a, b)
+		if #a ~= #b then
+			return #a > #b;
+		end
+		return a < b;
+	end);
+	return tValues, tNames;
+end
+
+function evalSetValue(sText, tValues, tNames)
+	sText = sText or "";
+	local sLower = sText:lower();
+	local nPos = 1;
+	local function skipSpaces()
+		nPos = sText:find("%S", nPos) or (#sText + 1);
+	end
+	local function readName()
+		for _,sName in ipairs(tNames or {}) do
+			local nEnd = nPos + #sName - 1;
+			if (sLower:sub(nPos, nEnd) == sName) and not sLower:sub(nEnd + 1, nEnd + 1):match("[%w_]") then
+				nPos = nEnd + 1;
+				return tValues[sName];
+			end
+		end
+		return nil;
+	end
+
+	local readSum;
+	local function readValue()
+		skipSpaces();
+		local c = sText:sub(nPos, nPos);
+		if (c == "-") or (c == "+") then
+			nPos = nPos + 1;
+			local n = readValue();
+			return n and ((c == "-") and -n or n);
+		elseif c == "(" then
+			nPos = nPos + 1;
+			local n = readSum();
+			skipSpaces();
+			if not n or (sText:sub(nPos, nPos) ~= ")") then
+				return nil;
+			end
+			nPos = nPos + 1;
+			return n;
+		elseif c == '"' then
+			local nEnd = sText:find('"', nPos + 1, true);
+			if not nEnd then
+				return nil;
+			end
+			local n = tValues[StringManager.trim(sLower:sub(nPos + 1, nEnd - 1))];
+			nPos = nEnd + 1;
+			return n;
+		end
+		local n = readName();
+		if n then
+			return n;
+		end
+		local sNumber = sText:match("^%d*%.?%d+", nPos);
+		if sNumber and not sText:sub(nPos + #sNumber, nPos + #sNumber):match("[%a_]") then
+			nPos = nPos + #sNumber;
+			return tonumber(sNumber);
+		end
+		return nil;
+	end
+	local function readProduct()
+		local n = readValue();
+		while n do
+			skipSpaces();
+			local c = sText:sub(nPos, nPos);
+			if ((c == "x") or (c == "X")) and sText:match("^[xX]%s*[%d%.%(]", nPos) then
+				c = "*";
+			end
+			if (c ~= "*") and (c ~= "/") then
+				break;
+			end
+			nPos = nPos + 1;
+			local n2 = readValue();
+			if not n2 or ((c == "/") and (n2 == 0)) then
+				return nil;
+			end
+			n = (c == "*") and (n * n2) or (n / n2);
+		end
+		return n;
+	end
+	readSum = function()
+		local n = readProduct();
+		while n do
+			skipSpaces();
+			local c = sText:sub(nPos, nPos);
+			if (c ~= "+") and (c ~= "-") then
+				break;
+			end
+			nPos = nPos + 1;
+			local n2 = readProduct();
+			if not n2 then
+				return nil;
+			end
+			n = (c == "+") and (n + n2) or (n - n2);
+		end
+		return n;
+	end
+
+	local nValue = readSum();
+	skipSpaces();
+	if not nValue or (sText:sub(nPos, nPos) == ")") then
+		return nil, nil;
+	end
+	return nValue, sText:sub(nPos);
+end
+
+function getCompSetValue(tCompData, rActor)
+	if not tCompData or not tCompData.sSet then
+		return nil, nil, nil;
+	end
+	local nValue, sRest = EffectManagerGURPS4e.evalSetValue(tCompData.sSet, EffectManagerGURPS4e.getScoreValues(rActor));
+	if not nValue then
+		return nil, nil, nil;
+	end
+	local tFilters = {};
+	for _,sFilter in ipairs(StringManager.split(sRest, ",", true)) do
+		if sFilter ~= "" then
+			table.insert(tFilters, sFilter);
+		end
+	end
+	return nValue, tFilters, StringManager.trim(tCompData.sSet:sub(1, #tCompData.sSet - #sRest));
+end
+
+--
+-- Scores in brackets
+--
+
+local _tBracketScores = {
+	["ST"] = "st", ["DX"] = "dx", ["IQ"] = "iq", ["HT"] = "ht", ["WILL"] = "will", ["PER"] = "per",
+	["HP"] = "hp", ["FP"] = "fp", ["SPEED"] = "basic speed", ["MOVE"] = "basic move",
+};
+
+function hasBracketScore(s)
+	for sScore in (s or ""):gmatch("%[[^%]%a]*(%u+)[^%]]*%]") do
+		if _tBracketScores[sScore] then
+			return true;
+		end
+	end
+	return false;
+end
+
+function getScoreBonus(rActor, sKey)
+	local tValues = EffectManagerGURPS4e.getScoreValues(rActor);
+	return tValues[_tBracketScores[sKey] or ""] or 0;
+end
+function getAmountsMultiplierText(tAmounts)
+	local tText = {};
+	for _,tComp in ipairs(tAmounts.tMult or {}) do
+		table.insert(tText, string.format("%s%s", tComp.sMultOp, tostring(tComp.nMultValue)));
+	end
+	local sText = table.concat(tText, " ");
+	if tAmounts.sMultRound and (tAmounts.sMultRound ~= "down") then
+		sText = string.format("%s %s", sText, tAmounts.sMultRound);
+	end
+	return sText;
+end
+
+function getAmountsValue(nBase, tAmounts, bNoAdd)
+	local nValue = tAmounts.nSet or nBase or 0;
+	if #tAmounts.tMult > 0 then
+		nValue = EffectManagerGURPS4e.roundValue(nValue * tAmounts.nMult, tAmounts.sMultRound);
+	end
+	if not bNoAdd then
+		nValue = nValue + EffectManagerGURPS4e.roundValue(tAmounts.nAdd, tAmounts.sAddRound);
+	end
+	return nValue;
+end
+
+local function getRoundingText(sRound)
+	return (sRound and (sRound ~= "down")) and (" " .. sRound) or "";
+end
+
+function getAmountsValueText(tAmounts)
+	local tText = {};
+	if tAmounts.tSetComp then
+		table.insert(tText, string.format("%s=%s%s", tAmounts.tSetComp.type, tAmounts.sSetSum, getRoundingText(tAmounts.tSetComp.sRound)));
+	end
+	for _,tComp in ipairs(tAmounts.tMult) do
+		table.insert(tText, string.format("%s%s%s%s", tComp.type, tComp.sMultOp, tostring(tComp.nMultValue), getRoundingText(tComp.sRound)));
+	end
+	return table.concat(tText, ", ");
+end
+
+function getAmountsWorkText(sBase, tAmounts)
+	local sText = tostring(sBase);
+	if tAmounts.tSetComp then
+		sText = tAmounts.sSetSum;
+		if (#tAmounts.tMult > 0) and not sText:match("^[%w%.]+$") then
+			sText = "(" .. sText .. ")";
+		end
+	end
+	for _,tComp in ipairs(tAmounts.tMult) do
+		sText = string.format("%s%s%s", sText, tComp.sMultOp, tostring(tComp.nMultValue));
+	end
+	return sText;
+end

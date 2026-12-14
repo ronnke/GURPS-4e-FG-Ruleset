@@ -56,8 +56,10 @@ The test runner needs Python 3 and Lupa with Lua 5.1 support. The last reviewed 
 
 ## 4.3 — Effect manager refactoring
 
-- [ ] Keep `EffectManagerGURPS4e` as the public interface and registration point. Map dependencies before extracting parsing, queries, arithmetic and rounding, conditions, duration, ongoing effects and messaging. Group related functions where that keeps the code simpler.
-- [ ] Cover the tags and expressions in [EFFECTS_GUIDE.md](EFFECTS_GUIDE.md). Include parse and rebuild round trips, aliases and literal names, posture, immunity, source and target filters, expiration, stacking, previews and GM visibility. Previews must never spend limited-use effects.
+- [x] Keep `EffectManagerGURPS4e` as the public interface and registration point. Map dependencies before extracting parsing, queries, arithmetic and rounding, conditions, duration, ongoing effects and messaging. Group related functions where that keeps the code simpler.
+- [x] Cover the tags and expressions in [EFFECTS_GUIDE.md](EFFECTS_GUIDE.md). Include parse and rebuild round trips, aliases and literal names, posture, immunity, source and target filters, expiration, stacking, previews and GM visibility. Previews must never spend limited-use effects.
+
+**Outcome** — Separated duration, amount parsing and arithmetic, queries and ongoing effects. Kept condition registration and scoped message privacy together. Compared every public effect signature and constant with the baseline. All 32 test groups and whitespace checks passed.
 
 ## 4.4 — Action lifecycle
 

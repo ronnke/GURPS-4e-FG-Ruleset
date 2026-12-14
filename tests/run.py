@@ -25,7 +25,7 @@ with ZipFile(CORE) as core:
     for name in (
         "GameManager", "UtilityManager", "StringManager", "ActionsManager", "CombatManager",
         "ImageDeathMarkerManager", "ActorHealthManager", "EffectManager", "EffectQueryManager",
-        "ActionCore", "ActionHealthD20", "ModifierStack", "ModifierManager", "SetManager",
+        "ActorEffectManager", "ActionCore", "ActionHealthD20", "ModifierStack", "ModifierManager", "SetManager",
         "PowerActionManagerCore", "PartyManager", "DiceRollManager", "DiceManager",
         "ActionEffect", "EffectVarManager", "ActionHealCore",
         "ActionsPerformManager", "ActionDamageCore", "ActionAttackCore",
@@ -50,7 +50,7 @@ for script in ET.parse(ROOT / "base.xml").findall("script"):
     file = script.attrib["file"]
     sources.append((script.attrib["name"], (ROOT / file).read_bytes(), file))
 
-for suite in ("tests/regression.lua", "tests/character_party.lua", "tests/ability_sequence.lua"):
+for suite in ("tests/regression.lua", "tests/character_party.lua", "tests/ability_sequence.lua", "tests/effects.lua"):
     # Each suite replaces different FG services and needs fresh callback lists.
     runtime = LuaRuntime()
     load_manager = runtime.eval(loader)

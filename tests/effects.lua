@@ -1,0 +1,135 @@
+-- Native component, descriptor and expiration paths with a small CT fixture.
+Session = { IsHost = false }
+local function identity(x) return x end
+local function no() return false end
+local function empty() return {} end
+local actor, target, nodes = {}, {}, {}
+DB = {
+	getValue = function(n, k, d) return n and n[k] or d end,
+	setValue = function(n, k, _, v) n[k] = v end,
+	getChild = function(n) return actor end, getChildCount = function() return 0 end,
+	getPath = function(n) return n.path end, getChildList = empty,
+}
+ActorManager = {resolveActor = identity, getCreatureNode = identity, getCTNode = identity,
+	isEqual = function(a,b) return a == b end, getCTNodeName = function(a) return a.path end}
+ActorCommonManager = {getBonus = function(_, k) return ({HP=13, HT=12, ST=15})[k] or 0 end,
+	getEffectsBonus = function() return 0 end}
+OptionsManager = {isOption = no}
+Interface = {getString = identity}
+CombatManager.isCTHidden = function(a) return a and a.hidden end
+ActorEffectManager.getCombatantEffectNodes = function() return nodes end
+ActorEffectManager.getEffectsData = function()
+	local data = {}
+	for _,n in ipairs(nodes) do
+		table.insert(data, {node=n, sLabel=n.label, nActive=n.isactive or 1})
+	end
+	return data
+end
+local private, added, cancel
+EffectManager.message = function(_, _, gm) private = gm end
+GameManager.setFunction("onEffectPreAdd", function(a)
+	EffectManager.message("notice", a)
+	return not cancel
+end)
+GameManager.setFunction("onEffectPostAdd", function(_, _, r) added = r.sSource end)
+EffectQueryManager.onInit()
+EffectVarManager.type = function(n) return type(n) == "table" and "databasenode" or type(n) end
+EffectVarManager.onInit()
+Session.IsHost = true
+local g = EffectManagerGURPS4e
+g.onInit()
+local parse = EffectManager.parseEffectCompSimple
+for _,tag in ipairs(g.getTags()) do
+	local text = tag .. (tag == "IMMUNE" and ": shock" or ": 2")
+	local comp = parse(text)
+	local copy = parse(EffectManager.rebuildParsedEffectCompSimple(comp))
+	assert(copy.type == tag and copy.mod == comp.mod, tag)
+end
+for _,s in ipairs({"DEF: /2 [up] dodge", "DMG: x2.5", "ATK: disabled ranged", "ST: =DX+2",
+	"SKILL: =DX-4 Stealth, Climbing", "@HEAL: /2 fp", "MOVE: =0", "INJ: +2.4 [nearest]"}) do
+	assert(EffectManager.rebuildParsedEffectCompSimple(parse(s)) == s, s)
+end
+assert(#parse("DMG: 4d+2").dice == 4 and parse("DMG: 4d+2").mod == 2)
+assert(parse("INJ: 1d4+2").dice[1] == "d4")
+assert(g.evalSetValue("Wrestling+2", {wrestling=11}, {"wrestling"}) == 13)
+assert(g.roundValue(2.5, "nearest") == 3 and g.roundValue(2.9) == 2)
+for tag,value in pairs({["[HT]"]=12, ["[HP]"]=13, ["[ST/5]"]=3}) do
+	assert(ActorEffectManager.evalEffectTagsBonus(actor, tag) == value, tag)
+end
+assert(ActorEffectManager.evalEffectTagsBonus(actor, "[up]") == nil)
+local key, name, neg = EffectQueryManager.checkConditionParse("!-2.5xHP")
+assert(key == "HP" and name == "-2.5xHP" and neg)
+assert(EffectQueryManager.checkConditionParse("NAME(Orc)") == "NAME")
+print("PASS effect tags, round trips, GURPS dice, scores, rounding and HP descriptors")
+
+local spent = 0
+EffectManager.applyEffectExpiration = function() spent = spent + 1 end
+nodes = {{label="MOVE: /2 [up]"}, {label="MOVE: 1"}, {label="MOVE: 2"}, {label="DEF: 2 dodge"}}
+assert(g.getEffectMove(actor, "7") == "7")
+assert(g.getEffectDefense(actor, "dodge", 9) == 11)
+assert(spent == 0)
+nodes = {{label="ATK: 2 ranged, !bow"}, {label="ATK: 1 self"}}
+assert(g.getEffectAmounts(actor, "ATK", {"ranged"}, target).nAdd == 2)
+assert(g.getEffectAmounts(actor, "ATK", {"ranged", "bow"}, actor).nAdd == 1)
+assert(spent == 2)
+nodes = {{label="IMMUNE: stunned"}}
+assert(g.isImmuneToEffect(actor, {sName="Physical Stun; SKIPTURN"}))
+assert(not g.isImmuneToEffect(actor, {sName="Prone"}))
+assert(spent == 2)
+-- IMMUNE uses the source as the opposing actor for targeted effects.
+local targeted, matches = EffectManager.isTargetedEffect, EffectManager.isEffectTarget
+EffectManager.isTargetedEffect = function() return true end
+EffectManager.isEffectTarget = function(_, a) return a == target end
+EffectManager.getSourceActor = function(r) return r.sSource == "caster" and target or actor end
+assert(g.isImmuneToEffect(actor, {sName="Mental Stun", sSource="caster"}))
+assert(not g.isImmuneToEffect(actor, {sName="Mental Stun", sSource="other"}))
+EffectManager.isTargetedEffect, EffectManager.isEffectTarget = targeted, matches
+local removed
+EffectManager.removeEffectByNode = function(_, n) removed = n.path end
+nodes = {{label="Kneeling",path="old"}, {label="Fall; Prone",path="new"}, {label="Shock",path="keep"}}
+g.replaceGroupedEffects(actor, nodes[2])
+assert(removed == "old")
+print("PASS stacking, safe previews, filters, expiration, immunity and posture replacement")
+
+for _,unit in ipairs({"hour","day","minute"}) do
+	local r = {nDuration=2,sUnits=unit}
+	EffectVarManager.onEffectAddSetupDuration(actor, r)
+	assert(r.sUnits == "" and r.nDuration == (unit == "minute" and 120 or 2))
+	if unit ~= "minute" then assert(r.sExpiration == unit) end
+end
+for _,exp in ipairs({"incstart","incend","hour","day","perm"}) do
+	local r = {}
+	g.onEffectTextDecode(g.onEffectTextEncode({sExpiration=exp}), r)
+	assert(r.sExpiration == exp)
+end
+local counter = {duration=2}
+g.incrementCounter(counter)
+assert(counter.duration == 3)
+local hidden = {label="Prone", isgmonly=1, isactive=1}
+nodes = {hidden}
+assert(EffectManager.getEffectStringConditions(hidden, true) == "")
+assert(EffectManager.getEffectStringConditions(hidden, false) == "(Prone)")
+cancel = true
+assert(not GameManager.callFunction("onEffectPreAdd", actor, {sName="Prone"}) and private)
+EffectManager.message("public", actor)
+assert(not private)
+local cost
+EffectQueryManager.getActiveEffectCompsData = function() return {{type="FPCOST", mod=2, node=hidden}} end
+InjuryManagerGURPS4e.applyInjury = function(_,a,k,n,_,_,secret)
+	assert(a==actor and k=="FP" and secret)
+	cost = (cost or 0) + n
+end
+EffectManager.getSourceActor = function() return {hidden=true} end
+local r = {sSource="hidden"}
+GameManager.callFunction("onEffectPostAdd", actor, hidden, r)
+assert(added == "" and r.sSource == "hidden" and cost == 2)
+local damage, healing
+ActionDamage.performOngoingRoll = function(_, s, _, secret) assert(secret) damage = s end
+InjuryManagerGURPS4e.performOngoingHealing = function(_, k) healing = k end
+g.applyOngoingDamage(actor, {original="DMGO: 1d burn",node=hidden})
+assert(damage == "1d burn")
+g.applyOngoingFatigue(actor, {original="FATO: 1",node=hidden})
+assert(damage == "1 fat")
+g.applyOngoingHealing(actor, {remainder={"fp"},node=hidden})
+assert(healing == "FP")
+print("PASS time units, counters, secret notices, hidden sources, fatigue costs and ongoing effects")
