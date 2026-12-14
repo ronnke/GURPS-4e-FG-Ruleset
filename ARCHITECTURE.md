@@ -61,7 +61,7 @@ No migration is required. PCs keep abilities under charsheet.*.abilities in skil
 | gurpsresist / gurpsresistresult | Public requests may go to the active owner. The host matches ID, actor and expected owner. Private rolls and disconnected identities use the GM. /cancelresists discards outstanding groups. |
 | injuryrollthrow / injuryrollresult / injuryrolluser | Per-user choices select manual or automatic handling. A player echoes request ID, CT path, roll kind and user. The host compares the outstanding request and active identity. Disconnects rethrow on the GM. A timeout can move a still-needed roll to a manual row. Its outstanding result remains valid only while that row exists. |
 | injuryrollfocus / injuryrollremove and manual results | Focus routes to the owner. Host verifies CT ancestry, visibility flag, kind, actor and claimed owner for player changes. GM choices stay manual. |
-| injuryrollaction / injuryrollrelease | The host checks PC ownership for remote actions. A release consumes its waiting action once. A failed check cancels the held defense. |
+| injuryrollaction / injuryrollrelease | The host checks CoreRPG actor ownership for remote actions. A release consumes its waiting action once. A failed check cancels the held defense. |
 | gurps_drop_attack_result | Player results arrive via owned PC records. The host validates them and stores chat keys. Public drops reference an existing result. Deleting the combatant clears defense state. |
 | applydmg / applyheal / applyinit | Existing host application paths retain their payloads. Damage awaits GM review. |
 

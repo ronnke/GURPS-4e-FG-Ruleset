@@ -34,15 +34,13 @@ function matchingKeys(tItems, fnMatch)
 end
 
 function ownsPC(rActor)
-	local node = rActor and ActorManager.isPC(rActor) and ActorManager.getCreatureNode(rActor);
-	return node and DB.isOwner(node);
+	return rActor and ActorManager.isPC(rActor) and ActorManager.isOwner(rActor);
 end
 
 -- CoreRPG passes only msg to OOB handlers. Compare a claimed identity with
 -- host state, never use it alone to select an actor or authorize a result.
 function matchesOwner(rActor, sUser)
-	local node = rActor and ActorManager.isPC(rActor) and ActorManager.getCreatureNode(rActor);
-	return node and (sUser or "") ~= "" and DB.getOwner(node) == sUser;
+	return rActor and (sUser or "") ~= "" and ActorManager.getOwner(rActor) == sUser;
 end
 
 function getActiveOwner(rActor)
@@ -50,7 +48,7 @@ function getActiveOwner(rActor)
 		return nil;
 	end
 	local nodeChar = ActorManager.getCreatureNode(rActor);
-	local sOwner = nodeChar and DB.getOwner(nodeChar) or "";
+	local sOwner = nodeChar and ActorManager.getOwner(rActor) or "";
 	if (sOwner ~= "") and StringManager.contains(User.getActiveUsers(), sOwner)
 			and StringManager.contains(User.getActiveIdentities(sOwner), DB.getName(nodeChar)) then
 		return sOwner;

@@ -144,7 +144,7 @@ function start(node)
 	end
 	local rSource = ActorManagerGURPS4e.resolveActor(node);
 	local rRoll = AbilityActionsGURPS4e.getCheck(node);
-	if not rSource or not ActorManager.isPC(rSource) or (not Session.IsHost and not DB.isOwner(ActorManager.getCreatureNode(rSource))) then
+	if not RequestManagerGURPS4e.ownsPC(rSource) then
 		return;
 	end
 	local nCost, nFailure = getCost(node, true), getCost(node, false);

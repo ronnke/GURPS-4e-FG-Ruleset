@@ -38,3 +38,4 @@ Icon
 
 # Python test runner
 /tests/__pycache__/
+/build/phase-4-test-*/

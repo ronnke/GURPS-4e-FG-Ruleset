@@ -110,6 +110,7 @@ function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
 	end
 	return (not bRequired) or bMatched;
 end
+
 function getEffectModifier(rActor, sTag, tDescriptors, rTarget, tExtra)
 	if not rActor or ((sTag or "") == "") then
 		return 0, 0;
@@ -156,6 +157,7 @@ function getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts,
 	end
 	return tAmounts;
 end
+
 --
 -- Move and defenses after effects
 --

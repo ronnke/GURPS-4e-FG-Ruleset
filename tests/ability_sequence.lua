@@ -52,6 +52,7 @@ DB = {
 	isOwner = yes,
 }
 ActorManager = {
+	getOwner = ActorManager.getOwner, isOwner = ActorManager.isOwner,
 	getCreatureNodeName = function(v) return v and v.path or "" end,
 	getCreatureNode = identity,
 	getCTNode = identity,
