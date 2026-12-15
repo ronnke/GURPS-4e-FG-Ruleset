@@ -266,7 +266,8 @@ view.quickactions = {
 }
 filter.window = {parentcontrol = {window = view}}
 local hidden = {getDatabaseNode = function() return {isHidden = 1} end}
-ready_ability.windowlist = {window = {isPreparing = function() return mode == "prepare" end}}
+quick_actions.parentcontrol = {window = view}
+ready_ability.windowlist = {window = quick_actions}
 view.onInit()
 assert(not shown and not view.quickactions.subwindow and filter.onFilter(hidden))
 mode = "prepare"
@@ -303,6 +304,7 @@ for _,key in ipairs({"kind", "execute", "expression", "duration", "seqwhen", "id
 	child[key] = control()
 end
 row.seqenabled.getValue = function() return spell.seqenabled or 0 end
+row.actionready.getValue = function() return spell.actionready or 0 end
 row.settings.setValue = function(class, node)
 	assert(class == "gurps_sequence_settings" and node == spell)
 	row.settings.subwindow = {}
@@ -320,3 +322,18 @@ spell.seqenabled = 0
 row.updateMode()
 assert(not row.run.visible)
 print("PASS sequence opt-in, lazy settings and Combat controls")
+
+spell.seqenabled = 1
+for _,readOnly in ipairs({true, false}) do
+	locked = readOnly
+	for _,current in ipairs({"prepare", "combat", ""}) do
+		mode = current
+		for _,ready in ipairs({0, 1}) do
+			spell.actionready = ready
+			row.updateMode()
+			assert(row.run.visible == (current == "combat" and ready == 1))
+			assert(row.settings.visible == (current == "prepare" and not locked))
+		end
+	end
+end
+print("PASS Run is restricted to prepared Combat rows regardless of sheet lock")

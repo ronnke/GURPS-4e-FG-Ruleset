@@ -65,6 +65,9 @@ for suite in (
     for source in sources:
         load_manager(*source)
     if suite == "tests/character_party.lua":
+        xml = "campaign/record_char_actions.xml"
+        quick = ET.fromstring(files[xml]).find("windowclass[@name='gurps_quick_actions']/script")
+        load_manager("quick_actions", quick.text, xml)
         for name in ("combat_contents", "combat_equipment_filter", "ready_ability", "ability_action"):
             path = f"campaign/scripts/{name}.lua"
             load_manager(name, files[path], path)
