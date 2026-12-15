@@ -8,10 +8,14 @@ local _tSeen = {};
 local _tWaitingForEffects = {};
 -- Core owns queue lifetimes, including /cq. Track only the casting actors.
 local _tActiveSources = {};
+-- All uses queued for the same CT entry share a reference. Deletion
+-- invalidates it even if the path is reused before a waiting use starts.
+local _tCombatants = {};
 
 function onInit()
 	if Session.IsHost then
 		CombatManager.setCustomDeleteCombatantHandler(AbilitySequenceGURPS4e.onCombatantDeleted);
+		CombatManager.setCustomPostDeleteCombatantHandler(AbilitySequenceGURPS4e.onPostCombatantDeleted);
 	end
 	OOBManager.registerOOBMsgHandler(RESULT, AbilitySequenceGURPS4e.handleResult);
 	GameManager.addEventFunction("onEffectDelayedUpdateComplete", AbilitySequenceGURPS4e.onEffectsReady);
@@ -98,21 +102,37 @@ function completeStep(rSource, rTarget, sStep)
 	end
 end
 
+local function trackCombatant(tCombatants, rActor)
+	local sPath = ActorManager.getCTNodeName(rActor);
+	if sPath ~= "" then
+		_tCombatants[sPath] = _tCombatants[sPath] or {};
+		tCombatants[sPath] = _tCombatants[sPath];
+	end
+end
+
+local function isRemoved(tEntry, rTarget)
+	local sPath = ActorManager.getCTNodeName(rTarget);
+	local tOriginal = tEntry.tGurpsCombatants[sPath];
+	return (tOriginal and tOriginal ~= _tCombatants[sPath]) or not ActorManager.getCTNode(rTarget);
+end
+
 function onCombatantDeleted(nodeCT)
-	local sPath = DB.getPath(nodeCT);
+	_tCombatants[DB.getPath(nodeCT)] = nil;
+end
+
+function onPostCombatantDeleted()
+	-- Completing the last target can start another paid use synchronously.
+	-- Wait for Core's onChildDeleted, then retire the affected steps once.
 	local tRetire = {};
 	for sSource,rSource in pairs(_tActiveSources) do
 		local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
-		if not tQueue or not tQueue.tGurpsRemoved then
+		local tEntry = tQueue and tQueue.tSet[1];
+		if not tEntry or not tEntry.tGurpsCombatants then
 			_tActiveSources[sSource] = nil;
 		else
-			-- onDelete can still see the node. Exclude it from later steps
-			-- before completing this one, which can advance Core synchronously.
-			tQueue.tGurpsRemoved[sPath] = true;
 			for _,rTarget in ipairs(tQueue.tActionTargets) do
-				if ActorManager.getCTNodeName(rTarget) == sPath then
-					table.insert(tRetire, { rSource, rTarget, tQueue.tSet[1].sType });
-					break;
+				if isRemoved(tEntry, rTarget) then
+					table.insert(tRetire, { rSource, rTarget, tEntry.sType });
 				end
 			end
 		end
@@ -354,15 +374,19 @@ function handleResult(msg, bLocal)
 			warn("changed");
 			return;
 		end
+		local tCombatants = {};
+		trackCombatant(tCombatants, rSource);
 		bSecret = isPrivate(rSource, bSecret);
 		for _,rTarget in ipairs(tEligible) do
+			trackCombatant(tCombatants, rTarget);
 			bSecret = bSecret or CombatManager.isCTHidden(ActorManager.getCTNode(rTarget));
 		end
 		if not pay(rSource, nodeAbility, nCost, true, bSecret) then
 			return;
 		end
-		if bSecret then
-			for _,tEntry in ipairs(tEntries) do
+		for _,tEntry in ipairs(tEntries) do
+			tEntry.tGurpsCombatants = tCombatants;
+			if bSecret then
 				tEntry.rGurpsRoll.bSecret = true;
 			end
 		end
@@ -377,7 +401,7 @@ end
 
 function getQueuedRoll(rSource, tTargets, rRoll, sTargeting)
 	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
-	tQueue.tGurpsRemoved = tQueue.tGurpsRemoved or {};
+	local tEntry = tQueue.tSet[1];
 	tQueue.bGurpsSecret = isPrivate(rSource, tQueue.bGurpsSecret or rRoll.bSecret);
 	for _,rTarget in ipairs(tQueue.tTargets) do
 		if CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
@@ -391,7 +415,7 @@ function getQueuedRoll(rSource, tTargets, rRoll, sTargeting)
 	-- event, so exclude it from this step's target list before dispatch.
 	for i = #tTargets, 1, -1 do
 		local rTarget = tTargets[i];
-		if tQueue.tGurpsRemoved[ActorManager.getCTNodeName(rTarget)] or not ActorManager.getCTNode(rTarget) then
+		if isRemoved(tEntry, rTarget) then
 			table.remove(tTargets, i);
 		elseif DisabledRollManagerGURPS4e.isRollDisabled(rSource, rRoll, rTarget) then
 			DisabledRollManagerGURPS4e.outputNotice(rSource, rTarget, rRoll, ActionsManagerGURPS4e.isRollSecret(rRoll));

@@ -55,7 +55,7 @@ ActorManager = {
 	getOwner = ActorManager.getOwner, isOwner = ActorManager.isOwner,
 	getCreatureNodeName = function(v) return v and v.path or "" end,
 	getCreatureNode = identity,
-	getCTNode = identity,
+	getCTNode = function(v) return DB.findNode(ActorManager.getCTNodeName(v)) end,
 	getCTNodeName = function(v) return v and (v.ct or v.path) or "" end,
 	resolveActor = function(v)
 		if type(v) == "string" then return records[v] end
@@ -170,6 +170,7 @@ do
 		assert(late.targets[1] == a)
 		CombatManager.onDeleteCombatantEvent(a)
 		records[a.path] = nil
+		CombatManager.onPostDeleteCombatantEvent()
 		ActionsManager.handleResolution(late.roll, pc, {})
 		flush()
 		if #selected == 2 then
@@ -194,6 +195,91 @@ do
 	heal.expression, pool.resource_level = "2 HP", 4
 end
 print("PASS deleted in-flight targets retire once and subsequent paid sequences run")
+
+do
+	local function cast(selected)
+		targets = selected
+		seq.start(spell)
+		step("ability", pc, 9)
+		flush()
+	end
+	local function finish(expected)
+		for _,kind in ipairs({"heal", "effect"}) do
+			local result = step(kind, pc)
+			assert(#result.targets == 1 and result.targets[1] == expected)
+			flush()
+		end
+	end
+	heal.expression = "1d HP"
+	for _,second in ipairs({{a}, {a,b}}) do
+		pool.resource_level = 13
+		cast({a})
+		local late = table.remove(thrown, 1)
+		local active = core.peekActorActionQueueData(pc)
+		cast(second)
+		assert(#thrown == 0 and pool.resource_level == 7)
+		CombatManager.onDeleteCombatantEvent(a)
+		assert(#thrown == 0 and core.peekActorActionQueueData(pc) == active,
+			"advanced to a paid use before the CT node disappeared")
+		records[a.path] = nil
+		CombatManager.onPostDeleteCombatantEvent()
+		local source, decoded = ActionsManager.decodeActors({
+			getShortcutList = function() return {{recordname=pc.path}, {recordname=a.path}} end,
+			getMetaDataList = function() return {} end,
+		})
+		assert(source == pc and #decoded == 0)
+		ActionsManager.handleResolution(late.roll, source, decoded)
+		flush()
+		if #second == 2 then finish(b) end
+		idle()
+		cast({b})
+		finish(b)
+		assert(pool.resource_level == 4)
+		idle()
+		records[a.path] = a
+	end
+	print("PASS overlapping paid sequences wait for CT deletion and retain surviving targets")
+
+	-- An already missing CT node and a delayed effect update can coincide.
+	pool.resource_level = 7
+	cast({a})
+	local old = table.remove(thrown, 1)
+	cast({b})
+	EffectManager.startDelayedUpdates()
+	records[a.path] = nil
+	CombatManager.onDeleteCombatantEvent(a)
+	CombatManager.onPostDeleteCombatantEvent()
+	assert(#thrown == 0)
+	EffectManager.endDelayedUpdates()
+	ActionsManager.handleResolution(old.roll, pc, {})
+	flush()
+	assert(#thrown == 1 and pool.resource_level == 1)
+	finish(b)
+	idle()
+	records[a.path] = a
+	print("PASS post-delete completion waits for delayed effects before starting the next use")
+
+	-- The deleted target exists only in a waiting queue. A new occupant of
+	-- the same CT path must not inherit the old cast, but can be targeted anew.
+	pool.resource_level = 13
+	cast({b})
+	local first = table.remove(thrown, 1)
+	cast({a})
+	CombatManager.onDeleteCombatantEvent(a)
+	records[a.path] = nil
+	CombatManager.onPostDeleteCombatantEvent()
+	local replacement = node(a.path, {})
+	table.insert(thrown, first)
+	finish(b)
+	idle()
+	cast({replacement})
+	finish(replacement)
+	assert(pool.resource_level == 4)
+	idle()
+	records[a.path] = a
+	targets, heal.expression = {b}, "2 HP"
+	print("PASS waiting sequences skip deleted targets even after CT path reuse")
+end
 
 do
 	local seen = 0
