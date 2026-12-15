@@ -435,9 +435,52 @@ do
 	idle()
 	node(b.path, b)
 	node(a.path, a)
+	print("PASS native effect handler retains only current bearers and filter targets")
+
+	-- The heal's dice resolve the caster from its sheet again. Core passes
+	-- only the filters to the next [SELF TO TARGETS] roll builder.
+	local originalCT, balance, throw = pc.ct, pool.resource_level, ActionsManager.roll
+	spell.seqcost = 3
+	spell.gurpsactions = {heal, effect,
+		{path="id-3", type="effect", expression="Ward; IQ: 1 [SELF]", seqwhen="success"},
+		{path="id-4", type="effect", expression="Light; PER: 1", seqwhen="success"}}
+	for _,mode in ipairs({"unchanged", "new path", "same path", "removed"}) do
+		pool.resource_level, effects = 7, {}
+		local before = #applied
+		land = cast(b)
+		assert(pool.resource_level == 4)
+		if mode ~= "unchanged" then
+			removeCT(pc)
+			if mode == "removed" then
+				pc.ct = ""
+			else
+				if mode == "new path" then pc.ct = "combattracker.list.id-9" end
+				node(pc.ct, {actor = pc})
+			end
+		end
+		ActionsManager.roll = nativeRoll
+		land()
+		flush()
+		ActionsManager.roll = throw
+		idle()
+		assert(pool.resource_level == 4 and #applied == before + 1 and applied[#applied] == b)
+		if mode == "unchanged" then
+			assert(#effects == 3 and effects[1].target == pc and effects[1].filter == b.path)
+			assert(effects[2].target == pc and not effects[2].filter)
+		else
+			assert(#effects == 1, "removed caster inherited paid effects: " .. mode)
+		end
+		assert(effects[#effects].target == b and not effects[#effects].filter)
+		if pc.ct ~= originalCT then
+			if pc.ct ~= "" then removeCT(pc) end
+			pc.ct = originalCT
+			node(pc.ct, {actor = pc})
+		end
+	end
+	print("PASS paid self effects require the original caster and later actions still reach surviving targets")
+	pool.resource_level = balance
 	effect.expression = "Light; PER: 1"
 	EffectManager.addEffectByTable, ActorManager.hasCT, results.effect = oldAdd, oldCT, nil
-	print("PASS native effect handler retains only current bearers and filter targets")
 	results.heal, results.damage = nil, nil
 	actions.createActionMessage, actions.outputRollMessage, Utility.getDiceTotal = oldMessage, oldOutput, oldRoll
 	injury.applyHealing, injury.queueDamageEntry, ActionInjuryRoll.isDead = oldHeal, oldDamage, oldDead
