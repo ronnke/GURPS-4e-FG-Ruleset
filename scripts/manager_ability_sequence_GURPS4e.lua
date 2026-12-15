@@ -184,23 +184,35 @@ local function getTargeting(rRoll)
 	return "all";
 end
 
-local function buildEntries(rSource, node, sOutcome)
-	local tEntries = {};
+-- Keep the chosen branch on the host. Compare its inputs across the
+-- resistance wait without invoking any extension roll builder twice.
+local function getBranch(node, sOutcome)
+	local tRows, tSnapshot = {}, {};
 	local tNodes = DB.getChildList(node, "gurpsactions");
 	table.sort(tNodes, function(a,b) return DB.getName(a) < DB.getName(b); end);
 	for _,v in ipairs(tNodes) do
 		local sWhen = DB.getValue(v, "seqwhen", "");
 		if sWhen == "either" or sWhen == sOutcome then
-			local tRolls = AbilityActionsGURPS4e.getLinkedRolls(v, rSource, DB.getValue(node, "name", ""));
-			if #tRolls == 0 then
-				warn("invalid");
-				return;
-			end
-			for _,rRoll in ipairs(tRolls) do
-				rRoll.sGurpsStep = "gurpslinked" .. RequestManagerGURPS4e.nextId();
-				table.insert(tEntries, { sType = rRoll.sGurpsStep, rGurpsRoll = rRoll, tCompleted = {},
-					sTargeting = getTargeting(rRoll) });
-			end
+			table.insert(tRows, v);
+			table.insert(tSnapshot, string.format("%q %q %q %q %s", DB.getName(v), sWhen,
+				DB.getValue(v, "type", ""), DB.getValue(v, "expression", ""), DB.getValue(v, "duration", 0)));
+		end
+	end
+	return table.concat(tSnapshot, "\n"), tRows;
+end
+
+local function buildEntries(rSource, node, tRows)
+	local tEntries = {};
+	for _,v in ipairs(tRows) do
+		local tRolls = AbilityActionsGURPS4e.getLinkedRolls(v, rSource, DB.getValue(node, "name", ""));
+		if #tRolls == 0 then
+			warn("invalid");
+			return;
+		end
+		for _,rRoll in ipairs(tRolls) do
+			rRoll.sGurpsStep = "gurpslinked" .. RequestManagerGURPS4e.nextId();
+			table.insert(tEntries, { sType = rRoll.sGurpsStep, rGurpsRoll = rRoll, tCompleted = {},
+				sTargeting = getTargeting(rRoll) });
 		end
 	end
 	return tEntries;
@@ -320,8 +332,10 @@ function handleResult(msg, bLocal)
 	local bSuccess = msg.sOutcome == "success";
 	local bSecret = isPrivate(rSource, msg.sSecret == "1");
 	local sResist = DB.getValue(node, "seqresist", "");
+	local bResist = bSuccess and sResist ~= "";
 	local nCost = getCost(node, bSuccess);
-	local tEntries = buildEntries(rSource, node, msg.sOutcome);
+	local sBranch, tRows = getBranch(node, msg.sOutcome);
+	local tEntries = buildEntries(rSource, node, tRows);
 	if not tEntries then
 		return;
 	end
@@ -336,7 +350,7 @@ function handleResult(msg, bLocal)
 		if not ActorManager.getCreatureNode(rSource) or (not bLocal and not RequestManagerGURPS4e.matchesOwner(rSource, msg.sUser)) then
 			return;
 		end
-		if getSettings(nodeAbility) ~= msg.sSettings then
+		if getSettings(nodeAbility) ~= msg.sSettings or (bResist and getBranch(nodeAbility, msg.sOutcome) ~= sBranch) then
 			warn("changed");
 			return;
 		end
@@ -354,7 +368,7 @@ function handleResult(msg, bLocal)
 		end
 		ActionsPerformManager.performActionQueue(rSource, tEligible, tEntries);
 	end
-	if bSuccess and sResist ~= "" then
+	if bResist then
 		ResistanceManagerGURPS4e.request(tTargets, sResist, bSecret, finish);
 	else
 		finish(tTargets);
