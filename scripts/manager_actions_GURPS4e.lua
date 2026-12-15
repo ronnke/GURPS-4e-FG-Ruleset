@@ -96,6 +96,12 @@ function onPostTargeting(rSource, tGroups, tRolls)
 	-- A saved roll may still carry metadata from an earlier sequence.
 	local bLinked = Session.IsHost and #tRolls == 1 and rFirst.sGurpsStep
 			and AbilitySequenceGURPS4e.getCurrentStep(rSource, rFirst.sGurpsStep) ~= nil;
+	if not bLinked then
+		-- A fresh manual dispatch must not inherit a previous result's guard.
+		for _,rRoll in ipairs(tRolls) do
+			rRoll.sGurpsStep, rRoll.sGurpsRecipient = nil, nil;
+		end
+	end
 	if not bLinked and not DisabledRollManagerGURPS4e.hasActionRoll(tRolls) then
 		return;
 	end

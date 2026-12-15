@@ -98,11 +98,15 @@ local nativeRoll = ActionsManager.roll
 ActionsManager.roll = function(actor, selected, roll)
 	table.insert(thrown, {actor = actor, targets = selected, roll = roll})
 end
--- Chat and the final application are tested separately.
+-- Enable real result handlers selectively when testing delivery.
+local results = {}
 ActionAbility.onRoll = noop
 for _,kind in ipairs({"ability", "heal", "damage", "effect"}) do
-	ActionsManager.registerResultHandler(kind, noop)
+	ActionsManager.registerResultHandler(kind, function(...)
+		if results[kind] then return results[kind](...) end
+	end)
 end
+seq.onTabletopInit()
 local function deliver()
 	local nextMsg = table.remove(outgoing, 1)
 	assert(nextMsg, "expected a network message")
@@ -158,6 +162,197 @@ assert(linked.roll.nMod == 3 and #linked.targets == 2)
 flush()
 idle()
 print("PASS opt-in sequences, target snapshots, native queue, chained hooks and one cost per cast")
+
+local function removeCT(target)
+	local path = ActorManager.getCTNodeName(target)
+	CombatManager.onDeleteCombatantEvent({path = path})
+	records[path] = nil
+	CombatManager.onPostDeleteCombatantEvent()
+end
+
+do
+	targets, pool.resource_level = {a}, 7
+	seq.start(spell)
+	removeCT(a)
+	node(a.path, {})
+	step("ability", pc, 8)
+	flush()
+	assert(pool.resource_level == 7 and #thrown == 0, "a replacement inherited the initial check")
+	idle()
+	records[a.path] = a
+
+	-- A has already failed and left the pending list when it is removed.
+	targets, spell.seqresist = {a,b}, "WILL"
+	for _,otherRoll in ipairs({6,16}) do
+		seq.start(spell)
+		step("ability", pc, 8)
+		flush()
+		step("resistance", a, 16)
+		flush()
+		removeCT(a)
+		node(a.path, {})
+		step("resistance", b, otherRoll)
+		flush()
+		if otherRoll == 16 then
+			assert(pool.resource_level == 4 and step("heal", pc).targets[1] == b)
+			flush()
+			local result = step("effect", pc)
+			assert(#result.targets == 1 and result.targets[1] == b)
+			flush()
+		else
+			assert(pool.resource_level == 7)
+		end
+		idle()
+		records[a.path] = a
+	end
+	spell.seqresist = ""
+	print("PASS target identity survives the initial check and staggered resistance before payment")
+end
+
+do
+	-- Record client intent before a local result or a GM tower result arrives.
+	for _,tower in ipairs({false, true}) do
+		targets, pool.resource_level = {a}, 7
+		Session.IsHost, Session.UserName = false, "Pat"
+		seq.start(spell)
+		Session.IsHost, Session.UserName = true, "GM"
+		local begin = deliver()
+		assert(begin.type == "gurpssequencebegin")
+		removeCT(a)
+		node(a.path, {})
+		seq.handleBegin(begin) -- retransmission cannot refresh the target
+		if tower then
+			thrown[1].roll.bTower = true
+		else
+			Session.IsHost, Session.UserName = false, "Pat"
+		end
+		step("ability", pc, 9)
+		Session.IsHost, Session.UserName = true, "GM"
+		flush()
+		assert(pool.resource_level == 7)
+		idle()
+		records[a.path] = a
+	end
+	pool.resource_level = 4
+	print("PASS client and tower results use the host's original target identities")
+end
+
+do
+	local oldActions = spell.gurpsactions
+	local actions, injury = ActionsManagerGURPS4e, InjuryManagerGURPS4e
+	local oldMessage, oldOutput, oldRoll = actions.createActionMessage, actions.outputRollMessage, Utility.getDiceTotal
+	local oldHeal, oldDamage, oldDead = injury.applyHealing, injury.queueDamageEntry, ActionInjuryRoll.isDead
+	local oldName, oldFaction = ActorManager.resolveDisplayName, ActorManager.isFaction
+	local applied, reported = {}, 0
+	actions.createActionMessage = function() return {text="test"} end
+	actions.outputRollMessage = function() reported = reported + 1 end
+	ActorManager.resolveDisplayName = function() return "target" end
+	ActorManager.isFaction, ActionInjuryRoll.isDead = yes, no
+	Utility.getDiceTotal = function() return 4 end
+	injury.applyHealing = function(target, _, n) assert(n == 4); table.insert(applied, target) end
+	injury.queueDamageEntry = function(_, target) table.insert(applied, target) end
+	results.heal, results.damage = ActionHeal.onRoll, ActionDamage.onRoll
+	local function cast(target)
+		targets = {target}
+		seq.start(spell)
+		step("ability", pc, 8)
+		flush()
+		local old = table.remove(thrown, 1)
+		local encoded = ActionsManager.buildThrow(pc, old.targets, old.roll, true)
+		return function()
+			local source, recipients = ActionsManager.decodeActors({
+				getShortcutList=function() return encoded.shortcuts end, getMetaDataList=function() return {} end,
+			})
+			ActionsManager.handleResolution(old.roll, source, recipients)
+		end
+	end
+	spell.seqcost, heal.expression = 0, "1d HP"
+	local victim = node("charsheet.id-8", {ct="combattracker.list.id-8"})
+	records[victim.ct] = victim
+	spell.gurpsactions = {heal}
+	local land = cast(victim)
+	removeCT(victim)
+	victim.ct = ""
+	land()
+	flush()
+	assert(#applied == 0 and reported == 0, "removed PC received a late heal")
+	idle()
+	print("PASS a removed PC's surviving sheet is excluded at dice resolution")
+
+	for _,action in ipairs({heal, {path="id-0", type="damage", expression="1d burn", seqwhen="success"}}) do
+		spell.gurpsactions = {action}
+		local before, chat = #applied, reported
+		land = cast(a)
+		removeCT(a)
+		node(a.path, {})
+		land()
+		flush()
+		assert(#applied == before and reported == chat, "late result reached a replacement")
+		idle()
+		records[a.path] = a
+		land = cast(a)
+		land()
+		assert(reported == chat + 1 and #outgoing > 0)
+		removeCT(a)
+		node(a.path, {})
+		flush()
+		assert(#applied == before, "delayed apply message reached a replacement")
+		idle()
+		records[a.path] = a
+		land = cast(b)
+		land()
+		land()
+		flush()
+		assert(#applied == before + 1 and applied[#applied] == b)
+		idle()
+	end
+	print("PASS linked healing and damage reject late rolls, duplicates and stale apply messages")
+	local oldAdd, oldCT = EffectManager.addEffectByTable, ActorManager.hasCT
+	local effects = {}
+	ActorManager.hasCT = yes
+	EffectManager.addEffectByTable = function(target, data)
+		table.insert(effects, {target=target, filter=data.sTargets})
+	end
+	results.effect = ActionEffect.onEffect
+	spell.gurpsactions = {effect}
+	land = cast(a)
+	removeCT(a)
+	node(a.path, {})
+	land()
+	flush()
+	assert(#effects == 0)
+	records[a.path] = a
+	land = cast(b)
+	land()
+	flush()
+	assert(#effects == 1 and effects[1].target == b)
+	effect.expression = "Focus; PER: 1 [SELF TO TARGETS]"
+	targets = {a,b}
+	seq.start(spell)
+	step("ability", pc, 9)
+	flush()
+	removeCT(a)
+	node(a.path, {})
+	step("effect", pc)
+	flush()
+	assert(#effects == 2 and effects[2].target == pc and effects[2].filter == b.path)
+	idle()
+	land = cast(b)
+	removeCT(b)
+	land()
+	flush()
+	assert(#effects == 2, "an empty filter must not become an unrestricted effect")
+	idle()
+	records[b.path] = b
+	records[a.path], effect.expression = a, "Light; PER: 1"
+	EffectManager.addEffectByTable, ActorManager.hasCT, results.effect = oldAdd, oldCT, nil
+	print("PASS native effect handler retains only current bearers and filter targets")
+	results.heal, results.damage = nil, nil
+	actions.createActionMessage, actions.outputRollMessage, Utility.getDiceTotal = oldMessage, oldOutput, oldRoll
+	injury.applyHealing, injury.queueDamageEntry, ActionInjuryRoll.isDead = oldHeal, oldDamage, oldDead
+	ActorManager.resolveDisplayName, ActorManager.isFaction = oldName, oldFaction
+	spell.seqcost, spell.gurpsactions, heal.expression = 3, oldActions, "2 HP"
+end
 
 -- Exercise the installed entry's close, cancel, OK and dice launch paths.
 do
@@ -524,6 +719,7 @@ seq.start(spell)
 step("ability", pc, 8)
 assert(pool.resource_level == 7 and #thrown == 0)
 Session.IsHost, Session.UserName = true, "GM"
+assert(deliver().type == "gurpssequencebegin")
 local result = outgoing[1].msg
 local wrong = UtilityManager.copyDeep(result)
 wrong.sUser = "Other"
@@ -766,6 +962,7 @@ do
 	seq.start(spell)
 	assert(not step("ability", pc, 9).roll.bSecret)
 	Session.IsHost, Session.UserName = true, "GM"
+	assert(deliver().type == "gurpssequencebegin")
 	deliver()
 	deliver()
 	assert(#outgoing == 0 and step("resistance", a, 15).roll.bSecret)
@@ -802,10 +999,18 @@ print("PASS host reveal policy and caster visibility across player casts, waits 
 -- A previous queue token on a copied roll must not bypass normal modifiers.
 OptionsManager.isOption = no
 local copied = ActionHeal.getRoll("Restore", "", "2 HP")
+local manualResults = 0
+results.heal = function(_, target, roll)
+	assert(target == a and not roll.sGurpsStep and not roll.sGurpsRecipient)
+	manualResults = manualResults + 1
+end
 copied.sGurpsStep = "gurpslinked1"
+copied.sGurpsRecipient = "old"
 ModifierStack.setFreeAdjustment(3)
 ActionsManager.actionDirect(pc, "heal", {copied}, {{a}})
 assert(step("heal", pc).roll.nMod == 5)
+assert(manualResults == 1)
+results.heal = nil
 flush()
 assert(ModifierStack.getSum() == 0)
 idle()

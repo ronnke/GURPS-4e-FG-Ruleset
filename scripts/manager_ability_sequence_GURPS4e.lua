@@ -3,8 +3,9 @@
 -- attribution and copyright information.
 --
 
+local BEGIN = "gurpssequencebegin";
 local RESULT = "gurpssequence";
-local _tSeen = {};
+local _tUses = {};
 local _tWaitingForEffects = {};
 -- Core owns queue lifetimes, including /cq. Track only the casting actors.
 local _tActiveSources = {};
@@ -17,6 +18,7 @@ function onInit()
 		CombatManager.setCustomDeleteCombatantHandler(AbilitySequenceGURPS4e.onCombatantDeleted);
 		CombatManager.setCustomPostDeleteCombatantHandler(AbilitySequenceGURPS4e.onPostCombatantDeleted);
 	end
+	OOBManager.registerOOBMsgHandler(BEGIN, AbilitySequenceGURPS4e.handleBegin);
 	OOBManager.registerOOBMsgHandler(RESULT, AbilitySequenceGURPS4e.handleResult);
 	GameManager.addEventFunction("onEffectDelayedUpdateComplete", AbilitySequenceGURPS4e.onEffectsReady);
 
@@ -44,11 +46,80 @@ function onInit()
 	end
 end
 
+local function trackCombatant(tCombatants, rActor)
+	local sPath = ActorManager.getCTNodeName(rActor);
+	if sPath ~= "" then
+		_tCombatants[sPath] = _tCombatants[sPath] or ("ct" .. RequestManagerGURPS4e.nextId());
+		tCombatants[sPath] = _tCombatants[sPath];
+	end
+end
+
+function matchesRecipient(rTarget, sRecipient)
+	-- Ordinary manual actions carry no sequence identity.
+	if not sRecipient then
+		return true;
+	end
+	return rTarget and ActorManager.getCTNode(rTarget)
+		and _tCombatants[ActorManager.getCTNodeName(rTarget)] == sRecipient;
+end
+
+local function isRemoved(tEntry, rTarget)
+	local sPath = ActorManager.getCTNodeName(rTarget);
+	local sRecipient = tEntry.tGurpsCombatants[sPath];
+	return not sRecipient or not AbilitySequenceGURPS4e.matchesRecipient(rTarget, sRecipient);
+end
+
 function getCurrentStep(rSource, sStep)
 	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
 	local tEntry = tQueue and tQueue.tSet[1];
 	if tEntry and tEntry.rGurpsRoll and tEntry.sType == sStep and tEntry.rGurpsRoll.sGurpsStep == sStep then
 		return tEntry;
+	end
+end
+
+-- Core decodes shortcuts again when dice land. A PC sheet can survive
+-- removal and an NPC path can resolve to an entirely different actor.
+function acceptResult(rSource, rTarget, rRoll)
+	if not rRoll.sGurpsStep then
+		return true;
+	end
+	local tEntry = AbilitySequenceGURPS4e.getCurrentStep(rSource, rRoll.sGurpsStep);
+	if not tEntry or not rTarget or not tEntry.tRecipients then
+		return false;
+	end
+	local sActor = ActorManager.getCreatureNodeName(rTarget);
+	local sRecipient = tEntry.tRecipients[sActor];
+	if not sRecipient or tEntry.tCompleted[sActor] or not AbilitySequenceGURPS4e.matchesRecipient(rTarget, sRecipient) then
+		return false;
+	end
+	if rRoll.sType == "effect" and (rRoll.sTargets or "") ~= "" then
+		-- The bearer can survive while a filter target disappears. An empty
+		-- filter would broaden the effect to everyone, so skip it instead.
+		local tPaths = {};
+		for _,sPath in ipairs(StringManager.split(rRoll.sTargets, "|", true)) do
+			if _tCombatants[sPath] and _tCombatants[sPath] == tEntry.tGurpsCombatants[sPath] and DB.findNode(sPath) then
+				table.insert(tPaths, sPath);
+			end
+		end
+		if #tPaths == 0 then
+			return false;
+		end
+		rRoll.sTargets = table.concat(tPaths, "|");
+	end
+	rRoll.sGurpsRecipient = sRecipient;
+	return true;
+end
+
+function onTabletopInit()
+	-- Core owns effects and installs its result slot at tabletop init.
+	-- Its post-resolve hook fires after the effect has been applied.
+	local fnEffect = ActionsManager.getResultHandler("effect");
+	if Session.IsHost and fnEffect then
+		ActionsManager.registerResultHandler("effect", function(rSource, rTarget, rRoll)
+			if AbilitySequenceGURPS4e.acceptResult(rSource, rTarget, rRoll) then
+				return fnEffect(rSource, rTarget, rRoll);
+			end
+		end);
 	end
 end
 
@@ -67,12 +138,20 @@ end
 -- its completion list with any edits made by extensions during that event.
 function setStepTargets(rSource, rRoll, tGroups)
 	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
+	local tEntry = tQueue.tSet[1];
+	tEntry.tRecipients = {};
 	local tTargets, tSeen = {}, {};
 	for _,tGroup in ipairs(tGroups) do
 		for _,rTarget in ipairs(tGroup) do
 			local sTarget = ActorManager.getCreatureNodeName(rTarget);
 			if not tSeen[sTarget] then
 				tSeen[sTarget] = true;
+				local sPath = ActorManager.getCTNodeName(rTarget);
+				if not tEntry.tGurpsCombatants[sPath] then
+					-- An extension redirected this group during targeting.
+					trackCombatant(tEntry.tGurpsCombatants, rTarget);
+				end
+				tEntry.tRecipients[sTarget] = tEntry.tGurpsCombatants[sPath];
 				table.insert(tTargets, rTarget);
 			end
 			if CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
@@ -111,20 +190,6 @@ function completeStep(rSource, rTarget, sStep)
 			ActionsPerformManager.finalizeQueueAction(rSource);
 		end
 	end
-end
-
-local function trackCombatant(tCombatants, rActor)
-	local sPath = ActorManager.getCTNodeName(rActor);
-	if sPath ~= "" then
-		_tCombatants[sPath] = _tCombatants[sPath] or {};
-		tCombatants[sPath] = _tCombatants[sPath];
-	end
-end
-
-local function isRemoved(tEntry, rTarget)
-	local sPath = ActorManager.getCTNodeName(rTarget);
-	local tOriginal = tEntry.tGurpsCombatants[sPath];
-	return (tOriginal and tOriginal ~= _tCombatants[sPath]) or not ActorManager.getCTNode(rTarget);
 end
 
 function onCombatantDeleted(nodeCT)
@@ -249,6 +314,33 @@ local function buildEntries(rSource, node, tRows)
 	return tEntries;
 end
 
+-- Player checks can finish locally or in the GM's tower. Record the
+-- selection on the host before either path can deliver a result.
+function handleBegin(msg, bLocal)
+	if not Session.IsHost or (msg.sUse or "") == "" then
+		return;
+	end
+	local rSource = ActorManager.resolveActor(msg.sSource);
+	if not rSource or not ActorManager.isPC(rSource) or
+			(not bLocal and not RequestManagerGURPS4e.matchesOwner(rSource, msg.sUser)) then
+		return;
+	end
+	local sKey = msg.sSource .. "|" .. msg.sUse;
+	if _tUses[sKey] then
+		return;
+	end
+	local tCombatants = {};
+	trackCombatant(tCombatants, rSource);
+	for _,sPath in ipairs(StringManager.split(msg.sTargets or "", "|", true)) do
+		local rTarget = ActorManager.resolveActor(sPath);
+		if rTarget and ActorManager.getCTNodeName(rTarget) == sPath then
+			trackCombatant(tCombatants, rTarget);
+		end
+	end
+	_tUses[sKey] = { tGurpsCombatants = tCombatants, sTargets = msg.sTargets, sAbility = msg.sAbility,
+		sSourceCT = ActorManager.getCTNodeName(rSource), sOwner = not bLocal and msg.sUser or nil };
+end
+
 function start(node)
 	if not node or DB.getValue(node, "seqenabled", 0) ~= 1 then
 		return;
@@ -283,6 +375,13 @@ function start(node)
 	rRoll.sGurpsUse = (Session.UserName or "") .. "-" .. RequestManagerGURPS4e.nextId();
 	rRoll.sGurpsTargets = table.concat(tTargets, "|");
 	rRoll.sGurpsSettings = getSettings(node);
+	local msg = { type = BEGIN, sSource = ActorManager.getCreatureNodeName(rSource), sUser = Session.UserName,
+		sUse = rRoll.sGurpsUse, sAbility = rRoll.sAbilityNode, sTargets = rRoll.sGurpsTargets };
+	if Session.IsHost then
+		AbilitySequenceGURPS4e.handleBegin(msg, true);
+	else
+		Comm.deliverOOBMessage(msg, "");
+	end
 	ActionsManagerGURPS4e.performAction(nil, rSource, rRoll);
 end
 
@@ -306,11 +405,11 @@ function onCheck(rSource, rRoll)
 	end
 end
 
-local function resolveTargets(sTargets)
+local function resolveTargets(tUse)
 	local tTargets, tSeen = {}, {};
-	for _,sPath in ipairs(StringManager.split(sTargets or "", "|", true)) do
+	for _,sPath in ipairs(StringManager.split(tUse.sTargets, "|", true)) do
 		local rTarget = ActorManager.resolveActor(sPath);
-		if rTarget and ActorManager.getCTNodeName(rTarget) == sPath and not tSeen[sPath] then
+		if rTarget and ActorManager.getCTNodeName(rTarget) == sPath and not tSeen[sPath] and not isRemoved(tUse, rTarget) then
 			tSeen[sPath] = true;
 			table.insert(tTargets, rTarget);
 		end
@@ -342,19 +441,25 @@ function handleResult(msg, bLocal)
 		return;
 	end
 	local sKey = sSource .. "|" .. msg.sUse;
-	if _tSeen[sKey] then
+	local tUse = _tUses[sKey];
+	if type(tUse) ~= "table" or tUse.sAbility ~= msg.sAbility or (not bLocal and tUse.sOwner ~= msg.sUser) then
 		return;
 	end
-	_tSeen[sKey] = true;
+	_tUses[sKey] = true; -- Reject replay without retaining the snapshot.
+	local function validCaster()
+		return (not tUse.sOwner or RequestManagerGURPS4e.matchesOwner(rSource, tUse.sOwner))
+			and (tUse.sSourceCT == "" or (ActorManager.getCTNodeName(rSource) == tUse.sSourceCT and not isRemoved(tUse, rSource)));
+	end
 	if getSettings(node) ~= msg.sSettings then
 		warn("changed");
 		return;
 	end
-	if DB.getValue(node, "seqtarget", "") == "self" and msg.sTargets ~= ActorManager.getCTNodeName(rSource) then
+	if not validCaster() or msg.sTargets ~= tUse.sTargets or
+			(DB.getValue(node, "seqtarget", "") == "self" and msg.sTargets ~= ActorManager.getCTNodeName(rSource)) then
 		warn("target");
 		return;
 	end
-	local tTargets = resolveTargets(msg.sTargets);
+	local tTargets = resolveTargets(tUse);
 	if #tTargets == 0 then
 		warn("target");
 		return;
@@ -371,6 +476,13 @@ function handleResult(msg, bLocal)
 		return;
 	end
 	local function finish(tEligible)
+		-- Failed resistance checks can outlive their CT entries while
+		-- waiting for other players. Never pay for a replacement actor.
+		for i = #tEligible, 1, -1 do
+			if isRemoved(tUse, tEligible[i]) then
+				table.remove(tEligible, i);
+			end
+		end
 		if #tEligible == 0 then
 			return;
 		end
@@ -378,25 +490,22 @@ function handleResult(msg, bLocal)
 		if not nodeAbility or DB.getValue(nodeAbility, "seqenabled", 0) ~= 1 then
 			return;
 		end
-		if not ActorManager.getCreatureNode(rSource) or (not bLocal and not RequestManagerGURPS4e.matchesOwner(rSource, msg.sUser)) then
+		if not ActorManager.getCreatureNode(rSource) or not validCaster() then
 			return;
 		end
 		if getSettings(nodeAbility) ~= msg.sSettings or (bResist and getBranch(nodeAbility, msg.sOutcome) ~= sBranch) then
 			warn("changed");
 			return;
 		end
-		local tCombatants = {};
-		trackCombatant(tCombatants, rSource);
 		bSecret = isPrivate(rSource, bSecret);
 		for _,rTarget in ipairs(tEligible) do
-			trackCombatant(tCombatants, rTarget);
 			bSecret = bSecret or CombatManager.isCTHidden(ActorManager.getCTNode(rTarget));
 		end
 		if not pay(rSource, nodeAbility, nCost, true, bSecret) then
 			return;
 		end
 		for _,tEntry in ipairs(tEntries) do
-			tEntry.tGurpsCombatants = tCombatants;
+			tEntry.tGurpsCombatants = tUse.tGurpsCombatants;
 			if bSecret then
 				tEntry.rGurpsRoll.bSecret = true;
 			end

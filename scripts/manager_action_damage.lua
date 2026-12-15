@@ -25,7 +25,7 @@ end
 
 function handleQueueDamage(msgOOB)
 	local rTarget = ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sTargetNode);
-	if not rTarget then
+	if not rTarget or not AbilitySequenceGURPS4e.matchesRecipient(rTarget, msgOOB.sGurpsRecipient) then
 		return;
 	end
 
@@ -339,7 +339,7 @@ local function outputDamageMessage(rSource, rTarget, rRoll, tAdjusted)
 end
 
 function onRoll(rSource, rTarget, rRoll)
-	if not rSource and not rTarget then
+	if (not rSource and not rTarget) or not AbilitySequenceGURPS4e.acceptResult(rSource, rTarget, rRoll) then
 		return;
 	end
 
