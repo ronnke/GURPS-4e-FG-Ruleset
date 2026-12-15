@@ -5,6 +5,10 @@
 -->
 
 <root>
+	<windowclass name="manualroll_entry" merge="join">
+		<script file="utility/scripts/manualroll_entry_GURPS4e.lua" />
+	</windowclass>
+
 	<template name="button_effect_expiration" merge="join">
 		<button_iconcycler name="expiration">
 			<parameters>

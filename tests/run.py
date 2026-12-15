@@ -43,13 +43,14 @@ with ZipFile(args.core) as core:
         "ImageDeathMarkerManager", "ActorHealthManager", "EffectManager", "EffectQueryManager",
         "OOBManager", "ActorEffectManager", "ActionCore", "ActionHealthD20", "ModifierStack", "ModifierManager", "SetManager",
         "PowerManagerCore", "PowerActionManagerCore", "PartyManager", "DiceRollManager", "DiceManager",
-        "ActionEffect", "EffectVarManager", "ActionHealCore", "DiceTowerManager",
+        "ActionEffect", "EffectVarManager", "ActionHealCore", "DiceTowerManager", "ManualRollManager",
         "ActionsPerformManager", "ActionDamageCore", "ActionAttackCore",
     ):
         file = managers[name]
         sources.append((name, core.read(file), file))
 
     print("PASS", validate(files, core, compile_lua), flush=True)
+    manual_entry = core.read("utility/scripts/manualroll_entry.lua")
 
 for script in ET.fromstring(files["base.xml"]).findall("script"):
     file = script.attrib["file"]
@@ -64,6 +65,9 @@ for suite in (
     load_manager = runtime.eval(loader)
     for source in sources:
         load_manager(*source)
+    if suite == "tests/ability_sequence.lua":
+        runtime.globals().coreManualEntry = manual_entry
+        runtime.globals().gurpsManualEntry = files["utility/scripts/manualroll_entry_GURPS4e.lua"]
     if suite == "tests/character_party.lua":
         xml = "campaign/record_char_actions.xml"
         quick = ET.fromstring(files[xml]).find("windowclass[@name='gurps_quick_actions']/script")

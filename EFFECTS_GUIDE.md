@@ -118,6 +118,8 @@ To set up a healing spell, follow these steps.
 
 The GM selects the matching actions when the ability check resolves. Adding, removing or editing a matching action while resistance is pending cancels the use before payment. Edits to unrelated manual actions leave the use intact.
 
+**Manual dice entry.** Cancelling a linked roll stops the remaining actions for that use. It preserves completed actions, paid costs and other queued uses. Cancelling a player's resistance roll hands it to the GM. If the GM cancels the resistance roll, that target is excluded.
+
 **Order and privacy.** Linked actions run in creation order. An action completes when its roll resolves. Damage decisions still go through the existing GM damage workflow. An active player rolls public resistance automatically for their PC. The GM handles unowned characters, secret checks and disconnected owners. Secret follow-ups stay secret. The GM can use `/cancelresists` to discard all pending resistance requests or CoreRPG's `/cq` to clear queued actions. Neither command reverses completed actions or paid costs.
 
 ### Healing rolls

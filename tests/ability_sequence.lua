@@ -94,6 +94,7 @@ core.onInit()
 seq.onInit()
 resist.onInit()
 assert(GameManager.callFunction("onActionGetRoll", pc, {}, {other = 7}) == 7)
+local nativeRoll = ActionsManager.roll
 ActionsManager.roll = function(actor, selected, roll)
 	table.insert(thrown, {actor = actor, targets = selected, roll = roll})
 end
@@ -157,6 +158,101 @@ assert(linked.roll.nMod == 3 and #linked.targets == 2)
 flush()
 idle()
 print("PASS opt-in sequences, target snapshots, native queue, chained hooks and one cost per cast")
+
+-- Exercise the installed entry's close, cancel, OK and dice launch paths.
+do
+	local throw, oldWindow, oldPre = ActionsManager.roll, WindowManager, DiceManager.onPreEncodeRoll
+	local oldManual, oldDice = DiceManager.handleManualRoll, Utility.getDiceTotal
+	local entries = {}
+	local function control() return {setValue=noop, setVisible=noop, setFocus=noop} end
+	local function newEntry()
+		local entry, dice = {}, {}
+		local base = setmetatable({}, {__index=_G})
+		setmetatable(entry, {__index=base})
+		entry.super, entry.self, base.self = base, entry, entry
+		for _,k in ipairs({"rolltype","rollexpr","source","desc","targets","targets_label"}) do
+			base[k] = control()
+		end
+		base.list = {applySort=noop, getWindows=function() return dice end, createWindow=function()
+			local w = {sort=control(), label=control(), value=control()}
+			local i = #dice + 1
+			w.sort.getValue = function() return i end
+			w.value.getValue = function() return 3 end
+			dice[i] = w
+			return w
+		end}
+		base.close = function() entry.onClose() end
+		setfenv(assert(loadstring(coreManualEntry)), base)()
+		setfenv(assert(loadstring(gurpsManualEntry)), entry)()
+		table.insert(entries, entry)
+		return entry
+	end
+	Interface.openWindow = function() return {list={createWindow=newEntry}} end
+	WindowManager = {getTopWindow=noop, callOuterWindowFunction=noop}
+	ActorManager.getDisplayName = function(v) return v.path end
+	DiceManager.onPreEncodeRoll, DiceManager.handleManualRoll = noop, noop
+	Utility.getDiceTotal = function(dice) return #dice * 3 end
+	OptionsManager.isOption = function(k,v) return k == "MANUALROLL" and v == "on" end
+	ActionsManager.roll = nativeRoll
+	targets, pool.resource_level, heal.expression = {a,b}, 10, "1d HP"
+	seq.start(spell)
+	table.remove(entries, 1).processOK()
+	flush()
+	local cancel, sibling = table.remove(entries, 1), table.remove(entries, 1)
+	targets = {b}
+	seq.start(spell)
+	table.remove(entries, 1).processOK()
+	flush()
+	assert(#entries == 0 and pool.resource_level == 4)
+	cancel.processCancel()
+	assert(#entries == 1, "manual cancellation left the next use blocked")
+	sibling.processOK()
+	assert(#outgoing == 0 and #entries == 1)
+	ActionsManager.roll = throw
+	table.remove(entries, 1).processOK()
+	flush()
+	assert(step("effect", pc).targets[1] == b)
+	flush()
+	idle()
+	print("PASS manual cancel retires one paid use, ignores sibling submissions and preserves later uses")
+
+	ActionsManager.roll = nativeRoll
+	seq.start(spell)
+	table.remove(entries, 1).processOK()
+	flush()
+	local launched
+	Comm.throwDice = function(t) launched = t end
+	table.remove(entries, 1).processRoll()
+	assert(launched and core.peekActorActionQueueData(pc).bRolling)
+	ActionsManager.roll = throw
+	local landed = launched.slots[1].metadata
+	landed.aDice = launched.slots[1].dice
+	ActionsManager.handleResolution(landed, pc, {b})
+	flush()
+	step("effect", pc)
+	flush()
+	idle()
+	print("PASS launching manual dice retains the active step until resolution")
+	ActionsManager.roll = nativeRoll
+	pool.resource_level, spell.seqresist, b.owner = 7, "WILL", "Player"
+	seq.start(spell)
+	table.remove(entries, 1).processOK()
+	Session.IsHost, Session.UserName = false, "Player"
+	deliver()
+	table.remove(entries, 1).processCancel()
+	Session.IsHost, Session.UserName = true, "GM"
+	flush()
+	assert(#entries == 1)
+	table.remove(entries, 1).processCancel()
+	assert(pool.resource_level == 7 and #entries == 0)
+	idle()
+	spell.seqresist, b.owner = "", nil
+	print("PASS manual resistance cancellation falls back to GM and excludes a cancelled target")
+	ActionsManager.roll, WindowManager, DiceManager.onPreEncodeRoll = throw, oldWindow, oldPre
+	DiceManager.handleManualRoll, Utility.getDiceTotal = oldManual, oldDice
+	OptionsManager.isOption, Comm.throwDice = no, nil
+	heal.expression, pool.resource_level = "2 HP", 4
+end
 
 -- A CT deletion can precede dice landing, including while the node is still readable.
 do
