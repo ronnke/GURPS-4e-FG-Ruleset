@@ -9,8 +9,9 @@ local _tUses = {};
 local _tWaitingForEffects = {};
 -- Core owns queue lifetimes, including /cq. Track only the casting actors.
 local _tActiveSources = {};
--- All uses queued for the same CT entry share a reference. Deletion
--- invalidates it even if the path is reused before a waiting use starts.
+-- The host owns the IDs. The CT field lets a player capture the same
+-- identity before a BEGIN message can be delayed in transit.
+local COMBATANT_ID = "gurpscombatantid";
 local _tCombatants = {};
 
 function onInit()
@@ -46,11 +47,32 @@ function onInit()
 	end
 end
 
-local function trackCombatant(tCombatants, rActor)
-	local sPath = ActorManager.getCTNodeName(rActor);
-	if sPath ~= "" then
-		_tCombatants[sPath] = _tCombatants[sPath] or ("ct" .. RequestManagerGURPS4e.nextId());
-		tCombatants[sPath] = _tCombatants[sPath];
+local function onCombatantAdded(_, nodeCT)
+	local sId = "ct" .. RequestManagerGURPS4e.nextId();
+	_tCombatants[DB.getPath(nodeCT)] = sId;
+	DB.setValue(nodeCT, COMBATANT_ID, "string", sId);
+end
+
+local function onCombatantIdChanged(nodeId)
+	-- Core can copy a record into the new CT node after onChildAdded.
+	local nodeCT = DB.getParent(nodeId);
+	local sId = _tCombatants[DB.getPath(nodeCT)];
+	if sId and DB.getValue(nodeCT, COMBATANT_ID, "") ~= sId then
+		DB.setValue(nodeCT, COMBATANT_ID, "string", sId);
+	end
+end
+
+local function getCombatantId(sPath)
+	if sPath == "" then
+		return "-"; -- A PC can have no CT entry.
+	end
+	if Session.IsHost then
+		return _tCombatants[sPath];
+	end
+	local nodeCT = DB.findNode(sPath);
+	local sId = nodeCT and DB.getValue(nodeCT, COMBATANT_ID, "");
+	if sId and sId ~= "" then
+		return sId;
 	end
 end
 
@@ -111,6 +133,16 @@ function acceptResult(rSource, rTarget, rRoll)
 end
 
 function onTabletopInit()
+	if Session.IsHost then
+		for _,sKey in ipairs(CombatManager.getTrackerKeys()) do
+			DB.addHandler(CombatManager.getTrackerPath(sKey), "onChildAdded", onCombatantAdded);
+			for _,nodeCT in pairs(CombatManager.getCombatantNodes(sKey)) do
+				onCombatantAdded(nil, nodeCT);
+			end
+		end
+		CombatManager.addAllCombatantFieldChangeHandler(COMBATANT_ID, "onUpdate", onCombatantIdChanged);
+	end
+
 	-- Core owns effects and installs its result slot at tabletop init.
 	-- Its post-resolve hook fires after the effect has been applied.
 	local fnEffect = ActionsManager.getResultHandler("effect");
@@ -149,7 +181,7 @@ function setStepTargets(rSource, rRoll, tGroups)
 				local sPath = ActorManager.getCTNodeName(rTarget);
 				if not tEntry.tGurpsCombatants[sPath] then
 					-- An extension redirected this group during targeting.
-					trackCombatant(tEntry.tGurpsCombatants, rTarget);
+					tEntry.tGurpsCombatants[sPath] = _tCombatants[sPath];
 				end
 				tEntry.tRecipients[sTarget] = tEntry.tGurpsCombatants[sPath];
 				table.insert(tTargets, rTarget);
@@ -329,16 +361,31 @@ function handleBegin(msg, bLocal)
 	if _tUses[sKey] then
 		return;
 	end
+	local sSourceCT = ActorManager.getCTNodeName(rSource);
+	if not msg.sSourceID or msg.sSourceID ~= getCombatantId(sSourceCT) then
+		return;
+	end
+	local tPaths = StringManager.split(msg.sTargets or "", "|", true);
+	local tIDs = StringManager.split(msg.sTargetIDs or "", "|", true);
+	if #tIDs ~= #tPaths or #tPaths == 0 then
+		return;
+	end
+	-- Keep only the original combatants still present at delivery.
+	-- resolveTargets checks them again after the dice land.
 	local tCombatants = {};
-	trackCombatant(tCombatants, rSource);
-	for _,sPath in ipairs(StringManager.split(msg.sTargets or "", "|", true)) do
-		local rTarget = ActorManager.resolveActor(sPath);
-		if rTarget and ActorManager.getCTNodeName(rTarget) == sPath then
-			trackCombatant(tCombatants, rTarget);
+	if sSourceCT ~= "" then
+		tCombatants[sSourceCT] = msg.sSourceID;
+	end
+	for i,sPath in ipairs(tPaths) do
+		if tCombatants[sPath] and tCombatants[sPath] ~= tIDs[i] then
+			return;
+		end
+		if _tCombatants[sPath] == tIDs[i] then
+			tCombatants[sPath] = tIDs[i];
 		end
 	end
 	_tUses[sKey] = { tGurpsCombatants = tCombatants, sTargets = msg.sTargets, sAbility = msg.sAbility,
-		sSourceCT = ActorManager.getCTNodeName(rSource), sOwner = not bLocal and msg.sUser or nil };
+		sSourceCT = sSourceCT, sOwner = not bLocal and msg.sUser or nil };
 end
 
 function start(node)
@@ -371,11 +418,21 @@ function start(node)
 		warn("target");
 		return;
 	end
+	local sSourceID = getCombatantId(ActorManager.getCTNodeName(rSource));
+	local tTargetIDs = {};
+	for i,sPath in ipairs(tTargets) do
+		tTargetIDs[i] = getCombatantId(sPath);
+		if not sSourceID or not tTargetIDs[i] then
+			warn("sync");
+			return;
+		end
+	end
 	-- Only scalar metadata survives a dice throw or tower transfer.
 	rRoll.sGurpsUse = (Session.UserName or "") .. "-" .. RequestManagerGURPS4e.nextId();
 	rRoll.sGurpsTargets = table.concat(tTargets, "|");
 	rRoll.sGurpsSettings = getSettings(node);
 	local msg = { type = BEGIN, sSource = ActorManager.getCreatureNodeName(rSource), sUser = Session.UserName,
+		sSourceID = sSourceID, sTargetIDs = table.concat(tTargetIDs, "|"),
 		sUse = rRoll.sGurpsUse, sAbility = rRoll.sAbilityNode, sTargets = rRoll.sGurpsTargets };
 	if Session.IsHost then
 		AbilitySequenceGURPS4e.handleBegin(msg, true);
