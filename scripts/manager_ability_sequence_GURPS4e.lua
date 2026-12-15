@@ -25,7 +25,7 @@ function onInit()
 	local fnGetRoll = GameManager.getFunction("onActionGetRoll");
 	GameManager.setFunction("onActionGetRoll", function(rSource, tTargets, tEntry)
 		if tEntry and tEntry.rGurpsRoll then
-			return AbilitySequenceGURPS4e.getQueuedRoll(rSource, tTargets, tEntry.rGurpsRoll);
+			return AbilitySequenceGURPS4e.getQueuedRoll(rSource, tTargets, tEntry.rGurpsRoll, tEntry.sTargeting);
 		end
 		if fnGetRoll then
 			return fnGetRoll(rSource, tTargets, tEntry);
@@ -147,6 +147,16 @@ local function pay(rSource, node, nCost, bCommit, bSecret)
 	return bOK;
 end
 
+local function getTargeting(rRoll)
+	if rRoll.sType ~= "effect" then
+		return "each";
+	end
+	if rRoll.bSelfTarget then
+		return rRoll.sTargets and "totargets" or "self";
+	end
+	return "all";
+end
+
 local function buildEntries(rSource, node, sOutcome)
 	local tEntries = {};
 	local tNodes = DB.getChildList(node, "gurpsactions");
@@ -162,7 +172,7 @@ local function buildEntries(rSource, node, sOutcome)
 			for _,rRoll in ipairs(tRolls) do
 				rRoll.sGurpsStep = "gurpslinked" .. RequestManagerGURPS4e.nextId();
 				table.insert(tEntries, { sType = rRoll.sGurpsStep, rGurpsRoll = rRoll, tCompleted = {},
-					sTargeting = (rRoll.sType == "effect") and "all" or "each" });
+					sTargeting = getTargeting(rRoll) });
 			end
 		end
 	end
@@ -324,7 +334,7 @@ function handleResult(msg, bLocal)
 	end
 end
 
-function getQueuedRoll(rSource, tTargets, rRoll)
+function getQueuedRoll(rSource, tTargets, rRoll, sTargeting)
 	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
 	tQueue.tGurpsRemoved = tQueue.tGurpsRemoved or {};
 	tQueue.bGurpsSecret = isPrivate(rSource, tQueue.bGurpsSecret or rRoll.bSecret);
@@ -349,6 +359,14 @@ function getQueuedRoll(rSource, tTargets, rRoll)
 	end
 	if #tTargets > 0 then
 		_tActiveSources[ActorManager.getCreatureNodeName(rSource)] = rSource;
+		if sTargeting == "totargets" then
+			-- Core targets the caster and passes the effect filter separately.
+			local tPaths = {};
+			for _,rTarget in ipairs(tTargets) do
+				table.insert(tPaths, ActorManager.getCTNodeName(rTarget));
+			end
+			rRoll.sTargets = table.concat(tPaths, "|");
+		end
 		return rRoll;
 	end
 end

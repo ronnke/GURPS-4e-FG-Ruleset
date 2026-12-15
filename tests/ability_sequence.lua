@@ -243,6 +243,33 @@ assert(pool.resource_level == 4)
 idle()
 print("PASS mixed resistance results and fully resisted casts")
 
+do
+	local original = spell.gurpsactions
+	spell.gurpsactions, spell.seqcost = {effect}, 0
+	for _,case in ipairs({
+		{"[SELF TO TARGETS]", pc, a.path}, {"[SELF]", pc},
+		{"[TARGETS TO SELF]", a, pc.ct}, {"", a},
+	}) do
+		effect.expression = "Focus; PER: 1 " .. case[1]
+		targets = {a,b}
+		seq.start(spell)
+		targets = {b}
+		step("ability", pc, 8)
+		flush()
+		step("resistance", a, 16)
+		step("resistance", b, 6)
+		flush()
+		local applied = step("effect", pc)
+		assert(#applied.targets == 1 and applied.targets[1] == case[2])
+		assert(applied.roll.sTargets == case[3])
+		flush()
+		idle()
+	end
+	effect.expression = "Light; PER: 1"
+	targets, spell.gurpsactions, spell.seqcost = {a}, original, 3
+end
+print("PASS native effect bearers and filters use only captured, unresisted targets")
+
 
 -- A normal player cast is resolved on its owner, then checked on the GM.
 pool.resource_level = 7

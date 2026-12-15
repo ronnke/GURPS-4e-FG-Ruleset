@@ -111,7 +111,9 @@ function buildLinkedRolls(nodeAction, tData)
 	elseif sType == "effect" then
 		local rEffect = getEffect(nodeAction, sText);
 		if rEffect then
-			return { ActionEffect.getRoll(rActor, rEffect) };
+			-- Never read the live selection for a linked roll. Core supplies
+			-- the surviving filter targets at queue dispatch.
+			return { ActionEffect.getRoll(rActor, rEffect, {}) };
 		end
 	end
 	return {};
