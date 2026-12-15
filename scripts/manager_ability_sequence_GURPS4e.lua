@@ -562,6 +562,8 @@ function handleResult(msg, bLocal)
 			return;
 		end
 		for _,tEntry in ipairs(tEntries) do
+			-- Extensions may add recipients to the shared map during targeting.
+			tEntry.sGurpsCaster = tUse.tGurpsCombatants[tUse.sSourceCT];
 			tEntry.tGurpsCombatants = tUse.tGurpsCombatants;
 			if bSecret then
 				tEntry.rGurpsRoll.bSecret = true;
@@ -579,6 +581,13 @@ end
 function getQueuedRoll(rSource, tTargets, rRoll, sTargeting)
 	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
 	local tEntry = tQueue.tSet[1];
+	-- For SELF TO TARGETS, Core supplies only the filters in tTargets.
+	-- Check the bearer separately and let Core skip just this step.
+	if sTargeting == "totargets" or sTargeting == "self" then
+		if not tEntry.sGurpsCaster or not AbilitySequenceGURPS4e.matchesRecipient(rSource, tEntry.sGurpsCaster) then
+			return;
+		end
+	end
 	tQueue.bGurpsSecret = isPrivate(rSource, tQueue.bGurpsSecret or rRoll.bSecret);
 	for _,rTarget in ipairs(tQueue.tTargets) do
 		if CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
