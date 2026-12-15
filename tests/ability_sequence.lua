@@ -158,6 +158,43 @@ flush()
 idle()
 print("PASS opt-in sequences, target snapshots, native queue, chained hooks and one cost per cast")
 
+-- A CT deletion can precede dice landing, including while the node is still readable.
+do
+	heal.expression = "1d HP"
+	for _,selected in ipairs({{a}, {a,b}}) do
+		targets, pool.resource_level = selected, 7
+		seq.start(spell)
+		step("ability", pc, 9)
+		flush()
+		local late = table.remove(thrown, 1)
+		assert(late.targets[1] == a)
+		CombatManager.onDeleteCombatantEvent(a)
+		records[a.path] = nil
+		ActionsManager.handleResolution(late.roll, pc, {})
+		flush()
+		if #selected == 2 then
+			assert(step("heal", pc).targets[1] == b)
+			flush()
+			local nextStep = step("effect", pc)
+			assert(#nextStep.targets == 1 and nextStep.targets[1] == b)
+			flush()
+		end
+		idle()
+		targets = {b}
+		seq.start(spell)
+		step("ability", pc, 9)
+		flush()
+		assert(pool.resource_level == 1 and step("heal", pc).targets[1] == b)
+		flush()
+		step("effect", pc)
+		flush()
+		idle()
+		records[a.path] = a
+	end
+	heal.expression, pool.resource_level = "2 HP", 4
+end
+print("PASS deleted in-flight targets retire once and subsequent paid sequences run")
+
 spell.seqresist = "WILL"
 seq.start(spell)
 step("ability", pc, 17)

@@ -6,8 +6,13 @@
 local RESULT = "gurpssequence";
 local _tSeen = {};
 local _tWaitingForEffects = {};
+-- Core owns queue lifetimes, including /cq. Track only the casting actors.
+local _tActiveSources = {};
 
 function onInit()
+	if Session.IsHost then
+		CombatManager.setCustomDeleteCombatantHandler(AbilitySequenceGURPS4e.onCombatantDeleted);
+	end
 	OOBManager.registerOOBMsgHandler(RESULT, AbilitySequenceGURPS4e.handleResult);
 	GameManager.addEventFunction("onEffectDelayedUpdateComplete", AbilitySequenceGURPS4e.onEffectsReady);
 
@@ -48,7 +53,7 @@ end
 -- explicitly and let the native queue count each target once.
 function completeStep(rSource, rTarget, sStep)
 	local tEntry = AbilitySequenceGURPS4e.getCurrentStep(rSource, sStep);
-	if not tEntry then
+	if not tEntry or not rTarget then
 		return;
 	end
 	local sTarget = ActorManager.getCreatureNodeName(rTarget);
@@ -60,8 +65,33 @@ function completeStep(rSource, rTarget, sStep)
 		if EffectManager.isDelayedUpdate() then
 			_tWaitingForEffects[sStep] = rSource;
 		else
+			_tActiveSources[ActorManager.getCreatureNodeName(rSource)] = nil;
 			ActionsPerformManager.finalizeQueueAction(rSource);
 		end
+	end
+end
+
+function onCombatantDeleted(nodeCT)
+	local sPath = DB.getPath(nodeCT);
+	local tRetire = {};
+	for sSource,rSource in pairs(_tActiveSources) do
+		local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
+		if not tQueue or not tQueue.tGurpsRemoved then
+			_tActiveSources[sSource] = nil;
+		else
+			-- onDelete can still see the node. Exclude it from later steps
+			-- before completing this one, which can advance Core synchronously.
+			tQueue.tGurpsRemoved[sPath] = true;
+			for _,rTarget in ipairs(tQueue.tActionTargets) do
+				if ActorManager.getCTNodeName(rTarget) == sPath then
+					table.insert(tRetire, { rSource, rTarget, tQueue.tSet[1].sType });
+					break;
+				end
+			end
+		end
+	end
+	for _,t in ipairs(tRetire) do
+		AbilitySequenceGURPS4e.completeStep(unpack(t));
 	end
 end
 
@@ -75,6 +105,7 @@ function onEffectsReady()
 	_tWaitingForEffects = {};
 	for sStep,rSource in pairs(tWaiting) do
 		if AbilitySequenceGURPS4e.getCurrentStep(rSource, sStep) then
+			_tActiveSources[ActorManager.getCreatureNodeName(rSource)] = nil;
 			ActionsPerformManager.finalizeQueueAction(rSource);
 		end
 	end
@@ -286,11 +317,13 @@ function handleResult(msg, bLocal)
 end
 
 function getQueuedRoll(rSource, tTargets, rRoll)
+	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
+	tQueue.tGurpsRemoved = tQueue.tGurpsRemoved or {};
 	-- Core counts each target's result. A suppressed roll has no completion
 	-- event, so exclude it from this step's target list before dispatch.
 	for i = #tTargets, 1, -1 do
 		local rTarget = tTargets[i];
-		if not ActorManager.getCTNode(rTarget) then
+		if tQueue.tGurpsRemoved[ActorManager.getCTNodeName(rTarget)] or not ActorManager.getCTNode(rTarget) then
 			table.remove(tTargets, i);
 		elseif DisabledRollManagerGURPS4e.isRollDisabled(rSource, rRoll, rTarget) then
 			DisabledRollManagerGURPS4e.outputNotice(rSource, rTarget, rRoll, ActionsManagerGURPS4e.isRollSecret(rRoll));
@@ -300,6 +333,7 @@ function getQueuedRoll(rSource, tTargets, rRoll)
 		end
 	end
 	if #tTargets > 0 then
+		_tActiveSources[ActorManager.getCreatureNodeName(rSource)] = rSource;
 		return rRoll;
 	end
 end
