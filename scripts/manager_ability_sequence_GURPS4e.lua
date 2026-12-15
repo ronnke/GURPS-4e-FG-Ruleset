@@ -238,6 +238,13 @@ local function resolveTargets(sTargets)
 	return tTargets;
 end
 
+-- A client cannot evaluate the GM's reveal option. Recheck on the host
+-- at each asynchronous boundary without ever clearing prior secrecy.
+local function isPrivate(rSource, bSecret)
+	return ActionsManagerGURPS4e.isRollSecret({ bSecret = bSecret })
+			or CombatManager.isCTHidden(ActorManager.getCTNode(rSource));
+end
+
 function handleResult(msg, bLocal)
 	if not Session.IsHost or (msg.sUse or "") == "" or (msg.sOutcome ~= "success" and msg.sOutcome ~= "failure") then
 		return;
@@ -274,7 +281,7 @@ function handleResult(msg, bLocal)
 	end
 
 	local bSuccess = msg.sOutcome == "success";
-	local bSecret = msg.sSecret == "1" or CombatManager.isCTHidden(ActorManager.getCTNode(rSource));
+	local bSecret = isPrivate(rSource, msg.sSecret == "1");
 	local sResist = DB.getValue(node, "seqresist", "");
 	local nCost = getCost(node, bSuccess);
 	local tEntries = buildEntries(rSource, node, msg.sOutcome);
@@ -296,6 +303,7 @@ function handleResult(msg, bLocal)
 			warn("changed");
 			return;
 		end
+		bSecret = isPrivate(rSource, bSecret);
 		for _,rTarget in ipairs(tEligible) do
 			bSecret = bSecret or CombatManager.isCTHidden(ActorManager.getCTNode(rTarget));
 		end
@@ -319,6 +327,15 @@ end
 function getQueuedRoll(rSource, tTargets, rRoll)
 	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
 	tQueue.tGurpsRemoved = tQueue.tGurpsRemoved or {};
+	tQueue.bGurpsSecret = isPrivate(rSource, tQueue.bGurpsSecret or rRoll.bSecret);
+	for _,rTarget in ipairs(tQueue.tTargets) do
+		if CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
+			tQueue.bGurpsSecret = true;
+		end
+	end
+	if tQueue.bGurpsSecret then
+		rRoll.bSecret = true;
+	end
 	-- Core counts each target's result. A suppressed roll has no completion
 	-- event, so exclude it from this step's target list before dispatch.
 	for i = #tTargets, 1, -1 do
@@ -328,8 +345,6 @@ function getQueuedRoll(rSource, tTargets, rRoll)
 		elseif DisabledRollManagerGURPS4e.isRollDisabled(rSource, rRoll, rTarget) then
 			DisabledRollManagerGURPS4e.outputNotice(rSource, rTarget, rRoll, ActionsManagerGURPS4e.isRollSecret(rRoll));
 			table.remove(tTargets, i);
-		elseif CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
-			rRoll.bSecret = true;
 		end
 	end
 	if #tTargets > 0 then
