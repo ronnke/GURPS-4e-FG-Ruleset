@@ -880,6 +880,7 @@
 	<string name="gurps_sequence_changed">The sequence settings changed while a roll was pending. No points were spent.</string>
 	<string name="gurps_sequence_pool">The resource name must match exactly one character resource.</string>
 	<string name="gurps_sequence_target">Select a combat tracker target or choose Self in Preparation.</string>
+	<string name="gurps_sequence_sync">Wait for the combat tracker to finish syncing, then run the sequence again.</string>
 	<string name="gurps_resistance_roll">[RESISTANCE]</string>
 	<string name="gurps_resistance_missing">Skipped a target with no resistance score.</string>
 	<string name="gurps_resistance_cancelled">Cancelled pending GURPS resistance requests.</string>

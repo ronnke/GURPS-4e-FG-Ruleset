@@ -17,16 +17,21 @@ Comm = {
 	end,
 }
 ChatManager = {SystemMessage = function(s) table.insert(warnings, s) end}
+local dbHandlers = {}
 local function node(path, fields)
 	fields.path = path
 	records[path] = fields
+	local added = dbHandlers[CombatManager.CT_LIST .. ":onChildAdded"]
+	if added and path:match("^combattracker%.list%.[^.]+$") then
+		added(nil, fields)
+	end
 	return fields
 end
 local pc = node("charsheet.id-1", {owner = "Pat"})
 local a = node("combattracker.list.id-2", {["attributes.will"] = 12})
 local b = node("combattracker.list.id-3", {["attributes.will"] = 14})
 pc.ct = "combattracker.list.id-1"
-records[pc.ct] = pc
+node(pc.ct, {actor = pc})
 local list = node(pc.path .. ".abilities.spelllist", {parent = pc})
 local spell = node(list.path .. ".id-1", {name = "Restore", level = 13, parent = list})
 local pool = {name = "Mana", resource_level = 7, min_level = 1}
@@ -37,12 +42,24 @@ local fail = {path = "id-3", type = "effect", expression = "Dazed", seqwhen = "f
 local manual = {path = "id-4", type = "heal", expression = "1d"}
 spell.gurpsactions = {effect, fail, manual, heal}
 DB = {
-	getPath = function(v) return v.path end,
+	getPath = function(v, key)
+		local path = type(v) == "string" and v or v.path
+		return key and path .. "." .. key or path
+	end,
+	addHandler = function(path, event, fn) dbHandlers[path .. ":" .. event] = fn end,
+	getChildren = function(path)
+		assert(path == CombatManager.CT_LIST)
+		return {records[pc.ct], a, b}
+	end,
 	findNode = function(path) return records[path] end,
 	getName = function(v) return v.path:match("[^.]+$") end,
 	getParent = function(v) return v.parent end,
 	getValue = function(v, key, default) return v[key] or default end,
-	setValue = function(v, key, _, value) v[key] = value end,
+	setValue = function(v, key, _, value)
+		v[key] = value
+		local changed = dbHandlers[CombatManager.CT_COMBATANT_PATH .. "." .. key .. ":onUpdate"]
+		if changed then changed({parent = v}) end
+	end,
 	getChildList = function(v, key)
 		local result = {}
 		for i,value in ipairs(v[key] or {}) do result[i] = value end
@@ -58,7 +75,10 @@ ActorManager = {
 	getCTNode = function(v) return DB.findNode(ActorManager.getCTNodeName(v)) end,
 	getCTNodeName = function(v) return v and (v.ct or v.path) or "" end,
 	resolveActor = function(v)
-		if type(v) == "string" then return records[v] end
+		if type(v) == "string" then
+			local record = records[v]
+			return record and (record.actor or record)
+		end
 		if v == pc or v == a or v == b then return v end
 	end,
 	isEqual = function(x,y) return x == y end,
@@ -90,6 +110,7 @@ PowerActionManagerCore.registerActionType("heal", {fnExtension=function() return
 AbilityActionsGURPS4e.onInit()
 PowerManagerCore.usePower(spell)
 assert(uses == 1 and PowerManagerCore.getPowerActionsPath() == "actions")
+CombatManager.initTrackers()
 core.onInit()
 seq.onInit()
 resist.onInit()
@@ -179,7 +200,7 @@ do
 	flush()
 	assert(pool.resource_level == 7 and #thrown == 0, "a replacement inherited the initial check")
 	idle()
-	records[a.path] = a
+	node(a.path, a)
 
 	-- A has already failed and left the pending list when it is removed.
 	targets, spell.seqresist = {a,b}, "WILL"
@@ -203,10 +224,79 @@ do
 			assert(pool.resource_level == 7)
 		end
 		idle()
-		records[a.path] = a
+		node(a.path, a)
 	end
 	spell.seqresist = ""
 	print("PASS target identity survives the initial check and staggered resistance before payment")
+end
+
+do
+	-- Hold the player's BEGIN message until after the GM edits the tracker.
+	local oldActions = spell.gurpsactions
+	spell.gurpsactions = {heal}
+	local function delayed(selected, change, expected, tower)
+		targets, pool.resource_level = selected, 7
+		Session.IsHost, Session.UserName = false, "Pat"
+		seq.start(spell)
+		Session.IsHost, Session.UserName = true, "GM"
+		change(outgoing[1].msg)
+		assert(deliver().type == "gurpssequencebegin")
+		if tower then
+			thrown[1].roll.bTower = true
+		else
+			Session.IsHost, Session.UserName = false, "Pat"
+		end
+		step("ability", pc, 9)
+		Session.IsHost, Session.UserName = true, "GM"
+		flush()
+		if expected then
+			local linked = step("heal", pc)
+			assert(#linked.targets == 1 and linked.targets[1] == expected and pool.resource_level == 4)
+			flush()
+		else
+			assert(pool.resource_level == 7, "stale selection spent Mana before BEGIN delivery")
+		end
+		idle()
+	end
+	for _,tower in ipairs({false, true}) do
+		local replacement
+		local function replace()
+			removeCT(a)
+			replacement = node(a.path, {gurpscombatantid = a.gurpscombatantid})
+			local fresh = replacement.gurpscombatantid
+			assert(fresh and fresh ~= a.gurpscombatantid)
+			-- A record copy after node creation must not restore the old ID.
+			DB.setValue(replacement, "gurpscombatantid", "string", a.gurpscombatantid)
+			assert(replacement.gurpscombatantid == fresh)
+		end
+		delayed({a}, replace, nil, tower)
+		delayed({replacement}, noop, replacement, tower)
+		removeCT(replacement)
+		node(a.path, a)
+		delayed({a,b}, replace, b, tower)
+		removeCT(replacement)
+		node(a.path, a)
+		delayed({b}, function()
+			removeCT(pc)
+			node(pc.ct, {actor = pc})
+		end, nil, tower)
+	end
+	print("PASS delayed player and tower starts reject replaced casters and retain only original targets")
+	delayed({a}, function(msg) msg.sSourceID = nil end)
+	delayed({a}, function(msg) msg.sTargetIDs = nil end)
+	delayed({a,b}, function(msg) msg.sTargetIDs = b.gurpscombatantid end)
+	delayed({pc}, function(msg) msg.sTargetIDs = a.gurpscombatantid end)
+	local saved = a.gurpscombatantid
+	Session.IsHost, Session.UserName = false, "Pat"
+	targets, a.gurpscombatantid = {a,b}, nil
+	seq.start(spell)
+	assert(warnings[#warnings] == "gurps_sequence_sync" and pool.resource_level == 7)
+	idle()
+	a.gurpscombatantid = saved
+	Session.IsHost, Session.UserName = true, "GM"
+	delayed({pc}, noop, pc)
+	print("PASS unsynced, missing and mismatched identities cannot start linked actions or spend resources")
+	spell.gurpsactions = oldActions
 end
 
 do
@@ -231,7 +321,7 @@ do
 		flush()
 		assert(pool.resource_level == 7)
 		idle()
-		records[a.path] = a
+		node(a.path, a)
 	end
 	pool.resource_level = 4
 	print("PASS client and tower results use the host's original target identities")
@@ -268,7 +358,7 @@ do
 	end
 	spell.seqcost, heal.expression = 0, "1d HP"
 	local victim = node("charsheet.id-8", {ct="combattracker.list.id-8"})
-	records[victim.ct] = victim
+	node(victim.ct, {actor = victim})
 	spell.gurpsactions = {heal}
 	local land = cast(victim)
 	removeCT(victim)
@@ -289,7 +379,7 @@ do
 		flush()
 		assert(#applied == before and reported == chat, "late result reached a replacement")
 		idle()
-		records[a.path] = a
+		node(a.path, a)
 		land = cast(a)
 		land()
 		assert(reported == chat + 1 and #outgoing > 0)
@@ -298,7 +388,7 @@ do
 		flush()
 		assert(#applied == before, "delayed apply message reached a replacement")
 		idle()
-		records[a.path] = a
+		node(a.path, a)
 		land = cast(b)
 		land()
 		land()
@@ -321,7 +411,7 @@ do
 	land()
 	flush()
 	assert(#effects == 0)
-	records[a.path] = a
+	node(a.path, a)
 	land = cast(b)
 	land()
 	flush()
@@ -343,8 +433,9 @@ do
 	flush()
 	assert(#effects == 2, "an empty filter must not become an unrestricted effect")
 	idle()
-	records[b.path] = b
-	records[a.path], effect.expression = a, "Light; PER: 1"
+	node(b.path, b)
+	node(a.path, a)
+	effect.expression = "Light; PER: 1"
 	EffectManager.addEffectByTable, ActorManager.hasCT, results.effect = oldAdd, oldCT, nil
 	print("PASS native effect handler retains only current bearers and filter targets")
 	results.heal, results.damage = nil, nil
@@ -481,7 +572,7 @@ do
 		step("effect", pc)
 		flush()
 		idle()
-		records[a.path] = a
+		node(a.path, a)
 	end
 	heal.expression, pool.resource_level = "2 HP", 4
 end
@@ -527,7 +618,7 @@ do
 		finish(b)
 		assert(pool.resource_level == 4)
 		idle()
-		records[a.path] = a
+		node(a.path, a)
 	end
 	print("PASS overlapping paid sequences wait for CT deletion and retain surviving targets")
 
@@ -547,7 +638,7 @@ do
 	assert(#thrown == 1 and pool.resource_level == 1)
 	finish(b)
 	idle()
-	records[a.path] = a
+	node(a.path, a)
 	print("PASS post-delete completion waits for delayed effects before starting the next use")
 
 	-- The deleted target exists only in a waiting queue. A new occupant of
@@ -567,7 +658,7 @@ do
 	finish(replacement)
 	assert(pool.resource_level == 4)
 	idle()
-	records[a.path] = a
+	node(a.path, a)
 	targets, heal.expression = {b}, "2 HP"
 	print("PASS waiting sequences skip deleted targets even after CT path reuse")
 end
@@ -975,19 +1066,20 @@ do
 	idle()
 
 	a.owner = nil
+	local casterCT = records[pc.ct]
 	for _,hideAt in ipairs({"resistance", "heal"}) do
 		seq.start(spell)
 		step("ability", pc, 9)
 		flush()
-		pc.hidden = hideAt == "resistance"
+		casterCT.hidden = hideAt == "resistance"
 		step("resistance", a, 15)
 		flush()
-		assert((thrown[1].roll.bSecret or false) == pc.hidden)
-		pc.hidden = hideAt == "heal"
+		assert((thrown[1].roll.bSecret or false) == casterCT.hidden)
+		casterCT.hidden = hideAt == "heal"
 		step("heal", pc)
 		flush()
 		assert(step("effect", pc).roll.bSecret)
-		pc.hidden = nil
+		casterCT.hidden = nil
 		flush()
 		idle()
 	end
