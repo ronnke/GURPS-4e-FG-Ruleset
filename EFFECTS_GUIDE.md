@@ -116,6 +116,8 @@ To set up a healing spell, follow these steps.
 
 **Costs.** An exact, case-insensitive resource name must identify one resource on the PC sheet. The character needs enough points for the larger of the two costs before rolling. The GM checks the balance again before spending, respects the resource minimum, and charges once per use across all targets. Automatic FP costs stop at zero. Changing the cost, pool, targeting mode or resistance attribute while a check is pending cancels the sequence. An effect containing `FPCOST` still charges its bearer separately, so avoid entering the same cost twice.
 
+The GM selects the matching actions when the ability check resolves. Adding, removing or editing a matching action while resistance is pending cancels the use before payment. Edits to unrelated manual actions leave the use intact.
+
 **Order and privacy.** Linked actions run in creation order. An action completes when its roll resolves. Damage decisions still go through the existing GM damage workflow. An active player rolls public resistance automatically for their PC. The GM handles unowned characters, secret checks and disconnected owners. Secret follow-ups stay secret. The GM can use `/cancelresists` to discard all pending resistance requests or CoreRPG's `/cq` to clear queued actions. Neither command reverses completed actions or paid costs.
 
 ### Healing rolls

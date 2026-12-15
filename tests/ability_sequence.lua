@@ -268,6 +268,47 @@ print("PASS mixed resistance results and fully resisted casts")
 
 do
 	local original = spell.gurpsactions
+	for _,edit in ipairs({
+		function() spell.gurpsactions = {} end,
+		function() heal.seqwhen = "" end,
+		function() heal.expression = "5 FP" end,
+		function() heal.type = "damage" end,
+		function() effect.duration = 7 end,
+		function() manual.seqwhen = "success" end,
+	}) do
+		seq.start(spell)
+		step("ability", pc, 9)
+		flush()
+		edit()
+		local before = #warnings
+		step("resistance", a, 16)
+		flush()
+		assert(#warnings == before + 1 and warnings[#warnings] == "gurps_sequence_changed")
+		assert(pool.resource_level == 4)
+		idle()
+		spell.gurpsactions, heal.seqwhen, heal.expression = original, "success", "2 HP"
+		heal.type, effect.duration, manual.seqwhen = "heal", 3, nil
+	end
+	-- Editing an unrelated manual action should leave the paid branch intact.
+	pool.resource_level = 7
+	seq.start(spell)
+	step("ability", pc, 9)
+	flush()
+	manual.expression = "4 HP"
+	step("resistance", a, 16)
+	flush()
+	step("heal", pc)
+	flush()
+	step("effect", pc)
+	flush()
+	assert(pool.resource_level == 4)
+	idle()
+	manual.expression = "1d"
+end
+print("PASS changes to the selected branch during resistance cancel before payment")
+
+do
+	local original = spell.gurpsactions
 	spell.gurpsactions, spell.seqcost = {effect}, 0
 	for _,case in ipairs({
 		{"[SELF TO TARGETS]", pc, a.path}, {"[SELF]", pc},
