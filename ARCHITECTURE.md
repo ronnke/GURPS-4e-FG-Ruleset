@@ -52,6 +52,7 @@ The script order in base.xml preserves all existing relative positions. New help
 3. Each type keeps native mod and result handlers. Ranged post-roll and defense targeting stay separate. Shared success messages feed chat or the defense queue. Damage is queued for the GM. Healing and initiative retain independent payloads. notifyApply and handleApply are aliases on those three managers. Existing entry points remain registered.
 4. Preparation edits actions. Standard is unchanged. Only Run puts use metadata on a check. PowerActionManagerCore handles individual actions and linked roll builders. Unlike 5E's global power setup, the ruleset leaves PowerManagerCore's single handler table and default actions path alone. Replacing them would affect unrelated records and extensions.
 5. The host checks the PC path and current settings, resolves the target snapshot, waits for any resistance, checks settings and funds again, then calls performActionQueue. The chained onActionGetRoll delegates other entries. A unique step key separates consecutive self actions. Each eligible target completes once. Delayed effects flush before the next step.
+6. Queued uses share a host-side reference for each combat tracker entry. The native delete handler invalidates that reference for every waiting use, including when a later combatant reuses the path. The post-delete handler retires missing targets from active steps after the node disappears. CoreRPG can then advance directly to another paid use.
 
 ## Records and messages
 
