@@ -97,4 +97,6 @@ The test runner needs Python 3 and Lupa with Lua 5.1 support. The last reviewed 
 - [ ] Run the [in-app checklist](tests/README.md) with a GM and a connected player using a copy of an existing campaign. Record results separately from automated checks. If live testing is unavailable, identify the unverified cases and label the package a test build.
 - [x] Report the branch, stage commits, retained overrides and reasons, test results, live validation status, package location and any compatibility limitations.
 
-**Outcome** — Reviewed against 18bef5a and corrected the ownership check for controlled non-PC actors using CoreRPG. The commit-based test build goes under build/phase-4-test-<commit>/GURPS.pak. The archive validator checks 275 runtime files including licences and runs the suite directly from the package. No live GM and connected player were available. All in-app cases in tests/README.md remain outstanding. All 45 test groups and whitespace checks passed.
+**Initial review** — Reviewed against `18bef5a` and corrected the ownership check for controlled non-PC actors using CoreRPG. All 45 original test groups and whitespace checks passed.
+
+**Follow-up validation** — The suite now covers manual cancellation, delayed player requests, combatant replacement and overlapping paid sequences. The [build script](tests/build.py) verifies the runtime files and licences against the commit, then runs the suite directly from `build/phase-4-test-<commit>/GURPS.pak`. The [live checklist](tests/README.md#in-app-checks-before-release) remains outstanding.

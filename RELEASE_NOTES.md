@@ -17,7 +17,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Set each linked action to **Success**, **Failure** or **Either**. **Manual** is the default for existing and new actions. The ordinary check and individual action buttons still work independently.
 - Enter the exact name of a character resource, or leave the field blank for FP. Enter separate whole-number costs for success and failure. Both default to zero.
 - In the **Combat** view, select the intended combat tracker targets and click **Run**. The ability rolls once. After a success, each target that passes its resistance check is excluded. A fully resisted use costs nothing. The GM spends the applicable cost once and queues the matching actions in creation order.
-- Removing and re-adding a caster keeps old self effects from carrying over. A new use can still apply its own self effects when an earlier roll finishes or is cancelled.
+- If you remove and re-add a caster, pending self effects from the old tracker entry are skipped. New sequences still apply their own effects when an earlier roll finishes or is cancelled.
 - See the [sequence guide](EFFECTS_GUIDE.md#ability-sequences) for examples, visibility and cancellation.
 
 ### Effects
