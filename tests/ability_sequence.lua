@@ -192,6 +192,13 @@ local function removeCT(target)
 	CombatManager.onPostDeleteCombatantEvent()
 end
 
+local function decodeActors(shortcuts)
+	return ActionsManager.decodeActors({
+		getShortcutList = function() return shortcuts end,
+		getMetaDataList = function() return {} end,
+	})
+end
+
 do
 	targets, pool.resource_level = {a}, 7
 	seq.start(spell)
@@ -232,16 +239,16 @@ do
 end
 
 do
-	-- Hold the player's BEGIN message until after the GM edits the tracker.
 	local oldActions = spell.gurpsactions
 	spell.gurpsactions = {heal}
-	local function delayed(selected, change, expected, tower)
+	local function startPlayerCheck(selected)
 		targets, pool.resource_level = selected, 7
 		Session.IsHost, Session.UserName = false, "Pat"
 		seq.start(spell)
 		Session.IsHost, Session.UserName = true, "GM"
-		change(outgoing[1].msg)
-		assert(deliver().type == "gurpssequencebegin")
+		assert(outgoing[1].msg.type == "gurpssequencebegin")
+	end
+	local function finishPlayerCheck(tower)
 		if tower then
 			thrown[1].roll.bTower = true
 		else
@@ -250,6 +257,13 @@ do
 		step("ability", pc, 9)
 		Session.IsHost, Session.UserName = true, "GM"
 		flush()
+	end
+	-- Hold the player's BEGIN message until after the GM edits the tracker.
+	local function delayed(selected, change, expected, tower)
+		startPlayerCheck(selected)
+		change(outgoing[1].msg)
+		deliver()
+		finishPlayerCheck(tower)
 		if expected then
 			local linked = step("heal", pc)
 			assert(#linked.targets == 1 and linked.targets[1] == expected and pool.resource_level == 4)
@@ -298,28 +312,15 @@ do
 	delayed({pc}, noop, pc)
 	print("PASS unsynced, missing and mismatched identities cannot start linked actions or spend resources")
 	spell.gurpsactions = oldActions
-end
 
-do
 	-- Record client intent before a local result or a GM tower result arrives.
 	for _,tower in ipairs({false, true}) do
-		targets, pool.resource_level = {a}, 7
-		Session.IsHost, Session.UserName = false, "Pat"
-		seq.start(spell)
-		Session.IsHost, Session.UserName = true, "GM"
+		startPlayerCheck({a})
 		local begin = deliver()
-		assert(begin.type == "gurpssequencebegin")
 		removeCT(a)
 		node(a.path, {})
 		seq.handleBegin(begin) -- retransmission cannot refresh the target
-		if tower then
-			thrown[1].roll.bTower = true
-		else
-			Session.IsHost, Session.UserName = false, "Pat"
-		end
-		step("ability", pc, 9)
-		Session.IsHost, Session.UserName = true, "GM"
-		flush()
+		finishPlayerCheck(tower)
 		assert(pool.resource_level == 7)
 		idle()
 		node(a.path, a)
@@ -351,9 +352,7 @@ do
 		local old = table.remove(thrown, 1)
 		local encoded = ActionsManager.buildThrow(pc, old.targets, old.roll, true)
 		return function()
-			local source, recipients = ActionsManager.decodeActors({
-				getShortcutList=function() return encoded.shortcuts end, getMetaDataList=function() return {} end,
-			})
+			local source, recipients = decodeActors(encoded.shortcuts)
 			ActionsManager.handleResolution(old.roll, source, recipients)
 		end
 	end
@@ -493,7 +492,24 @@ end
 do
 	local throw, oldWindow, oldPre = ActionsManager.roll, WindowManager, DiceManager.onPreEncodeRoll
 	local oldManual, oldDice = DiceManager.handleManualRoll, Utility.getDiceTotal
+	local oldOpen, oldName = Interface.openWindow, ActorManager.getDisplayName
+	local oldOption, oldThrow = OptionsManager.isOption, Comm.throwDice
 	local entries = {}
+	local function nextEntry()
+		assert(#entries > 0, "expected a manual roll entry")
+		return table.remove(entries, 1)
+	end
+	local function submitCheck()
+		seq.start(spell)
+		nextEntry().processOK()
+	end
+	local function landThrow(encoded)
+		local source, recipients = decodeActors(encoded.shortcuts)
+		local slot = encoded.slots[1]
+		local roll = slot.metadata
+		roll.aDice = slot.dice
+		ActionsManager.handleResolution(roll, source, recipients)
+	end
 	local function control() return {setValue=noop, setVisible=noop, setFocus=noop} end
 	local function newEntry()
 		local entry, dice = {}, {}
@@ -525,13 +541,11 @@ do
 	OptionsManager.isOption = function(k,v) return k == "MANUALROLL" and v == "on" end
 	ActionsManager.roll = nativeRoll
 	targets, pool.resource_level, heal.expression = {a,b}, 10, "1d HP"
-	seq.start(spell)
-	table.remove(entries, 1).processOK()
+	submitCheck()
 	flush()
-	local cancel, sibling = table.remove(entries, 1), table.remove(entries, 1)
+	local cancel, sibling = nextEntry(), nextEntry()
 	targets = {b}
-	seq.start(spell)
-	table.remove(entries, 1).processOK()
+	submitCheck()
 	flush()
 	assert(#entries == 0 and pool.resource_level == 4)
 	cancel.processCancel()
@@ -539,7 +553,7 @@ do
 	sibling.processOK()
 	assert(#outgoing == 0 and #entries == 1)
 	ActionsManager.roll = throw
-	table.remove(entries, 1).processOK()
+	nextEntry().processOK()
 	flush()
 	assert(step("effect", pc).targets[1] == b)
 	flush()
@@ -547,17 +561,14 @@ do
 	print("PASS manual cancel retires one paid use, ignores sibling submissions and preserves later uses")
 
 	ActionsManager.roll = nativeRoll
-	seq.start(spell)
-	table.remove(entries, 1).processOK()
+	submitCheck()
 	flush()
 	local launched
 	Comm.throwDice = function(t) launched = t end
-	table.remove(entries, 1).processRoll()
+	nextEntry().processRoll()
 	assert(launched and core.peekActorActionQueueData(pc).bRolling)
 	ActionsManager.roll = throw
-	local landed = launched.slots[1].metadata
-	landed.aDice = launched.slots[1].dice
-	ActionsManager.handleResolution(landed, pc, {b})
+	landThrow(launched)
 	flush()
 	step("effect", pc)
 	flush()
@@ -565,15 +576,14 @@ do
 	print("PASS launching manual dice retains the active step until resolution")
 	ActionsManager.roll = nativeRoll
 	pool.resource_level, spell.seqresist, b.owner = 7, "WILL", "Player"
-	seq.start(spell)
-	table.remove(entries, 1).processOK()
+	submitCheck()
 	Session.IsHost, Session.UserName = false, "Player"
 	deliver()
-	table.remove(entries, 1).processCancel()
+	nextEntry().processCancel()
 	Session.IsHost, Session.UserName = true, "GM"
 	flush()
 	assert(#entries == 1)
-	table.remove(entries, 1).processCancel()
+	nextEntry().processCancel()
 	assert(pool.resource_level == 7 and #entries == 0)
 	idle()
 	spell.seqresist, b.owner = "", nil
@@ -595,8 +605,7 @@ do
 	end
 	local function cast(target, actions)
 		targets, spell.gurpsactions = {ActorManager.resolveActor(target.path)}, actions
-		seq.start(spell)
-		table.remove(entries, 1).processOK()
+		submitCheck()
 		flush()
 	end
 	local function finishPending(pending, mode)
@@ -607,12 +616,7 @@ do
 		elseif mode == "roll" then
 			launched = nil
 			pending.processRoll()
-			local source, recipients = ActionsManager.decodeActors({
-				getShortcutList=function() return launched.shortcuts end, getMetaDataList=function() return {} end,
-			})
-			local roll = launched.slots[1].metadata
-			roll.aDice = launched.slots[1].dice
-			ActionsManager.handleResolution(roll, source, recipients)
+			landThrow(launched)
 		else
 			if mode == "delayed delete" then EffectManager.startDelayedUpdates() end
 			removeCT(ActorManager.resolveActor(a.path))
@@ -630,9 +634,9 @@ do
 		-- A self effect from before a replacement must never carry over.
 		effect.expression = "Old; IQ: 1 " .. tag
 		cast(a, change == "unchanged" and {heal} or {heal, effect})
-		local pending = table.remove(entries, 1)
+		local pending = nextEntry()
 		local oldActor = ActorManager.resolveActor(pc.path)
-		assert(pending and pool.resource_level == 7)
+		assert(pool.resource_level == 7)
 		if change ~= "unchanged" then
 			removeCT(oldActor)
 			if change == "new path" then pc.ct = "combattracker.list.id-9" end
@@ -666,7 +670,8 @@ do
 	print("PASS overlapping paid uses resolve the new caster after manual submission, cancellation and target deletion")
 	ActionsManager.roll, WindowManager, DiceManager.onPreEncodeRoll = throw, oldWindow, oldPre
 	DiceManager.handleManualRoll, Utility.getDiceTotal = oldManual, oldDice
-	OptionsManager.isOption, Comm.throwDice = no, nil
+	Interface.openWindow, ActorManager.getDisplayName = oldOpen, oldName
+	OptionsManager.isOption, Comm.throwDice = oldOption, oldThrow
 	heal.expression, pool.resource_level = "2 HP", 4
 end
 
@@ -680,9 +685,7 @@ do
 		flush()
 		local late = table.remove(thrown, 1)
 		assert(late.targets[1] == a)
-		CombatManager.onDeleteCombatantEvent(a)
-		records[a.path] = nil
-		CombatManager.onPostDeleteCombatantEvent()
+		removeCT(a)
 		ActionsManager.handleResolution(late.roll, pc, {})
 		flush()
 		if #selected == 2 then
@@ -735,10 +738,7 @@ do
 			"advanced to a paid use before the CT node disappeared")
 		records[a.path] = nil
 		CombatManager.onPostDeleteCombatantEvent()
-		local source, decoded = ActionsManager.decodeActors({
-			getShortcutList = function() return {{recordname=pc.path}, {recordname=a.path}} end,
-			getMetaDataList = function() return {} end,
-		})
+		local source, decoded = decodeActors({{recordname=pc.path}, {recordname=a.path}})
 		assert(source == pc and #decoded == 0)
 		ActionsManager.handleResolution(late.roll, source, decoded)
 		flush()
@@ -777,9 +777,7 @@ do
 	cast({b})
 	local first = table.remove(thrown, 1)
 	cast({a})
-	CombatManager.onDeleteCombatantEvent(a)
-	records[a.path] = nil
-	CombatManager.onPostDeleteCombatantEvent()
+	removeCT(a)
 	local replacement = node(a.path, {})
 	table.insert(thrown, first)
 	finish(b)

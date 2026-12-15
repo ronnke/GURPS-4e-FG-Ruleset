@@ -398,6 +398,14 @@ function handleBegin(msg, bLocal)
 		sSourceCT = sSourceCT, sOwner = not bLocal and msg.sUser or nil };
 end
 
+local function getTargetPaths(tTargets)
+	local tPaths = {};
+	for i,rTarget in ipairs(tTargets) do
+		tPaths[i] = ActorManager.getCTNodeName(rTarget);
+	end
+	return tPaths;
+end
+
 function start(node)
 	if not node or DB.getValue(node, "seqenabled", 0) ~= 1 then
 		return;
@@ -416,21 +424,15 @@ function start(node)
 		return;
 	end
 
-	local tTargets = {};
-	if DB.getValue(node, "seqtarget", "") == "self" then
-		table.insert(tTargets, ActorManager.getCTNodeName(rSource));
-	else
-		for _,rTarget in ipairs(TargetingManager.getFullTargets(rSource)) do
-			table.insert(tTargets, ActorManager.getCTNodeName(rTarget));
-		end
-	end
-	if not tTargets[1] or tTargets[1] == "" then
+	local bSelf = DB.getValue(node, "seqtarget", "") == "self";
+	local tPaths = getTargetPaths(bSelf and { rSource } or TargetingManager.getFullTargets(rSource));
+	if (tPaths[1] or "") == "" then
 		warn("target");
 		return;
 	end
 	local sSourceID = getCombatantId(ActorManager.getCTNodeName(rSource));
 	local tTargetIDs = {};
-	for i,sPath in ipairs(tTargets) do
+	for i,sPath in ipairs(tPaths) do
 		tTargetIDs[i] = getCombatantId(sPath);
 		if not sSourceID or not tTargetIDs[i] then
 			warn("sync");
@@ -439,7 +441,7 @@ function start(node)
 	end
 	-- Only scalar metadata survives a dice throw or tower transfer.
 	rRoll.sGurpsUse = (Session.UserName or "") .. "-" .. RequestManagerGURPS4e.nextId();
-	rRoll.sGurpsTargets = table.concat(tTargets, "|");
+	rRoll.sGurpsTargets = table.concat(tPaths, "|");
 	rRoll.sGurpsSettings = getSettings(node);
 	local msg = { type = BEGIN, sSource = ActorManager.getCreatureNodeName(rSource), sUser = Session.UserName,
 		sSourceID = sSourceID, sTargetIDs = table.concat(tTargetIDs, "|"),
@@ -486,9 +488,18 @@ end
 
 -- A client cannot evaluate the GM's reveal option. Recheck on the host
 -- at each asynchronous boundary without ever clearing prior secrecy.
-local function isPrivate(rSource, bSecret)
-	return ActionsManagerGURPS4e.isRollSecret({ bSecret = bSecret })
-			or CombatManager.isCTHidden(ActorManager.getCTNode(rSource));
+local function isPrivate(rSource, bSecret, tTargets)
+	if ActionsManagerGURPS4e.isRollSecret({ bSecret = bSecret })
+			or CombatManager.isCTHidden(ActorManager.getCTNode(rSource)) then
+		return true;
+	end
+	-- Resistance handles each target's visibility separately.
+	for _,rTarget in ipairs(tTargets or {}) do
+		if CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
+			return true;
+		end
+	end
+	return false;
 end
 
 function handleResult(msg, bLocal)
@@ -564,16 +575,14 @@ function handleResult(msg, bLocal)
 			warn("changed");
 			return;
 		end
-		bSecret = isPrivate(rSource, bSecret);
-		for _,rTarget in ipairs(tEligible) do
-			bSecret = bSecret or CombatManager.isCTHidden(ActorManager.getCTNode(rTarget));
-		end
+		bSecret = isPrivate(rSource, bSecret, tEligible);
 		if not pay(rSource, nodeAbility, nCost, true, bSecret) then
 			return;
 		end
+		-- Extensions may add recipients to the shared map during targeting.
+		local sCasterID = tUse.tGurpsCombatants[tUse.sSourceCT];
 		for _,tEntry in ipairs(tEntries) do
-			-- Extensions may add recipients to the shared map during targeting.
-			tEntry.sGurpsCaster = tUse.tGurpsCombatants[tUse.sSourceCT];
+			tEntry.sGurpsCaster = sCasterID;
 			tEntry.tGurpsCombatants = tUse.tGurpsCombatants;
 			if bSecret then
 				tEntry.rGurpsRoll.bSecret = true;
@@ -598,12 +607,7 @@ function getQueuedRoll(rSource, tTargets, rRoll, sTargeting)
 			return;
 		end
 	end
-	tQueue.bGurpsSecret = isPrivate(rSource, tQueue.bGurpsSecret or rRoll.bSecret);
-	for _,rTarget in ipairs(tQueue.tTargets) do
-		if CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
-			tQueue.bGurpsSecret = true;
-		end
-	end
+	tQueue.bGurpsSecret = isPrivate(rSource, tQueue.bGurpsSecret or rRoll.bSecret, tQueue.tTargets);
 	if tQueue.bGurpsSecret then
 		rRoll.bSecret = true;
 	end
@@ -618,16 +622,12 @@ function getQueuedRoll(rSource, tTargets, rRoll, sTargeting)
 			table.remove(tTargets, i);
 		end
 	end
-	if #tTargets > 0 then
-		_tActiveSources[ActorManager.getCreatureNodeName(rSource)] = rSource;
-		if sTargeting == "totargets" then
-			-- Core targets the caster and passes the effect filter separately.
-			local tPaths = {};
-			for _,rTarget in ipairs(tTargets) do
-				table.insert(tPaths, ActorManager.getCTNodeName(rTarget));
-			end
-			rRoll.sTargets = table.concat(tPaths, "|");
-		end
-		return rRoll;
+	if #tTargets == 0 then
+		return;
 	end
+	_tActiveSources[ActorManager.getCreatureNodeName(rSource)] = rSource;
+	if sTargeting == "totargets" then
+		rRoll.sTargets = table.concat(getTargetPaths(tTargets), "|");
+	end
+	return rRoll;
 end
