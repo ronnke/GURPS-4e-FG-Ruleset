@@ -195,6 +195,29 @@ do
 end
 print("PASS deleted in-flight targets retire once and subsequent paid sequences run")
 
+do
+	local seen = 0
+	local function filter(_, groups, rolls)
+		if rolls[1].sGurpsStep then
+			assert(#thrown == 0 and groups[1][1] == a)
+			seen = seen + 1
+			table.remove(groups, 1) -- keep one heal, then cancel the grouped effect
+		end
+	end
+	GameManager.addEventFunction("onActionPostTargeting", filter)
+	targets, spell.seqcost = {a,b}, 0
+	seq.start(spell)
+	step("ability", pc, 9)
+	flush()
+	assert(step("heal", pc).targets[1] == b)
+	flush()
+	assert(seen == 2)
+	idle()
+	GameManager.removeEventFunction("onActionPostTargeting", filter)
+	targets, spell.seqcost = {b}, 3
+end
+print("PASS linked completion tracks targets retained by later CoreRPG callbacks")
+
 spell.seqresist = "WILL"
 seq.start(spell)
 step("ability", pc, 17)

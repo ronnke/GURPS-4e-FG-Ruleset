@@ -48,6 +48,33 @@ function getCurrentStep(rSource, sStep)
 	end
 end
 
+-- The native queue counts targets before onActionPostTargeting. Reconcile
+-- its completion list with any edits made by extensions during that event.
+function setStepTargets(rSource, rRoll, tGroups)
+	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
+	local tTargets, tSeen = {}, {};
+	for _,tGroup in ipairs(tGroups) do
+		for _,rTarget in ipairs(tGroup) do
+			local sTarget = ActorManager.getCreatureNodeName(rTarget);
+			if not tSeen[sTarget] then
+				tSeen[sTarget] = true;
+				table.insert(tTargets, rTarget);
+			end
+			if CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
+				tQueue.bGurpsSecret = true;
+				rRoll.bSecret = true;
+			end
+		end
+	end
+	tQueue.tActionTargets = tTargets;
+	if #tTargets == 0 then
+		-- Core unlocks delayed effects even when there are no groups.
+		_tWaitingForEffects[rRoll.sGurpsStep] = rSource;
+		return false;
+	end
+	return true;
+end
+
 -- Core's normal completion message checks both directions, so a self roll
 -- can advance two consecutive actions of the same type. Match this step
 -- explicitly and let the native queue count each target once.
