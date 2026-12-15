@@ -27,7 +27,8 @@ lua = LuaRuntime()
 compile_lua = lua.eval("function(s, name) return assert(loadstring(s, '@' .. name)) end")
 loader = """
 function(name, code, file)
-    local env = setmetatable({}, { __index = _G })
+    -- Keep the loader's metatable helper out of the FG script environment.
+    local env = setmetatable({setmetatable = false}, { __index = _G })
     _G[name] = env
     setfenv(assert(loadstring(code, '@' .. file)), env)()
 end
