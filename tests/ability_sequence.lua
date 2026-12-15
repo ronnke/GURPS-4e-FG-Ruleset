@@ -68,6 +68,7 @@ DB = {
 	getOwner = function(v) return v.owner end,
 	isOwner = yes,
 }
+local nativeActor = ActorManager
 ActorManager = {
 	getOwner = ActorManager.getOwner, isOwner = ActorManager.isOwner,
 	getCreatureNodeName = function(v) return v and v.path or "" end,
@@ -577,6 +578,92 @@ do
 	idle()
 	spell.seqresist, b.owner = "", nil
 	print("PASS manual resistance cancellation falls back to GM and excludes a cancelled target")
+
+	-- A manual entry retains the old actor table. Use Core's real actor
+	-- resolution here so looking up the sheet produces a fresh CT path.
+	local mockActor, resolve = ActorManager, ActorManagerGURPS4e.resolveActor
+	local oldActions, oldAdd, originalCT = spell.gurpsactions, EffectManager.addEffectByTable, pc.ct
+	ActorManager = nativeActor
+	ActorManager.getActorRecordTypeFromPath = function(path) return path == pc.path and "charsheet" or "npc" end
+	ActorManager.registerCTNodeLookup(function(record) return records[record.ct or record.path] end)
+	ActorManager.resolveDisplayName, ActorManager.isFaction = function() return "actor" end, yes
+	ActorManagerGURPS4e.resolveActor = function() return ActorManager.resolveActor(pc.path) end
+	results.effect = ActionEffect.onEffect
+	local applied
+	EffectManager.addEffectByTable = function(actor, data)
+		table.insert(applied, {path = ActorManager.getCTNodeName(actor), filter = data.sTargets, name = data.sName})
+	end
+	local function cast(target, actions)
+		targets, spell.gurpsactions = {ActorManager.resolveActor(target.path)}, actions
+		seq.start(spell)
+		table.remove(entries, 1).processOK()
+		flush()
+	end
+	local function finishPending(pending, mode)
+		if mode == "OK" then
+			pending.processOK()
+		elseif mode == "cancel" then
+			pending.processCancel()
+		elseif mode == "roll" then
+			launched = nil
+			pending.processRoll()
+			local source, recipients = ActionsManager.decodeActors({
+				getShortcutList=function() return launched.shortcuts end, getMetaDataList=function() return {} end,
+			})
+			local roll = launched.slots[1].metadata
+			roll.aDice = launched.slots[1].dice
+			ActionsManager.handleResolution(roll, source, recipients)
+		else
+			if mode == "delayed delete" then EffectManager.startDelayedUpdates() end
+			removeCT(ActorManager.resolveActor(a.path))
+			if mode == "delayed delete" then
+				assert(#applied == 0)
+				EffectManager.endDelayedUpdates()
+			end
+			pending.processCancel() -- closing a retired entry must be harmless
+			node(a.path, a)
+		end
+		flush()
+	end
+	local function checkHandoff(mode, tag, change)
+		pool.resource_level, applied = 10, {}
+		-- A self effect from before a replacement must never carry over.
+		effect.expression = "Old; IQ: 1 " .. tag
+		cast(a, change == "unchanged" and {heal} or {heal, effect})
+		local pending = table.remove(entries, 1)
+		local oldActor = ActorManager.resolveActor(pc.path)
+		assert(pending and pool.resource_level == 7)
+		if change ~= "unchanged" then
+			removeCT(oldActor)
+			if change == "new path" then pc.ct = "combattracker.list.id-9" end
+			node(pc.ct, {actor = pc})
+		end
+		effect.expression = "Focus; PER: 1 " .. tag
+		cast(b, {effect})
+		assert(#entries == 0 and #applied == 0 and pool.resource_level == 4)
+		finishPending(pending, mode)
+		assert(#applied == 1 and applied[1].path == pc.ct and applied[1].name:find("Focus"),
+			change .. " / " .. mode .. " lost or redirected the next paid " .. tag)
+		assert(applied[1].filter == (tag == "[SELF TO TARGETS]" and b.path or nil))
+		assert(pool.resource_level == 4 and #entries == 0 and not core.peekActorActionQueueData(oldActor))
+		if pc.ct ~= originalCT then
+			removeCT(ActorManager.resolveActor(pc.path))
+			pc.ct = originalCT
+			node(pc.ct, {actor = pc})
+		end
+	end
+	for _,change in ipairs({"unchanged", "same path", "new path"}) do
+		for _,mode in ipairs({"OK", "cancel", "roll", "delete", "delayed delete"}) do
+			for _,tag in ipairs({"[SELF]", "[SELF TO TARGETS]"}) do
+				checkHandoff(mode, tag, change)
+			end
+		end
+	end
+	ActorManager, ActorManagerGURPS4e.resolveActor = mockActor, resolve
+	targets, spell.gurpsactions, effect.expression = {b}, oldActions, "Light; PER: 1"
+	EffectManager.addEffectByTable, results.effect = oldAdd, nil
+	idle()
+	print("PASS overlapping paid uses resolve the new caster after manual submission, cancellation and target deletion")
 	ActionsManager.roll, WindowManager, DiceManager.onPreEncodeRoll = throw, oldWindow, oldPre
 	DiceManager.handleManualRoll, Utility.getDiceTotal = oldManual, oldDice
 	OptionsManager.isOption, Comm.throwDice = no, nil

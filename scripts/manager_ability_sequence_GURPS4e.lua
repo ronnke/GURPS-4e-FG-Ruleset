@@ -155,15 +155,27 @@ function onTabletopInit()
 	end
 end
 
+local function advanceQueue(rSource, bCancel)
+	-- Core keys the queue by sheet, but passes the finishing actor to the
+	-- next step. A manual roll or deletion can retain an obsolete CT path.
+	local sSource = ActorManager.getCreatureNodeName(rSource);
+	_tActiveSources[sSource] = nil;
+	local rCurrent = ActorManager.resolveActor(sSource) or rSource;
+	if bCancel then
+		ActionsPerformManager.dequeueActorActionQueueData(rCurrent);
+		ActionsPerformManager.performNextQueueAction(rCurrent);
+	else
+		ActionsPerformManager.finalizeQueueAction(rCurrent);
+	end
+end
+
 function cancelManualStep(rSource, sStep)
 	if not Session.IsHost or not AbilitySequenceGURPS4e.getCurrentStep(rSource, sStep) then
 		return;
 	end
 	-- One Core queue per use. Keep unrelated queued uses and prior payments.
 	_tWaitingForEffects[sStep] = nil;
-	_tActiveSources[ActorManager.getCreatureNodeName(rSource)] = nil;
-	ActionsPerformManager.dequeueActorActionQueueData(rSource);
-	ActionsPerformManager.performNextQueueAction(rSource);
+	advanceQueue(rSource, true);
 end
 
 -- The native queue counts targets before onActionPostTargeting. Reconcile
@@ -218,8 +230,7 @@ function completeStep(rSource, rTarget, sStep)
 		if EffectManager.isDelayedUpdate() then
 			_tWaitingForEffects[sStep] = rSource;
 		else
-			_tActiveSources[ActorManager.getCreatureNodeName(rSource)] = nil;
-			ActionsPerformManager.finalizeQueueAction(rSource);
+			advanceQueue(rSource);
 		end
 	end
 end
@@ -260,8 +271,7 @@ function onEffectsReady()
 	_tWaitingForEffects = {};
 	for sStep,rSource in pairs(tWaiting) do
 		if AbilitySequenceGURPS4e.getCurrentStep(rSource, sStep) then
-			_tActiveSources[ActorManager.getCreatureNodeName(rSource)] = nil;
-			ActionsPerformManager.finalizeQueueAction(rSource);
+			advanceQueue(rSource);
 		end
 	end
 end
