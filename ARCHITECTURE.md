@@ -52,7 +52,8 @@ The script order in base.xml preserves all existing relative positions. New help
 3. Each type keeps native mod and result handlers. Ranged post-roll and defense targeting stay separate. Shared success messages feed chat or the defense queue. Damage is queued for the GM. Healing and initiative retain independent payloads. notifyApply and handleApply are aliases on those three managers. Existing entry points remain registered.
 4. Preparation edits actions. Standard is unchanged. Only Run puts use metadata on a check. PowerActionManagerCore handles individual actions and linked roll builders. Unlike 5E's global power setup, the ruleset leaves PowerManagerCore's single handler table and default actions path alone. Replacing them would affect unrelated records and extensions.
 5. The host checks the PC path and current settings, resolves the target snapshot, waits for any resistance, checks settings and funds again, then calls performActionQueue. The chained onActionGetRoll delegates other entries. A unique step key separates consecutive self actions. Each eligible target completes once. Delayed effects flush before the next step.
-6. Queued uses share a host-side reference for each combat tracker entry. The native delete handler invalidates that reference for every waiting use, including when a later combatant reuses the path. The post-delete handler retires missing targets from active steps after the node disappears. CoreRPG can then advance directly to another paid use.
+6. The host records a session identifier for each selected combatant before the ability result arrives. The native delete handler invalidates the identifier, including when a later combatant reuses the path. Recheck the selection before resistance and payment, at dispatch, when dice land and when applying results. The post-delete handler retires missing targets so CoreRPG can advance to the next paid use.
+7. Healing and damage validate the current step in their registered result handlers. The host chains CoreRPG's effect handler at tabletop initialisation to check the bearer and any filter targets before application. The merged manualroll_entry delegates normal submissions to CoreRPG and retires only the current use on cancellation.
 
 ## Records and messages
 
@@ -60,12 +61,12 @@ No migration is required. PCs keep abilities under charsheet.*.abilities in skil
 
 | Message or channel | Resolution |
 |---|---|
-| gurpssequence | Host verifies actor, ability, claimed owner for remote uses, target selection, settings and duplicate use before spending. |
+| gurpssequencebegin / gurpssequence | The client sends the selection to the host before rolling, including tower checks. The host snapshots the combatants when the start message arrives and matches the result to that use, actor, ability and owner. Unmatched results cannot spend resources. |
 | gurpsresist / gurpsresistresult | Public requests may go to the active owner. The host matches ID, actor and expected owner. Private rolls and disconnected identities use the GM. /cancelresists discards outstanding groups. |
 | injuryrollthrow / injuryrollresult / injuryrolluser | Per-user choices select manual or automatic handling. A player echoes request ID, CT path, roll kind and user. The host compares the outstanding request and active identity. Disconnects rethrow on the GM. A timeout can move a still-needed roll to a manual row. Its outstanding result remains valid only while that row exists. |
 | injuryrollfocus / injuryrollremove and manual results | Focus routes to the owner. Host verifies CT ancestry, visibility flag, kind, actor and claimed owner for player changes. GM choices stay manual. |
 | injuryrollaction / injuryrollrelease | The host checks CoreRPG actor ownership for remote actions. A release consumes its waiting action once. A failed check cancels the held defense. |
 | gurps_drop_attack_result | Player results arrive via owned PC records. The host validates them and stores chat keys. Public drops reference an existing result. Deleting the combatant clears defense state. |
-| applydmg / applyheal / applyinit | Existing host application paths retain their payloads. Damage awaits GM review. |
+| applydmg / applyheal / applyinit | Linked healing and damage carry sGurpsRecipient so late messages cannot affect a replacement combatant. Manual actions and initiative keep their original payloads. Damage awaits GM review. |
 
 CoreRPG manager_oob.lua calls the handler with msg only. User fields are claims. Request IDs correlate replies and do not establish identity or prove client dice totals. Use matching host and client versions. Extensions constructing injury replies or removals must include sUser, sActor and sKind. Older messages missing these fields are ignored. Private rolls rely on host-side routing and the existing visibility checks.

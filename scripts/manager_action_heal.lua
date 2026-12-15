@@ -159,6 +159,9 @@ local function outputHealMessage(rSource, rTarget, rRoll, nHeal)
 end
 
 function onRoll(rSource, rTarget, rRoll)
+	if not AbilitySequenceGURPS4e.acceptResult(rSource, rTarget, rRoll) then
+		return;
+	end
 	local nHeal = ActionHeal.getHealTotal(rRoll);
 	outputHealMessage(rSource, rTarget, rRoll, nHeal);
 	if nHeal > 0 then
@@ -177,6 +180,7 @@ function notifyApplyHeal(rTarget, rRoll, nHeal)
 	Comm.deliverOOBMessage({
 		type = ActionHeal.OOB_MSGTYPE_APPLYHEAL,
 		sTargetNode = ActorManager.getCreatureNodeName(rTarget),
+		sGurpsRecipient = rRoll.sGurpsRecipient,
 		sPool = rRoll.sPool,
 		nHeal = tostring(nHeal),
 		sLabel = ActionsManagerGURPS4e.getRollLabel(rRoll),
@@ -186,7 +190,7 @@ end
 
 function handleApplyHeal(msgOOB)
 	local rTarget = ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sTargetNode);
-	if rTarget then
+	if rTarget and AbilitySequenceGURPS4e.matchesRecipient(rTarget, msgOOB.sGurpsRecipient) then
 		ActionHeal.applyHeal(rTarget, msgOOB.sPool, msgOOB.nHeal, msgOOB.sLabel, msgOOB.sPrivateResult == "1");
 	end
 end
