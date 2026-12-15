@@ -124,6 +124,20 @@ function handleRequest(msg)
 		sTarget = msg.sTarget, sResult = "declined" }, "");
 end
 
+function cancelManualRoll(rSource, sId)
+	if Session.IsHost then
+		local t = _tPending[sId];
+		if t and not t.sUser and t.sTarget == ActorManager.getCTNodeName(rSource) then
+			-- A cancelled GM check excludes this target like an unavailable roll.
+			complete(sId, true);
+		end
+	else
+		-- A player declining a check hands it back to the GM.
+		Comm.deliverOOBMessage({ type = RESULT, sId = sId, sUser = Session.UserName,
+			sTarget = ActorManager.getCTNodeName(rSource), sResult = "declined" }, "");
+	end
+end
+
 function onRoll(rSource, rTarget, rRoll)
 	if not rSource then
 		return;

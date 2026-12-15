@@ -52,6 +52,17 @@ function getCurrentStep(rSource, sStep)
 	end
 end
 
+function cancelManualStep(rSource, sStep)
+	if not Session.IsHost or not AbilitySequenceGURPS4e.getCurrentStep(rSource, sStep) then
+		return;
+	end
+	-- One Core queue per use. Keep unrelated queued uses and prior payments.
+	_tWaitingForEffects[sStep] = nil;
+	_tActiveSources[ActorManager.getCreatureNodeName(rSource)] = nil;
+	ActionsPerformManager.dequeueActorActionQueueData(rSource);
+	ActionsPerformManager.performNextQueueAction(rSource);
+end
+
 -- The native queue counts targets before onActionPostTargeting. Reconcile
 -- its completion list with any edits made by extensions during that event.
 function setStepTargets(rSource, rRoll, tGroups)
