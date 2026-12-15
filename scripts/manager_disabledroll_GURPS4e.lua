@@ -9,8 +9,12 @@ local _tActionTypes = { ability = true, melee = true, ranged = true, dodge = tru
 -- Checks
 --
 
+function isActionType(sType)
+	return _tActionTypes[sType or ""] == true;
+end
+
 local function isActionRoll(rRoll)
-	return _tActionTypes[rRoll.sType or ""] == true;
+	return DisabledRollManagerGURPS4e.isActionType(rRoll.sType);
 end
 
 function hasActionRoll(tRolls)
@@ -109,6 +113,6 @@ function groupTargetsByEnabledRolls(rSource, tGroups, rRolls)
 	return tActions;
 end
 
-function removeDisabledRolls(rActor, tRolls)
-	return (filterRolls(rActor, nil, tRolls, true));
+function removeDisabledRolls(rActor, tRolls, tTargets)
+	return (filterRolls(rActor, tTargets and getGroupTarget(tTargets), tRolls, true));
 end

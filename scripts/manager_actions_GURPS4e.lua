@@ -13,6 +13,17 @@ function onInit()
 		local tGroups = fnGetGroups(rSource, vPreTargeted, tRolls);
 		return ActionsManagerGURPS4e.onPostTargeting(rSource, tGroups, tRolls) or tGroups;
 	end
+
+	-- DiceTowerManager.onDrop calls this helper directly, bypassing targeting.
+	-- The native helper spends the stack immediately after decoding.
+	local fnDrop = ActionsManager.actionDropHelper;
+	ActionsManager.actionDropHelper = function(draginfo, ...)
+		if not DisabledRollManagerGURPS4e.isActionType(draginfo.getType()) then
+			return fnDrop(draginfo, ...);
+		end
+		local rSource, tRolls, tTargets = ActionsManager.decodeActionFromDrag(draginfo, false);
+		return rSource, ActionsManagerGURPS4e.prepareTowerRolls(rSource, tRolls, tTargets), tTargets;
+	end
 end
 
 -- Use the native per-type slots. Preserve legacy callback names at registration
@@ -279,15 +290,18 @@ function getAttackRoll(sType, sNode)
 	return rRoll, nodeMode;
 end
 
-function sendRollsToTower(rActor, tRolls)
-	tRolls = DisabledRollManagerGURPS4e.removeDisabledRolls(rActor, tRolls);
-	if #tRolls == 0 then
-		return;
+function prepareTowerRolls(rActor, tRolls, tTargets)
+	tRolls = DisabledRollManagerGURPS4e.removeDisabledRolls(rActor, tRolls, tTargets);
+	if #tRolls > 0 then
+		ActionsManager.lockModifiers();
+		local bModStackUsed = ActionsManager.applyModifiersToRolls(rActor, tTargets, tRolls);
+		ActionsManager.unlockModifiers(bModStackUsed);
 	end
-	ActionsManager.lockModifiers();
-	local bModStackUsed = ActionsManager.applyModifiersToRolls(rActor, nil, tRolls);
-	ActionsManager.unlockModifiers(bModStackUsed);
-	for _,rRoll in ipairs(tRolls) do
+	return tRolls;
+end
+
+function sendRollsToTower(rActor, tRolls)
+	for _,rRoll in ipairs(ActionsManagerGURPS4e.prepareTowerRolls(rActor, tRolls)) do
 		DiceTowerManager.sendRoll(rRoll, rActor);
 	end
 end

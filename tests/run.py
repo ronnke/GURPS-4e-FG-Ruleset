@@ -43,7 +43,7 @@ with ZipFile(args.core) as core:
         "ImageDeathMarkerManager", "ActorHealthManager", "EffectManager", "EffectQueryManager",
         "OOBManager", "ActorEffectManager", "ActionCore", "ActionHealthD20", "ModifierStack", "ModifierManager", "SetManager",
         "PowerManagerCore", "PowerActionManagerCore", "PartyManager", "DiceRollManager", "DiceManager",
-        "ActionEffect", "EffectVarManager", "ActionHealCore",
+        "ActionEffect", "EffectVarManager", "ActionHealCore", "DiceTowerManager",
         "ActionsPerformManager", "ActionDamageCore", "ActionAttackCore",
     ):
         file = managers[name]

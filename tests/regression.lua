@@ -271,6 +271,45 @@ assert(rolls[6].targets[1] == b and targeted == 2)
 due = false
 print("PASS later targeting callbacks can adjust split and held rolls before dispatch")
 
+-- Use Core's control, drop, send and host receive paths. Stand in only for
+-- the drag payload and FG's network and JSON services.
+do
+	local originalDecode = ActionsManager.decodeActionFromDrag
+	local originalOption = OptionsManager.isOption
+	local originalComm, originalUtility = Comm, Utility
+	local originalName = ActorManager.getCreatureNodeName
+	local function identity(x) return x end
+	Utility = {encodeJSON = identity, decodeJSON = identity}
+	ActorManager.getCreatureNodeName = identity
+	local messages = {}
+	Comm = {deliverOOBMessage = function(msg) table.insert(messages, msg) end}
+	OptionsManager.registerCallback = noop
+	OptionsManager.isOption = function(k,v) return k == "TBOX" and v == "on" end
+	DiceTowerManager.registerControl({setVisible = noop, setIcon = noop, window = {}})
+	local data = {getType = function() return "ability" end}
+	local payload = {blocked}
+	ActionsManager.decodeActionFromDrag = function() return actor, payload, {} end
+	due = true
+	ModifierStack.setFreeAdjustment(4)
+	assert(DiceTowerManager.onDrop(data))
+	assert(#messages == 0 and not pending and #disabled == 4 and disabled[4].secret)
+	assert(ModifierStack.getSum() == 4 and not blocked.applied)
+	payload = {blocked, check()}
+	assert(DiceTowerManager.onDrop(data))
+	assert(#messages == 1 and #disabled == 5 and not blocked.applied)
+	assert(ModifierStack.getSum() == 0 and not ModifierManager.isLocked())
+	DiceTowerManager.handleDiceTower(messages[1])
+	assert(pending and #rolls == 6)
+	answer(true)
+	local enabled = rolls[7].roll
+	assert(enabled.bTower and enabled.bSecret and enabled.nMod == 4 and enabled.applied == 1)
+	due = false
+	ActionsManager.decodeActionFromDrag, OptionsManager.isOption = originalDecode, originalOption
+	ActorManager.getCreatureNodeName = originalName
+	Comm, Utility = originalComm, originalUtility
+end
+print("PASS native tower drops filter disabled parts before spending modifiers or checking consciousness")
+
 -- Cross a skipped initiative entry using CoreRPG's real effect traversal. The stunned
 -- actor still needs one recovery request, even though it never becomes active.
 local current, stunned, nextActor = {}, {}, {}

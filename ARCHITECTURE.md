@@ -19,6 +19,7 @@ Reviewed against the installed CoreRPG and 5E archives for Phase 4. No archive i
 | Modifier stack · ModifierStack.addSlot | Core hard-codes six with no capacity handler. Keep ten and refresh the control on overflow. This replacement cannot chain a six-slot implementation. | Eleven additions |
 | Consciousness · ActionsManager.roll | Direct tower throws bypass targeting. Pre-encode does not support cancellation or deferred resume. Hold only eligible host tower throws, delegate the rest. | Before/after, tower and duplicate release |
 | Actions · ActionsManager.getTargetingGroups | Core offers no final priority for onActionPostTargeting. Chain native targeting and all extension listeners before deciding which groups need a hold or split. Return ordinary groups to native actionRoll. | Later listeners edit split, held and linked groups before dispatch |
+| Actions · ActionsManager.actionDropHelper | DiceTowerManager.onDrop bypasses targeting and the helper has no pre-modifier filter. For disableable GURPS types, use native drag decoding and modifier handling with the Ctrl-click filter between them. Delegate all other drops. | Fully and partly disabled native tower drops |
 
 ## Native registrations in load order
 
