@@ -18,6 +18,7 @@ Reviewed against the installed CoreRPG and 5E archives for Phase 4. No archive i
 | Combat · CombatManager.isActorToSkipTurn | Core checks SKIPTURN, faction, death and visibility directly. Sort and turn events cannot veto selection for a manual skip flag. | Skip flag, skipped stun recovery |
 | Modifier stack · ModifierStack.addSlot | Core hard-codes six with no capacity handler. Keep ten and refresh the control on overflow. This replacement cannot chain a six-slot implementation. | Eleven additions |
 | Consciousness · ActionsManager.roll | Direct tower throws bypass targeting. Pre-encode does not support cancellation or deferred resume. Hold only eligible host tower throws, delegate the rest. | Before/after, tower and duplicate release |
+| Actions · ActionsManager.getTargetingGroups | Core offers no final priority for onActionPostTargeting. Chain native targeting and all extension listeners before deciding which groups need a hold or split. Return ordinary groups to native actionRoll. | Later listeners edit split, held and linked groups before dispatch |
 
 ## Native registrations in load order
 
@@ -46,7 +47,7 @@ The script order in base.xml preserves all existing relative positions. New help
 ## Roll flow
 
 1. RollableManager pairs each control with its builder and preview. Success rolls use the shared performAction and getRollPreviewText paths. Damage can produce multiple rolls. Dice previews use the registered modifier with bPreview and ignore expiration.
-2. CoreRPG selects targets. The GURPS post-targeting callback filters disabled actions before testing consciousness. Ordinary groups stay in Core. Resume held or split groups directly with their saved targets. Held party rolls use their captured modifier and leave the current GM stack alone.
+2. CoreRPG selects targets and runs all onActionPostTargeting listeners. The GURPS targeting wrapper then filters disabled actions before testing consciousness. Ordinary groups stay in Core. Resume held or split groups directly with their saved targets. Held party rolls use their captured modifier and leave the current GM stack alone.
 3. Each type keeps native mod and result handlers. Ranged post-roll and defense targeting stay separate. Shared success messages feed chat or the defense queue. Damage is queued for the GM. Healing and initiative retain independent payloads. notifyApply and handleApply are aliases on those three managers. Existing entry points remain registered.
 4. Preparation edits actions. Standard is unchanged. Only Run puts use metadata on a check. PowerActionManagerCore handles individual actions and linked roll builders. Unlike 5E's global power setup, the ruleset leaves PowerManagerCore's single handler table and default actions path alone. Replacing them would affect unrelated records and extensions.
 5. The host checks the PC path and current settings, resolves the target snapshot, waits for any resistance, checks settings and funds again, then calls performActionQueue. The chained onActionGetRoll delegates other entries. A unique step key separates consecutive self actions. Each eligible target completes once. Delayed effects flush before the next step.

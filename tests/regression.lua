@@ -240,7 +240,16 @@ assert(targeted == 4, "direct tower roll unexpectedly retargeted")
 targeted = 0
 first.index, second.index = 1, 2
 local a, b = {block = 2}, {block = 1}
-ActionsManager.actionDirect(actor, "ability", {first, second}, {{a}, {b}})
+local observed
+local function observe(_, groups)
+	assert(#rolls == 3 and #groups == 3, "split dispatched before the extension saw the targets")
+	observed = groups
+	table.remove(groups, 2)
+end
+GameManager.addEventFunction("onActionPostTargeting", observe)
+ActionsManager.actionDirect(actor, "ability", {first, second}, {{a}, {actor}, {b}})
+GameManager.removeEventFunction("onActionPostTargeting", observe)
+assert(#observed == 2 and observed[1][1] == a and observed[2][1] == b)
 assert(#disabled == 3 and #rolls == 5)
 assert(rolls[4].targets[1] == a and rolls[4].roll.index == 1)
 assert(rolls[5].targets[1] == b and rolls[5].roll.index == 2)
@@ -248,6 +257,19 @@ assert(targeted == 1, "a single action invoked targeting " .. targeted .. " time
 assert(ActionsManager.actionRoll == originalActionRoll)
 assert(not ModifierManager.isLocked() and not EffectManager.isDelayedUpdate())
 print("PASS disabled rolls, held actions, defense cancellation, dice tower and multi-target groups")
+
+local function redirect(_, groups)
+	assert(not pending and groups[1][1] == a)
+	groups[1] = {b}
+end
+due = true
+GameManager.addEventFunction("onActionPostTargeting", redirect)
+ActionsManager.actionDirect(actor, "ability", {check()}, {{a}})
+GameManager.removeEventFunction("onActionPostTargeting", redirect)
+answer(true)
+assert(rolls[6].targets[1] == b and targeted == 2)
+due = false
+print("PASS later targeting callbacks can adjust split and held rolls before dispatch")
 
 -- Cross a skipped initiative entry using CoreRPG's real effect traversal. The stunned
 -- actor still needs one recovery request, even though it never becomes active.

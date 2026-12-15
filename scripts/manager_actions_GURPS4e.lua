@@ -6,7 +6,13 @@
 DICE_MARK = "#";
 
 function onInit()
-	GameManager.addEventFunction("onActionPostTargeting", ActionsManagerGURPS4e.onPostTargeting);
+	-- Core has no priority or final slot for onActionPostTargeting. Let
+	-- every listener finish before taking ownership of split/held rolls.
+	local fnGetGroups = ActionsManager.getTargetingGroups;
+	ActionsManager.getTargetingGroups = function(rSource, vPreTargeted, tRolls)
+		local tGroups = fnGetGroups(rSource, vPreTargeted, tRolls);
+		return ActionsManagerGURPS4e.onPostTargeting(rSource, tGroups, tRolls) or tGroups;
+	end
 end
 
 -- Use the native per-type slots. Preserve legacy callback names at registration
@@ -72,7 +78,7 @@ local function rollResolvedGroups(rSource, tActions, tStack)
 end
 
 function onPostTargeting(rSource, tGroups, tRolls)
-	local rFirst = tRolls[1];
+	local rFirst = tRolls and tRolls[1];
 	if not rFirst then
 		return;
 	end
@@ -87,7 +93,10 @@ function onPostTargeting(rSource, tGroups, tRolls)
 	local tActions;
 	if bLinked then
 		-- Linked actions have already excluded disabled targets in getQueuedRoll.
-		tActions = { { tGroups = { unpack(tGroups) }, tRolls = tRolls } };
+		if not AbilitySequenceGURPS4e.setStepTargets(rSource, rFirst, tGroups) then
+			return {};
+		end
+		tActions = { { tGroups = tGroups, tRolls = tRolls } };
 		tStack = {};
 	else
 		tActions = DisabledRollManagerGURPS4e.groupTargetsByEnabledRolls(rSource, tGroups, tRolls);
@@ -101,20 +110,12 @@ function onPostTargeting(rSource, tGroups, tRolls)
 	end
 	if not bHeld and not bLinked and #tActions == 1 and #tActions[1].tRolls == #tRolls then
 		-- Let CoreRPG perform ordinary rolls with the eligible target groups.
-		local tEligible = tActions[1].tGroups;
-		for i = 1, #tGroups do
-			tGroups[i] = tEligible[i];
-		end
-		return;
-	end
-	-- CoreRPG iterates the groups after this event. Take ownership only of
-	-- the held, split or stack-independent groups, leaving no duplicate roll.
-	for i = #tGroups, 1, -1 do
-		tGroups[i] = nil;
+		return tActions[1].tGroups;
 	end
 	if not bHeld and #tActions > 0 then
 		dispatch();
 	end
+	return {};
 end
 
 --
