@@ -487,6 +487,44 @@ flush()
 idle()
 print("PASS GM reveal option protects resistance and linked effects")
 
+do
+	spell.gurpsactions = {heal, effect}
+	Session.IsHost, Session.UserName = false, "Pat"
+	seq.start(spell)
+	assert(not step("ability", pc, 9).roll.bSecret)
+	Session.IsHost, Session.UserName = true, "GM"
+	deliver()
+	deliver()
+	assert(#outgoing == 0 and step("resistance", a, 15).roll.bSecret)
+	OptionsManager.isOption = no
+	flush()
+	assert(step("heal", pc).roll.bSecret)
+	flush()
+	assert(step("effect", pc).roll.bSecret)
+	flush()
+	idle()
+
+	a.owner = nil
+	for _,hideAt in ipairs({"resistance", "heal"}) do
+		seq.start(spell)
+		step("ability", pc, 9)
+		flush()
+		pc.hidden = hideAt == "resistance"
+		step("resistance", a, 15)
+		flush()
+		assert((thrown[1].roll.bSecret or false) == pc.hidden)
+		pc.hidden = hideAt == "heal"
+		step("heal", pc)
+		flush()
+		assert(step("effect", pc).roll.bSecret)
+		pc.hidden = nil
+		flush()
+		idle()
+	end
+	spell.gurpsactions = {heal}
+end
+print("PASS host reveal policy and caster visibility across player casts, waits and queued effects")
+
 
 -- A previous queue token on a copied roll must not bypass normal modifiers.
 OptionsManager.isOption = no
