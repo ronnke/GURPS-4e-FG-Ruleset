@@ -23,6 +23,9 @@
 			function isPreparing()
 				return parentcontrol.window.actionmode.getValue() == "prepare";
 			end
+			function isCombat()
+				return parentcontrol.window.actionmode.getValue() == "combat";
+			end
 			function updateMode()
 				for _,cList in ipairs({ skills, spells, powers, other }) do
 					cList.applyFilter();
@@ -60,6 +63,9 @@
 				<script>
 					function onValueChanged()
 						if window.windowlist and not window.windowlist.window.isPreparing() then
+							if window.actions then
+								window.updateMode();
+							end
 							window.windowlist.applyFilter();
 						end
 					end
