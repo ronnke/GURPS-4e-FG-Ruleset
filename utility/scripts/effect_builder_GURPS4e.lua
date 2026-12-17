@@ -8,17 +8,46 @@ local _nSelected = 0;
 local _bDirty = false;
 local _bChangedElsewhere = false;
 local _bLoading = false;
+local _bAction = false;
+local _wDraft;
+local _sWatchPath;
+
+local function canEdit()
+	local node = getDatabaseNode();
+	if not node or not DB.isOwner(node) or DB.isReadOnly(node) then
+		return false;
+	end
+	if _bAction then
+		if not _wDraft and DB.getValue(node, "type", "") ~= "effect" then
+			return false;
+		end
+		return AbilityActionsGURPS4e.canEdit(node);
+	end
+	return true;
+end
 
 function onInit()
 	local node = getDatabaseNode();
-	DB.addHandler(DB.getPath(node, "label"), "onUpdate", self.onLabelChanged);
-	button_apply.setVisible(DB.isOwner(node) and not DB.isReadOnly(node));
+	_bAction = getClass() == "gurps_action_effect_builder";
+	_wDraft = _bAction and Interface.findWindow("gurps_action_add", node);
+	if not _wDraft then
+		_sWatchPath = DB.getPath(node, _bAction and "expression" or "label");
+		DB.addHandler(_sWatchPath, "onUpdate", self.onLabelChanged);
+	end
+	button_apply.setVisible(canEdit());
 	self.initPresets();
 	self.loadEffect();
 end
 
+local function stopWatching()
+	if _sWatchPath then
+		DB.removeHandler(_sWatchPath, "onUpdate", self.onLabelChanged);
+		_sWatchPath = nil;
+	end
+end
+
 function onClose()
-	DB.removeHandler(DB.getPath(getDatabaseNode(), "label"), "onUpdate", self.onLabelChanged);
+	stopWatching();
 end
 
 function getBearerNode()
@@ -38,7 +67,15 @@ function initPresets()
 end
 
 function loadEffect()
-	_tModel = EffectBuilderManagerGURPS4e.parseLabel(EffectVarManager.getEffectVarFromNode(getDatabaseNode(), "sName", ""));
+	local sLabel;
+	if _wDraft then
+		sLabel = _wDraft.expression.getValue();
+	elseif _bAction then
+		sLabel = DB.getValue(getDatabaseNode(), "expression", "");
+	else
+		sLabel = EffectVarManager.getEffectVarFromNode(getDatabaseNode(), "sName", "");
+	end
+	_tModel = EffectBuilderManagerGURPS4e.parseLabel(sLabel);
 	_bDirty = false;
 	_bChangedElsewhere = false;
 	self.setModelName();
@@ -55,10 +92,17 @@ function onLabelChanged()
 end
 
 function applyChanges()
-	if _bDirty then
+	if _bDirty and canEdit() then
 		local node = getDatabaseNode();
-		DB.removeHandler(DB.getPath(node, "label"), "onUpdate", self.onLabelChanged);
-		EffectVarManager.setEffectVarToNode(node, "sName", EffectBuilderManagerGURPS4e.buildLabel(_tModel));
+		local sLabel = EffectBuilderManagerGURPS4e.buildLabel(_tModel);
+		stopWatching();
+		if _wDraft then
+			_wDraft.expression.setValue(sLabel);
+		elseif _bAction then
+			DB.setValue(node, "expression", "string", sLabel);
+		else
+			EffectVarManager.setEffectVarToNode(node, "sName", sLabel);
+		end
 	end
 	close();
 end

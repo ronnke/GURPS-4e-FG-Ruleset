@@ -23,11 +23,10 @@ Interface = {getString=identity}
 CombatManager.isCTHidden = function(a) return a.hidden end
 ActionsManager.performAction = function(_,a,r) assert(a==actor) table.insert(thrown,r) end
 local queue, injury, manual = InjuryRollQueueManagerGURPS4e, ActionInjuryRoll, InjuryRollPendingManagerGURPS4e
-local resistance, consciousness = ResistanceManagerGURPS4e, ConsciousnessManagerGURPS4e
+local consciousness = ConsciousnessManagerGURPS4e
 injury.onInit()
 queue.onInit()
 manual.onInit()
-resistance.onInit()
 injury.isRollNeeded = function() return true end
 injury.resolveCombatant = ActorManager.resolveActor
 injury.isOutcomeOfKind = function(s,k) return s=="valid" and k=="death" end
@@ -117,29 +116,14 @@ consciousness.handleAction({user="Pat",sActor=actor.path,sId="2"})
 assert(appliedAction)
 print("PASS private pending rows, ownership checks, removal and consciousness routing")
 
-local finished=0
-resistance.request({actor},"HT",false,function(t) finished=finished+1 assert(#t==0) end)
-local challenge=table.remove(messages)
-assert(challenge.recipient=="Pat")
-actor.owner="Jo"
-send({type="gurpsresistresult",sTarget=actor.path,sUser="Pat",sId=challenge.sId,sResult="failed"})
-assert(finished==0 and #thrown==5 and thrown[5].sType=="resistance")
-resistance.handleResult({sTarget=actor.path,sId=challenge.sId,sResult="passed"},true)
-assert(finished==1)
-print("PASS resistance ownership changes use a single GM fallback")
-
-actor.owner="Pat"
 local stale = request(false)
 assert(queue.isThrown(stale.sId))
-resistance.request({actor},"HT",false,function(t) assert(#t==0) finished=finished+1 end)
-local old = table.remove(messages)
 local observed = false
 CombatManager.setCustomDeleteCombatantHandler(function() observed = true end)
 CombatManager.onDeleteCombatantEvent(actor)
-assert(observed and not queue.isThrown(stale.sId) and finished==2)
+assert(observed and not queue.isThrown(stale.sId))
 send(reply(stale,"Pat"))
-send({type="gurpsresistresult",sTarget=actor.path,sUser="Pat",sId=old.sId,sResult="failed"})
-assert(finished==2 and #applied==4)
+assert(#applied==4)
 print("PASS combatant deletion retires requests and preserves later delete callbacks")
 
 -- Complete a real automatic round trip, including the client result builder.
@@ -162,7 +146,7 @@ assert(#applied==5 and not queue.isThrown(req.sId))
 print("PASS player injury round trip through native OOB dispatch")
 
 -- Ownership of a controlled non-PC is resolved by Core, too. Injury requests
--- and sequence payments remain restricted to PCs.
+-- remain restricted to PCs.
 local isPC = ActorManager.isPC
 ActorManager.isPC = function() return false end
 appliedAction = false

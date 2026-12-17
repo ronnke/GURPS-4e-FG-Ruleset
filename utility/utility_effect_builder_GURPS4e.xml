@@ -613,4 +613,5 @@
 			</comboboxc_content_column>
 		</sheetdata>
 	</windowclass>
+	<windowclass name="gurps_action_effect_builder" copy="effect_builder" />
 </root>

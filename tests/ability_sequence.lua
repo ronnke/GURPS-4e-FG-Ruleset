@@ -52,6 +52,7 @@ DB = {
 		return {records[pc.ct], a, b}
 	end,
 	findNode = function(path) return records[path] end,
+	getChild = function(v, key) return records[DB.getPath(v, key)] end,
 	getName = function(v) return v.path:match("[^.]+$") end,
 	getParent = function(v) return v.parent end,
 	getValue = function(v, key, default) return v[key] or default end,
@@ -96,7 +97,7 @@ DiceRollManager.getActorDiceSkin = noop
 EffectManagerGURPS4e.getEffectComps = function() return {} end
 EffectVarManager.onInit()
 Session.IsHost = true
-local seq, resist = AbilitySequenceGURPS4e, ResistanceManagerGURPS4e
+local seq = AbilitySequenceGURPS4e
 local core = ActionsPerformManager
 local after = 0
 GameManager.setMultiKeyFunction("onActionPostResolve", "ability", function() after = after + 1 end)
@@ -114,7 +115,7 @@ assert(uses == 1 and PowerManagerCore.getPowerActionsPath() == "actions")
 CombatManager.initTrackers()
 core.onInit()
 seq.onInit()
-resist.onInit()
+assert(not handlers.gurpsresist and not handlers.gurpsresistresult)
 assert(GameManager.callFunction("onActionGetRoll", pc, {}, {other = 7}) == 7)
 local nativeRoll = ActionsManager.roll
 ActionsManager.roll = function(actor, selected, roll)
@@ -153,6 +154,10 @@ end
 local function flush()
 	while #outgoing > 0 do deliver() end
 end
+local function pressRun(action)
+	run_button.window = {getDatabaseNode = function() return action end}
+	run_button.onButtonPress()
+end
 local function idle()
 	assert(not core.peekActorActionQueueData(pc) and #thrown == 0 and #outgoing == 0)
 	assert(not ModifierManager.isLocked() and not EffectManager.isDelayedUpdate())
@@ -170,9 +175,9 @@ ModifierStack.setFreeAdjustment(2)
 seq.start(spell)
 targets = {b} -- selection changes in flight must not redirect the actions
 local cast = step("ability", pc, 14)
-assert(after == 2 and pool.resource_level == 4 and #thrown == 2)
+assert(after == 2 and pool.resource_level == 7 and #thrown == 2)
 seq.onCheck(pc, cast.roll)
-assert(pool.resource_level == 4 and #thrown == 2)
+assert(pool.resource_level == 7 and #thrown == 2)
 flush()
 assert(step("heal", pc).targets[1] == a)
 flush()
@@ -183,7 +188,7 @@ local linked = step("effect", pc)
 assert(linked.roll.nMod == 3 and #linked.targets == 2)
 flush()
 idle()
-print("PASS opt-in sequences, target snapshots, native queue, chained hooks and one cost per cast")
+print("PASS opt-in sequences, target snapshots, native queue, chained hooks and no action charges")
 
 local function removeCT(target)
 	local path = ActorManager.getCTNodeName(target)
@@ -210,32 +215,19 @@ do
 	idle()
 	node(a.path, a)
 
-	-- A has already failed and left the pending list when it is removed.
+	-- Legacy settings cannot request resistance or deduct resources.
 	targets, spell.seqresist = {a,b}, "WILL"
-	for _,otherRoll in ipairs({6,16}) do
-		seq.start(spell)
-		step("ability", pc, 8)
-		flush()
-		step("resistance", a, 16)
-		flush()
-		removeCT(a)
-		node(a.path, {})
-		step("resistance", b, otherRoll)
-		flush()
-		if otherRoll == 16 then
-			assert(pool.resource_level == 4 and step("heal", pc).targets[1] == b)
-			flush()
-			local result = step("effect", pc)
-			assert(#result.targets == 1 and result.targets[1] == b)
-			flush()
-		else
-			assert(pool.resource_level == 7)
-		end
-		idle()
-		node(a.path, a)
-	end
+	seq.start(spell)
+	step("ability", pc, 8)
+	flush()
+	assert(#thrown == 2 and step("heal", pc).targets[1] == a)
+	step("heal", pc)
+	flush()
+	assert(#step("effect", pc).targets == 2 and pool.resource_level == 7)
+	flush()
+	idle()
 	spell.seqresist = ""
-	print("PASS target identity survives the initial check and staggered resistance before payment")
+	print("PASS target identity survives the initial check and legacy auto-resistance stays inactive")
 end
 
 do
@@ -266,7 +258,7 @@ do
 		finishPlayerCheck(tower)
 		if expected then
 			local linked = step("heal", pc)
-			assert(#linked.targets == 1 and linked.targets[1] == expected and pool.resource_level == 4)
+			assert(#linked.targets == 1 and linked.targets[1] == expected and pool.resource_level == 7)
 			flush()
 		else
 			assert(pool.resource_level == 7, "stale selection spent Mana before BEGIN delivery")
@@ -448,7 +440,7 @@ do
 		pool.resource_level, effects = 7, {}
 		local before = #applied
 		land = cast(b)
-		assert(pool.resource_level == 4)
+		assert(pool.resource_level == 7)
 		if mode ~= "unchanged" then
 			removeCT(pc)
 			if mode == "removed" then
@@ -463,12 +455,12 @@ do
 		flush()
 		ActionsManager.roll = throw
 		idle()
-		assert(pool.resource_level == 4 and #applied == before + 1 and applied[#applied] == b)
+		assert(pool.resource_level == 7 and #applied == before + 1 and applied[#applied] == b)
 		if mode == "unchanged" then
 			assert(#effects == 3 and effects[1].target == pc and effects[1].filter == b.path)
 			assert(effects[2].target == pc and not effects[2].filter)
 		else
-			assert(#effects == 1, "removed caster inherited paid effects: " .. mode)
+			assert(#effects == 1, "removed caster inherited effects: " .. mode)
 		end
 		assert(effects[#effects].target == b and not effects[#effects].filter)
 		if pc.ct ~= originalCT then
@@ -477,7 +469,7 @@ do
 			node(pc.ct, {actor = pc})
 		end
 	end
-	print("PASS paid self effects require the original caster and later actions still reach surviving targets")
+	print("PASS queued self effects require the original caster and later actions still reach surviving targets")
 	pool.resource_level = balance
 	effect.expression = "Light; PER: 1"
 	EffectManager.addEffectByTable, ActorManager.hasCT, results.effect = oldAdd, oldCT, nil
@@ -547,7 +539,7 @@ do
 	targets = {b}
 	submitCheck()
 	flush()
-	assert(#entries == 0 and pool.resource_level == 4)
+	assert(#entries == 0 and pool.resource_level == 10)
 	cancel.processCancel()
 	assert(#entries == 1, "manual cancellation left the next use blocked")
 	sibling.processOK()
@@ -558,7 +550,7 @@ do
 	assert(step("effect", pc).targets[1] == b)
 	flush()
 	idle()
-	print("PASS manual cancel retires one paid use, ignores sibling submissions and preserves later uses")
+	print("PASS manual cancel retires one use, ignores sibling submissions and preserves later uses")
 
 	ActionsManager.roll = nativeRoll
 	submitCheck()
@@ -575,19 +567,6 @@ do
 	idle()
 	print("PASS launching manual dice retains the active step until resolution")
 	ActionsManager.roll = nativeRoll
-	pool.resource_level, spell.seqresist, b.owner = 7, "WILL", "Player"
-	submitCheck()
-	Session.IsHost, Session.UserName = false, "Player"
-	deliver()
-	nextEntry().processCancel()
-	Session.IsHost, Session.UserName = true, "GM"
-	flush()
-	assert(#entries == 1)
-	nextEntry().processCancel()
-	assert(pool.resource_level == 7 and #entries == 0)
-	idle()
-	spell.seqresist, b.owner = "", nil
-	print("PASS manual resistance cancellation falls back to GM and excludes a cancelled target")
 
 	-- A manual entry retains the old actor table. Use Core's real actor
 	-- resolution here so looking up the sheet produces a fresh CT path.
@@ -636,7 +615,7 @@ do
 		cast(a, change == "unchanged" and {heal} or {heal, effect})
 		local pending = nextEntry()
 		local oldActor = ActorManager.resolveActor(pc.path)
-		assert(pool.resource_level == 7)
+		assert(pool.resource_level == 10)
 		if change ~= "unchanged" then
 			removeCT(oldActor)
 			if change == "new path" then pc.ct = "combattracker.list.id-9" end
@@ -644,12 +623,12 @@ do
 		end
 		effect.expression = "Focus; PER: 1 " .. tag
 		cast(b, {effect})
-		assert(#entries == 0 and #applied == 0 and pool.resource_level == 4)
+		assert(#entries == 0 and #applied == 0 and pool.resource_level == 10)
 		finishPending(pending, mode)
 		assert(#applied == 1 and applied[1].path == pc.ct and applied[1].name:find("Focus"),
-			change .. " / " .. mode .. " lost or redirected the next paid " .. tag)
+			change .. " / " .. mode .. " lost or redirected the next queued " .. tag)
 		assert(applied[1].filter == (tag == "[SELF TO TARGETS]" and b.path or nil))
-		assert(pool.resource_level == 4 and #entries == 0 and not core.peekActorActionQueueData(oldActor))
+		assert(pool.resource_level == 10 and #entries == 0 and not core.peekActorActionQueueData(oldActor))
 		if pc.ct ~= originalCT then
 			removeCT(ActorManager.resolveActor(pc.path))
 			pc.ct = originalCT
@@ -667,7 +646,7 @@ do
 	targets, spell.gurpsactions, effect.expression = {b}, oldActions, "Light; PER: 1"
 	EffectManager.addEffectByTable, results.effect = oldAdd, nil
 	idle()
-	print("PASS overlapping paid uses resolve the new caster after manual submission, cancellation and target deletion")
+	print("PASS overlapping uses resolve the new caster after manual submission, cancellation and target deletion")
 	ActionsManager.roll, WindowManager, DiceManager.onPreEncodeRoll = throw, oldWindow, oldPre
 	DiceManager.handleManualRoll, Utility.getDiceTotal = oldManual, oldDice
 	Interface.openWindow, ActorManager.getDisplayName = oldOpen, oldName
@@ -700,7 +679,7 @@ do
 		seq.start(spell)
 		step("ability", pc, 9)
 		flush()
-		assert(pool.resource_level == 1 and step("heal", pc).targets[1] == b)
+		assert(pool.resource_level == 7 and step("heal", pc).targets[1] == b)
 		flush()
 		step("effect", pc)
 		flush()
@@ -709,7 +688,7 @@ do
 	end
 	heal.expression, pool.resource_level = "2 HP", 4
 end
-print("PASS deleted in-flight targets retire once and subsequent paid sequences run")
+print("PASS deleted in-flight targets retire once and subsequent sequences run")
 
 do
 	local function cast(selected)
@@ -732,10 +711,10 @@ do
 		local late = table.remove(thrown, 1)
 		local active = core.peekActorActionQueueData(pc)
 		cast(second)
-		assert(#thrown == 0 and pool.resource_level == 7)
+		assert(#thrown == 0 and pool.resource_level == 13)
 		CombatManager.onDeleteCombatantEvent(a)
 		assert(#thrown == 0 and core.peekActorActionQueueData(pc) == active,
-			"advanced to a paid use before the CT node disappeared")
+			"advanced to a use before the CT node disappeared")
 		records[a.path] = nil
 		CombatManager.onPostDeleteCombatantEvent()
 		local source, decoded = decodeActors({{recordname=pc.path}, {recordname=a.path}})
@@ -746,11 +725,11 @@ do
 		idle()
 		cast({b})
 		finish(b)
-		assert(pool.resource_level == 4)
+		assert(pool.resource_level == 13)
 		idle()
 		node(a.path, a)
 	end
-	print("PASS overlapping paid sequences wait for CT deletion and retain surviving targets")
+	print("PASS overlapping sequences wait for CT deletion and retain surviving targets")
 
 	-- An already missing CT node and a delayed effect update can coincide.
 	pool.resource_level = 7
@@ -765,7 +744,7 @@ do
 	EffectManager.endDelayedUpdates()
 	ActionsManager.handleResolution(old.roll, pc, {})
 	flush()
-	assert(#thrown == 1 and pool.resource_level == 1)
+	assert(#thrown == 1 and pool.resource_level == 7)
 	finish(b)
 	idle()
 	node(a.path, a)
@@ -784,7 +763,7 @@ do
 	idle()
 	cast({replacement})
 	finish(replacement)
-	assert(pool.resource_level == 4)
+	assert(pool.resource_level == 13)
 	idle()
 	node(a.path, a)
 	targets, heal.expression = {b}, "2 HP"
@@ -814,95 +793,32 @@ do
 end
 print("PASS linked completion tracks targets retained by later CoreRPG callbacks")
 
-spell.seqresist = "WILL"
+pool.resource_level, spell.seqresist = 4, "WILL"
 seq.start(spell)
 step("ability", pc, 17)
 flush()
-assert(pool.resource_level == 3)
+assert(pool.resource_level == 4)
 assert(step("effect", pc).roll.sDesc:find("Light"))
 flush()
 assert(step("effect", pc).roll.sDesc:find("Dazed"))
 flush()
 idle()
+pool.resource_level = 0
+spell.seqpool, spell.seqcost = "Missing", 999
 seq.start(spell)
-assert(warnings[#warnings] == "gurps_sequence_insufficient")
-pool.resource_level = 7
-pc["traits.resourcelist"][2] = {name = "mana"}
-seq.start(spell)
-assert(warnings[#warnings] == "gurps_sequence_pool")
-pc["traits.resourcelist"][2] = nil
+step("ability", pc, 8)
+flush()
+assert(step("heal", pc).targets[1] == b)
+flush()
+step("effect", pc)
+flush()
+assert(pool.resource_level == 0)
+idle()
 targets = {}
 seq.start(spell)
 assert(warnings[#warnings] == "gurps_sequence_target")
 idle()
-print("PASS failure branch, manual exclusion, resource floor, ambiguous resource and absent target")
-
-targets = {a,b}
-seq.start(spell)
-step("ability", pc, 10)
-flush()
-step("resistance", a, 9)
-flush()
-assert(pool.resource_level == 7 and #thrown == 1)
-step("resistance", b, 16)
-flush()
-assert(pool.resource_level == 4 and #thrown == 1)
-assert(step("heal", pc).targets[1] == b)
-flush()
-assert(step("effect", pc).targets[1] == b)
-flush()
-idle()
-targets = {a}
-seq.start(spell)
-step("ability", pc, 10)
-flush()
-step("resistance", a, 4)
-flush()
-assert(pool.resource_level == 4)
-idle()
-print("PASS mixed resistance results and fully resisted casts")
-
-do
-	local original = spell.gurpsactions
-	for _,edit in ipairs({
-		function() spell.gurpsactions = {} end,
-		function() heal.seqwhen = "" end,
-		function() heal.expression = "5 FP" end,
-		function() heal.type = "damage" end,
-		function() effect.duration = 7 end,
-		function() manual.seqwhen = "success" end,
-	}) do
-		seq.start(spell)
-		step("ability", pc, 9)
-		flush()
-		edit()
-		local before = #warnings
-		step("resistance", a, 16)
-		flush()
-		assert(#warnings == before + 1 and warnings[#warnings] == "gurps_sequence_changed")
-		assert(pool.resource_level == 4)
-		idle()
-		spell.gurpsactions, heal.seqwhen, heal.expression = original, "success", "2 HP"
-		heal.type, effect.duration, manual.seqwhen = "heal", 3, nil
-	end
-	-- Editing an unrelated manual action should leave the paid branch intact.
-	pool.resource_level = 7
-	seq.start(spell)
-	step("ability", pc, 9)
-	flush()
-	manual.expression = "4 HP"
-	step("resistance", a, 16)
-	flush()
-	step("heal", pc)
-	flush()
-	step("effect", pc)
-	flush()
-	assert(pool.resource_level == 4)
-	idle()
-	manual.expression = "1d"
-end
-print("PASS changes to the selected branch during resistance cancel before payment")
-
+print("PASS failure branch, manual exclusion, ignored resource costs and absent target")
 do
 	local original = spell.gurpsactions
 	spell.gurpsactions, spell.seqcost = {effect}, 0
@@ -911,13 +827,10 @@ do
 		{"[TARGETS TO SELF]", a, pc.ct}, {"", a},
 	}) do
 		effect.expression = "Focus; PER: 1 " .. case[1]
-		targets = {a,b}
+		targets = {a}
 		seq.start(spell)
 		targets = {b}
 		step("ability", pc, 8)
-		flush()
-		step("resistance", a, 16)
-		step("resistance", b, 6)
 		flush()
 		local applied = step("effect", pc)
 		assert(#applied.targets == 1 and applied.targets[1] == case[2])
@@ -928,7 +841,7 @@ do
 	effect.expression = "Light; PER: 1"
 	targets, spell.gurpsactions, spell.seqcost = {a}, original, 3
 end
-print("PASS native effect bearers and filters use only captured, unresisted targets")
+print("PASS native effect bearers and filters use only captured, original targets")
 
 
 -- A normal player cast is resolved on its owner, then checked on the GM.
@@ -946,45 +859,14 @@ seq.handleResult(wrong)
 assert(#outgoing == 2)
 deliver()
 deliver()
-assert(outgoing[1].recipient == "Player")
-local request = outgoing[1].msg
-resist.handleResult({sId = request.sId, sTarget = b.path, sUser = "Player", sResult = "failed"})
-assert(#thrown == 0)
-Session.IsHost, Session.UserName = false, "Player"
-deliver()
-step("resistance", a, 16)
-Session.IsHost, Session.UserName = true, "GM"
-local answer = deliver()
-deliver()
-resist.handleResult(answer)
-assert(pool.resource_level == 4 and #thrown == 1)
+seq.handleResult(result)
+assert(pool.resource_level == 7 and #thrown == 1)
 step("heal", pc)
 flush()
 step("effect", pc)
 flush()
 idle()
 print("PASS owner requests, host validation, unrelated and late replies")
-
--- GM fallback and cancelling pending requests must not charge the caster twice.
-seq.start(spell)
-step("ability", pc, 9)
-local pending = table.remove(outgoing, 1).msg
-flush()
-resist.onLogin("Player", false)
-resist.handleResult({sId = pending.sId, sTarget = a.path, sUser = "Player", sResult = "failed"})
-step("resistance", a, 9)
-flush()
-assert(pool.resource_level == 4)
-idle()
-seq.start(spell)
-step("ability", pc, 9)
-pending = table.remove(outgoing, 1).msg
-flush()
-resist.cancel()
-resist.handleResult({sId = pending.sId, sTarget = a.path, sUser = "Player", sResult = "failed"})
-assert(pool.resource_level == 4)
-idle()
-print("PASS resistance fallback and cancellation")
 
 local fatigue = 0
 ActorManagerGURPS4e.getFatiguePoints = function() return 10 end
@@ -998,15 +880,13 @@ Input.isControlPressed = yes
 seq.start(spell)
 assert(step("ability", pc, 9).roll.bSecret)
 flush()
-assert(step("resistance", a, 15).roll.bSecret)
-flush()
 assert(step("heal", pc).roll.bSecret)
 flush()
 assert(step("effect", pc).roll.bSecret)
 flush()
-assert(fatigue == 3)
+assert(fatigue == 0 and pool.resource_level == 7)
 idle()
-print("PASS secret resistance and fatigue costs through injury manager")
+print("PASS secret sequences ignore legacy FP costs and resistance")
 
 Input.isControlPressed = no
 a.owner = nil
@@ -1061,32 +941,14 @@ seq.start(spell)
 step("ability", pc, 8)
 flush()
 ModifierStack.setFreeAdjustment(4)
-step("resistance", a, 15)
-flush()
 assert(step("heal", pc).roll.nMod == 2)
 flush()
 assert(step("effect", pc).roll.nMod == 3)
 flush()
-assert(ModifierStack.getSum() == 4 and pool.resource_level == 4)
+assert(ModifierStack.getSum() == 4 and pool.resource_level == 6)
 ModifierStack.reset()
 idle()
 
-seq.start(spell)
-step("ability", pc, 11)
-flush()
-spell.seqcost = 3
-step("resistance", a, 16)
-flush()
-assert(warnings[#warnings] == "gurps_sequence_changed" and pool.resource_level == 4)
-idle()
-seq.start(spell)
-step("ability", pc, 9)
-flush()
-pool.resource_level = 2
-step("resistance", a, 15)
-flush()
-assert(warnings[#warnings] == "gurps_sequence_insufficient" and pool.resource_level == 2)
-idle()
 pool.resource_level = 7
 heal.expression = "bad input"
 seq.start(spell)
@@ -1094,10 +956,10 @@ step("ability", pc, 10)
 flush()
 assert(warnings[#warnings] == "gurps_sequence_invalid" and pool.resource_level == 7)
 idle()
-print("PASS GM stack preservation, changed costs, depleted resources and invalid expressions")
+print("PASS GM stack preservation and invalid expressions")
 
 heal.expression = "2 HP"
-local blocked = "WILL"
+local blocked = "SPELL"
 EffectManagerGURPS4e.getEffectComps = function(_, tag, _, _, extra)
 	if tag == blocked then
 		assert(extra.bIgnoreExpire)
@@ -1107,15 +969,9 @@ EffectManagerGURPS4e.getEffectComps = function(_, tag, _, _, extra)
 end
 local before = disabled
 seq.start(spell)
-step("ability", pc, 10)
-flush()
 assert(disabled == before + 1 and pool.resource_level == 7)
 idle()
-blocked = "SPELL"
-seq.start(spell)
-assert(disabled == before + 2 and pool.resource_level == 7)
-idle()
-print("PASS disabled checks and resistance without rolling or spending")
+print("PASS disabled checks skip the sequence")
 
 
 -- A no-dice effect resolves before CoreRPG flushes delayed changes.
@@ -1148,7 +1004,8 @@ seq.start(spell)
 spell.seqcost = 2
 step("ability", pc, 9)
 flush()
-assert(warnings[#warnings] == "gurps_sequence_changed" and pool.resource_level == 7)
+assert(step("heal",pc).targets[1] == a and pool.resource_level == 7)
+flush()
 idle()
 spell.seqtarget = "self"
 seq.start(spell)
@@ -1159,21 +1016,22 @@ assert(warnings[#warnings] == "gurps_sequence_target" and pool.resource_level ==
 idle()
 spell.seqcost = 1.5
 seq.start(spell)
-assert(warnings[#warnings] == "gurps_sequence_invalid")
+step("ability",pc,8)
+flush()
+assert(step("heal",pc).targets[1] == pc)
+flush()
 idle()
-print("PASS in-flight cost changes, invalid costs and self-target validation")
+print("PASS stale and edited costs have no effect and self-target validation remains active")
 
 spell.seqtarget, spell.seqcost, a.owner = "", 1, "Player"
 OptionsManager.isOption = function(k, v) return k == "REVL" and v == "off" end
 seq.start(spell)
 step("ability", pc, 10)
 flush()
-assert(step("resistance", a, 15).roll.bSecret)
-flush()
 assert(step("heal", pc).roll.bSecret)
 flush()
 idle()
-print("PASS GM reveal option protects resistance and linked effects")
+print("PASS GM reveal option protects linked effects")
 
 do
 	spell.gurpsactions = {heal, effect}
@@ -1184,7 +1042,7 @@ do
 	assert(deliver().type == "gurpssequencebegin")
 	deliver()
 	deliver()
-	assert(#outgoing == 0 and step("resistance", a, 15).roll.bSecret)
+	assert(#outgoing == 0)
 	OptionsManager.isOption = no
 	flush()
 	assert(step("heal", pc).roll.bSecret)
@@ -1195,12 +1053,10 @@ do
 
 	a.owner = nil
 	local casterCT = records[pc.ct]
-	for _,hideAt in ipairs({"resistance", "heal"}) do
+	for _,hideAt in ipairs({"ability", "heal"}) do
 		seq.start(spell)
+		casterCT.hidden = hideAt == "ability"
 		step("ability", pc, 9)
-		flush()
-		casterCT.hidden = hideAt == "resistance"
-		step("resistance", a, 15)
 		flush()
 		assert((thrown[1].roll.bSecret or false) == casterCT.hidden)
 		casterCT.hidden = hideAt == "heal"
@@ -1278,6 +1134,583 @@ for _,kind in ipairs({"skill", "spell", "power", "other"}) do
 end
 assert(uses == 1)
 print("PASS all ability lists use one native queue without invoking global power handlers")
+do
+	local oldPC, savedTargets = ActorManager.isPC, targets
+	ActorManager.isPC = function(r) return r == pc end
+	local open = {path="id-1", type="roll", level=12, expression="First aid"}
+	local extra = {path="id-2", type="roll", level=10, expression="Focus"}
+	local restore = {path="id-3", type="heal", expression="1 HP", name="Recovery", condition="success"}
+	local miss = {path="id-4", type="effect", expression="Dazed", condition="failure"}
+	local skip = {path="id-5", type="heal", expression="1 FP", condition="manual"}
+	local function group(actor)
+		local list = node(actor.path .. ".combat.actionlist", {parent=actor})
+		return node(list.path .. ".id-1", {name="Aid", parent=list, gurpsactions={miss, skip, extra, restore, open}})
+	end
+	local action, npcAction = group(pc), group(a)
+	do
+		local opener = {path="id-1", type="roll", rolllist="spelllist", rollref="id-1", expression=spell.name, rollmod=-2}
+		local follow = {path="id-2", type="roll", rolllist="attribute", rollref="PER", expression="PER", rollmod=2, condition="failure"}
+		local savedPer = pc["attributes.perception"]
+		pc["attributes.perception"] = 11
+		local typed = node(pc.path .. ".combat.actionlist.id-typed", {name="Recovery", parent=pc, gurpsactions={opener, follow}})
+		pressRun(typed)
+		local firstRoll = step("ability", pc, 12).roll
+		assert(firstRoll.sKind == "SPELL" and firstRoll.sAbilityNode == spell.path and firstRoll.nMod == -2)
+		flush()
+		local nextRoll = step("ability", pc, 11).roll
+		assert(nextRoll.sKind == "ATTRIBUTE" and nextRoll.nTarget == 11 and nextRoll.nMod == 2)
+		flush()
+		idle()
+		for _,part in ipairs({opener, follow}) do
+			pressRun(typed)
+			local count = #warnings
+			part.rollmod = part.rollmod - 1
+			step("ability", pc, 12)
+			flush()
+			assert(#warnings == count + 1 and warnings[#warnings] == "gurps_sequence_changed")
+			part.rollmod = part.rollmod + 1
+			idle()
+		end
+		pc["attributes.perception"] = savedPer
+		print("PASS linked sheet rolls use step modifiers once for branching and reject edits during pending rolls")
+	end
+	do
+		-- Use saved positions that disagree with both record IDs and enumeration order.
+		local check = {path="id-3", type="roll", level=14, steporder=1}
+		local early = {path="id-2", type="heal", name="Early", expression="1 HP", steporder=2}
+		local late = {path="id-1", type="heal", name="Late", expression="2 HP", steporder=3}
+		local ordered = node(pc.path .. ".combat.actionlist.id-order", {parent=pc, seqtarget="self",
+			gurpsactions={late, check, early}})
+		pressRun(ordered)
+		assert(step("ability", pc, 8).roll.nTarget == 14)
+		flush()
+		assert(step("heal", pc).roll.sWeapon == "Early")
+		flush()
+		assert(step("heal", pc).roll.sWeapon == "Late")
+		flush()
+		idle()
+		pressRun(ordered)
+		early.steporder, late.steporder = 3, 2
+		step("ability", pc, 8)
+		flush()
+		assert(warnings[#warnings] == "gurps_sequence_changed")
+		idle()
+		local link = node(spell.path .. ".combataction", {parent=spell, seqtarget="self", gurpsactions={early,late}})
+		pressRun(link)
+		assert(step("ability", pc, 8).roll.sAbilityNode == spell.path)
+		flush()
+		assert(step("heal", pc).roll.sWeapon == "Late")
+		flush()
+		assert(step("heal", pc).roll.sWeapon == "Early")
+		flush()
+		idle()
+		print("PASS saved step order controls opening checks and linked follow-ups and invalidates pending branch edits")
+	end
+	do
+		local listNode = node(a.path .. ".abilities.abilitieslist", {parent=a})
+		local ability = node(listNode.path .. ".id-1", {name="Recovery", level=13, parent=listNode})
+		local entry = node(ability.path .. ".combataction", {parent=ability, seqtarget="self", gurpsactions={restore}})
+		assert(AbilityActionsGURPS4e.getSheetActionSource(entry.path) == a.path)
+		assert(AbilityActionsGURPS4e.getSheetActionSource("npc.id-1.traits.combataction") == "npc.id-1")
+		assert(not AbilityActionsGURPS4e.getSheetActionSource(pc.path .. ".abilities.abilitieslist.id-1.combataction"))
+		assert(not AbilityActionsGURPS4e.getSheetActionSource("other.id-1.traits.combataction"))
+		assert(seq.hasSequence(entry))
+		for _,button in ipairs({"ability", "linkedability", "run"}) do
+			if button == "run" then
+				pressRun(entry)
+			else
+				local roll = RollableManager.getKind({["rollable_button_" .. button]=true})
+				roll.roll(nil, nil, button == "ability" and ability or entry, a)
+			end
+			local check = step("ability", a, 7).roll
+			assert(check.sAbilityNode == ability.path and check.sKind == "ABILITY" and check.nTarget == 13)
+			flush()
+			if button == "linkedability" then
+				assert(not check.sGurpsUse and not check.sGurpsAction)
+			else
+				assert(step("heal", a).targets[1] == a)
+				flush()
+			end
+			idle()
+		end
+		local traits = node(a.path .. ".traits", {parent=a})
+		local trait = node(traits.path .. ".combataction", {parent=traits, seqtarget="self", gurpsactions={open,restore}})
+		assert(seq.hasSequence(trait) and not AbilityActionsGURPS4e.getOpeningAbility(trait))
+		seq.start(trait)
+		step("ability", a, 7)
+		flush()
+		assert(step("heal", a).targets[1] == a)
+		flush()
+		idle()
+		print("PASS NPC Combat dice roll once while Run and the original ability trigger follow-ups")
+	end
+	targets = {a, b}
+	seq.start(action)
+	assert(step("ability",pc,8).roll.sTargetDesc == "First aid")
+	flush()
+	assert(#thrown == 1 and thrown[1].roll.sType == "ability", "opener completion skipped a pending check")
+	-- An unrelated completion from the same actor must not advance the queue either.
+	core.notifyActionRollCompleted(pc, nil, {sType="ability"})
+	flush()
+	assert(#thrown == 1 and core.peekActorActionQueueData(pc).tSet[1].sType == thrown[1].roll.sGurpsStep)
+	local second = step("ability",pc,16)
+	assert(second.roll.sTargetDesc == "Focus" and #(second.targets or {}) == 0)
+	flush()
+	assert(step("heal",pc).roll.sWeapon == "Recovery")
+	step("heal",pc)
+	flush()
+	idle()
+	-- The first check alone determines the branch, even when the next check succeeds.
+	targets = {b}
+	Session.IsHost, Session.UserName = false, "Pat"
+	seq.start(npcAction)
+	idle()
+	seq.start(action)
+	step("ability",pc,16)
+	Session.IsHost, Session.UserName = true, "GM"
+	flush()
+	step("ability",pc,7)
+	flush()
+	assert(step("effect",pc).targets[1] == b)
+	flush()
+	idle()
+	npcAction.seqtarget = "self"
+	seq.start(npcAction)
+	step("ability",a,8)
+	flush()
+	step("ability",a,9)
+	flush()
+	assert(step("heal",a).targets[1] == a)
+	flush()
+	assert(not core.peekActorActionQueueData(a))
+	idle()
+	-- An NPC's shortcut can stop resolving before its follow-up dice land.
+	npcAction.gurpsactions = {open, extra}
+	seq.start(npcAction)
+	step("ability",a,8)
+	flush()
+	local pending = table.remove(thrown, 1)
+	assert(pending.roll.sGurpsStep)
+	-- A queued targeted use from the same NPC is stale as well.
+	npcAction.seqtarget, npcAction.gurpsactions = "", {open, restore}
+	seq.start(npcAction)
+	step("ability",a,8)
+	flush()
+	removeCT(a)
+	local missing = decodeActors({{recordname=a.path}})
+	assert(not missing and not core.peekActorActionQueueData(a))
+	ActionsManager.resolveAction(missing, nil, pending.roll)
+	flush()
+	node(a.path, a)
+	npcAction.gurpsactions = {open, extra}
+	seq.start(npcAction)
+	step("ability",a,8)
+	flush()
+	assert(step("ability",a,9).roll.sTargetDesc == "Focus")
+	flush()
+	assert(not core.peekActorActionQueueData(a))
+	idle()
+	print("PASS deleted NPC checks release the queue before a tracker path is reused")
+	action.gurpsactions = {restore, skip}
+	seq.start(action)
+	assert(step("heal",pc).targets[1] == b)
+	flush()
+	idle()
+	-- A manual roll moved into first place must never become an opening check.
+	action.gurpsactions = {{path="id-1", type="roll", level=10, condition="manual"}, restore, miss}
+	assert(seq.hasSequence(action))
+	seq.start(action)
+	assert(step("heal",pc).targets[1] == b)
+	flush()
+	idle()
+	targets, action.gurpsactions = {}, {open, extra}
+	seq.start(action)
+	step("ability",pc,9)
+	flush()
+	assert(core.peekActorActionQueueData(pc), "the last check must remain queued until it resolves")
+	step("ability",pc,10)
+	flush()
+	idle()
+	-- No opener means success. A failure-only effect cannot require a target.
+	action.gurpsactions = {miss, {path="id-6", type="roll", level=12}}
+	seq.start(action)
+	step("ability",pc,10)
+	flush()
+	idle()
+	action.gurpsactions = {open, extra}
+	seq.start(action)
+	table.insert(action.gurpsactions, miss)
+	step("ability",pc,8)
+	flush()
+	step("ability",pc,10)
+	flush()
+	idle()
+	-- A later check cannot run against a replacement of the original actor.
+	local third = {path="id-3", type="roll", level=11, expression="Will"}
+	action.gurpsactions = {open, extra, third}
+	seq.start(action)
+	step("ability",pc,9)
+	flush()
+	removeCT(pc)
+	node(pc.ct, {actor=pc})
+	step("ability",pc,10)
+	flush()
+	idle()
+	-- Manual steps and the unselected branch are independent of a pending roll.
+	targets, action.gurpsactions = {b}, {open, restore, miss, skip}
+	seq.start(action)
+	miss.expression, skip.expression = "Slow", "2 FP"
+	step("ability",pc,8)
+	flush()
+	step("heal",pc)
+	flush()
+	idle()
+	seq.start(action)
+	restore.expression = "9 HP"
+	step("ability",pc,8)
+	flush()
+	assert(warnings[#warnings] == "gurps_sequence_changed" and #thrown == 0)
+	idle()
+	print("PASS targetless checks wait for dice, reject replaced casters and respect pending branch edits")
+	local book = node("npc.id-7@Bestiary Vol. 2", {ct=""})
+	local bookAction = node("npc.id-7.combat.actionlist.id-1@Bestiary Vol. 2", {
+		parent=book, name="Focus", gurpsactions={open, extra}})
+	local resolve = ActorManager.resolveActor
+	ActorManager.resolveActor = function(v)
+		if v == book then return book end
+		return resolve(v)
+	end
+	seq.start(bookAction)
+	step("ability",book,8)
+	flush()
+	removeCT(a)
+	node(a.path, a)
+	assert(core.peekActorActionQueueData(book).bRolling)
+	step("ability",book,10)
+	flush()
+	assert(not core.peekActorActionQueueData(book))
+	ActorManager.resolveActor = resolve
+	idle()
+	print("PASS module NPC sequences preserve qualified actor paths outside the tracker")
+	ActorManager.isPC, targets = oldPC, savedTargets
+end
+print("PASS named PC and NPC sequences, player ownership, repeated checks, conditions and no opening roll")
+do
+	local old, saved = ModifierStack.getTargeting, targets
+	ModifierStack.getTargeting, targets = no, {b}
+	local action = node(spell.path .. ".combataction", {parent=spell,
+		gurpsactions={{path="id-1", type="heal", expression="1 HP"}}})
+	for _,kind in ipairs({"spell", "linkedability"}) do
+		local button = RollableManager.getKind({["rollable_button_" .. kind]=true})
+		button.roll(nil, nil, kind == "spell" and spell or action, pc)
+		assert(not step("ability",pc,8).roll.sGurpsUse)
+		flush()
+		idle()
+	end
+	local roll = AbilityActionsGURPS4e.getCheck(spell)
+	roll.bGurpsSheetRoll = true
+	ActionsManager.actionDirect(pc, "ability", {roll}, {{a}})
+	assert(step("ability",pc,8).roll.sGurpsTargets == a.path)
+	flush()
+	assert(step("heal",pc).targets[1] == a)
+	flush()
+	idle()
+	action.seqtarget = "self"
+	RollableManager.getKind({rollable_button_spell=true}).roll(nil, nil, spell, pc)
+	step("ability",pc,8)
+	flush()
+	assert(step("heal",pc).targets[1] == pc)
+	flush()
+	idle()
+	ModifierStack.getTargeting, targets = old, saved
+	print("PASS disabled targeting ignores selections for sheet and Combat rolls but allows drops and Self")
+	local blank = {path="id-2", type="damage", expression="   "}
+	action.gurpsactions[2] = blank
+	local button = RollableManager.getKind({rollable_button_spell=true})
+	button.roll(nil, nil, spell, pc)
+	step("ability",pc,8)
+	flush()
+	assert(step("heal",pc).targets[1] == pc)
+	flush()
+	idle()
+	action.seqtarget, targets = "", {}
+	action.gurpsactions[1] = {path="id-1", type="roll", level=11}
+	button.roll(nil, nil, spell, pc)
+	step("ability",pc,8)
+	flush()
+	assert(step("ability",pc,10).roll.nTarget == 11)
+	flush()
+	idle()
+	targets = saved
+	print("PASS empty saved steps neither invalidate a configured branch nor require targets")
+end
+do
+	local actions, saved = AbilityActionsGURPS4e, targets
+	local oldWindow, oldCreate, oldReadOnly = WindowManager, DB.createChild, DB.isReadOnly
+	WindowManager = {getReadOnlyState = no}
+	DB.isReadOnly = no
+	DB.createChild = function(parent, key)
+		if key then return parent[key] end
+		local part = {path="id-" .. (#parent+1)}
+		table.insert(parent, part)
+		return part
+	end
+	local ability = node(list.path .. ".id-88", {parent=list, name="Imported", level=13,
+		seqenabled=1, seqresist="WILL", seqpool="Mana", seqcost=2, seqfailcost=1,
+		gurpsactions={manual, fail, heal}})
+	local action = node(ability.path .. ".combataction", {parent=ability, gurpsactions={}})
+	local button = RollableManager.getKind({rollable_button_spell=true})
+	targets, pool.resource_level = {a}, 7
+	button.roll(nil, nil, ability, pc)
+	assert(not step("ability", pc, 8).roll.sGurpsUse)
+	flush()
+	idle()
+	actions.importSteps(action)
+	assert(seq.hasSequence(action) and action.showincombat == 0)
+	button.roll(nil, nil, ability, pc)
+	step("ability", pc, 8)
+	flush()
+	assert(pool.resource_level == 7)
+	assert(step("heal", pc).targets[1] == a and pool.resource_level == 7)
+	flush()
+	idle()
+	button.roll(nil, nil, ability, pc)
+	step("ability", pc, 17)
+	flush()
+	assert(step("effect", pc).targets[1] == a and pool.resource_level == 7)
+	flush()
+	idle()
+	WindowManager, DB.createChild, DB.isReadOnly = oldWindow, oldCreate, oldReadOnly
+	targets = saved
+	print("PASS imported abilities run both outcomes without costs or resistance")
+end
+do
+	local saved = targets
+	local hurt = {path="id-1", type="damage", expression="1d burn", seqtarget="targets"}
+	local restore = {path="id-2", type="heal", expression="2 HP", seqtarget="self"}
+	local mark = {path="id-3", type="effect", expression="Marked", seqtarget="targets"}
+	local focus = {path="id-4", type="effect", expression="Focus", seqtarget="self"}
+	local ability = node(list.path .. ".id-77", {parent=list, name="Mixed", level=13})
+	local action = node(ability.path .. ".combataction", {parent=ability, seqtarget="self",
+		gurpsactions={hurt, restore, mark, focus}, seqpool="Mana", seqcost=1})
+	targets, pool.resource_level = {a,b}, 7
+	Session.IsHost, Session.UserName = false, "Pat"
+	pressRun(action)
+	targets = {pc}
+	step("ability", pc, 8)
+	Session.IsHost, Session.UserName = true, "GM"
+	flush()
+	assert(#thrown == 2 and step("damage",pc).targets[1] == a)
+	assert(step("damage",pc).targets[1] == b)
+	flush()
+	assert(#thrown == 1 and step("heal",pc).targets[1] == pc)
+	flush()
+	local marked = step("effect",pc).targets
+	assert(#marked == 2 and marked[1] == a and marked[2] == b)
+	flush()
+	local focused = step("effect",pc).targets
+	assert(#focused == 1 and focused[1] == pc and pool.resource_level == 7)
+	flush()
+	idle()
+	print("PASS mixed player sequence keeps selected recipients separate and applies Self once in order")
+
+	targets = {b}
+	pressRun(action)
+	restore.seqtarget = "targets"
+	step("ability", pc, 8)
+	flush()
+	assert(warnings[#warnings] == "gurps_sequence_changed" and pool.resource_level == 7)
+	idle()
+	restore.seqtarget = "self"
+	-- All Self steps work with targeting off, even with another actor selected.
+	local oldTarget = ModifierStack.getTargeting
+	ModifierStack.getTargeting = no
+	hurt.seqtarget, mark.seqtarget = "self", "self"
+	pressRun(action)
+	step("ability", pc, 8)
+	flush()
+	for _,kind in ipairs({"damage","heal","effect","effect"}) do
+		assert(step(kind, pc).targets[1] == pc)
+		flush()
+	end
+	idle()
+	-- The host must not read a pending Self snapshot as a selection for damage.
+	Session.IsHost, Session.UserName = false, "Pat"
+	pressRun(action)
+	hurt.seqtarget, mark.seqtarget = "targets", "targets"
+	step("ability", pc, 8)
+	Session.IsHost, Session.UserName = true, "GM"
+	flush()
+	assert(pool.resource_level == 7)
+	idle()
+	ModifierStack.getTargeting = oldTarget
+	print("PASS Self-only sequences ignore selection and delayed starts reject a change to mixed targeting")
+	targets = {}
+	pressRun(action)
+	step("ability", pc, 8)
+	flush()
+	assert(step("heal",pc).targets[1] == pc)
+	flush()
+	assert(step("effect",pc).targets[1] == pc and pool.resource_level == 7)
+	flush()
+	idle()
+	restore.condition, focus.condition = "failure", "failure"
+	pressRun(action)
+	step("ability", pc, 8)
+	flush()
+	assert(warnings[#warnings] == "gurps_sequence_target" and pool.resource_level == 7)
+	idle()
+	print("PASS missing selections skip Targets, recipient edits cancel pending branches before dispatch")
+
+	local group = node(pc.path .. ".combat.actionlist.id-77", {parent=pc, name="Test",
+		gurpsactions={hurt, restore}})
+	hurt.seqtarget, restore.seqtarget, restore.condition = "self", "targets", ""
+	targets = {b}
+	seq.start(group)
+	assert(step("damage",pc).targets[1] == pc)
+	flush()
+	assert(step("heal",pc).targets[1] == b)
+	flush()
+	idle()
+	local oldChild = DB.getChild
+	DB.getChild = function(_,key) assert(key == "..."); return group end
+	ModifierStack.getTargeting = no
+	PowerActionManagerCore.performAction(nil, hurt)
+	assert(step("damage",pc).targets[1] == pc)
+	flush()
+	idle()
+	DB.getChild, ModifierStack.getTargeting, targets = oldChild, oldTarget, saved
+	print("PASS standalone sequences can start with Self and direct Self clicks ignore selected targets")
+end
+do
+	local saved = targets
+	local ability = node(list.path .. ".id-85", {parent=list, name="Bind", level=13})
+	local action = node(ability.path .. ".combataction", {parent=ability, seqresist="WILL",
+		seqpool="FP", seqcost=99, seqfailcost=99, showincombat=1})
+	local check = {path="id-1", type="roll", level=11, seqtarget="targets", condition="success"}
+	local mark = {path="id-2", type="effect", expression="Marked", condition="success"}
+	local restore = {path="id-3", type="heal", expression="1 HP", condition="failure"}
+	action.gurpsactions = {check, mark, restore}
+	targets = {a,b}
+	seq.start(action)
+	assert(step("ability", pc, 8).roll.sAbilityNode == ability.path)
+	flush()
+	assert(#thrown == 1 and step("ability",pc,7).roll.nTarget == 11)
+	flush()
+	local applied = step("effect",pc).targets
+	assert(#applied == 2 and applied[1] == a and applied[2] == b)
+	flush()
+	idle()
+	seq.start(action)
+	step("ability",pc,17)
+	flush()
+	assert(step("heal",pc).targets[1] == a)
+	assert(step("heal",pc).targets[1] == b)
+	flush()
+	idle()
+	assert(fatigue == 0)
+	targets = saved
+	print("PASS legacy target rolls check the caster once without filtering targets or charging either outcome")
+end
+do
+	local actions = AbilityActionsGURPS4e
+	for _, path in ipairs({"traits.adslist", "traits.perkslist", "traits.disadslist", "traits.quirkslist",
+			"traits.featureslist", "abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist"}) do
+		local listNode = node(pc.path .. "." .. path, {parent=pc})
+		local parent = node(listNode.path .. ".id-99", {parent=listNode, name=path, level=13, seqenabled=1, seqcost=999})
+		local action = node(parent.path .. ".combataction", {parent=parent, seqtarget="self", gurpsactions={
+			{path="id-1", type="roll", level=12}, {path="id-2", type="heal", expression="1 HP", condition="success"}
+		}})
+		assert(actions.getSheetActionSource(action.path) == pc.path)
+		local kind = path:match("^abilities%.(%a+)list$")
+		Session.IsHost, Session.UserName = false, "Pat"
+		if kind then
+			table.remove(action.gurpsactions, 1)
+			assert(seq.hasSequence(action) and actions.getOpeningAbility(action) == parent)
+			local button = RollableManager.getKind({["rollable_button_" .. kind]=true})
+			button.preview(nil, parent, pc)
+			idle()
+			button.roll(nil, nil, parent, pc)
+		else
+			seq.start(action)
+		end
+		assert(#thrown == 1)
+		local check = step("ability", pc, 8).roll
+		assert(check.sTargetDesc == path and check.sGurpsAction == action.path)
+		if kind then
+			assert(check.sAbilityNode == parent.path and check.sKind == kind:upper() and check.nTarget == 13)
+		end
+		Session.IsHost, Session.UserName = true, "GM"
+		flush()
+		local result = step("heal", pc)
+		assert(result.roll.sWeapon == path and result.targets[1] == pc)
+		flush()
+		idle()
+		if kind then
+			-- Combat dice use the live level without starting a sequence on either outcome.
+			local button = RollableManager.getKind({rollable_button_linkedability = true})
+			parent.level, action.showincombat = 15, 1
+			local savedTargets = targets
+			targets = {b}
+			for _,result in ipairs({8, 17}) do
+				action.gurpsactions[1].condition = result == 8 and "success" or "failure"
+				button.roll(nil, nil, action, pc)
+				local fromCombat = step("ability", pc, result).roll
+				assert(fromCombat.sAbilityNode == parent.path and fromCombat.nTarget == 15)
+				assert(not fromCombat.sGurpsUse and not fromCombat.sGurpsAction)
+				flush()
+				idle()
+			end
+			pressRun(action)
+			assert(step("ability", pc, 17).roll.sGurpsAction == action.path)
+			flush()
+			assert(step("heal", pc).targets[1] == pc)
+			flush()
+			idle()
+			action.seqtarget, targets = "", {}
+			local before = #warnings
+			button.roll(nil, nil, action, pc)
+			assert(not step("ability", pc, 17).roll.sGurpsUse and #warnings == before)
+			flush()
+			idle()
+			pressRun(action)
+			assert(#warnings == before + 1 and warnings[#warnings] == "gurps_sequence_target")
+			idle()
+			targets = {b}
+			pressRun(action)
+			targets = {a}
+			step("ability", pc, 17)
+			flush()
+			assert(step("heal", pc).targets[1] == b)
+			flush()
+			idle()
+			targets = savedTargets
+			action.gurpsactions[1].condition = "manual"
+			assert(not seq.hasSequence(action))
+			button.roll(nil, nil, action, pc)
+			assert(not step("ability", pc, 9).roll.sGurpsUse)
+			flush()
+			idle()
+			-- A user-added Roll in first position is a conditional follow-up.
+			action.gurpsactions = {{path="id-1", type="roll", level=10, condition="success"}}
+			assert(not actions.getOpeningStep(action))
+			pressRun(action)
+			step("ability", pc, 17)
+			flush()
+			idle()
+			pressRun(action)
+			step("ability", pc, 8)
+			flush()
+			assert(step("ability", pc, 10).roll.nTarget == 10)
+			flush()
+			idle()
+		end
+	end
+	assert(not actions.getSheetActionSource(pc.path .. ".traits.resourcelist.id-1.combataction"))
+	assert(not actions.getSheetActionSource(pc.path .. ".abilities.adslist.id-1.combataction"))
+	print("PASS Combat dice for skills, spells, powers and other abilities skip follow-ups and target checks while Run executes them")
+	print("PASS player sequences on all nine trait and ability lists use the source name and independent settings")
+end
 assert(PowerActionManagerCore.callActionTypeFunction("fnExtension", heal, {sType="heal"}) == "retained")
 local built = 0
 PowerActionManagerCore.overrideActionType("heal", {fnGetGurpsRolls=function(n, data)

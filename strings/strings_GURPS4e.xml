@@ -143,6 +143,7 @@
 	<string name="char_label_armorshield">ARMOR/SHIELD</string>
 	<string name="char_label_block">BLOCK</string>
 	<string name="char_label_combat_defenses">DEFENSES</string>
+	<string name="char_label_combat_actions">ACTIONS</string>
 	<string name="char_label_combat_injuryandfatigue">INJURY &amp; FATIGUE</string>
 	<string name="char_label_db">DB</string>
 	<string name="char_label_dr">DR</string>
@@ -822,29 +823,52 @@
 	<string name="effect_builder_tooltip_choice_heal">Change your healing rolls. Filter by HP, FP or ability name.</string>
 	<string name="effect_builder_tooltip_choice_vs_heal">Change healing rolled for you. Filter by HP, FP or ability name.</string>
 
-	<string name="gurps_view_standard">Standard</string>
-	<string name="gurps_view_prepare">Preparation</string>
-	<string name="gurps_view_combat">Combat</string>
-	<string name="gurps_hint_standard">Switch views to prepare ability actions.</string>
-	<string name="gurps_hint_prepare">Tick left for Combat, right to link actions.</string>
-	<string name="gurps_hint_combat">Prepared abilities and equipped items</string>
-	<string name="gurps_action_ready">Show this ability and its actions in Combat.</string>
-	<string name="gurps_add_heal">+ Heal</string>
-	<string name="gurps_add_damage">+ Damage</string>
-	<string name="gurps_add_effect">+ Effect</string>
-	<string name="gurps_action_skill">Skill</string>
-	<string name="gurps_action_spell">Spell</string>
-	<string name="gurps_action_power">Power</string>
-	<string name="gurps_action_other">Other</string>
+	<string name="gurps_add_action">Add an action</string>
+	<string name="gurps_action_name">Action name</string>
+	<string name="gurps_action_steps">Steps</string>
+	<string name="gurps_action_after_roll">Steps after roll</string>
+	<string name="gurps_action_roll_only">Roll this ability only.</string>
+	<string name="gurps_action_show_steps">Show or hide action steps</string>
+	<string name="gurps_action_show_in_combat">Show in Combat Actions</string>
+	<string name="gurps_action_import">Import old steps</string>
+	<string name="gurps_action_import_hint">Copy the previous steps and targeting. Disabled sequences import as manual steps.</string>
+	<string name="gurps_action_import_failed">Could not copy the old steps. The original setup is unchanged.</string>
+	<string name="gurps_action_linked_hint">Rename this action or uncheck Show in Combat Actions on the original trait or ability.</string>
+	<string name="gurps_action_move_up">Move step up</string>
+	<string name="gurps_action_move_down">Move step down</string>
+	<string name="gurps_action_add_step">Add action step</string>
+	<string name="gurps_action_step_name">Step name</string>
+	<string name="gurps_action_add">Add step</string>
+	<string name="gurps_action_more">More details</string>
+	<string name="gurps_action_when">Run on</string>
+	<string name="gurps_action_recipient">Recipient</string>
+	<string name="gurps_action_always">Always</string>
+	<string name="gurps_action_rolltype">Roll type</string>
+	<string name="gurps_action_select_type">Select type</string>
+	<string name="gurps_action_select_roll">Select roll</string>
+	<string name="gurps_action_no_rolls">No entries on sheet</string>
+	<string name="gurps_action_fixed_roll">Fixed level</string>
+	<string name="gurps_action_modifier">Modifier</string>
+	<string name="gurps_action_target">Target</string>
+	<string name="gurps_action_mod_hint">Add a bonus or penalty to this step only.</string>
+	<string name="gurps_action_target_hint">Sheet score plus this step's modifier. Effects and temporary modifiers apply when rolling.</string>
+	<string name="gurps_action_field_heal">Healing</string>
+	<string name="gurps_action_field_damage">Damage</string>
+	<string name="gurps_action_field_effect">Effect</string>
+	<string name="gurps_action_roll">Roll</string>
 	<string name="gurps_action_heal">Heal</string>
 	<string name="gurps_action_damage">Damage</string>
 	<string name="gurps_action_effect">Effect</string>
-	<string name="gurps_duration">Duration in turns. Use 0 for no expiry.</string>
-	<string name="gurps_action_hint_heal">Enter a healing amount such as 1d+1 HP or 3 FP.</string>
-	<string name="gurps_action_hint_damage">Enter a damage expression such as 2d burn.</string>
-	<string name="gurps_action_hint_effect">Enter an effect such as Blessing; CHECK: 1.</string>
+	<string name="gurps_duration">Duration in the selected unit. A countdown of 0 never expires.</string>
+	<string name="gurps_action_hint_roll">Choose a roll type and a roll from the acting character's sheet.</string>
+	<string name="gurps_action_roll_missing">This roll has no usable score. Check the sheet or select another roll.</string>
+	<string name="gurps_action_duplicate">Multiple abilities match. Select the specific entry in the Roll step.</string>
+	<string name="gurps_action_hint_heal">Use dice or a fixed amount, such as 1d+1 HP or 3 FP.</string>
+	<string name="gurps_action_hint_damage">Enter the dice and damage type, such as 2d burn.</string>
+	<string name="gurps_action_hint_effect">Use the pencil to build an effect. Click SEC to change units and the stacked buttons to set timing.</string>
 
 	<string name="tab_gurps_party">GM</string>
+	<string name="gurps_party_attribute">Attribute</string>
 	<string name="gurps_party_query">Attribute or skill</string>
 	<string name="gurps_party_preview">Refresh</string>
 	<string name="gurps_party_roll">Roll party</string>
@@ -859,29 +883,29 @@
 	<string name="gurps_party_current">Current value</string>
 	<string name="gurps_party_maximum">Maximum value</string>
 
-	<string name="gurps_sequence_enable">Enable a sequence and configure its linked actions. Use Run in Combat.</string>
-	<string name="gurps_sequence_run">Run</string>
-	<string name="gurps_sequence_run_hint">Check this ability, resolve resistance, spend the cost once and run linked actions.</string>
+	<string name="gurps_sequence_run_hint">Run this sequence in the order shown.</string>
+	<string name="gurps_sequence_setup">This sequence is disabled.</string>
+	<string name="gurps_sequence_empty">Add a roll or set a step to Always to run this sequence.</string>
 	<string name="gurps_sequence_targets">Targets</string>
 	<string name="gurps_sequence_self">Self</string>
-	<string name="gurps_sequence_noresist">No resist</string>
-	<string name="gurps_sequence_resist_hint">Each target rolls against this attribute. A success prevents the linked actions for that target.</string>
-	<string name="gurps_sequence_hint">Set costs and triggers</string>
-	<string name="gurps_sequence_fp">FP</string>
-	<string name="gurps_sequence_pool_hint">Leave blank for FP, or enter an exact resource name from this character.</string>
-	<string name="gurps_sequence_cost_hint">Spend this many points once for this check result. Zero is free.</string>
+	<string name="gurps_action_targets_hint">Apply this step to the selected targets. Click to switch to Self.</string>
+	<string name="gurps_action_self_hint">Apply this step once to the acting character. Click to switch to Targets.</string>
+
+
+
+
+
 	<string name="gurps_sequence_manual">Manual</string>
 	<string name="gurps_sequence_success">Success</string>
 	<string name="gurps_sequence_failure">Failure</string>
-	<string name="gurps_sequence_either">Either</string>
 	<string name="gurps_sequence_when_hint">Select which check result runs this action. Manual actions run only when clicked or dragged.</string>
-	<string name="gurps_sequence_invalid">Check the ability level, costs and linked action expressions.</string>
-	<string name="gurps_sequence_insufficient">The character has too few points to pay the sequence cost.</string>
-	<string name="gurps_sequence_changed">The sequence settings changed while a roll was pending. No points were spent.</string>
-	<string name="gurps_sequence_pool">The resource name must match exactly one character resource.</string>
-	<string name="gurps_sequence_target">Select a combat tracker target or choose Self in Preparation.</string>
+	<string name="gurps_sequence_invalid">Check the ability level and linked action expressions.</string>
+
+	<string name="gurps_sequence_changed">The sequence settings changed while a roll was pending.</string>
+
+	<string name="gurps_sequence_target">Select a combat tracker target or set the steps to Self.</string>
 	<string name="gurps_sequence_sync">Wait for the combat tracker to finish syncing, then run the sequence again.</string>
-	<string name="gurps_resistance_roll">[RESISTANCE]</string>
-	<string name="gurps_resistance_missing">Skipped a target with no resistance score.</string>
-	<string name="gurps_resistance_cancelled">Cancelled pending GURPS resistance requests.</string>
+
+
+
 </root>

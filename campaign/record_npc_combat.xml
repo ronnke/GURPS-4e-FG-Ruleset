@@ -49,6 +49,9 @@
 				</anchored>
 				<class>npc_list_defense</class>
 			</sub_content_top>
+			<sub_content_top name="actions">
+				<class>common_list_actions</class>
+			</sub_content_top>
 		</sheetdata>
 	</windowclass>
 

@@ -10,15 +10,16 @@ EffectQueryManager.onInit()
 EffectManagerGURPS4e.onInit()
 ActionEffect.onTabletopInit()
 for _,manager in ipairs({ActionGeneral, ActionAbility, ActionMelee, ActionRanged, ActionDefense,
-	ActionDamage, ActionHeal, ActionReaction, ActionInitiative, ActionInjuryRoll, ResistanceManagerGURPS4e}) do
+	ActionDamage, ActionHeal, ActionReaction, ActionInitiative, ActionInjuryRoll}) do
 	manager.onInit()
 end
 local types = {
 	dice=ActionGeneral, ability=ActionAbility, melee=ActionMelee, ranged=ActionRanged,
 	dodge=ActionDefense, parry=ActionDefense, block=ActionDefense, damage=ActionDamage,
 	heal=ActionHeal, reaction=ActionReaction, initiative=ActionInitiative,
-	injuryroll=ActionInjuryRoll, injuryrollmanual=ActionInjuryRoll, resistance=ResistanceManagerGURPS4e,
+	injuryroll=ActionInjuryRoll, injuryrollmanual=ActionInjuryRoll,
 }
+assert(not GameSystem.actions.resistance and not GameSystem.actions.gurpsresistrequest)
 for kind in pairs(GameSystem.actions) do
 	-- Core owns table and effect. Effect dice only register a result callback.
 	if kind == "effectdice" then
@@ -27,7 +28,7 @@ for kind in pairs(GameSystem.actions) do
 		assert(ActionsManager.getResultHandler(kind) == ActionEffect.onEffect)
 	elseif kind ~= "table" then
 		local m = assert(types[kind], kind)
-		local mod = kind == "resistance" and ActionAbility.modRoll or (m.modRoll or m.modHeal)
+		local mod = m.modRoll or m.modHeal
 		assert(mod and ActionsManager.getModHandler(kind) == mod, kind)
 		assert(m.onRoll and ActionsManager.getResultHandler(kind) == m.onRoll, kind)
 		if m == ActionDefense then assert(ActionsManager.getTargetingHandler(kind) == m.getTargeting) end

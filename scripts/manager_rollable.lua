@@ -20,9 +20,31 @@ local function successKind(sName, fnGetRoll)
 end
 
 local function abilityKind(sName, sRollKind)
-	return successKind(sName, function(_, node)
-		return ActionAbility.getNodeRoll(sRollKind, node);
-	end);
+	local function getRoll(node)
+		if sRollKind then
+			return ActionAbility.getNodeRoll(sRollKind, node);
+		end
+		return AbilityActionsGURPS4e.getCheck(DB.getParent(node));
+	end
+	return {
+		name = sName,
+		roll = function(draginfo, _, node, rActor)
+			local rRoll = getRoll(node);
+			-- Only source-sheet buttons supply a roll kind. In Combat the
+			-- linked dice button checks the ability and Run owns the sequence.
+			if sRollKind then
+				rRoll.bGurpsSheetRoll = true;
+			end
+			ActionsManagerGURPS4e.performAction(draginfo, rActor, rRoll);
+		end,
+		preview = function(_, node, rActor)
+			local rRoll = getRoll(node);
+			if not sRollKind then
+				return AbilityActionsGURPS4e.getCheckTooltip(rActor, rRoll);
+			end
+			return ActionsManagerGURPS4e.getRollPreviewText(rActor, rRoll);
+		end,
+	};
 end
 
 local function getDefenseTarget(control, node)
@@ -62,8 +84,8 @@ local _tKinds = {
 	abilityKind("spell", "SPELL"),
 	abilityKind("power", "POWER"),
 	abilityKind("other", "OTHER"),
+	abilityKind("linkedability"),
 	abilityKind("ability", "ABILITY"),
-	successKind("prepared", function(_, node) return AbilityActionsGURPS4e.getCheck(node); end),
 	{
 		name = "abilityaction",
 		roll = function(draginfo, _, node) PowerActionManagerCore.performAction(draginfo, node); end,

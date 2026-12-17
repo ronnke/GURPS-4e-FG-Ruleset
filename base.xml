@@ -45,10 +45,10 @@
 
 	<includefile source="campaign/record_char.xml" />
 	<includefile source="campaign/record_char_main.xml" />
+	<includefile source="campaign/record_char_actions.xml" />
 	<includefile source="campaign/record_char_traits.xml" />
 	<includefile source="campaign/record_char_abilities.xml" />
 	<includefile source="campaign/record_char_combat.xml" />
-	<includefile source="campaign/record_char_actions.xml" />
 	<includefile source="ps/ps_gurps.xml" />
 	<includefile source="campaign/record_char_inventory.xml" />
 	<includefile source="campaign/record_char_notes.xml" />
@@ -192,8 +192,8 @@
 	<script name="InjuryRollPendingManagerGURPS4e" file="scripts/manager_injuryroll_pending_GURPS4e.lua" />
 	<script name="ConsciousnessManagerGURPS4e" file="scripts/manager_consciousness_GURPS4e.lua" />
 
-	<!-- Opt-in sequences, resistance and disabled action checks -->
+	<!-- Opt-in sequences and disabled action checks -->
 	<script name="AbilitySequenceGURPS4e" file="scripts/manager_ability_sequence_GURPS4e.lua" />
-	<script name="ResistanceManagerGURPS4e" file="scripts/manager_resistance_GURPS4e.lua" />
+
 	<script name="DisabledRollManagerGURPS4e" file="scripts/manager_disabledroll_GURPS4e.lua" />
 </root>

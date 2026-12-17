@@ -15,7 +15,11 @@ function onLockModeChanged(bReadOnly)
 	WindowManager.callSafeControlsSetLockMode(self, { "basicspeed", "move", "sizemodifier", "reach", "swing", "thrust", "reactionmodifiers" }, bReadOnly);
 
 	WindowManager.callSafeControlsSetLockMode(self, { "traits" }, bReadOnly);
-	traits_label.setVisible(WindowManager.getAnyControlVisible(self, { "traits" }));
+	local bShow = not bReadOnly or WindowManager.getAnyControlVisible(self, { "traits" })
+			or DB.getChild(getDatabaseNode(), "traits.combataction") ~= nil;
+	traits_label.setVisible(bShow);
+	iactions.setVisible(bShow);
+	AbilityActionsGURPS4e.updateSheetActions(self, bReadOnly);
 end
 
 function onDrop(_, _, draginfo)

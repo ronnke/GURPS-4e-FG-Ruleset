@@ -94,39 +94,47 @@ Filters for `DMG`: `melee`, `ranged`, weapon name, mode name and damage type (`c
 
 `IMMUNE:` also takes an effect name, which stops that effect being added (`IMMUNE: shock`), or one of the rolls after injury (section 7).
 
-### Ability sequences
+### Combat actions
 
-**Run** on a prepared ability can link a check to healing, damage and timed effects. Individual action buttons, ordinary checks and party checks remain independent. A sequence uses its own settings. It does not infer costs, maintenance or resistance from the descriptive text of a spell.
+Open **Combat** on a PC or NPC and click **+** beside **Actions** below **Defenses**. Name the action. The list sorts alphabetically. The details arrow opens the steps. Use the **+** inside the expanded row to add a step and its cog to edit the details later.
 
-To set up a healing spell, follow these steps.
+On an unlocked PC sheet, open the arrow beside a trait, skill, spell, power or entry under **Other**. For spells, open **Details** and look below the spell fields. Add a step with **+**. Once you save a step, check **Show in Combat Actions** to list it under **Combat → Actions** below your standalone actions. A single step is enough, even if you set it to **Manual**.
 
-1. Open the PC's **Combat** tab, switch to **Preparation** and tick the spell's left checkbox. Tick the box beside **+ Heal** to open the sequence settings.
-2. Leave **Targets** and **No resist** selected. Leave the resource field blank for FP. Set **Success** to 2 and **Failure** to 1.
-3. Add **+ Heal**, enter `1d+1 HP` and change **Manual** to **Success**. Add **+ Effect**, enter `Rested; PER: 1`, set the duration to 3 turns and choose **Success**.
-4. Switch to **Combat**, select a recipient in the combat tracker and click **Run**. A successful check spends 2 FP, rolls healing and applies the timed effect. Failure spends 1 FP and skips both actions.
+On NPC sheets, use the arrow on an **Abilities** row. NPC skills, spells, powers and other abilities share this list. The **Traits** field on **Main** is free text, so its arrow configures one sequence for the whole field.
 
-| Trigger | When the action runs |
-|---|---|
-| Manual | Only from its own button or drag |
-| Success | The ability succeeds and the target does not resist |
-| Failure | The initial ability check fails |
-| Either | Either branch, excluding targets that resisted |
+The two views share the same steps. Edit them in either place. Rename the entry on its original tab or uncheck **Show in Combat Actions** there to hide it without losing the setup.
 
-**Targeting and resistance.** Run captures the selected combat tracker targets when clicked. Choose **Self** to use the caster's own tracker entry instead. Selecting a resistance attribute requests a separate success roll for each target after a successful check. This uses the target's modified score. A Quick Contest requires manual resolution. A missing or disabled resistance check excludes that target. If every target resists, the sequence ends without charging a success cost.
+**Older campaigns.** Unlock the sheet and expand the original ability. If the new editor is empty and the previous setup has configured steps, click **Import old steps**. This copies the steps and targeting while leaving the original setup intact. Action sequences ignore stored resistance and resource costs. Disabled sequences import as **Manual**. Check **Show in Combat Actions** separately to display the imported setup in Combat.
 
-**Costs.** An exact, case-insensitive resource name must identify one resource on the PC sheet. The character needs enough points for the larger of the two costs before rolling. The GM checks the balance again before spending, respects the resource minimum, and charges once per use across all targets. Automatic FP costs stop at zero. Changing the cost, pool, targeting mode or resistance attribute while a check is pending cancels the sequence. An effect containing `FPCOST` still charges its bearer separately, so avoid entering the same cost twice.
+On the original **Skills**, **Spells**, **Powers**, **Other** or NPC **Abilities** tab, the normal roll button starts the sequence. In **Combat Actions**, the dice icon makes just the ability check at its current level. Use the lightning icon to run the whole sequence. Add only the steps you want to run afterwards. For example, on a First Aid skill add a **Heal** of `1d HP` set to **Success**. Rolling First Aid from Skills or clicking the Combat lightning icon triggers the heal on success. Any **Roll** step you add is an extra check. Choose **Manual** for steps you only want to use individually.
 
-The GM selects the matching actions when the ability check resolves. Adding, removing or editing a matching action while resistance is pending cancels the use before payment. Edits to unrelated manual actions leave the use intact.
+The **Combat** lightning button runs a sequence with two or more configured automatic steps. The opening ability roll counts as one, so a linked skill, spell, power or other ability needs only one follow-up set to **Always**, **Success** or **Failure**. Traits and standalone actions need two configured automatic steps. Blank and **Manual** steps do not count.
 
-**Manual dice entry.** Cancelling a linked roll stops the remaining actions for that use. It preserves completed actions, paid costs and other queued uses. Cancelling a player's resistance roll hands it to the GM. If the GM cancels the resistance roll, that target is excluded.
+Use the same dropdown arrow whether the sheet is locked or unlocked. On a locked sheet, the dropdown shows compact step icons. Hover for the step name, details, recipient and trigger where applicable. Click or drag an icon to use one step. On an unlocked sheet, the dropdown shows the full editor. If you change the lock while the dropdown is open, its contents switch in place. Spells use the existing **Details** arrow. The **Combat** tab keeps its own expand and collapse controls.
 
-**Removed targets.** Run captures the combatants you selected when you clicked it. Removing a combatant from the tracker excludes it from pending linked actions, even if it is added back before the GM receives the request. When no eligible target remains before payment, the use costs nothing. Removing a target after payment does not refund the cost. If the tracker is still syncing, wait for it to update and click Run again.
+Choose a type, give the step a name and enter its details. Click **Add step** to save it. You can repeat any type. New steps go at the end. On an unlocked sheet, use the up and down arrows on a step to move it one place. The editor, compact icons and sequence all use the saved order. A linked ability always rolls first. Hover to see the name and values, click to use a single step or drag it to a target.
 
-**Order and privacy.** Linked actions run in creation order. An action completes when its roll resolves. Damage decisions still go through the existing GM damage workflow. An active player rolls public resistance automatically for their PC. The GM handles unowned characters, secret checks and disconnected owners. Secret follow-ups stay secret. The GM can use `/cancelresists` to discard all pending resistance requests or CoreRPG's `/cq` to clear queued actions. Neither command reverses completed actions or paid costs.
+For a standalone Combat action, create **First Aid** and add a **Roll**. Set **Roll type** to **Skill**, then select **First Aid** from the character's skills. The list shows the current level beside each name. Enter a bonus or penalty in **Modifier**. For a skill of 14 and a modifier of −2, **Target** shows 12. The target updates from the sheet. Effects and temporary modifiers apply when rolling.
+
+PCs can choose **Attribute**, **Skill**, **Spell**, **Power** or **Other**. NPCs use **Attribute** or their combined **Ability** list. To replace a saved roll, open its cog and select a type and an entry. Older rolls keep their original name lookup or fixed level until you select a replacement. If you delete a linked ability, select a new entry for the step.
+
+Add a **Heal** named **Treat wounds**, enter `1d HP` and set **Run on** to **Success**. Select a recipient in the combat tracker or choose **Self**. Click the lightning button to make the check and heal only on success. Clicking the healing icon directly skips the check.
+
+The opening ability check or a first Roll step determines which **Success** and **Failure** steps run. Without an opening check the sequence uses the success branch. **Always** is the default. **Manual** steps run only when clicked or dragged.
+
+**Targeting each step.** All Roll steps use the acting character's score, including steps previously set to Targets. They do not request resistance rolls or filter out recipients. Heal, Damage and Effect steps offer **Targets** or **Self** when adding a step or opening its cog. New steps of these types default to **Targets**. Existing ones retain their previous settings.
+
+Action sequences do not deduct FP or other resources. An effect that explicitly includes `FPCOST` still charges the bearer when added.
+
+For example, add **Damage** of `1d burn` on **Targets** and **Heal** of `2 HP` on **Self**. Set both to **Success**. With two targets selected, a successful check deals damage to each target and heals the acting character once. The order follows the list. Clicking a step icon also uses its setting. Dragging an individual step directly to a character chooses that recipient for that use.
+
+Select combat tracker targets before rolling or drag the ability roll to a target. Changing the selection after the roll starts has no effect. Turning targeting off ignores the current selection. Without a selection, a mixed sequence can still run its eligible **Self** steps and skips **Targets** steps. A check with only **Targets** follow-ups still rolls without applying them. The acting character needs a combat tracker entry for **Self** steps. Removing a combatant from the tracker excludes it from pending steps, even if you add it back before the GM receives the request.
+
+**Manual dice entry.** Cancelling a linked roll stops the remaining steps for that use. Completed steps and other queued sequences are preserved. The GM can use `/cq` to clear queued actions.
 
 ### Healing rolls
 
-On the PC Combat tab, switch to **Preparation**, add **+ Heal** to an ability and enter a fixed amount or dice. Use `3` or `1d+1 HP` to restore HP and `2 FP` to restore FP. Click with a target selected or drag the action onto a recipient. An untargeted roll reports the result without applying it.
+On the PC or NPC Combat tab, expand an action, click **+**, choose **Heal** and enter a fixed amount or dice. Use `3` or `1d+1 HP` to restore HP and `2 FP` to restore FP. Click with a target selected or drag the action onto a recipient. An untargeted roll reports the result without applying it.
 
 | Tag | Put on | Changes | Example |
 |---|---|---|---|

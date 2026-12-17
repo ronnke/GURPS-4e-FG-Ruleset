@@ -252,11 +252,11 @@ function performAction(draginfo, rActor, rRoll)
 	ActionsManager.performAction(draginfo, rActor, rRoll);
 end
 
-function performMultiAction(draginfo, rActor, sType, tRolls)
+function performMultiAction(draginfo, rActor, sType, tRolls, rTarget)
 	if not tRolls or (#tRolls == 0) then
 		return;
 	end
-	if #tRolls == 1 then
+	if #tRolls == 1 and not rTarget then
 		ActionsManagerGURPS4e.performAction(draginfo, rActor, tRolls[1]);
 		return;
 	end
@@ -269,7 +269,11 @@ function performMultiAction(draginfo, rActor, sType, tRolls)
 	if Session.IsHost and CombatManager.isCTHidden(ActorManager.getCTNode(rActor)) then
 		setRollsSecret(tRolls);
 	end
-	ActionsManager.performMultiAction(draginfo, rActor, sType, tRolls);
+	if rTarget and not draginfo then
+		ActionsManager.actionDirect(rActor, sType, tRolls, { { rTarget } });
+	else
+		ActionsManager.performMultiAction(draginfo, rActor, sType, tRolls);
+	end
 end
 
 function build3d6Roll(sType, sDesc, sTargetDesc, nTarget, nMod)
