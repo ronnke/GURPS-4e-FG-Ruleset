@@ -42,6 +42,9 @@
 	<icon name="button_toggle_visible" file="graphics/buttons/button_toggle_visible.png" />
 	<icon name="button_toggle_gm" file="graphics/buttons/button_toggle_gm.png" />
 
+	<icon name="button_action_execute" file="graphics/buttons/button_action_execute.png" />
+	<icon name="button_action_execute_down" file="graphics/buttons/button_action_execute_down.png" />
+
 	<icon name="button_action_parry" file="graphics/buttons/button_action_parry.png" />
 	<icon name="button_action_parry_down" file="graphics/buttons/button_action_parry_down.png" />
 

@@ -3,6 +3,8 @@
 -- attribution and copyright information.
 --
 
+ATTRIBUTES = { "ST", "DX", "IQ", "HT", "Will", "Per" };
+
 function onInit()
 	if Session.IsHost then
 		WindowTabManager.registerTab("partysheet_host", { sName = "gurps", sTabRes = "tab_gurps_party", sClass = "ps_gurps" });

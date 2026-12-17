@@ -170,6 +170,13 @@
 			<!-- Spell Detail Section -->
 			<sub_content_section_top name="details">
 				<class>char_section_spelldetails</class>
+				<script>
+					function onVisibilityChanged()
+						if isVisible() and subwindow then
+							AbilityActionsGURPS4e.openSheetEditor(subwindow);
+						end
+					end
+				</script>
 			</sub_content_section_top>
 
 			<!-- Modifiers Section -->
@@ -189,6 +196,9 @@
 			end
 			function onLockModeChanged(bReadOnly)
 				WindowManager.callSafeControlsSetLockMode(self, { "page", "college", "resist", "costmaintain", "duration", "time" }, bReadOnly);
+				if parentcontrol.window.idetails.getValue() == 1 then
+					AbilityActionsGURPS4e.openSheetEditor(self, bReadOnly);
+				end
 			end
 		</script>
 		<sheetdata>
@@ -224,6 +234,12 @@
 				<static textres="ability_page_label" />
 			</label_content_column>
 			<string_content_columnh name="page" />
+			<sub_content_top name="actioneditor">
+				<anchored>
+					<top relation="relative" offset="8" />
+				</anchored>
+				<invisible />
+			</sub_content_top>
 		</sheetdata>
 	</windowclass>
 </root>

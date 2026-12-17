@@ -3,29 +3,68 @@
 -- attribution and copyright information.
 --
 
+local _bReadOnly;
+
 function onInit()
+	DB.addHandler(DB.getPath(getDatabaseNode(), "steporder"), "onUpdate", self.onOrderChanged);
 	DB.addHandler(DB.getPath(getDatabaseNode(), "type"), "onUpdate", self.updateMode);
+	if name then
+		DB.addHandler(DB.getPath(getDatabaseNode(), "expression"), "onUpdate", self.updateMode);
+		self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+	end
 	self.updateMode();
 end
 
 function onClose()
+	DB.removeHandler(DB.getPath(getDatabaseNode(), "steporder"), "onUpdate", self.onOrderChanged);
 	DB.removeHandler(DB.getPath(getDatabaseNode(), "type"), "onUpdate", self.updateMode);
+	if name then
+		DB.removeHandler(DB.getPath(getDatabaseNode(), "expression"), "onUpdate", self.updateMode);
+	end
+end
+
+function onLockModeChanged(bReadOnly)
+	if name then
+		_bReadOnly = bReadOnly;
+		name.setReadOnly(bReadOnly);
+		idelete.setVisible(not bReadOnly);
+		self.updatePosition(AbilityActionsGURPS4e.getOrderedSteps(windowlist.window.getDatabaseNode()));
+	end
+end
+
+function updatePosition(tSteps)
+	local node = getDatabaseNode();
+	local bMove = not _bReadOnly and #tSteps > 1;
+	movesteps.setVisible(bMove);
+	moveup.setVisible(bMove and tSteps[1] ~= node);
+	movedown.setVisible(bMove and tSteps[#tSteps] ~= node);
+	if details.subwindow and DB.getValue(node, "type", "") == "roll" then
+		details.subwindow.updateDisplay();
+	end
+end
+
+function onOrderChanged()
+	windowlist.applySort();
+	if name then
+		windowlist.onListChanged();
+	end
+end
+
+function moveStep(nDirection)
+	if not _bReadOnly and not WindowManager.getWindowReadOnlyState(self) then
+		AbilityActionsGURPS4e.moveStep(getDatabaseNode(), nDirection);
+	end
 end
 
 function updateMode()
 	local node = getDatabaseNode();
 	local sType = PowerActionManagerCore.getActionType(node);
-	local bEdit = windowlist.window.canEdit();
-	local bConfigure = bEdit and windowlist.window.seqenabled.getValue() == 1;
-	seqwhen.setVisible(bConfigure);
-	expression.setAnchor("left", "", "left", "absolute", bConfigure and 209 or 112);
-	expression.setReadOnly(not bEdit);
-	duration.setReadOnly(not bEdit);
-	duration.setVisible(sType == "effect");
-	idelete.setVisible(bEdit);
 	if sType ~= "" then
-		kind.setValue(Interface.getString("gurps_action_" .. sType));
-		expression.setTooltipText(Interface.getString("gurps_action_hint_" .. sType));
 		execute.setIcons(PowerActionManagerCore.getActionButtonIcons(node));
+		if name then
+			kind.setValue(Interface.getString("gurps_action_" .. sType));
+			local sText = PowerActionManagerCore.getActionText(node);
+			name.setEmptyText(sText ~= "" and sText or Interface.getString("gurps_action_step_name"));
+		end
 	end
 end

@@ -3,14 +3,12 @@
 -- attribution and copyright information.
 --
 
-local _rSource, _sStep, _sResistance;
+local _rSource, _sStep;
 local _bSubmitted = false;
 
 function setData(rRoll, rSource, aTargets)
 	if rRoll.sGurpsStep and AbilitySequenceGURPS4e.getCurrentStep(rSource, rRoll.sGurpsStep) then
 		_rSource, _sStep = rSource, rRoll.sGurpsStep;
-	elseif rRoll.sType == "resistance" and rRoll.sResistId then
-		_rSource, _sResistance = rSource, rRoll.sResistId;
 	end
 	super.setData(rRoll, rSource, aTargets);
 end
@@ -42,11 +40,7 @@ end
 
 function onClose()
 	super.onClose();
-	if not _bSubmitted then
-		if _sStep then
-			AbilitySequenceGURPS4e.cancelManualStep(_rSource, _sStep);
-		elseif _sResistance then
-			ResistanceManagerGURPS4e.cancelManualRoll(_rSource, _sResistance);
-		end
+	if not _bSubmitted and _sStep then
+		AbilitySequenceGURPS4e.cancelManualStep(_rSource, _sStep);
 	end
 end

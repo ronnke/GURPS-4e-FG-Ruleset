@@ -8,7 +8,6 @@ actions = {
 	["table"] = { sIcon = "action_table" },
 	["effect"] = { sIcon = "action_effect", sTargeting = "all" },
 	["ability"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = false },
-	["resistance"] = { sIcon = "action_roll", bUseModStack = false, bAddMod = false },
 	["melee"] = { sIcon = "action_melee", bUseModStack = true, bAddMod = false, sTargeting = "each" },
 	["ranged"] = { sIcon = "action_ranged", bUseModStack = true, bAddMod = false, sTargeting = "each" },
 	["dodge"] = { sIcon = "action_defense", bUseModStack = true, bAddMod = false, sTargeting = "all" },

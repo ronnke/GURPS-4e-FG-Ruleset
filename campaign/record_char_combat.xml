@@ -44,32 +44,6 @@
 		<sheetdata>
 			<anchor_content_top />
 
-			<button_stringcycler name="actionmode">
-				<anchored position="insidetopleft" offset="14,4" width="105" />
-				<sourceless />
-				<parameters>
-					<defaultlabelres>gurps_view_standard</defaultlabelres>
-					<labelsres>gurps_view_prepare|gurps_view_combat</labelsres>
-					<values>prepare|combat</values>
-				</parameters>
-				<script>
-					function onValueChanged()
-						window.updateMode();
-					end
-				</script>
-			</button_stringcycler>
-			<label name="modehint">
-				<anchored to="actionmode" position="righthigh" offset="16,0">
-					<right parent="contentanchor" offset="-4" />
-				</anchored>
-			</label>
-			<spacer_content_top name="mode_space">
-				<anchored height="32" />
-			</spacer_content_top>
-			<sub_content_hidden_top name="quickactions">
-				<invisible />
-			</sub_content_hidden_top>
-
 			<sub_content_top name="meleecombat">
 				<anchored>
 					<top position="relative" postoffset="10" />
@@ -87,6 +61,9 @@
 					<top position="relative" postoffset="10" />
 				</anchored>
 				<class>char_list_defense</class>
+			</sub_content_top>
+			<sub_content_top name="actions">
+				<class>common_list_actions</class>
 			</sub_content_top>
 		</sheetdata>
 	</windowclass>

@@ -6,19 +6,21 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 
 ### Character actions and party checks
 
-- On the PC Combat tab, click **Standard** to cycle through **Preparation** and **Combat**. Standard keeps the full equipment lists. Preparation shows skills, spells, powers and other abilities. Tick an ability to show it in Combat alongside equipped items. Switching views leaves the underlying lists intact.
-- In Preparation, use **+ Heal**, **+ Damage** or **+ Effect** to add an action to an ability and prepare it. Enter an amount such as `1d+1 HP`, a damage expression such as `2d burn`, or an effect such as `Focus; IQ: 1`. The number beside an effect sets its duration in turns. Use zero for no expiry. Click a roll button or drag it to a target. Each action runs separately.
+- On PC and NPC sheets, **Combat** now shows **Actions** below **Defenses**. The three PC views have been removed.
+- Click **+** on the Actions heading to create a named row. Rows sort alphabetically. Click the details arrow to open its steps, then the **+** inside to add a **Roll**, **Heal**, **Damage** or **Effect**. Give the step a name and use its cog to edit the details later.
+- Unlock a PC or NPC sheet and use the up and down arrows to reorder action steps. The compact icons and the sequence follow the saved order. Linked abilities still start with their normal roll.
+- On a PC, open the arrow beside any trait, skill, spell, power or entry under **Other** to add the same steps. Check **Show in Combat Actions** to use them from Combat. Edits appear in both places. Unchecking hides the row and keeps its steps.
+- For previously prepared abilities, **Import old steps** copies the old setup into an empty, unlocked ability editor. The original stays intact. Disabled sequences import as **Manual** steps.
+- In **Combat Actions**, the dice icon rolls only the linked ability. Use the lightning icon to run the full sequence. The opening ability check and one configured automatic follow-up are enough to show the lightning icon. Blank and Manual steps do not count. Rolls on the original ability tab still trigger follow-ups.
+- Open a trait or ability dropdown to see compact step icons with tooltips on a locked sheet or the full editor on an unlocked sheet. The view changes in place when you change the lock. Spells use the existing **Details** arrow.
+- Choose **Self** or **Targets** separately for each Heal, Damage or Effect step. A single sequence can damage several targets and heal the acting character once. Existing steps retain their previous targeting.
+- Roll steps use the acting character, including older steps saved as Targets. Sequences no longer trigger resistance rolls or deduct FP or other resources. Explicit `FPCOST` effects still work.
+- The opening roll controls **Success** and **Failure** steps. **Always** runs on either result and **Manual** runs only from its own icon. Hover over any step icon for details, click to use it or drag it to a target.
+- Choose a **Roll type** and a sheet entry when adding or editing a Roll step. **Target** shows the current score plus the step's **Modifier**. Existing fixed levels still work until you choose a replacement.
+- For healing, damage or effects try `1d+1 HP`, `2d burn` or `Focus; IQ: 1`. Effect steps share the global Effects window's builder, duration units, expiration and turn controls.
+- See [Combat actions](EFFECTS_GUIDE.md#combat-actions) for examples and targeting.
 - The party sheet's **GM** tab rolls an attribute or a named skill for the party. Enter an attribute such as `Per` or the exact skill name, including any specialisation. Matching ignores case. **Refresh** updates the targets after changes. **Roll party** uses normal roll visibility and **Secret roll** sends results to the GM. Each character needs one matching entry with a positive target number.
 - The GM tab also keeps private notes and named counters with current and maximum values for each PC. Removing and re-adding the same character retains these records.
-
-### Optional ability sequences
-
-- In **Combat → Preparation**, tick the box immediately before **+ Heal** to configure a sequence. Choose **Targets** or **Self** and, optionally, an attribute for resistance. Tick the left box to include the ability in Combat.
-- Set each linked action to **Success**, **Failure** or **Either**. **Manual** is the default for existing and new actions. The ordinary check and individual action buttons still work independently.
-- Enter the exact name of a character resource, or leave the field blank for FP. Enter separate whole-number costs for success and failure. Both default to zero.
-- In the **Combat** view, select the intended combat tracker targets and click **Run**. The ability rolls once. After a success, each target that passes its resistance check is excluded. A fully resisted use costs nothing. The GM spends the applicable cost once and queues the matching actions in creation order.
-- If you remove and re-add a caster, pending self effects from the old tracker entry are skipped. New sequences still apply their own effects when an earlier roll finishes or is cancelled.
-- See the [sequence guide](EFFECTS_GUIDE.md#ability-sequences) for examples, visibility and cancellation.
 
 ### Effects
 - **Roll modifiers:** `ATK`, `DEF`, `DMG`, `INIT`, `REACT`, `CHECK`, attribute tags, `SKILL`, `SPELL`, `POWER` and `OTHER`, plus `@ATK` and `@DEF` for rolls against the bearer. Filter by name, weapon, melee or ranged, and damage type.

@@ -72,6 +72,7 @@
 			</label_list_content_number_right>
 
 			<spacer_list_content_button_label_right name="spacer_modifier" />
+			<spacer_list_content_button_label_right name="spacer_actions" />
 			<spacer_list_content_button_label_right name="spacer_roll" />
 
 			<label_list_content_noframe name="label_name">
@@ -89,6 +90,7 @@
 			end
 			function onLockModeChanged(bReadOnly)
 				WindowManager.callSafeControlsSetLockMode(self, { "name", "points", "idelete" }, bReadOnly);
+				AbilityActionsGURPS4e.updateSheetActions(self, bReadOnly);
 			end
 		</script>
 		<sheetdata>
@@ -118,13 +120,17 @@
 				<state icon="modifiers" tooltipres="char_tooltip_modifiers" merge="resetandadd" />
 				<state icon="modifiers_down" merge="add" />
 				<target>modifiers</target>
-				<tabtarget next="level" prev="button_roll" />
+				<tabtarget next="level" prev="iactions" />
 			</button_listitem_isection_right>
+
+			<button_sheet_actions name="iactions">
+				<tabtarget next="imodifier" prev="button_roll" />
+			</button_sheet_actions>
 
 			<button_listitem_rollable_right name="button_roll">
 				<rollable_button_other />
 				<tooltip textres="char_tooltip_other" />
-				<tabtarget next="imodifier" prev="name" />
+				<tabtarget next="iactions" prev="name" />
 			</button_listitem_rollable_right>
 
 			<string_listitem_center name="name">
@@ -141,6 +147,7 @@
 				<class>common_list_modifier</class>
 			</sub_content_section_top>
 
+			<sub_sheet_actions name="actioneditor" />
 			<spacer_content_top name="spacer_bottom" />
 		</sheetdata>
 	</windowclass>

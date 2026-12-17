@@ -6,251 +6,727 @@
 -->
 
 <root>
-	<template name="list_gurps_ready">
-		<list_content_noscroll_alternating_top>
-			<class>gurps_ready_ability</class>
-			<sortby><control>name</control></sortby>
+	<!-- Open the editor only on demand. Legacy ability steps stay on the parent. -->
+	<template name="button_sheet_actions">
+		<buttoncontrol>
+			<anchored to="rightanchor" width="20" height="20">
+				<top />
+				<right relation="relative" offset="-2" postoffset="-2" />
+			</anchored>
+			<state icon="details" tooltipres="gurps_action_show_steps" />
+			<state icon="details_down" tooltipres="gurps_action_show_steps" />
 			<script>
-				function onFilter(w)
-					return window.isPreparing() or DB.getValue(w.getDatabaseNode(), "actionready", 0) == 1;
+				function onInit()
+					window.actioneditor.setVisible(false);
 				end
-			</script>
-		</list_content_noscroll_alternating_top>
-	</template>
-
-	<windowclass name="gurps_quick_actions">
-		<script>
-			function isPreparing()
-				return parentcontrol.window.actionmode.getValue() == "prepare";
-			end
-			function isCombat()
-				return parentcontrol.window.actionmode.getValue() == "combat";
-			end
-			function updateMode()
-				for _,cList in ipairs({ skills, spells, powers, other }) do
-					cList.applyFilter();
-					for _,w in pairs(cList.getWindows()) do
-						w.updateMode();
+				function onValueChanged()
+					if getValue() == 1 then
+						if not AbilityActionsGURPS4e.openSheetEditor(window) then
+							setValue(0);
+						end
+					else
+						window.actioneditor.setVisible(false);
 					end
 				end
+			</script>
+		</buttoncontrol>
+	</template>
+	<template name="sub_sheet_actions">
+		<sub_content_top>
+			<anchored>
+				<top relation="relative" offset="4" />
+				<left offset="10" />
+				<right offset="-10" />
+			</anchored>
+			<invisible />
+		</sub_content_top>
+	</template>
+	<template name="button_run_action">
+		<buttoncontrol>
+			<invisible />
+			<icon normal="button_action_execute" pressed="button_action_execute_down" />
+			<tooltip textres="gurps_sequence_run_hint" />
+			<script>
+				function onButtonPress()
+					AbilitySequenceGURPS4e.start(window.getDatabaseNode());
+				end
+			</script>
+		</buttoncontrol>
+	</template>
+
+	<windowclass name="common_list_actions">
+		<script file="campaign/scripts/combat_action_list.lua" />
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_content_bottom />
+			<label_charframetop name="header">
+				<anchored to="contentanchor" height="20">
+					<top relation="relative" offset="2" postoffset="2" />
+					<left offset="10" />
+					<right offset="-10" />
+				</anchored>
+				<static textres="char_label_combat_actions" />
+				<icons>char_combat_defense</icons>
+			</label_charframetop>
+			<button_iadd name="list_iadd">
+				<anchored to="header" position="insidetopright" offset="5,0" />
+				<target>list</target>
+				<tooltip textres="gurps_add_action" />
+			</button_iadd>
+			<list_content_labeled_alternating_top name="list">
+				<anchored>
+					<left offset="5" />
+					<right offset="-5" />
+				</anchored>
+				<datasource>.combat.actionlist</datasource>
+				<class>gurps_combat_action</class>
+				<sortby><control>name</control></sortby>
+				<noscroll />
+				<newfocus>name</newfocus>
+				<script>
+					function addEntry()
+						window.addAction();
+					end
+				</script>
+			</list_content_labeled_alternating_top>
+			<list_content_noscroll_alternating_top name="linked">
+				<anchored>
+					<left offset="5" />
+					<right offset="-5" />
+				</anchored>
+				<class>gurps_linked_action</class>
+				<sortby><control>source_name</control></sortby>
+				<readonly />
+				<script file="campaign/scripts/combat_linked_actions.lua" />
+			</list_content_noscroll_alternating_top>
+			<anchor_list_content_label_left />
+			<anchor_list_content_label_right />
+			<spacer_list_content_idelete_label_left name="idelete_header" />
+			<label_list_content_noframe name="label_action">
+				<anchored><right parent="list" anchor="center" relation="absolute" offset="-30" /></anchored>
+				<center />
+				<static textres="gurps_action_name" />
+			</label_list_content_noframe>
+			<label_list_content_noframe name="label_steps">
+				<anchored><left parent="list" anchor="center" relation="absolute" offset="30" /></anchored>
+				<center />
+				<static textres="gurps_action_steps" />
+			</label_list_content_noframe>
+		</sheetdata>
+	</windowclass>
+	<!-- Cards and icons use the same order as sequence execution. -->
+	<template name="list_gurps_action_parts">
+		<windowlist>
+			<datasource>.gurpsactions</datasource>
+			<noscroll />
+			<readonly />
+			<script>
+				function onSortCompare(w1, w2)
+					return AbilityActionsGURPS4e.isStepBefore(w2.getDatabaseNode(), w1.getDatabaseNode());
+				end
+				function onListChanged()
+					local tSteps;
+					for _,w in ipairs(getWindows()) do
+						if w.moveup then
+							tSteps = tSteps or AbilityActionsGURPS4e.getOrderedSteps(window.getDatabaseNode());
+							w.updatePosition(tSteps);
+						end
+					end
+				end
+			</script>
+		</windowlist>
+	</template>
+	<template name="button_gurps_action">
+		<buttoncontrol>
+			<icon normal="button_roll" pressed="button_roll_down" />
+			<rollable_button_abilityaction />
+			<script file="campaign/scripts/campaign_rollable.lua" />
+		</buttoncontrol>
+	</template>
+	<windowclass name="gurps_action_icon">
+		<margins control="0,0,1,3" />
+		<script file="campaign/scripts/ability_action.lua" />
+		<sheetdata>
+			<button_gurps_action name="execute">
+				<bounds>1,3,20,20</bounds>
+			</button_gurps_action>
+		</sheetdata>
+	</windowclass>
+
+	<!-- The locked dropdown uses the same auto-wrapping step icons as Combat. -->
+	<windowclass name="gurps_sheet_action_icons">
+		<script>
+			local _sSteps;
+			function onInit()
+				_sSteps = DB.getPath(getDatabaseNode(), "gurpsactions");
+				DB.addHandler(_sSteps, "onChildAdded", self.refresh);
+				DB.addHandler(_sSteps, "onChildUpdate", self.refresh);
+				DB.addHandler(_sSteps, "onChildDeleted", self.refresh);
+				self.refresh();
+			end
+			function onClose()
+				DB.removeHandler(_sSteps, "onChildAdded", self.refresh);
+				DB.removeHandler(_sSteps, "onChildUpdate", self.refresh);
+				DB.removeHandler(_sSteps, "onChildDeleted", self.refresh);
+			end
+			function refresh()
+				local node = getDatabaseNode();
+				local bRun = not AbilityActionsGURPS4e.getOpeningAbility(node) and AbilitySequenceGURPS4e.hasSequence(node);
+				run.setVisible(bRun);
+				icons.setAnchor("left", "contentanchor", "left", "absolute", bRun and 25 or 0);
+				icons.applyFilter();
 			end
 		</script>
 		<sheetdata>
 			<anchor_content_top />
-			<list_gurps_ready name="skills">
-				<datasource>.abilities.skilllist</datasource>
-			</list_gurps_ready>
-			<list_gurps_ready name="spells">
-				<datasource>.abilities.spelllist</datasource>
-			</list_gurps_ready>
-			<list_gurps_ready name="powers">
-				<datasource>.abilities.powerlist</datasource>
-			</list_gurps_ready>
-			<list_gurps_ready name="other">
-				<datasource>.abilities.otherlist</datasource>
-			</list_gurps_ready>
-			<spacer_content_top name="bottom_space"><anchored height="6" /></spacer_content_top>
+			<anchor_content_bottom />
+			<button_run_action name="run">
+				<bounds>1,3,20,20</bounds>
+			</button_run_action>
+			<list_gurps_action_parts name="icons">
+				<anchored to="contentanchor">
+					<top relation="relative" />
+					<left />
+					<right />
+				</anchored>
+				<script>
+					function onFilter(w)
+						return AbilityActionsGURPS4e.isConfigured(w.getDatabaseNode());
+					end
+				</script>
+				<class>gurps_action_icon</class>
+				<columns width="25" fillwidth="true" />
+			</list_gurps_action_parts>
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="gurps_ready_ability">
-		<script file="campaign/scripts/ready_ability.lua" />
+	<windowclass name="gurps_combat_action">
+		<script file="campaign/scripts/combat_action.lua" />
 		<sheetdata>
 			<anchor_content_top />
-			<button_checkbox name="actionready">
-				<bounds>3,3,20,20</bounds>
-				<tooltip textres="gurps_action_ready" />
-				<script>
-					function onValueChanged()
-						if window.windowlist and not window.windowlist.window.isPreparing() then
-							if window.actions then
-								window.updateMode();
-							end
-							window.windowlist.applyFilter();
-						end
-					end
-				</script>
-			</button_checkbox>
-			<buttoncontrol name="check">
-				<bounds>27,3,20,20</bounds>
-				<icon normal="button_roll" pressed="button_roll_down" />
-				<rollable_button_prepared />
-				<script file="campaign/scripts/campaign_rollable.lua" />
-			</buttoncontrol>
-			<label name="kind"><bounds>51,3,54,20</bounds></label>
-			<numberfield name="level">
-				<anchored position="insidetopright" offset="5,3" width="32" height="20" />
-				<font>sheetnumber</font>
-				<readonly />
-			</numberfield>
-			<button_text_sm name="add_effect">
-				<anchored to="level" position="lefthigh" offset="6,0" width="73" />
-				<state textres="gurps_add_effect" />
-				<script>
-					function onButtonPress()
-						window.addAction("effect");
-					end
-				</script>
-			</button_text_sm>
-			<button_text_sm name="add_damage">
-				<anchored to="add_effect" position="lefthigh" offset="6,0" width="74" />
-				<state textres="gurps_add_damage" />
-				<script>
-					function onButtonPress()
-						window.addAction("damage");
-					end
-				</script>
-			</button_text_sm>
-			<button_text_sm name="add_heal">
-				<anchored to="add_damage" position="lefthigh" offset="6,0" width="56" />
-				<state textres="gurps_add_heal" />
-				<script>
-					function onButtonPress()
-						window.addAction("heal");
-					end
-				</script>
-			</button_text_sm>
-			<button_checkbox name="seqenabled">
-				<anchored to="add_heal" position="lefthigh" offset="5,0" width="20" height="20" />
-				<tooltip textres="gurps_sequence_enable" />
-				<script>
-					function onButtonPress()
-						if getValue() == 1 and window.canEdit() then
-							window.actionready.setValue(1);
-						end
-					end
-					function onValueChanged()
-						if window.actions then
-							window.updateMode();
-						end
-					end
-				</script>
-			</button_checkbox>
-			<button_text_sm name="run">
-				<anchored to="level" position="lefthigh" offset="8,0" width="60" />
-				<state textres="gurps_sequence_run" />
-				<tooltip textres="gurps_sequence_run_hint" />
-				<script>
-					function onButtonPress()
-						AbilitySequenceGURPS4e.start(window.getDatabaseNode());
-					end
-				</script>
-			</button_text_sm>
-			<stringfield name="name">
-				<anchored to="contentanchor" height="20">
-					<left offset="108" />
-					<right offset="-43" />
-					<top offset="3" />
+			<anchor_listitem_left_sm />
+			<anchor_listitem_right_sm />
+			<button_listitem_idelete_left name="idelete" />
+			<string_listitem_narrow_center name="name">
+				<anchored>
+					<right parent="" anchor="center" relation="absolute" offset="-34" />
 				</anchored>
-				<font>sheettext</font>
-				<readonly />
-			</stringfield>
-			<spacer_content_top name="row_height"><anchored height="26" /></spacer_content_top>
-			<sub_content_hidden_top name="settings">
-				<invisible />
-			</sub_content_hidden_top>
-			<list_content_noscroll_top name="actions">
-				<datasource>.gurpsactions</datasource>
-				<class>gurps_ability_action</class>
-			</list_content_noscroll_top>
+				<delaykeyupdate />
+				<empty textres="gurps_action_name" />
+			</string_listitem_narrow_center>
+			<button_listitem_isection_right name="isteps">
+				<anchored merge="replace" to="name" position="righthigh" offset="10,1" width="20" height="20" />
+				<state icon="details" tooltipres="gurps_action_show_steps" merge="resetandadd" />
+				<state icon="details_down" tooltipres="gurps_action_show_steps" merge="add" />
+				<target>editor</target>
+			</button_listitem_isection_right>
+			<button_run_action name="run">
+				<anchored to="isteps" position="righthigh" offset="4,0" width="20" height="20" />
+			</button_run_action>
+			<list_gurps_action_parts name="icons">
+				<anchored to="contentanchor">
+					<top relation="relative" />
+					<left parent="isteps" anchor="right" offset="4" />
+					<right offset="-4" />
+					<sizelimits><minimum height="22" /></sizelimits>
+				</anchored>
+				<class>gurps_action_icon</class>
+				<columns width="25" fillwidth="true" />
+			</list_gurps_action_parts>
+			<sub_content_section_top name="editor">
+				<class>gurps_action_editor</class>
+			</sub_content_section_top>
+			<spacer_content_top name="spacer_bottom" />
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="gurps_sequence_settings">
-		<margins control="0,0,0,7" />
+	<!-- A linked row cannot rename or delete the owning trait or ability. -->
+	<windowclass name="gurps_linked_action" copy="gurps_combat_action">
 		<sheetdata>
-			<button_stringcycler name="seqtarget">
-				<anchored position="insidetopleft" offset="38,7" width="76" />
-				<parameters>
-					<defaultlabelres>gurps_sequence_targets</defaultlabelres>
-					<labelsres>gurps_sequence_self</labelsres>
-					<values>self</values>
-				</parameters>
-			</button_stringcycler>
-			<button_stringcycler name="seqresist">
-				<anchored to="seqtarget" position="righthigh" offset="26,0" width="94" />
-				<parameters>
-					<defaultlabelres>gurps_sequence_noresist</defaultlabelres>
-					<labelsres>effect_builder_choice_will|effect_builder_choice_ht|effect_builder_choice_iq|effect_builder_choice_dx|effect_builder_choice_st|effect_builder_choice_per</labelsres>
-					<values>WILL|HT|IQ|DX|ST|PER</values>
-				</parameters>
-				<tooltip textres="gurps_sequence_resist_hint" />
-			</button_stringcycler>
-			<label name="hint">
-				<bounds>253,7,175,20</bounds>
-				<static textres="gurps_sequence_hint" />
-			</label>
-			<stringfield name="seqpool">
-				<bounds>34,37,118,20</bounds>
-				<font>sheettext</font>
-				<frame name="fielddark" offset="4,3,4,3" />
-				<empty textres="gurps_sequence_fp" />
-				<tooltip textres="gurps_sequence_pool_hint" />
-			</stringfield>
-			<label name="cost_label">
-				<bounds>166,37,78,20</bounds>
-				<static textres="gurps_sequence_success" />
-			</label>
-			<numberfield name="seqcost">
-				<bounds>240,37,36,20</bounds>
-				<font>sheetnumber</font>
-				<frame name="fielddark" offset="4,3,4,3" />
-				<min>0</min>
-				<tooltip textres="gurps_sequence_cost_hint" />
-			</numberfield>
-			<label name="fail_label">
-				<bounds>292,37,66,20</bounds>
-				<static textres="gurps_sequence_failure" />
-			</label>
-			<numberfield name="seqfailcost">
-				<bounds>360,37,36,20</bounds>
-				<font>sheetnumber</font>
-				<frame name="fielddark" offset="4,3,4,3" />
-				<min>0</min>
-				<tooltip textres="gurps_sequence_cost_hint" />
-			</numberfield>
+			<button_listitem_idelete_left name="idelete" merge="delete" />
+			<string_listitem_narrow_center name="name" merge="delete" />
+			<simplestringc name="source_name" insertbefore="isteps">
+				<anchored to="rightanchor" height="20">
+					<top />
+					<left parent="leftanchor" relation="current" offset="5" />
+					<right parent="" anchor="center" relation="absolute" offset="-34" />
+				</anchored>
+				<readonly />
+				<nodrag />
+				<empty textres="gurps_action_name" />
+				<tooltip textres="gurps_action_linked_hint" />
+			</simplestringc>
+			<button_listitem_isection_right name="isteps">
+				<anchored merge="replace" to="source_name" position="righthigh" offset="10,1" width="20" height="20" />
+			</button_listitem_isection_right>
+			<buttoncontrol name="abilityroll" insertbefore="icons">
+				<anchored to="isteps" position="righthigh" offset="4,0" width="20" height="20" />
+				<invisible />
+				<icon normal="button_roll" pressed="button_roll_down" />
+				<rollable_button_linkedability />
+				<tooltip textres="gurps_action_roll_only" />
+				<script file="campaign/scripts/campaign_rollable.lua" />
+			</buttoncontrol>
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="gurps_action_editor">
+		<script file="campaign/scripts/combat_action_editor.lua" />
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_content_bottom />
+			<frame_char name="frame">
+				<anchored position="over" />
+			</frame_char>
+			<list_gurps_action_parts name="list">
+				<anchored to="contentanchor">
+					<top relation="relative" offset="18" />
+					<left />
+					<right />
+				</anchored>
+				<class>gurps_ability_action</class>
+			</list_gurps_action_parts>
+			<anchor_list_content_label_left_sm />
+			<anchor_list_content_label_right_sm />
+			<label_listitem_string_narrow_noframe_sm name="label_steps">
+				<center />
+				<static textres="gurps_action_steps" />
+			</label_listitem_string_narrow_noframe_sm>
+			<line_modedetail name="toolbar">
+				<anchored><top relation="relative" offset="5" /></anchored>
+			</line_modedetail>
+			<button_iadd_base name="list_iadd">
+				<anchored to="toolbar" position="insidetopright" offset="5,0" />
+				<tooltip textres="gurps_action_add_step" />
+				<script>
+					function onButtonPress()
+						window.addStep();
+					end
+				</script>
+			</button_iadd_base>
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="gurps_sheet_action_editor" copy="gurps_action_editor">
+		<sheetdata>
+			<button_checkbox name="showincombat">
+				<anchored to="toolbar" position="insidetopleft" offset="10,0" width="20" height="20" />
+				<tooltip textres="gurps_action_show_in_combat" />
+			</button_checkbox>
+			<label_modedetail name="label_showincombat">
+				<anchored to="showincombat" position="righthigh" offset="4,0" width="165" height="20" />
+				<static textres="gurps_action_show_in_combat" />
+			</label_modedetail>
+			<button_run_action name="run">
+				<anchored to="toolbar" position="insidetopright" offset="35,0" width="20" height="20" />
+			</button_run_action>
+			<button_text_sm name="importsteps">
+				<anchored to="toolbar" position="insidetopleft" offset="10,0" width="145" />
+				<invisible />
+				<state textres="gurps_action_import" />
+				<tooltip textres="gurps_action_import_hint" />
+				<script>
+					function onButtonPress()
+						window.importSteps();
+					end
+				</script>
+			</button_text_sm>
 		</sheetdata>
 	</windowclass>
 
 	<windowclass name="gurps_ability_action">
-		<margins control="0,0,0,4" />
+		<frame>modecard</frame>
 		<script file="campaign/scripts/ability_action.lua" />
 		<sheetdata>
-			<buttoncontrol name="execute">
-				<bounds>28,3,20,20</bounds>
-				<icon normal="button_roll" pressed="button_roll_down" />
-				<rollable_button_abilityaction />
-				<script file="campaign/scripts/campaign_rollable.lua" />
+			<anchor_content_top />
+			<frame_modecard_header name="header_band" />
+			<anchor_listitem_left_card />
+			<anchor_listitem_right_card />
+			<button_listitem_idelete_left name="idelete" />
+			<button_listitem_isection_right name="idetails">
+				<state icon="button_details" tooltipres="gurps_action_more" merge="resetandadd" />
+				<state icon="button_details_down" tooltipres="gurps_action_more" merge="add" />
+				<target>details</target>
+			</button_listitem_isection_right>
+			<button_gurps_action name="execute">
+				<anchored to="rightanchor" width="20" height="20">
+					<top />
+					<right relation="relative" offset="-5" postoffset="-3" />
+				</anchored>
+			</button_gurps_action>
+			<label name="kind">
+				<anchored to="rightanchor" width="56" height="20">
+					<top />
+					<right relation="relative" offset="-2" postoffset="-4" />
+				</anchored>
+				<center />
+			</label>
+			<genericcontrol name="movesteps">
+				<anchored to="rightanchor" width="40" height="20">
+					<top />
+					<right relation="relative" offset="-2" postoffset="-5" />
+				</anchored>
+				<disabled />
+			</genericcontrol>
+			<buttoncontrol name="moveup">
+				<anchored to="movesteps" position="insidetopleft" width="20" height="20" />
+				<icon normal="arrow_sm_up" />
+				<tooltip textres="gurps_action_move_up" />
+				<script>
+					function onButtonPress()
+						window.moveStep(-1);
+					end
+				</script>
 			</buttoncontrol>
-			<label name="kind"><bounds>51,3,58,20</bounds></label>
-			<button_stringcycler name="seqwhen">
-				<anchored position="insidetopleft" offset="121,3" width="70" />
+			<buttoncontrol name="movedown">
+				<anchored to="movesteps" position="insidetopright" width="20" height="20" />
+				<icon normal="arrow_sm_down" />
+				<tooltip textres="gurps_action_move_down" />
+				<script>
+					function onButtonPress()
+						window.moveStep(1);
+					end
+				</script>
+			</buttoncontrol>
+			<string_listitem_modename name="name">
+				<anchored>
+					<left parent="leftanchor" relation="current" offset="9" />
+				</anchored>
+				<empty textres="gurps_action_step_name" />
+			</string_listitem_modename>
+			<sub_content_top name="details">
+				<anchored>
+					<left offset="8" />
+					<right offset="-10" />
+				</anchored>
+				<class>gurps_action_step_details</class>
+			</sub_content_top>
+			<spacer_content_top name="spacer_bottom"><anchored height="4" /></spacer_content_top>
+		</sheetdata>
+	</windowclass>
+
+	<!-- The same timing controls as the global effect list, in a compact row. -->
+	<template name="button_action_effect_builder">
+		<buttoncontrol>
+			<anchored to="expiration" position="lefthigh" offset="74,0" width="20" height="20" />
+			<icon normal="button_edit" pressed="button_edit_down" />
+			<tooltip textres="effect_builder_tooltip_open" />
+			<script>
+				function onButtonPress()
+					Interface.openWindow("gurps_action_effect_builder", window.getDatabaseNode());
+				end
+			</script>
+		</buttoncontrol>
+	</template>
+	<template name="button_action_effect_unit">
+		<button_effect_units>
+			<anchored merge="replace" to="expiration" position="lefthigh" offset="34,0" width="30" height="20" />
+		</button_effect_units>
+	</template>
+	<template name="button_action_effect_expiration">
+		<button_effect_expiration>
+			<script>
+				function onValueChanged()
+					if window.initsource then
+						AbilityActionsGURPS4e.updateEffectControls(window);
+					end
+				end
+			</script>
+		</button_effect_expiration>
+	</template>
+
+	<template name="button_action_recipient">
+		<button_stringcycler>
+			<sourceless />
+			<parameters>
+				<defaultlabelres>gurps_sequence_targets</defaultlabelres>
+				<labelsres>gurps_sequence_self</labelsres>
+				<values>self</values>
+				<defaulttooltipres>gurps_action_targets_hint</defaulttooltipres>
+				<tooltipsres>gurps_action_self_hint</tooltipsres>
+			</parameters>
+		</button_stringcycler>
+	</template>
+
+	<!-- Draft and saved rolls use the same local controls. Only an explicit
+	     selection links a sheet row. The computed target is never a DB field. -->
+	<template name="combo_action_rollkind">
+		<comboboxc>
+			<unsorted />
+			<listmaxsize>6</listmaxsize>
+			<script file="campaign/scripts/combat_action_roll.lua" />
+		</comboboxc>
+	</template>
+	<template name="combo_action_rollchoice">
+		<comboboxc>
+			<unsorted />
+			<listmaxsize>5</listmaxsize>
+			<script>
+				function onValueChanged()
+					window.rollkind.onChoiceChanged();
+				end
+			</script>
+		</comboboxc>
+	</template>
+	<template name="number_action_rollmod">
+		<basicnumberc>
+			<center />
+			<displaysign />
+			<nodrag />
+			<tooltip textres="gurps_action_mod_hint" />
+			<script>
+				function onValueChanged()
+					if window.rollkind then
+						window.rollkind.onModifierChanged();
+					end
+				end
+			</script>
+		</basicnumberc>
+	</template>
+	<template name="label_action_rolltarget">
+		<stringcontrol>
+			<font>sheetlabel</font>
+			<center />
+			<readonly />
+			<nodrag />
+			<tooltip textres="gurps_action_target_hint" />
+		</stringcontrol>
+	</template>
+
+	<windowclass name="gurps_action_step_details">
+		<margins control="0,4,0,6" />
+		<script file="campaign/scripts/combat_action_fields.lua" />
+		<sheetdata>
+			<label_modedetail name="expression_label">
+				<bounds>3,3,54,20</bounds>
+			</label_modedetail>
+			<string_modedetail name="expression">
+				<anchored height="20">
+					<top offset="3" />
+					<left offset="66" />
+					<right offset="-8" />
+				</anchored>
+			</string_modedetail>
+			<label_modedetail name="rollkind_label">
+				<bounds>3,3,54,20</bounds>
+				<static textres="gurps_action_rolltype" />
+			</label_modedetail>
+			<combo_action_rollkind name="rollkind">
+				<anchored position="insidetopleft" offset="66,3" width="94" height="20" />
+			</combo_action_rollkind>
+			<combo_action_rollchoice name="rollchoice">
+				<anchored height="20">
+					<top offset="3" />
+					<left offset="176" />
+					<right offset="-8" />
+				</anchored>
+			</combo_action_rollchoice>
+			<label_modedetail name="rollmod_label">
+				<anchored width="54" height="20">
+					<top offset="31" />
+					<left offset="3" />
+				</anchored>
+				<static textres="gurps_action_modifier" />
+			</label_modedetail>
+			<number_action_rollmod name="rollmod">
+				<anchored to="rollmod_label" position="righthigh" offset="9,0" width="34" height="20" />
+			</number_action_rollmod>
+			<label_modedetail name="rolltarget_label">
+				<anchored to="rollmod" position="righthigh" offset="12,0" width="36" height="20" />
+				<static textres="gurps_action_target" />
+			</label_modedetail>
+			<label_action_rolltarget name="rolltarget">
+				<anchored to="rolltarget_label" position="righthigh" offset="0,0" width="30" height="20" />
+			</label_action_rolltarget>
+			<button_action_effect_expiration name="expiration">
+				<anchored merge="replace" position="insidetopright" offset="4,3" width="24" height="10" />
+			</button_action_effect_expiration>
+			<button_action_effect_builder name="builder" />
+			<button_action_effect_unit name="unit" />
+			<number_effect_duration name="duration">
+				<anchored merge="replace" to="expiration" position="lefthigh" offset="6,0" width="20" height="20" />
+				<tabtarget prev="expression" />
+				<tooltip textres="gurps_duration" />
+			</number_effect_duration>
+			<button_effect_initsource name="initsource" />
+			<!-- Keep both selectors aligned with the expression as the sheet resizes. -->
+			<label_modedetail name="when_label">
+				<bounds>3,31,54,20</bounds>
+				<static textres="gurps_action_when" />
+			</label_modedetail>
+			<button_stringcycler name="condition">
+				<anchored height="20">
+					<top offset="31" />
+					<left offset="66" />
+					<right parent="" anchor="center" relation="absolute" offset="-12" />
+				</anchored>
 				<parameters>
-					<defaultlabelres>gurps_sequence_manual</defaultlabelres>
-					<labelsres>gurps_sequence_success|gurps_sequence_failure|gurps_sequence_either</labelsres>
-					<values>success|failure|either</values>
+					<defaultlabelres>gurps_action_always</defaultlabelres>
+					<labelsres>gurps_sequence_success|gurps_sequence_failure|gurps_sequence_manual</labelsres>
+					<values>success|failure|manual</values>
 				</parameters>
 				<tooltip textres="gurps_sequence_when_hint" />
 			</button_stringcycler>
-			<stringfield name="expression">
-				<anchored height="20">
-					<left offset="112" />
-					<right offset="-92" />
-					<top offset="3" />
+			<label_modedetail name="recipient_label">
+				<anchored width="54" height="20">
+					<top offset="31" />
+					<left parent="" anchor="center" relation="absolute" offset="7" />
 				</anchored>
-				<font>sheettext</font>
-				<frame name="fielddark" offset="4,3,4,3" hidereadonly="true" />
-			</stringfield>
-			<numberfield name="duration">
-				<anchored position="insidetopright" offset="45,3" width="34" height="20" />
-				<font>sheetnumber</font>
-				<frame name="fielddark" offset="4,3,4,3" hidereadonly="true" />
-				<tooltip textres="gurps_duration" />
+				<static textres="gurps_action_recipient" />
+			</label_modedetail>
+			<button_action_recipient name="seqtarget">
+				<anchored height="20">
+					<top offset="31" />
+					<left parent="" anchor="center" relation="absolute" offset="70" />
+					<right offset="-8" />
+				</anchored>
+				<script>
+					function onClickRelease()
+						if not isReadOnly() then
+							window.toggleTarget();
+						end
+						return true;
+					end
+				</script>
+			</button_action_recipient>
+		</sheetdata>
+	</windowclass>
+
+	<!-- A draft stays local until Add, even if the sheet is shared. -->
+	<windowclass name="gurps_action_add">
+		<frame>utilitybox</frame>
+		<placement><size width="460" height="274" /></placement>
+		<script file="campaign/scripts/combat_action_add.lua" />
+		<sheetdata>
+			<windowtitlebar_utilitybox name="title">
+				<resource>gurps_action_add_step</resource>
+			</windowtitlebar_utilitybox>
+			<windowmenubar_utilitybox name="menubar" />
+			<anchor_content_utilitybox_top />
+			<area_content_framed_groupbox_top name="form">
+				<anchored height="152" />
+			</area_content_framed_groupbox_top>
+
+			<label name="type_label">
+				<bounds>47,55,70,20</bounds>
+				<static textres="ability_grouped_label_type" />
+			</label>
+			<comboboxc name="kind">
+				<anchored position="insidetopleft" offset="125,55" width="100" height="20" />
+				<listdirection>down</listdirection>
+				<unsorted />
+				<parameters>
+					<defaultlabelres>gurps_action_roll</defaultlabelres>
+					<labelsres>gurps_action_heal|gurps_action_damage|gurps_action_effect</labelsres>
+					<values>heal|damage|effect</values>
+				</parameters>
+				<script>
+					function onValueChanged()
+						if window.hint and window.seqtarget then
+							window.updateType();
+						end
+					end
+				</script>
+			</comboboxc>
+			<label name="when_label">
+				<bounds>250,55,62,20</bounds>
+				<static textres="gurps_action_when" />
+			</label>
+			<comboboxc name="condition">
+				<anchored position="insidetopleft" offset="319,55" width="84" height="20" />
+				<listdirection>down</listdirection>
+				<unsorted />
+				<parameters>
+					<defaultlabelres>gurps_action_always</defaultlabelres>
+					<labelsres>gurps_sequence_success|gurps_sequence_failure|gurps_sequence_manual</labelsres>
+					<values>success|failure|manual</values>
+				</parameters>
+				<tooltip textres="gurps_sequence_when_hint" />
+			</comboboxc>
+
+			<label name="name_label">
+				<bounds>47,92,70,20</bounds>
+				<static textres="ability_grouped_label_name" />
+			</label>
+			<basicstringc name="stepname">
+				<bounds>122,92,284,20</bounds>
+				<empty textres="gurps_action_step_name" />
+			</basicstringc>
+			<label name="expression_label"><bounds>47,129,70,20</bounds></label>
+			<basicstringc name="expression">
+				<anchored height="20">
+					<top offset="129" />
+					<left offset="122" />
+					<right offset="-54" />
+				</anchored>
+				<tabtarget prev="stepname" />
+			</basicstringc>
+			<label name="rollkind_label">
+				<bounds>47,129,70,20</bounds>
+				<static textres="gurps_action_rolltype" />
+			</label>
+			<combo_action_rollkind name="rollkind">
+				<anchored position="insidetopleft" offset="125,129" width="100" height="20" />
+			</combo_action_rollkind>
+			<combo_action_rollchoice name="rollchoice">
+				<anchored position="insidetopleft" offset="241,129" width="162" height="20" />
+			</combo_action_rollchoice>
+			<label name="rollmod_label">
+				<bounds>47,166,70,20</bounds>
+				<static textres="gurps_action_modifier" />
+			</label>
+			<number_action_rollmod name="rollmod">
+				<bounds>125,166,48,20</bounds>
+			</number_action_rollmod>
+			<label name="rolltarget_label">
+				<bounds>250,166,62,20</bounds>
+				<static textres="gurps_action_target" />
+			</label>
+			<label_action_rolltarget name="rolltarget">
+				<bounds>319,166,48,20</bounds>
+			</label_action_rolltarget>
+			<button_action_effect_expiration name="expiration">
+				<anchored merge="replace" position="insidetopleft" offset="382,129" width="24" height="10" />
+				<sourceless />
+			</button_action_effect_expiration>
+			<button_action_effect_builder name="builder" />
+			<button_action_effect_unit name="unit"><sourceless /></button_action_effect_unit>
+			<basicnumberc name="duration">
+				<anchored to="expiration" position="lefthigh" offset="6,0" width="20" height="20" />
+				<center />
 				<min>0</min>
-			</numberfield>
-			<button_idelete name="idelete">
-				<anchored position="insidetopright" offset="6,3" />
-			</button_idelete>
+				<tooltip textres="gurps_duration" />
+			</basicnumberc>
+			<button_effect_initsource name="initsource"><sourceless /></button_effect_initsource>
+			<stringcontrol name="hint">
+				<bounds>47,161,366,38</bounds>
+				<font>sheettext</font>
+				<multilinespacing>18</multilinespacing>
+				<nodrag />
+				<readonly />
+			</stringcontrol>
+
+			<button_action_recipient name="seqtarget">
+				<anchored position="insidebottomleft" offset="50,30" width="85" />
+			</button_action_recipient>
+			<button_text name="add">
+				<anchored position="insidebottomright" offset="34,30" width="92" />
+				<state textres="gurps_action_add" />
+				<script>
+					function onButtonPress()
+						window.save();
+					end
+				</script>
+			</button_text>
+			<button_text name="cancel">
+				<anchored to="add" position="lefthigh" offset="20,0" width="80" />
+				<state textres="button_dialog_cancel" />
+				<script>
+					function onButtonPress()
+						window.close();
+					end
+				</script>
+			</button_text>
 		</sheetdata>
 	</windowclass>
 </root>

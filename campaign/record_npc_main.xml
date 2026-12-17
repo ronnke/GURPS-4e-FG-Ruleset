@@ -206,6 +206,9 @@
 				<center />
 				<color>#808080</color>
 			</label_charsheet>
+			<button_sheet_actions name="iactions">
+				<anchored merge="replace" to="traits_label" position="insidetopright" offset="5,0" width="20" height="20" />
+			</button_sheet_actions>
 			<string_content_top name="traits" source="traits.description">
 				<anchored>
 					<top parent="reactionmodifiers" anchor="bottom" relation="relative" />
@@ -216,6 +219,11 @@
 				<multilinespacing>15</multilinespacing>
 				<empty textres="ft_empty" hidereadonly="true" />
 			</string_content_top>
+			<sub_sheet_actions name="actioneditor">
+				<anchored>
+					<top parent="reactionmodifiers" anchor="bottom" relation="relative" offset="4" />
+				</anchored>
+			</sub_sheet_actions>
 		</sheetdata>
 	</windowclass>
 </root>
