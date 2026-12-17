@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- See license.html for attribution and copyright information. -->
+<root>
+	<template name="anchor_ps_gurps_columns">
+		<genericcontrol name="columns">
+			<anchored position="insidetopright" width="678" />
+			<disabled />
+			<script>
+				function onInit()
+					if not Session.IsHost then
+						setAnchoredWidth(480);
+					end
+				end
+			</script>
+		</genericcontrol>
+	</template>
+	<template name="label_ps_gurps_group">
+		<label_list_content_base>
+			<center />
+		</label_list_content_base>
+	</template>
+	<template name="label_ps_gurps_small">
+		<label>
+			<font>sheetlabelmini</font>
+			<center />
+		</label>
+	</template>
+	<template name="label_ps_gurps_attribute">
+		<label_ps_gurps_small>
+			<script>
+				function onClickDown()
+					return Session.IsHost;
+				end
+				function onClickRelease()
+					local w = PartyManagerGURPS4e.getMainRolls();
+					if w then
+						w.selectAttribute(getValue());
+					end
+					return true;
+				end
+			</script>
+		</label_ps_gurps_small>
+	</template>
+	<template name="value_ps_gurps">
+		<label>
+			<center />
+		</label>
+	</template>
+	<template name="target_ps_gurps">
+		<value_ps_gurps>
+			<gmvisibleonly />
+			<script>
+				function onDoubleClick()
+					local w = PartyManagerGURPS4e.getMainRolls();
+					if w then
+						w.rollMember(window);
+					end
+					return true;
+				end
+			</script>
+		</value_ps_gurps>
+	</template>
+	<template name="defense_ps_gurps">
+		<value_ps_gurps>
+			<script>
+				function onHover(bOnControl)
+					if bOnControl then
+						window.updateEffectTooltip(self);
+					end
+				end
+			</script>
+		</value_ps_gurps>
+	</template>
+	<template name="score_ps_gurps">
+		<value_ps_gurps>
+			<script>
+				function onHover(bOnControl)
+					if bOnControl then
+						window.updateEffectTooltip(self, attribute[1]);
+					end
+				end
+				function onDoubleClick()
+					local w = PartyManagerGURPS4e.getMainRolls();
+					if w then
+						w.rollMember(window, attribute[1]);
+					end
+					return true;
+				end
+			</script>
+		</value_ps_gurps>
+	</template>
+	<template name="selector_ps_gurps">
+		<combobox>
+			<sourceless />
+			<listdirection>up</listdirection>
+			<listmaxsize>6</listmaxsize>
+			<unsorted />
+			<script>
+				function onSelect()
+					window.selectGroup(self.getName() == "skill");
+				end
+				-- Selecting the current entry should also switch the active group.
+				function onOptionClicked(w)
+					local sOld = self.getValue();
+					super.onOptionClicked(w);
+					if w and self.getValue() == sOld then
+						self.onSelect();
+					end
+				end
+			</script>
+		</combobox>
+	</template>
+	<template name="adjustment_ps_gurps">
+		<simplenumberc>
+			<frame name="fielddark" offset="5,5,5,5" />
+			<displaysign />
+			<script>
+				function onValueChanged()
+					window.selectGroup(self.getName() == "skillmod");
+				end
+			</script>
+		</simplenumberc>
+	</template>
+</root>

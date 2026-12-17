@@ -95,6 +95,14 @@
 			end
 			function onLockModeChanged(bReadOnly)
 				WindowManager.callSafeControlsSetLockMode(self, { "name", "st", "weight", "cost", "tl", "shortcut", "idelete" }, bReadOnly);
+				if windowlist.updateLinkMenu then
+					windowlist.updateLinkMenu(self, bReadOnly);
+				end
+			end
+			function onMenuSelection(selection)
+				if windowlist.onLinkMenuSelection then
+					windowlist.onLinkMenuSelection(self, selection);
+				end
 			end
 		</script>
 		<sheetdata>

@@ -171,6 +171,14 @@
 				WindowManager.callSafeControlsSetLockMode(self, { "name", "locations", "db", "dr", "idelete" }, bReadOnly);
 				WindowManager.callSafeControlsSetVisible(self, { "db" }, not bReadOnly);
 				WindowManager.callSafeControlsSetVisible(self, { "button_db" }, bReadOnly);
+				if windowlist.updateLinkMenu then
+					windowlist.updateLinkMenu(self, bReadOnly);
+				end
+			end
+			function onMenuSelection(selection)
+				if windowlist.onLinkMenuSelection then
+					windowlist.onLinkMenuSelection(self, selection);
+				end
 			end
 			function onDBChanged()
 				local value = tonumber(db.getValue()) or 0;

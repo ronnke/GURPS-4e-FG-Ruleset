@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GURPS · Party Sheet · Main</title>
+<style>
+* { box-sizing:border-box }
+:root {
+  --gold:#c69b52; --paper:#fffcf0; --ink:#2c2726; --muted:#706358;
+  --teal:#096675; --wine:#562738; --rule:#cfc1a9;
+  font:14px/1.2 "Segoe UI",Arial,sans-serif; font-variant-numeric:tabular-nums;
+  color:var(--ink);
+}
+body { margin:0; min-height:100vh; display:grid; place-items:center;
+  background:radial-gradient(ellipse at 50% 40%,#536061,#273337 64%,#162025) fixed }
+button,select,input { font:inherit; color:inherit; background:none; border:0; padding:0 }
+button,select { cursor:pointer }
+button:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid var(--teal); outline-offset:1px }
+svg { display:block }
+.noise { position:absolute; inset:0; width:100%; height:100%; opacity:.17; pointer-events:none; border-radius:inherit }
+.icon { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round }
+#stage { position:relative; margin:16px 0 }
+main {
+  width:840px; height:650px; position:absolute; transform-origin:top left;
+  border-radius:18px 18px 12px 12px;
+  background:linear-gradient(125deg,#524c44,#29282a 32%,#363333 78%,#242427);
+  box-shadow:0 0 0 1px #271d15,0 0 0 2px #c4a368,0 2px 0 3px #161013,0 15px 34px #0009;
+  padding:33px 25px 24px;
+}
+main:before { content:""; position:absolute; inset:12px; border-radius:24px 24px 7px 7px;
+  background:radial-gradient(ellipse at top,#492638,#251520 70%); border:1px solid var(--gold);
+  box-shadow:inset 0 1px 5px #120613,0 0 0 2px #181319 }
+main:after { content:""; position:absolute; inset:3px; border:1px solid #c8a462; border-radius:16px 16px 9px 9px; pointer-events:none }
+.corner { position:absolute; width:77px; height:77px; color:#edc779; z-index:1; pointer-events:none }
+.tl { top:-1px; left:-1px } .tr { top:-1px; right:-1px; transform:scaleX(-1) }
+.bl { bottom:-1px; left:-1px; transform:scaleY(-1) } .br { bottom:-1px; right:-1px; transform:scale(-1) }
+header { position:absolute; top:-3px; left:0; width:100%; display:grid; justify-items:center }
+h1 {
+  background:linear-gradient(#703448,#381b26); border-block:1px solid #f1c57a; margin:0;
+  font:bold 17px/30px Georgia,serif; text-transform:uppercase; letter-spacing:1.5px; width:246px;
+  text-align:center; color:#fff4d5; text-shadow:0 1px 2px black;
+  clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);
+  box-shadow:inset 0 0 0 2px #371f23,inset 0 0 0 3px #cba35c
+}
+h1:before,h1:after { content:"◆"; font:10px Georgia; color:#eac57a; margin:0 14px; vertical-align:2px }
+.brand { position:absolute; top:12px; left:83px; background:#39202b; padding:1px 8px; color:#ebd29e; font:bold 14px Georgia; letter-spacing:1px; text-shadow:0 1px 3px #000 }
+.tools { position:absolute; top:12px; right:79px; background:#39202b; padding:1px 8px; color:#eed39e; display:flex; gap:9px }
+.tools button:hover { color:white }
+.tools .icon { width:16px; height:16px }
+.tabs { position:absolute; top:54px; right:-17px; width:26px; display:grid; gap:2px; z-index:2 }
+.tabs span {
+  display:grid; place-items:center; height:92px; writing-mode:vertical-rl; font-size:13px;
+  color:#fff3d6; font-weight:650; letter-spacing:.6px; border:1px solid #9d743b; border-radius:0 6px 6px 0;
+  background:linear-gradient(to right,#361b28,#59273c); box-shadow:inset 0 0 0 1px #e0bb74,1px 2px 2px #0003
+}
+.tabs span:first-child { background:#fff9e7; color:var(--wine); font-weight:800; box-shadow:inset -2px 0 #efcd8d,1px 1px 2px #0003; width:29px }
+.box { position:relative; background:var(--paper); border:1px solid #ad8747; border-radius:6px;
+  box-shadow:0 0 0 1px #f4d9a0,0 1px 4px #0009,inset 0 0 10px #c6a46829 }
+.roster { height:483px; padding:7px 10px 10px }
+.row { display:grid; grid-template-columns:190px 88px 212px 164px 49px 63px; align-items:center; text-align:center }
+.head { height:49px; margin-bottom:4px; font-size:12px; font-weight:700; color:var(--wine) }
+.head>div { height:42px; display:grid; align-content:center; gap:3px; padding:0 5px }
+.head>div>strong { text-transform:uppercase; letter-spacing:.5px; font-weight:700; border-bottom:1px solid #ba9e72; padding-bottom:3px }
+.head small { color:var(--muted); font-size:11px; font-weight:600 }
+.head .member { text-align:left; padding-left:9px }
+.head .member small { display:flex; align-items:center; gap:5px }
+.head .member svg { width:15px; height:13px }
+.sub { display:grid; grid-auto-columns:1fr; grid-auto-flow:column; font-size:11px; color:#514a44; line-height:16px }
+.sub button { font-weight:700 }
+.sub button:hover { text-decoration:underline }
+.sub .active,#checkName { color:var(--teal); font-weight:750 }
+#checkName { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#members { display:grid; gap:7px }
+.person { height:63px; border:1px solid #dbd1c0; border-radius:3px; background:linear-gradient(#f6f3ed,#ece8e1);
+  box-shadow:inset 0 1px #fff,0 1px 1px #795d3416 }
+.person>div { height:43px; display:flex; align-items:center; justify-content:center; border-left:1px solid #cfc5b6; padding:0 5px }
+.person .identity { justify-content:flex-start; border-left:0; text-align:left; padding-left:9px; gap:9px }
+.identity strong { display:block; font-size:15px; font-weight:700; letter-spacing:-.2px; white-space:nowrap }
+.identity small { color:#695d52; font-size:12px; line-height:20px }
+.portrait { flex:none; width:44px; height:44px; border-radius:5px; border:1px solid #7c5821;
+  box-shadow:0 0 0 1px #dabb7a,0 1px 3px #24160550; background:#20252d }
+.vitals { gap:3px }
+.bar { width:9px; height:40px; border-radius:2px; box-shadow:inset 0 1px 3px #33261b44;
+  background:linear-gradient(to top,var(--fill) var(--level),#d8d1c5 var(--level)); border:1px solid #0003; position:relative }
+.bar:after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#fff3,transparent 50%,#0001) }
+.pools { margin-left:3px; text-align:right; font-weight:700; font-size:13px; line-height:20px }
+.pools span { font-size:11px; font-weight:500; color:#655c51 }
+.hp { color:#9f343b } .fp { color:#176786 }
+.person .numbers { display:grid; grid-auto-columns:1fr; grid-auto-flow:column; font-size:16px; font-weight:650 }
+.numbers button,.numbers span { line-height:29px; border-radius:3px }
+.numbers button:hover,.numbers button.active { color:var(--teal); background:#dce9e6; box-shadow:inset 0 0 0 1px #96b9b6 }
+.defense { color:#463c33 }
+.move { font-weight:650; font-size:16px }
+.target { color:var(--teal); font-size:18px; font-weight:750; flex-direction:column }
+.target small { font-size:11px; font-weight:650 }
+.success { color:#216037 } .failure { color:#9e2f33 }
+.rolls { height:98px; margin-top:12px; padding:6px 11px 9px }
+.rollhead,.group,.pair,.visibility { display:flex; align-items:center }
+.rollhead { height:25px; margin-bottom:6px; gap:8px }
+.rollhead h2 { font-size:13px; text-transform:uppercase; color:var(--wine); letter-spacing:.7px; margin:0 }
+.rollhead:after { content:""; background:var(--rule); height:1px; flex:1 }
+.visibility { order:1; gap:5px; color:#524239; font-size:12px; font-weight:600 }
+.visibility .icon { color:var(--teal) }
+.visibility:hover { text-decoration:underline }
+.pair { gap:12px }
+.group { flex:1; height:49px; border-radius:4px; background:#f2eee4; border:1px solid var(--rule); gap:8px; padding:0 9px }
+.group.on { background:#eef4ee; border-color:#749c98 }
+.group label { font-weight:650; font-size:13px; cursor:pointer }
+.group>label:first-child { min-width:56px }
+.group select,.group input { font-size:14px; height:27px; background:#fffdf7; border:1px solid #bfb29b; border-radius:3px; box-shadow:inset 0 1px 3px #55401f16 }
+.group select { width:116px; padding-left:5px }
+.group input { width:41px; text-align:center }
+.group button { display:flex; align-items:center; gap:4px; font-size:13px; font-weight:650; padding:0 7px; height:29px;
+  color:white; background:linear-gradient(#117586,#095567); border:1px solid #084853; border-radius:4px; margin-left:auto }
+.group button:hover { background:#128190 }
+.group .icon { width:17px; height:17px }
+dialog { width:min(405px,90vw); font-size:15px; background:var(--paper); border:2px solid var(--gold); border-radius:6px; line-height:1.5 }
+dialog::backdrop { background:#0e171ecc }
+dialog button { background:var(--wine); color:white; padding:6px 17px; border-radius:3px }
+@media(max-width:680px) { body { place-items:start } #stage { margin:16px } }
+</style>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".73" numOctaves="3" stitchTiles="stitch"/></filter>
+  <symbol id="corner" viewBox="0 0 80 80">
+    <g fill="none" stroke="currentColor" stroke-width="1.25">
+      <path d="M3 69V4H69M7 56V35Q7 7 35 7H56M4 39L39 4M9 22V9H22M13 26V13H26"/>
+      <path d="M3 50l3 4-3 4-3-4zm0 9 3 4-3 4-3-4zM50 4l4-3 4 3-4 3zm9 0 4-3 4 3-4 3z"/>
+    </g>
+    <path fill="currentColor" d="M13 39l1.7 4.3L19 45l-4.3 1.7L13 51l-1.7-4.3L7 45l4.3-1.7zM39 13l4.3-1.7L45 7l1.7 4.3L51 13l-4.3 1.7L45 19l-1.7-4.3z"/>
+  </symbol>
+  <symbol id="dice" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="18" height="18" rx="3"/>
+    <path stroke-width="3" d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>
+  </symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+  <symbol id="party" viewBox="0 0 24 24"><circle cx="10" cy="7" r="4"/><path d="M2 21v-2a8 6 0 0 1 16 0v2M17 4q6 3 0 7M19 14q4 2 3 7"/></symbol>
+  <!-- Original portrait miniatures. The shared face is coloured separately on each token. -->
+  <linearGradient id="halo" x2="0" y2="1"><stop stop-color="#fff6c3" stop-opacity=".8"/><stop offset="1" stop-color="#eab276" stop-opacity="0"/></linearGradient>
+  <symbol id="face" viewBox="0 0 64 64">
+    <path fill="var(--shade)" d="M24 35l17-4 1 14 12 12H10l12-13z"/>
+    <path fill="var(--skin)" d="M17 25Q17 9 35 11T49 33l-3 7-9 6-13-5-6-10z"/>
+    <path fill="var(--shade)" d="M18 22l5 4 3 11 11 9-13-5-6-10zM39 26l-3 10 6-1z"/>
+    <path fill="#392327" d="M26 25l9 2-1-2-7-2zm15 0 6-2 2 2-8 2zM27 29l7 1-2 2h-3zm15 1 6-1-2 3h-3zM34 39l4-1 5 0-5 2z"/>
+  </symbol>
+  <symbol id="scout" viewBox="0 0 64 64">
+    <path fill="#47211d" d="M9 59Q2 6 29 5T55 56z"/>
+    <use href="#face"/>
+    <path fill="#ac4021" d="M43 12Q39 19 25 22L15 49 5 52Q12 38 9 30 4 5 31 3Q56 1 54 29Z"/>
+    <path fill="#ffae54" d="M9 26Q14 3 39 7 17 11 9 26M16 29L36 15 23 26 12 49Z"/>
+    <path fill="#143f3c" d="M0 64V53l19-13 18 9 17-6 10 16v5"/>
+    <path fill="#387363" d="M1 55l24-11 17 11-21-5zM31 62l23-17 4 5z"/>
+    <circle cx="42" cy="54" r="4" fill="#d8ad5e"/>
+  </symbol>
+  <symbol id="dwarf" viewBox="0 0 64 64">
+    <path fill="#342033" d="M0 64V47l32-10 32 10v17"/>
+    <path fill="#79391e" d="M7 39Q3 6 31 6T58 40L43 59H16z"/>
+    <use href="#face"/>
+    <path fill="#a34f29" d="M10 28l11-6 6 15 9-3 8 1 6-12 7 8-4 20-16 13H25L9 49z"/>
+    <path fill="#ef9b4a" d="M13 32l12 17 6 13-14-15zm19 19 9 10-3-13 8-7-10 4zM21 41l14-7 4 2-12 3zm18-7 13 4-3 3z"/>
+    <path fill="#515263" d="M6 24Q6 5 32 2 53 5 57 24L36 20z"/>
+    <path fill="#e2b557" d="M5 20l29-6 24 5v5l-23-4-30 5zM30 3h8l2 16-5 6-5-6z"/>
+    <path fill="#53262c" d="M32 13l3-5 3 5-3 5z"/>
+  </symbol>
+  <symbol id="mage" viewBox="0 0 64 64">
+    <path fill="#e5dbbb" d="M4 58Q2 4 32 3T59 55z"/>
+    <use href="#face"/>
+    <path fill="var(--skin)" d="M24 29L2 20q8 15 21 16"/>
+    <path fill="#fff7cb" d="M40 10Q34 21 19 27L9 48l3-25Q21 0 40 6l9 7 7 21z"/>
+    <path fill="#8f7352" d="M21 26l17-6 11 1-11 2z"/>
+    <path fill="#168895" d="M36 21l3-5 3 5-3 5z"/>
+    <path fill="#443156" d="M0 64V48l13-5 5-10 17 16 17-13 12 18v10"/>
+    <path fill="#ab8fc4" d="M19 37l16 16 15-13-14 21z"/>
+    <path fill="#eacc8e" d="M6 50l15 1 7 13-11-10zM33 54l3-4 4 4-4 6z"/>
+  </symbol>
+  <symbol id="guard" viewBox="0 0 64 64">
+    <path fill="#21222b" d="M0 64V51l25-10 22 2 17 10v11"/>
+    <use href="#face"/>
+    <path fill="#322021" d="M13 31Q0 4 33 3 50 0 53 16l-16-1-14 6-3 14zm7 0 8 5 9 6 9-3-7 11-17-8z"/>
+    <path fill="#cc9563" d="M12 22Q11 6 39 5 18 8 12 22"/>
+    <path fill="#668998" d="M0 64V50l19-9 13 7-5 16zm43 0 6-20 15 9v11z"/>
+    <path fill="#d3e6df" d="M0 55l18-12 8 5-15 2zM48 50l4-3 12 9z"/>
+    <path stroke="#d3a14d" stroke-width="3" d="M18 44l15 20m14-20-8 20"/>
+  </symbol>
+  <symbol id="rogue" viewBox="0 0 64 64">
+    <path fill="#141e30" d="M2 56L9 18 38 1l18 16 8 42z"/>
+    <use href="#face"/>
+    <path fill="#243950" d="M0 58L8 16 39 0 57 18 39 12 20 28l3 14 31-11 10 21v12H0z"/>
+    <path fill="#53788b" d="M5 44L19 13 38 3 13 26zm14 1 36-10-29 15 22-3-27 9z"/>
+    <path fill="#ddbc85" d="M9 31l10-15L42 8 22 18zM4 64l12-14 3 2-8 12z"/>
+  </symbol>
+  <symbol id="bard" viewBox="0 0 64 64">
+    <path fill="#512336" d="M0 64V51l21-9 28 2 15 10v10"/>
+    <use href="#face"/>
+    <path fill="#34202a" d="M14 43Q-6 39 8 22 0 6 25 7q11-12 23 1 10 0 7 14L44 14l-9 6-4-3-8 9 1 11z"/>
+    <path fill="#ac6745" d="M7 19L24 9l9-5-4 6L12 15zm6 19 7-14-8 8z"/>
+    <circle cx="20" cy="36" r="4" stroke="#f4cb60" stroke-width="2" fill="none"/>
+    <path fill="#b34e42" d="M2 49l20-9 17 12 14-11 5 5-21 16z"/>
+    <path fill="#e7b959" d="M11 47l9-4 17 14 15-12-15 16z"/>
+  </symbol>
+</defs></svg>
+<svg class="noise" aria-hidden="true"><rect width="100%" height="100%" filter="url(#grain)"/></svg>
+<div id="stage">
+<main>
+  <svg class="noise" aria-hidden="true"><rect width="100%" height="100%" filter="url(#grain)"/></svg>
+  <svg class="corner tl"><use href="#corner"/></svg><svg class="corner tr"><use href="#corner"/></svg>
+  <svg class="corner bl"><use href="#corner"/></svg><svg class="corner br"><use href="#corner"/></svg>
+  <header>
+    <span class="brand">GURPS</span><h1>Party Sheet</h1>
+    <div class="tools">
+      <button title="Reset example" aria-label="Reset example" onclick="location.reload()"><svg class="icon" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 4v7h7"/></svg></button>
+      <button title="About this mock-up" aria-label="About this mock-up" onclick="document.querySelector('dialog').showModal()"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3l-1 2m0 3h.01"/></svg></button>
+    </div>
+  </header>
+  <aside class="tabs" aria-label="Party sheet tabs (visual only)"><span>Main</span><span>Inventory</span><span>Order</span><span>GM</span></aside>
+  <section class="roster box" aria-label="Party members">
+    <div class="row head">
+      <div class="member"><strong>Party member</strong><small><svg class="icon"><use href="#party"/></svg>6 characters</small></div>
+      <div><strong>Vitals</strong><small><b class="hp">HP</b> / <b class="fp">FP</b></small></div>
+      <div><strong>Attributes</strong><div class="sub" id="attributes"></div></div>
+      <div><strong>Defenses</strong><div class="sub"><span>Dodge</span><span>Parry</span><span>Block</span><span>DR</span></div></div>
+      <div><strong>Move</strong><small>yd/s</small></div>
+      <div><strong>Target</strong><small id="checkName"></small></div>
+    </div>
+    <div id="members"></div>
+  </section>
+  <section class="rolls box" aria-label="GM group rolls">
+    <div class="rollhead">
+      <h2>Group rolls</h2>
+      <button class="visibility" aria-pressed="false" title="Preview public or secret rolls">
+        <svg class="icon" viewBox="0 0 24 24"><use href="#eye"/><path id="slash" d="M3 3l18 18" visibility="hidden"/></svg>
+        <span>Public rolls</span>
+      </button>
+    </div>
+    <div class="pair">
+      <div class="group on">
+        <label for="attribute">Attribute</label><select id="attribute"></select>
+        <label for="attrMod">Mod</label><input type="number" id="attrMod" min="-10" max="10" value="-2">
+        <button aria-label="Roll attribute"><svg class="icon"><use href="#dice"/></svg>Roll</button>
+      </div>
+      <div class="group">
+        <label for="skill">Skill</label><select id="skill"></select>
+        <label for="skillMod">Mod</label><input type="number" id="skillMod" min="-10" max="10" value="0">
+        <button aria-label="Roll skill"><svg class="icon"><use href="#dice"/></svg>Roll</button>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+<dialog>
+  <strong>GURPS Party Sheet · Main tab concept</strong>
+  <p>Select an attribute or skill to preview the party’s targets. Click a column heading to switch attributes or a score to try an individual roll. A dash means the character has no matching skill.</p>
+  <p>Roll simulates 3d6 locally and shows the total against each target. The eye previews public or GM-only display. The side tabs are visual references.</p>
+  <p>This example uses fictional data. Nothing is sent to Fantasy Grounds.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<script>
+const $ = selector => document.querySelector(selector);
+const attributes = ['ST','DX','IQ','HT','Will','Per'];
+const names = ['Strength','Dexterity','Intelligence','Health','Will','Perception'];
+const skills = ['Stealth','First Aid','Tracking','Survival','Climbing'];
+// Vitals are HP, maximum HP, FP, maximum FP. A null skill means no match.
+const party = [
+  ['Arlen Vale','Human',150,'scout','#437570','#f1b880','#bc714a',[10,12,11,12],[12,13,11,12,11,14],[9,10,8,2],6,[14,12,15,14,13]],
+  ['Borin Flint','Dwarf',175,'dwarf','#6a4542','#edb27f','#c8744d',[16,16,10,13],[15,11,10,13,12,11],[8,11,11,5],4,[10,null,11,null,12]],
+  ['Eira Leth','Elf',165,'mage','#58517c','#f3c59b','#ce825f',[8,10,6,12],[9,12,14,11,15,13],[8,9,null,1],5,[13,15,null,12,null]],
+  ['Galen Ward','Human',150,'guard','#47667c','#ad6641','#763821',[14,14,12,12],[14,12,10,12,11,12],[8,11,10,4],5,[11,12,null,null,12]],
+  ['Nyx Corven','Human',160,'rogue','#426361','#daa06f','#9b5746',[7,11,9,11],[10,15,12,11,12,15],[9,10,null,2],6,[17,12,13,12,15]],
+  ['Tamsin Reed','Halfling',150,'bard','#935045','#ba7252','#804337',[9,9,10,10],[8,13,13,10,14,12],[8,9,8,1],5,[14,13,null,null,11]]
+].map(([name,race,points,id,bg,skin,shade,pools,stats,defense,move,skills]) =>
+  ({name,race,points,id,bg,skin,shade,pools,stats,defense,move,skills}));
+const groups = [...document.querySelectorAll('.group')];
+const selection = i => groups[i].querySelector('select');
+const modifier = i => groups[i].querySelector('input');
+let mode = 0;
+function portrait(id,bg,skin,shade) {
+  return '<svg class="portrait" aria-hidden="true" viewBox="0 0 64 64" style="--skin:'+skin+';--shade:'+shade+'">' +
+    '<rect width="64" height="64" fill="'+bg+'"/><circle cx="32" cy="31" r="27" fill="url(#halo)"/>' +
+    '<use href="#'+id+'"/><path d="M1 9V1h8m46 0h8v8M1 55v8h8m46 0h8v-8" stroke="#ffdb8d" fill="none" stroke-width="2"/></svg>';
+}
+function vitals([hp,maxHp,fp,maxFp]) {
+  const bar = (v,max,color) => '<div class="bar" style="--level:'+v/max*100+'%;--fill:'+color+'"></div>';
+  return bar(hp,maxHp,'#b74542')+bar(fp,maxFp,'#287f9e')+
+    '<div class="pools"><div class="hp" title="Hit points">'+hp+'<span> / '+maxHp+'</span></div>'+
+    '<div class="fp" title="Fatigue points">'+fp+'<span> / '+maxFp+'</span></div></div>';
+}
+function pick(index,member) {
+  selection(0).selectedIndex = index;
+  preview(0);
+  if (member !== undefined) roll(member);
+}
+attributes.forEach((attr,i) => {
+  const button = document.createElement('button');
+  button.textContent = attr;
+  button.title = 'Preview '+names[i];
+  button.onclick = () => pick(i);
+  $('#attributes').append(button);
+});
+party.forEach(({name,race,points,id,bg,skin,shade,pools,stats,defense,move},i) => {
+  const row = document.createElement('div');
+  row.className = 'row person';
+  row.innerHTML = '<div class="identity">'+portrait(id,bg,skin,shade)+'<div><strong>'+name+'</strong><small>'+race+' · '+points+' pts</small></div></div>'+
+    '<div class="vitals">'+vitals(pools)+'</div>'+
+    '<div class="numbers stats"></div>'+
+    '<div class="numbers defense">'+defense.map(v=>'<span>'+(v ?? '–')+'</span>').join('')+'</div>'+
+    '<div class="move">'+move+'</div><div class="target"></div>';
+  stats.forEach((value,index) => {
+    const button = document.createElement('button');
+    button.textContent = value;
+    button.title = 'Roll '+names[index]+' for '+name;
+    button.onclick = () => pick(index,i);
+    row.querySelector('.stats').append(button);
+  });
+  $('#members').append(row);
+});
+const targets = [...document.querySelectorAll('.target')];
+function target(i) {
+  const scores = mode ? party[i].skills : party[i].stats;
+  const base = scores[selection(mode).selectedIndex];
+  return base == null ? null : base + Number(modifier(mode).value);
+}
+function preview(next) {
+  mode = next;
+  groups.forEach((g,i) => g.classList.toggle('on',i === mode));
+  const index = selection(mode).selectedIndex;
+  const mod = Number(modifier(mode).value);
+  const label = (mode ? skills : attributes)[index];
+  $('#checkName').textContent = label+(mod ? (mod>0?' +':' ')+mod : '');
+  $('#checkName').title = $('#checkName').textContent;
+  document.querySelectorAll('#attributes,.stats').forEach(row => {
+    [...row.children].forEach((b,i) => b.classList.toggle('active',!mode && i===index));
+  });
+  targets.forEach((cell,i) => {
+    cell.className = 'target';
+    cell.textContent = target(i) ?? '–';
+    cell.title = target(i) == null ? 'No matching skill' : label+' target';
+  });
+}
+function roll(only) {
+  const die = () => 1 + Math.floor(Math.random()*6);
+  targets.forEach((cell,i) => {
+    const goal = target(i);
+    if (goal === null || (only !== undefined && i !== only)) return;
+    const total = die()+die()+die();
+    const passed = total <= goal && total <= 16;
+    cell.classList.add(passed ? 'success' : 'failure');
+    cell.innerHTML = total+'<small>'+(passed?'✓':'×')+' vs '+goal+'</small>';
+    cell.title = (isSecret() ? 'GM only · ' : '') + (passed?'Success':'Failure');
+  });
+}
+const visibility = $('.visibility');
+const isSecret = () => visibility.getAttribute('aria-pressed') === 'true';
+visibility.onclick = () => {
+  visibility.setAttribute('aria-pressed',String(!isSecret()));
+  $('#slash').setAttribute('visibility',isSecret()?'visible':'hidden');
+  $('.visibility span').textContent = isSecret() ? 'Secret rolls · GM only' : 'Public rolls';
+  preview(mode);
+};
+groups.forEach((group,i) => {
+  (i ? skills : names).forEach(label => selection(i).add(new Option(label)));
+  group.onfocusin = () => preview(i);
+  group.oninput = () => {
+    const input = modifier(i);
+    if (Math.abs(input.valueAsNumber)>10) input.value = Math.sign(input.valueAsNumber)*10;
+    preview(i);
+  };
+  group.querySelector('button').onclick = () => { preview(i); roll() };
+});
+selection(0).selectedIndex = 5;
+preview(0);
+function fit() {
+  const scale = Math.min(1.6,Math.max(.8,(innerWidth-44)/860),Math.max(.8,(innerHeight-42)/650));
+  $('main').style.transform = 'scale('+scale+')';
+  $('#stage').style.width = 860*scale+'px';
+  $('#stage').style.height = 650*scale+'px';
+}
+addEventListener('resize',fit);
+fit();
+</script>
+</body>
+</html>

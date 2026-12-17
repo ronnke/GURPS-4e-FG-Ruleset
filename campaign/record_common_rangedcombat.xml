@@ -102,6 +102,14 @@
 				WindowManager.callSafeControlsSetLockMode(self, { "name", "st", "bulk", "lc", "tl", "shortcut", "idelete" }, bReadOnly);
 				WindowManager.callSafeControlsSetVisible(self, { "bulk" }, not bReadOnly);
 				WindowManager.callSafeControlsSetVisible(self, { "button_bulk" }, bReadOnly);
+				if windowlist.updateLinkMenu then
+					windowlist.updateLinkMenu(self, bReadOnly);
+				end
+			end
+			function onMenuSelection(selection)
+				if windowlist.onLinkMenuSelection then
+					windowlist.onLinkMenuSelection(self, selection);
+				end
 			end
 			function onBulkChanged()
 				local value = tonumber(bulk.getValue()) or 0;

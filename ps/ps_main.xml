@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- See license.html for attribution and copyright information. -->
+<root>
+	<!-- Only the host needs the extra 140 pixels for the Target column. -->
+	<windowclass name="partysheet_host" merge="join">
+		<sizelimits>
+			<minimum width="980" height="650" />
+		</sizelimits>
+	</windowclass>
+
+	<!-- CoreRPG reserves 15 pixels for the list scrollbar and 30 for edit/delete.
+	     Anchor the same columns from the right so extra width goes to names. -->
+	<windowclass name="ps_main_labels">
+		<sheetdata>
+			<anchor_ps_gurps_columns name="columns">
+				<anchored offset="45,0" height="40" />
+			</anchor_ps_gurps_columns>
+			<label_list_content_base name="namelabel">
+				<anchored height="20">
+					<top /><left offset="8" /><right parent="columns" anchor="left" offset="-4" />
+				</anchored>
+				<static textres="gurps_party_member" />
+			</label_list_content_base>
+			<label name="members">
+				<bounds>8,20,150,20</bounds>
+				<font>sheetlabelmini</font>
+				<script>
+					function onInit()
+						DB.addHandler(PartyManager.PS_LIST, "onChildAdded", self.updateCount);
+						DB.addHandler(PartyManager.PS_LIST, "onChildDeleted", self.updateCount);
+						self.updateCount();
+					end
+					function onClose()
+						DB.removeHandler(PartyManager.PS_LIST, "onChildAdded", self.updateCount);
+						DB.removeHandler(PartyManager.PS_LIST, "onChildDeleted", self.updateCount);
+					end
+					function updateCount()
+						setValue(string.format(Interface.getString("gurps_party_count"), PartyManager.getPartyCount()));
+					end
+				</script>
+			</label>
+			<label_ps_gurps_group name="vitalslabel">
+				<anchored to="columns" position="insidetopleft" offset="0,0" width="82" height="20" />
+				<static textres="gurps_party_vitals" />
+			</label_ps_gurps_group>
+			<label_ps_gurps_small name="pools">
+				<anchored to="columns" position="insidetopleft" offset="25,20" width="60" height="20" />
+				<static>HP / FP</static>
+			</label_ps_gurps_small>
+			<label_ps_gurps_group name="attributeslabel">
+				<anchored to="columns" position="insidetopleft" offset="88,0" width="180" height="20" />
+				<static textres="gurps_party_attributes" />
+			</label_ps_gurps_group>
+			<label_ps_gurps_attribute name="st">
+				<anchored to="columns" position="insidetopleft" offset="85,20" width="31" height="20" />
+				<static>ST</static>
+				<tooltip textres="gurps_party_st" />
+			</label_ps_gurps_attribute>
+			<label_ps_gurps_attribute name="dx">
+				<anchored to="columns" position="insidetopleft" offset="116,20" width="31" height="20" />
+				<static>DX</static>
+				<tooltip textres="gurps_party_dx" />
+			</label_ps_gurps_attribute>
+			<label_ps_gurps_attribute name="iq">
+				<anchored to="columns" position="insidetopleft" offset="147,20" width="31" height="20" />
+				<static>IQ</static>
+				<tooltip textres="gurps_party_iq" />
+			</label_ps_gurps_attribute>
+			<label_ps_gurps_attribute name="ht">
+				<anchored to="columns" position="insidetopleft" offset="178,20" width="31" height="20" />
+				<static>HT</static>
+				<tooltip textres="gurps_party_ht" />
+			</label_ps_gurps_attribute>
+			<label_ps_gurps_attribute name="will">
+				<anchored to="columns" position="insidetopleft" offset="209,20" width="31" height="20" />
+				<static>Will</static>
+				<tooltip textres="gurps_party_will" />
+			</label_ps_gurps_attribute>
+			<label_ps_gurps_attribute name="per">
+				<anchored to="columns" position="insidetopleft" offset="240,20" width="31" height="20" />
+				<static>Per</static>
+				<tooltip textres="gurps_party_per" />
+			</label_ps_gurps_attribute>
+			<label_ps_gurps_group name="defenseslabel">
+				<anchored to="columns" position="insidetopleft" offset="274,0" width="108" height="20" />
+				<static textres="gurps_party_defenses" />
+			</label_ps_gurps_group>
+			<label_ps_gurps_small>
+				<anchored to="columns" position="insidetopleft" offset="271,20" width="40" height="20" />
+				<static textres="gurps_party_dodge" />
+			</label_ps_gurps_small>
+			<label_ps_gurps_small>
+				<anchored to="columns" position="insidetopleft" offset="311,20" width="40" height="20" />
+				<static textres="gurps_party_parry" />
+			</label_ps_gurps_small>
+			<label_ps_gurps_small>
+				<anchored to="columns" position="insidetopleft" offset="351,20" width="40" height="20" />
+				<static textres="gurps_party_block" />
+			</label_ps_gurps_small>
+			<label_ps_gurps_group name="movementlabel">
+				<anchored to="columns" position="insidetopleft" offset="393,0" width="86" height="20" />
+				<static textres="gurps_party_movement" />
+			</label_ps_gurps_group>
+			<label_ps_gurps_small name="speedlabel">
+				<anchored to="columns" position="insidetopleft" offset="391,20" width="46" height="20" />
+				<static textres="gurps_party_spd" />
+				<tooltip textres="char_label_basicspeed" />
+			</label_ps_gurps_small>
+			<label_ps_gurps_small name="movelabel">
+				<anchored to="columns" position="insidetopleft" offset="437,20" width="42" height="20" />
+				<static textres="gurps_party_move" />
+				<tooltip textres="gurps_party_units" />
+			</label_ps_gurps_small>
+			<label_ps_gurps_group name="targetlabel">
+				<anchored to="columns" position="insidetopleft" offset="480,0" width="198" height="20" />
+				<static textres="gurps_party_target" />
+				<gmvisibleonly />
+			</label_ps_gurps_group>
+			<label_ps_gurps_small name="query">
+				<anchored to="targetlabel" position="below" height="20" />
+				<gmvisibleonly />
+			</label_ps_gurps_small>
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="ps_mainitem">
+		<margins control="0,0,0,10" />
+		<frame>fieldlight</frame>
+		<script file="ps/scripts/ps_mainitem.lua" />
+		<sheetdata>
+			<hlink name="link">
+				<script>
+					function onValueChanged()
+						window.bindMember();
+					end
+				</script>
+			</hlink>
+			<anchor_ps_gurps_columns name="columns">
+				<anchored offset="30,0" height="50" />
+			</anchor_ps_gurps_columns>
+			<portrait_ps name="portrait">
+				<bounds>9,10,40,40</bounds>
+			</portrait_ps>
+			<string_ps name="name">
+				<anchored height="20">
+					<top offset="9" /><left offset="55" /><right parent="columns" anchor="left" offset="-5" />
+				</anchored>
+				<font>sheetlabel</font>
+				<empty textres="library_recordtype_empty_charsheet" />
+			</string_ps>
+			<label name="details">
+				<anchored to="name" position="below" offset="0,1" height="20" />
+				<font>sheetlabelmini</font>
+			</label>
+			<progressbar name="hpbar">
+				<anchored to="columns" position="insidetopleft" offset="1,10" width="10" height="40" />
+				<fillcolor>AE3D43</fillcolor>
+				<noautotext />
+			</progressbar>
+			<progressbar name="fpbar">
+				<anchored to="columns" position="insidetopleft" offset="14,10" width="10" height="40" />
+				<fillcolor>287F9E</fillcolor>
+				<noautotext />
+			</progressbar>
+			<label_ps_gurps_small name="hp">
+				<anchored to="columns" position="insidetopleft" offset="25,9" width="26" height="20" />
+			</label_ps_gurps_small>
+			<label_ps_gurps_small name="hpdivider">
+				<anchored to="hp" position="righthigh" width="8" height="20" />
+				<static>/</static>
+			</label_ps_gurps_small>
+			<label_ps_gurps_small name="hpmax">
+				<anchored to="hpdivider" position="righthigh" width="26" height="20" />
+			</label_ps_gurps_small>
+			<label_ps_gurps_small name="fp">
+				<anchored to="columns" position="insidetopleft" offset="25,30" width="26" height="20" />
+			</label_ps_gurps_small>
+			<label_ps_gurps_small name="fpdivider">
+				<anchored to="fp" position="righthigh" width="8" height="20" />
+				<static>/</static>
+			</label_ps_gurps_small>
+			<label_ps_gurps_small name="fpmax">
+				<anchored to="fpdivider" position="righthigh" width="26" height="20" />
+			</label_ps_gurps_small>
+			<score_ps_gurps name="st">
+				<anchored to="columns" position="insidetopleft" offset="87,18" width="27" height="24" />
+				<attribute>ST</attribute>
+				<tooltip textres="gurps_party_st" />
+			</score_ps_gurps>
+			<score_ps_gurps name="dx">
+				<anchored to="columns" position="insidetopleft" offset="118,18" width="27" height="24" />
+				<attribute>DX</attribute>
+				<tooltip textres="gurps_party_dx" />
+			</score_ps_gurps>
+			<score_ps_gurps name="iq">
+				<anchored to="columns" position="insidetopleft" offset="149,18" width="27" height="24" />
+				<attribute>IQ</attribute>
+				<tooltip textres="gurps_party_iq" />
+			</score_ps_gurps>
+			<score_ps_gurps name="ht">
+				<anchored to="columns" position="insidetopleft" offset="180,18" width="27" height="24" />
+				<attribute>HT</attribute>
+				<tooltip textres="gurps_party_ht" />
+			</score_ps_gurps>
+			<score_ps_gurps name="will">
+				<anchored to="columns" position="insidetopleft" offset="211,18" width="27" height="24" />
+				<attribute>Will</attribute>
+				<tooltip textres="gurps_party_will" />
+			</score_ps_gurps>
+			<score_ps_gurps name="per">
+				<anchored to="columns" position="insidetopleft" offset="242,18" width="27" height="24" />
+				<attribute>Per</attribute>
+				<tooltip textres="gurps_party_per" />
+			</score_ps_gurps>
+			<defense_ps_gurps name="dodge">
+				<anchored to="columns" position="insidetopleft" offset="271,18" width="40" height="24" />
+			</defense_ps_gurps>
+			<defense_ps_gurps name="parry">
+				<anchored to="columns" position="insidetopleft" offset="311,18" width="40" height="24" />
+			</defense_ps_gurps>
+			<defense_ps_gurps name="block">
+				<anchored to="columns" position="insidetopleft" offset="351,18" width="40" height="24" />
+			</defense_ps_gurps>
+			<value_ps_gurps name="basicspeed">
+				<anchored to="columns" position="insidetopleft" offset="391,18" width="46" height="24" />
+			</value_ps_gurps>
+			<value_ps_gurps name="move">
+				<anchored to="columns" position="insidetopleft" offset="437,18" width="42" height="24" />
+			</value_ps_gurps>
+			<target_ps_gurps name="target">
+				<anchored to="columns" position="insidetopleft" offset="480,9" width="198" height="41" />
+			</target_ps_gurps>
+			<target_ps_gurps name="result">
+				<anchored to="target" position="below" offset="0,1" height="20" />
+				<font>sheetlabelmini</font>
+				<invisible />
+			</target_ps_gurps>
+			<button_idelete name="idelete">
+				<anchored position="insidetopright" offset="10,10" />
+				<editmode>list_iedit</editmode>
+				<gmvisibleonly />
+			</button_idelete>
+		</sheetdata>
+	</windowclass>
+
+	<!-- CoreRPG comboboxes create the popup list in their own window. Keep
+	     these controls on the full Main page so the list can cover the roster. -->
+	<windowclass name="ps_main" merge="join">
+		<script file="ps/scripts/ps_main_rolls.lua" />
+		<sheetdata>
+			<genericcontrol name="rollframe" insertbefore="sub_content">
+				<anchored to="contentanchor" height="64">
+					<left offset="15" />
+					<right offset="-15" />
+					<bottom parent="bottomanchor" relation="relative" offset="-15" postoffset="-15" />
+				</anchored>
+				<frame name="groupbox" offset="15,15,15,15" />
+				<gmvisibleonly />
+				<disabled />
+			</genericcontrol>
+			<buttoncontrol name="secret">
+				<anchored to="rollframe" position="insidetopleft" offset="10,0" width="20" height="20" />
+				<frame name="fielddark" offset="10,8,10,6" />
+				<gmvisibleonly />
+				<state icon="visibilityon" tooltipres="gurps_party_public" />
+				<state icon="visibilityoff" tooltipres="gurps_party_private" />
+				<script>
+					function onValueChanged()
+						window.updateVisibility();
+					end
+				</script>
+			</buttoncontrol>
+			<genericcontrol name="forcedsecret">
+				<anchored to="rollframe" position="insidetopleft" offset="10,0" width="20" height="20" />
+				<frame name="fielddark" offset="10,8,10,6" />
+				<icon>visibilityoff</icon>
+				<tooltip textres="gurps_party_private_forced" />
+				<invisible />
+				<gmvisibleonly />
+			</genericcontrol>
+			<label_list_content_base>
+				<anchored to="rollframe" height="20">
+					<top /><left offset="45" /><right offset="-5" />
+				</anchored>
+				<gmvisibleonly />
+				<static textres="gurps_party_groups" />
+			</label_list_content_base>
+			<genericcontrol name="attributeframe">
+				<anchored to="rollframe" position="insidetopleft" offset="10,34" width="357" height="22" />
+				<gmvisibleonly />
+				<frame name="groupbox" offset="10,10,10,10" />
+				<disabled />
+			</genericcontrol>
+			<label name="attributelabel">
+				<anchored to="rollframe" position="insidetopleft" offset="14,35" width="75" height="20" />
+				<gmvisibleonly />
+				<static textres="gurps_party_attribute" />
+				<script>
+					function onClickDown() return true; end
+					function onClickRelease()
+						window.selectGroup(false);
+						return true;
+					end
+				</script>
+			</label>
+			<selector_ps_gurps name="attribute">
+				<anchored to="rollframe" position="insidetopleft" offset="97,35" width="132" height="20" />
+				<gmvisibleonly />
+			</selector_ps_gurps>
+			<label>
+				<anchored to="rollframe" position="insidetopleft" offset="247,35" width="37" height="20" />
+				<gmvisibleonly />
+				<static textres="gurps_party_mod" />
+			</label>
+			<adjustment_ps_gurps name="attributemod">
+				<anchored to="rollframe" position="insidetopleft" offset="289,35" width="35" height="20" />
+				<gmvisibleonly />
+			</adjustment_ps_gurps>
+			<button_roll name="attributeroll">
+				<anchored to="rollframe" position="insidetopleft" offset="340,35" width="20" height="20" />
+				<gmvisibleonly />
+				<tooltip textres="gurps_party_roll_attribute" />
+				<script>
+					function onButtonPress()
+						window.rollGroup(false);
+					end
+				</script>
+			</button_roll>
+			<genericcontrol name="skillframe">
+				<anchored to="rollframe" height="22">
+					<top offset="34" /><left offset="391" /><right offset="-14" />
+				</anchored>
+				<gmvisibleonly />
+				<frame name="groupbox" offset="10,10,10,10" />
+				<disabled />
+			</genericcontrol>
+			<label name="skilllabel">
+				<anchored to="rollframe" position="insidetopleft" offset="395,35" width="40" height="20" />
+				<gmvisibleonly />
+				<static textres="gurps_party_skill" />
+				<script>
+					function onClickDown() return true; end
+					function onClickRelease()
+						window.selectGroup(true);
+						return true;
+					end
+				</script>
+			</label>
+			<selector_ps_gurps name="skill">
+				<listoffset>70,5</listoffset>
+				<anchored to="rollframe" height="20">
+					<top offset="35" /><left offset="444" /><right offset="-152" />
+				</anchored>
+				<gmvisibleonly />
+			</selector_ps_gurps>
+			<label>
+				<anchored to="rollframe" position="insidetopright" offset="97,35" width="37" height="20" />
+				<gmvisibleonly />
+				<static textres="gurps_party_mod" />
+			</label>
+			<adjustment_ps_gurps name="skillmod">
+				<anchored to="rollframe" position="insidetopright" offset="57,35" width="35" height="20" />
+				<gmvisibleonly />
+			</adjustment_ps_gurps>
+			<button_roll name="skillroll">
+				<anchored to="rollframe" position="insidetopright" offset="21,35" width="20" height="20" />
+				<gmvisibleonly />
+				<tooltip textres="gurps_party_roll_skill" />
+				<script>
+					function onButtonPress()
+						window.rollGroup(true);
+					end
+				</script>
+			</button_roll>
+		</sheetdata>
+	</windowclass>
+</root>

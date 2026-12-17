@@ -5,6 +5,7 @@
 
 local _sScoresPath;
 local _sWeaponsPath;
+local _sCarriedPath;
 local _tScores = {};
 local _tParryWindows = {};
 
@@ -15,6 +16,9 @@ local function updateWeaponHandlers(fnHandler)
 	end
 	fnHandler(_sWeaponsPath, "onChildDeleted", self.updateParries);
 	fnHandler(sModes, "onChildDeleted", self.updateParries);
+	if _sCarriedPath then
+		fnHandler(_sCarriedPath, "onUpdate", self.updateParries);
+	end
 end
 
 function onInit()
@@ -44,6 +48,9 @@ function updateAttack()
 		local sCombat = DB.getPath(nodeCombatant, "combat");
 		_sScoresPath = ActorManager.isRecordType(rDefender, "vehicle") and DB.getPath(nodeCombatant) or sCombat;
 		_sWeaponsPath = DB.getPath(sCombat, "meleecombatlist");
+		if ActorManager.isPC(rDefender) then
+			_sCarriedPath = DB.getPath(nodeCombatant, "inventorylist.*.carried");
+		end
 		DB.addHandler(_sScoresPath, "onChildUpdate", self.updateScores);
 		updateWeaponHandlers(DB.addHandler);
 	end
@@ -74,7 +81,9 @@ function updateParries()
 	local bSort = false;
 	local tWeapons = nodeCombatant and DB.getChildList(nodeCombatant, "combat.meleecombatlist") or {};
 	for _,nodeWeapon in ipairs(tWeapons) do
-		for _,nodeMode in ipairs(DB.getChildList(nodeWeapon, "meleemodelist")) do
+		local bAvailable = DefenseQueueManagerGURPS4e.canOfferWeaponParry(nodeCombatant, nodeWeapon);
+		local tModes = bAvailable and DB.getChildList(nodeWeapon, "meleemodelist") or {};
+		for _,nodeMode in ipairs(tModes) do
 			local rRoll = ActionDefense.getWeaponParryRoll(nodeMode);
 			if rRoll then
 				local sPath = DB.getPath(nodeMode);

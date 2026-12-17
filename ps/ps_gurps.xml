@@ -104,7 +104,8 @@
 			function updatePreview()
 				local nodeChar = PartyManager.mapPStoChar(getDatabaseNode());
 				local rActor = nodeChar and ActorManager.resolveActor(nodeChar);
-				target.setValue(PartyManagerGURPS4e.getPreview(rActor, windowlist.window.query.getValue()));
+				local sPreview = PartyManagerGURPS4e.getPreview(rActor, windowlist.window.query.getValue());
+				target.setValue(sPreview);
 			end
 		</script>
 		<sheetdata>

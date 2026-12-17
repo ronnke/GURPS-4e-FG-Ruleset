@@ -6,7 +6,14 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 
 ### Character actions and party checks
 
+- The Party Sheet **Main** tab shows portraits, race, HP and FP, attributes, defenses, Basic Speed (Spd) and Move. The GM also sees character points and roll targets. Players see detailed values only for records available to their client.
+- On **Main**, attributes, Dodge, Parry, Block and Move show their base values. Green indicates an increase from effects and red indicates a decrease. Hover to see the adjusted value. The base Move reflects the character's current encumbrance.
+- On **Main**, select an attribute or skill and enter a modifier. The Target column includes the shared modifier stack and applicable effects. Click an attribute heading to preview that check. Double-click a score or target to roll for one character, or click the die beside the selector to roll for the group. The eye toggles public and secret rolls when GM roll visibility permits it.
+- Current HP and FP use the combat tracker's status colours. A dash marks an unavailable check, a question mark indicates duplicate skill names and × indicates a disabled check. Hover for details. After a roll the GM's Target column shows the check name and final target on the first line and the chat result on the second. Double-click either line to roll again. Change the selection or modifier to restore previews.
 - On PC and NPC sheets, **Combat** now shows **Actions** below **Defenses**. The three PC views have been removed.
+- On a PC, **Melee**, **Ranged** and **Defenses** show linked items only while equipped in **Inventory**. Re-equipping an item restores its entries with your edits intact. Entries without an inventory link stay visible.
+- The Combat Tracker now offers a PC's linked parries only while the item is equipped. Changing equipment updates pending defense choices immediately.
+- Unlock the PC sheet, right-click an existing combat entry and choose **Link Inventory Item**. Select an item and click **OK**. Use the same menu to change the link or choose **Unlink Inventory Item**. Removing an item keeps manually linked entries and removes entries the item created automatically.
 - Click **+** on the Actions heading to create a named row. Rows sort alphabetically. Click the details arrow to open its steps, then the **+** inside to add a **Roll**, **Heal**, **Damage** or **Effect**. Give the step a name and use its cog to edit the details later.
 - Unlock a PC or NPC sheet and use the up and down arrows to reorder action steps. The compact icons and the sequence follow the saved order. Linked abilities still start with their normal roll.
 - On a PC, open the arrow beside any trait, skill, spell, power or entry under **Other** to add the same steps. Check **Show in Combat Actions** to use them from Combat. Edits appear in both places. Unchecking hides the row and keeps its steps.
