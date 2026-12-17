@@ -401,7 +401,7 @@ local function getArmorDR(nodeActor, sHitLocation)
 	local nDR = 0;
 	for _,nodeDefense in ipairs(DB.getChildList(nodeActor, "combat.defenseslist")) do
 		local sLocations = DB.getValue(nodeDefense, "locations", ""):lower();
-		if (DB.getValue(nodeDefense, "isHidden", 0) == 0) and sLocations:match("%a") then
+		if sLocations:match("%a") and CharCombatManager.isEntryVisible(nodeActor, nodeDefense) then
 			bHasLocations = true;
 			for sWord in sLocations:gmatch("%a+") do
 				if tWords[sWord] then

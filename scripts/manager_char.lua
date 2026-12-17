@@ -88,16 +88,29 @@ function hasFeatures(nodeChar)
 	return DB.getChildCount(nodeChar, "traits.featureslist") > 0;
 end
 
+local function hasCombatEntries(nodeChar, sList)
+	-- Only PC lists filter their rows by inventory state.
+	if not ActorManager.isPC(nodeChar) then
+		return DB.getChildCount(nodeChar, sList) > 0;
+	end
+	for _,nodeEntry in ipairs(DB.getChildList(nodeChar, sList)) do
+		if CharCombatManager.isEntryVisible(nodeChar, nodeEntry) then
+			return true;
+		end
+	end
+	return false;
+end
+
 function hasMeleeWeapons(nodeChar)
-	return DB.getChildCount(nodeChar, "combat.meleecombatlist") > 0;
+	return hasCombatEntries(nodeChar, "combat.meleecombatlist");
 end
 
 function hasRangedWeapons(nodeChar)
-	return DB.getChildCount(nodeChar, "combat.rangedcombatlist") > 0;
+	return hasCombatEntries(nodeChar, "combat.rangedcombatlist");
 end
 
 function hasDefenses(nodeChar)
-	return DB.getChildCount(nodeChar, "combat.defenseslist") > 0;
+	return hasCombatEntries(nodeChar, "combat.defenseslist");
 end
 
 function addTrait(nodeChar, nodeTrait)

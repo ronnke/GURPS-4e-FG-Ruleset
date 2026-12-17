@@ -1,0 +1,392 @@
+-- PC equipment lists and the CoreRPG selection dialog, in a separate sheet session.
+local function identity(value) return value end
+local function noop() end
+local locked, notice = false, nil
+local nodes, watched = {}, {}
+local pc = {path = "charsheet.id-00001"}
+nodes[pc.path] = pc
+Session = { IsHost = true }
+Interface = { getString = function(key) return assert(equipmentStrings[key], key) end }
+ChatManager = { SystemMessage = function(s) notice = s end }
+CombatManager.resolveNode = identity
+ActorManager.getCreatureNode = identity
+ActorManager.isPC = function(node) return node == pc end
+RecordDataManager = { getIDState = function(nodeType, item) return not item.unidentified end }
+WindowManager = {
+	getWindowReadOnlyState = function() return locked end,
+	getReadOnlyState = function(node) return node.locked or locked end,
+	callSafeControlsSetLockMode = noop,
+	callSafeControlsSetVisible = noop,
+}
+
+-- Keep every level of a dotted path. A shortcut climbs from the field,
+-- a list row from the entry, and an inventory item from the item itself.
+DB = {
+	getName = function(node) return node.path:match("[^.]+$") end,
+	getPath = function(node, ...)
+		local path = type(node) == "string" and node or node.path
+		return select("#", ...) > 0 and path .. "." .. table.concat({...}, ".") or path
+	end,
+	getParent = function(node) return node.parent end,
+	findNode = function(path) return nodes[path] end,
+	isReadOnly = function(node) return node.readonly end,
+	deleteChild = function(node, key) node[key] = nil end,
+	addHandler = function(path, event, fn)
+		assert(not watched[path .. ":" .. event])
+		watched[path .. ":" .. event] = fn
+	end,
+	removeHandler = function(path, event, fn)
+		assert(watched[path .. ":" .. event] == fn)
+		watched[path .. ":" .. event] = nil
+	end,
+}
+function DB.createChild(node, key)
+	key = key or string.format("id-%05d", #node + 1)
+	for name in key:gmatch("[^.]+") do
+		local path = DB.getPath(node, name)
+		if not nodes[path] then
+			nodes[path] = {path = path, parent = node}
+			table.insert(node, nodes[path])
+		end
+		node = nodes[path]
+	end
+	return node
+end
+function DB.getChild(node, key)
+	local dots = key:match("^%.+") or ""
+	for i = 2, #dots do node = node.parent end
+	return #key == #dots and node or nodes[DB.getPath(node, key:sub(#dots + 1))]
+end
+function DB.getChildList(node, key) return DB.getChild(node, key) or {} end
+function DB.getChildCount(node, key) return #DB.getChildList(node, key) end
+function DB.deleteNode(node)
+	nodes[node.path] = nil
+	for i,child in ipairs(node.parent) do
+		if child == node then table.remove(node.parent, i) break end
+	end
+	local handler = watched[pc.path .. ".combat.*:onChildDeleted"]
+	if handler and node.parent.parent == DB.getChild(pc, "combat") then
+		handler(node.parent)
+	end
+end
+function DB.getValue(node, key, default)
+	if key == "shortcut" then return node.linkclass or "", node[key] or "" end
+	return node[key] or default
+end
+function DB.setValue(node, key, kind, value, path)
+	if kind == "windowreference" then node.linkclass = value end
+	node[key] = kind == "windowreference" and path or value
+	local pattern = ({carried = "inventorylist.*.carried", shortcut = "combat.*.*.shortcut"})[key]
+	local handler = pattern and watched[DB.getPath(pc, pattern) .. ":onUpdate"]
+	if handler then
+		handler({path = DB.getPath(node, key), parent = node})
+	end
+end
+
+local function control()
+	local c = {value = 0, setTooltipText = noop}
+	c.setVisible = function(v) c.visible = v end
+	c.setValue = function(v) c.value = v end
+	c.getValue = function() return c.value end
+	return c
+end
+local function controls(row, names)
+	for key in names:gmatch("%S+") do row[key] = control() end
+end
+
+local w, filter = combat_contents, combat_equipment_filter
+local inventory = DB.createChild(pc, "inventorylist")
+local sections = { "meleecombat", "rangedcombat", "defenses" }
+w.self, filter.window = w, w
+w.getClass = function() return "charsheet_combat_contents" end
+w.getDatabaseNode = function() return pc end
+for _,key in ipairs(sections) do
+	local path = "combat." .. key .. "list"
+	local entries = DB.createChild(pc, path)
+	local c = control()
+	c.subwindow = { list = { applyFilter = function()
+		c.refreshes = (c.refreshes or 0) + 1
+		c.shown = {}
+		for _,entry in ipairs(entries) do
+			if filter.onFilter({ getDatabaseNode = function() return entry end }) then
+				table.insert(c.shown, entry)
+			end
+		end
+	end } }
+	w[key] = c
+end
+local function addItem()
+	local item = DB.createChild(inventory)
+	item.name, item.type, item.locations, item.dr = "Test item", "melee ranged defense", "Torso", "3"
+	CharManager.onCharItemAdd(item)
+	assert(item.carried == 2)
+	return item
+end
+local first, second = addItem(), addItem()
+local melee = DB.getChild(pc, "combat.meleecombatlist")[1]
+assert(DB.getChild({parent = melee}, melee.shortcut) == first and melee.linkclass == "item")
+melee.name = "Edited"
+DB.getChild(pc, "combat.rangedcombatlist")[1].shortcut = first.path
+DB.getChild(pc, "combat.defenseslist")[1].shortcut = "....inventorylist." .. DB.getName(first)
+locked = true
+w.onInit()
+local function carry(item, state)
+	DB.setValue(item, "carried", "number", state)
+	CharCombatManager.onCarriedChanged(item)
+end
+carry(first, 1)
+for _,key in ipairs(sections) do
+	local entries = DB.getChild(pc, "combat." .. key .. "list")
+	assert(entries[1].isHidden == 1 and #w[key].shown == 1 and w[key].shown[1] == entries[2])
+end
+carry(second, 0)
+for _,key in ipairs(sections) do assert(not w[key].visible and #w[key].shown == 0) end
+locked = false
+w.onLockModeChanged(locked)
+for _,key in ipairs(sections) do assert(w[key].visible and #w[key].shown == 0) end
+local manual = DB.createChild(DB.getChild(pc, "combat.meleecombatlist"))
+manual.isHidden = 1
+for _,shortcut in ipairs({"", ".....inventorylist.id-99999"}) do
+	manual.shortcut = shortcut
+	assert(filter.onFilter({getDatabaseNode = function() return manual end}))
+end
+manual.shortcut = ""
+print("PASS stale hidden flags cannot hide unlinked or orphaned PC entries")
+carry(first, 2)
+assert(w.meleecombat.shown[1] == melee and melee.name == "Edited" and w.meleecombat.shown[2] == manual)
+assert(#w.rangedcombat.shown == 1 and #w.defenses.shown == 1 and w.defenses.visible)
+assert(InjuryManagerGURPS4e.getLocationDR(pc, "Torso") == 3)
+carry(first, 0)
+assert(w.meleecombat.shown[1] == manual and w.defenses.visible and #w.defenses.shown == 0)
+carry(first, 2)
+w.onClose()
+assert(not next(watched))
+locked = true
+first.carried = 0 -- Simulate reopening an imported sheet with stale flags.
+w.onInit()
+assert(w.meleecombat.visible and not w.rangedcombat.visible and not w.defenses.visible)
+assert(InjuryManagerGURPS4e.getLocationDR(pc, "Torso") == 0)
+local orphan = DB.getChild(pc, "combat.defenseslist")[1]
+local originalLink = orphan.shortcut
+orphan.shortcut, orphan.isHidden = ".....inventorylist.id-99999", 1
+assert(InjuryManagerGURPS4e.getLocationDR(pc, "Torso") == 3)
+orphan.shortcut = originalLink
+w.onClose()
+local npc = {path = "npc.id-00001"}
+DB.createChild(DB.createChild(npc, "combat.meleecombatlist")).isHidden = 1
+assert(not CharCombatManager.isEntryVisible(npc, DB.getChild(npc, "combat.meleecombatlist")[1]))
+w.getDatabaseNode = function() return npc end
+w.getClass = function() return "npc_combat_contents" end
+w.onInit()
+assert(not next(watched) and w.meleecombat.visible and not w.defenses.visible)
+w.onClose()
+print("PASS inventory-linked combat lists, equipment changes, manual entries, sheet locks and location DR")
+
+-- Run the row menu scripts and CoreRPG's actual single-selection dialog.
+w.getClass = function() return "charsheet_combat_contents" end
+w.getDatabaseNode = function() return pc end
+locked = false
+w.onInit()
+first.location, second.location = "Pack", "Belt"
+carry(second, 2)
+local dialog, choices = select_dialog, {}
+dialog.self = dialog
+dialog.close = function()
+	local queue = dialog.getSelectionQueue()
+	while #queue > 0 do table.remove(queue) end
+end
+dialog.title, dialog.text = control(), control()
+dialog.sub_buttons = { subwindow = { button_ok = control() } }
+dialog.list = {
+	closeAll = function() choices = {} end,
+	getWindows = function() return choices end,
+	createWindow = function()
+		local choice = { text = control(), shortcut = control(), selected = control() }
+		choice.shortcut.setValue = function(class, path) choice.class, choice.path = class, path end
+		choice.shortcut.getValue = function() return choice.class, choice.path end
+		table.insert(choices, choice)
+		return choice
+	end,
+}
+DialogManager = { requestSelectionDialog = dialog.requestSelectionByData }
+local function choose(item)
+	for _,option in ipairs(choices) do
+		if option.path == item.path then
+			option.selected.setValue(1)
+			dialog.onSelectionChanged(option)
+			assert(dialog.sub_buttons.subwindow.button_ok.visible)
+			dialog.processOK()
+			return
+		end
+	end
+	error("Item missing from selection dialog")
+end
+local rows = { meleecombat = row_meleecombat, rangedcombat = row_rangedcombat, defenses = row_defenses }
+for key,r in pairs(rows) do
+	local entry = key == "meleecombat" and manual or DB.createChild(DB.getChild(pc, "combat." .. key .. "list"))
+	entry.name, entry.text = "Custom " .. key, "Keep this"
+	r.self, r.windowlist = r, filter
+	r.getDatabaseNode = function() return entry end
+	r.resetMenuItems = function() r.menu = {} end
+	r.registerMenuItem = function(label, _, index) r.menu[index] = label end
+	controls(r, "name st weight cost tl shortcut idelete bulk button_bulk lc db button_db locations dr")
+	local list = w[key].subwindow.list
+	list.getWindows = function() return { r } end
+	list.updateLinkMenu = filter.updateLinkMenu
+	r.onInit()
+	assert(r.menu[4] == "Link Inventory Item" and not r.menu[5])
+end
+for key,r in pairs(rows) do
+	local entry = r.getDatabaseNode()
+	local refreshes = {}
+	for section in pairs(rows) do refreshes[section] = w[section].refreshes end
+	r.onMenuSelection(4)
+	assert(#choices == 2 and choices[1].text.getValue() == "Test item (Belt) [Equipped]")
+	assert(choices[2].text.getValue() == "Test item (Pack) [Not carried]")
+	choose(first)
+	for section in pairs(rows) do
+		assert(w[section].refreshes == refreshes[section] + (section == key and 1 or 0))
+	end
+	assert(r.menu[5] == "Unlink Inventory Item" and entry.manualinventorylink == 1)
+	assert(entry.shortcut == ".....inventorylist." .. DB.getName(first) and entry.isHidden == 1)
+	assert(not filter.onFilter(r))
+	carry(first, 2)
+	assert(filter.onFilter(r))
+	r.onMenuSelection(4)
+	assert(choices[2].selected.getValue() == 1)
+	choose(second)
+	carry(first, 0)
+	assert(CharCombatManager.getLinkedItem(pc, entry) == second and filter.onFilter(r))
+	CharCombatManager.onItemIDChanged(second)
+	assert(entry.name == "Custom " .. key and entry.text == "Keep this")
+	r.onMenuSelection(5)
+	assert(entry.shortcut == "" and not entry.manualinventorylink and not r.menu[5] and filter.onFilter(r))
+end
+print("PASS PC equipment menus, single-list refresh, CoreRPG selection, relinking and unlinking")
+
+local r = rows.meleecombat
+nodes[inventory.path] = nil
+r.onMenuSelection(4)
+assert(not next(dialog.getSelectionQueue()) and notice == equipmentStrings.gurps_equipment_empty)
+nodes[inventory.path] = inventory
+first.location = second.location
+second.name = "TEST ITEM"
+carry(first, 2)
+r.onMenuSelection(4)
+assert(choices[1].text.getValue():match("#1$") and choices[2].text.getValue():match("#2$"))
+dialog.processCancel()
+assert(manual.shortcut == "")
+carry(first, 0)
+r.onMenuSelection(4)
+locked = true
+r.onLockModeChanged(true)
+choose(first)
+assert(not next(r.menu) and manual.shortcut == "")
+locked = false
+r.onLockModeChanged(false)
+-- The originally selected record must still exist, belong to this PC,
+-- and point to the same row when the dialog is confirmed.
+r.onMenuSelection(4)
+nodes[first.path] = nil
+choose(first)
+assert(manual.shortcut == "")
+nodes[first.path] = first
+r.onMenuSelection(4)
+nodes[manual.path] = {path = manual.path, parent = manual.parent}
+choose(first)
+assert(not nodes[manual.path].shortcut and manual.shortcut == "")
+nodes[manual.path] = manual
+r.onMenuSelection(4)
+local other = DB.createChild({path = "charsheet.id-00002"}, "inventorylist")
+first.parent = other
+choose(first)
+first.parent = inventory
+assert(manual.shortcut == "")
+r.onMenuSelection(4)
+manual.shortcut = second.path
+choose(first)
+assert(manual.shortcut == second.path)
+manual.shortcut = ""
+first.unidentified, first.nonid_name = true, "Unknown item"
+r.onMenuSelection(4)
+assert(choices[1].text.getValue():find("Unknown item", 1, true))
+dialog.processCancel()
+print("PASS empty inventory, duplicate labels, unidentified items, cancellation, sheet lock and stale choices")
+
+r.onMenuSelection(4)
+choose(first)
+assert(#inventory == 2 and first.carried == 0 and second.carried == 2)
+CharManager.onCharItemDelete(first)
+DB.deleteNode(first)
+assert(not nodes[melee.path] and nodes[manual.path] == manual)
+assert(manual.shortcut == "" and manual.isHidden == 0 and not manual.manualinventorylink)
+assert(#inventory == 1 and inventory[1] == second and not r.menu[5])
+w.onClose()
+assert(not next(watched))
+print("PASS inventory deletion removes generated entries and preserves manually linked entries")
+
+-- Leave the defense prompt open with the sheet closed. A single linked
+-- inventory record supplies two parries, and a manual entry has its own.
+local queue, prompt = DefenseQueueManagerGURPS4e, ct_defense
+local pending = {path = "gurps_pendingdefenses.test", defender = pc.path, order = 1}
+local function mode(entry, name)
+	local m = DB.createChild(DB.createChild(entry, "meleemodelist"))
+	m.name, m.parry = name, "10"
+	return m
+end
+local linked = DB.getChild(pc, "combat.meleecombatlist")[1]
+local a, b = mode(linked, "A"), mode(linked, "B")
+local independent = mode(manual, "Independent")
+manual.isHidden = 1 -- Old equipment flags cannot suppress an unlinked PC parry.
+ActorManager.resolveActor = function(v) return nodes[v] or v end
+ActorManager.getCTNode = identity
+ActorManager.isRecordType = function() return false end
+pc["combat.parry"] = 9
+local visible, rolls = {}, {}
+prompt.self, prompt.windowlist, prompt.title = prompt, {applySort = noop}, control()
+prompt.getDatabaseNode = function() return pending end
+for _,key in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
+	prompt[key] = {setText = noop, setEnabled = function(enabled) prompt[key].enabled = enabled end}
+end
+prompt.weaponparries = {
+	applySort = noop, setVisible = noop,
+	createWindow = function()
+		local active
+		return {
+			setMode = function(m, roll) active = m; visible[m] = roll end,
+			close = function() visible[active] = nil end,
+		}
+	end,
+}
+Input = {isControlPressed = function() return true end}
+OptionsManager = {isOption = function() return false end}
+ActionsManager.actionDirect = function(_, _, tRolls) table.insert(rolls, tRolls[1]) end
+assert(queue.canOfferWeaponParry(npc, DB.getChild(npc, "combat.meleecombatlist")[1]))
+second.carried = 0 -- A stale isHidden flag must not expose a parry when the prompt opens.
+prompt.onInit()
+assert(not visible[a] and not visible[b] and visible[independent])
+carry(second, 2)
+assert(visible[a] and visible[b] and visible[independent] and prompt.parry.enabled)
+carry(second, 1)
+assert(not visible[a] and not visible[b] and visible[independent] and prompt.parry.enabled)
+assert(queue.getPreview(pending, "parry", a.path) == nil)
+queue.performPending(pending, "parry", a.path)
+assert(#rolls == 0)
+queue.performPending(pending, "parry", independent.path)
+assert(#rolls == 1 and rolls[1].sMode == "Independent")
+queue.cancelPendingRoll(pending.path)
+carry(second, 2)
+assert(visible[a] and visible[b])
+-- Simulate a click reaching the host before the displayed row refreshes.
+second.carried = 0
+queue.performPending(pending, "parry", b.path)
+assert(#rolls == 1)
+prompt.updateParries()
+assert(not visible[a] and not visible[b] and visible[independent])
+carry(second, 2)
+queue.performPending(pending, "parry", b.path)
+assert(#rolls == 2 and rolls[2].sMode == "B")
+queue.cancelPendingRoll(pending.path)
+prompt.onClose()
+assert(not next(watched))
+print("PASS pending parries follow equipment changes and reject stale selections")

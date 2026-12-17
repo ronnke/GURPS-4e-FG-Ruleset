@@ -49,6 +49,8 @@
 	<includefile source="campaign/record_char_traits.xml" />
 	<includefile source="campaign/record_char_abilities.xml" />
 	<includefile source="campaign/record_char_combat.xml" />
+	<includefile source="ps/template_ps.xml" />
+	<includefile source="ps/ps_main.xml" />
 	<includefile source="ps/ps_gurps.xml" />
 	<includefile source="campaign/record_char_inventory.xml" />
 	<includefile source="campaign/record_char_notes.xml" />

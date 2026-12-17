@@ -60,7 +60,7 @@ local function findWeaponMode(nodeCombatant, sType, sModePath)
 	local nodeWeapon = nodeModes and DB.getParent(nodeModes);
 	if nodeWeapon and DB.getName(nodeModes) == sType .. "modelist"
 		and DB.getPath(DB.getParent(nodeWeapon)) == DB.getPath(nodeCombatant, "combat", sType .. "combatlist") then
-		return nodeMode;
+		return nodeMode, nodeWeapon;
 	end
 end
 
@@ -283,9 +283,15 @@ function getCombatNode(rDefender)
 	return ActorManager.getCTNode(rDefender);
 end
 
+function canOfferWeaponParry(nodeCombatant, nodeWeapon)
+	return not ActorManager.isPC(nodeCombatant) or CharCombatManager.isEntryVisible(nodeCombatant, nodeWeapon);
+end
+
 local function getPendingWeaponParryRoll(rDefender, sModePath)
-	local nodeMode = findWeaponMode(DefenseQueueManagerGURPS4e.getCombatNode(rDefender), "melee", sModePath);
-	if nodeMode then
+	local nodeCombatant = DefenseQueueManagerGURPS4e.getCombatNode(rDefender);
+	local nodeMode, nodeWeapon = findWeaponMode(nodeCombatant, "melee", sModePath);
+	-- The equipment can change between showing the prompt and clicking a row.
+	if nodeMode and DefenseQueueManagerGURPS4e.canOfferWeaponParry(nodeCombatant, nodeWeapon) then
 		return ActionDefense.getWeaponParryRoll(nodeMode);
 	end
 end

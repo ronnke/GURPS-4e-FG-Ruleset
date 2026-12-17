@@ -20,6 +20,24 @@
 	<template name="modifierstack_modifier">
 		<modifierstack_modifier_step>
 			<bounds>15,12,80,22</bounds>
+			<script>
+				function onValueChanged()
+					super.onValueChanged();
+					if not hasFocus() then
+						local w = PartyManagerGURPS4e.getMainRolls();
+						if w then
+							w.onStackChanged();
+						end
+					end
+				end
+				function onLoseFocus()
+					super.onLoseFocus();
+					local w = PartyManagerGURPS4e.getMainRolls();
+					if w then
+						w.onStackChanged();
+					end
+				end
+			</script>
 		</modifierstack_modifier_step>
 	</template>
 	<template name="modifierstack_label">

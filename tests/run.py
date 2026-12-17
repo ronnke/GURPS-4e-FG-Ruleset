@@ -52,6 +52,7 @@ with ZipFile(args.core) as core:
 
     print("PASS", validate(files, core, compile_lua), flush=True)
     manual_entry = core.read("utility/scripts/manualroll_entry.lua")
+    select_dialog = core.read("utility/scripts/dialog_select.lua")
     select_base = core.read("common/scripts/control_select_base.lua")
 
 for script in ET.fromstring(files["base.xml"]).findall("script"):
@@ -59,7 +60,7 @@ for script in ET.fromstring(files["base.xml"]).findall("script"):
     sources.append((script.attrib["name"], files[file], file))
 
 for suite in (
-    "tests/regression.lua", "tests/character_party.lua", "tests/ability_sequence.lua",
+    "tests/regression.lua", "tests/character_party.lua", "tests/combat_equipment.lua", "tests/party_main.lua", "tests/ability_sequence.lua",
     "tests/effects.lua", "tests/actions.lua", "tests/requests.lua",
 ):
     # Each suite replaces different FG services and needs fresh callback lists.
@@ -67,12 +68,57 @@ for suite in (
     load_manager = runtime.eval(loader)
     for source in sources:
         load_manager(*source)
+    if suite == "tests/party_main.lua":
+        strings = ET.fromstring(files["strings/strings_GURPS4e.xml"])
+        runtime.globals().partyStrings = runtime.table_from(
+            {e.get("name"): e.text for e in strings.findall("string") if e.get("name", "").startswith(("gurps_party_", "roll_tooltip_"))}
+        )
+        templates = ET.fromstring(files["ps/template_ps.xml"])
+        for name in ("score_ps_gurps", "defense_ps_gurps"):
+            script = templates.find(f"template[@name='{name}']//script")
+            load_manager(name, script.text, "ps/template_ps.xml")
+        for entry in ET.fromstring(files["ps/ps_main.xml"]).findall("windowclass"):
+            if entry.get("name") in ("ps_mainitem", "ps_main"):
+                path = entry.find("script").get("file")
+                load_manager(entry.get("name"), files[path], path)
+                runtime.globals()[entry.get("name")].controls = runtime.table_from(
+                    [e.get("name") for e in entry.find("sheetdata") if e.get("name")]
+                )
     if suite == "tests/ability_sequence.lua":
         path = "campaign/record_char_actions.xml"
         run_button = ET.fromstring(files[path]).find("template[@name='button_run_action']/buttoncontrol/script")
         load_manager("run_button", run_button.text, path)
         runtime.globals().coreManualEntry = manual_entry
         runtime.globals().gurpsManualEntry = files["utility/scripts/manualroll_entry_GURPS4e.lua"]
+    if suite == "tests/combat_equipment.lua":
+        strings = ET.fromstring(files["strings/strings_GURPS4e.xml"])
+        runtime.globals().equipmentStrings = runtime.table_from(
+            {e.get("name"): e.text for e in strings.findall("string")}
+        )
+        load_manager("select_dialog", select_dialog, "utility/scripts/dialog_select.lua")
+        defense = ET.fromstring(files["ct/ct_entry_defense.xml"])
+        path = defense.find("windowclass[@name='ct_section_defense']/script").get("file")
+        load_manager("ct_defense", files[path], path)
+        for name in ("combat_contents", "combat_equipment_filter"):
+            path = f"campaign/scripts/{name}.lua"
+            load_manager(name, files[path], path)
+        for category, row_name in (("meleecombat", "meleeweapon"), ("rangedcombat", "rangedweapon"), ("defenses", "defense")):
+            path = f"campaign/record_common_{category}.xml"
+            row_script = ET.fromstring(files[path]).find(f"windowclass[@name='common_listitem_{row_name}']/script")
+            load_manager("row_" + category, row_script.text, path)
+        for sheet, prefix in (("char", "charsheet"), ("npc", "npc")):
+            combat = ET.fromstring(files[f"campaign/record_{sheet}_combat.xml"])
+            contents = combat.find(f"windowclass[@name='{prefix}_combat_contents']/sheetdata")
+            sections = contents.findall("sub_content_top")
+            assert [c.get("name") for c in sections] == ["meleecombat", "rangedcombat", "defenses", "actions"]
+            assert sections[-1].findtext("class") == "common_list_actions" and contents.find("*[@name='actionmode']") is None
+            for equipment in sections[:3]:
+                name = equipment.findtext("class")
+                script = combat.find(f"windowclass[@name='{name}']/sheetdata/*[@name='list']/script")
+                if sheet == "char":
+                    assert script.get("file") == "campaign/scripts/combat_equipment_filter.lua"
+                else:
+                    assert script is None
     if suite == "tests/character_party.lua":
         strings = ET.fromstring(files["strings/strings_GURPS4e.xml"])
         runtime.globals().actionStrings = runtime.table_from(

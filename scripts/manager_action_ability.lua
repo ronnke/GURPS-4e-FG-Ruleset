@@ -94,6 +94,9 @@ function onRoll(rSource, rTarget, rRoll)
 		return;
 	end
 
-	local rMessage = ActionsManagerGURPS4e.createSuccessMessage(rSource, rTarget, rRoll, rRoll.sTargetDesc or "");
+	local rMessage, nTotal, nTarget = ActionsManagerGURPS4e.createSuccessMessage(rSource, rTarget, rRoll, rRoll.sTargetDesc or "");
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+	if rRoll.sGurpsPartyCheck then
+		PartyManagerGURPS4e.onCheckResult(rSource, rRoll, nTotal, nTarget);
+	end
 end

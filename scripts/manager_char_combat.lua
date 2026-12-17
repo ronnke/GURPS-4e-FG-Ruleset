@@ -345,6 +345,84 @@ function isLinkedToItem(sRecord, nodeItem)
 		or sRecord == ("....inventorylist." .. sName);
 end
 
+function getLinkedItem(nodeActor, nodeEntry)
+	local _, sRecord = DB.getValue(nodeEntry, "shortcut", "", "");
+	local sItem = (sRecord or ""):match("inventorylist%.([^%.]+)$");
+	if sItem then
+		local nodeItem = DB.getChild(nodeActor, "inventorylist." .. sItem);
+		if CharCombatManager.isLinkedToItem(sRecord, nodeItem) then
+			return nodeItem;
+		end
+	end
+end
+
+local function isEquipped(nodeItem)
+	return DB.getValue(nodeItem, "carried", 0) == 2;
+end
+
+function isEntryVisible(nodeActor, nodeEntry)
+	-- Imported entries can have a missing or stale isHidden flag.
+	local nodeItem = CharCombatManager.getLinkedItem(nodeActor, nodeEntry);
+	if nodeItem then
+		return isEquipped(nodeItem);
+	end
+	-- A PC's old equipment flag has no meaning after its link is lost.
+	return ActorManager.isPC(nodeActor) or DB.getValue(nodeEntry, "isHidden", 0) == 0;
+end
+
+local function setInventoryLink(nodeEntry, nodeItem, bManual)
+	if bManual then
+		DB.setValue(nodeEntry, "manualinventorylink", "number", 1);
+	end
+	DB.setValue(nodeEntry, "isHidden", "number", isEquipped(nodeItem) and 0 or 1);
+	DB.setValue(nodeEntry, "shortcut", "windowreference", "item", ".....inventorylist." .. DB.getName(nodeItem));
+end
+
+local function clearInventoryLink(nodeEntry)
+	DB.setValue(nodeEntry, "isHidden", "number", 0);
+	DB.deleteChild(nodeEntry, "manualinventorylink");
+	DB.setValue(nodeEntry, "shortcut", "windowreference", "", "");
+end
+
+local function getEditableCharacter(nodeEntry)
+	if not nodeEntry or DB.isReadOnly(nodeEntry) then
+		return;
+	end
+	local nodeChar = DB.getChild(nodeEntry, "....");
+	if nodeChar and not WindowManager.getReadOnlyState(nodeChar) then
+		return nodeChar;
+	end
+end
+
+-- A selection dialog can outlive the original item, row or sheet lock.
+function onInventoryLinkSelected(_, tContext, tLinks)
+	local nodeEntry = DB.findNode(tContext.sEntry);
+	local nodeChar = nodeEntry == tContext.nodeEntry and getEditableCharacter(nodeEntry);
+	if not nodeChar then
+		return;
+	end
+	local _, sRecord = DB.getValue(nodeEntry, "shortcut", "", "");
+	if sRecord ~= tContext.sRecord then
+		return;
+	end
+	local sPath = tLinks and tLinks[1] and tLinks[1].linkrecord;
+	local nodeItem = sPath and tContext.tItems[sPath];
+	if not nodeItem or DB.findNode(sPath) ~= nodeItem or DB.getParent(nodeItem) ~= DB.getChild(nodeChar, "inventorylist") then
+		return;
+	end
+	if CharCombatManager.isLinkedToItem(sRecord, nodeItem) then
+		return;
+	end
+	setInventoryLink(nodeEntry, nodeItem, true);
+end
+
+function unlinkInventoryItem(nodeEntry)
+	local nodeChar = getEditableCharacter(nodeEntry);
+	if nodeChar and CharCombatManager.getLinkedItem(nodeChar, nodeEntry) then
+		clearInventoryLink(nodeEntry);
+	end
+end
+
 function forEachLinkedEntry(nodeItem, fn)
 	local nodeChar = DB.getChild(nodeItem, "...");
 	for _,sList in ipairs(_tCombatLists) do
@@ -365,7 +443,11 @@ function removeItem(nodeItem)
 	local tLinked = {};
 	CharCombatManager.forEachLinkedEntry(nodeItem, function(nodeEntry) table.insert(tLinked, nodeEntry); end);
 	for _,nodeEntry in ipairs(tLinked) do
-		DB.deleteNode(nodeEntry);
+		if DB.getValue(nodeEntry, "manualinventorylink", 0) == 1 then
+			clearInventoryLink(nodeEntry);
+		else
+			DB.deleteNode(nodeEntry);
+		end
 	end
 	return (#tLinked > 0);
 end
@@ -394,14 +476,16 @@ end
 
 function onItemIDChanged(nodeItem)
 	CharCombatManager.forEachLinkedEntry(nodeItem, function(nodeEntry)
-		CharCombatManager.itemIDChange(nodeEntry, nodeItem);
+		if DB.getValue(nodeEntry, "manualinventorylink", 0) == 0 then
+			CharCombatManager.itemIDChange(nodeEntry, nodeItem);
+		end
 	end);
 end
 
 function onCarriedChanged(nodeItem)
-	local nHidden = (DB.getValue(nodeItem, "carried", 0) == 2) and 0 or 1;
+	local nHidden = isEquipped(nodeItem) and 0 or 1;
 	CharCombatManager.forEachLinkedEntry(nodeItem, function(nodeEntry)
-		DB.setValue(nodeEntry, "isHidden", "number", nHidden);
+		CharManager.setValueIfChanged(nodeEntry, "isHidden", "number", nHidden);
 	end);
 end
 
@@ -420,8 +504,7 @@ local function createEntry(nodeActor, nodeItem, sList, bPC)
 	if bPC then
 		local nItemID = RecordDataManager.getIDState("item", nodeItem, true) and 1 or 0;
 		DB.setValue(nodeEntry, "isidentified", "number", nItemID);
-		DB.setValue(nodeEntry, "isHidden", "number", 0);
-		DB.setValue(nodeEntry, "shortcut", "windowreference", "item", ".....inventorylist." .. DB.getName(nodeItem));
+		setInventoryLink(nodeEntry, nodeItem, false);
 		DB.setValue(nodeEntry, "name", "string", CharCombatManager.getItemDisplayName(nodeItem));
 	else
 		DB.setValue(nodeEntry, "name", "string", DB.getValue(nodeItem, "name", ""));
