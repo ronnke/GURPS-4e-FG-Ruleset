@@ -12,6 +12,10 @@ local _sActorPath;
 local _tUndo;
 local _bRestoring = false;
 
+function revealDamage()
+	window.windowlist.scrollToWindow(window, nil, true);
+end
+
 function onFilter(w)
 	return not _sSelected or (_tPaths[w] or DB.getPath(w.getDatabaseNode())) == _sSelected;
 end
@@ -55,6 +59,9 @@ function selectHit(nStep, sPreferredPath)
 		w.updateInjury();
 	end
 	w.updatePosition(_nCurrent, #_tHits);
+	if nStep ~= 0 or sPreferredPath then
+		self.revealDamage();
+	end
 end
 
 function onListChanged()
@@ -156,6 +163,9 @@ function resolveHit(node, tEntry, bPending)
 		DB.deleteNode(node);
 	end
 	if not tSaved then
+		if #_tHits > 0 then
+			self.revealDamage();
+		end
 		return;
 	end
 	_tUndo = tSaved;
@@ -165,6 +175,7 @@ function resolveHit(node, tEntry, bPending)
 			or Interface.getString("ct_damage_undo_discard");
 	window.damage_undo.setTooltipText(sTooltip);
 	window.damage_undo.setVisible(true);
+	self.revealDamage();
 end
 
 local function restoreEntry(nodeCT, t)

@@ -4,6 +4,22 @@
 --
 
 local _tHandlers = {};
+local _tCreating = {};
+
+-- Step controls can write defaults and fire our DB handlers before the
+-- new row is visible in getWindows(). Only suppress that same action.
+local function createActionWindow(action)
+	local sPath = DB.getPath(action);
+	if _tCreating[sPath] then
+		return;
+	end
+	_tCreating[sPath] = true;
+	local bOK, sError = pcall(createWindow, action);
+	_tCreating[sPath] = nil;
+	if not bOK then
+		error(sError, 0);
+	end
+end
 
 local function watch(node, sField, sEvent, fn)
 	local sPath = DB.getPath(node, sField);
@@ -83,7 +99,7 @@ function refresh()
 		end
 	end
 	for _,action in pairs(tShown) do
-		createWindow(action);
+		createActionWindow(action);
 	end
 end
 
@@ -106,6 +122,6 @@ function updateAction(nodeChanged)
 		end
 	end
 	if bShow then
-		createWindow(action);
+		createActionWindow(action);
 	end
 end

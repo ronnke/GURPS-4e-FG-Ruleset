@@ -1153,11 +1153,26 @@ do
 		blank.name, blank.gurpsactions = "Draft", {}
 		windows = {}
 		linked.window, linked.includestandalone = windowFor(ct), true
+		-- FG writes the step defaults before getWindows() includes the new row.
+		local create, initialized = linked.createWindow, {}
+		linked.createWindow = function(action)
+			if action.parent == actions and not initialized[action] then
+				initialized[action] = true
+				local changed = watches[actions.path..".*.gurpsactions:onChildUpdate"]
+				for _,step in ipairs(action.gurpsactions) do
+					for _,key in ipairs({"duration", "idetails"}) do
+						step[key] = 0
+						changed({parent=action})
+					end
+				end
+			end
+			create(action)
+		end
 		linked.onInit()
 		topClass = "combattracker_host"
 		local seen = {}
 		for _,w in ipairs(windows) do seen[w.getDatabaseNode()] = true end
-		assert(#windows==3 and seen[direct] and seen[link] and seen[traits])
+		assert(#windows==3 and seen[direct] and seen[link] and seen[traits], "expected 3 unique rows, got "..#windows)
 		assert(configured_steps.onFilter(windowFor(direct.gurpsactions[1])))
 		assert(not configured_steps.onFilter(windowFor(direct.gurpsactions[2])))
 		local oldSource, oldArrow, oldEditor = source, row.isteps, row.editor
@@ -1217,6 +1232,9 @@ do
 		changed({parent=blank})
 		changed({parent=blank})
 		assert(#windows==2 and windows[1]==linkWindow and windows[2].getDatabaseNode()==blank)
+		assert(initialized[direct] and initialized[blank])
+		linked.createWindow = create
+		print("PASS NPC step defaults create one row per action on first display and later edits")
 		aa.hasConfiguredStep = hasConfiguredStep
 		print("PASS standalone tracker edits update only the affected action and preserve linked windows")
 		table.remove(actions,2)

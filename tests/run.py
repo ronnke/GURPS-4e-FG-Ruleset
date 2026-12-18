@@ -78,6 +78,9 @@ for suite in (
     for source in sources:
         load_manager(*source)
     if suite == "tests/ct_damage.lua":
+        tracker = ET.fromstring(files["ct/ct_host.xml"]).find("windowclass[@name='combattracker_host']")
+        for size in ("placement/size", "sizelimits/minimum"):
+            assert int(tracker.find(size).get("height")) >= 520, "Allow room for modifiers, injury override and undo"
         runtime.globals().damageStrings = strings_for(runtime, "ct_damage_", "button_apply")
         damage = ET.fromstring(files["ct/ct_entry_damage.xml"])
         row = damage.find("windowclass[@name='ct_section_damage']")

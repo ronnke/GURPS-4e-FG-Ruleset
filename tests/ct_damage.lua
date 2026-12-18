@@ -192,6 +192,11 @@ review.modifiers.setIcons=function(normal,pressed)
 	review.modifiers.icon=normal
 end
 queue.window={getDatabaseNode=function() return actor end, damage_undo=undo}
+local reveals = 0
+queue.window.windowlist={scrollToWindow=function(w)
+	assert(w == queue.window)
+	reveals = reveals + 1
+end}
 queue.self=queue
 queue.getWindows=function(visible)
 	local t={}
@@ -212,7 +217,9 @@ assert(review.lost.width==90 and review.remaining.width==32)
 assert(review.apply.caption=="Apply 9 injury" and projectionText()=="HP  14 → 5")
 assert(review.messagetext.value:find("Major Wound") and review.messagetext.value:find("Knockdown"))
 assert(not review.prevhit.visible and not review.nexthit.visible and not review.restore.visible)
+assert(reveals==0, "loading the tracker should preserve its position")
 review.toggleModifiers()
+assert(reveals==1)
 assert(review.hardened.visible and review.injurytolerance.visible)
 -- A skull hit that crosses zero must show the full loss and the HT penalty.
 actor.hitpoints=15
@@ -359,6 +366,7 @@ assert(#errors==2 and #hits==2 and projectionText()=="HP  13 → 4")
 actor.injury=0
 handlers[actor.path..".hps:onUpdate"]()
 hit.effectdice={{roll=4,key="test"}}
+reveals=0
 do
 	local preview, pools=injury.getDamagePreview,injury.getInjuryPools
 	local before, projections, classifications=calculations,0,0
@@ -372,7 +380,10 @@ end
 assert(actor.injury==9 and reported.bPrivateResult and shock and manual and undo.visible)
 assert(undo.tooltip=="Undo hit (HP  14 → 5)" and not undo.text)
 assert(#hits==1 and queue.getWindows(true)[1]==other)
+assert(reveals==1)
 queue.undoHit()
+assert(reveals==2)
+print("PASS tracker reveals the affected combatant on expansion, apply and undo")
 assert(undone and actor.injury==0 and not shock and not manual and not undo.visible)
 assert(saved.effectdice[1].roll==4 and saved.effectdice[1].key=="test" and saved.privatechat==1)
 assert(queue.getWindows(true)[1]==review and review.hitcount.value=="Hit 2 of 2")
