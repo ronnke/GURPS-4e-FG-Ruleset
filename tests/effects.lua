@@ -115,7 +115,7 @@ EffectManager.message("public", actor)
 assert(not private)
 local cost
 EffectQueryManager.getActiveEffectCompsData = function() return {{type="FPCOST", mod=2, node=hidden}} end
-InjuryManagerGURPS4e.applyInjury = function(_,a,k,n,_,_,secret)
+InjuryManager.applyInjury = function(_,a,k,n,_,_,secret)
 	assert(a==actor and k=="FP" and secret)
 	cost = (cost or 0) + n
 end
@@ -125,7 +125,7 @@ GameManager.callFunction("onEffectPostAdd", actor, hidden, r)
 assert(added == "" and r.sSource == "hidden" and cost == 2)
 local damage, healing
 ActionDamage.performOngoingRoll = function(_, s, _, secret) assert(secret) damage = s end
-InjuryManagerGURPS4e.performOngoingHealing = function(_, k) healing = k end
+InjuryManager.performOngoingHealing = function(_, k) healing = k end
 g.applyOngoingDamage(actor, {original="DMGO: 1d burn",node=hidden})
 assert(damage == "1d burn")
 g.applyOngoingFatigue(actor, {original="FATO: 1",node=hidden})

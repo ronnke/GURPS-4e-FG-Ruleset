@@ -19,7 +19,7 @@ end
 
 local function isShown(action, bStandalone)
 	return action and (bStandalone or DB.getValue(action, "showincombat", 0) == 1)
-		and AbilityActionsGURPS4e.hasConfiguredStep(action);
+		and AbilityActionManager.hasConfiguredStep(action);
 end
 
 function onInit()
@@ -28,8 +28,6 @@ function onInit()
 	end
 	local node = window.getDatabaseNode();
 	local bNPC = not ActorManager.isPC(node);
-	-- The tracker combines both kinds in one read-only list. On the sheet
-	-- the standalone entries already have their own editable list.
 	if includestandalone then
 		watch(node, "combat.actionlist", "onChildAdded", self.refresh);
 		watch(node, "combat.actionlist", "onChildDeleted", self.refresh);
@@ -53,7 +51,6 @@ function onClose()
 	_tHandlers = {};
 end
 
--- Reconcile by node, not by label. Keep other expanded editors open.
 function refresh()
 	local tShown = {};
 	local function include(action, bStandalone)
@@ -71,7 +68,7 @@ function refresh()
 	if bNPC then
 		include(DB.getChild(node, "traits.combataction"));
 	end
-	for sList in pairs(AbilityActionsGURPS4e.getSheetActionLists(bNPC)) do
+	for sList in pairs(AbilityActionManager.getSheetActionLists(bNPC)) do
 		for _,source in ipairs(DB.getChildList(node, sList)) do
 			include(DB.getChild(source, "combataction"));
 		end
@@ -96,7 +93,7 @@ function updateAction(nodeChanged)
 		return;
 	end
 	local bStandalone = includestandalone and DB.getName(DB.getParent(action)) == "actionlist";
-	if not bStandalone and not AbilityActionsGURPS4e.getSheetActionSource(DB.getPath(action)) then
+	if not bStandalone and not AbilityActionManager.getSheetActionSource(DB.getPath(action)) then
 		return;
 	end
 	local bShow = isShown(action, bStandalone);

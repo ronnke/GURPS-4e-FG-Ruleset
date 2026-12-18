@@ -21,7 +21,7 @@ local function canEdit()
 		if not _wDraft and DB.getValue(node, "type", "") ~= "effect" then
 			return false;
 		end
-		return AbilityActionsGURPS4e.canEdit(node);
+		return AbilityActionManager.canEdit(node);
 	end
 	return true;
 end
@@ -51,7 +51,7 @@ function onClose()
 end
 
 function getBearerNode()
-	return EffectBuilderManagerGURPS4e.getBearerNode(getDatabaseNode());
+	return EffectBuilderManager.getBearerNode(getDatabaseNode());
 end
 
 --
@@ -60,7 +60,7 @@ end
 
 function initPresets()
 	local tItems = { { sValue = "", sText = Interface.getString("effect_builder_preset_choose") } };
-	for _,tItem in ipairs(EffectBuilderManagerGURPS4e.getPresetItems()) do
+	for _,tItem in ipairs(EffectBuilderManager.getPresetItems()) do
 		table.insert(tItems, tItem);
 	end
 	preset.setItems(tItems);
@@ -75,7 +75,7 @@ function loadEffect()
 	else
 		sLabel = EffectVarManager.getEffectVarFromNode(getDatabaseNode(), "sName", "");
 	end
-	_tModel = EffectBuilderManagerGURPS4e.parseLabel(sLabel);
+	_tModel = EffectBuilderManager.parseLabel(sLabel);
 	_bDirty = false;
 	_bChangedElsewhere = false;
 	self.setModelName();
@@ -94,7 +94,7 @@ end
 function applyChanges()
 	if _bDirty and canEdit() then
 		local node = getDatabaseNode();
-		local sLabel = EffectBuilderManagerGURPS4e.buildLabel(_tModel);
+		local sLabel = EffectBuilderManager.buildLabel(_tModel);
 		stopWatching();
 		if _wDraft then
 			_wDraft.expression.setValue(sLabel);
@@ -111,7 +111,7 @@ function onPresetSelected(sLabel)
 	if _bLoading or (sLabel == "") then
 		return;
 	end
-	_tModel = EffectBuilderManagerGURPS4e.parseLabel(sLabel);
+	_tModel = EffectBuilderManager.parseLabel(sLabel);
 	self.setModelName();
 	self.rebuildParts(1);
 	self.setDirty();
@@ -141,8 +141,8 @@ end
 
 function refreshPreview()
 	local wPreview = sub_preview.subwindow;
-	wPreview.preview.setValue(EffectBuilderManagerGURPS4e.buildLabel(_tModel));
-	local tWarnings = EffectBuilderManagerGURPS4e.getWarnings(_tModel, EffectBuilderManagerGURPS4e.isApplied(getDatabaseNode()));
+	wPreview.preview.setValue(EffectBuilderManager.buildLabel(_tModel));
+	local tWarnings = EffectBuilderManager.getWarnings(_tModel, EffectBuilderManager.isApplied(getDatabaseNode()));
 	if _bChangedElsewhere then
 		table.insert(tWarnings, 1, Interface.getString("effect_builder_warn_changed"));
 	end
@@ -167,7 +167,7 @@ end
 function refreshPartRows()
 	for _,w in ipairs(sub_parts.subwindow.list.getWindows()) do
 		local nIndex = w.getIndex();
-		w.refresh(EffectBuilderManagerGURPS4e.isGated(_tModel, nIndex), nIndex == _nSelected);
+		w.refresh(EffectBuilderManager.isGated(_tModel, nIndex), nIndex == _nSelected);
 	end
 	self.refreshPreview();
 end
@@ -176,7 +176,7 @@ function selectPart(nIndex)
 	_nSelected = nIndex;
 	local tPart = _tModel.tParts[nIndex];
 	if tPart then
-		sub_editor.setValue(EffectBuilderManagerGURPS4e.getEditorClass(tPart.sKind), getDatabaseNode());
+		sub_editor.setValue(EffectBuilderManager.getEditorClass(tPart.sKind), getDatabaseNode());
 		sub_editor.subwindow.header.setValue(string.format(Interface.getString("effect_builder_label_editor"), Interface.getString("effect_builder_kind_" .. tPart.sKind)));
 		sub_editor.subwindow.setPart(tPart);
 	else
@@ -206,7 +206,7 @@ end
 
 function addPart(sKind)
 	local nIndex = (_nSelected > 0) and (_nSelected + 1) or (#_tModel.tParts + 1);
-	table.insert(_tModel.tParts, nIndex, EffectBuilderManagerGURPS4e.newPart(sKind));
+	table.insert(_tModel.tParts, nIndex, EffectBuilderManager.newPart(sKind));
 	self.rebuildParts(nIndex);
 	self.setDirty();
 end

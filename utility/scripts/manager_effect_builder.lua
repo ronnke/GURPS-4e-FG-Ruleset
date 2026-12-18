@@ -172,7 +172,7 @@ function getTagCategories()
 end
 
 function getTagCategory(sTag)
-	for _,tCategory in ipairs(EffectBuilderManagerGURPS4e.getTagCategories()) do
+	for _,tCategory in ipairs(EffectBuilderManager.getTagCategories()) do
 		if StringManager.contains(tCategory.tTags, sTag) then
 			return tCategory;
 		end
@@ -205,7 +205,7 @@ end
 
 function hasRounding(sTag, sAmount)
 	local tRules = EffectManagerGURPS4e.getTagRules(sTag) or {};
-	return (tRules.bMultiply == true) and EffectBuilderManagerGURPS4e.hasAmountValue(sAmount);
+	return (tRules.bMultiply == true) and EffectBuilderManager.hasAmountValue(sAmount);
 end
 
 function getFlags()
@@ -462,7 +462,7 @@ function parsePart(sPhrase)
 		tPart = { sKind = PART_NAME, sText = sPhrase };
 	elseif _tConditionalKeywords[sType] then
 		tPart = parseConditional(tComp);
-	elseif sType:upper() == ActionInjuryRoll.TAG_RECOVER then
+	elseif sType:upper() == ActionInjury.TAG_RECOVER then
 		tPart = { sKind = PART_FLAG, sText = sPhrase };
 	elseif EffectManagerGURPS4e.getTagRules(sType) then
 		tPart = parseScoreModifier(sPhrase) or parseModifier(tComp);
@@ -476,7 +476,7 @@ end
 function parseLabel(sLabel)
 	local tModel = { sName = "", tParts = {} };
 	for nIndex,sPhrase in ipairs(EffectManager.parseEffect(sLabel)) do
-		local tPart = EffectBuilderManagerGURPS4e.parsePart(sPhrase);
+		local tPart = EffectBuilderManager.parsePart(sPhrase);
 		if (nIndex == 1) and (tPart.sKind == PART_NAME) then
 			tModel.sName = tPart.sText;
 		else
@@ -526,7 +526,7 @@ local function buildAmount(tPart)
 	else
 		sAmount = buildAddValue(tPart);
 	end
-	if EffectBuilderManagerGURPS4e.hasRounding(tPart.sTag, tPart.sAmount) and ((tPart.sRound or "") ~= "") then
+	if EffectBuilderManager.hasRounding(tPart.sTag, tPart.sAmount) and ((tPart.sRound or "") ~= "") then
 		sAmount = string.format("%s [%s]", sAmount, tPart.sRound);
 	end
 	return sAmount;
@@ -602,7 +602,7 @@ function buildLabel(tModel)
 		table.insert(tPhrases, StringManager.trim(tModel.sName));
 	end
 	for _,tPart in ipairs(tModel.tParts) do
-		local sPhrase = EffectBuilderManagerGURPS4e.buildPart(tPart);
+		local sPhrase = EffectBuilderManager.buildPart(tPart);
 		if sPhrase ~= "" then
 			table.insert(tPhrases, sPhrase);
 		end
@@ -651,7 +651,7 @@ end
 
 local function describeAmount(tPart)
 	local sText = describeAmountValue(tPart);
-	if EffectBuilderManagerGURPS4e.hasRounding(tPart.sTag, tPart.sAmount) and ((tPart.sRound or "") ~= "") then
+	if EffectBuilderManager.hasRounding(tPart.sTag, tPart.sAmount) and ((tPart.sRound or "") ~= "") then
 		sText = string.format(Interface.getString("effect_builder_desc_round"), sText, Interface.getString("effect_builder_round_" .. tPart.sRound):lower());
 	end
 	return sText;
@@ -697,7 +697,7 @@ function describePart(tPart)
 	elseif tPart.sKind == PART_CONDITIONAL then
 		return describeConditional(tPart);
 	elseif tPart.sKind == PART_FLAG then
-		return EffectBuilderManagerGURPS4e.getFlagLabel(tPart.sText);
+		return EffectBuilderManager.getFlagLabel(tPart.sText);
 	end
 	return string.format(Interface.getString("effect_builder_desc_" .. tPart.sKind), tPart.sText or "");
 end
@@ -747,7 +747,7 @@ local function addModifierWarnings(tWarnings, tPart, tTags, bApplied)
 	if StringManager.contains(ATTRIBUTE_WORDS, tPart.sTag:lower()) and (#(tPart.tOnly or {}) == 0) and not tTags["CHECK"] then
 		addWarning(tWarnings, "effect_builder_warn_attribute", tPart.sTag, tPart.sTag, tPart.sTag:lower());
 	end
-	if EffectBuilderManagerGURPS4e.hasAmountValue(tPart.sAmount) and (sValue == "") and tRules.bAdd then
+	if EffectBuilderManager.hasAmountValue(tPart.sAmount) and (sValue == "") and tRules.bAdd then
 		addWarning(tWarnings, "effect_builder_warn_noamount", tPart.sTag);
 	end
 	if bApplied and EffectManagerGURPS4e.hasBracketScore(sValue) then

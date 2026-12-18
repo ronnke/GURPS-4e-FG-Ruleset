@@ -10,14 +10,14 @@ EffectQueryManager.onInit()
 EffectManagerGURPS4e.onInit()
 ActionEffect.onTabletopInit()
 for _,manager in ipairs({ActionGeneral, ActionAbility, ActionMelee, ActionRanged, ActionDefense,
-	ActionDamage, ActionHeal, ActionReaction, ActionInitiative, ActionInjuryRoll}) do
+	ActionDamage, ActionHeal, ActionReaction, ActionInitiative, ActionInjury}) do
 	manager.onInit()
 end
 local types = {
 	dice=ActionGeneral, ability=ActionAbility, melee=ActionMelee, ranged=ActionRanged,
 	dodge=ActionDefense, parry=ActionDefense, block=ActionDefense, damage=ActionDamage,
 	heal=ActionHeal, reaction=ActionReaction, initiative=ActionInitiative,
-	injuryroll=ActionInjuryRoll, injuryrollmanual=ActionInjuryRoll,
+	injuryroll=ActionInjury, injuryrollmanual=ActionInjury,
 }
 assert(not GameSystem.actions.resistance and not GameSystem.actions.gurpsresistrequest)
 for kind in pairs(GameSystem.actions) do
@@ -28,13 +28,12 @@ for kind in pairs(GameSystem.actions) do
 		assert(ActionsManager.getResultHandler(kind) == ActionEffect.onEffect)
 	elseif kind ~= "table" then
 		local m = assert(types[kind], kind)
-		local mod = m.modRoll or m.modHeal
-		assert(mod and ActionsManager.getModHandler(kind) == mod, kind)
+		assert(m.modRoll and ActionsManager.getModHandler(kind) == m.modRoll, kind)
 		assert(m.onRoll and ActionsManager.getResultHandler(kind) == m.onRoll, kind)
 		if m == ActionDefense then assert(ActionsManager.getTargetingHandler(kind) == m.getTargeting) end
 	end
 end
-assert(ActionsManager.getPostRollHandler("ranged") == ActionRanged.onRangedRoll)
+assert(ActionsManager.getPostRollHandler("ranged") == ActionRanged.onPostRoll)
 print("PASS native action handlers, targeting and post-roll bindings")
 
 local order = {}
@@ -45,8 +44,8 @@ actions.outputRollMessage = function(_,msg)
 	assert(not msg.text:find("hidden") and msg.text:find("Success"))
 	record("chat")
 end
-DefenseQueueManagerGURPS4e.onDefenseResult = function() record("defense") end
-DefenseQueueManagerGURPS4e.outputAttackResult = function(msg, _, _, roll, total, target, hits)
+DefenseQueueManager.onDefenseResult = function() record("defense") end
+DefenseQueueManager.outputAttackResult = function(msg, _, _, roll, total, target, hits)
 	assert(total == 10 and target == 12 and not msg.text:find("hidden"))
 	if roll.sType == "melee" then assert(hits == nil) else assert(hits == 0) end
 	record(roll.sType)

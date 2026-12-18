@@ -65,7 +65,7 @@ ActorManager = {
 local a = record("charsheet.id-1", { pc = true, ["attributes.perception"] = 13 })
 local b = record("charsheet.id-2", { pc = true, ["attributes.perception"] = 9 })
 roster = { {link = a.path}, {link = b.path}, {link = "charsheet.missing"} }
-local ps, aa = PartyManagerGURPS4e, AbilityActionsGURPS4e
+local ps, aa = PartyManagerGURPS4e, AbilityActionManager
 ps.onInit()
 ps.rollParty("Per", true)
 assert(not next(tabs) and not ps.getPrivateNode(roster[1]) and not nodes.gurpsgm)
@@ -170,10 +170,10 @@ local msg = messages[1]
 assert(msg.nHeal == "4" and msg.sTargetNode == b.path and msg.sPrivateResult == "1")
 local apply = handlers[msg.type]
 local applied, dead = 0, false
-ActionInjuryRoll.isDead = function() return dead end
-ActionInjuryRoll.deliverMessage = function(_, _, secret) assert(secret) end
-InjuryManagerGURPS4e.getCurrentInjury = function() return 2 end
-InjuryManagerGURPS4e.applyInjury = function(_, actor, pool, delta, label, _, secret)
+ActionInjury.isDead = function() return dead end
+ActionInjury.deliverMessage = function(_, _, secret) assert(secret) end
+InjuryManager.getCurrentInjury = function() return 2 end
+InjuryManager.applyInjury = function(_, actor, pool, delta, label, _, secret)
 	assert(actor == b and pool == "FP" and delta == -2 and label == "Restore" and secret)
 	applied = applied + 1
 end
@@ -191,14 +191,14 @@ msg.sPool, msg.nHeal = "FP", "-1"
 apply(msg)
 assert(applied == 1)
 OptionsManager.isOption = function(key, value) return key == "REVL" and value == "off" end
-ActionHeal.notifyApplyHeal(b, flat, 3)
+ActionHeal.notifyApply(b, flat, 3)
 assert(messages[2].sPrivateResult == "1", "GM-only roll disclosed the applied amount")
 OptionsManager.isOption = function() return false end
 print("PASS healing previews, recipient modifiers, caps, privacy and host validation")
 
 local checks = {}
 ActionsManagerGURPS4e.onInit()
-ActionInjuryRoll.isCombatant = function() return false end
+ActionInjury.isCombatant = function() return false end
 ActionsManager.roll = function(actor, _, r)
 	assert(not r.bPreview)
 	table.insert(checks, r)
@@ -225,7 +225,7 @@ ps.rollParty("Stealth", false)
 assert(#checks == 3 and ModifierStack.getSum() == 2 and not ModifierManager.isLocked())
 effects.getEffectComps = function() return { {bDisabled = true} } end
 local skipped = 0
-DisabledRollManagerGURPS4e.outputNotice = function(_, _, _, secret)
+DisabledRollManager.outputNotice = function(_, _, _, secret)
 	assert(secret)
 	skipped = skipped + 1
 end
@@ -236,10 +236,10 @@ print("PASS party checks, actor effects, shared modifiers, missing and ambiguous
 
 -- One party member waits for consciousness while the second rolls immediately.
 effects.getEffectComps = function() return {} end
-local cm = ConsciousnessManagerGURPS4e
+local cm = ConsciousnessManager
 local waitID
-ActionInjuryRoll.isCombatant = function(actor) return actor == a end
-ActionInjuryRoll.isInScope = function() return true end
+ActionInjury.isCombatant = function(actor) return actor == a end
+ActionInjury.isInScope = function() return true end
 cm.getActiveEffect = function() return {} end
 cm.applyAction = function(_, _, id) waitID = id end
 ps.rollParty("Per", false)
@@ -351,7 +351,7 @@ end
 row.onInit()
 assert(row.run.visible == false and row.icons.after == "isteps")
 do
-	local check = {path="id-1", type="roll", level=12}
+	local check = {path="id-1", type="roll", rolllist="attribute", rollref="HT", expression="HT"}
 	local heal = {path="id-2", type="heal", expression="1 HP", condition="manual"}
 	local effect = {path="id-3", type="effect", expression="Focus", condition="failure"}
 	local function expectRun(visible, steps, event)
@@ -449,7 +449,7 @@ fields.updateDisplay()
 child.updateMode()
 assert(fields.rollkind.visible and not fields.condition.visible and not fields.seqtarget.visible and child.execute.icon == "button_roll")
 assert(not fields.recipient_label.visible and not fields.expression.visible)
-assert(current.rolllist == "spelllist" and current.rollref == DB.getName(spell) and current.rollmod == -2 and not current.level)
+assert(current.rolllist == "spelllist" and current.rollref == DB.getName(spell) and current.rollmod == -2)
 assert(fields.rolltarget.value == "10" and fields.rollmod.value == -2 and fields.rollchoice.getValue() == current.rollref)
 do
 	local picker = fields.rollkind
@@ -501,8 +501,8 @@ current.seqtarget = "targets"
 fields.updateDisplay()
 fields.toggleTarget()
 assert(not fields.seqtarget.visible and aa.getOpeningStep(group) == current)
-assert(aa.getStepTarget(group, current) == "self" and current.seqtarget == "targets")
-print("PASS Roll steps have no recipient selector and ignore legacy target choices")
+assert(aa.getStepTarget(current) == "self" and current.seqtarget == "targets")
+print("PASS Roll steps have no recipient selector and always use the acting character")
 local first, second = aa.addAction(group, "damage"), aa.addAction(group, "damage")
 first.expression, second.expression = "1d burn", "2d cr"
 draft.kind.setValue("effect")
@@ -588,14 +588,25 @@ fields.expiration.setValue("")
 fields.updateDisplay()
 assert(fields.unit.visible and fields.initsource.visible and fields.duration.visible)
 current = first
+fields.updateDisplay()
+assert(fields.seqtarget.getValue() == "" and not first.seqtarget)
+fields.toggleTarget()
+fields.updateTarget()
+assert(first.seqtarget == "self" and fields.seqtarget.getValue() == "self")
+fields.toggleTarget()
+fields.updateTarget()
+assert(first.seqtarget == "targets" and fields.seqtarget.getValue() == "")
+assert(aa.getStepTarget(second) == "targets")
 group.seqtarget = "self"
+first.seqtarget = nil
 fields.updateDisplay()
 assert(fields.seqtarget.getValue() == "self" and not first.seqtarget)
 fields.toggleTarget()
 fields.updateTarget()
 assert(first.seqtarget == "targets" and fields.seqtarget.getValue() == "")
-assert(aa.getStepTarget(group, second) == "self" and group.seqtarget == "self")
+assert(aa.getStepTarget(second) == "self" and group.seqtarget == "self")
 group.seqtarget = nil
+print("PASS editing an inherited Self recipient changes only that step")
 child.updateMode()
 assert(not fields.rollkind.visible and not fields.rollchoice.visible and not fields.duration.visible and fields.condition.visible)
 assert(fields.recipient_label.visible and fields.expression.right == -8)
@@ -610,7 +621,7 @@ assert(row.name.readonly and not row.idelete.visible and not editor.list_iadd.vi
 assert(fields.expression.readonly and fields.condition.readonly)
 fields.toggleTarget()
 assert(fields.seqtarget.readonly and first.seqtarget == "targets")
-print("PASS step recipients are independent, lock-safe, and inherit older targeting until edited")
+print("PASS step recipients are independent and lock-safe")
 assert(fields.expiration.readonly and fields.unit.readonly and fields.initsource.readonly and not fields.builder.visible)
 editor.addStep()
 draft.save()
@@ -654,67 +665,141 @@ local actor, drag, result
 ActionsManager.performMultiAction = function(d, r, _, rolls)
 	actor, drag, result = r, d, rolls[1]
 end
-ActionInjuryRoll.isCombatant = function() return false end
+ActionInjury.isCombatant = function() return false end
 button.onHover(true)
 assert(child.execute.tooltip:find("Restore (12 -2 = 10)", 1, true))
 button.onButtonPress()
 assert(result.nTarget == 12 and result.nMod == -2 and result.sAbilityNode == spell.path)
 assert(not next(rollEvents))
-current.rolllist, current.rollref, current.rollmod = nil, nil, nil
-current.expression = "  restore "
+current.rollmod = 0
 button.onHover(true)
 assert(child.execute.tooltip:find("Restore (12)", 1, true))
 spell.level = 15
 button.onButtonPress()
 assert(actor == a and not drag and result.sAbilityNode == spell.path and result.nTarget == 15)
 assert(not result.sGurpsUse)
-current.expression = "Per"
+aa.saveRollSelection(current, "attribute", "PER", "PER")
 local info = {setDatabaseNode = function(n) assert(n == current) end}
 button.onDragStart(1, 0, 0, info)
 assert(actor == a and drag == info and result.sKind == "ATTRIBUTE" and result.nTarget == 13)
-current.expression = "Stealth"
-assert(power.getActionTooltip(current):find("Stealth\r" .. actionStrings.gurps_action_duplicate, 1, true))
-current.level = 16
-button.onButtonPress()
-assert(result.nTarget == 16 and result.sTargetDesc == "Stealth")
 do
+	current.rolllist, current.rollref, current.expression = nil, nil, " Perception "
+	local oldChat, notice = ChatManager
+	ChatManager = {SystemMessage=function(s) notice = s end}
+	drag, result = nil, nil
+	button.onDragStart(1, 0, 0, info)
+	assert(actor == a and drag == info and result.sKind == "ATTRIBUTE" and result.nTarget == 13)
+	current.expression = " restore "
+	fields.updateDisplay()
+	assert(fields.rollkind.getValue() == "spelllist" and fields.rollchoice.getValue() == DB.getName(spell))
+	assert(fields.rolltarget.value == "15" and not current.rolllist and not current.rollref)
+	button.onHover(true)
+	assert(child.execute.tooltip:find("Restore (15)", 1, true))
+	spell.level = 17
+	button.onButtonPress()
+	assert(result.sAbilityNode == spell.path and result.nTarget == 17)
+	spell.level = 15
+	local last = result
+	local saved = skill.name
+	local onNamesChanged = rollEvents[a.path .. ".abilities.*onChildUpdate" .. tostring(fields.rollkind.onSheetChanged)]
+	skill.name = "RESTORE"
+	onNamesChanged()
+	assert(fields.rolltarget.value == "-" and not current.rolllist)
+	assert(power.getActionTooltip(current):find(actionStrings.gurps_action_duplicate, 1, true))
+	button.onButtonPress()
+	assert(result == last and notice == actionStrings.gurps_action_duplicate)
+	ChatManager = oldChat
+	skill.name = saved
+	onNamesChanged()
+	assert(fields.rolltarget.value == "15" and not current.rollref)
+	current.expression = "Stealth"
+	assert(power.getActionTooltip(current):find(actionStrings.gurps_action_duplicate, 1, true))
 	locked = false
 	fields.updateDisplay()
-	assert(fields.rolltarget.value == "16" and not current.rolllist and current.level == 16)
+	fields.rollkind.setValue("skilllist")
+	fields.rollchoice.setValue(DB.getName(skill))
+	assert(current.rolllist == "skilllist" and current.rollref == DB.getName(skill))
+	assert(aa.getLinkedRolls(current, a, "Test")[1].sAbilityNode == skill.path)
+	locked = true
+	current.rolllist, current.rollref = nil, nil
+	current.expression = "Rest"
+	assert(not aa.getLinkedRolls(current, a, "Test")[1])
+	for name,kind in pairs({Light="POWER", Other="OTHER", Restore="SPELL"}) do
+		current.expression = name
+		assert(aa.getLinkedRolls(current, a, "Test")[1].sKind == kind)
+	end
+	current.level = 11
+	local fixed = aa.getLinkedRolls(current, a, "Test")[1]
+	assert(fixed.sKind == "SKILL" and fixed.nTarget == 11 and not fixed.sAbilityNode)
+	current.level = nil
+	fields.rollkind.onClose()
+	assert(not next(rollEvents))
+	print("PASS name-only PC rolls use exact live matches, refresh the editor and reject duplicates across lists")
+end
+do
+	current.rolllist, current.rollref, current.expression = nil, nil, ""
+	current.level, current.rollmod = 16, -2
+	locked = false
+	fields.updateDisplay()
+	assert(fields.rolltarget.value == "14" and not fields.rollmod.readonly)
+	button.onHover(true)
+	assert(child.execute.tooltip:find("Check (16 -2 = 14)", 1, true))
+	button.onButtonPress()
+	assert(result.nTarget == 16 and result.nMod == -2 and not result.sAbilityNode)
+	fields.rollmod.setValue(1)
+	fields.rollkind.onModifierChanged()
+	assert(current.rollmod == 1 and fields.rolltarget.value == "17")
 	fields.rollkind.setValue("attribute")
-	assert(current.level == 16 and current.expression == "Stealth")
+	assert(current.level == 16 and not current.rolllist)
 	fields.rollchoice.setValue("PER")
-	assert(current.level == 0 and current.rolllist == "attribute" and fields.rolltarget.value == "13")
+	assert(current.level == 0 and current.rolllist == "attribute" and fields.rolltarget.value == "14")
+	current.level, current.rollref = 16, "MISSING"
+	assert(not aa.getLinkedRolls(current, a, "Test")[1], "a stale level replaced a missing sheet selection")
+	current.level, current.rollref = 0, "PER"
 	fields.rollkind.onClose()
 	locked = true
+	print("PASS fixed roll hover, click and editor keep the level until a replacement is selected")
 end
 local npc = record("npc.id-1", {npc = true})
 local trick = ability(npc, "abilitieslist", "Trick", 11)
 local npcGroup = DB.createChild(DB.createChild(npc, "combat.actionlist"))
 current = aa.addAction(npcGroup, "roll")
-current.expression = "trick"
+aa.saveRollSelection(current, "abilitieslist", DB.getName(trick), "Trick")
 fields.updateDisplay()
 assert(fields.rollkind.getValue() == "abilitieslist" and fields.rollchoice.getValue() == DB.getName(trick))
-assert(fields.rolltarget.value == "11" and not fields.rollkind.hasValue("spelllist") and not current.rolllist)
+assert(fields.rolltarget.value == "11" and not fields.rollkind.hasValue("spelllist"))
 fields.rollkind.onClose()
 assert(not next(rollEvents))
-print("PASS existing fixed rolls stay fixed until replaced and NPC choices use the shared Abilities list")
+print("PASS NPC choices use the shared Abilities list")
 button.onButtonPress()
 assert(actor == npc and result.sKind == "ABILITY" and result.sAbilityNode == trick.path)
 local last = result
-current.expression = "unknown"
+current.rollref = "id-missing"
 local notice
 ChatManager = {SystemMessage = function(s) notice = s end}
 button.onButtonPress()
-assert(result == last and notice == actionStrings.gurps_action_hint_roll)
+assert(result == last and notice == actionStrings.gurps_action_roll_missing)
+current.rolllist, current.rollref, current.expression = nil, nil, "Unknown"
+button.onButtonPress()
+assert(result == last and notice == actionStrings.gurps_action_roll_missing)
+current.expression = " trick "
+fields.updateDisplay()
+assert(fields.rollkind.getValue() == "abilitieslist" and fields.rolltarget.value == "11")
+button.onButtonPress()
+assert(result.sAbilityNode == trick.path and not current.rollref)
+fields.rollkind.onClose()
+assert(not next(rollEvents))
+print("PASS name-only NPC rolls use the combined ability list and missing explicit links stay invalid")
+aa.saveRollSelection(current, "abilitieslist", DB.getName(trick), "Trick")
 -- Repeat each type on one named NPC action and use the buttons independently.
 npcGroup.name = "Restoration"
-current.expression = "Trick"
+local focus = ability(npc, "abilitieslist", "Focus", 12)
 for _,kind in ipairs({"roll", "heal", "damage", "effect"}) do
 	local left, right = aa.addAction(npcGroup, kind), aa.addAction(npcGroup, kind)
 	assert(left ~= right and power.getActionButtonIcons(left) == power.getActionButtonIcons(right))
 	if kind == "roll" then
-		left.expression, right.expression, right.level = "Trick", "Focus", 12
+		aa.saveRollSelection(left, "abilitieslist", DB.getName(trick), "Trick")
+		aa.saveRollSelection(right, "abilitieslist", DB.getName(focus), "Focus")
 	elseif kind == "heal" then
 		left.expression, right.expression = "1d HP", "2 FP"
 	elseif kind == "damage" then
@@ -904,9 +989,9 @@ do
 	assert(not sub.visible)
 	arrow.setValue(1)
 	assert(sub.visible and source == sub.subwindow.getDatabaseNode())
-	controls(editor, "showincombat label_showincombat run importsteps")
+	controls(editor, "showincombat label_showincombat run")
 	editor.onInit()
-	assert(not editor.showincombat.visible and not editor.run.visible and not editor.importsteps.visible)
+	assert(not editor.showincombat.visible and not editor.run.visible)
 	local steps = DB.createChild(source, "gurpsactions")
 	source.gurpsactions = steps
 	local part = aa.addAction(source, "heal")
@@ -923,7 +1008,7 @@ do
 	assert(actor == a and result.sWeapon == trait.name)
 	part.condition = ""
 	local nextStep = aa.addAction(source, "roll")
-	nextStep.level = 12
+	aa.saveRollSelection(nextStep, "attribute", "HT", "HT")
 	update()
 	assert(editor.run.visible)
 	editor.onLockModeChanged(true)
@@ -992,7 +1077,7 @@ do
 	other.gurpsactions = {{type="heal", expression="2 HP", condition="manual"}}
 	watches[prefix .. "onChildDeleted"]()
 	assert(not row.run.visible and row.abilityroll.visible)
-	table.insert(other.gurpsactions, {type="roll", level=12})
+	table.insert(other.gurpsactions, {type="roll", rolllist="attribute", rollref="HT", expression="HT"})
 	watches[prefix .. "onChildAdded"]()
 	assert(row.run.visible)
 	row.onLockModeChanged(false)
@@ -1127,7 +1212,7 @@ do
 		direct.gurpsactions={}
 		watches[actions.path..".*.gurpsactions:onChildDeleted"]({parent=direct})
 		assert(#windows==1 and windows[1]==linkWindow)
-		blank.gurpsactions={{type="roll",level=11}}
+		blank.gurpsactions={{type="roll", rolllist="attribute", rollref="HT", expression="HT"}}
 		local changed = watches[actions.path..".*.gurpsactions:onChildUpdate"]
 		changed({parent=blank})
 		changed({parent=blank})
@@ -1218,52 +1303,6 @@ do
 	checkDropdown(DB.createChild(traitList), nil, false)
 	print("PASS PC and NPC dropdowns retain expansion and switch between locked icons and unlocked editors")
 
-end
-
-do
-	local legacy = ability(a, "powerlist", "Restore old setup", 12)
-	legacy.seqenabled, legacy.actionready = 1, 1
-	legacy.seqtarget, legacy.seqresist, legacy.seqpool = "self", "WILL", "Mana"
-	legacy.seqcost, legacy.seqfailcost = 3, 1
-	legacy.gurpsactions = {
-		{path="id-1", type="heal", expression="2 HP", seqwhen="success"},
-		{path="id-2", type="effect", expression="Dazed", seqwhen="failure", duration=2, unit="minute"},
-		{path="id-3", type="effect", expression="Glow", seqwhen="either"},
-		{path="id-4", type="damage", expression="1d burn"},
-		{path="id-5", type="heal", expression=" "},
-	}
-	source = DB.createChild(legacy, "combataction")
-	source.gurpsactions = DB.createChild(source, "gurpsactions")
-	locked = true
-	editor.onInit()
-	editor.importSteps()
-	assert(not editor.importsteps.visible and #source.gurpsactions == 0)
-	locked = false
-	editor.onLockModeChanged(false)
-	assert(editor.importsteps.visible and not source.seqcost)
-	editor.importSteps()
-	assert(not editor.importsteps.visible and editor.showincombat.visible)
-	assert(source.showincombat == 0 and not source.seqcost and not source.seqfailcost)
-	assert(not source.seqtarget and not source.seqpool and not source.seqresist)
-	local copied = source.gurpsactions
-	for _,part in ipairs(copied) do assert(part.seqtarget == "self") end
-	assert(#copied == 4 and copied[1].condition == "success" and copied[2].condition == "failure")
-	assert(copied[2].duration == 2 and copied[2].unit == "minute")
-	assert(copied[3].condition == "" and copied[4].condition == "manual")
-	copied[1].expression = "4 HP"
-	editor.importSteps()
-	assert(#copied == 4 and copied[1].expression == "4 HP" and not source.seqcost)
-	assert(legacy.gurpsactions[1].expression == "2 HP" and legacy.seqcost == 3 and legacy.actionready == 1)
-	editor.onLockModeChanged(true)
-	assert(not editor.importsteps.visible)
-	editor.onClose()
-	local disabled = ability(a, "skilllist", "Disabled", 10)
-	disabled.gurpsactions = legacy.gurpsactions
-	source = DB.createChild(disabled, "combataction")
-	source.gurpsactions = DB.createChild(source, "gurpsactions")
-	aa.importSteps(source)
-	assert(#source.gurpsactions == 4 and not AbilitySequenceGURPS4e.hasSequence(source))
-	print("PASS opt-in imports preserve conditions and originals without importing costs or resistance")
 end
 
 do
@@ -1362,7 +1401,7 @@ do
 		action.gurpsactions = {{type="heal", expression=" "}}
 		changed()
 		assert(not arrow.visible)
-		action.gurpsactions[1] = {type="roll", level=12, condition="manual"}
+		action.gurpsactions[1] = {type="roll", rolllist="attribute", rollref="HT", expression="HT", condition="manual"}
 		changed()
 		assert(arrow.visible)
 		arrow.setValue(1)

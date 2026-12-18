@@ -51,7 +51,7 @@
 				function handleDrop(draginfo)
 					if draginfo.getType() == "number" then
 						local rActor = ActorManager.resolveActor(window.getDatabaseNode());
-						InjuryManagerGURPS4e.addToPool(rActor, "FP", draginfo.getNumberData());
+						InjuryManager.addToPool(rActor, "FP", draginfo.getNumberData());
 					end
 				end
 			</script>
@@ -130,7 +130,7 @@
 				function handleDrop(draginfo)
 					if draginfo.getType() == "number" then
 						local rActor = ActorManager.resolveActor(window.getDatabaseNode());
-						InjuryManagerGURPS4e.addToPool(rActor, "FP", draginfo.getNumberData());
+						InjuryManager.addToPool(rActor, "FP", draginfo.getNumberData());
 					end
 				end
 			</script>

@@ -9,7 +9,7 @@
 	<windowclass name="charsheet_combat">
 		<script>
 			function onDrop(_, _, draginfo)
-				return CharDropManagerGURPS4e.handleDrop(getDatabaseNode(), draginfo, "combat");
+				return CharDropManager.handleDrop(getDatabaseNode(), draginfo, "combat");
 			end
 		</script>
 		<sheetdata>

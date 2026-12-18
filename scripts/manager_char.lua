@@ -89,7 +89,6 @@ function hasFeatures(nodeChar)
 end
 
 local function hasCombatEntries(nodeChar, sList)
-	-- Only PC lists filter their rows by inventory state.
 	if not ActorManager.isPC(nodeChar) then
 		return DB.getChildCount(nodeChar, sList) > 0;
 	end
@@ -139,7 +138,7 @@ function setBasicDamageFromST(nodeActor, nST)
 	if (nST or 0) <= 0 then
 		return false;
 	end
-	CharCombatManager.setBasicDamage(nodeActor, DamageManagerGURPS4e.getThrust(nST), DamageManagerGURPS4e.getSwing(nST));
+	CharCombatManager.setBasicDamage(nodeActor, DamageManager.getThrust(nST), DamageManager.getSwing(nST));
 	return true;
 end
 
@@ -172,11 +171,11 @@ end
 --
 
 function onResourceChanged(nodeField)
-	return ResourceManagerGURPS4e.onResourceChanged(nodeField);
+	return ResourceManager.onResourceChanged(nodeField);
 end
 
 function getResourceColor(nodeResource)
-	return ResourceManagerGURPS4e.getResourceColor(nodeResource);
+	return ResourceManager.getResourceColor(nodeResource);
 end
 
 --

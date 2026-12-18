@@ -878,9 +878,6 @@
 	<string name="gurps_action_roll_only">Roll this ability only.</string>
 	<string name="gurps_action_show_steps">Show or hide action steps</string>
 	<string name="gurps_action_show_in_combat">Show in Combat Actions</string>
-	<string name="gurps_action_import">Import old steps</string>
-	<string name="gurps_action_import_hint">Copy the previous steps and targeting. Disabled sequences import as manual steps.</string>
-	<string name="gurps_action_import_failed">Could not copy the old steps. The original setup is unchanged.</string>
 	<string name="gurps_action_linked_hint">Rename this action or uncheck Show in Combat Actions on the original trait or ability.</string>
 	<string name="gurps_action_move_up">Move step up</string>
 	<string name="gurps_action_move_down">Move step down</string>
@@ -910,7 +907,7 @@
 	<string name="gurps_duration">Duration in the selected unit. A countdown of 0 never expires.</string>
 	<string name="gurps_action_hint_roll">Choose a roll type and a roll from the acting character's sheet.</string>
 	<string name="gurps_action_roll_missing">This roll has no usable score. Check the sheet or select another roll.</string>
-	<string name="gurps_action_duplicate">Multiple abilities match. Select the specific entry in the Roll step.</string>
+	<string name="gurps_action_duplicate">Multiple abilities match this name. Select the specific entry in the Roll step.</string>
 	<string name="gurps_action_hint_heal">Use dice or a fixed amount, such as 1d+1 HP or 3 FP.</string>
 	<string name="gurps_action_hint_damage">Enter the dice and damage type, such as 2d burn.</string>
 	<string name="gurps_action_hint_effect">Use the pencil to build an effect. Click SEC to change units and the stacked buttons to set timing.</string>
@@ -961,7 +958,6 @@
 	<string name="gurps_party_maximum">Maximum value</string>
 
 	<string name="gurps_sequence_run_hint">Run this sequence in the order shown.</string>
-	<string name="gurps_sequence_setup">This sequence is disabled.</string>
 	<string name="gurps_sequence_empty">Add a roll or set a step to Always to run this sequence.</string>
 	<string name="gurps_sequence_targets">Targets</string>
 	<string name="gurps_sequence_self">Self</string>

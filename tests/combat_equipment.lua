@@ -155,7 +155,7 @@ print("PASS stale hidden flags cannot hide unlinked or orphaned PC entries")
 carry(first, 2)
 assert(w.meleecombat.shown[1] == melee and melee.name == "Edited" and w.meleecombat.shown[2] == manual)
 assert(#w.rangedcombat.shown == 1 and #w.defenses.shown == 1 and w.defenses.visible)
-assert(InjuryManagerGURPS4e.getLocationDR(pc, "Torso") == 3)
+assert(InjuryManager.getLocationDR(pc, "Torso") == 3)
 carry(first, 0)
 assert(w.meleecombat.shown[1] == manual and w.defenses.visible and #w.defenses.shown == 0)
 carry(first, 2)
@@ -165,11 +165,11 @@ locked = true
 first.carried = 0 -- Simulate reopening an imported sheet with stale flags.
 w.onInit()
 assert(w.meleecombat.visible and not w.rangedcombat.visible and not w.defenses.visible)
-assert(InjuryManagerGURPS4e.getLocationDR(pc, "Torso") == 0)
+assert(InjuryManager.getLocationDR(pc, "Torso") == 0)
 local orphan = DB.getChild(pc, "combat.defenseslist")[1]
 local originalLink = orphan.shortcut
 orphan.shortcut, orphan.isHidden = ".....inventorylist.id-99999", 1
-assert(InjuryManagerGURPS4e.getLocationDR(pc, "Torso") == 3)
+assert(InjuryManager.getLocationDR(pc, "Torso") == 3)
 orphan.shortcut = originalLink
 w.onClose()
 local npc = {path = "npc.id-00001"}
@@ -327,7 +327,7 @@ print("PASS inventory deletion removes generated entries and preserves manually 
 
 -- Leave the defense prompt open with the sheet closed. A single linked
 -- inventory record supplies two parries, and a manual entry has its own.
-local queue, prompt = DefenseQueueManagerGURPS4e, ct_defense
+local queue, prompt = DefenseQueueManager, ct_defense
 local pending = {path = "gurps_pendingdefenses.test", defender = pc.path, order = 1}
 local function mode(entry, name)
 	local m = DB.createChild(DB.createChild(entry, "meleemodelist"))

@@ -3,13 +3,11 @@
 -- attribution and copyright information.
 --
 
--- Shared by the local Add draft and the saved step's detail panel.
--- Both dropdowns are sourceless. Browsing types must not replace a working
--- roll until a specific entry is chosen.
 local _rActor, _nodeStep;
 local _bActive, _bUpdating, _bLocked;
 local _sWatch, _sStepPath;
 local _nFixed;
+local _bWatchNames;
 
 local function watch(sList)
 	local sheet = sList ~= "" and _rActor and ActorManager.getCreatureNode(_rActor);
@@ -48,7 +46,8 @@ end
 local function getKinds(sCurrent)
 	local tItems = {};
 	if sCurrent == "" then
-		table.insert(tItems, { sValue = "", sText = Interface.getString(_nFixed and "gurps_action_fixed_roll" or "gurps_action_select_type") });
+		local sPrompt = _nFixed and Interface.getString("gurps_action_fixed_roll") or Interface.getString("gurps_action_select_type");
+		table.insert(tItems, { sValue = "", sText = sPrompt });
 	end
 	table.insert(tItems, { sValue = "attribute", sText = Interface.getString("gurps_party_attribute") });
 	if ActorManager.isPC(_rActor) then
@@ -102,7 +101,7 @@ function getSelection()
 		return;
 	end
 	local sList, sRef = self.getValue(), window.rollchoice.getValue();
-	local rRoll = AbilityActionsGURPS4e.getSelectedCheck(_rActor, sList, sRef);
+	local rRoll = AbilityActionManager.getSelectedCheck(_rActor, sList, sRef);
 	local nScore = ActionsManagerGURPS4e.getRollTargetNumber(rRoll);
 	if nScore > 0 then
 		return sList, sRef, StringManager.trim(rRoll.sTargetDesc), nScore;
@@ -121,7 +120,8 @@ end
 
 local function populate(sRef, sPrevious)
 	local sList, choice = self.getValue(), window.rollchoice;
-	watch(sList);
+	-- A matching name can appear or become ambiguous in another ability list.
+	watch(_bWatchNames and "*" or sList);
 	local tItems = getChoices(sList);
 	local bEmpty = #tItems == 0;
 	choice.setItems(tItems);
@@ -144,12 +144,13 @@ function onStepChanged()
 		return;
 	end
 	_bUpdating = true;
-	local sList, sRef, nFixed = AbilityActionsGURPS4e.getRollSelection(_rActor, _nodeStep);
+	local sList, sRef, nFixed, sLookup = AbilityActionManager.getRollSelection(_nodeStep, _rActor);
+	_bWatchNames = sLookup ~= nil;
 	_nFixed = nFixed;
 	self.setItems(getKinds(sList));
 	self.setValue(sList);
 	window.rollmod.setValue(DB.getValue(_nodeStep, "rollmod", 0));
-	local sText = AbilityActionsGURPS4e.getText(_nodeStep);
+	local sText = AbilityActionManager.getText(_nodeStep);
 	if nFixed and sText == "" then
 		sText = DB.getValue(_nodeStep, "name", "");
 	end
@@ -161,9 +162,7 @@ function onSheetChanged()
 	if not _bActive or _bUpdating then
 		return;
 	end
-	-- An empty list may acquire its first entry while the user is browsing
-	-- a replacement category. Keep that category open until they choose.
-	if _nodeStep and self.getValue() == AbilityActionsGURPS4e.getRollSelection(_rActor, _nodeStep) then
+	if _nodeStep and (_bWatchNames or self.getValue() == AbilityActionManager.getRollSelection(_nodeStep, _rActor)) then
 		self.onStepChanged();
 	else
 		_bUpdating = true;
@@ -229,6 +228,7 @@ function onValueChanged()
 	end
 	_bUpdating = true;
 	_nFixed = nil;
+	_bWatchNames = false;
 	populate("");
 	_bUpdating = false;
 end
@@ -239,9 +239,9 @@ function onChoiceChanged()
 	end
 	local sList, sRef, sName = self.getSelection();
 	if _nodeStep then
-		if sName and AbilityActionsGURPS4e.canEdit(_nodeStep) then
+		if sName and AbilityActionManager.canEdit(_nodeStep) then
 			_bUpdating = true;
-			AbilityActionsGURPS4e.saveRollSelection(_nodeStep, sList, sRef, sName);
+			AbilityActionManager.saveRollSelection(_nodeStep, sList, sRef, sName);
 			_bUpdating = false;
 		end
 		self.onStepChanged();
@@ -256,7 +256,7 @@ function onModifierChanged()
 	if not _bActive or _bUpdating or _bLocked then
 		return;
 	end
-	if _nodeStep and AbilityActionsGURPS4e.canEdit(_nodeStep) and (_nFixed or self.getSelection()) then
+	if _nodeStep and AbilityActionManager.canEdit(_nodeStep) and (_nFixed or self.getSelection()) then
 		_bUpdating = true;
 		DB.setValue(_nodeStep, "rollmod", "number", window.rollmod.getValue());
 		_bUpdating = false;

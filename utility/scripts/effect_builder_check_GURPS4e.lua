@@ -13,17 +13,17 @@ function setCheck(nIndex, tCheck)
 	_bLoading = true;
 
 	local tItems = { { sValue = "", sText = Interface.getString("effect_builder_check_raw"), sTooltip = Interface.getString("effect_builder_tooltip_check_raw") } };
-	local tChecks = EffectBuilderManagerGURPS4e.getConditionalChecks();
+	local tChecks = EffectBuilderManager.getConditionalChecks();
 	if ((tCheck.sCheck or "") ~= "") and not StringManager.contains(tChecks, tCheck.sCheck) then
 		table.insert(tChecks, tCheck.sCheck);
 	end
 	for _,sCheck in ipairs(tChecks) do
-		table.insert(tItems, { sValue = sCheck, sText = EffectBuilderManagerGURPS4e.getCheckLabel(sCheck), sTooltip = EffectBuilderManagerGURPS4e.getCheckTooltip(sCheck) });
+		table.insert(tItems, { sValue = sCheck, sText = EffectBuilderManager.getCheckLabel(sCheck), sTooltip = EffectBuilderManager.getCheckTooltip(sCheck) });
 	end
 	check.setItems(tItems);
 
 	join.setVisible(nIndex > 1);
-	join.setValue((tCheck.sJoin == EffectBuilderManagerGURPS4e.JOIN_OR) and EffectBuilderManagerGURPS4e.JOIN_OR or "");
+	join.setValue((tCheck.sJoin == EffectBuilderManager.JOIN_OR) and EffectBuilderManager.JOIN_OR or "");
 	negate.setValue(tCheck.bNot and "!" or "");
 	check.setValue(tCheck.sCheck or "");
 	_bLoading = false;
@@ -46,7 +46,7 @@ end
 
 function refreshValueField()
 	local sValue = _tCheck.sValue or "";
-	local tSuggestions = EffectBuilderManagerGURPS4e.getCheckSuggestions(check.getValue());
+	local tSuggestions = EffectBuilderManager.getCheckSuggestions(check.getValue());
 	local bList = (#tSuggestions > 0);
 
 	_bLoading = true;
@@ -85,7 +85,7 @@ function onFieldChanged()
 		return;
 	end
 	if _nIndex > 1 then
-		_tCheck.sJoin = (join.getValue() == EffectBuilderManagerGURPS4e.JOIN_OR) and EffectBuilderManagerGURPS4e.JOIN_OR or EffectBuilderManagerGURPS4e.JOIN_AND;
+		_tCheck.sJoin = (join.getValue() == EffectBuilderManager.JOIN_OR) and EffectBuilderManager.JOIN_OR or EffectBuilderManager.JOIN_AND;
 	end
 	_tCheck.bNot = (negate.getValue() == "!");
 	_tCheck.sCheck = check.getValue();

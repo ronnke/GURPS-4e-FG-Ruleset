@@ -16,13 +16,13 @@ function onInit()
 		_sName = DB.getPath(DB.getName(node) == "combataction" and DB.getParent(node) or node, "name");
 		DB.addHandler(_sName, "onUpdate", self.updateName);
 		self.updateName();
-		_bAbility = AbilityActionsGURPS4e.getOpeningAbility(node) ~= nil;
+		_bAbility = AbilityActionManager.getOpeningAbility(node) ~= nil;
 		if abilityroll then
 			abilityroll.setVisible(_bAbility);
 		end
 	end
 	_sSteps = DB.getPath(node, "gurpsactions");
-	AbilityActionsGURPS4e.bindStepHandlers(_sSteps, DB.addHandler, self.updateRun);
+	AbilityActionManager.bindStepHandlers(_sSteps, DB.addHandler, self.updateRun);
 	self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 	self.updateRun();
 end
@@ -33,26 +33,26 @@ function onClose()
 		_sName = nil;
 	end
 	if _sSteps then
-		AbilityActionsGURPS4e.bindStepHandlers(_sSteps, DB.removeHandler, self.updateRun);
+		AbilityActionManager.bindStepHandlers(_sSteps, DB.removeHandler, self.updateRun);
 		_sSteps = nil;
 	end
 end
 
 function updateName()
-	source_name.setValue(AbilityActionsGURPS4e.getActionName(getDatabaseNode()));
-	if AbilityActionsGURPS4e.isTrackerAction(self) then
+	source_name.setValue(AbilityActionManager.getActionName(getDatabaseNode()));
+	if AbilityActionManager.isTrackerAction(self) then
 		source_name.setTooltipText(source_name.getValue());
 	end
 end
 
 function updateRun()
-	if AbilityActionsGURPS4e.isTrackerAction(self) then
+	if AbilityActionManager.isTrackerAction(self) then
 		icons.applyFilter();
 		if editor.subwindow then
 			editor.subwindow.list.applyFilter();
 		end
 	end
-	local bShow = AbilitySequenceGURPS4e.hasSequence(getDatabaseNode());
+	local bShow = AbilitySequenceManager.hasSequence(getDatabaseNode());
 	if bShow ~= _bShowRun then
 		_bShowRun = bShow;
 		run.setVisible(bShow);

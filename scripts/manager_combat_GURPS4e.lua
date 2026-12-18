@@ -56,7 +56,7 @@ function onActorStartTurn(rActor)
 		_fnActorStartTurn(rActor);
 	end
 	EffectManagerGURPS4e.onActorStartTurn(rActor);
-	ConsciousnessManagerGURPS4e.onActorStartTurn(rActor);
+	ConsciousnessManager.onActorStartTurn(rActor);
 end
 
 function onActorEndTurn(rActor)
@@ -64,7 +64,7 @@ function onActorEndTurn(rActor)
 		_fnActorEndTurn(rActor);
 	end
 	EffectManagerGURPS4e.onActorEndTurn(rActor);
-	ActionInjuryRoll.onActorEndTurn(rActor);
+	ActionInjury.onActorEndTurn(rActor);
 end
 
 --
@@ -369,7 +369,7 @@ function onPCPostAdd(tCustom)
 	DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hps", 0));
 	DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fps", 0));
 
-	InjuryManagerGURPS4e.updatePools(tCustom.nodeCT);
+	InjuryManager.updatePools(tCustom.nodeCT);
 end
 
 local function getNewNPCSpeed(tCustom)
@@ -398,7 +398,7 @@ function onNPCPostAdd(tCustom)
 	DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hitpoints", 0));
 	DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fatiguepoints", 0));
 
-	InjuryManagerGURPS4e.updatePools(tCustom.nodeCT);
+	InjuryManager.updatePools(tCustom.nodeCT);
 end
 
 function onVehiclePostAdd(tCustom)
@@ -418,7 +418,7 @@ function onVehiclePostAdd(tCustom)
 	DB.setValue(tCustom.nodeCT, "traits.reach", "string", "0");
 	DB.setValue(tCustom.nodeCT, "combat.dr", "string", tostring(DB.getValue(tCustom.nodeRecord, "dr", "0")));
 
-	InjuryManagerGURPS4e.updatePools(tCustom.nodeCT);
+	InjuryManager.updatePools(tCustom.nodeCT);
 end
 
 function updateMove(nodeActor)

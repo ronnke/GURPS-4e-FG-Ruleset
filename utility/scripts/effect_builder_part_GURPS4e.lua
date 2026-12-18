@@ -16,10 +16,10 @@ function getIndex()
 end
 
 function refresh(bGated, bSelected)
-	local bHeader = (_tPart.sKind == EffectBuilderManagerGURPS4e.PART_CONDITIONAL);
+	local bHeader = (_tPart.sKind == EffectBuilderManager.PART_CONDITIONAL);
 	indent.setVisible(bGated and not bHeader);
 	description.setFont(bHeader and "sheetlabel" or "sheettext");
-	description.setValue(EffectBuilderManagerGURPS4e.describePart(_tPart));
+	description.setValue(EffectBuilderManager.describePart(_tPart));
 	setFrame(bSelected and "rowshade" or nil);
 end
 

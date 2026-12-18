@@ -24,14 +24,12 @@ local function abilityKind(sName, sRollKind)
 		if sRollKind then
 			return ActionAbility.getNodeRoll(sRollKind, node);
 		end
-		return AbilityActionsGURPS4e.getCheck(DB.getParent(node));
+		return AbilityActionManager.getCheck(DB.getParent(node));
 	end
 	return {
 		name = sName,
 		roll = function(draginfo, _, node, rActor)
 			local rRoll = getRoll(node);
-			-- Only source-sheet buttons supply a roll kind. In Combat the
-			-- linked dice button checks the ability and Run owns the sequence.
 			if sRollKind then
 				rRoll.bGurpsSheetRoll = true;
 			end
@@ -40,7 +38,7 @@ local function abilityKind(sName, sRollKind)
 		preview = function(_, node, rActor)
 			local rRoll = getRoll(node);
 			if not sRollKind then
-				return AbilityActionsGURPS4e.getCheckTooltip(rActor, rRoll);
+				return AbilityActionManager.getCheckTooltip(rActor, rRoll);
 			end
 			return ActionsManagerGURPS4e.getRollPreviewText(rActor, rRoll);
 		end,

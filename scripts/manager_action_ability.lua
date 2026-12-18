@@ -36,17 +36,14 @@ function performRelativeSkillRoll(draginfo, rActor, sTargetDesc, nTarget, sAbili
 end
 
 function modRoll(rSource, rTarget, rRoll)
-	-- Only bind a sequence when a sheet roll is actually dispatched. A drag
-	-- can be cancelled, saved as a hotkey, or previewed before it is rolled.
 	if rRoll.bGurpsSheetRoll and not rRoll.bPreview then
 		rRoll.bGurpsSheetRoll = nil;
-		AbilitySequenceGURPS4e.prepareSheetRoll(rSource, rTarget, rRoll);
+		AbilitySequenceManager.prepareSheetRoll(rSource, rTarget, rRoll);
 	end
 	ActionAbility.applyEffects(rSource, rTarget, rRoll);
 end
 
 function applyEffects(rSource, rTarget, rRoll)
-	-- Hotkeys saved before sKind was added only have the description.
 	local sKind = rRoll.sKind;
 	if (sKind or "") == "" then
 		sKind = (rRoll.sDesc or ""):match("^%[([^%]]+)%]");

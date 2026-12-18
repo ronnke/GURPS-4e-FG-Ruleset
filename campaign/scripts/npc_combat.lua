@@ -4,5 +4,5 @@
 --
 
 function onDrop(_, _, draginfo)
-	return CharDropManagerGURPS4e.handleNPCDrop(getDatabaseNode(), draginfo, "combat", WindowManager.getReadOnlyState(getDatabaseNode()));
+	return CharDropManager.handleNPCDrop(getDatabaseNode(), draginfo, "combat", WindowManager.getReadOnlyState(getDatabaseNode()));
 end

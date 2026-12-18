@@ -11,8 +11,6 @@ function onInit()
 	end
 end
 
--- CoreRPG shares partysheet with players. Keep GM records outside that tree
--- and key them by character so changing party membership preserves notes.
 function getPrivateNode(nodePS)
 	if not Session.IsHost then
 		return;
@@ -28,8 +26,6 @@ function getPrivateNode(nodePS)
 	end
 end
 
--- Main uses separate selectors. A skill called "Will" must still be a skill.
--- The original GM tab continues to auto-detect attributes.
 function getRoll(rActor, sQuery, bSkill)
 	local nodeChar = rActor and ActorManager.getCreatureNode(rActor);
 	local sName = StringManager.trim(sQuery or ""):lower();
@@ -48,7 +44,7 @@ function getRoll(rActor, sQuery, bSkill)
 				if rRoll then
 					return nil, "gurps_party_ambiguous";
 				end
-				rRoll = AbilityActionsGURPS4e.getCheck(node);
+				rRoll = AbilityActionManager.getCheck(node);
 			end
 		end
 	end
@@ -64,10 +60,9 @@ function getPreview(rActor, sQuery, bSkill, nAdjustment)
 		return Interface.getString(sReason), sReason;
 	end
 	local nTarget = ActionsManagerGURPS4e.getRollPreview(rActor, rRoll);
-	if DisabledRollManagerGURPS4e.isDisabledAfterEffects(rRoll) then
+	if DisabledRollManager.isDisabledAfterEffects(rRoll) then
 		return Interface.getString("roll_tooltip_disabled"), "roll_tooltip_disabled";
 	end
-	-- Characters outside the tracker have no effect preview.
 	return tostring((nTarget or ActionsManagerGURPS4e.getRollTargetNumber(rRoll)) + (nAdjustment or 0));
 end
 
@@ -89,8 +84,6 @@ function getSkillNames()
 	return tNames;
 end
 
--- The party sheet is a singleton. Keep GM controls and asynchronous results
--- in the open window only. The partyinformation database is public.
 local _wMainRolls;
 local _nCheck = 0;
 
@@ -120,7 +113,6 @@ function rollParty(sQuery, bSecret, tOptions)
 		return;
 	end
 	tOptions = tOptions or {};
-	-- Keep the modifier stack available until the last check has used it.
 	ModifierManager.lock();
 	local sDesc, nMod = ModifierStack.getStack(true);
 	local tStack = { sDesc = sDesc, nMod = nMod };

@@ -8,9 +8,9 @@ function onInit()
 end
 
 function update()
-	local tInfo = InjuryRollPendingManagerGURPS4e.getPendingInfo(getDatabaseNode());
+	local tInfo = InjuryRollPendingManager.getPendingInfo(getDatabaseNode());
 	if not tInfo then
-		if not Session.IsHost and InjuryRollPendingManagerGURPS4e.isPendingPrivate(getDatabaseNode()) then
+		if not Session.IsHost and InjuryRollPendingManager.isPendingPrivate(getDatabaseNode()) then
 			windowlist.applyFilter();
 		end
 		return;
@@ -28,9 +28,9 @@ function update()
 end
 
 function performRoll(bApplyGroinPenalty)
-	InjuryRollPendingManagerGURPS4e.performPendingRoll(getDatabaseNode(), bApplyGroinPenalty);
+	InjuryRollPendingManager.performPendingRoll(getDatabaseNode(), bApplyGroinPenalty);
 end
 
 function removeEntry()
-	InjuryRollPendingManagerGURPS4e.removePending(getDatabaseNode());
+	InjuryRollPendingManager.removePending(getDatabaseNode());
 end

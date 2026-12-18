@@ -98,7 +98,7 @@
 				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
 			end
 			function onDrop(_, _, draginfo)
-				return CharDropManagerGURPS4e.handleDrop(getDatabaseNode(), draginfo, "defense");
+				return CharDropManager.handleDrop(getDatabaseNode(), draginfo, "defense");
 			end
 		</script>
 		<sheetdata>

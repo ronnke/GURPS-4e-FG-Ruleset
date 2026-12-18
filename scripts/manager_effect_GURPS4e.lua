@@ -376,7 +376,6 @@ function registerEffectQueries()
 	end
 	for sAlias,tMembers in pairs(DataCommon.conditionaliases or {}) do
 		addCondition(sAlias, true);
-		-- CoreRPG searches only the members. Include literal legacy effects too.
 		local tTags = { sAlias };
 		for _,sMember in ipairs(tMembers) do
 			table.insert(tTags, sMember);
@@ -435,20 +434,8 @@ function registerEffectQueries()
 	end);
 end
 
--- Keep the member lookup available to extensions using the original API.
-function getConditionAliases(s)
-	local sLower = StringManager.trim(s or ""):lower();
-	for sAlias,tNames in pairs(DataCommon.conditionaliases or {}) do
-		if sAlias:lower() == sLower then
-			return tNames;
-		end
-	end
-	return {};
-end
-
 function onConditionCheck(rActor, sCheck, ...)
 	local sLower = StringManager.trim(sCheck or ""):lower();
-	-- CoreRPG condition group keys are case-sensitive.
 	if EffectQueryManager.onConditionCheck(rActor, _tConditionNames[sLower] or sCheck, ...) then
 		return true;
 	end
@@ -539,7 +526,7 @@ function keepAmountText()
 
 	local fnTagBonus = ActorEffectManager.evalEffectTagsBonus;
 	ActorEffectManager.evalEffectTagsBonus = function(rActor, sTag, ...)
-		if EffectAmountGURPS4e.isRoundingTag(sTag) then
+		if EffectAmountManager.isRoundingTag(sTag) then
 			return nil;
 		end
 		return fnTagBonus(rActor, bypassHalfPrefix(sTag), ...);
@@ -564,198 +551,196 @@ end
 EFFECTDICE_HEAL = "heal";
 EFFECTDICE_HIT = "hit";
 
--- Keep the existing public API usable before onInit and by extensions.
-
 -- Duration
 function isCounterExpiration(sExpiration)
-	return EffectDurationGURPS4e.isCounterExpiration(sExpiration);
+	return EffectDurationManager.isCounterExpiration(sExpiration);
 end
 function isCounterEffect(nodeEffect)
-	return EffectDurationGURPS4e.isCounterEffect(nodeEffect);
+	return EffectDurationManager.isCounterEffect(nodeEffect);
 end
 function isCountDownExpiration(sExpiration)
-	return EffectDurationGURPS4e.isCountDownExpiration(sExpiration);
+	return EffectDurationManager.isCountDownExpiration(sExpiration);
 end
 function isNoTickExpiration(sExpiration)
-	return EffectDurationGURPS4e.isNoTickExpiration(sExpiration);
+	return EffectDurationManager.isNoTickExpiration(sExpiration);
 end
 function isNoTickEffect(nodeEffect)
-	return EffectDurationGURPS4e.isNoTickEffect(nodeEffect);
+	return EffectDurationManager.isNoTickEffect(nodeEffect);
 end
 function updatePermControls(w)
-	return EffectDurationGURPS4e.updatePermControls(w);
+	return EffectDurationManager.updatePermControls(w);
 end
 function onActorStartTurn(rActor)
-	return EffectDurationGURPS4e.onActorStartTurn(rActor);
+	return EffectDurationManager.onActorStartTurn(rActor);
 end
 function onActorEndTurn(rActor)
-	return EffectDurationGURPS4e.onActorEndTurn(rActor);
+	return EffectDurationManager.onActorEndTurn(rActor);
 end
 function incrementCounters(rActor, sExpiration)
-	return EffectDurationGURPS4e.incrementCounters(rActor, sExpiration);
+	return EffectDurationManager.incrementCounters(rActor, sExpiration);
 end
 function isGlobalCounterTurn(nodeEffect, sPathCT, nPosition, fnIsRoundTurn)
-	return EffectDurationGURPS4e.isGlobalCounterTurn(nodeEffect, sPathCT, nPosition, fnIsRoundTurn);
+	return EffectDurationManager.isGlobalCounterTurn(nodeEffect, sPathCT, nPosition, fnIsRoundTurn);
 end
 function isActiveCounter(nodeEffect, sExpiration)
-	return EffectDurationGURPS4e.isActiveCounter(nodeEffect, sExpiration);
+	return EffectDurationManager.isActiveCounter(nodeEffect, sExpiration);
 end
 function incrementCounter(nodeEffect)
-	return EffectDurationGURPS4e.incrementCounter(nodeEffect);
+	return EffectDurationManager.incrementCounter(nodeEffect);
 end
 function setupNoTickUnits(rEffect)
-	return EffectDurationGURPS4e.setupNoTickUnits(rEffect);
+	return EffectDurationManager.setupNoTickUnits(rEffect);
 end
 function onEffectTextEncode(rEffect)
-	return EffectDurationGURPS4e.onEffectTextEncode(rEffect);
+	return EffectDurationManager.onEffectTextEncode(rEffect);
 end
 function getExpirationSummary(nodeEffect)
-	return EffectDurationGURPS4e.getExpirationSummary(nodeEffect);
+	return EffectDurationManager.getExpirationSummary(nodeEffect);
 end
 function getExpirationTag(rEffect)
-	return EffectDurationGURPS4e.getExpirationTag(rEffect);
+	return EffectDurationManager.getExpirationTag(rEffect);
 end
 function onEffectTextDecode(sEffect, rEffect)
-	return EffectDurationGURPS4e.onEffectTextDecode(sEffect, rEffect);
+	return EffectDurationManager.onEffectTextDecode(sEffect, rEffect);
 end
 
 -- Amount
 function normalizeEffectDice(s)
-	return EffectAmountGURPS4e.normalizeEffectDice(s);
+	return EffectAmountManager.normalizeEffectDice(s);
 end
 function splitEffectAmount(s)
-	return EffectAmountGURPS4e.splitEffectAmount(s);
+	return EffectAmountManager.splitEffectAmount(s);
 end
 function parseEffectCompSimple(s)
-	return EffectAmountGURPS4e.parseEffectCompSimple(s, _fnParseEffectCompSimple);
+	return EffectAmountManager.parseEffectCompSimple(s, _fnParseEffectCompSimple);
 end
 function roundValue(n, sRound)
-	return EffectAmountGURPS4e.roundValue(n, sRound);
+	return EffectAmountManager.roundValue(n, sRound);
 end
 function pickRounding(sRound1, sRound2)
-	return EffectAmountGURPS4e.pickRounding(sRound1, sRound2);
+	return EffectAmountManager.pickRounding(sRound1, sRound2);
 end
 function getAttributeScore(nodeChar, sTag)
-	return EffectAmountGURPS4e.getAttributeScore(nodeChar, sTag);
+	return EffectAmountManager.getAttributeScore(nodeChar, sTag);
 end
 function getScoreNames()
-	return EffectAmountGURPS4e.getScoreNames();
+	return EffectAmountManager.getScoreNames();
 end
 function getSetActor(sTag, rActor, rTarget)
-	return EffectAmountGURPS4e.getSetActor(sTag, rActor, rTarget);
+	return EffectAmountManager.getSetActor(sTag, rActor, rTarget);
 end
 function getScoreValues(rActor)
-	return EffectAmountGURPS4e.getScoreValues(rActor);
+	return EffectAmountManager.getScoreValues(rActor);
 end
 function evalSetValue(sText, tValues, tNames)
-	return EffectAmountGURPS4e.evalSetValue(sText, tValues, tNames);
+	return EffectAmountManager.evalSetValue(sText, tValues, tNames);
 end
 function getCompSetValue(tCompData, rActor)
-	return EffectAmountGURPS4e.getCompSetValue(tCompData, rActor);
+	return EffectAmountManager.getCompSetValue(tCompData, rActor);
 end
 function hasBracketScore(s)
-	return EffectAmountGURPS4e.hasBracketScore(s);
+	return EffectAmountManager.hasBracketScore(s);
 end
 function getScoreBonus(rActor, sKey)
-	return EffectAmountGURPS4e.getScoreBonus(rActor, sKey);
+	return EffectAmountManager.getScoreBonus(rActor, sKey);
 end
 function getAmountsMultiplierText(tAmounts)
-	return EffectAmountGURPS4e.getAmountsMultiplierText(tAmounts);
+	return EffectAmountManager.getAmountsMultiplierText(tAmounts);
 end
 function getAmountsValue(nBase, tAmounts, bNoAdd)
-	return EffectAmountGURPS4e.getAmountsValue(nBase, tAmounts, bNoAdd);
+	return EffectAmountManager.getAmountsValue(nBase, tAmounts, bNoAdd);
 end
 function getAmountsValueText(tAmounts)
-	return EffectAmountGURPS4e.getAmountsValueText(tAmounts);
+	return EffectAmountManager.getAmountsValueText(tAmounts);
 end
 function getAmountsWorkText(sBase, tAmounts)
-	return EffectAmountGURPS4e.getAmountsWorkText(sBase, tAmounts);
+	return EffectAmountManager.getAmountsWorkText(sBase, tAmounts);
 end
 
 -- Query
 function getHealthStatusNames()
-	return EffectQueryGURPS4e.getHealthStatusNames();
+	return EffectQueryManagerGURPS4e.getHealthStatusNames();
 end
 function getHitPointsMultiple(s)
-	return EffectQueryGURPS4e.getHitPointsMultiple(s);
+	return EffectQueryManagerGURPS4e.getHitPointsMultiple(s);
 end
 function onHitPointsCheck(rActor, sCheck)
-	return EffectQueryGURPS4e.onHitPointsCheck(rActor, sCheck);
+	return EffectQueryManagerGURPS4e.onHitPointsCheck(rActor, sCheck);
 end
 function onStatusCheck(rActor, sCheck)
-	return EffectQueryGURPS4e.onStatusCheck(rActor, sCheck);
+	return EffectQueryManagerGURPS4e.onStatusCheck(rActor, sCheck);
 end
 function getAttributeTag(sAttribute)
-	return EffectQueryGURPS4e.getAttributeTag(sAttribute);
+	return EffectQueryManagerGURPS4e.getAttributeTag(sAttribute);
 end
 function buildDescriptorSet(tDescriptors)
-	return EffectQueryGURPS4e.buildDescriptorSet(tDescriptors);
+	return EffectQueryManagerGURPS4e.buildDescriptorSet(tDescriptors);
 end
 function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
-	return EffectQueryGURPS4e.checkCompDescriptors(tCompData, tCheckData, tDescriptors);
+	return EffectQueryManagerGURPS4e.checkCompDescriptors(tCompData, tCheckData, tDescriptors);
 end
 function getEffectModifier(rActor, sTag, tDescriptors, rTarget, tExtra)
-	return EffectQueryGURPS4e.getEffectModifier(rActor, sTag, tDescriptors, rTarget, tExtra);
+	return EffectQueryManagerGURPS4e.getEffectModifier(rActor, sTag, tDescriptors, rTarget, tExtra);
 end
 function getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra)
-	return EffectQueryGURPS4e.getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra);
+	return EffectQueryManagerGURPS4e.getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra);
 end
 function getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts, fnSkip)
-	return EffectQueryGURPS4e.getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts, fnSkip);
+	return EffectQueryManagerGURPS4e.getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts, fnSkip);
 end
 function getEffectMove(rActor, sMove)
-	return EffectQueryGURPS4e.getEffectMove(rActor, sMove);
+	return EffectQueryManagerGURPS4e.getEffectMove(rActor, sMove);
 end
 function getEffectDefense(rActor, sDefense, nValue)
-	return EffectQueryGURPS4e.getEffectDefense(rActor, sDefense, nValue);
+	return EffectQueryManagerGURPS4e.getEffectDefense(rActor, sDefense, nValue);
 end
 function getEffectMoveText(rActor, sMove)
-	return EffectQueryGURPS4e.getEffectMoveText(rActor, sMove);
+	return EffectQueryManagerGURPS4e.getEffectMoveText(rActor, sMove);
 end
 function hasImmunity(rActor, tDescriptors, rSource)
-	return EffectQueryGURPS4e.hasImmunity(rActor, tDescriptors, rSource);
+	return EffectQueryManagerGURPS4e.hasImmunity(rActor, tDescriptors, rSource);
 end
 function getEffectNames(sEffect)
-	return EffectQueryGURPS4e.getEffectNames(sEffect);
+	return EffectQueryManagerGURPS4e.getEffectNames(sEffect);
 end
 function isImmuneToEffect(rActor, rEffect)
-	return EffectQueryGURPS4e.isImmuneToEffect(rActor, rEffect);
+	return EffectQueryManagerGURPS4e.isImmuneToEffect(rActor, rEffect);
 end
 
 -- Ongoing
 function applyOngoingEffects(rActor)
-	return EffectOngoingGURPS4e.applyOngoingEffects(rActor);
+	return EffectOngoingManager.applyOngoingEffects(rActor);
 end
 function isEffectCompSecret(tCompData)
-	return EffectOngoingGURPS4e.isEffectCompSecret(tCompData);
+	return EffectOngoingManager.isEffectCompSecret(tCompData);
 end
 function applyOngoingDamage(rActor, tCompData)
-	return EffectOngoingGURPS4e.applyOngoingDamage(rActor, tCompData);
+	return EffectOngoingManager.applyOngoingDamage(rActor, tCompData);
 end
 function applyOngoingFatigue(rActor, tCompData)
-	return EffectOngoingGURPS4e.applyOngoingFatigue(rActor, tCompData);
+	return EffectOngoingManager.applyOngoingFatigue(rActor, tCompData);
 end
 function applyOngoingHealing(rActor, tCompData)
-	return EffectOngoingGURPS4e.applyOngoingHealing(rActor, tCompData);
+	return EffectOngoingManager.applyOngoingHealing(rActor, tCompData);
 end
 function applyFatigueCost(rActor, nodeEffect)
-	return EffectOngoingGURPS4e.applyFatigueCost(rActor, nodeEffect);
+	return EffectOngoingManager.applyFatigueCost(rActor, nodeEffect);
 end
 function getEffectCompKey(tComp)
-	return EffectOngoingGURPS4e.getEffectCompKey(tComp);
+	return EffectOngoingManager.getEffectCompKey(tComp);
 end
 function throwEffectDice(rTarget, tCompData, nMod, tRoll)
-	return EffectOngoingGURPS4e.throwEffectDice(rTarget, tCompData, nMod, tRoll);
+	return EffectOngoingManager.throwEffectDice(rTarget, tCompData, nMod, tRoll);
 end
 function onEffectDiceRoll(_, rTarget, rRoll)
-	return EffectOngoingGURPS4e.onEffectDiceRoll(_, rTarget, rRoll);
+	return EffectOngoingManager.onEffectDiceRoll(_, rTarget, rRoll);
 end
 function storeHitEffectDice(sDamagePath, sKey, nRoll)
-	return EffectOngoingGURPS4e.storeHitEffectDice(sDamagePath, sKey, nRoll);
+	return EffectOngoingManager.storeHitEffectDice(sDamagePath, sKey, nRoll);
 end
 function getHitEffectDiceTotal(nodeDamage, tDiceComps)
-	return EffectOngoingGURPS4e.getHitEffectDiceTotal(nodeDamage, tDiceComps);
+	return EffectOngoingManager.getHitEffectDiceTotal(nodeDamage, tDiceComps);
 end
 function requestHitEffectDice(nodeDamage, rTarget, tMissing)
-	return EffectOngoingGURPS4e.requestHitEffectDice(nodeDamage, rTarget, tMissing);
+	return EffectOngoingManager.requestHitEffectDice(nodeDamage, rTarget, tMissing);
 end

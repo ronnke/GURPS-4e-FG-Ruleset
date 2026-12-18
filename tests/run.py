@@ -246,7 +246,6 @@ for suite in (
         editor = actions.find("windowclass[@name='gurps_sheet_action_editor']/sheetdata")
         assert actions.find("windowclass[@name='gurps_action_editor']//button_stringcycler[@name='seqtarget']") is None
         assert actions.find("template[@name='button_action_recipient']//sourceless") is not None
-        assert "window.importSteps()" in editor.findtext("*[@name='importsteps']/script")
         assert editor.find("*[@name='importsettings']") is None
         assert actions.find("windowclass[@name='gurps_imported_settings']") is None
         linked = actions.find("windowclass[@name='gurps_linked_action']/sheetdata")

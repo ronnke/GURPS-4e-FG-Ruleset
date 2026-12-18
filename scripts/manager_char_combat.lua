@@ -149,7 +149,7 @@ end
 --
 
 function getModeName(sDamage)
-	local sBase = DamageManagerGURPS4e.getDamageBase(sDamage);
+	local sBase = DamageManager.getDamageBase(sDamage);
 	if sBase == "thr" then
 		return "Thrust";
 	elseif sBase == "sw" then
@@ -160,17 +160,17 @@ end
 
 local function getActorBasicDamage(nodeActor, nWeaponST)
 	if (nWeaponST or 0) > 0 then
-		return DamageManagerGURPS4e.getThrust(nWeaponST), DamageManagerGURPS4e.getSwing(nWeaponST);
+		return DamageManager.getThrust(nWeaponST), DamageManager.getSwing(nWeaponST);
 	end
 	local sThrust = DB.getValue(nodeActor, "attributes.thrust", "");
 	local sSwing = DB.getValue(nodeActor, "attributes.swing", "");
 	local nST = DB.getValue(nodeActor, "attributes.strength", 0);
 	if nST > 0 then
 		if sThrust == "" then
-			sThrust = DamageManagerGURPS4e.getThrust(nST);
+			sThrust = DamageManager.getThrust(nST);
 		end
 		if sSwing == "" then
-			sSwing = DamageManagerGURPS4e.getSwing(nST);
+			sSwing = DamageManager.getSwing(nST);
 		end
 	end
 	return sThrust, sSwing;
@@ -182,14 +182,14 @@ function resolveActorDamage(nodeActor, sDamage, nWeaponST)
 	if not nodeActor or (not sLowerDamage:find("thr", 1, true) and not sLowerDamage:find("sw", 1, true)) then
 		return sDamage;
 	end
-	local tParts = DamageManagerGURPS4e.splitDamageParts(sDamage);
+	local tParts = DamageManager.splitDamageParts(sDamage);
 	local sThrust, sSwing;
 	for k,sPart in ipairs(tParts) do
-		if DamageManagerGURPS4e.getDamageBase(sPart) then
+		if DamageManager.getDamageBase(sPart) then
 			if not sThrust then
 				sThrust, sSwing = getActorBasicDamage(nodeActor, nWeaponST);
 			end
-			tParts[k] = DamageManagerGURPS4e.resolveBasicDamage(sPart, sThrust, sSwing);
+			tParts[k] = DamageManager.resolveBasicDamage(sPart, sThrust, sSwing);
 		end
 	end
 	return sThrust and table.concat(tParts, ", ") or sDamage;
@@ -361,12 +361,10 @@ local function isEquipped(nodeItem)
 end
 
 function isEntryVisible(nodeActor, nodeEntry)
-	-- Imported entries can have a missing or stale isHidden flag.
 	local nodeItem = CharCombatManager.getLinkedItem(nodeActor, nodeEntry);
 	if nodeItem then
 		return isEquipped(nodeItem);
 	end
-	-- A PC's old equipment flag has no meaning after its link is lost.
 	return ActorManager.isPC(nodeActor) or DB.getValue(nodeEntry, "isHidden", 0) == 0;
 end
 
@@ -394,7 +392,6 @@ local function getEditableCharacter(nodeEntry)
 	end
 end
 
--- A selection dialog can outlive the original item, row or sheet lock.
 function onInventoryLinkSelected(_, tContext, tLinks)
 	local nodeEntry = DB.findNode(tContext.sEntry);
 	local nodeChar = nodeEntry == tContext.nodeEntry and getEditableCharacter(nodeEntry);

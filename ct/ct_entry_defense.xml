@@ -14,7 +14,7 @@
 			<script>
 				function onInit()
 					if Session.IsHost then
-						setDatabaseNode(DB.createNode(DefenseQueueManagerGURPS4e.getQueuePath(window.getDatabaseNode())));
+						setDatabaseNode(DB.createNode(DefenseQueueManager.getQueuePath(window.getDatabaseNode())));
 					end
 				end
 			</script>
@@ -26,11 +26,11 @@
 			<anchored width="85" height="20" />
 			<script>
 				function onButtonPress()
-					DefenseQueueManagerGURPS4e.performPending(window.getDatabaseNode(), getName());
+					DefenseQueueManager.performPending(window.getDatabaseNode(), getName());
 				end
 				function onHover(bOnControl)
 					if bOnControl then
-						local sPreview = DefenseQueueManagerGURPS4e.getPreview(window.getDatabaseNode(), getName());
+						local sPreview = DefenseQueueManager.getPreview(window.getDatabaseNode(), getName());
 						setTooltipText(sPreview or Interface.getString("ct_label_" .. getName()));
 					end
 				end
@@ -69,7 +69,7 @@
 				<tooltip textres="ct_defense_tooltip_clear" />
 				<script>
 					function onButtonPress()
-						DefenseQueueManagerGURPS4e.removePending(window.getDatabaseNode());
+						DefenseQueueManager.removePending(window.getDatabaseNode());
 					end
 				</script>
 			</buttoncontrol>
@@ -134,11 +134,11 @@
 				return bLabelChanged;
 			end
 			function performRoll()
-				DefenseQueueManagerGURPS4e.performPending(windowlist.window.getDatabaseNode(), "parry", _sModePath);
+				DefenseQueueManager.performPending(windowlist.window.getDatabaseNode(), "parry", _sModePath);
 			end
 			function updateTooltip()
 				local sLabel = Interface.getString("char_tooltip_roll_parry");
-				local sPreview = DefenseQueueManagerGURPS4e.getPreview(windowlist.window.getDatabaseNode(), "parry", _sModePath);
+				local sPreview = DefenseQueueManager.getPreview(windowlist.window.getDatabaseNode(), "parry", _sModePath);
 				roll.setTooltipText(sPreview and (sLabel .. "\r" .. sPreview) or sLabel);
 			end
 		</script>

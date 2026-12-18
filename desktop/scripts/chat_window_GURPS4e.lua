@@ -4,7 +4,7 @@
 --
 
 function onDragStart(button, x, y, draginfo)
-	if DefenseQueueManagerGURPS4e.onChatDragStart(draginfo) then
+	if DefenseQueueManager.onChatDragStart(draginfo) then
 		return;
 	end
 	return super.onDragStart(button, x, y, draginfo);

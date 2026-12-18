@@ -11,9 +11,9 @@ POOL_FP = "FP";
 local _tPoolWords = { hp = POOL_HP, fp = POOL_FP, fat = POOL_FP };
 
 function onInit()
-	OOBManager.registerOOBMsgHandler(ActionHeal.OOB_MSGTYPE_APPLYHEAL, ActionHeal.handleApplyHeal);
+	OOBManager.registerOOBMsgHandler(ActionHeal.OOB_MSGTYPE_APPLYHEAL, ActionHeal.handleApply);
 
-	ActionsManagerGURPS4e.registerRollHandlers("heal", ActionHeal.modHeal, ActionHeal.onRoll);
+	ActionsManagerGURPS4e.registerRollHandlers("heal", ActionHeal.modRoll, ActionHeal.onRoll);
 end
 
 --
@@ -115,7 +115,7 @@ local function applyEffectMultiplier(rRoll, tAmounts)
 	end
 end
 
-function modHeal(rSource, rTarget, rRoll)
+function modRoll(rSource, rTarget, rRoll)
 	local tAmounts = ActionsManagerGURPS4e.getRollAmounts(rSource, rTarget,
 			{ EffectManagerGURPS4e.TAG_HEAL }, getDescriptors(rRoll), { EffectManagerGURPS4e.TAG_HEAL_AGAINST },
 			ActionsManagerGURPS4e.getRollQueryOptions(rRoll));
@@ -159,13 +159,14 @@ local function outputHealMessage(rSource, rTarget, rRoll, nHeal)
 end
 
 function onRoll(rSource, rTarget, rRoll)
-	if not AbilitySequenceGURPS4e.acceptResult(rSource, rTarget, rRoll) then
+	rTarget = ActionsManagerGURPS4e.getTowerTarget(rSource, rTarget, rRoll);
+	if not AbilitySequenceManager.acceptResult(rSource, rTarget, rRoll) then
 		return;
 	end
 	local nHeal = ActionHeal.getHealTotal(rRoll);
 	outputHealMessage(rSource, rTarget, rRoll, nHeal);
 	if nHeal > 0 then
-		ActionHeal.notifyApplyHeal(rTarget, rRoll, nHeal);
+		ActionHeal.notifyApply(rTarget, rRoll, nHeal);
 	end
 end
 
@@ -173,7 +174,7 @@ end
 -- Applying healing
 --
 
-function notifyApplyHeal(rTarget, rRoll, nHeal)
+function notifyApply(rTarget, rRoll, nHeal)
 	if not rTarget then
 		return;
 	end
@@ -188,9 +189,9 @@ function notifyApplyHeal(rTarget, rRoll, nHeal)
 	}, "");
 end
 
-function handleApplyHeal(msgOOB)
+function handleApply(msgOOB)
 	local rTarget = ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sTargetNode);
-	if rTarget and AbilitySequenceGURPS4e.matchesRecipient(rTarget, msgOOB.sGurpsRecipient) then
+	if rTarget and AbilitySequenceManager.matchesRecipient(rTarget, msgOOB.sGurpsRecipient) then
 		ActionHeal.applyHeal(rTarget, msgOOB.sPool, msgOOB.nHeal, msgOOB.sLabel, msgOOB.sPrivateResult == "1");
 	end
 end
@@ -200,11 +201,11 @@ function applyHeal(rTarget, sPool, nHeal, sLabel, bPrivateResult)
 	if (sPool ~= ActionHeal.POOL_HP and sPool ~= ActionHeal.POOL_FP) or not (nHeal > 0 and nHeal < math.huge) then
 		return;
 	end
-	if ActionInjuryRoll.isDead(rTarget) then
-		ActionInjuryRoll.deliverMessage(rTarget, string.format(Interface.getString("heal_message_dead"), ActorManager.resolveDisplayName(rTarget)), bPrivateResult);
+	if ActionInjury.isDead(rTarget) then
+		ActionInjury.deliverMessage(rTarget, string.format(Interface.getString("heal_message_dead"), ActorManager.resolveDisplayName(rTarget)), bPrivateResult);
 		return;
 	end
-	InjuryManagerGURPS4e.applyHealing(rTarget, sPool, nHeal, sLabel, bPrivateResult);
+	InjuryManager.applyHealing(rTarget, sPool, nHeal, sLabel, bPrivateResult);
 end
 
 --
@@ -232,7 +233,3 @@ function getPreviewText(rActor, rRoll)
 	end
 	return ActionsManagerGURPS4e.getPreviewText(ActionsManagerGURPS4e.getRollLabel(rRoll), ActionHeal.getHealText(rRoll), sBase);
 end
-
-notifyApply = notifyApplyHeal;
-handleApply = handleApplyHeal;
-modRoll = modHeal;

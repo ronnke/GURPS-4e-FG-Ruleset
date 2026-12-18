@@ -42,8 +42,8 @@ function updateAttack()
 	local sLabel = DB.getValue(nodePending, "attacklabel", "");
 	title.setValue(sLabel ~= "" and string.format(Interface.getString("ct_defense_label_against"), sLabel)
 		or Interface.getString("char_label_combat_defenses"));
-	local rDefender = DefenseQueueManagerGURPS4e.getDefender(nodePending);
-	local nodeCombatant = DefenseQueueManagerGURPS4e.getCombatNode(rDefender);
+	local rDefender = DefenseQueueManager.getDefender(nodePending);
+	local nodeCombatant = DefenseQueueManager.getCombatNode(rDefender);
 	if nodeCombatant and not _sScoresPath then
 		local sCombat = DB.getPath(nodeCombatant, "combat");
 		_sScoresPath = ActorManager.isRecordType(rDefender, "vehicle") and DB.getPath(nodeCombatant) or sCombat;
@@ -60,7 +60,7 @@ function updateAttack()
 end
 
 function updateScores()
-	local rDefender = DefenseQueueManagerGURPS4e.getDefender(getDatabaseNode());
+	local rDefender = DefenseQueueManager.getDefender(getDatabaseNode());
 	local nodeCT = ActorManager.getCTNode(rDefender);
 	for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
 		local nScore = nodeCT and ActorManagerGURPS4e.getBaseDefense(nodeCT, sDefense) or 0;
@@ -75,13 +75,13 @@ function updateScores()
 end
 
 function updateParries()
-	local rDefender = DefenseQueueManagerGURPS4e.getDefender(getDatabaseNode());
-	local nodeCombatant = DefenseQueueManagerGURPS4e.getCombatNode(rDefender);
+	local rDefender = DefenseQueueManager.getDefender(getDatabaseNode());
+	local nodeCombatant = DefenseQueueManager.getCombatNode(rDefender);
 	local tParryWindows = {};
 	local bSort = false;
 	local tWeapons = nodeCombatant and DB.getChildList(nodeCombatant, "combat.meleecombatlist") or {};
 	for _,nodeWeapon in ipairs(tWeapons) do
-		local bAvailable = DefenseQueueManagerGURPS4e.canOfferWeaponParry(nodeCombatant, nodeWeapon);
+		local bAvailable = DefenseQueueManager.canOfferWeaponParry(nodeCombatant, nodeWeapon);
 		local tModes = bAvailable and DB.getChildList(nodeWeapon, "meleemodelist") or {};
 		for _,nodeMode in ipairs(tModes) do
 			local rRoll = ActionDefense.getWeaponParryRoll(nodeMode);

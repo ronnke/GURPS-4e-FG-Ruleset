@@ -104,8 +104,6 @@ On NPC sheets, use the arrow on an **Abilities** row. NPC skills, spells, powers
 
 The two views share the same steps. Edit them in either place. Rename the entry on its original tab or uncheck **Show in Combat Actions** there to hide it without losing the setup.
 
-**Older campaigns.** Unlock the sheet and expand the original ability. If the new editor is empty and the previous setup has configured steps, click **Import old steps**. This copies the steps and targeting while leaving the original setup intact. Action sequences ignore stored resistance and resource costs. Disabled sequences import as **Manual**. Check **Show in Combat Actions** separately to display the imported setup in Combat.
-
 On the original **Skills**, **Spells**, **Powers**, **Other** or NPC **Abilities** tab, the normal roll button starts the sequence. In **Combat Actions**, the dice icon makes just the ability check at its current level. Use the lightning icon to run the whole sequence. Add only the steps you want to run afterwards. For example, on a First Aid skill add a **Heal** of `1d HP` set to **Success**. Rolling First Aid from Skills or clicking the Combat lightning icon triggers the heal on success. Any **Roll** step you add is an extra check. Choose **Manual** for steps you only want to use individually.
 
 The **Combat** lightning button runs a sequence with two or more configured automatic steps. The opening ability roll counts as one, so a linked skill, spell, power or other ability needs only one follow-up set to **Always**, **Success** or **Failure**. Traits and standalone actions need two configured automatic steps. Blank and **Manual** steps do not count.
@@ -118,13 +116,21 @@ Choose a type, give the step a name and enter its details. Click **Add step** to
 
 For a standalone Combat action, create **First Aid** and add a **Roll**. Set **Roll type** to **Skill**, then select **First Aid** from the character's skills. The list shows the current level beside each name. Enter a bonus or penalty in **Modifier**. For a skill of 14 and a modifier of −2, **Target** shows 12. The target updates from the sheet. Effects and temporary modifiers apply when rolling.
 
-PCs can choose **Attribute**, **Skill**, **Spell**, **Power** or **Other**. NPCs use **Attribute** or their combined **Ability** list. To replace a saved roll, open its cog and select a type and an entry. Older rolls keep their original name lookup or fixed level until you select a replacement. If you delete a linked ability, select a new entry for the step.
+PCs can choose **Attribute**, **Skill**, **Spell**, **Power** or **Other**. NPCs use **Attribute** or their combined **Ability** list. To replace a saved roll, open its cog and select a type and an entry. If you delete a linked ability, select a new entry for the step.
+
+**Older fixed rolls.** A step marked **Fixed level** keeps its saved score even when the expression is blank. For example, level 11 with a −1 modifier checks against 10. An opening check still determines which steps run. Browsing roll types leaves the saved level intact. Selecting a sheet entry replaces the fixed score with the live score and keeps the modifier.
+
+**Older rolls saved by name.** A step containing only `Per` uses the acting character's current Perception. A name such as `Restore` uses the one matching entry across Skills, Spells, Powers and Other on a PC, or Abilities on an NPC. Names must match in full. Capitalisation and leading or trailing spaces do not matter. Attribute names take priority.
+
+If no entry matches or several entries share the name, open the step's cog and choose the roll type and specific entry. This saves a link that follows later renames. If you delete a linked entry, select a replacement even if another entry has the same name.
 
 Add a **Heal** named **Treat wounds**, enter `1d HP` and set **Run on** to **Success**. Select a recipient in the combat tracker or choose **Self**. Click the lightning button to make the check and heal only on success. Clicking the healing icon directly skips the check.
 
 The opening ability check or a first Roll step determines which **Success** and **Failure** steps run. Without an opening check the sequence uses the success branch. **Always** is the default. **Manual** steps run only when clicked or dragged.
 
-**Targeting each step.** All Roll steps use the acting character's score, including steps previously set to Targets. They do not request resistance rolls or filter out recipients. Heal, Damage and Effect steps offer **Targets** or **Self** when adding a step or opening its cog. New steps of these types default to **Targets**. Existing ones retain their previous settings.
+**Targeting each step.** The acting character makes every Roll, including steps previously set to Targets. Rolls do not request resistance checks or filter out recipients. Heal, Damage and Effect steps offer **Targets** or **Self** when adding a step or opening its cog. New steps default to **Targets**.
+
+Older actions may have one recipient setting for the whole sequence. A step without its own setting inherits that choice. For example, a heal that inherits **Self** still heals the caster when another character is selected. Changing that heal to **Targets** leaves the other steps unchanged.
 
 Action sequences do not deduct FP or other resources. An effect that explicitly includes `FPCOST` still charges the bearer when added.
 

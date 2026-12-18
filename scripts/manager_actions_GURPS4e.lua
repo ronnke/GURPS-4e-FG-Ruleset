@@ -6,19 +6,15 @@
 DICE_MARK = "#";
 
 function onInit()
-	-- Core has no priority or final slot for onActionPostTargeting. Let
-	-- every listener finish before taking ownership of split/held rolls.
 	local fnGetGroups = ActionsManager.getTargetingGroups;
 	ActionsManager.getTargetingGroups = function(rSource, vPreTargeted, tRolls)
 		local tGroups = fnGetGroups(rSource, vPreTargeted, tRolls);
 		return ActionsManagerGURPS4e.onPostTargeting(rSource, tGroups, tRolls) or tGroups;
 	end
 
-	-- DiceTowerManager.onDrop calls this helper directly, bypassing targeting.
-	-- The native helper spends the stack immediately after decoding.
 	local fnDrop = ActionsManager.actionDropHelper;
 	ActionsManager.actionDropHelper = function(draginfo, ...)
-		if not DisabledRollManagerGURPS4e.isActionType(draginfo.getType()) then
+		if not DisabledRollManager.isActionType(draginfo.getType()) then
 			return fnDrop(draginfo, ...);
 		end
 		local rSource, tRolls, tTargets = ActionsManager.decodeActionFromDrag(draginfo, false);
@@ -26,8 +22,6 @@ function onInit()
 	end
 end
 
--- Use the native per-type slots. Preserve legacy callback names at registration
--- so extensions wrapping those functions before onInit still participate.
 function registerRollHandlers(sType, fnMod, fnResult, fnPostRoll)
 	ActionsManager.registerModHandler(sType, fnMod);
 	if fnPostRoll then
@@ -36,7 +30,6 @@ function registerRollHandlers(sType, fnMod, fnResult, fnPostRoll)
 	ActionsManager.registerResultHandler(sType, fnResult);
 end
 
--- Damage and initiative carry a full roll. Healing has a smaller wire format.
 function buildApplyMessage(sType, rSource, rRoll)
 	local msg = UtilityManager.encodeRollToOOB(rRoll);
 	msg.type = sType;
@@ -50,7 +43,6 @@ function resolveApplyActor(sNode)
 	end
 end
 
--- CoreRPG provides one post-resolution callback per action type.
 function addPostResolveHandler(sType, fn)
 	local fnPrevious = GameManager.getMultiKeyFunction("onActionPostResolve", sType);
 	GameManager.setMultiKeyFunction("onActionPostResolve", sType, function(...)
@@ -61,8 +53,6 @@ function addPostResolveHandler(sType, fn)
 	end);
 end
 
--- Held and partially blocked rolls already have their final target groups.
--- Re-entering actionRoll would run targeting callbacks a second time.
 local function rollResolvedGroups(rSource, tActions, tStack)
 	local bUsed = false;
 	ActionsManager.lockModifiers();
@@ -70,7 +60,6 @@ local function rollResolvedGroups(rSource, tActions, tStack)
 		for _,tGroup in ipairs(tAction.tGroups) do
 			local tRolls = UtilityManager.copyDeep(tAction.tRolls);
 			if tStack then
-				-- Skip the live stack for automated rolls and a resumed party check.
 				local rRoll = tRolls[1];
 				ActionsManager.applyModifiers(rSource, #tGroup == 1 and tGroup[1] or nil, rRoll, true);
 				if tStack.sDesc and tStack.sDesc ~= "" then
@@ -93,40 +82,42 @@ function onPostTargeting(rSource, tGroups, tRolls)
 	if not rFirst then
 		return;
 	end
-	-- A saved roll may still carry metadata from an earlier sequence.
 	local bLinked = Session.IsHost and #tRolls == 1 and rFirst.sGurpsStep
-			and AbilitySequenceGURPS4e.getCurrentStep(rSource, rFirst.sGurpsStep) ~= nil;
+			and AbilitySequenceManager.getCurrentStep(rSource, rFirst.sGurpsStep) ~= nil;
 	if not bLinked then
-		-- A fresh manual dispatch must not inherit a previous result's guard.
 		for _,rRoll in ipairs(tRolls) do
 			rRoll.sGurpsStep, rRoll.sGurpsRecipient = nil, nil;
 		end
 	end
-	if not bLinked and not DisabledRollManagerGURPS4e.hasActionRoll(tRolls) then
+	if not bLinked and not DisabledRollManager.hasActionRoll(tRolls) then
 		return;
 	end
 	local tStack = rFirst.tGurpsPartyStack;
 	rFirst.tGurpsPartyStack = nil;
 	local tActions;
 	if bLinked then
-		-- Linked actions have already excluded disabled targets in getQueuedRoll.
-		if not AbilitySequenceGURPS4e.setStepTargets(rSource, rFirst, tGroups) then
+		if not AbilitySequenceManager.setStepTargets(rSource, rFirst, tGroups) then
 			return {};
 		end
 		tActions = { { tGroups = tGroups, tRolls = tRolls } };
 		tStack = {};
 	else
-		tActions = DisabledRollManagerGURPS4e.groupTargetsByEnabledRolls(rSource, tGroups, tRolls);
+		tActions = DisabledRollManager.groupTargetsByEnabledRolls(rSource, tGroups, tRolls);
 	end
 	local function dispatch()
 		rollResolvedGroups(rSource, tActions, tStack);
 	end
-	local bHeld = not bLinked and #tActions > 0 and ConsciousnessManagerGURPS4e.holdIfRequired(rSource, tRolls, dispatch);
+	if bLinked then
+		if rFirst.sType ~= "ability" or not AbilitySequenceManager.holdLinkedCheck(rSource, tRolls, dispatch) then
+			dispatch();
+		end
+		return {};
+	end
+	local bHeld = #tActions > 0 and ConsciousnessManager.holdIfRequired(rSource, tRolls, dispatch);
 	if bHeld and tStack then
 		tStack.bHeld = true;
 	end
-	if not bHeld and not bLinked and #tActions == 1 and #tActions[1].tRolls == #tRolls then
-		-- Let CoreRPG perform ordinary rolls with the eligible target groups.
+	if not bHeld and #tActions == 1 and #tActions[1].tRolls == #tRolls then
 		return tActions[1].tGroups;
 	end
 	if not bHeld and #tActions > 0 then
@@ -226,7 +217,7 @@ local function setRollsSecret(tRolls)
 	end
 end
 
-local function handleSecretRolls(draginfo, rActor, tRolls)
+local function handleSecretRolls(draginfo, rActor, tRolls, rTarget)
 	if not Input.isControlPressed() then
 		return false;
 	end
@@ -237,7 +228,7 @@ local function handleSecretRolls(draginfo, rActor, tRolls)
 	if draginfo or not OptionsManager.isOption("TBOX", "on") then
 		return false;
 	end
-	ActionsManagerGURPS4e.sendRollsToTower(rActor, tRolls);
+	ActionsManagerGURPS4e.sendRollsToTower(rActor, tRolls, rTarget);
 	return true;
 end
 
@@ -263,7 +254,7 @@ function performMultiAction(draginfo, rActor, sType, tRolls, rTarget)
 	for _,rRoll in ipairs(tRolls) do
 		ActionsManagerGURPS4e.prepareRollTarget(rRoll);
 	end
-	if handleSecretRolls(draginfo, rActor, tRolls) then
+	if handleSecretRolls(draginfo, rActor, tRolls, rTarget) then
 		return;
 	end
 	if Session.IsHost and CombatManager.isCTHidden(ActorManager.getCTNode(rActor)) then
@@ -301,7 +292,7 @@ function getAttackRoll(sType, sNode)
 end
 
 function prepareTowerRolls(rActor, tRolls, tTargets)
-	tRolls = DisabledRollManagerGURPS4e.removeDisabledRolls(rActor, tRolls, tTargets);
+	tRolls = DisabledRollManager.removeDisabledRolls(rActor, tRolls, tTargets);
 	if #tRolls > 0 then
 		ActionsManager.lockModifiers();
 		local bModStackUsed = ActionsManager.applyModifiersToRolls(rActor, tTargets, tRolls);
@@ -310,10 +301,19 @@ function prepareTowerRolls(rActor, tRolls, tTargets)
 	return tRolls;
 end
 
-function sendRollsToTower(rActor, tRolls)
-	for _,rRoll in ipairs(ActionsManagerGURPS4e.prepareTowerRolls(rActor, tRolls)) do
+function sendRollsToTower(rActor, tRolls, rTarget)
+	local bSelf = rTarget ~= nil and ActorManager.getCreatureNodeName(rTarget) == ActorManager.getCreatureNodeName(rActor);
+	for _,rRoll in ipairs(ActionsManagerGURPS4e.prepareTowerRolls(rActor, tRolls, rTarget and { rTarget })) do
+		rRoll.bGurpsTowerSelf = bSelf or nil;
 		DiceTowerManager.sendRoll(rRoll, rActor);
 	end
+end
+
+function getTowerTarget(rSource, rTarget, rRoll)
+	if not rTarget and rRoll.bTower and rRoll.bGurpsTowerSelf then
+		return rSource;
+	end
+	return rTarget;
 end
 
 --
@@ -495,7 +495,7 @@ function getDiceRollPreview(rActor, rRoll, sLabel, sDice, sScale, bCanDisable)
 	if not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
 		return nil;
 	end
-	if bCanDisable and DisabledRollManagerGURPS4e.isDisabledAfterEffects(rRoll) then
+	if bCanDisable and DisabledRollManager.isDisabledAfterEffects(rRoll) then
 		return ActionsManagerGURPS4e.getDisabledPreviewText(sLabel);
 	end
 	local sValue = ActionsManagerGURPS4e.getDicePreviewText(rRoll, sDice, sScale);
@@ -551,7 +551,7 @@ end
 
 function getRollPreviewText(rActor, rRoll, rTarget)
 	local nValue, nBase = ActionsManagerGURPS4e.getRollPreview(rActor, rRoll, rTarget);
-	if DisabledRollManagerGURPS4e.isDisabledAfterEffects(rRoll) then
+	if DisabledRollManager.isDisabledAfterEffects(rRoll) then
 		return ActionsManagerGURPS4e.getDisabledPreviewText(ActionsManagerGURPS4e.getRollLabel(rRoll));
 	end
 	if not nValue or (nValue == nBase) then

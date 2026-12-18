@@ -27,7 +27,7 @@ def build():
         if len(names) != len(expected) or set(names) != expected or not set(ROOT_FILES) <= expected:
             raise ValueError("Incomplete or duplicate runtime files")
         for name in names:
-            if name not in ROOT_FILES and Path(name).suffix not in {".lua", ".xml", ".png", ".ttf", ".fgf"}:
+            if name not in ROOT_FILES and Path(name).suffix not in {".lua", ".xml", ".png", ".ttf"}:
                 raise ValueError(f"Unexpected runtime asset {name}")
 
     folder = ROOT / "build" / f"phase-4-test-{commit[:12]}"

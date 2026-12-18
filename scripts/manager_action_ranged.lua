@@ -4,7 +4,7 @@
 --
 
 function onInit()
-	ActionsManagerGURPS4e.registerRollHandlers("ranged", ActionRanged.modRanged, ActionRanged.onRanged, ActionRanged.onRangedRoll);
+	ActionsManagerGURPS4e.registerRollHandlers("ranged", ActionRanged.modRoll, ActionRanged.onRoll, ActionRanged.onPostRoll);
 end
 
 --
@@ -75,7 +75,7 @@ function getRoll(_, sNode)
 	return rRoll;
 end
 
-function modRanged(rSource, rTarget, rRoll)
+function modRoll(rSource, rTarget, rRoll)
 	ActionsManagerGURPS4e.modAttack(rSource, rTarget, rRoll, "ranged");
 	ActionRanged.applyRangeModifier(rSource, rTarget, rRoll);
 end
@@ -89,7 +89,7 @@ function getRapidFireHits(rRoll, nTotal, nTarget)
 	return math.min(nHits, nShots);
 end
 
-function onRanged(rSource, rTarget, rRoll)
+function onRoll(rSource, rTarget, rRoll)
 	if not rSource then
 		return;
 	end
@@ -101,10 +101,10 @@ function onRanged(rSource, rTarget, rRoll)
 		rMessage.text = rMessage.text .. string.format(" [Maximum %d hit%s]", nHits, nHits > 1 and "s" or "");
 	end
 
-	DefenseQueueManagerGURPS4e.outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, nHits);
+	DefenseQueueManager.outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, nHits);
 end
 
-function onRangedRoll(_, rRoll)
+function onPostRoll(_, rRoll)
 	local nodeMode = DB.findNode(rRoll.sNode or "");
 	local nodeWeapon = nodeMode and DB.getChild(nodeMode, "...");
 	if not nodeWeapon or not (Session.IsHost or DB.isOwner(nodeMode)) then
@@ -114,7 +114,3 @@ function onRangedRoll(_, rRoll)
 	local nAmmo = DB.getValue(nodeWeapon, "ammo", 0) - (tonumber(rRoll.nRoF) or 0);
 	DB.setValue(nodeWeapon, "ammo", "number", math.max(0, nAmmo));
 end
-
-modRoll = modRanged;
-onRoll = onRanged;
-onPostRoll = onRangedRoll;

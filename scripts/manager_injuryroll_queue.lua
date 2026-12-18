@@ -12,15 +12,15 @@ local _tThrown = {};
 
 function onInit()
 	if Session.IsHost then
-		CombatManager.setCustomDeleteCombatantHandler(InjuryRollQueueManagerGURPS4e.onCombatantDeleted);
+		CombatManager.setCustomDeleteCombatantHandler(InjuryRollQueueManager.onCombatantDeleted);
 	end
-	OOBManager.registerOOBMsgHandler(InjuryRollQueueManagerGURPS4e.OOB_MSGTYPE_THROW, InjuryRollQueueManagerGURPS4e.handleThrow);
+	OOBManager.registerOOBMsgHandler(InjuryRollQueueManager.OOB_MSGTYPE_THROW, InjuryRollQueueManager.handleThrow);
 end
 
 function onTabletopInit()
 	if Session.IsHost then
-		User.addEventHandler("onLogin", InjuryRollQueueManagerGURPS4e.onUserLogin);
-		User.addEventHandler("onIdentityActivation", InjuryRollQueueManagerGURPS4e.onIdentityActivation);
+		User.addEventHandler("onLogin", InjuryRollQueueManager.onUserLogin);
+		User.addEventHandler("onIdentityActivation", InjuryRollQueueManager.onIdentityActivation);
 	end
 end
 
@@ -39,9 +39,9 @@ function enqueue(rActor, rRoll)
 		tQueue = { tRolls = {} };
 		_tQueues[sCT] = tQueue;
 	end
-	local nPriority = ActionInjuryRoll.getKindPriority(rRoll.sKind);
+	local nPriority = ActionInjury.getKindPriority(rRoll.sKind);
 	local nPos = 1;
-	while tQueue.tRolls[nPos] and (ActionInjuryRoll.getKindPriority(tQueue.tRolls[nPos].sKind) <= nPriority) do
+	while tQueue.tRolls[nPos] and (ActionInjury.getKindPriority(tQueue.tRolls[nPos].sKind) <= nPriority) do
 		nPos = nPos + 1;
 	end
 	rRoll.sQueued = "1";
@@ -50,8 +50,8 @@ end
 
 function startQueue(rActor)
 	local tQueue = _tQueues[ActorManager.getCTNodeName(rActor)];
-	if tQueue and (not tQueue.nRolledAt or InjuryRollQueueManagerGURPS4e.hasTimedOut(tQueue.nRolledAt)) then
-		InjuryRollQueueManagerGURPS4e.rollNextQueued(rActor);
+	if tQueue and (not tQueue.nRolledAt or InjuryRollQueueManager.hasTimedOut(tQueue.nRolledAt)) then
+		InjuryRollQueueManager.rollNextQueued(rActor);
 	end
 end
 
@@ -63,9 +63,9 @@ function rollNextQueued(rActor)
 	end
 	while tQueue.tRolls[1] do
 		local rRoll = table.remove(tQueue.tRolls, 1);
-		if ActionInjuryRoll.isRollNeeded(rActor, rRoll.sKind) then
+		if ActionInjury.isRollNeeded(rActor, rRoll.sKind) then
 			tQueue.nRolledAt = os.time();
-			InjuryRollQueueManagerGURPS4e.throw(rActor, rRoll);
+			InjuryRollQueueManager.throw(rActor, rRoll);
 			return;
 		end
 	end
@@ -77,7 +77,7 @@ end
 --
 
 local function track(rActor, rRoll, sUser)
-	local sId = RequestManagerGURPS4e.nextId();
+	local sId = RequestManager.nextId();
 	_tThrown[sId] = {
 		sActor = ActorManager.getCTNodeName(rActor), sKind = rRoll.sKind, bQueued = (rRoll.sQueued == "1"),
 		sUser = sUser, nAt = os.time(), nMod = rRoll.nMod, sLocation = rRoll.sLocation, bMalesOnly = (rRoll.sMalesOnly == "1"),
@@ -92,7 +92,7 @@ local function throwAsGM(rActor, rRoll)
 end
 
 function throw(rActor, rRoll)
-	local sOwner = (not rRoll.bSecret) and ActionInjuryRoll.getActiveOwner(rActor) or nil;
+	local sOwner = (not rRoll.bSecret) and ActionInjury.getActiveOwner(rActor) or nil;
 	if not sOwner then
 		throwAsGM(rActor, rRoll);
 		return;
@@ -100,7 +100,7 @@ function throw(rActor, rRoll)
 
 	local sId = track(rActor, rRoll, sOwner);
 	Comm.deliverOOBMessage({
-		type = InjuryRollQueueManagerGURPS4e.OOB_MSGTYPE_THROW,
+		type = InjuryRollQueueManager.OOB_MSGTYPE_THROW,
 		sId = sId,
 		sActor = ActorManager.getCTNodeName(rActor),
 		sKind = rRoll.sKind,
@@ -114,13 +114,13 @@ function handleThrow(msgOOB)
 	if Session.IsHost then
 		return;
 	end
-	local rActor = ActionInjuryRoll.isKind(msgOOB.sKind) and ActorManager.resolveActor(msgOOB.sActor);
-	if not RequestManagerGURPS4e.ownsPC(rActor) or ActorManager.getCTNodeName(rActor) ~= msgOOB.sActor then
-		Comm.deliverOOBMessage({ type = ActionInjuryRoll.OOB_MSGTYPE_RESULT, sThrownId = msgOOB.sId,
+	local rActor = ActionInjury.isKind(msgOOB.sKind) and ActorManager.resolveActor(msgOOB.sActor);
+	if not RequestManager.ownsPC(rActor) or ActorManager.getCTNodeName(rActor) ~= msgOOB.sActor then
+		Comm.deliverOOBMessage({ type = ActionInjury.OOB_MSGTYPE_RESULT, sThrownId = msgOOB.sId,
 			sActor = msgOOB.sActor, sKind = msgOOB.sKind, sUser = Session.UserName, sDeclined = "1" }, "");
 		return;
 	end
-	local rRoll = ActionInjuryRoll.getRoll(rActor, msgOOB.sKind, tonumber(msgOOB.nMod) or 0, msgOOB.sLocation, (msgOOB.sMalesOnly == "1"));
+	local rRoll = ActionInjury.getRoll(rActor, msgOOB.sKind, tonumber(msgOOB.nMod) or 0, msgOOB.sLocation, (msgOOB.sMalesOnly == "1"));
 	rRoll.sThrownId = msgOOB.sId;
 	ActionsManager.performAction(nil, rActor, rRoll);
 end
@@ -142,40 +142,39 @@ end
 --
 
 function onThrownResult(sId, sOutcome)
-	local tThrown = Session.IsHost and RequestManagerGURPS4e.take(_tThrown, sId);
+	local tThrown = Session.IsHost and RequestManager.take(_tThrown, sId);
 	if not tThrown then
 		return;
 	end
 	if tThrown.sPendingNode then
-		if ActionInjuryRoll.isOutcomeOfKind(sOutcome, tThrown.sKind) then
-			ActionInjuryRoll.applyOutcome(nil, sOutcome, tThrown.sPendingNode);
+		if ActionInjury.isOutcomeOfKind(sOutcome, tThrown.sKind) then
+			ActionInjury.applyOutcome(nil, sOutcome, tThrown.sPendingNode);
 		end
 		return;
 	end
 	local rActor = ActorManager.resolveActor(tThrown.sActor);
-	if rActor and tThrown.sKind == ActionInjuryRoll.KIND_CONSCIOUSNESS and
-			(not ConsciousnessManagerGURPS4e.isAtZeroOrBelow(rActor) or not ConsciousnessManagerGURPS4e.getActiveEffect(rActor)) then
-		ConsciousnessManagerGURPS4e.resolveWaiter(rActor, not ActionInjuryRoll.isDown(rActor));
-	elseif rActor and ActionInjuryRoll.isOutcomeOfKind(sOutcome, tThrown.sKind) then
-		ActionInjuryRoll.applyOutcome(rActor, sOutcome);
+	if rActor and tThrown.sKind == ActionInjury.KIND_CONSCIOUSNESS and
+			(not ConsciousnessManager.isAtZeroOrBelow(rActor) or not ConsciousnessManager.getActiveEffect(rActor)) then
+		ConsciousnessManager.resolveWaiter(rActor, not ActionInjury.isDown(rActor));
+	elseif rActor and ActionInjury.isOutcomeOfKind(sOutcome, tThrown.sKind) then
+		ActionInjury.applyOutcome(rActor, sOutcome);
 	end
 	if rActor and tThrown.bQueued then
-		InjuryRollQueueManagerGURPS4e.rollNextQueued(rActor);
+		InjuryRollQueueManager.rollNextQueued(rActor);
 	end
 end
 
--- Validate network data before the existing local result entry point.
 function handlePlayerResult(msg)
 	local t = Session.IsHost and _tThrown[msg.sThrownId or ""];
 	if not t or t.sUser == "" or t.sUser ~= msg.sUser or t.sActor ~= msg.sActor or t.sKind ~= msg.sKind then
 		return;
 	end
 	local rActor = ActorManager.resolveActor(t.sActor);
-	if not rActor or ActionInjuryRoll.getActiveOwner(rActor) ~= t.sUser then
-		InjuryRollQueueManagerGURPS4e.rethrow(msg.sThrownId);
+	if not rActor or ActionInjury.getActiveOwner(rActor) ~= t.sUser then
+		InjuryRollQueueManager.rethrow(msg.sThrownId);
 		return;
 	end
-	InjuryRollQueueManagerGURPS4e.onPlayerResult(msg.sThrownId, msg.sOutcome, msg.sDeclined == "1");
+	InjuryRollQueueManager.onPlayerResult(msg.sThrownId, msg.sOutcome, msg.sDeclined == "1");
 end
 
 function onPlayerResult(sId, sOutcome, bDeclined)
@@ -184,9 +183,9 @@ function onPlayerResult(sId, sOutcome, bDeclined)
 		return;
 	end
 	if bDeclined then
-		InjuryRollQueueManagerGURPS4e.rethrow(sId);
-	elseif ActionInjuryRoll.isOutcomeOfKind(sOutcome, tThrown.sKind) then
-		InjuryRollQueueManagerGURPS4e.onThrownResult(sId, sOutcome);
+		InjuryRollQueueManager.rethrow(sId);
+	elseif ActionInjury.isOutcomeOfKind(sOutcome, tThrown.sKind) then
+		InjuryRollQueueManager.onThrownResult(sId, sOutcome);
 	end
 end
 
@@ -196,24 +195,24 @@ end
 
 local function isThrownDue(rActor, tThrown)
 	local sKind = tThrown.sKind;
-	if not ActionInjuryRoll.isRollNeeded(rActor, sKind) then
+	if not ActionInjury.isRollNeeded(rActor, sKind) then
 		return false;
-	elseif sKind == ActionInjuryRoll.KIND_CONSCIOUSNESS then
-		return ConsciousnessManagerGURPS4e.isAtZeroOrBelow(rActor) and (ConsciousnessManagerGURPS4e.getActiveEffect(rActor) ~= nil);
+	elseif sKind == ActionInjury.KIND_CONSCIOUSNESS then
+		return ConsciousnessManager.isAtZeroOrBelow(rActor) and (ConsciousnessManager.getActiveEffect(rActor) ~= nil);
 	end
-	local sStun = ActionInjuryRoll.getStunEffect(sKind);
+	local sStun = ActionInjury.getStunEffect(sKind);
 	if sStun then
-		return ActionInjuryRoll.hasEffect(rActor, sStun);
+		return ActionInjury.hasEffect(rActor, sStun);
 	end
 	return true;
 end
 
 local function letGo(rActor, tThrown)
 	if tThrown.bQueued then
-		InjuryRollQueueManagerGURPS4e.rollNextQueued(rActor);
+		InjuryRollQueueManager.rollNextQueued(rActor);
 	end
-	if (tThrown.sKind == ActionInjuryRoll.KIND_CONSCIOUSNESS) and not tThrown.sPendingNode then
-		ConsciousnessManagerGURPS4e.resolveWaiter(rActor, not ActionInjuryRoll.isDown(rActor));
+	if (tThrown.sKind == ActionInjury.KIND_CONSCIOUSNESS) and not tThrown.sPendingNode then
+		ConsciousnessManager.resolveWaiter(rActor, not ActionInjury.isDown(rActor));
 	end
 end
 
@@ -226,7 +225,7 @@ function rethrow(sId)
 	if tThrown.sPendingNode then
 		return;
 	end
-	local rActor = ActionInjuryRoll.resolveCombatant(tThrown.sActor);
+	local rActor = ActionInjury.resolveCombatant(tThrown.sActor);
 	if not rActor then
 		_tQueues[tThrown.sActor] = nil;
 		return;
@@ -236,15 +235,15 @@ function rethrow(sId)
 		return;
 	end
 
-	local rRoll = ActionInjuryRoll.getRoll(rActor, tThrown.sKind, tThrown.nMod, tThrown.sLocation, tThrown.bMalesOnly, tThrown.bPrivateResult);
+	local rRoll = ActionInjury.getRoll(rActor, tThrown.sKind, tThrown.nMod, tThrown.sLocation, tThrown.bMalesOnly, tThrown.bPrivateResult);
 	if tThrown.bQueued then
 		rRoll.sQueued = "1";
 		if _tQueues[tThrown.sActor] then
 			_tQueues[tThrown.sActor].nRolledAt = os.time();
 		end
 	end
-	if tThrown.sKind == ActionInjuryRoll.KIND_CONSCIOUSNESS then
-		ConsciousnessManagerGURPS4e.restartWaiterClock(tThrown.sActor);
+	if tThrown.sKind == ActionInjury.KIND_CONSCIOUSNESS then
+		ConsciousnessManager.restartWaiterClock(tThrown.sActor);
 	end
 	throwAsGM(rActor, rRoll);
 end
@@ -254,7 +253,7 @@ local function setAside(sId)
 	if not tThrown then
 		return;
 	end
-	local rActor = ActionInjuryRoll.resolveCombatant(tThrown.sActor);
+	local rActor = ActionInjury.resolveCombatant(tThrown.sActor);
 	if not rActor then
 		_tThrown[sId] = nil;
 		_tQueues[tThrown.sActor] = nil;
@@ -263,19 +262,19 @@ local function setAside(sId)
 
 	local nodePending = nil;
 	if isThrownDue(rActor, tThrown) then
-		nodePending = ActionInjuryRoll.isOnePending(tThrown.sKind) and InjuryRollPendingManagerGURPS4e.getPendingNodes(rActor, tThrown.sKind)[1] or nil;
+		nodePending = ActionInjury.isOnePending(tThrown.sKind) and InjuryRollPendingManager.getPendingNodes(rActor, tThrown.sKind)[1] or nil;
 		if not nodePending then
-			local rRoll = ActionInjuryRoll.getRoll(rActor, tThrown.sKind, tThrown.nMod, tThrown.sLocation, tThrown.bMalesOnly, tThrown.bPrivateResult);
-			nodePending = InjuryRollPendingManagerGURPS4e.addPending(rActor, rRoll);
+			local rRoll = ActionInjury.getRoll(rActor, tThrown.sKind, tThrown.nMod, tThrown.sLocation, tThrown.bMalesOnly, tThrown.bPrivateResult);
+			nodePending = InjuryRollPendingManager.addPending(rActor, rRoll);
 			if nodePending then
-				ActionInjuryRoll.remind(rActor, rRoll);
+				ActionInjury.remind(rActor, rRoll);
 			end
 		end
 	end
 	if nodePending then
 		tThrown.sPendingNode = DB.getPath(nodePending);
-		if tThrown.sKind == ActionInjuryRoll.KIND_CONSCIOUSNESS then
-			ConsciousnessManagerGURPS4e.setWaiterPendingNode(tThrown.sActor, tThrown.sPendingNode);
+		if tThrown.sKind == ActionInjury.KIND_CONSCIOUSNESS then
+			ConsciousnessManager.setWaiterPendingNode(tThrown.sActor, tThrown.sPendingNode);
 		end
 	else
 		_tThrown[sId] = nil;
@@ -287,10 +286,10 @@ local function setAsideOverdueThrows()
 	local tIds = {};
 	for sId,tThrown in pairs(_tThrown) do
 		if tThrown.sPendingNode then
-			if not InjuryRollPendingManagerGURPS4e.findPendingNode(tThrown.sPendingNode) then
+			if not InjuryRollPendingManager.findPendingNode(tThrown.sPendingNode) then
 				_tThrown[sId] = nil;
 			end
-		elseif InjuryRollQueueManagerGURPS4e.hasTimedOut(tThrown.nAt) then
+		elseif InjuryRollQueueManager.hasTimedOut(tThrown.nAt) then
 			table.insert(tIds, sId);
 		end
 	end
@@ -301,13 +300,13 @@ local function setAsideOverdueThrows()
 end
 
 local function restartStalledQueues()
-	local tStalled = RequestManagerGURPS4e.matchingKeys(_tQueues, function(tQueue)
-		return tQueue.nRolledAt and InjuryRollQueueManagerGURPS4e.hasTimedOut(tQueue.nRolledAt);
+	local tStalled = RequestManager.matchingKeys(_tQueues, function(tQueue)
+		return tQueue.nRolledAt and InjuryRollQueueManager.hasTimedOut(tQueue.nRolledAt);
 	end);
 	for _,sCT in ipairs(tStalled) do
-		local rActor = ActionInjuryRoll.resolveCombatant(sCT);
+		local rActor = ActionInjury.resolveCombatant(sCT);
 		if rActor then
-			InjuryRollQueueManagerGURPS4e.rollNextQueued(rActor);
+			InjuryRollQueueManager.rollNextQueued(rActor);
 		else
 			_tQueues[sCT] = nil;
 		end
@@ -320,7 +319,7 @@ function recoverLostRolls()
 	end
 	setAsideOverdueThrows();
 	restartStalledQueues();
-	ConsciousnessManagerGURPS4e.dropOrphanedWaiters();
+	ConsciousnessManager.dropOrphanedWaiters();
 end
 
 --
@@ -328,8 +327,8 @@ end
 --
 
 local function rethrowMatching(fnMatch)
-	for _,sId in ipairs(RequestManagerGURPS4e.matchingKeys(_tThrown, fnMatch)) do
-		InjuryRollQueueManagerGURPS4e.rethrow(sId);
+	for _,sId in ipairs(RequestManager.matchingKeys(_tThrown, fnMatch)) do
+		InjuryRollQueueManager.rethrow(sId);
 	end
 end
 
@@ -337,7 +336,7 @@ function onUserLogin(sUser, bActivated)
 	if bActivated then
 		return;
 	end
-	ConsciousnessManagerGURPS4e.onUserLeft(sUser);
+	ConsciousnessManager.onUserLeft(sUser);
 	rethrowMatching(function(tThrown)
 		return (tThrown.sUser == sUser);
 	end);

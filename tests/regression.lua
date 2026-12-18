@@ -19,7 +19,7 @@ ImageDeathMarkerManager.loadSettings = noop
 ImageDeathMarkerManager.onTabletopInit()
 local stamps = 0
 ImageDeathMarkerManager.addMarker = function() stamps = stamps + 1 end
-ActionInjuryRoll.isDown = function(actor) return actor.down end
+ActionInjury.isDown = function(actor) return actor.down end
 GameManager.setFunction("onActorGetHealthStatus", function() return 0, "Healthy" end)
 CombatManager.onPreDeleteCombatantEvent({ down = false })
 assert(stamps == 0, "healthy actor received a death marker")
@@ -41,7 +41,7 @@ ActionAbility.onInit()
 ActionDefense.onInit()
 local skill = ActionAbility.getRoll("SKILL", "Tracking", "13*", "skill.id", "Per")
 local defense = ActionDefense.getRoll("block", 11)
-local death = ActionInjuryRoll.getRoll(actor, "death", -2, "torso", false, true)
+local death = ActionInjury.getRoll(actor, "death", -2, "torso", false, true)
 local melee = ActionMelee.getRoll(actor, "mode.id")
 local reaction = ActionReaction.getRoll()
 assert(defense.sDesc == "[BLOCK]" and defense.nTarget == 11)
@@ -99,7 +99,7 @@ assert(key == "CONDITION" and name == "All Out Defense (Dodge)" and inverted)
 EffectManager.applyEffectExpiration = expire
 print("PASS conditional aliases, literal names and posture groups")
 
-local presets = EffectBuilderManagerGURPS4e.getPresetItems()
+local presets = EffectBuilderManager.getPresetItems()
 for id,label in pairs({
 	bound = "Bound; MOVE: =0; DEF: =0",
 	flying = "Flying",
@@ -128,7 +128,7 @@ end
 print("PASS Bound, Flying and Cover presets, condition checks and token icons")
 
 -- Use real record classifiers. The database node and shortcut path resolve to the same item.
-local drops = CharDropManagerGURPS4e
+local drops = CharDropManager
 local record = {}
 local drag = {
 	isType = function(s) return s == "shortcut" end,
@@ -183,7 +183,7 @@ print("PASS PC and NPC record drops")
 -- Stop at the dice boundary and simulate the later response to a consciousness request.
 OOBManager = { registerOOBMsgHandler = noop }
 Interface = { getString = function(key) return key end }
-local cm = ConsciousnessManagerGURPS4e
+local cm = ConsciousnessManager
 local due, after, pending = false, false, nil
 local rolls, disabled, cancelled, previous = {}, {}, {}, 0
 ActionsManager.roll = function(_, targets, roll)
@@ -193,18 +193,18 @@ GameManager.setMultiKeyFunction("onActionPostResolve", "ability", function() pre
 local originalActionRoll = ActionsManager.actionRoll
 ActionsManagerGURPS4e.onInit()
 cm.onInit()
-ActionInjuryRoll.isCombatant = function() return true end
-ActionInjuryRoll.isInScope = function() return true end
+ActionInjury.isCombatant = function() return true end
+ActionInjury.isInScope = function() return true end
 cm.getActiveEffect = function() if due then return {} end end
 cm.applyAction = function(_, _, id)
 	assert(pending == nil, "duplicate request")
 	pending = id
 end
 OptionsManager.isOption = function(key, value) return key == "CONSCROLL" and value == "after" and after end
-DisabledRollManagerGURPS4e.outputNotice = function(_, target, roll, secret)
+DisabledRollManager.outputNotice = function(_, target, roll, secret)
 	table.insert(disabled, { target = target, roll = roll, secret = secret })
 end
-DefenseQueueManagerGURPS4e.cancelPendingRoll = function(id)
+DefenseQueueManager.cancelPendingRoll = function(id)
 	if id then table.insert(cancelled, id) end
 end
 local function mod(_, target, roll)
@@ -353,14 +353,14 @@ TableManager = { applyOngoingTable = noop }
 EffectManager.applyTurnChangeEffect = noop
 EffectManagerGURPS4e.incrementCounters = noop
 cm.onActorStartTurn = noop
-InjuryRollQueueManagerGURPS4e.recoverLostRolls = noop
-InjuryRollQueueManagerGURPS4e.startQueue = noop
-InjuryRollPendingManagerGURPS4e.removePendingKind = noop
-ActionInjuryRoll.hasEffect = function(who, name)
+InjuryRollQueueManager.recoverLostRolls = noop
+InjuryRollQueueManager.startQueue = noop
+InjuryRollPendingManager.removePendingKind = noop
+ActionInjury.hasEffect = function(who, name)
 	return who == stunned and name == "Physical Stun"
 end
 local requests = 0
-ActionInjuryRoll.request = function(who, kind)
+ActionInjury.request = function(who, kind)
 	assert(who == stunned and kind == "stun")
 	requests = requests + 1
 end
