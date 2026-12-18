@@ -15,13 +15,13 @@ local _tAttackResults = {};
 local _tRolling = {};
 
 function onInit()
-	CombatDropManager.setDragTypeDropCallback(CHAT_ATTACK_DRAG_TYPE, DefenseQueueManagerGURPS4e.onChatAttackDrop);
+	CombatDropManager.setDragTypeDropCallback(CHAT_ATTACK_DRAG_TYPE, DefenseQueueManager.onChatAttackDrop);
 	if Session.IsHost then
-		OOBManager.registerOOBMsgHandler(OOB_MSGTYPE_ATTACKDROP, DefenseQueueManagerGURPS4e.handleAttackDrop);
+		OOBManager.registerOOBMsgHandler(OOB_MSGTYPE_ATTACKDROP, DefenseQueueManager.handleAttackDrop);
 		local sResultPath = DB.getPath("charsheet.*", PLAYER_RESULTS, "*");
-		DB.addHandler(sResultPath, "onAdd", DefenseQueueManagerGURPS4e.onPlayerAttackResult);
-		DB.addHandler(sResultPath, "onUpdate", DefenseQueueManagerGURPS4e.onPlayerAttackResult);
-		CombatManager.setCustomDeleteCombatantHandler(DefenseQueueManagerGURPS4e.onCombatantDeleted);
+		DB.addHandler(sResultPath, "onAdd", DefenseQueueManager.onPlayerAttackResult);
+		DB.addHandler(sResultPath, "onUpdate", DefenseQueueManager.onPlayerAttackResult);
+		CombatManager.setCustomDeleteCombatantHandler(DefenseQueueManager.onCombatantDeleted);
 	end
 end
 
@@ -38,7 +38,7 @@ function onCombatantDeleted(nodeCT)
 			tAttack.tDefenders[sCombatant] = nil;
 		end
 	end
-	local sQueue = DefenseQueueManagerGURPS4e.getQueuePath(nodeCT);
+	local sQueue = DefenseQueueManager.getQueuePath(nodeCT);
 	for _,nodePending in ipairs(DB.getChildList(sQueue)) do
 		_tRolling[DB.getPath(nodePending)] = nil;
 	end
@@ -102,7 +102,7 @@ local function queueAttack(tAttack, sDefender, bPrivate)
 	local sCounter = DB.getPath(QUEUE_ROOT, "nextattack");
 	local nOrder = DB.getValue(sCounter, 0) + 1;
 	DB.setValue(sCounter, "number", nOrder);
-	local nodeQueue = DB.createNode(DefenseQueueManagerGURPS4e.getQueuePath(nodeDefender));
+	local nodeQueue = DB.createNode(DefenseQueueManager.getQueuePath(nodeDefender));
 	local nodePending = DB.createChild(nodeQueue, string.format("attack-%09d", nOrder));
 	tAttack.tDefenders[sDefender] = true;
 	DB.setValue(nodePending, "attacker", "string", tAttack.sAttacker);
@@ -183,7 +183,7 @@ end
 
 local function submitPlayerAttack(sKey, tAttack, sDefender, rSource, rRoll)
 	local nodeChar = ActorManager.isPC(rSource) and ActorManager.getCreatureNode(rSource);
-	if not RequestManagerGURPS4e.ownsPC(rSource) then
+	if not RequestManager.ownsPC(rSource) then
 		return;
 	end
 	local tDice = {};
@@ -213,7 +213,7 @@ function outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, 
 	};
 	local sResult, sDefender;
 	if getDefenseRequirement(tAttack) then
-		local sKey = string.format("attack-%d-%d-%s", os.time(), math.random(1, 1000000000), RequestManagerGURPS4e.nextId());
+		local sKey = string.format("attack-%d-%d-%s", os.time(), math.random(1, 1000000000), RequestManager.nextId());
 		sDefender = ActorManager.getCTNodeName(rTarget);
 		if Session.IsHost then
 			sResult = sKey;
@@ -288,16 +288,15 @@ function canOfferWeaponParry(nodeCombatant, nodeWeapon)
 end
 
 local function getPendingWeaponParryRoll(rDefender, sModePath)
-	local nodeCombatant = DefenseQueueManagerGURPS4e.getCombatNode(rDefender);
+	local nodeCombatant = DefenseQueueManager.getCombatNode(rDefender);
 	local nodeMode, nodeWeapon = findWeaponMode(nodeCombatant, "melee", sModePath);
-	-- The equipment can change between showing the prompt and clicking a row.
-	if nodeMode and DefenseQueueManagerGURPS4e.canOfferWeaponParry(nodeCombatant, nodeWeapon) then
+	if nodeMode and DefenseQueueManager.canOfferWeaponParry(nodeCombatant, nodeWeapon) then
 		return ActionDefense.getWeaponParryRoll(nodeMode);
 	end
 end
 
 local function getPendingRoll(nodePending, sDefense, sModePath)
-	local rDefender = DefenseQueueManagerGURPS4e.getDefender(nodePending);
+	local rDefender = DefenseQueueManager.getDefender(nodePending);
 	local nodeCT = ActorManager.getCTNode(rDefender);
 	if not nodeCT then
 		return nil;
@@ -339,7 +338,7 @@ function performPending(nodePending, sDefense, sModePath)
 	_tRolling[sPending] = not OptionsManager.isOption("MANUALROLL", "on") or nil;
 	local bOK, sError = pcall(ActionsManager.actionDirect, rDefender, rRoll.sType, { rRoll }, { { rAttacker } });
 	if not bOK then
-		DefenseQueueManagerGURPS4e.cancelPendingRoll(sPending);
+		DefenseQueueManager.cancelPendingRoll(sPending);
 		error(sError, 0);
 	end
 end
@@ -352,7 +351,7 @@ end
 
 function removePending(nodePending)
 	if Session.IsHost and nodePending then
-		DefenseQueueManagerGURPS4e.cancelPendingRoll(DB.getPath(nodePending));
+		DefenseQueueManager.cancelPendingRoll(DB.getPath(nodePending));
 		DB.deleteNode(nodePending);
 	end
 end
@@ -363,7 +362,7 @@ function onDefenseResult(rSource, rRoll)
 	end
 	local nodeCT = ActorManager.getCTNode(rSource);
 	local nodePending = DB.findNode(rRoll.sPendingDefense);
-	if nodeCT and nodePending and DB.getPath(DB.getParent(nodePending)) == DefenseQueueManagerGURPS4e.getQueuePath(nodeCT) then
-		DefenseQueueManagerGURPS4e.removePending(nodePending);
+	if nodeCT and nodePending and DB.getPath(DB.getParent(nodePending)) == DefenseQueueManager.getQueuePath(nodeCT) then
+		DefenseQueueManager.removePending(nodePending);
 	end
 end

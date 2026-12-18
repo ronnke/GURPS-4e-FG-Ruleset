@@ -70,7 +70,7 @@ CombatManager.isCTHidden = function() return false end
 CombatManager.isTrackerCT = function() return false end
 DiceRollManager.getActorDiceSkin = noop
 DiceRollManager.resolveAction = noop
-ActionInjuryRoll.isCombatant = function() return false end
+ActionInjury.isCombatant = function() return false end
 Comm = {deliverChatMessage = function(m) table.insert(messages, m) end}
 EffectVarManager.onInit()
 ActorManagerGURPS4e.onInit()

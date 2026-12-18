@@ -106,7 +106,7 @@
 
 	<!-- Desktop -->
 	<includefile source="desktop/desktop_classes.xml" />
-	<script name="CharacterListManager2" file="desktop/scripts/manager_characterlist2.lua" />
+	<script name="CharacterListManagerGURPS4e" file="desktop/scripts/manager_characterlist_GURPS4e.lua" />
 
 	<!-- Combat tracker -->
 	<includefile source="ct/template_ct.xml" />
@@ -133,44 +133,43 @@
 	<script name="LibraryDataGURPS4e" file="scripts/data_library_GURPS4e.lua" />
 	<script name="OptionsGURPS4e" file="scripts/data_options_GURPS4e.lua" />
 
-	<script name="ManagerGURPS4e" file="scripts/manager_GURPS4e.lua" />
 
 	<!-- Effect calculations and lifecycle, registered by EffectManagerGURPS4e -->
-	<script name="EffectDurationGURPS4e" file="scripts/manager_effect_duration_GURPS4e.lua" />
-	<script name="EffectAmountGURPS4e" file="scripts/manager_effect_amount_GURPS4e.lua" />
-	<script name="EffectQueryGURPS4e" file="scripts/manager_effect_query_GURPS4e.lua" />
-	<script name="EffectOngoingGURPS4e" file="scripts/manager_effect_ongoing_GURPS4e.lua" />
+	<script name="EffectDurationManager" file="scripts/manager_effect_duration.lua" />
+	<script name="EffectAmountManager" file="scripts/manager_effect_amount.lua" />
+	<script name="EffectQueryManagerGURPS4e" file="scripts/manager_effect_query_GURPS4e.lua" />
+	<script name="EffectOngoingManager" file="scripts/manager_effect_ongoing.lua" />
 	<script name="EffectManagerGURPS4e" file="scripts/manager_effect_GURPS4e.lua" />
-	<script name="EffectPresetManagerGURPS4e" file="scripts/manager_effectpresets_GURPS4e.lua" />
-	<script name="EffectBuilderManagerGURPS4e" file="utility/scripts/manager_effect_builder_GURPS4e.lua" />
+	<script name="EffectPresetManager" file="scripts/manager_effect_preset.lua" />
+	<script name="EffectBuilderManager" file="utility/scripts/manager_effect_builder.lua" />
 
 	<!-- Language, roll dispatch, actors and combat -->
-	<script name="LanguageManager2" file="scripts/manager_language_GURPS4e.lua" />
+	<script name="LanguageManagerGURPS4e" file="scripts/manager_language_GURPS4e.lua" />
 	<script name="ActionsManagerGURPS4e" file="scripts/manager_actions_GURPS4e.lua" />
 	<script name="RollableManager" file="scripts/manager_rollable.lua" />
 	<script name="ActorManagerGURPS4e" file="scripts/manager_actor_GURPS4e.lua" />
 	<script name="CombatManagerGURPS4e" file="scripts/manager_combat_GURPS4e.lua" />
 	<script name="StringManagerGURPS4e" file="scripts/manager_string_GURPS4e.lua" />
-	<script name="DamageManagerGURPS4e" file="scripts/manager_damage_GURPS4e.lua" />
-	<script name="InjuryManagerGURPS4e" file="scripts/manager_injury_GURPS4e.lua" />
+	<script name="DamageManager" file="scripts/manager_damage.lua" />
+	<script name="InjuryManager" file="scripts/manager_injury.lua" />
 
 	<!-- Request tracking and active defense -->
-	<script name="RequestManagerGURPS4e" file="scripts/manager_request_GURPS4e.lua" />
-	<script name="DefenseQueueManagerGURPS4e" file="scripts/manager_defensequeue_GURPS4e.lua" />
+	<script name="RequestManager" file="scripts/manager_request.lua" />
+	<script name="DefenseQueueManager" file="scripts/manager_defense_queue.lua" />
 
 	<!-- Campaign migration, sharing and desktop support -->
 	<script name="VersionManagerGURPS4e" file="scripts/manager_version_GURPS4e.lua" />
 	<script name="RecordShareManagerGURPS4e" file="scripts/manager_record_share_GURPS4e.lua" />
-	<script name="CharEncumbranceManagerGURPS4e" file="scripts/manager_encumbrance_GURPS4e.lua" />
+	<script name="CharEncumbranceManagerGURPS4e" file="scripts/manager_char_encumbrance_GURPS4e.lua" />
 	<script name="DiceManagerGURPS4e" file="scripts/manager_dice_GURPS4e.lua" />
 	<script name="TokenManagerGURPS4e" file="scripts/manager_token_GURPS4e.lua" />
 	<script name="ModifierStackManagerGURPS4e" file="scripts/manager_modifierstack_GURPS4e.lua" />
 	<script name="WindowManagerGURPS4e" file="scripts/manager_window_GURPS4e.lua" />
 
 	<!-- Character resources, sheet updates and record drops -->
-	<script name="ResourceManagerGURPS4e" file="scripts/manager_resource_GURPS4e.lua" />
+	<script name="ResourceManager" file="scripts/manager_resource.lua" />
 	<script name="CharManager" file="scripts/manager_char.lua" />
-	<script name="CharDropManagerGURPS4e" file="scripts/manager_char_drop.lua" />
+	<script name="CharDropManager" file="scripts/manager_char_drop.lua" />
 	<script name="CharTraitManager" file="scripts/manager_char_trait.lua" />
 	<script name="CharAbilityManager" file="scripts/manager_char_ability.lua" />
 	<script name="CharCombatManager" file="scripts/manager_char_combat.lua" />
@@ -183,19 +182,19 @@
 	<script name="ActionDefense" file="scripts/manager_action_defense.lua" />
 	<script name="ActionDamage" file="scripts/manager_action_damage.lua" />
 	<script name="ActionHeal" file="scripts/manager_action_heal.lua" />
-	<script name="AbilityActionsGURPS4e" file="scripts/manager_ability_actions_GURPS4e.lua" />
+	<script name="AbilityActionManager" file="scripts/manager_ability_action.lua" />
 	<script name="PartyManagerGURPS4e" file="scripts/manager_party_GURPS4e.lua" />
 	<script name="ActionReaction" file="scripts/manager_action_reaction.lua" />
 	<script name="ActionInitiative" file="scripts/manager_action_initiative.lua" />
 
 	<!-- Injury follow-ups and actions held for consciousness -->
-	<script name="ActionInjuryRoll" file="scripts/manager_action_injuryroll.lua" />
-	<script name="InjuryRollQueueManagerGURPS4e" file="scripts/manager_injuryroll_queue_GURPS4e.lua" />
-	<script name="InjuryRollPendingManagerGURPS4e" file="scripts/manager_injuryroll_pending_GURPS4e.lua" />
-	<script name="ConsciousnessManagerGURPS4e" file="scripts/manager_consciousness_GURPS4e.lua" />
+	<script name="ActionInjury" file="scripts/manager_action_injury.lua" />
+	<script name="InjuryRollQueueManager" file="scripts/manager_injuryroll_queue.lua" />
+	<script name="InjuryRollPendingManager" file="scripts/manager_injuryroll_pending.lua" />
+	<script name="ConsciousnessManager" file="scripts/manager_consciousness.lua" />
 
 	<!-- Opt-in sequences and disabled action checks -->
-	<script name="AbilitySequenceGURPS4e" file="scripts/manager_ability_sequence_GURPS4e.lua" />
+	<script name="AbilitySequenceManager" file="scripts/manager_ability_sequence.lua" />
 
-	<script name="DisabledRollManagerGURPS4e" file="scripts/manager_disabledroll_GURPS4e.lua" />
+	<script name="DisabledRollManager" file="scripts/manager_disabled_roll.lua" />
 </root>

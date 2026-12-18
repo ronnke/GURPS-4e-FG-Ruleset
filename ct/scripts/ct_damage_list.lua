@@ -3,8 +3,6 @@
 -- attribution and copyright information.
 --
 
--- Keep selection local to this combatant. Filter the list, never move the
--- database entries: outstanding effect dice still refer to their paths.
 local _sSelected;
 local _tHits = {};
 local _tPaths = {};
@@ -18,7 +16,6 @@ function onFilter(w)
 	return not _sSelected or (_tPaths[w] or DB.getPath(w.getDatabaseNode())) == _sSelected;
 end
 
--- Membership changes and restores rebuild the order. Arrow clicks only move the index.
 local function rebuildHits(sCurrent)
 	_tHits = getWindows();
 	_tPaths = {};
@@ -64,7 +61,6 @@ function onListChanged()
 	self.selectHit(0);
 end
 
--- Pool and effect edits both invalidate undo and change the visible preview.
 function onActorChanged()
 	self.clearUndo();
 	for _,w in ipairs(getWindows(true)) do
@@ -84,7 +80,6 @@ function isRestoring()
 	return _bRestoring;
 end
 
--- Watch turns and injury rolls only while the host has a hit to undo.
 local function watchUndo(fn)
 	fn(CombatManager.CT_ROUND, "onUpdate", self.clearUndo);
 	fn(CombatManager.CT_LIST .. ".*.active", "onUpdate", self.clearUndo);
@@ -115,27 +110,26 @@ local function snapshot(node)
 end
 
 local function getShock(rActor)
-	return EffectManagerGURPS4e.getEffectNodesByName(rActor, InjuryManagerGURPS4e.SHOCK_EFFECT)[1];
+	return EffectManagerGURPS4e.getEffectNodesByName(rActor, InjuryManager.SHOCK_EFFECT)[1];
 end
 
--- Apply once. Keep the before/after values only if this hit can be reversed.
 local function applyHit(node, rActor, tEntry)
 	local tSaved = snapshot(node);
 	local tPools = tEntry.tPreview;
 	local tPool = tPools[1];
 	local bHP = tPool and tPool.sPool == "HP";
-	local bPrior = bHP and (getShock(rActor) or #InjuryRollPendingManagerGURPS4e.getPendingNodes(rActor) > 0);
-	local tHit, bConsumed = InjuryManagerGURPS4e.applyDamageEntry(node, tEntry);
+	local bPrior = bHP and (getShock(rActor) or #InjuryRollPendingManager.getPendingNodes(rActor) > 0);
+	local tHit, bConsumed = InjuryManager.applyDamageEntry(node, tEntry);
 	if not tHit or bConsumed or bPrior or #tPools ~= 1 or (bHP and tPool.nAfter <= 0)
-			or tHit.sKnockdownMode == ActionInjuryRoll.MODE_ROLL
+			or tHit.sKnockdownMode == ActionInjury.MODE_ROLL
 			or tHit.nInjury ~= math.abs(tPool.nAfter - tPool.nBefore) then
 		return;
 	end
 	if bHP then
 		tSaved.shock = getShock(rActor);
 	end
-	if tHit.sKnockdownMode == ActionInjuryRoll.MODE_MANUAL then
-		local tPending = InjuryRollPendingManagerGURPS4e.getPendingNodes(rActor, ActionInjuryRoll.KIND_KNOCKDOWN);
+	if tHit.sKnockdownMode == ActionInjury.MODE_MANUAL then
+		local tPending = InjuryRollPendingManager.getPendingNodes(rActor, ActionInjury.KIND_KNOCKDOWN);
 		if #tPending ~= 1 then
 			return;
 		end
@@ -147,7 +141,7 @@ local function applyHit(node, rActor, tEntry)
 end
 
 function resolveHit(node, tEntry, bPending)
-	local rActor = Session.IsHost and InjuryManagerGURPS4e.getDamageTarget(node);
+	local rActor = Session.IsHost and InjuryManager.getDamageTarget(node);
 	if not rActor or DB.getPath(node) ~= _sSelected then
 		return;
 	end
@@ -167,7 +161,7 @@ function resolveHit(node, tEntry, bPending)
 	_tUndo = tSaved;
 	watchUndo(DB.addHandler);
 	local sTooltip = tSaved.pool
-			and string.format(Interface.getString("ct_damage_undo"), InjuryManagerGURPS4e.formatDamageProjection(tSaved.pool))
+			and string.format(Interface.getString("ct_damage_undo"), InjuryManager.formatDamageProjection(tSaved.pool))
 			or Interface.getString("ct_damage_undo_discard");
 	window.damage_undo.setTooltipText(sTooltip);
 	window.damage_undo.setVisible(true);
@@ -185,7 +179,6 @@ local function restoreEntry(nodeCT, t)
 			DB.setValue(node, k, type(v), v);
 		end
 	end
-	-- Changing hit location fills in armor. Restore any manual DR last.
 	DB.setValue(node, "dr", "number", t.fields.dr or 0);
 	return DB.getPath(node);
 end
@@ -200,18 +193,18 @@ function undoHit()
 	local rActor = ActorManager.resolveActor(nodeCT);
 	local v = t.pool;
 	if v then
-		local now = InjuryManagerGURPS4e.getDamagePreview(rActor, t.fields.damagetype, 0)[1];
+		local now = InjuryManager.getDamagePreview(rActor, t.fields.damagetype, 0)[1];
 		if not now or now.nBefore ~= v.nAfter or now.nMax ~= v.nMax then
 			return;
 		end
 		if v.sPool == "HP" then
-			local tPending = InjuryRollPendingManagerGURPS4e.getPendingNodes(rActor);
+			local tPending = InjuryRollPendingManager.getPendingNodes(rActor);
 			if getShock(rActor) ~= t.shock or #tPending > 1 or tPending[1] ~= t.pending then
 				return;
 			end
 		end
 		if t.pending then
-			InjuryRollPendingManagerGURPS4e.removePending(t.pending);
+			InjuryRollPendingManager.removePending(t.pending);
 		end
 		if t.shock then
 			EffectManager.removeEffectByNode(rActor, t.shock);
@@ -219,9 +212,9 @@ function undoHit()
 		if v.sPool == "CP" then
 			DB.setValue(nodeCT, "controlpoints", "number", v.nBefore);
 		else
-			InjuryManagerGURPS4e.addToPool(rActor, v.sPool, v.nAfter - v.nBefore);
+			InjuryManager.addToPool(rActor, v.sPool, v.nAfter - v.nBefore);
 		end
-		ActionInjuryRoll.deliverMessage(rActor,
+		ActionInjury.deliverMessage(rActor,
 			string.format(Interface.getString("ct_damage_undone"), ActorManager.resolveDisplayName(rActor)), t.private);
 	end
 	_bRestoring = true;

@@ -22,8 +22,8 @@ Comm = {deliverOOBMessage=function(m,who) m.recipient=who table.insert(messages,
 Interface = {getString=identity}
 CombatManager.isCTHidden = function(a) return a.hidden end
 ActionsManager.performAction = function(_,a,r) assert(a==actor) table.insert(thrown,r) end
-local queue, injury, manual = InjuryRollQueueManagerGURPS4e, ActionInjuryRoll, InjuryRollPendingManagerGURPS4e
-local consciousness = ConsciousnessManagerGURPS4e
+local queue, injury, manual = InjuryRollQueueManager, ActionInjury, InjuryRollPendingManager
+local consciousness = ConsciousnessManager
 injury.onInit()
 queue.onInit()
 manual.onInit()
@@ -109,10 +109,12 @@ send(m)
 send(m)
 assert(deleted==1)
 local appliedAction
+local combatantID = "ct-original"
+AbilitySequenceManager.getCombatantId = function(path) if path == actor.path then return combatantID end end
 consciousness.applyAction=function() appliedAction=true end
-consciousness.handleAction({user="Jo",sActor=actor.path,sId="1"})
+consciousness.handleAction({user="Jo",sActor=actor.path,sId="1",sCombatantID=combatantID})
 assert(not appliedAction and table.remove(messages).sGo=="0")
-consciousness.handleAction({user="Pat",sActor=actor.path,sId="2"})
+consciousness.handleAction({user="Pat",sActor=actor.path,sId="2",sCombatantID=combatantID})
 assert(appliedAction)
 print("PASS private pending rows, ownership checks, removal and consciousness routing")
 
@@ -150,7 +152,53 @@ print("PASS player injury round trip through native OOB dispatch")
 local isPC = ActorManager.isPC
 ActorManager.isPC = function() return false end
 appliedAction = false
-consciousness.handleAction({user="Pat",sActor=actor.path,sId="3"})
-assert(appliedAction and not RequestManagerGURPS4e.ownsPC(actor))
+consciousness.handleAction({user="Pat",sActor=actor.path,sId="3",sCombatantID=combatantID})
+assert(appliedAction and not RequestManager.ownsPC(actor))
 ActorManager.isPC = isPC
 print("PASS CoreRPG actor ownership for controlled combatants")
+
+-- A player's automation choices apply only while that player controls the character.
+local options, activeUsers = OptionsManager, User.getActiveUsers
+OptionsManager = {isOption = function(_, v) return v == "off" end}
+injury.handleUserChoices({user="Pat"})
+assert(injury.isAutomated(actor, "death"))
+User.getActiveUsers = function() return {"Jo"} end
+assert(not injury.isAutomated(actor, "death"), "a disconnected player's choices overrode the GM")
+OptionsManager, User.getActiveUsers = options, activeUsers
+print("PASS player automation choices apply only while the owner is connected")
+
+-- Delay delivery until after the GM removes or replaces the combatant.
+consciousness.onInit()
+injury.isInScope = function() return true end
+consciousness.getActiveEffect = function() return {} end
+OptionsManager = {isOption=function() return false end}
+local resolve = ActorManager.resolveActor
+local resumed, cancelled = 0, 0
+DefenseQueueManager.cancelPendingRoll = function(id)
+	assert(id == "defense")
+	cancelled = cancelled + 1
+end
+for i,change in ipairs({"deleted", "replaced"}) do
+	Session.IsHost, Session.UserName = false, "Pat"
+	assert(consciousness.holdIfRequired(actor, {{sType="dodge",sPendingDefense="defense"}},
+		function() resumed = resumed + 1 end))
+	local msg = table.remove(messages,1)
+	assert(msg.sCombatantID == combatantID and msg.sActor == actor.path)
+	Session.IsHost, Session.UserName = true, "GM"
+	appliedAction = false
+	if change == "deleted" then
+		ActorManager.resolveActor = noop
+	else
+		combatantID = "ct-replacement"
+	end
+	send(msg)
+	assert(not appliedAction, "a replacement inherited the consciousness request")
+	local release = table.remove(messages,1)
+	assert(release.recipient == "Pat" and release.sGo == "0", "a missing actor released the held action")
+	ActorManager.resolveActor = resolve
+	Session.IsHost, Session.UserName = false, "Pat"
+	send(release)
+	send(release)
+	assert(resumed == 0 and cancelled == i)
+end
+print("PASS removing or replacing a combatant before the host receives a held action cancels it once")

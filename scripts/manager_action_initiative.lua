@@ -13,7 +13,7 @@ local _tRandomInit = {
 };
 
 function onInit()
-	OOBManager.registerOOBMsgHandler(OOB_MSGTYPE_APPLYINIT, ActionInitiative.handleApplyInit);
+	OOBManager.registerOOBMsgHandler(OOB_MSGTYPE_APPLYINIT, ActionInitiative.handleApply);
 
 	ActionsManagerGURPS4e.registerRollHandlers("initiative", ActionInitiative.modRoll, ActionInitiative.onRoll);
 end
@@ -93,19 +93,19 @@ function onRoll(rSource, _, rRoll)
 	local nMod = tonumber(rRoll.nMod) or 0;
 	local nTotal = ActionInitiative.getInitBonus(ActionsManagerGURPS4e.total(rRoll) - nMod, nMod, rRoll);
 
-	ActionInitiative.notifyApplyInit(rSource, rRoll, nTotal);
+	ActionInitiative.notifyApply(rSource, rRoll, nTotal);
 
 	rMessage.text = string.format("%s [ %+g ]", rMessage.text, nTotal);
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
-function notifyApplyInit(rSource, rRoll, nTotal)
+function notifyApply(rSource, rRoll, nTotal)
 	local msgOOB = ActionsManagerGURPS4e.buildApplyMessage(ActionInitiative.OOB_MSGTYPE_APPLYINIT, rSource, rRoll);
 	msgOOB.nTotal = nTotal;
 	Comm.deliverOOBMessage(msgOOB, "");
 end
 
-function handleApplyInit(msgOOB)
+function handleApply(msgOOB)
 	local rSource = ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sSourceNode);
 	local nodeCT = rSource and ActorManager.getCTNode(rSource);
 	if not nodeCT then
@@ -113,6 +113,3 @@ function handleApplyInit(msgOOB)
 	end
 	DB.setValue(nodeCT, "speed", "number", (tonumber(msgOOB.nTotal) or 0) + ActorManagerGURPS4e.getCombatantBasicSpeed(nodeCT));
 end
-
-notifyApply = notifyApplyInit;
-handleApply = handleApplyInit;

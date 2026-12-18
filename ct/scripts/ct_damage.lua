@@ -67,14 +67,12 @@ local function updateHeader(node, rSource, tHit)
 	add(DB.getValue(node, "weapon", ""));
 	add(DB.getValue(node, "mode", ""));
 	local sType = tHit.sDamageType;
-	-- Preserve compound types and tags exactly as rolled.
 	local sLabelType = _tDamageTypes[sType] and Interface.getString(_tDamageTypes[sType]) or sType;
 	if tHit.nDivisor ~= 1 then
 		local sDivisor = " (" .. divisorText(tHit.nDivisor) .. ")";
 		sType = sType .. sDivisor;
 		sLabelType = sLabelType .. sDivisor;
 	end
-	-- Keep the original notation visible when the expanded name would clip.
 	type_display.setValue(#sLabelType <= 16 and sLabelType or sType);
 	type_display.setTooltipText(sLabelType == sType and sType or (sLabelType .. "  ·  " .. sType));
 	local sTitle = #tParts > 0 and table.concat(tParts, "  ·  ") or Interface.getString("ct_damage_label_damage");
@@ -97,7 +95,6 @@ function toggleModifiers()
 	for _,c in ipairs({ armordivisortext, label_armordivisor, hardened, label_hardened, injurytolerance, label_injurytolerance }) do
 		c.setVisible(_bModifiers);
 	end
-	-- A pending roll may have timed out while Apply was disabled.
 	if _tResult and _tResult.bDicePending then
 		updateInjury();
 	else
@@ -110,9 +107,9 @@ function onHitLocationChanged()
 		return;
 	end
 	local node = getDatabaseNode();
-	local rActor = InjuryManagerGURPS4e.getDamageTarget(node);
+	local rActor = InjuryManager.getDamageTarget(node);
 	if rActor then
-		local nDR = InjuryManagerGURPS4e.getLocationDR(rActor, hitlocation.getValue());
+		local nDR = InjuryManager.getLocationDR(rActor, hitlocation.getValue());
 		if DB.getValue(node, "dr", 0) ~= nDR then
 			DB.setValue(node, "dr", "number", nDR);
 			return;
@@ -125,7 +122,6 @@ function onModifierChanged(sField, sValue)
 	if not _bReady or windowlist.isRestoring() then
 		return;
 	end
-	-- An older pending hit can have different defaults for the other modifier.
 	local nodeCT = windowlist.window.getDatabaseNode();
 	local sDefault = "damage_" .. sField;
 	if nodeCT and DB.getValue(nodeCT, sDefault) ~= sValue then
@@ -140,7 +136,6 @@ local function showMeter(v)
 	lost.setVisible(bVisible and v.nBefore > v.nAfter);
 	remaining.setVisible(bVisible and v.nAfter > 0);
 	if bVisible then
-		-- Pale fill is the part of the current pool this hit would remove.
 		local bHP = v.sPool == "HP";
 		lost.setBackColor(bHP and "DFA79B" or "94C6CE");
 		remaining.setBackColor(bHP and "982D3A" or "116571");
@@ -149,7 +144,6 @@ local function showMeter(v)
 	end
 end
 
--- The sheetlabel arrow sits two pixels below the centre of the digits.
 local _tProjectionWidgets = {};
 local function drawProjection(sText, sColor)
 	projection.setTooltipText(sText);
@@ -184,7 +178,7 @@ end
 local function showProjection(tPreview)
 	local tText = {};
 	for _,tPool in ipairs(tPreview) do
-		table.insert(tText, InjuryManagerGURPS4e.formatDamageProjection(tPool));
+		table.insert(tText, InjuryManager.formatDamageProjection(tPool));
 	end
 	local sText = table.concat(tText, "   ");
 	local v = tPreview[1];
@@ -221,12 +215,12 @@ function updateInjuryMessage(tEntry)
 		return;
 	end
 	local node = getDatabaseNode();
-	local rActor = InjuryManagerGURPS4e.getDamageTarget(node);
+	local rActor = InjuryManager.getDamageTarget(node);
 	if not rActor then
 		return;
 	end
 	local bPending = _tResult.bDicePending;
-	local nOverride = InjuryManagerGURPS4e.getInjuryOverride(node);
+	local nOverride = InjuryManager.getInjuryOverride(node);
 	local bOverride = not bPending and nOverride ~= nil;
 	restore.setVisible(bOverride);
 	if bOverride then
@@ -249,9 +243,9 @@ function updateInjuryMessage(tEntry)
 		};
 		tHit.nInjury = nOverride or _tResult.nInjury;
 		tHit.nKnockback = _tResult.nKnockback;
-		tHit.tPools = tHit.tPools or InjuryManagerGURPS4e.getInjuryPools(tHit.sDamageType);
-		sMessage = InjuryManagerGURPS4e.getInjuryMessage(tHit, getPreviewNotes(_tResult, tHit.nInjury), true);
-		tPreview = InjuryManagerGURPS4e.getDamagePreview(rActor, tHit.sDamageType, tHit.nInjury, tHit.tPools);
+		tHit.tPools = tHit.tPools or InjuryManager.getInjuryPools(tHit.sDamageType);
+		sMessage = InjuryManager.getInjuryMessage(tHit, getPreviewNotes(_tResult, tHit.nInjury), true);
+		tPreview = InjuryManager.getDamagePreview(rActor, tHit.sDamageType, tHit.nInjury, tHit.tPools);
 		local sPool;
 		sProjection, sPool = showProjection(tPreview);
 		sApply = getApplyCaption(tHit.nInjury, sProjection, sPool);
@@ -278,7 +272,7 @@ end
 
 local function updatePreview(bApplying)
 	local node = getDatabaseNode();
-	local rActor = InjuryManagerGURPS4e.getDamageTarget(node);
+	local rActor = InjuryManager.getDamageTarget(node);
 	if not rActor then
 		return;
 	end
@@ -291,7 +285,7 @@ local function updatePreview(bApplying)
 			sInjuryTolerance = injurytolerance.getValue(),
 		};
 	end
-	local tEntry = InjuryManagerGURPS4e.prepareDamageEntry(node, rActor, tChoices);
+	local tEntry = InjuryManager.prepareDamageEntry(node, rActor, tChoices);
 	local tResult = tEntry.tResult;
 	_tResult = tResult;
 	updateHeader(node, tEntry.rSource, tEntry.tHit);
@@ -313,7 +307,7 @@ local function updatePreview(bApplying)
 	for _,c in ipairs({ adjusted, effective_dr, penetrating, wounding }) do
 		c.setTooltipText(_sCalculation);
 	end
-	InjuryManagerGURPS4e.updateCalculatedInjury(node, tResult.nInjury);
+	InjuryManager.updateCalculatedInjury(node, tResult.nInjury);
 	EffectManagerGURPS4e.requestHitEffectDice(node, rActor, tResult.tMissingEffectDice);
 	return tEntry;
 end
@@ -352,7 +346,6 @@ function applyDamage()
 		return;
 	end
 	local sDisplayed = _sPreview;
-	-- Use only the fresh calculation from this click, never the previous preview.
 	local tEntry = refreshInjury(true);
 	if not tEntry then
 		return;

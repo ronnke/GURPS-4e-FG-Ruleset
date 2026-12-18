@@ -19,7 +19,6 @@ function closeBuilder()
 	end
 end
 
--- The global unit selector also accepts drags. A draft cannot be run yet.
 function actionDrag()
 	return true;
 end
@@ -35,16 +34,16 @@ function updateType()
 		self.closeBuilder();
 	end
 	local node = getDatabaseNode();
-	local bOpening = sType == "roll" and not AbilityActionsGURPS4e.getOpeningAbility(node)
+	local bOpening = sType == "roll" and not AbilityActionManager.getOpeningAbility(node)
 		and #DB.getChildList(node, "gurpsactions") == 0;
-	AbilityActionsGURPS4e.showFields(self, sType, bOpening);
+	AbilityActionManager.showFields(self, sType, bOpening);
 	hint.setVisible(sType ~= "roll");
 	expression.setAnchor("right", "", "right", "absolute", sType == "effect" and -180 or -54);
 end
 
 function save()
 	local node = getDatabaseNode();
-	if not AbilityActionsGURPS4e.canEdit(node) then
+	if not AbilityActionManager.canEdit(node) then
 		close();
 		return;
 	end
@@ -57,22 +56,22 @@ function save()
 		if not sText then
 			return;
 		end
-	elseif not AbilityActionsGURPS4e.isStepConfigured(sType, sText, 0) then
+	elseif not AbilityActionManager.isStepConfigured(sType, sText) then
 		expression.setFocus();
 		return;
 	end
-	local part = AbilityActionsGURPS4e.addAction(node, sType);
+	local part = AbilityActionManager.addAction(node, sType);
 	if part then
 		DB.setValue(part, "name", "string", sName);
 		if sType == "roll" then
-			AbilityActionsGURPS4e.saveRollSelection(part, sList, sRef, sText);
+			AbilityActionManager.saveRollSelection(part, sList, sRef, sText);
 			DB.setValue(part, "rollmod", "number", rollmod.getValue());
 		else
 			DB.setValue(part, "expression", "string", sText);
 			DB.setValue(part, "seqtarget", "string", seqtarget.getValue() == "self" and "self" or "targets");
 		end
 		local sWhen = condition.getValue() or "";
-		if condition.isVisible() and sWhen ~= "" and AbilityActionsGURPS4e.getOpeningStep(node) ~= part then
+		if condition.isVisible() and sWhen ~= "" and AbilityActionManager.getOpeningStep(node) ~= part then
 			DB.setValue(part, "condition", "string", sWhen);
 		end
 		if sType == "effect" then

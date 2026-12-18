@@ -14,7 +14,7 @@ function isActionType(sType)
 end
 
 local function isActionRoll(rRoll)
-	return DisabledRollManagerGURPS4e.isActionType(rRoll.sType);
+	return DisabledRollManager.isActionType(rRoll.sType);
 end
 
 function hasActionRoll(tRolls)
@@ -35,7 +35,7 @@ function isRollDisabled(rActor, rRoll, rTarget)
 		return false;
 	end
 	local rPreview = UtilityManager.copyDeep(rRoll);
-	return ActionsManagerGURPS4e.applyPreviewEffects(rActor, rPreview, rTarget) and DisabledRollManagerGURPS4e.isDisabledAfterEffects(rPreview);
+	return ActionsManagerGURPS4e.applyPreviewEffects(rActor, rPreview, rTarget) and DisabledRollManager.isDisabledAfterEffects(rPreview);
 end
 
 local function getGroupTarget(tTargets)
@@ -85,9 +85,9 @@ end
 local function filterRolls(rSource, rTarget, tRolls, bSecret)
 	local tEnabled, tEnabledIndexes = copyListFields(tRolls), {};
 	for i,rRoll in ipairs(tRolls) do
-		if DisabledRollManagerGURPS4e.isRollDisabled(rSource, rRoll, rTarget) then
-			DefenseQueueManagerGURPS4e.cancelPendingRoll(rRoll.sPendingDefense);
-			DisabledRollManagerGURPS4e.outputNotice(rSource, rTarget, rRoll, bSecret or ActionsManagerGURPS4e.isRollSecret(rRoll));
+		if DisabledRollManager.isRollDisabled(rSource, rRoll, rTarget) then
+			DefenseQueueManager.cancelPendingRoll(rRoll.sPendingDefense);
+			DisabledRollManager.outputNotice(rSource, rTarget, rRoll, bSecret or ActionsManagerGURPS4e.isRollSecret(rRoll));
 		else
 			table.insert(tEnabled, rRoll);
 			table.insert(tEnabledIndexes, i);

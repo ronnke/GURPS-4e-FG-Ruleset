@@ -9,25 +9,25 @@ local _tPart = nil;
 local _bLoading = false;
 
 local function isTargetKeyword(sKeyword)
-	return (sKeyword == EffectBuilderManagerGURPS4e.KEYWORD_IFT) or (sKeyword == EffectBuilderManagerGURPS4e.KEYWORD_ELSEIFT);
+	return (sKeyword == EffectBuilderManager.KEYWORD_IFT) or (sKeyword == EffectBuilderManager.KEYWORD_ELSEIFT);
 end
 
 local function getKeywordBase(sKeyword)
-	if sKeyword == EffectBuilderManagerGURPS4e.KEYWORD_ELSE then
-		return EffectBuilderManagerGURPS4e.KEYWORD_ELSE;
-	elseif (sKeyword == EffectBuilderManagerGURPS4e.KEYWORD_ELSEIF) or (sKeyword == EffectBuilderManagerGURPS4e.KEYWORD_ELSEIFT) then
-		return EffectBuilderManagerGURPS4e.KEYWORD_ELSEIF;
+	if sKeyword == EffectBuilderManager.KEYWORD_ELSE then
+		return EffectBuilderManager.KEYWORD_ELSE;
+	elseif (sKeyword == EffectBuilderManager.KEYWORD_ELSEIF) or (sKeyword == EffectBuilderManager.KEYWORD_ELSEIFT) then
+		return EffectBuilderManager.KEYWORD_ELSEIF;
 	end
 	return "";
 end
 
 local function composeKeyword(sBase, bTarget)
-	if sBase == EffectBuilderManagerGURPS4e.KEYWORD_ELSE then
-		return EffectBuilderManagerGURPS4e.KEYWORD_ELSE;
-	elseif sBase == EffectBuilderManagerGURPS4e.KEYWORD_ELSEIF then
-		return bTarget and EffectBuilderManagerGURPS4e.KEYWORD_ELSEIFT or EffectBuilderManagerGURPS4e.KEYWORD_ELSEIF;
+	if sBase == EffectBuilderManager.KEYWORD_ELSE then
+		return EffectBuilderManager.KEYWORD_ELSE;
+	elseif sBase == EffectBuilderManager.KEYWORD_ELSEIF then
+		return bTarget and EffectBuilderManager.KEYWORD_ELSEIFT or EffectBuilderManager.KEYWORD_ELSEIF;
 	end
-	return bTarget and EffectBuilderManagerGURPS4e.KEYWORD_IFT or EffectBuilderManagerGURPS4e.KEYWORD_IF;
+	return bTarget and EffectBuilderManager.KEYWORD_IFT or EffectBuilderManager.KEYWORD_IF;
 end
 
 function setPart(tPart)
@@ -40,7 +40,7 @@ function setPart(tPart)
 end
 
 function rebuildChecks()
-	local bElse = (_tPart.sKeyword == EffectBuilderManagerGURPS4e.KEYWORD_ELSE);
+	local bElse = (_tPart.sKeyword == EffectBuilderManager.KEYWORD_ELSE);
 	subject_label.setVisible(not bElse);
 	subject.setVisible(not bElse);
 	add_check.setVisible(not bElse);
@@ -59,11 +59,11 @@ function onFieldChanged()
 	if _bLoading or not _tPart then
 		return;
 	end
-	local bWasElse = (_tPart.sKeyword == EffectBuilderManagerGURPS4e.KEYWORD_ELSE);
+	local bWasElse = (_tPart.sKeyword == EffectBuilderManager.KEYWORD_ELSE);
 	_tPart.sKeyword = composeKeyword(keyword.getValue(), subject.getValue() == SUBJECT_TARGET);
-	local bElse = (_tPart.sKeyword == EffectBuilderManagerGURPS4e.KEYWORD_ELSE);
+	local bElse = (_tPart.sKeyword == EffectBuilderManager.KEYWORD_ELSE);
 	if bWasElse and not bElse and (#_tPart.tChecks == 0) then
-		table.insert(_tPart.tChecks, EffectBuilderManagerGURPS4e.newCheck());
+		table.insert(_tPart.tChecks, EffectBuilderManager.newCheck());
 	end
 	if bWasElse ~= bElse then
 		self.rebuildChecks();
@@ -76,7 +76,7 @@ function onCheckChanged()
 end
 
 function addCheck()
-	table.insert(_tPart.tChecks, EffectBuilderManagerGURPS4e.newCheck());
+	table.insert(_tPart.tChecks, EffectBuilderManager.newCheck());
 	self.rebuildChecks();
 	parentcontrol.window.onPartChanged();
 end

@@ -8,18 +8,18 @@ local _bLoading = false;
 
 function setPart(tPart)
 	_tPart = tPart;
-	local bFlag = (tPart.sKind == EffectBuilderManagerGURPS4e.PART_FLAG);
+	local bFlag = (tPart.sKind == EffectBuilderManager.PART_FLAG);
 	_bLoading = true;
 	text_label.setValue(Interface.getString("effect_builder_label_" .. tPart.sKind));
 	text.setValue(tPart.sText or "");
 	if bFlag then
-		local tFlags = UtilityManager.copyDeep(EffectBuilderManagerGURPS4e.getFlags());
+		local tFlags = UtilityManager.copyDeep(EffectBuilderManager.getFlags());
 		if not StringManager.contains(tFlags, tPart.sText) then
 			table.insert(tFlags, tPart.sText);
 		end
 		local tItems = {};
 		for _,sFlag in ipairs(tFlags) do
-			table.insert(tItems, { sValue = sFlag, sText = EffectBuilderManagerGURPS4e.getFlagLabel(sFlag), sTooltip = EffectBuilderManagerGURPS4e.getFlagTooltip(sFlag) });
+			table.insert(tItems, { sValue = sFlag, sText = EffectBuilderManager.getFlagLabel(sFlag), sTooltip = EffectBuilderManager.getFlagTooltip(sFlag) });
 		end
 		flag.setItems(tItems);
 		flag.setValue(tPart.sText or "");
@@ -35,7 +35,7 @@ function onFieldChanged()
 	if _bLoading or not _tPart then
 		return;
 	end
-	if _tPart.sKind == EffectBuilderManagerGURPS4e.PART_FLAG then
+	if _tPart.sKind == EffectBuilderManager.PART_FLAG then
 		_tPart.sText = flag.getValue();
 	else
 		_tPart.sText = text.getValue();

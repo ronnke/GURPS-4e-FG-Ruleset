@@ -9,12 +9,12 @@ THRUST_NAME = "Basic Thrust";
 SWING_NAME = "Basic Swing";
 
 function onInit()
-	OOBManager.registerOOBMsgHandler(ActionDamage.OOB_MSGTYPE_APPLYDMG, ActionDamage.handleQueueDamage);
+	OOBManager.registerOOBMsgHandler(ActionDamage.OOB_MSGTYPE_APPLYDMG, ActionDamage.handleApply);
 
-	ActionsManagerGURPS4e.registerRollHandlers("damage", ActionDamage.modDamage, ActionDamage.onRoll);
+	ActionsManagerGURPS4e.registerRollHandlers("damage", ActionDamage.modRoll, ActionDamage.onRoll);
 end
 
-function notifyQueueDamage(rSource, rTarget, rRoll)
+function notifyApply(rSource, rTarget, rRoll)
 	if not rTarget then
 		return;
 	end
@@ -23,24 +23,22 @@ function notifyQueueDamage(rSource, rTarget, rRoll)
 	Comm.deliverOOBMessage(msgOOB, "");
 end
 
-function handleQueueDamage(msgOOB)
+function handleApply(msgOOB)
 	local rTarget = ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sTargetNode);
-	if not rTarget or not AbilitySequenceGURPS4e.matchesRecipient(rTarget, msgOOB.sGurpsRecipient) then
+	if not rTarget or not AbilitySequenceManager.matchesRecipient(rTarget, msgOOB.sGurpsRecipient) then
 		return;
 	end
 
 	local rSource = ActorManager.resolveActor(msgOOB.sSourceNode);
 	local rRoll = UtilityManager.decodeRollFromOOB(msgOOB);
-	InjuryManagerGURPS4e.queueDamageEntry(rSource, rTarget, rRoll);
+	InjuryManager.queueDamageEntry(rSource, rTarget, rRoll);
 end
-
-handleApplyDamage = handleQueueDamage;
 
 --
 -- Effects
 --
 
-function modDamage(rSource, rTarget, rRoll)
+function modRoll(rSource, rTarget, rRoll)
 	rRoll.bPrivateResult = rRoll.bPrivateResult or rRoll.bSecret or false;
 	if rRoll.aDice then
 		if rRoll.bDiceFormula then
@@ -55,8 +53,6 @@ function modDamage(rSource, rTarget, rRoll)
 	ActionDamage.applyTargetDamageDice(rSource, rTarget, rRoll);
 	return true;
 end
-
-modRoll = modDamage;
 
 local function getDamageDescriptors(rRoll, sKind)
 	local tDescriptors = { sKind, rRoll.sAttackType or "", rRoll.sWeapon or "", rRoll.sMode or "" };
@@ -329,7 +325,7 @@ local function outputDamageMessage(rSource, rTarget, rRoll, tAdjusted)
 		ActionDamage.showAdjustedTotal(rMessage, rRoll, tAdjusted);
 	end
 
-	local nLimited, sLimit = DamageManagerGURPS4e.limitDamage(rRoll.nTotal, rRoll.sDamageType);
+	local nLimited, sLimit = DamageManager.limitDamage(rRoll.nTotal, rRoll.sDamageType);
 	if sLimit then
 		rMessage.text = rMessage.text .. "\n" .. sLimit;
 		rMessage.nTotal = nLimited;
@@ -339,17 +335,18 @@ local function outputDamageMessage(rSource, rTarget, rRoll, tAdjusted)
 end
 
 function onRoll(rSource, rTarget, rRoll)
-	if (not rSource and not rTarget) or not AbilitySequenceGURPS4e.acceptResult(rSource, rTarget, rRoll) then
+	rTarget = ActionsManagerGURPS4e.getTowerTarget(rSource, rTarget, rRoll);
+	if (not rSource and not rTarget) or not AbilitySequenceManager.acceptResult(rSource, rTarget, rRoll) then
 		return;
 	end
 
-	local _, _, sDamage = DamageManagerGURPS4e.decodeDamageRoll(rRoll.sDesc or "");
+	local _, _, sDamage = DamageManager.decodeDamageRoll(rRoll.sDesc or "");
 	sDamage = rRoll.sDamage or sDamage;
 	if (sDamage or "") == "" then
 		return;
 	end
 
-	local sResult, tResult = DamageManagerGURPS4e.parseDamageString(sDamage);
+	local sResult, tResult = DamageManager.parseDamageString(sDamage);
 	rRoll.sDamage = sResult;
 	rRoll.nDivisor = tResult.nDivisor;
 	rRoll.sFragmentation = tResult.sFragmentation;
@@ -366,7 +363,7 @@ function onRoll(rSource, rTarget, rRoll)
 	end
 
 	outputDamageMessage(rSource, rTarget, rRoll, tAdjusted);
-	ActionDamage.notifyQueueDamage(rSource, rTarget, rRoll);
+	ActionDamage.notifyApply(rSource, rTarget, rRoll);
 end
 
 --
@@ -381,25 +378,19 @@ function queueDamageFromDrop(rTarget, draginfo)
 	if not nTotal then
 		return;
 	end
-	local _, _, sDamage = DamageManagerGURPS4e.decodeDamageRoll(draginfo.getDescription());
-	local _, tDamage = DamageManagerGURPS4e.parseDamageString(sDamage);
+	local _, _, sDamage = DamageManager.decodeDamageRoll(draginfo.getDescription());
+	local _, tDamage = DamageManager.parseDamageString(sDamage);
 	local rSource;
 	if draginfo.getType() == "damage" then
 		local tSource = draginfo.getShortcutList()[1];
 		rSource = tSource and ActorManager.resolveActor(tSource.recordname);
 	end
-	InjuryManagerGURPS4e.queueDamageEntry(rSource, rTarget, {
+	InjuryManager.queueDamageEntry(rSource, rTarget, {
 		nTotal = nTotal,
 		sDamageType = tDamage.sDamageType,
 		nDivisor = tDamage.nDivisor,
 		bPrivateResult = draginfo.getSecret(),
 	});
-end
-
-applyDamageFromDrop = queueDamageFromDrop;
-
-function applyDamage(rSource, rTarget, rRoll)
-	InjuryManagerGURPS4e.queueDamageEntry(rSource, rTarget, rRoll);
 end
 
 --
@@ -408,7 +399,7 @@ end
 
 function buildDamageRoll(rActor, sWeapon, sMode, sDamage, bHalfDamage, sAttackType, nWeaponST)
 	sDamage = CharCombatManager.resolveActorDamage(rActor and ActorManager.getCreatureNode(rActor), sDamage, nWeaponST);
-	local sResult, tResult = DamageManagerGURPS4e.parseDamageString(sDamage);
+	local sResult, tResult = DamageManager.parseDamageString(sDamage);
 
 	local sBase = tResult.sDamage or "";
 	local rRoll = {
@@ -458,7 +449,7 @@ function getRolls(rActor, sWeapon, sMode, sDamage, bHalfDamage, sNode)
 	end
 
 	local tRolls = {};
-	for _,sPart in ipairs(DamageManagerGURPS4e.splitDamageParts(sDamage)) do
+	for _,sPart in ipairs(DamageManager.splitDamageParts(sDamage)) do
 		local rRoll = ActionDamage.buildDamageRoll(rActor, sWeapon, sMode, sPart, bHalfDamage, sAttackType, nWeaponST);
 		if rRoll then
 			table.insert(tRolls, rRoll);
@@ -478,7 +469,7 @@ function performRoll(draginfo, rActor, sWeapon, sMode, sDamage, bHalfDamage, sNo
 end
 
 function performOngoingRoll(rActor, sDamage, sLabel, bSecret)
-	local sResult, tResult = DamageManagerGURPS4e.parseDamageString(sDamage);
+	local sResult, tResult = DamageManager.parseDamageString(sDamage);
 	local sExpr = tResult.sDamage or "";
 
 	local rRoll = {
@@ -538,7 +529,7 @@ function getPreviewText(rActor, tRolls)
 		if not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
 			return nil;
 		end
-		if DisabledRollManagerGURPS4e.isDisabledAfterEffects(rRoll) then
+		if DisabledRollManager.isDisabledAfterEffects(rRoll) then
 			table.insert(tAfter, Interface.getString("roll_tooltip_disabled_part"));
 		else
 			bAllDisabled = false;
@@ -551,6 +542,3 @@ function getPreviewText(rActor, tRolls)
 	end
 	return ActionsManagerGURPS4e.getPreviewText(sLabel, table.concat(tAfter, ", "), table.concat(tBase, ", "));
 end
-
-notifyApply = notifyQueueDamage;
-handleApply = handleQueueDamage;

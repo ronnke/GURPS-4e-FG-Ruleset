@@ -6,7 +6,6 @@
 -->
 
 <root>
-	<!-- Open the editor only on demand. Legacy ability steps stay on the parent. -->
 	<template name="button_sheet_actions">
 		<buttoncontrol>
 			<anchored to="rightanchor" width="20" height="20">
@@ -21,7 +20,7 @@
 				end
 				function onValueChanged()
 					if getValue() == 1 then
-						if not AbilityActionsGURPS4e.openSheetEditor(window) then
+						if not AbilityActionManager.openSheetEditor(window) then
 							setValue(0);
 						end
 					else
@@ -48,7 +47,7 @@
 			<tooltip textres="gurps_sequence_run_hint" />
 			<script>
 				function onButtonPress()
-					AbilitySequenceGURPS4e.start(window.getDatabaseNode());
+					AbilitySequenceManager.start(window.getDatabaseNode());
 				end
 			</script>
 		</buttoncontrol>
@@ -114,7 +113,6 @@
 			</label_list_content_noframe>
 		</sheetdata>
 	</windowclass>
-	<!-- Cards and icons use the same order as sequence execution. -->
 	<template name="list_gurps_action_parts">
 		<windowlist>
 			<datasource>.gurpsactions</datasource>
@@ -122,7 +120,7 @@
 			<readonly />
 			<script>
 				function onSortCompare(w1, w2)
-					return AbilityActionsGURPS4e.isStepBefore(w2.getDatabaseNode(), w1.getDatabaseNode());
+					return AbilityActionManager.isStepBefore(w2.getDatabaseNode(), w1.getDatabaseNode());
 				end
 				function onListChanged()
 					local tSteps;
@@ -135,12 +133,11 @@
 			</script>
 		</windowlist>
 	</template>
-	<!-- Locked sheet icons and tracker cards omit unfinished steps. -->
 	<template name="list_gurps_configured_steps">
 		<list_gurps_action_parts>
 			<script>
 				function onFilter(w)
-					return AbilityActionsGURPS4e.isConfigured(w.getDatabaseNode());
+					return AbilityActionManager.isConfigured(w.getDatabaseNode());
 				end
 			</script>
 		</list_gurps_action_parts>
@@ -162,21 +159,20 @@
 		</sheetdata>
 	</windowclass>
 
-	<!-- The locked dropdown uses the same auto-wrapping step icons as Combat. -->
 	<windowclass name="gurps_sheet_action_icons">
 		<script>
 			local _sSteps;
 			function onInit()
 				_sSteps = DB.getPath(getDatabaseNode(), "gurpsactions");
-				AbilityActionsGURPS4e.bindStepHandlers(_sSteps, DB.addHandler, self.refresh);
+				AbilityActionManager.bindStepHandlers(_sSteps, DB.addHandler, self.refresh);
 				self.refresh();
 			end
 			function onClose()
-				AbilityActionsGURPS4e.bindStepHandlers(_sSteps, DB.removeHandler, self.refresh);
+				AbilityActionManager.bindStepHandlers(_sSteps, DB.removeHandler, self.refresh);
 			end
 			function refresh()
 				local node = getDatabaseNode();
-				local bRun = not AbilityActionsGURPS4e.getOpeningAbility(node) and AbilitySequenceGURPS4e.hasSequence(node);
+				local bRun = not AbilityActionManager.getOpeningAbility(node) and AbilitySequenceManager.hasSequence(node);
 				run.setVisible(bRun);
 				icons.setAnchor("left", "contentanchor", "left", "absolute", bRun and 25 or 0);
 				icons.applyFilter();
@@ -200,7 +196,6 @@
 		</sheetdata>
 	</windowclass>
 
-	<!-- Sheet and tracker combat rows supply their own padding after the last icon line. -->
 	<windowclass name="gurps_combat_action_icon" copy="gurps_action_icon">
 		<margins control="0,0,1,0" />
 	</windowclass>
@@ -247,7 +242,6 @@
 		</sheetdata>
 	</windowclass>
 
-	<!-- A linked row cannot rename or delete the owning trait or ability. -->
 	<windowclass name="gurps_linked_action" copy="gurps_combat_action">
 		<sheetdata>
 			<button_listitem_idelete_left name="idelete" merge="delete" />
@@ -327,17 +321,6 @@
 			<button_run_action name="run">
 				<anchored to="toolbar" position="insidetopright" offset="35,0" width="20" height="20" />
 			</button_run_action>
-			<button_text_sm name="importsteps">
-				<anchored to="toolbar" position="insidetopleft" offset="10,0" width="145" />
-				<invisible />
-				<state textres="gurps_action_import" />
-				<tooltip textres="gurps_action_import_hint" />
-				<script>
-					function onButtonPress()
-						window.importSteps();
-					end
-				</script>
-			</button_text_sm>
 		</sheetdata>
 	</windowclass>
 
@@ -412,7 +395,6 @@
 		</sheetdata>
 	</windowclass>
 
-	<!-- The same timing controls as the global effect list, in a compact row. -->
 	<template name="button_action_effect_builder">
 		<buttoncontrol>
 			<anchored to="expiration" position="lefthigh" offset="74,0" width="20" height="20" />
@@ -435,7 +417,7 @@
 			<script>
 				function onValueChanged()
 					if window.initsource then
-						AbilityActionsGURPS4e.updateEffectControls(window);
+						AbilityActionManager.updateEffectControls(window);
 					end
 				end
 			</script>
@@ -455,8 +437,6 @@
 		</button_stringcycler>
 	</template>
 
-	<!-- Draft and saved rolls use the same local controls. Only an explicit
-	     selection links a sheet row. The computed target is never a DB field. -->
 	<template name="combo_action_rollkind">
 		<comboboxc>
 			<unsorted />
@@ -556,7 +536,6 @@
 				<tooltip textres="gurps_duration" />
 			</number_effect_duration>
 			<button_effect_initsource name="initsource" />
-			<!-- Keep both selectors aligned with the expression as the sheet resizes. -->
 			<label_modedetail name="when_label">
 				<bounds>3,31,54,20</bounds>
 				<static textres="gurps_action_when" />
@@ -599,7 +578,6 @@
 		</sheetdata>
 	</windowclass>
 
-	<!-- A draft stays local until Add, even if the sheet is shared. -->
 	<windowclass name="gurps_action_add">
 		<frame>utilitybox</frame>
 		<placement><size width="460" height="274" /></placement>

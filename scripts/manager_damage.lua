@@ -161,7 +161,7 @@ function parseDamageString(s)
 end
 
 local function startsDamagePart(s)
-	return (s:find("%d") ~= nil) or (DamageManagerGURPS4e.getDamageBase(s) ~= nil);
+	return (s:find("%d") ~= nil) or (DamageManager.getDamageBase(s) ~= nil);
 end
 
 function splitDamageParts(sDamage)
@@ -429,11 +429,11 @@ function addToBasicDamage(sBasic, sDamage)
 end
 
 function resolveBasicDamage(sDamage, sThrust, sSwing)
-	local sBase = DamageManagerGURPS4e.getDamageBase(sDamage);
+	local sBase = DamageManager.getDamageBase(sDamage);
 	if sBase == "thr" then
-		return DamageManagerGURPS4e.addToBasicDamage(sThrust, sDamage);
+		return DamageManager.addToBasicDamage(sThrust, sDamage);
 	elseif sBase == "sw" then
-		return DamageManagerGURPS4e.addToBasicDamage(sSwing, sDamage);
+		return DamageManager.addToBasicDamage(sSwing, sDamage);
 	end
 	return sDamage or "";
 end

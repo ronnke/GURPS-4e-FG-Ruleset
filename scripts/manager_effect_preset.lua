@@ -11,7 +11,7 @@ local _tEffectVars = { "sName", "nDuration", "sUnits", "sExpiration", "sInitSour
 
 function onTabletopInit()
 	if Session.IsHost then
-		EffectPresetManagerGURPS4e.refreshEffects();
+		EffectPresetManager.refreshEffects();
 	end
 end
 

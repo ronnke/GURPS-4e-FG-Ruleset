@@ -93,7 +93,7 @@ function onTabletopInit()
 
 	VersionManagerGURPS4e.runTabletopMigrations();
 
-	CombatManager.callForEachCombatant(InjuryManagerGURPS4e.updatePools);
+	CombatManager.callForEachCombatant(InjuryManager.updatePools);
 	CombatManager.callForEachCombatant(ActorManagerGURPS4e.updateEffectDefenses);
 end
 
@@ -227,7 +227,7 @@ function updateAutoEffect(v, sName, sEffect, fnIsWanted)
 		return;
 	end
 
-	local sWanted = (InjuryManagerGURPS4e.hasAutoConditions() and fnIsWanted(rActor)) and sEffect or "";
+	local sWanted = (InjuryManager.hasAutoConditions() and fnIsWanted(rActor)) and sEffect or "";
 	local bFound = false;
 	local nGMOnly = 0;
 	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, sName)) do
@@ -375,7 +375,7 @@ function getHealthStatus(v)
 	local nPercent, sStatus, nHP = ActorManagerGURPS4e.getInjuryPercent(v);
 	if (sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DEAD) or (sStatus == ActorManagerGURPS4e.STATUS_HEALTH_DESTROYED) then
 		local rActor = ActorManager.resolveActor(v);
-		if rActor and not ActionInjuryRoll.isDead(rActor) then
+		if rActor and not ActionInjury.isDead(rActor) then
 			sStatus = ActorManagerGURPS4e.STATUS_HEALTH_CRITICAL;
 		end
 	end
@@ -387,7 +387,7 @@ function isDyingOrDead(v)
 	if not rActor then
 		return false;
 	end
-	return ActionInjuryRoll.isDown(rActor) or _fnIsDyingOrDead(rActor);
+	return ActionInjury.isDown(rActor) or _fnIsDyingOrDead(rActor);
 end
 
 --

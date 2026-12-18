@@ -115,5 +115,5 @@ function onRoll(rSource, rTarget, rRoll)
 
 	local rMessage = ActionsManagerGURPS4e.createSuccessMessage(rSource, rTarget, rRoll, getDefenseLabel(rRoll), ActionsManagerGURPS4e.getTargetFlag(rRoll));
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
-	DefenseQueueManagerGURPS4e.onDefenseResult(rSource, rRoll);
+	DefenseQueueManager.onDefenseResult(rSource, rRoll);
 end

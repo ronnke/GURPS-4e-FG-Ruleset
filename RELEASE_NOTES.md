@@ -17,13 +17,15 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Click **+** on the Actions heading to create a named row. Rows sort alphabetically. Click the details arrow to open its steps, then the **+** inside to add a **Roll**, **Heal**, **Damage** or **Effect**. Give the step a name and use its cog to edit the details later.
 - Unlock a PC or NPC sheet and use the up and down arrows to reorder action steps. The compact icons and the sequence follow the saved order. Linked abilities still start with their normal roll.
 - On a PC, open the arrow beside any trait, skill, spell, power or entry under **Other** to add the same steps. Check **Show in Combat Actions** to use them from Combat. Edits appear in both places. Unchecking hides the row and keeps its steps.
-- For previously prepared abilities, **Import old steps** copies the old setup into an empty, unlocked ability editor. The original stays intact. Disabled sequences import as **Manual** steps.
 - In **Combat Actions**, the dice icon rolls only the linked ability. Use the lightning icon to run the full sequence. The opening ability check and one configured automatic follow-up are enough to show the lightning icon. Blank and Manual steps do not count. Rolls on the original ability tab still trigger follow-ups.
 - Locked sheets hide empty action dropdowns in PC **Traits**, **Skills**, **Powers** and **Other**, and NPC **Traits** and **Abilities**. PC spells keep their **Details** arrow if any spell field in the dropdown has a value or a step is configured. Unlock the sheet to see all arrows and edit the steps.
-- Choose **Self** or **Targets** separately for each Heal, Damage or Effect step. A single sequence can damage several targets and heal the acting character once. Existing steps retain their previous targeting.
-- Roll steps use the acting character, including older steps saved as Targets. Sequences no longer trigger resistance rolls or deduct FP or other resources. Explicit `FPCOST` effects still work.
+- Choose **Self** or **Targets** separately for each Heal, Damage or Effect step. A single sequence can damage several targets and heal the acting character once.
+- Roll steps always use the acting character. Sequences do not roll resistance or spend FP or other resources, but explicit `FPCOST` effects still apply.
 - The opening roll controls **Success** and **Failure** steps. **Always** runs on either result and **Manual** runs only from its own icon. Hover over any step icon for details, click to use it or drag it to a target.
-- Choose a **Roll type** and a sheet entry when adding or editing a Roll step. **Target** shows the current score plus the step's **Modifier**. Existing fixed levels still work until you choose a replacement.
+- Choose a **Roll type** and a sheet entry when adding or editing a Roll step. **Target** shows the current score plus the step's **Modifier**.
+- Actions saved in earlier test builds keep their fixed-level checks, including opening rolls with a blank expression. A failed opening roll skips success-only steps. Selecting a sheet entry replaces the fixed level.
+- Older Roll steps saved by name work again for attributes and uniquely named PC or NPC abilities. If several entries share a name, choose the intended entry in the step's cog. Opening the editor leaves the saved step unchanged.
+- Older Heal, Damage and Effect steps inherit the action's recipient until you choose one for that step. A step that inherits **Self** stays on the acting character even when other targets are selected.
 - For healing, damage or effects try `1d+1 HP`, `2d burn` or `Focus; IQ: 1`. Effect steps share the global Effects window's builder, duration units, expiration and turn controls.
 - See [Combat actions](EFFECTS_GUIDE.md#combat-actions) for examples and targeting.
 - The party sheet's **GM** tab rolls an attribute or a named skill for the party. Enter an attribute such as `Per` or the exact skill name, including any specialisation. Matching ignores case. **Refresh** updates the targets after changes. **Roll party** uses normal roll visibility and **Secret roll** sends results to the GM. Each character needs one matching entry with a positive target number.
@@ -155,3 +157,21 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - The effect unit button (SEC+/SEC/MIN/HR/DAY), replaced by the expiration button.
 - The plain Cover condition button. Choose the level of cover from **Effects → Custom**.
 - The Sickened and Spell condition buttons, replaced by Nauseated and Spell On, and the AoA, AoD, Committed, Reloading and Unready ones, replaced by built-in effects. `IF:` and `IMMUNE:` still recognise the names, with All Out Attack and All Out Defense written in full: `IF: All Out Attack` is true for any of its kinds.
+
+## For extension authors
+
+Extensions that call these scripts or functions by name need updating.
+
+| v3.19.2 | v3.20.0 |
+|---|---|
+| CharacterListManager2 | CharacterListManagerGURPS4e |
+| LanguageManager2 | LanguageManagerGURPS4e |
+| ModifierStack, replaced as a whole script | ModifierStackManagerGURPS4e, which replaces only `ModifierStack.addSlot` |
+| ActionDamage.handleApplyDamage | ActionDamage.handleApply |
+| ActionDamage.applyDamage | InjuryManager.queueDamageEntry, which queues the hit for GM review |
+| ActionInitiative.handleApplyInit | ActionInitiative.handleApply |
+
+- ActionFatigue, CampaignDataManagerGURPS4e, ImageManagerGURPS4e and ManagerGURPS4e are removed.
+- New managers follow CoreRPG naming. Those with no CoreRPG counterpart have plain names, such as InjuryManager and DamageManager. Those that extend a CoreRPG manager end in GURPS4e. `ARCHITECTURE.md` describes what each one owns.
+- Action managers share the handler names `modRoll`, `onRoll`, `notifyApply` and `handleApply`. Ranged attacks also use `onPostRoll`.
+- The ruleset uses TrueType fonts and removes the unused `listitemtext` and `listitemtext_b` fonts. For compatibility across builds, avoid relying on the unused icons `button_section_modes`, `button_section_modifiers`, `weapon_modifiers`, their `_down` versions and `effect_GURPS4e_generic`, or the frame `textlinesmall`.

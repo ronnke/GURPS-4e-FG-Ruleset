@@ -11,7 +11,7 @@ ChatManager = {SystemMessage=function(s) table.insert(errors,s) end}
 ActorManager = {resolveActor=identity,getCTNode=identity,getCreatureNode=identity,
 	resolveDisplayName=function(v) return v==actor and "Iron Guard" or v end,
 	isRecordType=function() return false end,
-	isPC=function() return true end}
+	isPC=function() return true end, getOwner=function() end}
 DB = {
 	getValue=function(n,k,d)
 		if not k then return n.value end
@@ -62,7 +62,7 @@ DB = {
 	end,
 }
 GameManager.getRecordFieldValue, GameManager.setRecordFieldValue = DB.getValue, DB.setValue
-local injury=InjuryManagerGURPS4e
+local injury=InjuryManager
 injury.getDamageTarget=function() return actor end
 injury.getLocationDR=function(_,s) return s=="Arm" and 3 or 4 end
 local pending,spent,shock,manual,reported,undone,automated,queued
@@ -87,31 +87,31 @@ DB.findNode=identity
 ActionsManagerGURPS4e.isInjuryResultPrivate=function(_,_,b) return b end
 ActionsManagerGURPS4e.outputInjuryResult=function(_,_,data) reported=data end
 -- Run the actual injury callback and request routing. Only stub the roll and effect services.
-GameManager.addEventFunction("onInjuryPostApply",ActionInjuryRoll.onInjuryPostApply)
+GameManager.addEventFunction("onInjuryPostApply",ActionInjury.onInjuryPostApply)
 OptionsManager={
-	getOption=function(key) assert(key==ActionInjuryRoll.OPTION_SCOPE) return scope end,
+	getOption=function(key) assert(key==ActionInjury.OPTION_SCOPE) return scope end,
 	isOption=function(key,value)
-		assert(key==ActionInjuryRoll.OPTION_AUTOMATE_KNOCKDOWN and value=="off")
+		assert(key==ActionInjury.OPTION_AUTOMATE_KNOCKDOWN and value=="off")
 		return not automated
 	end,
 }
 DB.getOwner=noop
 injury.applyShock=function() shock={} end
-ActionInjuryRoll.applyDeathByInjury=noop
-ActionInjuryRoll.isImmune=noop
-ActionInjuryRoll.isDown=noop
-ActionInjuryRoll.getRoll=function(_,kind)
-	assert(kind==ActionInjuryRoll.KIND_KNOCKDOWN)
+ActionInjury.applyDeathByInjury=noop
+ActionInjury.isImmune=noop
+ActionInjury.isDown=noop
+ActionInjury.getRoll=function(_,kind)
+	assert(kind==ActionInjury.KIND_KNOCKDOWN)
 	return {sKind=kind,nTarget=12}
 end
-ActionInjuryRoll.remind=noop
-InjuryRollQueueManagerGURPS4e.recoverLostRolls=noop
-InjuryRollQueueManagerGURPS4e.startQueue=noop
-InjuryRollQueueManagerGURPS4e.enqueue=function(_,roll) queued=roll end
-InjuryRollPendingManagerGURPS4e.addPending=function(_,roll) manual=roll return manual end
-InjuryRollPendingManagerGURPS4e.getPendingNodes=function() return {manual} end
-InjuryRollPendingManagerGURPS4e.removePending=function(n) assert(n==manual) manual=nil end
-ActionInjuryRoll.deliverMessage=function(_,_,private) assert(private) undone=true end
+ActionInjury.remind=noop
+InjuryRollQueueManager.recoverLostRolls=noop
+InjuryRollQueueManager.startQueue=noop
+InjuryRollQueueManager.enqueue=function(_,roll) queued=roll end
+InjuryRollPendingManager.addPending=function(_,roll) manual=roll return manual end
+InjuryRollPendingManager.getPendingNodes=function() return {manual} end
+InjuryRollPendingManager.removePending=function(n) assert(n==manual) manual=nil end
+ActionInjury.deliverMessage=function(_,_,private) assert(private) undone=true end
 
 local function control(k)
 	local c={}

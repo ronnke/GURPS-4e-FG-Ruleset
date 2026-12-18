@@ -15,24 +15,24 @@ function onTabletopInit()
 		return;
 	end
 	for _,sField in ipairs({ "hitpoints", "injury", "fatiguepoints", "fatigue" }) do
-		DB.addHandler("charsheet.*.attributes." .. sField, "onUpdate", InjuryManagerGURPS4e.onPoolFieldChanged);
+		DB.addHandler("charsheet.*.attributes." .. sField, "onUpdate", InjuryManager.onPoolFieldChanged);
 	end
 	for _,sField in ipairs({ "attributes.hitpoints", "injury", "attributes.fatiguepoints", "fatigue" }) do
-		CombatManager.addAllCombatantFieldChangeHandler(sField, "onAdd", InjuryManagerGURPS4e.onPoolFieldChanged);
-		CombatManager.addAllCombatantFieldChangeHandler(sField, "onUpdate", InjuryManagerGURPS4e.onPoolFieldChanged);
+		CombatManager.addAllCombatantFieldChangeHandler(sField, "onAdd", InjuryManager.onPoolFieldChanged);
+		CombatManager.addAllCombatantFieldChangeHandler(sField, "onUpdate", InjuryManager.onPoolFieldChanged);
 	end
-	OptionsManager.registerCallback(InjuryManagerGURPS4e.OPTION_AUTO_CONDITIONS, InjuryManagerGURPS4e.onAutoConditionsOptionChanged);
+	OptionsManager.registerCallback(InjuryManager.OPTION_AUTO_CONDITIONS, InjuryManager.onAutoConditionsOptionChanged);
 end
 
 function hasAutoConditions()
-	return OptionsManager.getOption(InjuryManagerGURPS4e.OPTION_AUTO_CONDITIONS) ~= "off";
+	return OptionsManager.getOption(InjuryManager.OPTION_AUTO_CONDITIONS) ~= "off";
 end
 
 function onAutoConditionsOptionChanged()
 	for _,nodeCT in pairs(CombatManager.getCombatantNodes() or {}) do
 		ActorManagerGURPS4e.updateHalfMoveDodge(nodeCT);
 		ActorManagerGURPS4e.updateLowFatigue(nodeCT);
-		ActionInjuryRoll.onHitPointsChanged(nodeCT);
+		ActionInjury.onHitPointsChanged(nodeCT);
 	end
 end
 
@@ -129,7 +129,7 @@ local function getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance, t
 	local nHighest = nil;
 	for _,sType in ipairs(tTypes) do
 		if DataCommon.aWoundsData[sType] then
-			local nModifier = InjuryManagerGURPS4e.getWoundModifier(sType, sHitLocation, sInjuryTolerance, tOptions);
+			local nModifier = InjuryManager.getWoundModifier(sType, sHitLocation, sInjuryTolerance, tOptions);
 			if not nHighest or (nModifier > nHighest) then
 				nHighest = nModifier;
 			end
@@ -169,9 +169,9 @@ function getMultiplesBelowZero(nHP, nLost)
 end
 
 function getDeathChecks(nHP, nLostBefore, nLostAfter)
-	local nBefore = InjuryManagerGURPS4e.getMultiplesBelowZero(nHP, nLostBefore);
-	local nAfter = InjuryManagerGURPS4e.getMultiplesBelowZero(nHP, nLostAfter);
-	if nAfter >= InjuryManagerGURPS4e.DEATH_MULTIPLE then
+	local nBefore = InjuryManager.getMultiplesBelowZero(nHP, nLostBefore);
+	local nAfter = InjuryManager.getMultiplesBelowZero(nHP, nLostAfter);
+	if nAfter >= InjuryManager.DEATH_MULTIPLE then
 		return 0;
 	end
 	return math.max(0, nAfter - nBefore);
@@ -181,7 +181,7 @@ function getConsciousnessModifier(nHP, nLost)
 	if (nHP <= 0) or (nLost < nHP) then
 		return nil;
 	end
-	return 0 - InjuryManagerGURPS4e.getMultiplesBelowZero(nHP, nLost);
+	return 0 - InjuryManager.getMultiplesBelowZero(nHP, nLost);
 end
 
 local function recordEffectComponents(tUsed, tComps)
@@ -214,7 +214,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 		end
 	end
 
-	local nDivisor = InjuryManagerGURPS4e.applyHardened(tHit.nDivisor, tHit.sHardened);
+	local nDivisor = InjuryManager.applyHardened(tHit.nDivisor, tHit.sHardened);
 	local nSkullDR = ((sHitLocation == "Skull") and not tOptions.noBrain) and 2 or 0;
 	local nDR = getEffectiveDR(tHit.nDR + tEffects.nDR + nSkullDR, nDivisor);
 
@@ -222,7 +222,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	local nWounding = getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance, tOptions);
 	local nInjury = roundInjury(nPenetrating * nWounding);
 	if tIs.inc then
-		nInjury = nInjury + roundInjury(math.max(0, 1 - nDR) * InjuryManagerGURPS4e.getWoundModifier("burn", sHitLocation, sInjuryTolerance, tOptions));
+		nInjury = nInjury + roundInjury(math.max(0, 1 - nDR) * InjuryManager.getWoundModifier("burn", sHitLocation, sInjuryTolerance, tOptions));
 	end
 
 	if tEffects.bImmune then
@@ -305,7 +305,7 @@ function getWoundEffects(tWound)
 	local sDamageType, nInjury, nHP = tWound.sDamageType, tWound.nInjury, tWound.nHP;
 	local sLocation = getWoundLocation(tWound.sHitLocation, tWound.sInjuryTolerance, sDamageType);
 	local tResult = { sLocation = sLocation };
-	local tPools = tWound.tPools or InjuryManagerGURPS4e.getInjuryPools(sDamageType);
+	local tPools = tWound.tPools or InjuryManager.getInjuryPools(sDamageType);
 	if not tPools.HP then
 		return tResult;
 	end
@@ -340,7 +340,7 @@ function getWoundEffects(tWound)
 end
 
 function getInjuryMessage(tWound, sEffectNotes, bPreview)
-	local tWoundEffects = InjuryManagerGURPS4e.getWoundEffects(tWound);
+	local tWoundEffects = InjuryManager.getWoundEffects(tWound);
 	local sLocation = tWoundEffects.sLocation;
 
 	local tMessage = {};
@@ -596,10 +596,10 @@ function calculateHit(nodeDamage, rTarget, tChoices, bTrackEffects)
 		sRolledEffects = DB.getValue(nodeDamage, "rolledeffects", ""),
 	};
 	local rSource = ActorManager.resolveActor(DB.getValue(nodeDamage, "sourcenode", ""));
-	local tEffects = InjuryManagerGURPS4e.getTakenEffects(rTarget, rSource, tHit.sDamageType, tHit.sHitLocation, tAttack, bTrackEffects);
+	local tEffects = InjuryManager.getTakenEffects(rTarget, rSource, tHit.sDamageType, tHit.sHitLocation, tAttack, bTrackEffects);
 
 	local tMissingEffectDice;
-	local tResult = InjuryManagerGURPS4e.calculateInjury(tHit, tEffects, function(nValue, tAmounts, nMin)
+	local tResult = InjuryManager.calculateInjury(tHit, tEffects, function(nValue, tAmounts, nMin)
 		if tEffects.tUsed and tAmounts then
 			recordEffectComponents(tEffects.tUsed, tAmounts.tAdd);
 			recordEffectComponents(tEffects.tUsed, tAmounts.tMult);
@@ -650,13 +650,13 @@ function queueDamageEntry(rSource, rTarget, rRoll)
 		return;
 	end
 
-	local nTotal = DamageManagerGURPS4e.limitDamage(rRoll.nTotal or 0, rRoll.sDamageType);
+	local nTotal = DamageManager.limitDamage(rRoll.nTotal or 0, rRoll.sDamageType);
 	if nTotal <= 0 then
 		return;
 	end
 
 	local sHitLocation = "Torso";
-	local nDR = InjuryManagerGURPS4e.getLocationDR(rTarget, sHitLocation);
+	local nDR = InjuryManager.getLocationDR(rTarget, sHitLocation);
 	local nodeDamage = DB.createChild(DB.createChild(nodeCT, "damage"));
 	DB.setValue(nodeDamage, "sourcenode", "string", ActorManager.getCreatureNodeName(rSource));
 	DB.setValue(nodeDamage, "targetnode", "string", ActorManager.getCreatureNodeName(rTarget));
@@ -695,7 +695,6 @@ function isDamageEntryPrivate(nodeDamage, rTarget)
 	return ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, DB.getValue(nodeDamage, "privatechat", 0) == 1);
 end
 
--- Older hits record an override only by the difference between the two values.
 function getInjuryOverride(nodeDamage)
 	local nEntered = DB.getValue(nodeDamage, "injury");
 	local nCalculated = DB.getValue(nodeDamage, "calculatedinjury", nEntered);
@@ -708,8 +707,7 @@ function updateCalculatedInjury(nodeDamage, nCalculated)
 	if DB.getValue(nodeDamage, "calculatedinjury") == nCalculated then
 		return;
 	end
-	local nOverride = InjuryManagerGURPS4e.getInjuryOverride(nodeDamage);
-	-- Preserve the override even if a temporary effect makes the values equal.
+	local nOverride = InjuryManager.getInjuryOverride(nodeDamage);
 	if nOverride == nCalculated then
 		DB.setValue(nodeDamage, "injuryoverride", "number", 1);
 	end
@@ -719,11 +717,9 @@ function updateCalculatedInjury(nodeDamage, nCalculated)
 	end
 end
 
--- A preview can use the editor choices. Apply always reads the saved choices
--- and tracks the components used by this calculation for expiration.
 function prepareDamageEntry(nodeDamage, rTarget, tChoices)
-	local tResult, tHit, tUsed, rSource = InjuryManagerGURPS4e.calculateHit(nodeDamage, rTarget, tChoices, not tChoices);
-	tHit.tPools = InjuryManagerGURPS4e.getInjuryPools(tHit.sDamageType);
+	local tResult, tHit, tUsed, rSource = InjuryManager.calculateHit(nodeDamage, rTarget, tChoices, not tChoices);
+	tHit.tPools = InjuryManager.getInjuryPools(tHit.sDamageType);
 	return {
 		node = nodeDamage, nodeCT = ActorManager.getCTNode(rTarget), rSource = rSource,
 		tResult = tResult, tHit = tHit, tUsed = tUsed,
@@ -731,11 +727,11 @@ function prepareDamageEntry(nodeDamage, rTarget, tChoices)
 end
 
 function applyDamageEntry(nodeDamage, tEntry)
-	local rTarget = Session.IsHost and InjuryManagerGURPS4e.getDamageTarget(nodeDamage);
+	local rTarget = Session.IsHost and InjuryManager.getDamageTarget(nodeDamage);
 	if not rTarget then
 		return;
 	end
-	tEntry = tEntry or InjuryManagerGURPS4e.prepareDamageEntry(nodeDamage, rTarget);
+	tEntry = tEntry or InjuryManager.prepareDamageEntry(nodeDamage, rTarget);
 	if tEntry.node ~= nodeDamage or tEntry.nodeCT ~= ActorManager.getCTNode(rTarget) or not tEntry.tUsed then
 		return;
 	end
@@ -745,19 +741,19 @@ function applyDamageEntry(nodeDamage, tEntry)
 		ChatManager.SystemMessage(Interface.getString("ct_damage_message_dicepending"));
 		return;
 	end
-	tHit.nInjury = InjuryManagerGURPS4e.getInjuryOverride(nodeDamage) or tResult.nInjury;
+	tHit.nInjury = InjuryManager.getInjuryOverride(nodeDamage) or tResult.nInjury;
 	tHit.nKnockback = tResult.nKnockback;
-	tHit.bPrivateResult = InjuryManagerGURPS4e.isDamageEntryPrivate(nodeDamage, rTarget);
+	tHit.bPrivateResult = InjuryManager.isDamageEntryPrivate(nodeDamage, rTarget);
 	for _,tComp in ipairs(tUsed or {}) do
 		if EffectManagerGURPS4e.isEffectCompSecret(tComp) then
 			tHit.bPrivateNotes = true;
 			break;
 		end
 	end
-	local sMessage = InjuryManagerGURPS4e.getInjuryMessage(tHit, tResult.sNotes);
+	local sMessage = InjuryManager.getInjuryMessage(tHit, tResult.sNotes);
 	DB.deleteNode(nodeDamage);
 	local bConsumed = consumeDamageEffects(tUsed);
-	InjuryManagerGURPS4e.applyToPools(tEntry.rSource, rTarget, tHit.sDamageType, tHit.nInjury, sMessage, tHit);
+	InjuryManager.applyToPools(tEntry.rSource, rTarget, tHit.sDamageType, tHit.nInjury, sMessage, tHit);
 	return tHit, bConsumed;
 end
 
@@ -768,7 +764,7 @@ end
 local _tPoolOrder = { "HP", "FP", "CP" };
 
 function applyToPools(rSource, rTarget, sDamageType, nInjury, sMessage, tWound)
-	local tPools = tWound and tWound.sDamageType == sDamageType and tWound.tPools or InjuryManagerGURPS4e.getInjuryPools(sDamageType);
+	local tPools = tWound and tWound.sDamageType == sDamageType and tWound.tPools or InjuryManager.getInjuryPools(sDamageType);
 	if tWound then
 		tWound.sDamageType = sDamageType;
 		tWound.tPools = tPools;
@@ -776,7 +772,7 @@ function applyToPools(rSource, rTarget, sDamageType, nInjury, sMessage, tWound)
 	end
 	for _,sPool in ipairs(_tPoolOrder) do
 		if tPools[sPool] then
-			InjuryManagerGURPS4e.applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound);
+			InjuryManager.applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound);
 		end
 	end
 end
@@ -797,7 +793,7 @@ function applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivat
 		DB.setValue(nodeCT, "controlpoints", "number", nAfter);
 	else
 		local bApplied;
-		bApplied, nBefore, nAfter = InjuryManagerGURPS4e.addToPool(rTarget, sPool, nInjury);
+		bApplied, nBefore, nAfter = InjuryManager.addToPool(rTarget, sPool, nInjury);
 		if not bApplied then
 			return;
 		end
@@ -819,10 +815,10 @@ function applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivat
 end
 
 function applyShock(rActor, nInjury)
-	if not InjuryManagerGURPS4e.hasAutoConditions() or not ActorManager.getCTNode(rActor) then
+	if not InjuryManager.hasAutoConditions() or not ActorManager.getCTNode(rActor) then
 		return;
 	end
-	if EffectManagerGURPS4e.hasImmunity(rActor, { InjuryManagerGURPS4e.SHOCK_EFFECT }) then
+	if EffectManagerGURPS4e.hasImmunity(rActor, { InjuryManager.SHOCK_EFFECT }) then
 		return;
 	end
 
@@ -832,7 +828,7 @@ function applyShock(rActor, nInjury)
 	end
 
 	local nGMOnly = 0;
-	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, InjuryManagerGURPS4e.SHOCK_EFFECT)) do
+	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, InjuryManager.SHOCK_EFFECT)) do
 		for _,sComp in ipairs(EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))) do
 			local tCompData = EffectManager.parseEffectCompSimple(sComp);
 			if tCompData.type == EffectManagerGURPS4e.TAG_CHECK then
@@ -843,10 +839,10 @@ function applyShock(rActor, nInjury)
 		nGMOnly = math.max(nGMOnly, EffectVarManager.getEffectVarFromNode(nodeEffect, "nGMOnly", 0));
 		EffectManager.removeEffectByNode(rActor, nodeEffect);
 	end
-	nShock = math.min(nShock, InjuryManagerGURPS4e.SHOCK_MAX);
+	nShock = math.min(nShock, InjuryManager.SHOCK_MAX);
 
 	EffectManagerGURPS4e.addAutoEffect(rActor,
-		string.format("%s; CHECK: -%d dx, iq; ATK: -%d", InjuryManagerGURPS4e.SHOCK_EFFECT, nShock, nShock),
+		string.format("%s; CHECK: -%d dx, iq; ATK: -%d", InjuryManager.SHOCK_EFFECT, nShock, nShock),
 		EffectManagerGURPS4e.EXPIRATION_DECENDNEXT, nGMOnly);
 end
 
@@ -877,9 +873,8 @@ local function hasPool(rActor, sPool)
 	return ActorManager.isRecordType(rActor, "npc");
 end
 
--- Return current and projected values in the same order as applyToPools.
 function getDamagePreview(rActor, sDamageType, nInjury, tPools)
-	tPools = tPools or InjuryManagerGURPS4e.getInjuryPools(sDamageType);
+	tPools = tPools or InjuryManager.getInjuryPools(sDamageType);
 	local tPreview = {};
 	for _,sPool in ipairs(_tPoolOrder) do
 		if tPools[sPool] then
@@ -953,13 +948,13 @@ function updatePool(v, sPool)
 	if sPool == "FP" then
 		ActorManagerGURPS4e.updateLowFatigue(rActor);
 	else
-		ActionInjuryRoll.onHitPointsChanged(rActor);
+		ActionInjury.onHitPointsChanged(rActor);
 	end
 end
 
 function updatePools(v)
-	InjuryManagerGURPS4e.updatePool(v, "HP");
-	InjuryManagerGURPS4e.updatePool(v, "FP");
+	InjuryManager.updatePool(v, "HP");
+	InjuryManager.updatePool(v, "FP");
 end
 
 function onPoolFieldChanged(nodeField)
@@ -967,7 +962,7 @@ function onPoolFieldChanged(nodeField)
 	if DB.getName(nodeActor) == "attributes" then
 		nodeActor = DB.getParent(nodeActor);
 	end
-	InjuryManagerGURPS4e.updatePool(nodeActor, _tFieldPools[DB.getName(nodeField)]);
+	InjuryManager.updatePool(nodeActor, _tFieldPools[DB.getName(nodeField)]);
 end
 
 --
@@ -982,23 +977,23 @@ function getCurrentInjury(rActor, sPool)
 end
 
 function applyHealing(rActor, sPool, nHeal, sLabel, bPrivateResult)
-	local nCurrent = InjuryManagerGURPS4e.getCurrentInjury(rActor, sPool);
+	local nCurrent = InjuryManager.getCurrentInjury(rActor, sPool);
 	local nApply = math.min(nHeal or 0, nCurrent);
 	if nApply <= 0 then
 		return;
 	end
-	InjuryManagerGURPS4e.applyInjury(nil, rActor, sPool, -nApply, sLabel, nil, bPrivateResult);
+	InjuryManager.applyInjury(nil, rActor, sPool, -nApply, sLabel, nil, bPrivateResult);
 end
 
 function performOngoingHealing(rActor, sPool, tCompData, sLabel)
 	local nMod = tCompData.mod or 0;
 	if #(tCompData.dice or {}) == 0 then
 		if nMod > 0 then
-			InjuryManagerGURPS4e.applyHealing(rActor, sPool, nMod, sLabel, EffectManagerGURPS4e.isEffectCompSecret(tCompData));
+			InjuryManager.applyHealing(rActor, sPool, nMod, sLabel, EffectManagerGURPS4e.isEffectCompSecret(tCompData));
 		end
 		return;
 	end
-	if InjuryManagerGURPS4e.getCurrentInjury(rActor, sPool) <= 0 then
+	if InjuryManager.getCurrentInjury(rActor, sPool) <= 0 then
 		return;
 	end
 	EffectManagerGURPS4e.throwEffectDice(rActor, tCompData, nMod, {

@@ -15,7 +15,7 @@
 				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
 			end
 			function onDrop(_, _, draginfo)
-				return CharDropManagerGURPS4e.handleDrop(getDatabaseNode(), draginfo, "spell");
+				return CharDropManager.handleDrop(getDatabaseNode(), draginfo, "spell");
 			end
 		</script>
 		<sheetdata>
@@ -166,7 +166,7 @@
 				<script>
 					function onVisibilityChanged()
 						if isVisible() and subwindow then
-							AbilityActionsGURPS4e.openSheetEditor(subwindow);
+							AbilityActionManager.openSheetEditor(subwindow);
 						end
 					end
 				</script>
@@ -190,7 +190,7 @@
 			function onLockModeChanged(bReadOnly)
 				WindowManager.callSafeControlsSetLockMode(self, { "page", "college", "resist", "costmaintain", "duration", "time" }, bReadOnly);
 				if parentcontrol.window.idetails.getValue() == 1 then
-					AbilityActionsGURPS4e.openSheetEditor(self, bReadOnly);
+					AbilityActionManager.openSheetEditor(self, bReadOnly);
 				end
 			end
 		</script>

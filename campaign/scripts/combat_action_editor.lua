@@ -8,40 +8,32 @@ local _bReadOnly;
 local _bAbility;
 
 function onInit()
-	_bAbility = AbilityActionsGURPS4e.getOpeningAbility(getDatabaseNode()) ~= nil;
+	_bAbility = AbilityActionManager.getOpeningAbility(getDatabaseNode()) ~= nil;
 	if _bAbility then
 		label_steps.setValue(Interface.getString("gurps_action_after_roll"));
 	end
 	if showincombat then
 		_sSteps = DB.getPath(getDatabaseNode(), "gurpsactions");
-		AbilityActionsGURPS4e.bindStepHandlers(_sSteps, DB.addHandler, self.updateActions);
+		AbilityActionManager.bindStepHandlers(_sSteps, DB.addHandler, self.updateActions);
 	end
 	self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 end
 
 function onClose()
 	if _sSteps then
-		AbilityActionsGURPS4e.bindStepHandlers(_sSteps, DB.removeHandler, self.updateActions);
+		AbilityActionManager.bindStepHandlers(_sSteps, DB.removeHandler, self.updateActions);
 		_sSteps = nil;
 	end
 end
 
 function updateActions()
 	local node = getDatabaseNode();
-	local bConfigured = AbilityActionsGURPS4e.hasConfiguredStep(node);
+	local bConfigured = AbilityActionManager.hasConfiguredStep(node);
 	local bShow = not _bReadOnly and bConfigured;
 	showincombat.setVisible(bShow);
 	label_showincombat.setVisible(bShow);
-	importsteps.setVisible(not _bReadOnly and _bAbility and AbilityActionsGURPS4e.canImportSteps(node));
-	local bRun = not _bAbility and AbilitySequenceGURPS4e.hasSequence(node);
+	local bRun = not _bAbility and AbilitySequenceManager.hasSequence(node);
 	run.setVisible(not _bReadOnly and bRun);
-end
-
-function importSteps()
-	if not WindowManager.getWindowReadOnlyState(self) then
-		AbilityActionsGURPS4e.importSteps(getDatabaseNode());
-		self.updateActions();
-	end
 end
 
 function onLockModeChanged(bReadOnly)

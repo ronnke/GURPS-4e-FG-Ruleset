@@ -14,6 +14,7 @@ local POSTURE_GROUP = "Posture";
 
 local _tWaitingActions = {};
 local _tWaiters = {};
+local _tDeletedWaiters = {};
 local _tTurnMoves = {};
 local _bForcedPostureChange = false;
 
@@ -21,25 +22,25 @@ local _fnRoll = nil;
 
 function onInit()
 	if Session.IsHost then
-		CombatManager.setCustomDeleteCombatantHandler(ConsciousnessManagerGURPS4e.onCombatantDeleted);
+		CombatManager.setCustomDeleteCombatantHandler(ConsciousnessManager.onCombatantDeleted);
+		CombatManager.setCustomPostDeleteCombatantHandler(ConsciousnessManager.onPostCombatantDeleted);
 	end
-	OOBManager.registerOOBMsgHandler(ConsciousnessManagerGURPS4e.OOB_MSGTYPE_ACTION, ConsciousnessManagerGURPS4e.handleAction);
-	OOBManager.registerOOBMsgHandler(ConsciousnessManagerGURPS4e.OOB_MSGTYPE_RELEASE, ConsciousnessManagerGURPS4e.handleRelease);
+	OOBManager.registerOOBMsgHandler(ConsciousnessManager.OOB_MSGTYPE_ACTION, ConsciousnessManager.handleAction);
+	OOBManager.registerOOBMsgHandler(ConsciousnessManager.OOB_MSGTYPE_RELEASE, ConsciousnessManager.handleRelease);
 
-	-- CoreRPG's dice tower calls roll directly, bypassing actionRoll.
 	_fnRoll = ActionsManager.roll;
-	ActionsManager.roll = ConsciousnessManagerGURPS4e.roll;
+	ActionsManager.roll = ConsciousnessManager.roll;
 
 	for sType in pairs(_tStrenuousActions) do
-		ActionsManagerGURPS4e.addPostResolveHandler(sType, ConsciousnessManagerGURPS4e.onStrenuousActionResolved);
+		ActionsManagerGURPS4e.addPostResolveHandler(sType, ConsciousnessManager.onStrenuousActionResolved);
 	end
-	GameManager.addEventFunction("onEffectAdd", ConsciousnessManagerGURPS4e.onEffectAdd);
-	CombatManager.setCustomPreDeleteCombatantEffectHandler(ConsciousnessManagerGURPS4e.onEffectDelete);
+	GameManager.addEventFunction("onEffectAdd", ConsciousnessManager.onEffectAdd);
+	CombatManager.setCustomPreDeleteCombatantEffectHandler(ConsciousnessManager.onEffectDelete);
 end
 
 function onTabletopInit()
 	if Session.IsHost then
-		Token.addEventHandler("onMove", ConsciousnessManagerGURPS4e.onTokenMove);
+		Token.addEventHandler("onMove", ConsciousnessManager.onTokenMove);
 	end
 end
 
@@ -48,7 +49,7 @@ end
 --
 
 local function getInjuryModifier(rActor)
-	return InjuryManagerGURPS4e.getConsciousnessModifier(ActorManagerGURPS4e.getHitPoints(rActor), ActorManagerGURPS4e.getInjury(rActor));
+	return InjuryManager.getConsciousnessModifier(ActorManagerGURPS4e.getHitPoints(rActor), ActorManagerGURPS4e.getInjury(rActor));
 end
 
 function isAtZeroOrBelow(rActor)
@@ -56,14 +57,14 @@ function isAtZeroOrBelow(rActor)
 end
 
 function getRollModifier(rActor)
-	if ActionInjuryRoll.isDown(rActor) or ActionInjuryRoll.isImmune(rActor, ActionInjuryRoll.KIND_CONSCIOUSNESS) then
+	if ActionInjury.isDown(rActor) or ActionInjury.isImmune(rActor, ActionInjury.KIND_CONSCIOUSNESS) then
 		return nil;
 	end
 	return getInjuryModifier(rActor) or 0;
 end
 
 function getActiveEffect(rActor)
-	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, ActionInjuryRoll.EFFECT_CONSCIOUSNESS)) do
+	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, ActionInjury.EFFECT_CONSCIOUSNESS)) do
 		if DB.getValue(nodeEffect, "isactive", 0) == 1 then
 			return nodeEffect;
 		end
@@ -72,14 +73,14 @@ function getActiveEffect(rActor)
 end
 
 function useEffect(rActor)
-	local nodeEffect = ConsciousnessManagerGURPS4e.getActiveEffect(rActor);
+	local nodeEffect = ConsciousnessManager.getActiveEffect(rActor);
 	if nodeEffect then
 		EffectManager.applyEffectExpiration(nodeEffect, 1);
 	end
 end
 
 function expireEffect(rActor)
-	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, ActionInjuryRoll.EFFECT_CONSCIOUSNESS)) do
+	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, ActionInjury.EFFECT_CONSCIOUSNESS)) do
 		EffectManager.expireEffectByNode(rActor, nodeEffect);
 	end
 end
@@ -105,29 +106,29 @@ local function returnToken(nodeCT, tPlace)
 end
 
 function onActorStartTurn(rActor)
-	InjuryRollQueueManagerGURPS4e.recoverLostRolls();
+	InjuryRollQueueManager.recoverLostRolls();
 	if not rActor then
 		return;
 	end
 	_tTurnMoves[ActorManager.getCTNodeName(rActor)] = getTokenPlace(ActorManager.getCTNode(rActor));
-	if not ActionInjuryRoll.isCombatantInScope(rActor) then
+	if not ActionInjury.isCombatantInScope(rActor) then
 		return;
 	end
-	if ActionInjuryRoll.isImmune(rActor, ActionInjuryRoll.KIND_CONSCIOUSNESS) then
-		ConsciousnessManagerGURPS4e.expireEffect(rActor);
-	elseif ConsciousnessManagerGURPS4e.isAtZeroOrBelow(rActor) and not ActionInjuryRoll.isDown(rActor) then
-		EffectManagerGURPS4e.addAutoCondition(rActor, ActionInjuryRoll.EFFECT_CONSCIOUSNESS, nil, false, EffectManagerGURPS4e.getHealthEffectGMOnly(rActor));
+	if ActionInjury.isImmune(rActor, ActionInjury.KIND_CONSCIOUSNESS) then
+		ConsciousnessManager.expireEffect(rActor);
+	elseif ConsciousnessManager.isAtZeroOrBelow(rActor) and not ActionInjury.isDown(rActor) then
+		EffectManagerGURPS4e.addAutoCondition(rActor, ActionInjury.EFFECT_CONSCIOUSNESS, nil, false, EffectManagerGURPS4e.getHealthEffectGMOnly(rActor));
 	end
 end
 
 function onHitPointsChanged(rActor)
-	if ConsciousnessManagerGURPS4e.isAtZeroOrBelow(rActor) then
+	if ConsciousnessManager.isAtZeroOrBelow(rActor) then
 		return;
 	end
-	ConsciousnessManagerGURPS4e.expireEffect(rActor);
-	InjuryRollPendingManagerGURPS4e.removePendingKind(rActor, ActionInjuryRoll.KIND_CONSCIOUSNESS);
-	InjuryRollQueueManagerGURPS4e.forgetThrows(ActorManager.getCTNodeName(rActor), ActionInjuryRoll.KIND_CONSCIOUSNESS);
-	ConsciousnessManagerGURPS4e.resolveWaiter(rActor, not ActionInjuryRoll.isDown(rActor));
+	ConsciousnessManager.expireEffect(rActor);
+	InjuryRollPendingManager.removePendingKind(rActor, ActionInjury.KIND_CONSCIOUSNESS);
+	InjuryRollQueueManager.forgetThrows(ActorManager.getCTNodeName(rActor), ActionInjury.KIND_CONSCIOUSNESS);
+	ConsciousnessManager.resolveWaiter(rActor, not ActionInjury.isDown(rActor));
 end
 
 --
@@ -135,7 +136,7 @@ end
 --
 
 local function hasRollDue(rSource)
-	return ActionInjuryRoll.isCombatant(rSource) and ActionInjuryRoll.isInScope(rSource) and (ConsciousnessManagerGURPS4e.getActiveEffect(rSource) ~= nil);
+	return ActionInjury.isCombatant(rSource) and ActionInjury.isInScope(rSource) and (ConsciousnessManager.getActiveEffect(rSource) ~= nil);
 end
 
 local function isRollDue(rSource, sType)
@@ -143,33 +144,35 @@ local function isRollDue(rSource, sType)
 end
 
 local function isRollAfterAction()
-	return OptionsManager.isOption(ConsciousnessManagerGURPS4e.OPTION_ORDER, ConsciousnessManagerGURPS4e.ORDER_AFTER);
+	return OptionsManager.isOption(ConsciousnessManager.OPTION_ORDER, ConsciousnessManager.ORDER_AFTER);
 end
 
 local function notifyAction(rSource, sId)
 	if Session.IsHost then
-		ConsciousnessManagerGURPS4e.applyAction(rSource, "", sId);
+		ConsciousnessManager.applyAction(rSource, "", sId);
 	else
+		local sCT = ActorManager.getCTNodeName(rSource);
 		Comm.deliverOOBMessage({
-			type = ConsciousnessManagerGURPS4e.OOB_MSGTYPE_ACTION,
+			type = ConsciousnessManager.OOB_MSGTYPE_ACTION,
 			user = Session.UserName,
-			sActor = ActorManager.getCTNodeName(rSource),
+			sActor = sCT,
+			sCombatantID = AbilitySequenceManager.getCombatantId(sCT),
 			sId = sId,
 		}, "");
 	end
 end
 
 local function holdAction(rSource, fnResume, fnCancel)
-	local sId = RequestManagerGURPS4e.nextId();
+	local sId = RequestManager.nextId();
 	_tWaitingActions[sId] = { fnResume = fnResume, fnCancel = fnCancel };
 	notifyAction(rSource, sId);
 end
 
-function holdIfRequired(rSource, rRolls, fnResume)
+function holdIfRequired(rSource, rRolls, fnResume, fnCancel)
 	if rRolls and not isRollAfterAction() and isRollDue(rSource, rRolls.sDragType or (rRolls[1] and rRolls[1].sType)) then
-		holdAction(rSource, fnResume, function()
+		holdAction(rSource, fnResume, fnCancel or function()
 			for _,rRoll in ipairs(rRolls) do
-				DefenseQueueManagerGURPS4e.cancelPendingRoll(rRoll.sPendingDefense);
+				DefenseQueueManager.cancelPendingRoll(rRoll.sPendingDefense);
 			end
 		end);
 		return true;
@@ -210,7 +213,7 @@ function onTokenMove(tokenMap)
 			returnToken(nodeCT, tTurn);
 		end;
 	end
-	ConsciousnessManagerGURPS4e.applyAction(rActor, "", "", fnDropped);
+	ConsciousnessManager.applyAction(rActor, "", "", fnDropped);
 end
 
 local function isPostureEffect(nodeEffect)
@@ -223,7 +226,7 @@ local function onPostureChanged(rActor)
 		return;
 	end
 	if hasRollDue(rActor) then
-		ConsciousnessManagerGURPS4e.applyAction(rActor, "", "");
+		ConsciousnessManager.applyAction(rActor, "", "");
 	end
 end
 
@@ -254,27 +257,29 @@ function handleAction(msgOOB)
 		return;
 	end
 	local rActor = ActorManager.resolveActor(msgOOB.sActor);
-	if RequestManagerGURPS4e.matchesOwner(rActor, msgOOB.user) then
-		ConsciousnessManagerGURPS4e.applyAction(rActor, msgOOB.user, msgOOB.sId or "");
+	if RequestManager.matchesOwner(rActor, msgOOB.user) and msgOOB.sCombatantID
+			and ActorManager.getCTNodeName(rActor) == msgOOB.sActor
+			and AbilitySequenceManager.getCombatantId(msgOOB.sActor) == msgOOB.sCombatantID then
+		ConsciousnessManager.applyAction(rActor, msgOOB.user, msgOOB.sId or "");
 	else
-		ConsciousnessManagerGURPS4e.release(msgOOB.user, msgOOB.sId or "", not rActor);
+		ConsciousnessManager.release(msgOOB.user, msgOOB.sId or "", false);
 	end
 end
 
 function applyAction(rActor, sUser, sId, fnDropped)
-	InjuryRollQueueManagerGURPS4e.recoverLostRolls();
+	InjuryRollQueueManager.recoverLostRolls();
 	sId = sId or "";
-	local sMode = ActionInjuryRoll.getCombatantMode(rActor, ActionInjuryRoll.KIND_CONSCIOUSNESS);
+	local sMode = ActionInjury.getCombatantMode(rActor, ActionInjury.KIND_CONSCIOUSNESS);
 	local nMod = nil;
-	if sMode and ConsciousnessManagerGURPS4e.getActiveEffect(rActor) then
-		nMod = ConsciousnessManagerGURPS4e.getRollModifier(rActor);
+	if sMode and ConsciousnessManager.getActiveEffect(rActor) then
+		nMod = ConsciousnessManager.getRollModifier(rActor);
 	end
 	if not nMod then
-		if sMode and ActionInjuryRoll.isImmune(rActor, ActionInjuryRoll.KIND_CONSCIOUSNESS) then
-			ConsciousnessManagerGURPS4e.expireEffect(rActor);
+		if sMode and ActionInjury.isImmune(rActor, ActionInjury.KIND_CONSCIOUSNESS) then
+			ConsciousnessManager.expireEffect(rActor);
 		end
 		if sId ~= "" then
-			ConsciousnessManagerGURPS4e.release(sUser, sId, not ActionInjuryRoll.isDown(rActor));
+			ConsciousnessManager.release(sUser, sId, not ActionInjury.isDown(rActor));
 		end
 		return;
 	end
@@ -285,7 +290,7 @@ function applyAction(rActor, sUser, sId, fnDropped)
 		if tWaiter.sId == "" then
 			tWaiter.sUser, tWaiter.sId = sUser, sId;
 		elseif (sId ~= "") and ((tWaiter.sUser ~= sUser) or (tWaiter.sId ~= sId)) then
-			ConsciousnessManagerGURPS4e.release(sUser, sId, false);
+			ConsciousnessManager.release(sUser, sId, false);
 		end
 		tWaiter.fnDropped = tWaiter.fnDropped or fnDropped;
 		return;
@@ -293,23 +298,23 @@ function applyAction(rActor, sUser, sId, fnDropped)
 
 	tWaiter = { sUser = sUser, sId = sId, nAt = os.time(), fnDropped = fnDropped };
 	_tWaiters[sCT] = tWaiter;
-	local rRoll = ActionInjuryRoll.getRoll(rActor, ActionInjuryRoll.KIND_CONSCIOUSNESS, nMod);
-	local nodePending = InjuryRollPendingManagerGURPS4e.getPendingNodes(rActor, ActionInjuryRoll.KIND_CONSCIOUSNESS)[1];
+	local rRoll = ActionInjury.getRoll(rActor, ActionInjury.KIND_CONSCIOUSNESS, nMod);
+	local nodePending = InjuryRollPendingManager.getPendingNodes(rActor, ActionInjury.KIND_CONSCIOUSNESS)[1];
 	if nodePending then
 		tWaiter.sPendingNode = DB.getPath(nodePending);
 		return;
 	end
-	if (sMode ~= ActionInjuryRoll.MODE_ROLL) or (rRoll.nTarget <= 0) then
-		nodePending = InjuryRollPendingManagerGURPS4e.addPending(rActor, rRoll);
+	if (sMode ~= ActionInjury.MODE_ROLL) or (rRoll.nTarget <= 0) then
+		nodePending = InjuryRollPendingManager.addPending(rActor, rRoll);
 		if nodePending then
 			tWaiter.sPendingNode = DB.getPath(nodePending);
-			ActionInjuryRoll.remind(rActor, rRoll);
+			ActionInjury.remind(rActor, rRoll);
 		else
-			ConsciousnessManagerGURPS4e.resolveWaiter(rActor, false);
+			ConsciousnessManager.resolveWaiter(rActor, false);
 		end
 		return;
 	end
-	InjuryRollQueueManagerGURPS4e.throw(rActor, rRoll);
+	InjuryRollQueueManager.throw(rActor, rRoll);
 end
 
 --
@@ -321,20 +326,20 @@ function release(sUser, sId, bGo)
 		return;
 	end
 	if (sUser or "") == "" then
-		ConsciousnessManagerGURPS4e.resumeAction(sId, bGo);
+		ConsciousnessManager.resumeAction(sId, bGo);
 	else
-		Comm.deliverOOBMessage({ type = ConsciousnessManagerGURPS4e.OOB_MSGTYPE_RELEASE, sId = sId, sGo = bGo and "1" or "0" }, sUser);
+		Comm.deliverOOBMessage({ type = ConsciousnessManager.OOB_MSGTYPE_RELEASE, sId = sId, sGo = bGo and "1" or "0" }, sUser);
 	end
 end
 
 function handleRelease(msgOOB)
 	if not Session.IsHost then
-		ConsciousnessManagerGURPS4e.resumeAction(msgOOB.sId, msgOOB.sGo == "1");
+		ConsciousnessManager.resumeAction(msgOOB.sId, msgOOB.sGo == "1");
 	end
 end
 
 function resumeAction(sId, bGo)
-	local tAction = RequestManagerGURPS4e.take(_tWaitingActions, sId);
+	local tAction = RequestManager.take(_tWaitingActions, sId);
 	if not tAction then
 		return;
 	end
@@ -346,12 +351,12 @@ function resumeAction(sId, bGo)
 end
 
 local function resolveWaiterForCombatant(sCT, bGo)
-	local tWaiter = RequestManagerGURPS4e.take(_tWaiters, sCT);
+	local tWaiter = RequestManager.take(_tWaiters, sCT);
 	if tWaiter then
 		if not bGo and tWaiter.fnDropped then
 			tWaiter.fnDropped();
 		end
-		ConsciousnessManagerGURPS4e.release(tWaiter.sUser, tWaiter.sId, bGo);
+		ConsciousnessManager.release(tWaiter.sUser, tWaiter.sId, bGo);
 	end
 end
 
@@ -390,9 +395,9 @@ end
 
 local function isOrphaned(tWaiter)
 	if tWaiter.sPendingNode then
-		return not InjuryRollPendingManagerGURPS4e.findPendingNode(tWaiter.sPendingNode);
+		return not InjuryRollPendingManager.findPendingNode(tWaiter.sPendingNode);
 	end
-	return InjuryRollQueueManagerGURPS4e.hasTimedOut(tWaiter.nAt);
+	return InjuryRollQueueManager.hasTimedOut(tWaiter.nAt);
 end
 
 function dropOrphanedWaiters()
@@ -405,7 +410,7 @@ function dropOrphanedWaiters()
 	for _,sCT in ipairs(tOrphaned) do
 		local tWaiter = _tWaiters[sCT];
 		if tWaiter then
-			if not ActionInjuryRoll.resolveCombatant(sCT) then
+			if not ActionInjury.resolveCombatant(sCT) then
 				tWaiter.fnDropped = nil;
 			end
 			resolveWaiterForCombatant(sCT, false);
@@ -416,8 +421,18 @@ end
 function onCombatantDeleted(nodeCT)
 	local sPath = DB.getPath(nodeCT);
 	_tTurnMoves[sPath] = nil;
-	local tWaiter = RequestManagerGURPS4e.take(_tWaiters, sPath);
+	local tWaiter = RequestManager.take(_tWaiters, sPath);
 	if tWaiter then
-		ConsciousnessManagerGURPS4e.release(tWaiter.sUser, tWaiter.sId, false);
+		-- Cancelling a held check can start the next sequence. Wait until
+		-- the tracker and its combatant IDs no longer include this actor.
+		table.insert(_tDeletedWaiters, tWaiter);
+	end
+end
+
+function onPostCombatantDeleted()
+	local tDeleted = _tDeletedWaiters;
+	_tDeletedWaiters = {};
+	for _,tWaiter in ipairs(tDeleted) do
+		ConsciousnessManager.release(tWaiter.sUser, tWaiter.sId, false);
 	end
 end

@@ -57,7 +57,7 @@ function applyOngoingHealing(rActor, tCompData)
 		end
 	end
 	local _, sName = getOngoingText(tCompData);
-	InjuryManagerGURPS4e.performOngoingHealing(rActor, sPool, tCompData, sName);
+	InjuryManager.performOngoingHealing(rActor, sPool, tCompData, sName);
 end
 
 --
@@ -68,7 +68,7 @@ function applyFatigueCost(rActor, nodeEffect)
 	for _,tCompData in ipairs(EffectQueryManager.getActiveEffectCompsData(rActor, nodeEffect)) do
 		if (tCompData.type == EffectManagerGURPS4e.TAG_FATIGUE_COST) and (tCompData.mod > 0) then
 			local _, sName = getOngoingText(tCompData);
-			InjuryManagerGURPS4e.applyInjury(nil, rActor, "FP", tCompData.mod, sName, nil, EffectManagerGURPS4e.isEffectCompSecret(tCompData));
+			InjuryManager.applyInjury(nil, rActor, "FP", tCompData.mod, sName, nil, EffectManagerGURPS4e.isEffectCompSecret(tCompData));
 		end
 	end
 end
@@ -120,7 +120,7 @@ function onEffectDiceRoll(_, rTarget, rRoll)
 
 	if bHeal then
 		if rTarget and (nTotal > 0) then
-			InjuryManagerGURPS4e.applyHealing(rTarget, rRoll.sPool or "HP", nTotal, rRoll.sLabel, bPrivateResult);
+			InjuryManager.applyHealing(rTarget, rRoll.sPool or "HP", nTotal, rRoll.sLabel, bPrivateResult);
 		end
 	elseif rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_HIT then
 		EffectManagerGURPS4e.storeHitEffectDice(rRoll.sDamageNode or "", rRoll.sEffectKey or "", nTotal);
@@ -183,8 +183,8 @@ function requestHitEffectDice(nodeDamage, rTarget, tMissing)
 		return;
 	end
 	local sDamagePath = DB.getPath(nodeDamage);
-	local bPrivateResult = InjuryManagerGURPS4e.isDamageEntryPrivate(nodeDamage, rTarget);
-	local tPools = InjuryManagerGURPS4e.getInjuryPools(DB.getValue(nodeDamage, "damagetype", ""));
+	local bPrivateResult = InjuryManager.isDamageEntryPrivate(nodeDamage, rTarget);
+	local tPools = InjuryManager.getInjuryPools(DB.getValue(nodeDamage, "damagetype", ""));
 	local bPrivateDice = bPrivateResult or ((tPools.HP or tPools.FP) and ActionsManagerGURPS4e.hideInjuryDetails(rTarget));
 	for _,tComp in ipairs(tMissing) do
 		local sKey = EffectManagerGURPS4e.getEffectCompKey(tComp);

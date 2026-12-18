@@ -13,7 +13,7 @@ local _bLoading = false;
 
 function onInit()
 	local tItems = {};
-	for _,tCategory in ipairs(EffectBuilderManagerGURPS4e.getTagCategories()) do
+	for _,tCategory in ipairs(EffectBuilderManager.getTagCategories()) do
 		table.insert(tItems, { sValue = tCategory.sKey, sText = tCategory.sLabel, sTooltip = tCategory.sTooltip });
 		_tCategoryTags[tCategory.sKey] = tCategory.tTags;
 	end
@@ -87,7 +87,7 @@ function setPart(tPart)
 	_tPart = tPart;
 	local sMode = getAppliesMode(tPart);
 	_bLoading = true;
-	local tCategory = EffectBuilderManagerGURPS4e.getTagCategory(tPart.sTag);
+	local tCategory = EffectBuilderManager.getTagCategory(tPart.sTag);
 	category.setValue(tCategory and tCategory.sKey or "");
 	self.refreshTagChoices();
 	tag.setValue(tPart.sTag);
@@ -105,7 +105,7 @@ end
 function refreshTagChoices()
 	local tItems = {};
 	for _,sTag in ipairs(_tCategoryTags[category.getValue()] or {}) do
-		table.insert(tItems, { sValue = sTag, sText = EffectBuilderManagerGURPS4e.getTagChoiceLabel(sTag), sTooltip = EffectBuilderManagerGURPS4e.getTagChoiceTooltip(sTag) });
+		table.insert(tItems, { sValue = sTag, sText = EffectBuilderManager.getTagChoiceLabel(sTag), sTooltip = EffectBuilderManager.getTagChoiceTooltip(sTag) });
 	end
 	tag.setItems(tItems);
 	tag_label.setVisible(#tItems > 1);
@@ -125,13 +125,13 @@ end
 
 function refreshTagOptions()
 	local tKinds = {};
-	for _,sKind in ipairs(EffectBuilderManagerGURPS4e.getAmountKinds(tag.getValue())) do
+	for _,sKind in ipairs(EffectBuilderManager.getAmountKinds(tag.getValue())) do
 		table.insert(tKinds, { sValue = sKind, sText = Interface.getString("effect_builder_amount_" .. sKind), sTooltip = Interface.getString("effect_builder_tooltip_amount_" .. sKind) });
 	end
 	amount.setItems(tKinds);
 
 	local tWords = {};
-	for _,sWord in ipairs(EffectBuilderManagerGURPS4e.getSuggestions(tag.getValue(), parentcontrol.window.getBearerNode())) do
+	for _,sWord in ipairs(EffectBuilderManager.getSuggestions(tag.getValue(), parentcontrol.window.getBearerNode())) do
 		table.insert(tWords, { sValue = sWord, sText = sWord });
 	end
 	suggestions.setItems(tWords);
@@ -140,8 +140,8 @@ end
 function refreshFields()
 	local sAmount = amount.getValue();
 	local bAmount = (amount.getValueCount() > 0);
-	local bValue = bAmount and EffectBuilderManagerGURPS4e.hasAmountValue(sAmount);
-	local bRound = bValue and EffectBuilderManagerGURPS4e.hasRounding(tag.getValue(), sAmount);
+	local bValue = bAmount and EffectBuilderManager.hasAmountValue(sAmount);
+	local bRound = bValue and EffectBuilderManager.hasRounding(tag.getValue(), sAmount);
 	local bWords = (applies.getValue() ~= APPLIES_ALL);
 	amount_label.setVisible(bAmount);
 	amount.setVisible(bAmount);

@@ -4,5 +4,5 @@
 --
 
 function onDrop(_, _, draginfo)
-	return CharDropManagerGURPS4e.handleDrop(getDatabaseNode(), draginfo, "traits");
+	return CharDropManager.handleDrop(getDatabaseNode(), draginfo, "traits");
 end
