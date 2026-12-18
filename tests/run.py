@@ -51,6 +51,8 @@ with ZipFile(args.core) as core:
         sources.append((name, core.read(file), file))
 
     print("PASS", validate(files, core, compile_lua), flush=True)
+    layout = ET.fromstring(core.read("layout/template_layout_content_misc.xml"))
+    spacer_height = int(layout.find("template[@name='spacer_content_top']/genericcontrol/anchored").get("height"))
     manual_entry = core.read("utility/scripts/manualroll_entry.lua")
     select_dialog = core.read("utility/scripts/dialog_select.lua")
     select_base = core.read("common/scripts/control_select_base.lua")
@@ -61,13 +63,37 @@ for script in ET.fromstring(files["base.xml"]).findall("script"):
 
 for suite in (
     "tests/regression.lua", "tests/character_party.lua", "tests/combat_equipment.lua", "tests/party_main.lua", "tests/ability_sequence.lua",
-    "tests/effects.lua", "tests/actions.lua", "tests/requests.lua",
+    "tests/effects.lua", "tests/actions.lua", "tests/requests.lua", "tests/ct_damage.lua",
 ):
     # Each suite replaces different FG services and needs fresh callback lists.
     runtime = LuaRuntime()
     load_manager = runtime.eval(loader)
     for source in sources:
         load_manager(*source)
+    if suite == "tests/ct_damage.lua":
+        strings = ET.fromstring(files["strings/strings_GURPS4e.xml"])
+        runtime.globals().damageStrings = runtime.table_from(
+            {e.get("name"): e.text for e in strings.findall("string") if e.get("name", "").startswith(("ct_damage_", "button_apply"))}
+        )
+        damage = ET.fromstring(files["ct/ct_entry_damage.xml"])
+        row = damage.find("windowclass[@name='ct_section_damage']")
+        for name, element in (("review", row), ("queue", damage.find("template[@name='sub_ct_section_damage']/list_ct_pending_actions"))):
+            path = element.find("script").get("file")
+            load_manager(name, files[path], path)
+        runtime.globals().review.controls = runtime.table_from([e.get("name") for e in row.find("sheetdata")])
+        host = ET.fromstring(files["ct/ct_host_entry.xml"])
+        assert host.find(".//sub_ct_section_damage[@name='sub_damage']") is not None
+        caption = damage.findtext("template[@name='button_ct_damage_action']/buttoncontrol/script")
+        icons = ET.fromstring(files["graphics/graphics_GURPS4e.xml"])
+        for key, parent in (("apply", row), ("discard", row), ("damage_undo", host)):
+            button = parent.find(f".//button_ct_damage_action[@name='{key}']")
+            width = int(button.find("anchored").get("width"))
+            for state in ("normal", "pressed"):
+                asset = button.find("icon").get(state)
+                image = files[icons.find(f"icon[@name='{asset}']").get("file")]
+                assert int.from_bytes(image[16:20], "big") == 2 * width and int.from_bytes(image[20:24], "big") == 40
+            load_manager(key + "_button", caption, "ct/ct_entry_damage.xml")
+            runtime.globals()[key + "_button"].labelres = runtime.table_from([button.findtext("labelres")])
     if suite == "tests/party_main.lua":
         strings = ET.fromstring(files["strings/strings_GURPS4e.xml"])
         runtime.globals().partyStrings = runtime.table_from(
@@ -147,30 +173,55 @@ for suite in (
             load_manager("step_" + direction, button.findtext("script"), xml)
         load_manager("parts", actions.find("template[@name='list_gurps_action_parts']//script").text, xml)
         load_manager("sheet_actions", actions.find("template[@name='button_sheet_actions']//script").text, xml)
+        sheet_row = "campaign/scripts/char_sheet_action_row.lua"
+        load_manager("sheet_row", files[sheet_row], sheet_row)
+
+        def check_ability_buttons(item, arrow):
+            # Right-anchored buttons are declared in reverse visual order.
+            order = ["name", arrow, "button_roll", "imodifier"]
+            assert [c.get("name") for c in item if c.get("name") in order] == order[::-1]
+            for left, right in zip(order, order[1:]):
+                assert item.find(f"*[@name='{left}']/tabtarget").get("next") == right
+                assert item.find(f"*[@name='{right}']/tabtarget").get("prev") == left
+
+        def check_framed_action_dropdown(item):
+            dropdown = item.find("sub_content_section_top[@name='actioneditor']")
+            assert dropdown is not None and dropdown.find("invisible") is not None
+            names = [c.get("name") for c in item]
+            assert names.index("actioneditor") < names.index("spacer_bottom")
+
         for path, name in (("traits", "charsheet_trait_item"), ("sub_ability_skills", "char_skill"),
                            ("sub_ability_powers", "char_power"), ("sub_ability_other", "char_other")):
             sheet = ET.fromstring(files[f"campaign/record_char_{path}.xml"])
             item = sheet.find(f"windowclass[@name='{name}']/sheetdata")
-            assert item.find("button_sheet_actions") is not None and item.find("sub_sheet_actions[@name='actioneditor']") is not None
+            assert item.find("button_sheet_actions") is not None
+            check_framed_action_dropdown(item)
             assert item.find("*[@name='actionicons']") is None
-            assert "updateSheetActions" in sheet.findtext(f"windowclass[@name='{name}']/script")
-            names = [c.get("name") for c in item]
-            assert names.index("actioneditor") < names.index("spacer_bottom")
+            assert sheet.find(f"windowclass[@name='{name}']/script").get("file") == sheet_row
             if path != "traits":
-                # Right-anchored controls are laid out from right to left.
-                assert names.index("imodifier") < names.index("iactions") < names.index("button_roll")
+                check_ability_buttons(item, "iactions")
         spell_path = "campaign/record_char_sub_ability_spells.xml"
         spells = ET.fromstring(files[spell_path])
         spell = spells.find("windowclass[@name='char_spell']/sheetdata")
+        assert spells.find("windowclass[@name='char_spell']/script").get("file") == sheet_row
         assert spell.find("button_sheet_actions") is None and spells.find(".//*[@name='spacer_actions']") is None
         assert spell.findtext("*[@name='idetails']/target") == "details"
+        check_ability_buttons(spell, "idetails")
         assert spell.find("*[@name='actionicons']") is None
         for tab, name in (("main", "npc_main"), ("abilities", "npc_listitem_ability")):
-            item = ET.fromstring(files[f"campaign/record_npc_{tab}.xml"]).find(f"windowclass[@name='{name}']/sheetdata")
+            window = ET.fromstring(files[f"campaign/record_npc_{tab}.xml"]).find(f"windowclass[@name='{name}']")
+            script = window.find("script").get("file")
+            item = window.find("sheetdata")
+            if tab == "main":
+                load_manager("npc_main", files[script], script)
+                assert item.find("sub_sheet_actions[@name='actioneditor']") is not None
+            else:
+                assert script == sheet_row
+                check_ability_buttons(item, "iactions")
+                check_framed_action_dropdown(item)
             assert item.find("button_sheet_actions[@name='iactions']") is not None
-            assert item.find("sub_sheet_actions[@name='actioneditor']") is not None
             assert item.find("*[@name='actionicons']") is None
-        details = spell.find("*[@name='details']")
+        details = spell.find("sub_content_section_top[@name='details']")
         panel = spells.find(f"windowclass[@name='{details.findtext('class')}']")
         assert panel.find("sheetdata/sub_content_top[@name='actioneditor']") is not None
         load_manager("spell_details_control", details.findtext("script"), spell_path)
@@ -189,12 +240,69 @@ for suite in (
         assert linked.find("*[@name='isteps']/anchored").get("to") == "source_name"
         assert linked.find("*[@name='abilityroll']").get("insertbefore") == "icons"
         assert linked.find("*[@name='abilityroll']/rollable_button_linkedability") is not None
+        tracker = ET.fromstring(files["ct/ct_host_entry_section.xml"])
+        npc_combat = tracker.find("windowclass[@name='ct_section_combat_npc']/sheetdata")
+        npc_actions = npc_combat.find("*[@name='actions']")
+        assert npc_actions.find("includestandalone") is not None and npc_actions.find("hideonempty") is not None
+        assert npc_actions.find("readonly") is not None and npc_actions.findtext("sortby/control") == "source_name"
+        assert npc_actions.find("script").get("file") == "campaign/scripts/combat_linked_actions.lua"
+        assert npc_actions.find("frame") is None and len(npc_actions.findall("child")) == 2
+        assert npc_actions.findtext("child/backcolor") == "1A40301E"
+        action_row = tracker.find(f"windowclass[@name='{npc_actions.findtext('class')}']")
+        assert action_row.get("copy") is None
+        assert action_row.find("script").get("file") == "campaign/scripts/combat_action.lua"
+        controls = action_row.find("sheetdata")
+        assert action_row.find("frame") is None and controls.find("frame_modecard_header") is None
+        names = [c.get("name") for c in controls]
+        # Fantasy Grounds needs each anchor calculated before the control that uses it.
+        # updateRun can also anchor the ability roll and icons to preceding buttons.
+        order = ["source_name", "isteps", "run", "abilityroll", "icons", "editor"]
+        assert [name for name in names if name in order] == order
+        assert controls.find("*[@name='source_name']/readonly") is not None
+        arrow = controls.find("button_listitem_isection_right[@name='isteps']")
+        assert arrow.find("anchored").get("to") == "source_name" and arrow.findtext("target") == "editor"
+        assert controls.find("*[@name='run']/anchored").get("to") == "isteps"
+        assert controls.find("*[@name='abilityroll']/anchored").get("to") == "isteps"
+        assert controls.find("*[@name='abilityroll']/rollable_button_linkedability") is not None
+        icons = controls.find("list_ct_action_parts[@name='icons']")
+        assert icons.find("anchored/left").get("parent") == "isteps"
+        icon = actions.find(f"windowclass[@name='{icons.findtext('class')}']")
+        assert icon.get("copy") == "gurps_action_icon"
+        # A single line of icons should occupy the same height as a collapsed weapon.
+        bounds = actions.findtext("windowclass[@name='gurps_action_icon']/sheetdata/*[@name='execute']/bounds")
+        _, top, _, height = map(int, bounds.split(","))
+        bottom = int(icon.find("margins").get("control").split(",")[-1])
+        minimum = int(icons.find("anchored/sizelimits/minimum").get("height"))
+        row_height = max(minimum, top + height + bottom) + int(controls.find("*[@name='spacer_bottom']/anchored").get("height"))
+        for kind in ("melee", "ranged"):
+            weapon = ET.fromstring(files[f"campaign/record_common_{kind}combat.xml"])
+            parts = weapon.find(f"windowclass[@name='common_listitem_{kind}weapon']/sheetdata")
+            assert row_height == int(parts.find("*[@name='spacer_section']/anchored").get("height")) + spacer_height
+        panel = controls.find("sub_content_section_top[@name='editor']")
+        assert panel.find("invisible") is not None
+        steps = tracker.find(f"windowclass[@name='{panel.findtext('class')}']/sheetdata")
+        assert steps.findtext("list_ct_action_parts[@name='list']/class") == "gurps_ability_action"
+        assert steps.find("*[@name='label_steps']/static").get("textres") == "gurps_action_steps"
+        assert steps.find("*[@name='list_iadd']") is None
+        load_manager("ct_arrow", ET.fromstring(files["campaign/template_campaign.xml"]).findtext(
+            "template[@name='button_listitem_isection_right']//script"), "campaign/template_campaign.xml")
+        ct_parts = tracker.find("template[@name='list_ct_action_parts']/list_gurps_action_parts")
+        load_manager("ct_icons", ct_parts.findtext("script"), "ct/ct_host_entry_section.xml")
+        runtime.globals().ct_arrow.target = runtime.table_from([arrow.findtext("target")])
         section = actions.find("windowclass[@name='common_list_actions']/sheetdata")
         assert section.find("*[@name='add_ability']") is None and section.find("*[@name='list_iadd']") is not None
         action_list = section.find("*[@name='list']")
         assert action_list.findtext("datasource") == ".combat.actionlist"
         assert action_list.findtext("sortby/control") == "name"
         row = actions.find("windowclass[@name='gurps_combat_action']/sheetdata")
+        # Both PC and NPC Combat tabs use the same standalone and linked row spacing as the tracker.
+        assert action_list.findtext("class") == "gurps_combat_action"
+        assert section.findtext("*[@name='linked']/class") == "gurps_linked_action"
+        assert actions.find("windowclass[@name='gurps_linked_action']").get("copy") == "gurps_combat_action"
+        assert linked.find("*[@name='icons']") is None and linked.find("*[@name='spacer_bottom']") is None
+        assert row.findtext("*[@name='icons']/class") == icons.findtext("class")
+        assert int(row.find("*[@name='icons']/anchored/sizelimits/minimum").get("height")) == minimum
+        assert row.find("*[@name='spacer_bottom']/anchored").get("height") == controls.find("*[@name='spacer_bottom']/anchored").get("height")
         run = actions.find("template[@name='button_run_action']/buttoncontrol")
         assert run.find("icon").get("normal") == "button_action_execute" and run.find("invisible") is not None
         assert actions.find("windowclass[@name='gurps_sheet_action_editor']//button_run_action[@name='run']") is not None

@@ -415,6 +415,114 @@
 				<anchored to="rangedcombat" position="lefthigh" offset="5,0" width="45" />
 				<static textres="ct_label_rangedcombat" />
 			</label_ct_section>
+
+			<list_ct_section_labeled name="actions" insertbefore="spacer">
+				<anchored>
+					<left offset="55" />
+					<right />
+				</anchored>
+				<class>ct_listitem_action</class>
+				<sortby><control>source_name</control></sortby>
+				<child merge="resetandadd"></child>
+				<child merge="add"><backcolor>1A40301E</backcolor></child>
+				<readonly />
+				<hideonempty />
+				<includestandalone />
+				<script file="campaign/scripts/combat_linked_actions.lua" />
+			</list_ct_section_labeled>
+			<label_ct_section name="actions_label" insertbefore="spacer">
+				<anchored to="actions" position="lefthigh" offset="5,0" width="45" />
+				<static textres="ct_label_actions" />
+			</label_ct_section>
+		</sheetdata>
+	</windowclass>
+
+	<!-- Keep the icon strip and expanded cards in the same order, omitting draft steps. -->
+	<template name="list_ct_action_parts">
+		<list_gurps_action_parts>
+			<script>
+				function onFilter(w)
+					return AbilityActionsGURPS4e.isConfigured(w.getDatabaseNode());
+				end
+			</script>
+		</list_gurps_action_parts>
+	</template>
+
+	<!-- Declare the name and arrow before the buttons that anchor to them. -->
+	<windowclass name="ct_listitem_action">
+		<script file="campaign/scripts/combat_action.lua" />
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_listitem_left_sm />
+			<anchor_listitem_right_sm />
+			<simplestringc name="source_name">
+				<anchored to="rightanchor" height="20">
+					<top />
+					<left parent="leftanchor" relation="current" offset="5" />
+					<right parent="" anchor="center" relation="absolute" offset="-34" />
+				</anchored>
+				<readonly />
+				<nodrag />
+				<empty textres="gurps_action_name" />
+			</simplestringc>
+			<button_listitem_isection_right name="isteps">
+				<anchored merge="replace" to="source_name" position="righthigh" offset="10,1" width="20" height="20" />
+				<state icon="details" tooltipres="gurps_action_show_steps" merge="resetandadd" />
+				<state icon="details_down" tooltipres="gurps_action_show_steps" merge="add" />
+				<target>editor</target>
+			</button_listitem_isection_right>
+			<button_run_action name="run">
+				<anchored to="isteps" position="righthigh" offset="4,0" width="20" height="20" />
+			</button_run_action>
+			<buttoncontrol name="abilityroll">
+				<anchored to="isteps" position="righthigh" offset="4,0" width="20" height="20" />
+				<invisible />
+				<icon normal="button_roll" pressed="button_roll_down" />
+				<rollable_button_linkedability />
+				<tooltip textres="gurps_action_roll_only" />
+				<script file="campaign/scripts/campaign_rollable.lua" />
+			</buttoncontrol>
+			<list_ct_action_parts name="icons">
+				<anchored to="contentanchor">
+					<top relation="relative" />
+					<left parent="isteps" anchor="right" offset="4" />
+					<right offset="-4" />
+					<sizelimits><minimum height="23" /></sizelimits>
+				</anchored>
+				<class>gurps_combat_action_icon</class>
+				<columns width="25" fillwidth="true" />
+			</list_ct_action_parts>
+			<sub_content_section_top name="editor">
+				<class>ct_action_steps</class>
+				<invisible />
+			</sub_content_section_top>
+			<spacer_content_top name="spacer_bottom">
+				<anchored height="2" />
+			</spacer_content_top>
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="ct_action_steps">
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_content_bottom />
+			<frame_char name="frame">
+				<anchored position="over" />
+			</frame_char>
+			<list_ct_action_parts name="list">
+				<anchored to="contentanchor">
+					<top relation="relative" offset="18" />
+					<left />
+					<right />
+				</anchored>
+				<class>gurps_ability_action</class>
+			</list_ct_action_parts>
+			<anchor_list_content_label_left_sm />
+			<anchor_list_content_label_right_sm />
+			<label_listitem_string_narrow_noframe_sm name="label_steps">
+				<center />
+				<static textres="gurps_action_steps" />
+			</label_listitem_string_narrow_noframe_sm>
 		</sheetdata>
 	</windowclass>
 

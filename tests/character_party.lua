@@ -251,7 +251,9 @@ assert(ModifierStack.getSum() == 5, "held party check spent a later modifier")
 print("PASS deferred party member keeps the shared modifier")
 
 local locked = false
+local topClass = "charsheet"
 WindowManager = {
+	getTopWindow = function() return {getClass = function() return topClass end} end,
 	getWindowReadOnlyState = function() return locked end,
 	getReadOnlyState = function() return locked end,
 	callSafeControlsSetVisible = function(w, names, visible)
@@ -569,6 +571,13 @@ end
 print("PASS global effect timing controls, draft isolation, drag and sequence settings")
 fields.expiration.setValue("perm")
 fields.duration.setValue(5)
+-- The GM can inspect a step from the tracker while the NPC sheet is unlocked.
+topClass = "combattracker_host"
+fields.onLockModeChanged()
+fields.toggleTarget()
+assert(fields.duration.getValue() == 5 and not fields.builder.visible)
+assert(fields.expression.readonly and fields.condition.readonly and fields.seqtarget.readonly and current.seqtarget == "self")
+topClass = "charsheet"
 locked = true
 fields.onLockModeChanged()
 assert(fields.duration.getValue() == 5 and not fields.duration.visible and not fields.builder.visible)
@@ -808,6 +817,15 @@ do
 		opener.steporder, heal.steporder, last.steporder = nil, nil, nil
 		parts.onListChanged()
 		assert(not child.moveup.visible and child.movedown.visible)
+		topClass = "combattracker_host"
+		child.onLockModeChanged(false)
+		assert(child.name.readonly and not child.idelete.visible and not child.movesteps.visible)
+		assert(not child.moveup.visible and not child.movedown.visible and fields.rollmod.readonly)
+		step_down.onButtonPress()
+		assert(aa.getOrderedSteps(action)[1] == opener)
+		topClass = "charsheet"
+		child.onLockModeChanged(false)
+		assert(not child.name.readonly and child.movedown.visible)
 		step_up.onButtonPress()
 		assert(not opener.steporder and not aa.moveStep(last, 1) and not aa.moveStep(heal, 2))
 		local refresh = watches[opener.path .. ".steporder:onUpdate"]
@@ -1021,8 +1039,95 @@ do
 	assert(not next(watches))
 	print("PASS NPC abilities and shared Traits actions link independently into Combat")
 
+	-- The GM's tracker lists actions on the combatant copy, including linked
+	-- rows with the same name. It must not create or modify sheet records.
+	do
+		local ct = record("combattracker.list.id-44", {npc=true})
+		local ability = DB.createChild(DB.createChild(ct, "abilities.abilitieslist"))
+		ct["abilities.abilitieslist"] = ability.parent
+		ability.name = "Trick"
+		local link = DB.createChild(ability, "combataction")
+		link.showincombat, link.gurpsactions = 1, {{type="effect",expression="Focus"}}
+		local traits = DB.createChild(DB.createChild(ct, "traits"), "combataction")
+		traits.showincombat, traits.gurpsactions = 1, {{type="heal",expression="2 HP"}}
+		local actions = DB.createChild(ct, "combat.actionlist")
+		ct["combat.actionlist"] = actions
+		local direct, blank = DB.createChild(actions), DB.createChild(actions)
+		direct.name, direct.gurpsactions = "Trick", {{type="damage",expression="1d cut"}, {type="heal",expression=""}}
+		blank.name, blank.gurpsactions = "Draft", {}
+		windows = {}
+		linked.window, linked.includestandalone = windowFor(ct), true
+		linked.onInit()
+		topClass = "combattracker_host"
+		local seen = {}
+		for _,w in ipairs(windows) do seen[w.getDatabaseNode()] = true end
+		assert(#windows==3 and seen[direct] and seen[link] and seen[traits])
+		assert(ct_icons.onFilter(windowFor(direct.gurpsactions[1])))
+		assert(not ct_icons.onFilter(windowFor(direct.gurpsactions[2])))
+		local oldSource, oldArrow, oldEditor = source, row.isteps, row.editor
+		local filters, cards = 0, 0
+		row.icons.applyFilter = function() filters=filters+1 end
+		row.isteps, row.editor, source = control(), control(), direct
+		ct_arrow.window, ct_arrow.getValue = row, row.isteps.getValue
+		ct_arrow.onInit()
+		row.onInit()
+		assert(row.source_name.getValue()=="Trick" and not row.run.visible and not row.abilityroll.visible)
+		assert(not row.editor.visible and row.icons.after=="isteps" and filters==1)
+		row.isteps.setValue(1)
+		ct_arrow.onValueChanged()
+		assert(row.editor.visible)
+		row.editor.subwindow = {list={applyFilter=function() cards=cards+1 end}}
+		direct.name="Riposte"
+		watches[direct.path..".name:onUpdate"]()
+		assert(row.source_name.tooltip=="Riposte" and ability.name=="Trick")
+		local oldCurrent=current
+		current=direct.gurpsactions[1]
+		current.parent={parent=direct}
+		result=nil
+		ActionsManager.performMultiAction=function(_,r,_,rolls) actor,result=r,rolls[1] end
+		button.onButtonPress()
+		ActionsManager.performMultiAction=multi
+		current=oldCurrent
+		assert(actor==ct and result.sWeapon=="Riposte" and result.sDamageType=="cut")
+		direct.gurpsactions[2].expression="1 HP"
+		watches[direct.path..".gurpsactions:onChildUpdate"]()
+		assert(row.run.visible and row.run.after=="isteps" and row.icons.after=="run" and filters==2 and cards==1)
+		assert(row.editor.visible)
+		row.isteps.setValue(0)
+		ct_arrow.onValueChanged()
+		assert(not row.editor.visible and row.run.visible)
+		row.onClose()
+		source = link
+		row.onInit()
+		assert(row.run.visible and row.run.after=="isteps" and row.abilityroll.visible)
+		assert(row.abilityroll.after=="run" and row.icons.after=="abilityroll")
+		row.onClose()
+		row.isteps, row.editor, source = oldArrow, oldEditor, oldSource
+		topClass = "charsheet"
+		traits.showincombat=0
+		watches[ct.path..".traits.combataction.showincombat:onUpdate"]({parent=traits})
+		assert(#windows==2)
+		direct.gurpsactions={}
+		watches[actions.path..".*.gurpsactions:onChildDeleted"]()
+		assert(#windows==1 and windows[1].getDatabaseNode()==link)
+		blank.gurpsactions={{type="roll",level=11}}
+		watches[actions.path..".*.gurpsactions:onChildUpdate"]()
+		assert(#windows==2)
+		table.remove(actions,2)
+		watches[actions.path..":onChildDeleted"]()
+		assert(#windows==1 and windows[1].getDatabaseNode()==link)
+		link.showincombat=0
+		watches[ct.path..".abilities.*.*.combataction.showincombat:onUpdate"]({parent=link})
+		assert(#windows==0)
+		linked.onClose()
+		linked.includestandalone=nil
+		assert(not next(watches))
+		print("PASS compact NPC actions, Steps toggle, filtered cards, linked rolls and cleanup")
+	end
+
 	local function checkDropdown(owner, action, isTrait)
 		local w = {getDatabaseNode = function() return owner end, iactions=arrow, actioneditor=control()}
+		arrow.setVisible = function(b) arrow.visible = b end
 		if owner == npc then w.traits_label = control() end
 		local icons, panel = sheet_icons, w.actioneditor
 		icons.self = icons
@@ -1042,6 +1147,7 @@ do
 		arrow.window, value, locked = w, 0, true
 		arrow.onInit()
 		aa.updateSheetActions(w, true)
+		assert(arrow.visible == (action ~= nil))
 		assert(not panel.visible and bindings == 0 and value == 0)
 		arrow.setValue(1)
 		if not action then
@@ -1182,4 +1288,114 @@ do
 	panel.onLockModeChanged(false)
 	assert(panel.actioneditor.visible and bindings == 4)
 	print("PASS the spell Details arrow shows compact steps when locked and the full editor when unlocked")
+end
+
+do
+	local w, events = sheet_row, {}
+	w.self = w
+	controls(w, "name points idelete")
+	DB.addHandler = function(path, event, fn) events[path .. ":" .. event] = fn end
+	DB.removeHandler = function(path, event, fn)
+		assert(events[path .. ":" .. event] == fn)
+		events[path .. ":" .. event] = nil
+	end
+	for _,kind in ipairs({"trait", "skilllist", "powerlist", "otherlist", "spelllist", "abilitieslist"}) do
+		local actor = kind == "abilitieslist" and record("npc.id-empty", {npc=true}) or a
+		local owner = kind == "trait" and DB.createChild(DB.createChild(a, "traits.adslist")) or ability(actor, kind, "Empty", 12)
+		if kind == "abilitieslist" then w.points, w.level = nil, control() end
+		local arrow, panel = control(), control()
+		w.getDatabaseNode = function() return owner end
+		w.iactions, w.actioneditor, w.idetails, w.details = nil, nil, nil, nil
+		if kind == "spelllist" then
+			w.idetails, w.details = arrow, panel
+			owner.class, owner.type, owner.time = "Regular", "IQ", "  "
+		else
+			w.iactions, w.actioneditor = arrow, panel
+			owner.page = "A page outside Spell Details"
+		end
+		arrow.setValue = function(v) arrow.value = v; panel.setVisible(v == 1) end
+		locked = true
+		w.onInit()
+		assert(not arrow.visible and not DB.getChild(owner, "combataction"))
+		assert((w.points or w.level).readonly)
+		locked = false
+		w.onLockModeChanged(false)
+		assert(arrow.visible and not DB.getChild(owner, "combataction"))
+		assert(not (w.points or w.level).readonly)
+		arrow.setValue(1)
+		locked = true
+		w.onLockModeChanged(true)
+		assert(not arrow.visible and not panel.visible and arrow.value == 0)
+		local changed = events[owner.path .. ":onChildUpdate"]
+		if kind == "spelllist" then
+			for _,field in ipairs({"page","college","resist","costmaintain","duration","time"}) do
+				owner[field] = "x"
+				changed()
+				assert(arrow.visible and not DB.getChild(owner, "combataction"))
+				owner[field] = nil
+				events[owner.path .. ":onChildDeleted"]()
+				assert(not arrow.visible)
+			end
+		end
+		local action = DB.createChild(owner, "combataction")
+		action.gurpsactions = {{type="heal", expression=" "}}
+		changed()
+		assert(not arrow.visible)
+		action.gurpsactions[1] = {type="roll", level=12, condition="manual"}
+		changed()
+		assert(arrow.visible)
+		arrow.setValue(1)
+		action.gurpsactions = {}
+		if kind == "spelllist" then owner.duration = "1 min" end
+		events[action.path .. ".gurpsactions:onChildDeleted"]()
+		if kind == "spelllist" then
+			assert(arrow.visible and panel.visible)
+			owner.duration = " "
+			changed()
+		end
+		assert(not arrow.visible and not panel.visible and arrow.value == 0)
+		w.onClose()
+		assert(not next(events))
+	end
+	print("PASS PC and NPC ability arrows while editing, locked action steps, spell details, live removal and cleanup")
+
+	local main = npc_main
+	local owner = record("npc.id-traits", {npc=true})
+	main.self, main.getDatabaseNode = main, function() return owner end
+	controls(main, "pts type divider1 strength dexterity intelligence health hitpoints will perception fatiguepoints")
+	controls(main, "basicspeed move sizemodifier reach swing thrust reactionmodifiers traits traits_label iactions actioneditor")
+	WindowManager.getAnyControlVisible = function(win, keys)
+		for _,key in ipairs(keys) do if win[key].isVisible() then return true end end
+		return false
+	end
+	local arrow = main.iactions
+	arrow.setValue = function(value) arrow.value = value; main.actioneditor.setVisible(value == 1) end
+	main.onInit()
+	assert(not arrow.visible and not main.traits_label.visible and not DB.getChild(owner, "traits"))
+	local traits = DB.createChild(owner, "traits")
+	local changed = events[traits.path .. ":onChildUpdate"]
+	traits.description = "Night Vision"
+	main.traits.setVisible(true)
+	changed()
+	assert(not arrow.visible and main.traits_label.visible and not DB.getChild(traits, "combataction"))
+	main.onLockModeChanged(false)
+	assert(arrow.visible and not main.traits.readonly)
+	local action = DB.createChild(traits, "combataction")
+	action.gurpsactions = {{type="heal", expression=" "}}
+	arrow.setValue(1)
+	main.onLockModeChanged(true)
+	assert(not arrow.visible and not main.actioneditor.visible and main.traits_label.visible)
+	assert(traits.description == "Night Vision" and main.traits.readonly)
+	main.traits.setVisible(false)
+	traits.description = ""
+	action.gurpsactions[1].expression = "1 HP"
+	changed()
+	assert(arrow.visible and main.traits_label.visible)
+	arrow.setValue(1)
+	action.gurpsactions = {}
+	events[action.path .. ".gurpsactions:onChildDeleted"]()
+	assert(not arrow.visible and not main.actioneditor.visible and not main.traits_label.visible)
+	main.onClose()
+	assert(not next(events))
+	print("PASS NPC Traits text, heading and action arrow visibility, lock changes and last-step removal")
 end

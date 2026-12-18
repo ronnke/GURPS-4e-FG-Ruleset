@@ -200,6 +200,11 @@
 		</sheetdata>
 	</windowclass>
 
+	<!-- Sheet and tracker combat rows supply their own padding after the last icon line. -->
+	<windowclass name="gurps_combat_action_icon" copy="gurps_action_icon">
+		<margins control="0,0,1,0" />
+	</windowclass>
+
 	<windowclass name="gurps_combat_action">
 		<script file="campaign/scripts/combat_action.lua" />
 		<sheetdata>
@@ -228,15 +233,17 @@
 					<top relation="relative" />
 					<left parent="isteps" anchor="right" offset="4" />
 					<right offset="-4" />
-					<sizelimits><minimum height="22" /></sizelimits>
+					<sizelimits><minimum height="23" /></sizelimits>
 				</anchored>
-				<class>gurps_action_icon</class>
+				<class>gurps_combat_action_icon</class>
 				<columns width="25" fillwidth="true" />
 			</list_gurps_action_parts>
 			<sub_content_section_top name="editor">
 				<class>gurps_action_editor</class>
 			</sub_content_section_top>
-			<spacer_content_top name="spacer_bottom" />
+			<spacer_content_top name="spacer_bottom">
+				<anchored height="2" />
+			</spacer_content_top>
 		</sheetdata>
 	</windowclass>
 

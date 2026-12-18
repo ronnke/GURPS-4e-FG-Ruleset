@@ -110,7 +110,9 @@ On the original **Skills**, **Spells**, **Powers**, **Other** or NPC **Abilities
 
 The **Combat** lightning button runs a sequence with two or more configured automatic steps. The opening ability roll counts as one, so a linked skill, spell, power or other ability needs only one follow-up set to **Always**, **Success** or **Failure**. Traits and standalone actions need two configured automatic steps. Blank and **Manual** steps do not count.
 
-Use the same dropdown arrow whether the sheet is locked or unlocked. On a locked sheet, the dropdown shows compact step icons. Hover for the step name, details, recipient and trigger where applicable. Click or drag an icon to use one step. On an unlocked sheet, the dropdown shows the full editor. If you change the lock while the dropdown is open, its contents switch in place. Spells use the existing **Details** arrow. The **Combat** tab keeps its own expand and collapse controls.
+On a locked sheet, an action arrow appears only when there is a configured step. This applies to **Traits**, **Skills**, **Powers** and **Other** on PCs, and **Traits** and **Abilities** on NPCs. An NPC’s Traits text remains visible without an arrow. A PC spell shows its **Details** arrow if it has a configured step or any spell detail. Unlock the sheet to see every arrow and add content to empty entries.
+
+The locked dropdown shows compact step icons. Hover for the step name, details, recipient and trigger where applicable. Click or drag an icon to use one step. Unlock the sheet to switch an open dropdown to the full editor. The **Combat** tab keeps its own expand and collapse controls.
 
 Choose a type, give the step a name and enter its details. Click **Add step** to save it. You can repeat any type. New steps go at the end. On an unlocked sheet, use the up and down arrows on a step to move it one place. The editor, compact icons and sequence all use the saved order. A linked ability always rolls first. Hover to see the name and values, click to use a single step or drag it to a target.
 

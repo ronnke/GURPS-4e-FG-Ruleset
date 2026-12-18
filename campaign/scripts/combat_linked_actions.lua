@@ -17,8 +17,19 @@ local function isShown(action)
 end
 
 function onInit()
+	if super and super.onInit then
+		super.onInit();
+	end
 	local node = window.getDatabaseNode();
 	local bNPC = not ActorManager.isPC(node);
+	-- The tracker combines both kinds in one read-only list. On the sheet
+	-- the standalone entries already have their own editable list.
+	if includestandalone then
+		watch(node, "combat.actionlist", "onChildAdded", self.refresh);
+		watch(node, "combat.actionlist", "onChildDeleted", self.refresh);
+		watch(node, "combat.actionlist.*.gurpsactions", "onChildUpdate", self.refresh);
+		watch(node, "combat.actionlist.*.gurpsactions", "onChildDeleted", self.refresh);
+	end
 	if bNPC then
 		watch(node, "traits.combataction.showincombat", "onUpdate", self.updateAction);
 		watch(node, "traits.combataction.gurpsactions", "onChildUpdate", self.updateAction);
@@ -46,6 +57,13 @@ function refresh()
 	local tShown = {};
 	local node = window.getDatabaseNode();
 	local bNPC = not ActorManager.isPC(node);
+	if includestandalone then
+		for _,action in ipairs(DB.getChildList(node, "combat.actionlist")) do
+			if AbilityActionsGURPS4e.hasConfiguredStep(action) then
+				tShown[DB.getPath(action)] = action;
+			end
+		end
+	end
 	if bNPC then
 		local action = DB.getChild(node, "traits.combataction");
 		if isShown(action) then
