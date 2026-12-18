@@ -40,16 +40,28 @@
 		</number_ct>
 	</template>
 
-	<template name="button_ct_damage_secondary">
-		<buttoncontrol>
+	<template name="combo_ct_damage_modifier">
+		<combobox>
 			<anchored height="20" />
-			<font>sheetlabel</font>
-			<frame name="fieldlight" offset="6,5,6,5" />
-			<stateframe>
-				<pressed name="fielddark" offset="6,5,6,5" nobaseframe="true" />
-			</stateframe>
-			<pressed offset="1,1" />
-		</buttoncontrol>
+			<invisible />
+			<listdirection>down</listdirection>
+			<center />
+			<script>
+				function onInit()
+					if super and super.onInit then
+						super.onInit();
+					end
+					addItems(DataCommon[choicefield[1]]);
+					if getValue() == "" then
+						setValue("None");
+					end
+				end
+
+				function onValueChanged()
+					window.onModifierChanged(getName(), getValue());
+				end
+			</script>
+		</combobox>
 	</template>
 
 	<!-- The artwork reserves the first 20 pixels for the symbol. -->
@@ -121,32 +133,32 @@
 				<center />
 				<readonly />
 			</stringcontrol>
-			<button_text name="prevhit">
-				<anchored to="type_display" position="righthigh" offset="12" width="23" />
-				<state text="&lt;" />
+			<buttoncontrol name="prevhit">
+				<anchored to="type_display" position="righthigh" offset="12" width="24" height="20" />
+				<icon normal="button_action_prevhit" pressed="button_action_prevhit_down" />
 				<tooltip textres="ct_damage_previous" />
 				<script>
 					function onButtonPress()
 						window.windowlist.selectHit(-1);
 					end
 				</script>
-			</button_text>
+			</buttoncontrol>
 			<stringcontrol name="hitcount">
 				<anchored to="prevhit" position="righthigh" offset="5" width="70" height="20" />
 				<font>sheetlabel</font>
 				<center />
 				<readonly />
 			</stringcontrol>
-			<button_text name="nexthit">
-				<anchored to="hitcount" position="righthigh" offset="5" width="23" />
-				<state text="&gt;" />
+			<buttoncontrol name="nexthit">
+				<anchored to="hitcount" position="righthigh" offset="5" width="24" height="20" />
+				<icon normal="button_action_nexthit" pressed="button_action_nexthit_down" />
 				<tooltip textres="ct_damage_next" />
 				<script>
 					function onButtonPress()
 						window.windowlist.selectHit(1);
 					end
 				</script>
-			</button_text>
+			</buttoncontrol>
 
 			<genericcontrol name="header_rule">
 				<anchored to="anchor_section" height="1">
@@ -168,19 +180,20 @@
 				<anchored to="damage" />
 				<static textres="ct_damage_label_damage" />
 			</label_ct_damage>
-			<button_ct_damage_secondary name="modifiers">
+			<button_ct_damage_action name="modifiers">
 				<anchored to="anchor_section" width="112">
 					<top parent="damage" />
-					<right offset="-8" />
+					<right offset="-5" />
 				</anchored>
-				<state textres="ct_damage_modifiers" />
+				<icon normal="button_action_modifiers" pressed="button_action_modifiers_down" />
+				<labelres>ct_damage_modifiers</labelres>
 				<tooltip textres="ct_damage_modifiers_tooltip" />
 				<script>
 					function onButtonPress()
 						window.toggleModifiers();
 					end
 				</script>
-			</button_ct_damage_secondary>
+			</button_ct_damage_action>
 			<number_ct_damage name="dr">
 				<anchored to="modifiers" position="lefthigh" offset="18" width="72" />
 			</number_ct_damage>
@@ -233,63 +246,27 @@
 				<static textres="ct_damage_label_armordivisor" />
 				<invisible />
 			</label_ct_damage>
-			<combobox name="hardened">
-				<anchored to="hitlocation" height="20">
+			<combo_ct_damage_modifier name="hardened">
+				<anchored to="hitlocation">
 					<top parent="armordivisortext" />
 					<left />
 					<right />
 				</anchored>
-				<invisible />
-				<listdirection>down</listdirection>
-				<script>
-					function onInit()
-						if super and super.onInit then
-							super.onInit();
-						end
-						addItems(DataCommon.aHardenedData);
-						if getValue() == "" then
-							setValue("None");
-						end
-					end
-
-					function onValueChanged()
-						window.saveTargetDefaults();
-						window.updateInjury();
-					end
-				</script>
-				<center />
-			</combobox>
+				<choicefield>aHardenedData</choicefield>
+			</combo_ct_damage_modifier>
 			<label_ct_damage name="label_hardened">
 				<anchored to="hardened" />
 				<static textres="ct_damage_label_hardened" />
 				<invisible />
 			</label_ct_damage>
-			<combobox name="injurytolerance">
-				<anchored height="20">
+			<combo_ct_damage_modifier name="injurytolerance">
+				<anchored>
 					<top parent="armordivisortext" />
 					<left parent="dr" offset="3" />
 					<right parent="modifiers" offset="-3" />
 				</anchored>
-				<invisible />
-				<listdirection>down</listdirection>
-				<script>
-					function onInit()
-						if super and super.onInit then
-							super.onInit();
-						end
-						addItems(DataCommon.aInjuryToleranceData);
-						if getValue() == "" then
-							setValue("None");
-						end
-					end
-
-					function onValueChanged()
-						window.saveTargetDefaults();
-						window.updateInjury();
-					end
-				</script>
-				<center />
-			</combobox>
+				<choicefield>aInjuryToleranceData</choicefield>
+			</combo_ct_damage_modifier>
 			<label_ct_damage name="label_injurytolerance">
 				<anchored to="injurytolerance" />
 				<static textres="ct_damage_label_injurytolerance" />
@@ -363,19 +340,20 @@
 				<anchored to="wounding" />
 				<static textres="ct_damage_wounding" />
 			</caption_ct_damage>
-			<button_ct_damage_secondary name="restore">
+			<button_ct_damage_action name="restore">
 				<anchored to="anchor_section" width="207">
 					<top anchor="bottom" relation="relative" offset="10" />
-					<right offset="-8" />
+					<right offset="-5" />
 				</anchored>
-				<state textres="ct_damage_label_injury" />
+				<icon normal="button_action_restore" pressed="button_action_restore_down" />
+				<labelres>ct_damage_label_injury</labelres>
 				<invisible />
 				<script>
 					function onButtonPress()
 						window.restoreInjury();
 					end
 				</script>
-			</button_ct_damage_secondary>
+			</button_ct_damage_action>
 			<stringcontrol name="messagetext">
 				<anchored to="anchor_section">
 					<top anchor="bottom" relation="relative" offset="5" />
@@ -413,15 +391,13 @@
 					end
 				</script>
 			</button_ct_damage_action>
-			<stringcontrol name="projection">
+			<genericcontrol name="projection">
 				<anchored height="20">
 					<top parent="apply" />
 					<left parent="anchor_section" offset="5" />
 					<right parent="discard" anchor="left" offset="-12" />
 				</anchored>
-				<font>sheetlabel</font>
-				<readonly />
-			</stringcontrol>
+			</genericcontrol>
 			<genericcontrol name="meter">
 				<anchored to="projection" position="insidetopleft" offset="108,6" width="90" height="8" />
 				<disabled />

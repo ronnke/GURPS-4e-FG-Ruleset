@@ -9,22 +9,20 @@ local _bShowRun;
 local _bAbility;
 
 function onInit()
+	local node = getDatabaseNode();
 	_bAbility = false;
 	_bShowRun = nil;
 	if source_name then
-		local node = getDatabaseNode();
 		_sName = DB.getPath(DB.getName(node) == "combataction" and DB.getParent(node) or node, "name");
 		DB.addHandler(_sName, "onUpdate", self.updateName);
 		self.updateName();
-		_bAbility = AbilityActionsGURPS4e.getOpeningAbility(getDatabaseNode()) ~= nil;
+		_bAbility = AbilityActionsGURPS4e.getOpeningAbility(node) ~= nil;
 		if abilityroll then
 			abilityroll.setVisible(_bAbility);
 		end
 	end
-	_sSteps = DB.getPath(getDatabaseNode(), "gurpsactions");
-	DB.addHandler(_sSteps, "onChildAdded", self.updateRun);
-	DB.addHandler(_sSteps, "onChildUpdate", self.updateRun);
-	DB.addHandler(_sSteps, "onChildDeleted", self.updateRun);
+	_sSteps = DB.getPath(node, "gurpsactions");
+	AbilityActionsGURPS4e.bindStepHandlers(_sSteps, DB.addHandler, self.updateRun);
 	self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 	self.updateRun();
 end
@@ -35,9 +33,7 @@ function onClose()
 		_sName = nil;
 	end
 	if _sSteps then
-		DB.removeHandler(_sSteps, "onChildAdded", self.updateRun);
-		DB.removeHandler(_sSteps, "onChildUpdate", self.updateRun);
-		DB.removeHandler(_sSteps, "onChildDeleted", self.updateRun);
+		AbilityActionsGURPS4e.bindStepHandlers(_sSteps, DB.removeHandler, self.updateRun);
 		_sSteps = nil;
 	end
 end

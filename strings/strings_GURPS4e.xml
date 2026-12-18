@@ -481,9 +481,8 @@
 	<string name="ct_damage_previous">Previous pending hit</string>
 	<string name="ct_damage_next">Next pending hit</string>
 	<string name="ct_damage_position">Hit %d of %d</string>
-	<string name="ct_damage_modifiers">+ Modifiers</string>
-	<string name="ct_damage_modifiers_active">+ Modifiers *</string>
-	<string name="ct_damage_modifiers_hide">− Modifiers</string>
+	<string name="ct_damage_modifiers">Modifiers</string>
+	<string name="ct_damage_modifiers_active">Modifiers *</string>
 	<string name="ct_damage_modifiers_tooltip">Show or hide armor divisor, Hardened and Injury Tolerance. Hardened and Injury Tolerance are remembered for future hits.</string>
 	<string name="ct_damage_type_imp">Impaling</string>
 	<string name="ct_damage_type_cut">Cutting</string>

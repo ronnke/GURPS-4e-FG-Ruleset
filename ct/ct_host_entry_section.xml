@@ -437,15 +437,8 @@
 		</sheetdata>
 	</windowclass>
 
-	<!-- Keep the icon strip and expanded cards in the same order, omitting draft steps. -->
 	<template name="list_ct_action_parts">
-		<list_gurps_action_parts>
-			<script>
-				function onFilter(w)
-					return AbilityActionsGURPS4e.isConfigured(w.getDatabaseNode());
-				end
-			</script>
-		</list_gurps_action_parts>
+		<list_gurps_configured_steps />
 	</template>
 
 	<!-- Declare the name and arrow before the buttons that anchor to them. -->

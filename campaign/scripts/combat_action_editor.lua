@@ -14,18 +14,15 @@ function onInit()
 	end
 	if showincombat then
 		_sSteps = DB.getPath(getDatabaseNode(), "gurpsactions");
-		DB.addHandler(_sSteps, "onChildAdded", self.updateActions);
-		DB.addHandler(_sSteps, "onChildUpdate", self.updateActions);
-		DB.addHandler(_sSteps, "onChildDeleted", self.updateActions);
+		AbilityActionsGURPS4e.bindStepHandlers(_sSteps, DB.addHandler, self.updateActions);
 	end
 	self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 end
 
 function onClose()
 	if _sSteps then
-		DB.removeHandler(_sSteps, "onChildAdded", self.updateActions);
-		DB.removeHandler(_sSteps, "onChildUpdate", self.updateActions);
-		DB.removeHandler(_sSteps, "onChildDeleted", self.updateActions);
+		AbilityActionsGURPS4e.bindStepHandlers(_sSteps, DB.removeHandler, self.updateActions);
+		_sSteps = nil;
 	end
 end
 

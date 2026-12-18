@@ -128,13 +128,22 @@
 					local tSteps;
 					for _,w in ipairs(getWindows()) do
 						if w.moveup then
-							tSteps = tSteps or AbilityActionsGURPS4e.getOrderedSteps(window.getDatabaseNode());
-							w.updatePosition(tSteps);
+							tSteps = w.updatePosition(tSteps);
 						end
 					end
 				end
 			</script>
 		</windowlist>
+	</template>
+	<!-- Locked sheet icons and tracker cards omit unfinished steps. -->
+	<template name="list_gurps_configured_steps">
+		<list_gurps_action_parts>
+			<script>
+				function onFilter(w)
+					return AbilityActionsGURPS4e.isConfigured(w.getDatabaseNode());
+				end
+			</script>
+		</list_gurps_action_parts>
 	</template>
 	<template name="button_gurps_action">
 		<buttoncontrol>
@@ -159,15 +168,11 @@
 			local _sSteps;
 			function onInit()
 				_sSteps = DB.getPath(getDatabaseNode(), "gurpsactions");
-				DB.addHandler(_sSteps, "onChildAdded", self.refresh);
-				DB.addHandler(_sSteps, "onChildUpdate", self.refresh);
-				DB.addHandler(_sSteps, "onChildDeleted", self.refresh);
+				AbilityActionsGURPS4e.bindStepHandlers(_sSteps, DB.addHandler, self.refresh);
 				self.refresh();
 			end
 			function onClose()
-				DB.removeHandler(_sSteps, "onChildAdded", self.refresh);
-				DB.removeHandler(_sSteps, "onChildUpdate", self.refresh);
-				DB.removeHandler(_sSteps, "onChildDeleted", self.refresh);
+				AbilityActionsGURPS4e.bindStepHandlers(_sSteps, DB.removeHandler, self.refresh);
 			end
 			function refresh()
 				local node = getDatabaseNode();
@@ -183,20 +188,15 @@
 			<button_run_action name="run">
 				<bounds>1,3,20,20</bounds>
 			</button_run_action>
-			<list_gurps_action_parts name="icons">
+			<list_gurps_configured_steps name="icons">
 				<anchored to="contentanchor">
 					<top relation="relative" />
 					<left />
 					<right />
 				</anchored>
-				<script>
-					function onFilter(w)
-						return AbilityActionsGURPS4e.isConfigured(w.getDatabaseNode());
-					end
-				</script>
 				<class>gurps_action_icon</class>
 				<columns width="25" fillwidth="true" />
-			</list_gurps_action_parts>
+			</list_gurps_configured_steps>
 		</sheetdata>
 	</windowclass>
 

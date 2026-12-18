@@ -28,11 +28,15 @@ function onLockModeChanged(bReadOnly)
 		_bReadOnly = bReadOnly or AbilityActionsGURPS4e.isTrackerAction(self);
 		name.setReadOnly(_bReadOnly);
 		idelete.setVisible(not _bReadOnly);
-		self.updatePosition(AbilityActionsGURPS4e.getOrderedSteps(windowlist.window.getDatabaseNode()));
+		self.updatePosition();
 	end
 end
 
 function updatePosition(tSteps)
+	-- Only editable cards need the order. Share it across a list refresh.
+	if not _bReadOnly and not tSteps then
+		tSteps = AbilityActionsGURPS4e.getOrderedSteps(windowlist.window.getDatabaseNode());
+	end
 	local node = getDatabaseNode();
 	local bMove = not _bReadOnly and #tSteps > 1;
 	movesteps.setVisible(bMove);
@@ -41,6 +45,7 @@ function updatePosition(tSteps)
 	if details.subwindow and DB.getValue(node, "type", "") == "roll" then
 		details.subwindow.updateDisplay();
 	end
+	return tSteps;
 end
 
 function onOrderChanged()

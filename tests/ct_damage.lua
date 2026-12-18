@@ -30,8 +30,16 @@ DB = {
 	getType=function(f) return type(f.value) end,
 	getName=function(f) return f.key end,
 	getChild=function(n,k) assert(k=="...") return actor end,
-	addHandler=function(p,e,f) handlers[p..e..tostring(f)]=f end,
-	removeHandler=function(p,e,f) handlers[p..e..tostring(f)]=nil end,
+	addHandler=function(p,e,f)
+		local key=p..":"..e
+		assert(not handlers[key],"duplicate damage handler for "..key)
+		handlers[key]=f
+	end,
+	removeHandler=function(p,e,f)
+		local key=p..":"..e
+		assert(handlers[key]==f,"unexpected damage handler for "..key)
+		handlers[key]=nil
+	end,
 	deleteNode=function(n)
 		assert(n==hit)
 		for i,w in ipairs(hits) do
@@ -58,9 +66,11 @@ local injury=InjuryManagerGURPS4e
 injury.getDamageTarget=function() return actor end
 injury.getLocationDR=function(_,s) return s=="Arm" and 3 or 4 end
 local pending,spent,shock,manual,reported,undone,automated,queued
-local effectDR,scope=0,"all"
-injury.getTakenEffects=function()
-	return {nDR=effectDR,nVuln=1,nReduce=1,tNotes={},tUsed=spent and {{node={path="effect"},kComp=1}} or {},
+local effectDR,scope,calculations=0,"all",0
+injury.getTakenEffects=function(_,_,_,_,_,track)
+	calculations=calculations+1
+	local used=track~=false and (spent and {{node={path="effect"},kComp=1}} or {}) or nil
+	return {nDR=effectDR,nVuln=1,nReduce=1,tNotes={},tUsed=used,
 		tDamage=pending and {tAdd={{dice={"d6"}}},tMult={},nAdd=0} or nil}
 end
 EffectManagerGURPS4e.getHitEffectDiceTotal=function() return 0,{} end
@@ -68,7 +78,11 @@ EffectManagerGURPS4e.requestHitEffectDice=noop
 EffectManagerGURPS4e.getEffectNodesByName=function() return {shock} end
 EffectManager.removeEffectByNode=function(_,n) assert(n==shock) shock=nil end
 EffectVarManager.getEffectVarFromNode=function() return "single" end
-EffectManager.applyEffectExpiration=noop
+local expirations=0
+EffectManager.applyEffectExpiration=function(node,index)
+	assert(node=="effect" and index==1)
+	expirations=expirations+1
+end
 DB.findNode=identity
 ActionsManagerGURPS4e.isInjuryResultPrivate=function(_,_,b) return b end
 ActionsManagerGURPS4e.outputInjuryResult=function(_,_,data) reported=data end
@@ -116,10 +130,48 @@ local function control(k)
 	return c
 end
 for _,k in ipairs(review.controls) do review[k]=control(k) end
+local widgets = {}
+review.projection.addTextWidget = function(opts)
+	assert(opts.font=="sheetlabel")
+	local w = {text=opts.text}
+	table.insert(widgets,w)
+	w.setText = function(s) w.text=s end
+	w.setColor = function(c) w.color=c end
+	w.getSize = function() return #w.text*6,16 end
+	w.setPosition = function(anchor,x,y) assert(anchor=="left"); w.x,w.y=x,y end
+	w.destroy = function() assert(table.remove(widgets)==w) end
+	return w
+end
+local function projectionText()
+	local parts, right = {}, 0
+	for i,w in ipairs(widgets) do
+		assert(w.y==(i%2==0 and -2 or 0))
+		assert(w.x-w.getSize()/2>=right and w.color==widgets[1].color)
+		right = w.x+w.getSize()/2
+		table.insert(parts,w.text)
+	end
+	local text = table.concat(parts," ")
+	assert(text==review.projection.tooltip)
+	return text
+end
 review.getDatabaseNode=function() return hit end
 review.self,review.windowlist=review,queue
+local function initModifier(combo,key,items)
+	combo.window=review
+	combo.getName=function() return key end
+	combo.addItems=function(choices) assert(choices and choices==items) end
+	combo.getValue=review[key].getValue
+	combo.setValue=function(v) hit[key]=v combo.onValueChanged() end
+	combo.onInit()
+end
+hit.hardened,hit.injurytolerance="",""
+initModifier(hardened_combo,"hardened",DataCommon.aHardenedData)
+initModifier(injurytolerance_combo,"injurytolerance",DataCommon.aInjuryToleranceData)
+assert(hit.hardened=="None" and hit.injurytolerance=="None")
+assert(not actor.damage_hardened and not actor.damage_injurytolerance)
 local undo=control()
-for button,c in pairs({[apply_button]=review.apply, [discard_button]=review.discard, [damage_undo_button]=undo}) do
+for button,c in pairs({[apply_button]=review.apply, [discard_button]=review.discard, [restore_button]=review.restore,
+		[modifiers_button]=review.modifiers, [damage_undo_button]=undo}) do
 	button.self=button
 	button.addTextWidget=function(opts)
 		assert(opts.font=="button-white")
@@ -134,6 +186,11 @@ for button,c in pairs({[apply_button]=review.apply, [discard_button]=review.disc
 	c.setCaption=button.setCaption
 end
 assert(undo.caption=="UNDO" and review.discard.caption=="Discard" and review.apply.caption=="Apply")
+assert(review.modifiers.caption=="Modifiers")
+review.modifiers.setIcons=function(normal,pressed)
+	assert(pressed==normal.."_down")
+	review.modifiers.icon=normal
+end
 queue.window={getDatabaseNode=function() return actor end, damage_undo=undo}
 queue.self=queue
 queue.getWindows=function(visible)
@@ -152,9 +209,9 @@ assert(review.title.value=="Mira  ·  Broadsword  ·  Swing")
 assert(hit.injury==9 and review.penetrating.value=="6" and review.wounding.value=="×1.5")
 assert(review.adjusted.value=="10" and review.effective_dr.value=="4")
 assert(review.lost.width==90 and review.remaining.width==32)
-assert(review.apply.caption=="Apply 9 injury" and review.projection.value=="HP  14 → 5")
+assert(review.apply.caption=="Apply 9 injury" and projectionText()=="HP  14 → 5")
 assert(review.messagetext.value:find("Major Wound") and review.messagetext.value:find("Knockdown"))
-assert(not review.nexthit.visible and not review.restore.visible)
+assert(not review.prevhit.visible and not review.nexthit.visible and not review.restore.visible)
 review.toggleModifiers()
 assert(review.hardened.visible and review.injurytolerance.visible)
 -- A skull hit that crosses zero must show the full loss and the HT penalty.
@@ -163,7 +220,7 @@ hit.hitlocation,hit.damagetype,hit.damage,hit.dr="Skull","imp",9,2
 review.updateInjury()
 assert(review.type_display.value=="Impaling" and review.effective_dr.value=="4")
 assert(review.penetrating.value=="5" and review.wounding.value=="×4" and hit.injury==20)
-assert(review.projection.value=="HP  15 → -5" and review.projection.color=="990F22")
+assert(projectionText()=="HP  15 → -5" and widgets[1].color=="FF990F22")
 assert(review.lost.visible and review.lost.width==90 and not review.remaining.visible)
 assert(review.messagetext.value=="Major Wound   ·   Knockdown (HT-10)   ·   Skull DR +2")
 local wound={sHitLocation="Skull",sDamageType="imp",nHP=15,nInjury=20,nKnockback=0}
@@ -179,32 +236,80 @@ hit.armordivisor=2
 review.updateInjury()
 assert(hit.injury==12 and review.effective_dr.value=="2" and review.type_display.value=="Cutting (2)")
 assert(review.type_display.tooltip=="Cutting (2)  ·  cut (2)")
-hit.hardened="1"
-review.saveTargetDefaults()
-review.updateInjury()
+-- Other pending hits may already have changed the remembered defaults.
+actor.damage_hardened="2"
+injurytolerance_combo.setValue("Diffuse")
+assert(actor.damage_hardened=="2" and actor.damage_injurytolerance=="Diffuse" and hit.injury==2)
+injurytolerance_combo.setValue("None")
+actor.damage_injurytolerance="Unliving"
+hardened_combo.setValue("1")
 assert(actor.damage_hardened=="1" and hit.injury==9)
+assert(actor.damage_injurytolerance=="Unliving")
+local beforeToggle=calculations
 review.toggleModifiers()
-assert(not review.hardened.visible and review.modifiers.text:find("*",1,true))
+assert(not review.hardened.visible and review.modifiers.caption=="Modifiers *")
+assert(review.modifiers.icon=="button_action_modifiers")
+review.toggleModifiers()
+assert(review.hardened.visible and review.modifiers.caption=="Modifiers")
+assert(review.modifiers.icon=="button_action_modifiers_open")
+assert(calculations==beforeToggle)
+print("PASS damage modifier controls preserve independent defaults and expand without recalculation")
 review.injury.setValue(3)
-assert(review.restore.visible and review.projection.value=="HP  14 → 11" and not review.messagetext.visible)
+assert(review.restore.visible and projectionText()=="HP  14 → 11" and not review.messagetext.visible)
+assert(review.restore.caption=="Use calculated injury (9)" and review.restore.tooltip==review.restore.caption)
 table.insert(hits,other)
 queue.onListChanged()
 assert(review.hitcount.value=="Hit 1 of 2" and queue.getWindows(true)[1]==review)
-queue.selectHit(-1)
+assert(review.prevhit.visible and review.nexthit.visible)
+prevhit_button.window,nexthit_button.window=review,review
+prevhit_button.onButtonPress()
 assert(queue.getWindows(true)[1]==other)
-queue.selectHit(1)
+nexthit_button.onButtonPress()
 assert(queue.getWindows(true)[1]==review and hit.injury==3)
 review.restoreInjury()
 assert(hit.injury==9 and not review.restore.visible)
 print("PASS inline damage breakdown, modifiers, caps, navigation and injury overrides")
 
-local effectsChanged=assert(handlers[actor.path..".effectsonChildUpdate"..tostring(queue.refreshHit)])
+do
+	local original, getPath, getWindows, sort = hits, DB.getPath, queue.getWindows, table.sort
+	local reads, scans, sorts, position, count = 0, 0, 0
+	hits={}
+	for i=50,1,-1 do
+		local node={path=string.format("queue.%02d",i)}
+		table.insert(hits,{getDatabaseNode=function() return node end,updateInjury=noop,
+			updatePosition=function(n,total) position,count=n,total end})
+	end
+	DB.getPath=function(...) reads=reads+1 return getPath(...) end
+	queue.getWindows=function(...) scans=scans+1 return getWindows(...) end
+	queue.onListChanged()
+	assert(position==1 and count==50 and reads<=50, "hit ordering should read each path once")
+	reads,scans=0,0
+	table.sort=function(...) sorts=sorts+1 return sort(...) end
+	queue.selectHit(-1)
+	assert(position==50 and getWindows(true)[1]==hits[1])
+	queue.selectHit(1)
+	assert(position==1 and getWindows(true)[1]==hits[50])
+	queue.selectHit(1)
+	assert(position==2 and scans==0 and reads==0 and sorts==0, "navigation rebuilt the pending hit list")
+	DB.getPath,queue.getWindows,table.sort=getPath,getWindows,sort
+	local selected=hits[49]
+	table.remove(hits,50)
+	queue.onListChanged()
+	assert(position==1 and count==49 and queue.getWindows(true)[1]==selected)
+	hits=original
+	queue.onListChanged()
+	assert(queue.getWindows(true)[1]==review)
+	print("PASS pending hit navigation reuses the ordered list and preserves selection after deletion")
+end
+
+local effectsChanged=assert(handlers[actor.path..".effects:onChildUpdate"])
 review.injury.setValue(2)
 effectDR=1
 effectsChanged()
 assert(hit.calculatedinjury==7 and hit.injury==2 and review.restore.visible)
-assert(review.restore.text=="Use calculated injury (7)" and review.apply.caption=="Apply 2 injury")
-assert(review.projection.value=="HP  14 → 12")
+assert(review.restore.caption=="Use calculated injury (7)" and review.apply.caption=="Apply 2 injury")
+assert(review.restore.tooltip==review.restore.caption)
+assert(projectionText()=="HP  14 → 12")
 -- A temporary match between the override and calculated amount must not reset the override.
 review.injury.setValue(3)
 effectDR=4
@@ -215,6 +320,16 @@ effectsChanged()
 assert(hit.calculatedinjury==7 and hit.injury==3)
 review.restoreInjury()
 assert(hit.injury==7 and not review.restore.visible)
+-- Clearing an override at the same value does not fire a value-change event.
+review.injury.setValue(9)
+effectDR=0
+effectsChanged()
+assert(hit.injury==9 and review.restore.visible)
+review.restoreInjury()
+assert(not review.restore.visible)
+effectDR=1
+effectsChanged()
+assert(hit.injury==7)
 review.injury.setValue(0)
 effectDR=0
 effectsChanged()
@@ -231,26 +346,37 @@ print("PASS effect refresh preserves manual injury until the GM restores automat
 
 pending=true
 review.updateInjury()
-assert(not review.apply.enabled and review.projection.value=="" and not review.lost.visible)
+assert(not review.apply.enabled and projectionText()=="" and not review.lost.visible)
 assert(review.adjusted.value=="…" and review.wounding.value=="…")
 review.applyDamage()
 assert(#errors==1 and #hits==2 and actor.injury==0)
 pending=false
-review.updateInjury()
+review.toggleModifiers()
+assert(review.apply.enabled and projectionText()=="HP  14 → 5")
 actor.injury=1
 review.applyDamage()
-assert(#errors==2 and #hits==2 and review.projection.value=="HP  13 → 4")
+assert(#errors==2 and #hits==2 and projectionText()=="HP  13 → 4")
 actor.injury=0
-queue.refreshHit()
+handlers[actor.path..".hps:onUpdate"]()
 hit.effectdice={{roll=4,key="test"}}
-review.applyDamage()
+do
+	local preview, pools=injury.getDamagePreview,injury.getInjuryPools
+	local before, projections, classifications=calculations,0,0
+	injury.getDamagePreview=function(...) projections=projections+1 return preview(...) end
+	injury.getInjuryPools=function(...) classifications=classifications+1 return pools(...) end
+	review.applyDamage()
+	injury.getDamagePreview,injury.getInjuryPools=preview,pools
+	assert(calculations==before+1 and projections==1 and classifications==1,
+		"Apply must use one fresh effect evaluation, projection and pool classification")
+end
 assert(actor.injury==9 and reported.bPrivateResult and shock and manual and undo.visible)
 assert(undo.tooltip=="Undo hit (HP  14 → 5)" and not undo.text)
 assert(#hits==1 and queue.getWindows(true)[1]==other)
 queue.undoHit()
 assert(undone and actor.injury==0 and not shock and not manual and not undo.visible)
 assert(saved.effectdice[1].roll==4 and saved.effectdice[1].key=="test" and saved.privatechat==1)
-assert(queue.getWindows(true)[1]==review)
+assert(queue.getWindows(true)[1]==review and review.hitcount.value=="Hit 2 of 2")
+assert(projectionText()=="HP  14 → 5")
 scope="off"
 review.applyDamage()
 assert(actor.injury==9 and shock and not manual and not queued and undo.visible)
@@ -275,10 +401,10 @@ hit={path="hit.4",damagetype="fat",damage=10,dr=4,hitlocation="Torso",armordivis
 	hardened="1",injurytolerance="None",privatechat=1}
 hits={review}
 queue.onListChanged()
-assert(review.projection.value=="FP  10 → 4" and review.apply.caption=="Apply 6 FP")
+assert(projectionText()=="FP  10 → 4" and review.apply.caption=="Apply 6 FP")
 hit.damagetype="con"
 review.updateInjury()
-assert(review.projection.value=="CP  2 → 8" and review.apply.caption=="Apply 6 CP" and not review.meter.visible)
+assert(projectionText()=="CP  2 → 8" and review.apply.caption=="Apply 6 CP" and not review.meter.visible)
 hit.damage=13
 for _,kind in ipairs({"fat","con","fat con","aff"}) do
 	hit.damagetype=kind
@@ -288,22 +414,34 @@ end
 hit.damage=10
 hit.damagetype="aff"
 review.updateInjury()
-assert(review.projection.value=="" and review.apply.caption=="Resolve hit")
+assert(projectionText()=="" and review.apply.caption=="Resolve hit")
 hit.damagetype="cut fat con"
 review.updateInjury()
-assert(review.projection.value=="HP  9 → 0   FP  10 → 1   CP  2 → 11")
+assert(projectionText()=="HP  9 → 0   FP  10 → 1   CP  2 → 11")
 assert(review.type_display.value=="cut fat con (2)" and not review.meter.visible)
 assert(review.messagetext.value=="Major Wound   ·   Knockdown (HT)")
 print("PASS only hits affecting HP show major wound and knockdown consequences")
 hit.damagetype="cut"
 hit.dr=50
+actor.hitpoints=20
+review.updateInjury()
+assert(projectionText()=="HP  15 → 15" and widgets[2].text=="→" and widgets[2].color=="FF075864")
+actor.hitpoints=14
 review.updateInjury()
 assert(review.apply.caption=="Resolve hit" and review.messagetext.value:find("No penetration"))
 shock=nil
 spent=true
+review.updateInjury()
+assert(expirations==0)
+-- The effect changed after the last preview. Refresh first, spend only on confirmation.
+effectDR=1
 review.applyDamage()
-assert(not undo.visible and actor.injury==5)
-spent=false
+assert(errors[#errors]==damageStrings.ct_damage_changed and review.effective_dr.value=="51")
+assert(expirations==0 and #hits==1 and actor.injury==5)
+review.applyDamage()
+assert(expirations==1 and not undo.visible and actor.injury==5)
+print("PASS Apply shares one fresh calculation with Undo and consumes single-use effects once")
+spent,effectDR=false,0
 automated=true
 actor.injury=0
 hit.path="hit.5"
@@ -322,11 +460,31 @@ queue.undoHit()
 assert(actor.controlpoints==2 and not undo.visible)
 review.removeEntry()
 assert(undo.visible)
-handlers[CombatManager.CT_ROUND.."onUpdate"..tostring(queue.clearUndo)]()
+handlers[CombatManager.CT_ROUND..":onUpdate"]()
 queue.undoHit()
 assert(not undo.visible and #hits==0)
 print("PASS automatic roll and turn-change guards, control point undo")
+for _,event in ipairs({"hps:onUpdate","fps:onUpdate","controlpoints:onUpdate",
+		"effects:onChildUpdate","effects:onChildDeleted","injuryrolls:onChildDeleted"}) do
+	hits={review}
+	queue.onListChanged()
+	review.removeEntry()
+	assert(undo.visible)
+	handlers[actor.path.."."..event]()
+	assert(not undo.visible and not handlers[CombatManager.CT_ROUND..":onUpdate"])
+end
+print("PASS pool, effect and injury roll changes invalidate undo and release temporary handlers")
+pending=true
+hits={review}
+queue.onListChanged()
+review.removeEntry()
+assert(#hits==0 and not undo.visible)
+pending=false
+hits={review}
+queue.onListChanged()
+review.removeEntry()
+assert(undo.visible)
 review.onClose()
 queue.onClose()
 assert(not next(handlers))
-print("PASS HP, FP, CP, affliction, stopped hits and consumed-effect undo guard")
+print("PASS pending dice block discard undo and closing the tracker releases active undo handlers")

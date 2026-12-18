@@ -5,6 +5,8 @@
 
 local _tKinds = { skilllist = "SKILL", spelllist = "SPELL", powerlist = "POWER", otherlist = "OTHER" };
 local _tNPCKinds = { abilitieslist = "ABILITY" };
+local _tNPCActionLists = { ["abilities.abilitieslist"] = true };
+local _tSpellDetails = { "page", "college", "resist", "costmaintain", "duration", "time" };
 local _tActionLists = {
 	["traits.adslist"] = true, ["traits.perkslist"] = true, ["traits.disadslist"] = true,
 	["traits.quirkslist"] = true, ["traits.featureslist"] = true,
@@ -18,8 +20,6 @@ local _tUnitLabels = { minute = "min", hour = "hr", day = "day" };
 function getActionTypes()
 	return { "roll", "heal", "damage", "effect" };
 end
-
-local _tNPCActionLists = { ["abilities.abilitieslist"] = true };
 
 function getSheetActionLists(bNPC)
 	return bNPC and _tNPCActionLists or _tActionLists;
@@ -62,10 +62,16 @@ function bindSheetActionHandlers(sPath, fn, onChanged)
 	fn(sPath .. ".combataction.gurpsactions", "onChildDeleted", onChanged);
 end
 
+function bindStepHandlers(sPath, fn, onChanged)
+	fn(sPath, "onChildAdded", onChanged);
+	fn(sPath, "onChildUpdate", onChanged);
+	fn(sPath, "onChildDeleted", onChanged);
+end
+
 local function hasSheetContent(w)
 	if w.idetails then
 		local node = w.getDatabaseNode();
-		for _,sField in ipairs({ "page", "college", "resist", "costmaintain", "duration", "time" }) do
+		for _,sField in ipairs(_tSpellDetails) do
 			if StringManager.trim(DB.getValue(node, sField, "")) ~= "" then
 				return true;
 			end
