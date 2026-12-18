@@ -367,6 +367,7 @@ function onInjury(rActor, nLostBefore, nInjury, tWound, bPrivateResult)
 			sHitLocation = tWound.sHitLocation or "",
 			sInjuryTolerance = tWound.sInjuryTolerance or "",
 			sDamageType = tWound.sDamageType or "",
+			tPools = tWound.tPools,
 			nInjury = nInjury,
 			nHP = nHP,
 		});

@@ -817,15 +817,26 @@ do
 		opener.steporder, heal.steporder, last.steporder = nil, nil, nil
 		parts.onListChanged()
 		assert(not child.moveup.visible and child.movedown.visible)
+		local ordered, orderReads = aa.getOrderedSteps, 0
+		aa.getOrderedSteps = function(node)
+			orderReads = orderReads + 1
+			return ordered(node)
+		end
 		topClass = "combattracker_host"
 		child.onLockModeChanged(false)
+		parts.onListChanged()
 		assert(child.name.readonly and not child.idelete.visible and not child.movesteps.visible)
 		assert(not child.moveup.visible and not child.movedown.visible and fields.rollmod.readonly)
 		step_down.onButtonPress()
-		assert(aa.getOrderedSteps(action)[1] == opener)
 		topClass = "charsheet"
+		child.onLockModeChanged(true)
+		parts.onListChanged()
+		assert(orderReads == 0, "read-only cards sorted steps for hidden move arrows")
 		child.onLockModeChanged(false)
+		assert(orderReads == 1 and ordered(action)[1] == opener)
+		aa.getOrderedSteps = ordered
 		assert(not child.name.readonly and child.movedown.visible)
+		print("PASS tracker and locked action cards skip step sorting until unlocked")
 		step_up.onButtonPress()
 		assert(not opener.steporder and not aa.moveStep(last, 1) and not aa.moveStep(heal, 2))
 		local refresh = watches[opener.path .. ".steporder:onUpdate"]
@@ -1062,8 +1073,8 @@ do
 		local seen = {}
 		for _,w in ipairs(windows) do seen[w.getDatabaseNode()] = true end
 		assert(#windows==3 and seen[direct] and seen[link] and seen[traits])
-		assert(ct_icons.onFilter(windowFor(direct.gurpsactions[1])))
-		assert(not ct_icons.onFilter(windowFor(direct.gurpsactions[2])))
+		assert(configured_steps.onFilter(windowFor(direct.gurpsactions[1])))
+		assert(not configured_steps.onFilter(windowFor(direct.gurpsactions[2])))
 		local oldSource, oldArrow, oldEditor = source, row.isteps, row.editor
 		local filters, cards = 0, 0
 		row.icons.applyFilter = function() filters=filters+1 end
@@ -1107,12 +1118,22 @@ do
 		traits.showincombat=0
 		watches[ct.path..".traits.combataction.showincombat:onUpdate"]({parent=traits})
 		assert(#windows==2)
+		local linkWindow = windows[1].getDatabaseNode()==link and windows[1] or windows[2]
+		local hasConfiguredStep = aa.hasConfiguredStep
+		aa.hasConfiguredStep = function(action)
+			assert(action==direct or action==blank, "standalone edit scanned unrelated actions")
+			return hasConfiguredStep(action)
+		end
 		direct.gurpsactions={}
-		watches[actions.path..".*.gurpsactions:onChildDeleted"]()
-		assert(#windows==1 and windows[1].getDatabaseNode()==link)
+		watches[actions.path..".*.gurpsactions:onChildDeleted"]({parent=direct})
+		assert(#windows==1 and windows[1]==linkWindow)
 		blank.gurpsactions={{type="roll",level=11}}
-		watches[actions.path..".*.gurpsactions:onChildUpdate"]()
-		assert(#windows==2)
+		local changed = watches[actions.path..".*.gurpsactions:onChildUpdate"]
+		changed({parent=blank})
+		changed({parent=blank})
+		assert(#windows==2 and windows[1]==linkWindow and windows[2].getDatabaseNode()==blank)
+		aa.hasConfiguredStep = hasConfiguredStep
+		print("PASS standalone tracker edits update only the affected action and preserve linked windows")
 		table.remove(actions,2)
 		watches[actions.path..":onChildDeleted"]()
 		assert(#windows==1 and windows[1].getDatabaseNode()==link)
@@ -1161,8 +1182,8 @@ do
 		local original = action.gurpsactions
 		local blank, manual = {type="heal", expression=" "}, {type="heal", expression="1 HP", condition="manual"}
 		action.gurpsactions = {blank, manual}
-		assert(not sheet_icon_filter.onFilter({getDatabaseNode=function() return blank end}))
-		assert(sheet_icon_filter.onFilter({getDatabaseNode=function() return manual end}))
+		assert(not configured_steps.onFilter(windowFor(blank)))
+		assert(configured_steps.onFilter(windowFor(manual)))
 		watches[action.path .. ".gurpsactions:onChildUpdate"]()
 		assert(left == 0 and not icons.run.visible and filtered == 2)
 		arrow.setValue(0)

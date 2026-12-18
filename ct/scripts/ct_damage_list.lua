@@ -6,74 +6,90 @@
 -- Keep selection local to this combatant. Filter the list, never move the
 -- database entries: outstanding effect dice still refer to their paths.
 local _sSelected;
+local _tHits = {};
+local _tPaths = {};
+local _nCurrent = 1;
 local _bFiltering = false;
 local _sActorPath;
 local _tUndo;
 local _bRestoring = false;
 
 function onFilter(w)
-	return not _sSelected or DB.getPath(w.getDatabaseNode()) == _sSelected;
+	return not _sSelected or (_tPaths[w] or DB.getPath(w.getDatabaseNode())) == _sSelected;
 end
 
-function selectHit(nStep)
-	if _bFiltering then
-		return;
+-- Membership changes and restores rebuild the order. Arrow clicks only move the index.
+local function rebuildHits(sCurrent)
+	_tHits = getWindows();
+	_tPaths = {};
+	_nCurrent = 1;
+	for _,w in ipairs(_tHits) do
+		_tPaths[w] = DB.getPath(w.getDatabaseNode());
 	end
-	local tHits = getWindows();
-	table.sort(tHits, function(a, b)
-		return DB.getPath(a.getDatabaseNode()) < DB.getPath(b.getDatabaseNode());
-	end);
-	local nCurrent = 1;
-	for i,w in ipairs(tHits) do
-		if _sSelected and self.onFilter(w) then
-			nCurrent = i;
+	table.sort(_tHits, function(a, b) return _tPaths[a] < _tPaths[b]; end);
+	for i,w in ipairs(_tHits) do
+		if _tPaths[w] == sCurrent then
+			_nCurrent = i;
 			break;
 		end
 	end
-	if #tHits == 0 then
+end
+
+function selectHit(nStep, sPreferredPath)
+	if _bFiltering or _bRestoring then
+		return;
+	end
+	if nStep == 0 or sPreferredPath then
+		rebuildHits(sPreferredPath or _sSelected);
+	end
+	if #_tHits == 0 then
 		_sSelected = nil;
 		return;
 	end
 
-	nCurrent = 1 + (nCurrent - 1 + nStep) % #tHits;
-	local w = tHits[nCurrent];
-	local sPath = DB.getPath(w.getDatabaseNode());
-	if _sSelected ~= sPath then
+	_nCurrent = 1 + (_nCurrent - 1 + nStep) % #_tHits;
+	local w = _tHits[_nCurrent];
+	local sPath = _tPaths[w];
+	if sPreferredPath or _sSelected ~= sPath then
 		_sSelected = sPath;
 		_bFiltering = true;
 		applyFilter();
 		_bFiltering = false;
 		w.updateInjury();
 	end
-	w.updatePosition(nCurrent, #tHits);
+	w.updatePosition(_nCurrent, #_tHits);
 end
 
 function onListChanged()
 	self.selectHit(0);
 end
 
-function refreshHit()
+-- Pool and effect edits both invalidate undo and change the visible preview.
+function onActorChanged()
+	self.clearUndo();
 	for _,w in ipairs(getWindows(true)) do
 		w.updateInjury();
 	end
+end
+
+local function watchActor(fn)
+	for _,sKey in ipairs({ "hps", "fps", "controlpoints" }) do
+		fn(_sActorPath .. "." .. sKey, "onUpdate", self.onActorChanged);
+	end
+	fn(_sActorPath .. ".effects", "onChildUpdate", self.onActorChanged);
+	fn(_sActorPath .. ".effects", "onChildDeleted", self.onActorChanged);
 end
 
 function isRestoring()
 	return _bRestoring;
 end
 
--- Keep one reversible action in the host window only. A turn change, pool
--- edit, effect change or subsequent roll invalidates the receipt.
+-- Watch turns and injury rolls only while the host has a hit to undo.
 local function watchUndo(fn)
 	fn(CombatManager.CT_ROUND, "onUpdate", self.clearUndo);
 	fn(CombatManager.CT_LIST .. ".*.active", "onUpdate", self.clearUndo);
-	for _,sKey in ipairs({ "hps", "fps", "controlpoints" }) do
-		fn(_sActorPath .. "." .. sKey, "onUpdate", self.clearUndo);
-	end
-	for _,sList in ipairs({ "effects", "injuryrolls" }) do
-		fn(_sActorPath .. "." .. sList, "onChildUpdate", self.clearUndo);
-		fn(_sActorPath .. "." .. sList, "onChildDeleted", self.clearUndo);
-	end
+	fn(_sActorPath .. ".injuryrolls", "onChildUpdate", self.clearUndo);
+	fn(_sActorPath .. ".injuryrolls", "onChildDeleted", self.clearUndo);
 end
 
 function clearUndo()
@@ -102,50 +118,57 @@ local function getShock(rActor)
 	return EffectManagerGURPS4e.getEffectNodesByName(rActor, InjuryManagerGURPS4e.SHOCK_EFFECT)[1];
 end
 
-function resolveHit(node, bApply, bPending)
+-- Apply once. Keep the before/after values only if this hit can be reversed.
+local function applyHit(node, rActor, tEntry)
+	local tSaved = snapshot(node);
+	local tPools = tEntry.tPreview;
+	local tPool = tPools[1];
+	local bHP = tPool and tPool.sPool == "HP";
+	local bPrior = bHP and (getShock(rActor) or #InjuryRollPendingManagerGURPS4e.getPendingNodes(rActor) > 0);
+	local tHit, bConsumed = InjuryManagerGURPS4e.applyDamageEntry(node, tEntry);
+	if not tHit or bConsumed or bPrior or #tPools ~= 1 or (bHP and tPool.nAfter <= 0)
+			or tHit.sKnockdownMode == ActionInjuryRoll.MODE_ROLL
+			or tHit.nInjury ~= math.abs(tPool.nAfter - tPool.nBefore) then
+		return;
+	end
+	if bHP then
+		tSaved.shock = getShock(rActor);
+	end
+	if tHit.sKnockdownMode == ActionInjuryRoll.MODE_MANUAL then
+		local tPending = InjuryRollPendingManagerGURPS4e.getPendingNodes(rActor, ActionInjuryRoll.KIND_KNOCKDOWN);
+		if #tPending ~= 1 then
+			return;
+		end
+		tSaved.pending = tPending[1];
+	end
+	tSaved.pool = tPool;
+	tSaved.private = tHit.bPrivateResult;
+	return tSaved;
+end
+
+function resolveHit(node, tEntry, bPending)
 	local rActor = Session.IsHost and InjuryManagerGURPS4e.getDamageTarget(node);
 	if not rActor or DB.getPath(node) ~= _sSelected then
 		return;
 	end
 	self.clearUndo();
-	local t = snapshot(node);
-	local sTooltip = Interface.getString("ct_damage_undo_discard");
-	if bApply then
-		local tPools = InjuryManagerGURPS4e.getDamagePreview(rActor, t.fields.damagetype, t.fields.injury or 0);
-		local v = tPools[1];
-		local bHP = v and v.sPool == "HP";
-		local bPrior = bHP and (getShock(rActor) or #InjuryRollPendingManagerGURPS4e.getPendingNodes(rActor) > 0);
-		local tHit, bConsumed = InjuryManagerGURPS4e.applyDamageEntry(node);
-		-- Never replay spent effects, death checks, automatic rolls or a
-		-- previous shock penalty. Only undo a single unchanged pool.
-		if not tHit or bConsumed or bPrior or #tPools ~= 1 or (bHP and v.nAfter <= 0)
-				or tHit.sKnockdownMode == ActionInjuryRoll.MODE_ROLL
-				or tHit.nInjury ~= math.abs(v.nAfter - v.nBefore) then
-			return;
-		end
-		if bHP then
-			t.shock = getShock(rActor);
-			-- An out-of-scope or immune combatant never requested a check.
-			if tHit.sKnockdownMode == ActionInjuryRoll.MODE_MANUAL then
-				local tPending = InjuryRollPendingManagerGURPS4e.getPendingNodes(rActor, ActionInjuryRoll.KIND_KNOCKDOWN);
-				if #tPending ~= 1 then
-					return;
-				end
-				t.pending = tPending[1];
-			end
-		end
-		t.pool = v;
-		t.private = tHit.bPrivateResult;
-		sTooltip = string.format(Interface.getString("ct_damage_undo"),
-			string.format(Interface.getString("ct_damage_projection"), v.sPool, v.nBefore, v.nAfter));
+	local tSaved;
+	if tEntry then
+		tSaved = applyHit(node, rActor, tEntry);
 	else
-		DB.deleteNode(node);
-		if bPending then
-			return;
+		if not bPending then
+			tSaved = snapshot(node);
 		end
+		DB.deleteNode(node);
 	end
-	_tUndo = t;
+	if not tSaved then
+		return;
+	end
+	_tUndo = tSaved;
 	watchUndo(DB.addHandler);
+	local sTooltip = tSaved.pool
+			and string.format(Interface.getString("ct_damage_undo"), InjuryManagerGURPS4e.formatDamageProjection(tSaved.pool))
+			or Interface.getString("ct_damage_undo_discard");
 	window.damage_undo.setTooltipText(sTooltip);
 	window.damage_undo.setVisible(true);
 end
@@ -207,18 +230,7 @@ function undoHit()
 	if not bOK then
 		error(sPath);
 	end
-	_sSelected = sPath;
-	applyFilter();
-	self.selectHit(0);
-	self.refreshHit();
-end
-
-local function watchActor(fn)
-	for _,sKey in ipairs({ "hps", "fps", "controlpoints" }) do
-		fn(_sActorPath .. "." .. sKey, "onUpdate", self.refreshHit);
-	end
-	fn(_sActorPath .. ".effects", "onChildUpdate", self.refreshHit);
-	fn(_sActorPath .. ".effects", "onChildDeleted", self.refreshHit);
+	self.selectHit(0, sPath);
 end
 
 function onInit()

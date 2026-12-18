@@ -54,6 +54,16 @@
 	<icon name="button_action_apply_down" file="graphics/buttons/button_action_apply_down.png" />
 	<icon name="button_action_discard" file="graphics/buttons/button_action_discard.png" />
 	<icon name="button_action_discard_down" file="graphics/buttons/button_action_discard_down.png" />
+	<icon name="button_action_modifiers" file="graphics/buttons/button_action_modifiers.png" />
+	<icon name="button_action_modifiers_down" file="graphics/buttons/button_action_modifiers_down.png" />
+	<icon name="button_action_modifiers_open" file="graphics/buttons/button_action_modifiers_open.png" />
+	<icon name="button_action_modifiers_open_down" file="graphics/buttons/button_action_modifiers_open_down.png" />
+	<icon name="button_action_restore" file="graphics/buttons/button_action_restore.png" />
+	<icon name="button_action_restore_down" file="graphics/buttons/button_action_restore_down.png" />
+	<icon name="button_action_prevhit" file="graphics/buttons/button_action_prevhit.png" />
+	<icon name="button_action_prevhit_down" file="graphics/buttons/button_action_prevhit_down.png" />
+	<icon name="button_action_nexthit" file="graphics/buttons/button_action_nexthit.png" />
+	<icon name="button_action_nexthit_down" file="graphics/buttons/button_action_nexthit_down.png" />
 
 	<icon name="button_action_halfdamage" file="graphics/buttons/button_action_halfd.png" />
 	<icon name="button_action_halfdamage_down" file="graphics/buttons/button_action_halfd_down.png" />

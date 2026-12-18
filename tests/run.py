@@ -61,6 +61,13 @@ for script in ET.fromstring(files["base.xml"]).findall("script"):
     file = script.attrib["file"]
     sources.append((script.attrib["name"], files[file], file))
 
+strings = {e.attrib["name"]: e.text for e in ET.fromstring(files["strings/strings_GURPS4e.xml"]).findall("string")}
+
+
+def strings_for(runtime, *prefixes):
+    return runtime.table_from({name: text for name, text in strings.items() if name.startswith(prefixes)})
+
+
 for suite in (
     "tests/regression.lua", "tests/character_party.lua", "tests/combat_equipment.lua", "tests/party_main.lua", "tests/ability_sequence.lua",
     "tests/effects.lua", "tests/actions.lua", "tests/requests.lua", "tests/ct_damage.lua",
@@ -71,34 +78,46 @@ for suite in (
     for source in sources:
         load_manager(*source)
     if suite == "tests/ct_damage.lua":
-        strings = ET.fromstring(files["strings/strings_GURPS4e.xml"])
-        runtime.globals().damageStrings = runtime.table_from(
-            {e.get("name"): e.text for e in strings.findall("string") if e.get("name", "").startswith(("ct_damage_", "button_apply"))}
-        )
+        runtime.globals().damageStrings = strings_for(runtime, "ct_damage_", "button_apply")
         damage = ET.fromstring(files["ct/ct_entry_damage.xml"])
         row = damage.find("windowclass[@name='ct_section_damage']")
         for name, element in (("review", row), ("queue", damage.find("template[@name='sub_ct_section_damage']/list_ct_pending_actions"))):
             path = element.find("script").get("file")
             load_manager(name, files[path], path)
         runtime.globals().review.controls = runtime.table_from([e.get("name") for e in row.find("sheetdata")])
+        modifier = damage.findtext("template[@name='combo_ct_damage_modifier']/combobox/script")
+        for control in row.findall("sheetdata/combo_ct_damage_modifier"):
+            name = control.attrib["name"] + "_combo"
+            load_manager(name, modifier, "ct/ct_entry_damage.xml")
+            runtime.globals()[name].choicefield = runtime.table_from([control.findtext("choicefield")])
         host = ET.fromstring(files["ct/ct_host_entry.xml"])
         assert host.find(".//sub_ct_section_damage[@name='sub_damage']") is not None
         caption = damage.findtext("template[@name='button_ct_damage_action']/buttoncontrol/script")
         icons = ET.fromstring(files["graphics/graphics_GURPS4e.xml"])
-        for key, parent in (("apply", row), ("discard", row), ("damage_undo", host)):
-            button = parent.find(f".//button_ct_damage_action[@name='{key}']")
+        def check_damage_icons(button, key):
             width = int(button.find("anchored").get("width"))
-            for state in ("normal", "pressed"):
-                asset = button.find("icon").get(state)
+            assets = [button.find("icon").get(state) for state in ("normal", "pressed")]
+            if key == "modifiers":
+                assert assets == ["button_action_modifiers", "button_action_modifiers_down"]
+                assets.extend(["button_action_modifiers_open", "button_action_modifiers_open_down"])
+            for asset in assets:
                 image = files[icons.find(f"icon[@name='{asset}']").get("file")]
                 assert int.from_bytes(image[16:20], "big") == 2 * width and int.from_bytes(image[20:24], "big") == 40
+
+        for key in ("prevhit", "nexthit"):
+            button = row.find(f"sheetdata/buttoncontrol[@name='{key}']")
+            assert button.find("anchored").get("height") == "20"
+            assert button.find("icon").get("normal") == "button_action_" + key
+            assert button.find("icon").get("pressed") == "button_action_" + key + "_down"
+            check_damage_icons(button, key)
+            load_manager(key + "_button", button.findtext("script"), "ct/ct_entry_damage.xml")
+        for key, parent in (("apply", row), ("discard", row), ("modifiers", row), ("restore", row), ("damage_undo", host)):
+            button = parent.find(f".//button_ct_damage_action[@name='{key}']")
+            check_damage_icons(button, key)
             load_manager(key + "_button", caption, "ct/ct_entry_damage.xml")
             runtime.globals()[key + "_button"].labelres = runtime.table_from([button.findtext("labelres")])
     if suite == "tests/party_main.lua":
-        strings = ET.fromstring(files["strings/strings_GURPS4e.xml"])
-        runtime.globals().partyStrings = runtime.table_from(
-            {e.get("name"): e.text for e in strings.findall("string") if e.get("name", "").startswith(("gurps_party_", "roll_tooltip_"))}
-        )
+        runtime.globals().partyStrings = strings_for(runtime, "gurps_party_", "roll_tooltip_")
         templates = ET.fromstring(files["ps/template_ps.xml"])
         for name in ("score_ps_gurps", "defense_ps_gurps"):
             script = templates.find(f"template[@name='{name}']//script")
@@ -117,10 +136,7 @@ for suite in (
         runtime.globals().coreManualEntry = manual_entry
         runtime.globals().gurpsManualEntry = files["utility/scripts/manualroll_entry_GURPS4e.lua"]
     if suite == "tests/combat_equipment.lua":
-        strings = ET.fromstring(files["strings/strings_GURPS4e.xml"])
-        runtime.globals().equipmentStrings = runtime.table_from(
-            {e.get("name"): e.text for e in strings.findall("string")}
-        )
+        runtime.globals().equipmentStrings = runtime.table_from(strings)
         load_manager("select_dialog", select_dialog, "utility/scripts/dialog_select.lua")
         defense = ET.fromstring(files["ct/ct_entry_defense.xml"])
         path = defense.find("windowclass[@name='ct_section_defense']/script").get("file")
@@ -146,21 +162,21 @@ for suite in (
                 else:
                     assert script is None
     if suite == "tests/character_party.lua":
-        strings = ET.fromstring(files["strings/strings_GURPS4e.xml"])
-        runtime.globals().actionStrings = runtime.table_from(
-            {e.get("name"): e.text for e in strings.findall("string") if e.get("name", "").startswith(("gurps_action_", "gurps_sequence_", "library_recordtype_single_", "gurps_party_attribute"))}
+        runtime.globals().actionStrings = strings_for(
+            runtime, "gurps_action_", "gurps_sequence_", "library_recordtype_single_", "gurps_party_attribute"
         )
         xml = "campaign/record_char_actions.xml"
         actions = ET.fromstring(files[xml])
         compact = actions.find("windowclass[@name='gurps_sheet_action_icons']")
-        assert compact.findtext("sheetdata/list_gurps_action_parts[@name='icons']/class") == "gurps_action_icon"
-        icon_list = compact.find("sheetdata/list_gurps_action_parts[@name='icons']")
+        icon_list = compact.find("sheetdata/list_gurps_configured_steps[@name='icons']")
+        assert icon_list.findtext("class") == "gurps_action_icon"
         assert icon_list.find("columns").get("fillwidth") == "true"
         assert icon_list.find("anchored/top").get("relation") == "relative"
         assert compact.find("sheetdata/button_run_action[@name='run']") is not None
         assert actions.find("windowclass[@name='gurps_action_icon']/sheetdata/button_gurps_action[@name='execute']") is not None
         load_manager("sheet_icons", compact.findtext("script"), xml)
-        load_manager("sheet_icon_filter", compact.findtext("sheetdata/list_gurps_action_parts/script"), xml)
+        configured = actions.find("template[@name='list_gurps_configured_steps']/list_gurps_action_parts")
+        load_manager("configured_steps", configured.findtext("script"), xml)
         card = actions.find("windowclass[@name='gurps_ability_action']/sheetdata")
         # Right-anchored controls are placed from right to left before the name fills the gap.
         names = [c.get("name") for c in card]
@@ -286,8 +302,7 @@ for suite in (
         assert steps.find("*[@name='list_iadd']") is None
         load_manager("ct_arrow", ET.fromstring(files["campaign/template_campaign.xml"]).findtext(
             "template[@name='button_listitem_isection_right']//script"), "campaign/template_campaign.xml")
-        ct_parts = tracker.find("template[@name='list_ct_action_parts']/list_gurps_action_parts")
-        load_manager("ct_icons", ct_parts.findtext("script"), "ct/ct_host_entry_section.xml")
+        assert tracker.find("template[@name='list_ct_action_parts']/list_gurps_configured_steps") is not None
         runtime.globals().ct_arrow.target = runtime.table_from([arrow.findtext("target")])
         section = actions.find("windowclass[@name='common_list_actions']/sheetdata")
         assert section.find("*[@name='add_ability']") is None and section.find("*[@name='list_iadd']") is not None
