@@ -99,6 +99,34 @@ assert(key == "CONDITION" and name == "All Out Defense (Dodge)" and inverted)
 EffectManager.applyEffectExpiration = expire
 print("PASS conditional aliases, literal names and posture groups")
 
+local presets = EffectBuilderManagerGURPS4e.getPresetItems()
+for id,label in pairs({
+	bound = "Bound; MOVE: =0; DEF: =0",
+	flying = "Flying",
+	cover_very_light = "Cover (Very Light); @ATK: -1 ranged",
+	cover_light = "Cover (Light); @ATK: -2 ranged",
+	cover_medium = "Cover (Medium); @ATK: -3 ranged",
+	cover_heavy = "Cover (Heavy); @ATK: -4 ranged",
+	cover_full = "Cover (Full); @ATK: disabled",
+}) do
+	assert(DataCommon.effectpresets[id].sName == label, id)
+	local name = EffectManager.parseEffect(label)[1]
+	assert(not EffectManagerGURPS4e.hasConditionButton(name), name)
+	assert(EffectManagerGURPS4e.isCondition(name) and DataCommon.condcomps[name], name)
+	if id:match("^cover_") then
+		assert(EffectManagerGURPS4e.getEffectConditionGroups(label).Cover, name)
+	end
+	local matches = 0
+	for _,item in ipairs(presets) do
+		if item.sText == name then
+			assert(item.sValue == label, name)
+			matches = matches + 1
+		end
+	end
+	assert(matches == 1, name)
+end
+print("PASS Bound, Flying and Cover presets, condition checks and token icons")
+
 -- Use real record classifiers. The database node and shortcut path resolve to the same item.
 local drops = CharDropManagerGURPS4e
 local record = {}
