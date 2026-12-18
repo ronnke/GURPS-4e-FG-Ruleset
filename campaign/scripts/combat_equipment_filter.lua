@@ -46,7 +46,6 @@ local function sortOptions(tOptions)
 		end
 		return sA < sB;
 	end);
-	-- Use the same case-insensitive grouping for sorting and numbering.
 	local sPrevious, nCopy = nil, 0;
 	for i,tOption in ipairs(tOptions) do
 		local sLabel = tOption.text:lower();

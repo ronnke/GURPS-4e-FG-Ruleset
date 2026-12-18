@@ -81,7 +81,6 @@ function updateSkills()
 			break;
 		end
 	end
-	-- Do not silently change the GM's check if a roster edit removes it.
 	if #tOld == 0 and #tNames > 0 then
 		sSelected = tNames[1];
 	end
@@ -124,7 +123,6 @@ function previewRow(w, bReset)
 end
 
 function onStackChanged()
-	-- Core consumes the stack during dispatch. Keep pending result IDs alive.
 	self.refreshPreviews(not _bRolling);
 end
 
@@ -175,7 +173,6 @@ function rollMember(w, sAttribute)
 	if sAttribute and (_bSkill or attribute.getValue() ~= sAttribute) then
 		self.selectAttribute(sAttribute);
 	else
-		-- Keep other members' results and in-flight check IDs intact.
 		self.previewRow(w, true);
 	end
 	dispatch(sMember);

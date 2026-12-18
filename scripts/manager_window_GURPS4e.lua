@@ -14,7 +14,6 @@ function scrollToPendingAction(cActions)
 	if WindowManager.getDatabasePath(wCombatant) ~= tPending.sCombatantPath then
 		return;
 	end
-	-- The damage list keeps the current hit in view as new hits arrive.
 	for _,wAction in ipairs(cActions.getWindows(tPending.sSection ~= "sub_damage")) do
 		if WindowManager.getDatabasePath(wAction) == tPending.sActionPath then
 			_tPendingActionScroll = nil;

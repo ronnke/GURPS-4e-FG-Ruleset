@@ -64,7 +64,6 @@
 		</combobox>
 	</template>
 
-	<!-- The artwork reserves the first 20 pixels for the symbol. -->
 	<template name="button_ct_damage_action">
 		<buttoncontrol>
 			<anchored height="20" />
@@ -273,7 +272,6 @@
 				<invisible />
 			</label_ct_damage>
 
-			<!-- The middle columns stretch with the tracker. Only injury is editable. -->
 			<genericcontrol name="breakdown">
 				<anchored to="anchor_section" height="44">
 					<top anchor="bottom" relation="relative" offset="10" />

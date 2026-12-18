@@ -441,7 +441,6 @@
 		<list_gurps_configured_steps />
 	</template>
 
-	<!-- Declare the name and arrow before the buttons that anchor to them. -->
 	<windowclass name="ct_listitem_action">
 		<script file="campaign/scripts/combat_action.lua" />
 		<sheetdata>

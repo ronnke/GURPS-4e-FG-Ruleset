@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- See license.html for attribution and copyright information. -->
 <root>
-	<!-- Only the host needs the extra 140 pixels for the Target column. -->
 	<windowclass name="partysheet_host" merge="join">
 		<sizelimits>
 			<minimum width="980" height="650" />
 		</sizelimits>
 	</windowclass>
 
-	<!-- CoreRPG reserves 15 pixels for the list scrollbar and 30 for edit/delete.
-	     Anchor the same columns from the right so extra width goes to names. -->
 	<windowclass name="ps_main_labels">
 		<sheetdata>
 			<anchor_ps_gurps_columns name="columns">
@@ -243,8 +240,6 @@
 		</sheetdata>
 	</windowclass>
 
-	<!-- CoreRPG comboboxes create the popup list in their own window. Keep
-	     these controls on the full Main page so the list can cover the roster. -->
 	<windowclass name="ps_main" merge="join">
 		<script file="ps/scripts/ps_main_rolls.lua" />
 		<sheetdata>

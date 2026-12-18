@@ -46,7 +46,6 @@ function updateEquipment(nodeChanged)
 	local bReadOnly = WindowManager.getWindowReadOnlyState(self);
 	local sField = DB.getName(nodeChanged);
 	if sField == "carried" then
-		-- One inventory item can supply entries in all three sections.
 		for _,sSection in pairs(_tEquipmentSections) do
 			local w = self[sSection].subwindow;
 			if w and w.list then
@@ -54,7 +53,6 @@ function updateEquipment(nodeChanged)
 			end
 		end
 	else
-		-- Shortcut updates supply the field. Deletions supply the parent list.
 		local nodeEntry = sField == "shortcut" and DB.getParent(nodeChanged);
 		local nodeList = nodeEntry and DB.getParent(nodeEntry) or nodeChanged;
 		local sSection = _tEquipmentSections[DB.getName(nodeList)];
