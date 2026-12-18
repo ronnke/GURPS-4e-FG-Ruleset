@@ -84,8 +84,8 @@
 			</label_list_content_number_right>
 
 			<spacer_list_content_button_label_right name="imodifier_header" />
-			<spacer_list_content_button_label_right name="idetail_header" />
 			<spacer_list_content_button_label_right name="spacer_roll" />
+			<spacer_list_content_button_label_right name="idetail_header" />
 
 			<label_list_content_noframe name="label_name">
 				<center />
@@ -95,14 +95,7 @@
 	</windowclass>
 
 	<windowclass name="char_spell">
-		<script>
-			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-			end
-			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "name", "points", "idelete" }, bReadOnly);
-			end
-		</script>
+		<script file="campaign/scripts/char_sheet_action_row.lua" />
 		<sheetdata>
 			<anchor_content_top />
 			<anchor_listitem_left_sm />
@@ -142,25 +135,25 @@
 				<state icon="modifiers" tooltipres="char_tooltip_modifiers" merge="resetandadd" />
 				<state icon="modifiers_down" merge="add" />
 				<target>modifiers</target>
-				<tabtarget next="level" prev="idetails" />
-			</button_listitem_isection_right>
-
-			<button_listitem_isection_right name="idetails">
-				<state icon="details" tooltipres="char_tooltip_details" merge="resetandadd" />
-				<state icon="details_down" merge="add" />
-				<target>details</target>
-				<tabtarget next="imodifier" prev="button_roll" />
+				<tabtarget next="level" prev="button_roll" />
 			</button_listitem_isection_right>
 
 			<button_listitem_rollable_right name="button_roll">
 				<rollable_button_spell />
 				<tooltip textres="char_tooltip_spell" />
-				<tabtarget next="idetails" prev="name" />
+				<tabtarget next="imodifier" prev="idetails" />
 			</button_listitem_rollable_right>
+
+			<button_listitem_isection_right name="idetails">
+				<state icon="details" tooltipres="char_tooltip_details" merge="resetandadd" />
+				<state icon="details_down" merge="add" />
+				<target>details</target>
+				<tabtarget next="button_roll" prev="name" />
+			</button_listitem_isection_right>
 
 			<string_listitem_center name="name">
 				<delaykeyupdate />
-				<tabtarget next="button_roll" />
+				<tabtarget next="idetails" />
 			</string_listitem_center>
 
 			<spacer_content_top name="spacer_section">

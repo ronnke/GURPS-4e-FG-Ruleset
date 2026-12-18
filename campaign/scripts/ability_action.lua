@@ -25,9 +25,9 @@ end
 
 function onLockModeChanged(bReadOnly)
 	if name then
-		_bReadOnly = bReadOnly;
-		name.setReadOnly(bReadOnly);
-		idelete.setVisible(not bReadOnly);
+		_bReadOnly = bReadOnly or AbilityActionsGURPS4e.isTrackerAction(self);
+		name.setReadOnly(_bReadOnly);
+		idelete.setVisible(not _bReadOnly);
 		self.updatePosition(AbilityActionsGURPS4e.getOrderedSteps(windowlist.window.getDatabaseNode()));
 	end
 end

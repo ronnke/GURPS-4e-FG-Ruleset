@@ -7,10 +7,94 @@
 
 <root>
 	<template name="sub_ct_section_damage">
-		<list_ct_pending_actions name="damage">
+		<list_ct_pending_actions>
 			<datasource>.damage</datasource>
 			<class>ct_section_damage</class>
+			<noscroll />
+			<script file="ct/scripts/ct_damage_list.lua" />
 		</list_ct_pending_actions>
+	</template>
+
+	<template name="label_ct_damage">
+		<label>
+			<anchored height="16">
+				<bottom anchor="top" offset="-2" />
+				<left />
+				<right />
+			</anchored>
+			<center />
+		</label>
+	</template>
+
+	<template name="number_ct_damage">
+		<number_ct>
+			<anchored width="56" height="20" />
+			<min>0</min>
+			<default>0</default>
+			<center />
+			<script>
+				function onValueChanged()
+					window.updateInjury();
+				end
+			</script>
+		</number_ct>
+	</template>
+
+	<template name="button_ct_damage_secondary">
+		<buttoncontrol>
+			<anchored height="20" />
+			<font>sheetlabel</font>
+			<frame name="fieldlight" offset="6,5,6,5" />
+			<stateframe>
+				<pressed name="fielddark" offset="6,5,6,5" nobaseframe="true" />
+			</stateframe>
+			<pressed offset="1,1" />
+		</buttoncontrol>
+	</template>
+
+	<!-- The artwork reserves the first 20 pixels for the symbol. -->
+	<template name="button_ct_damage_action">
+		<buttoncontrol>
+			<anchored height="20" />
+			<script>
+				local _caption;
+				function onInit()
+					self.setCaption(Interface.getString(labelres[1]));
+				end
+				function setCaption(sText)
+					if not _caption then
+						_caption = addTextWidget({ font = "button-white", text = sText });
+						_caption.setPosition("center", 10, 0);
+						_caption.setColor("FFFFFFFF");
+					else
+						_caption.setText(sText);
+					end
+				end
+			</script>
+		</buttoncontrol>
+	</template>
+
+	<template name="value_ct_damage">
+		<stringcontrol>
+			<anchored height="20">
+				<top parent="breakdown" offset="4" />
+			</anchored>
+			<font>sheetnumber</font>
+			<center />
+			<readonly />
+		</stringcontrol>
+	</template>
+
+	<template name="caption_ct_damage">
+		<label>
+			<anchored height="16">
+				<top anchor="bottom" />
+				<left />
+				<right />
+			</anchored>
+			<font>sheettext</font>
+			<center />
+		</label>
 	</template>
 
 	<windowclass name="ct_section_damage">
@@ -19,44 +103,97 @@
 			<icon_ct_section name="icon_section">
 				<icon>roll_damage</icon>
 			</icon_ct_section>
-
 			<anchor_ct_section name="anchor_section" />
 
-			<label name="label_damage">
-				<anchored to="anchor_section">
-					<top anchor="bottom" relation="relative" offset="10" />
+			<stringcontrol name="title">
+				<anchored to="anchor_section" height="20">
+					<top anchor="bottom" relation="relative" offset="6" />
 					<left offset="5" />
+					<right offset="-267" />
 				</anchored>
-				<static textres="ct_damage_label_damage" />
-			</label>
-			<number_ct name="damage">
-				<anchored to="label_damage" position="righthigh" offset="5" width="40" height="20" />
-				<description textres="ct_label_damage" />
+				<font>sheetlabel</font>
+				<readonly />
+			</stringcontrol>
+			<stringcontrol name="type_display">
+				<anchored to="title" position="righthigh" offset="7" width="115" height="20" />
+				<font>sheetlabel</font>
+				<color>#800000</color>
+				<center />
+				<readonly />
+			</stringcontrol>
+			<button_text name="prevhit">
+				<anchored to="type_display" position="righthigh" offset="12" width="23" />
+				<state text="&lt;" />
+				<tooltip textres="ct_damage_previous" />
 				<script>
-					function onValueChanged()
-						window.updateInjury();
+					function onButtonPress()
+						window.windowlist.selectHit(-1);
 					end
 				</script>
-				<default>0</default>
-				<min>0</min>
+			</button_text>
+			<stringcontrol name="hitcount">
+				<anchored to="prevhit" position="righthigh" offset="5" width="70" height="20" />
+				<font>sheetlabel</font>
 				<center />
-			</number_ct>
-
-			<label name="label_type">
-				<anchored to="damage" position="righthigh" offset="20" />
-				<static textres="ct_damage_label_type" />
-			</label>
-			<simplestring name="damagetype">
-				<anchored to="label_type" position="righthigh" offset="5" width="70" height="20" />
 				<readonly />
-			</simplestring>
+			</stringcontrol>
+			<button_text name="nexthit">
+				<anchored to="hitcount" position="righthigh" offset="5" width="23" />
+				<state text="&gt;" />
+				<tooltip textres="ct_damage_next" />
+				<script>
+					function onButtonPress()
+						window.windowlist.selectHit(1);
+					end
+				</script>
+			</button_text>
 
-			<label name="label_hitlocation">
-				<anchored to="damagetype" position="righthigh" offset="20" />
-				<static textres="ct_damage_label_hitlocation" />
-			</label>
+			<genericcontrol name="header_rule">
+				<anchored to="anchor_section" height="1">
+					<top anchor="bottom" relation="relative" offset="3" />
+					<left offset="5" />
+					<right offset="-5" />
+				</anchored>
+				<disabled />
+			</genericcontrol>
+
+			<number_ct_damage name="damage">
+				<anchored to="anchor_section" width="92">
+					<top anchor="bottom" relation="relative" offset="23" />
+					<left offset="7" />
+				</anchored>
+				<description textres="ct_label_damage" />
+			</number_ct_damage>
+			<label_ct_damage name="label_damage">
+				<anchored to="damage" />
+				<static textres="ct_damage_label_damage" />
+			</label_ct_damage>
+			<button_ct_damage_secondary name="modifiers">
+				<anchored to="anchor_section" width="112">
+					<top parent="damage" />
+					<right offset="-8" />
+				</anchored>
+				<state textres="ct_damage_modifiers" />
+				<tooltip textres="ct_damage_modifiers_tooltip" />
+				<script>
+					function onButtonPress()
+						window.toggleModifiers();
+					end
+				</script>
+			</button_ct_damage_secondary>
+			<number_ct_damage name="dr">
+				<anchored to="modifiers" position="lefthigh" offset="18" width="72" />
+			</number_ct_damage>
+			<label_ct_damage name="label_dr">
+				<anchored to="dr" />
+				<static textres="ct_damage_label_dr" />
+			</label_ct_damage>
 			<combobox name="hitlocation">
-				<anchored to="label_hitlocation" position="righthigh" offset="10" width="80" height="20" />
+				<anchored height="20">
+					<top parent="damage" />
+					<left parent="damage" anchor="right" offset="21" />
+					<right parent="dr" anchor="left" offset="-21" />
+				</anchored>
 				<listdirection>down</listdirection>
 				<script>
 					function onInit()
@@ -75,32 +212,34 @@
 				</script>
 				<center />
 			</combobox>
+			<label_ct_damage name="label_hitlocation">
+				<anchored to="hitlocation" />
+				<static textres="ct_damage_label_hitlocation" />
+			</label_ct_damage>
 
-			<label name="label_dr">
-				<anchored to="anchor_section">
-					<top anchor="bottom" relation="relative" offset="5" />
-					<left offset="5" />
+			<stringcontrol name="armordivisortext">
+				<anchored to="anchor_section" height="20">
+					<top anchor="bottom" relation="relative" offset="24" />
+					<left parent="damage" />
+					<right parent="damage" />
 				</anchored>
-				<static textres="ct_damage_label_dr" />
-			</label>
-			<number_ct name="dr">
-				<anchored to="label_dr" position="righthigh" offset="5" width="50" height="20" />
-				<script>
-					function onValueChanged()
-						window.updateInjury();
-					end
-				</script>
+				<font>sheettext</font>
 				<center />
-				<default>0</default>
-				<min>0</min>
-			</number_ct>
-
-			<label name="label_hardened">
-				<anchored to="dr" position="righthigh" offset="20" />
-				<static textres="ct_damage_label_hardened" />
-			</label>
+				<readonly />
+				<invisible />
+			</stringcontrol>
+			<label_ct_damage name="label_armordivisor">
+				<anchored to="armordivisortext" />
+				<static textres="ct_damage_label_armordivisor" />
+				<invisible />
+			</label_ct_damage>
 			<combobox name="hardened">
-				<anchored to="label_hardened" position="righthigh" offset="10" width="80" height="20" />
+				<anchored to="hitlocation" height="20">
+					<top parent="armordivisortext" />
+					<left />
+					<right />
+				</anchored>
+				<invisible />
 				<listdirection>down</listdirection>
 				<script>
 					function onInit()
@@ -120,25 +259,18 @@
 				</script>
 				<center />
 			</combobox>
-
-			<label name="label_armordivisor">
-				<anchored to="hardened" position="righthigh" offset="20" />
-				<static textres="ct_damage_label_armordivisor" />
-			</label>
-			<simplestring name="armordivisortext">
-				<anchored to="label_armordivisor" position="righthigh" offset="5" width="40" height="20" />
-				<readonly />
-			</simplestring>
-
-			<label name="label_injurytolerance">
-				<anchored to="anchor_section">
-					<top anchor="bottom" relation="relative" offset="5" />
-					<left offset="5" />
-				</anchored>
-				<static textres="ct_damage_label_injurytolerance" />
-			</label>
+			<label_ct_damage name="label_hardened">
+				<anchored to="hardened" />
+				<static textres="ct_damage_label_hardened" />
+				<invisible />
+			</label_ct_damage>
 			<combobox name="injurytolerance">
-				<anchored to="label_injurytolerance" position="righthigh" offset="10" width="120" height="20" />
+				<anchored height="20">
+					<top parent="armordivisortext" />
+					<left parent="dr" offset="3" />
+					<right parent="modifiers" offset="-3" />
+				</anchored>
+				<invisible />
 				<listdirection>down</listdirection>
 				<script>
 					function onInit()
@@ -158,55 +290,150 @@
 				</script>
 				<center />
 			</combobox>
+			<label_ct_damage name="label_injurytolerance">
+				<anchored to="injurytolerance" />
+				<static textres="ct_damage_label_injurytolerance" />
+				<invisible />
+			</label_ct_damage>
 
-			<label name="label_injury">
-				<anchored to="injurytolerance" position="righthigh" offset="20" />
-				<static textres="ct_damage_label_injury" />
-			</label>
+			<!-- The middle columns stretch with the tracker. Only injury is editable. -->
+			<genericcontrol name="breakdown">
+				<anchored to="anchor_section" height="44">
+					<top anchor="bottom" relation="relative" offset="10" />
+					<left offset="5" />
+					<right offset="-5" />
+				</anchored>
+				<disabled />
+			</genericcontrol>
+			<value_ct_damage name="adjusted">
+				<anchored width="78">
+					<left parent="breakdown" />
+				</anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_adjusted">
+				<anchored to="adjusted" />
+				<static textres="ct_damage_label_damage" />
+			</caption_ct_damage>
+			<value_ct_damage name="penetrating">
+				<anchored width="96">
+					<left parent="breakdown" anchor="center" offset="-48" />
+				</anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_penetrating">
+				<anchored to="penetrating" />
+				<static textres="ct_damage_penetrating" />
+			</caption_ct_damage>
+			<value_ct_damage name="effective_dr">
+				<anchored>
+					<left parent="adjusted" anchor="right" />
+					<right parent="penetrating" anchor="left" />
+				</anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_effective_dr">
+				<anchored to="effective_dr" />
+				<static textres="ct_damage_effective_dr" />
+			</caption_ct_damage>
 			<number_ct name="injury">
-				<anchored to="label_injury" position="righthigh" offset="10" width="40" height="20" />
+				<anchored to="breakdown" position="insidetopright" offset="10,4" width="58" height="20" />
+				<color>#800000</color>
+				<description textres="ct_label_injury" />
+				<tooltip textres="ct_damage_override_tooltip" />
+				<default>0</default>
+				<min>0</min>
+				<center />
 				<script>
 					function onValueChanged()
 						window.updateInjuryMessage();
 					end
 				</script>
-				<description textres="ct_label_injury" />
-				<default>0</default>
-				<min>0</min>
-				<center />
 			</number_ct>
-
-			<button_text name="apply">
-				<anchored to="injury" position="righthigh" offset="20" width="50" height="20" />
-				<tooltip textres="ct_toolip_damage_apply" />
-				<state textres="button_apply" />
+			<caption_ct_damage name="label_injury">
+				<anchored to="injury" />
+				<static textres="ct_damage_label_injury" />
+				<font>sheetlabel</font>
+				<color>#800000</color>
+			</caption_ct_damage>
+			<value_ct_damage name="wounding">
+				<anchored>
+					<left parent="penetrating" anchor="right" />
+					<right parent="injury" anchor="left" offset="-10" />
+				</anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_wounding">
+				<anchored to="wounding" />
+				<static textres="ct_damage_wounding" />
+			</caption_ct_damage>
+			<button_ct_damage_secondary name="restore">
+				<anchored to="anchor_section" width="207">
+					<top anchor="bottom" relation="relative" offset="10" />
+					<right offset="-8" />
+				</anchored>
+				<state textres="ct_damage_label_injury" />
+				<invisible />
 				<script>
 					function onButtonPress()
-						window.applyDamage();
+						window.restoreInjury();
 					end
 				</script>
-			</button_text>
-
-			<simplestring name="messagetext">
+			</button_ct_damage_secondary>
+			<stringcontrol name="messagetext">
 				<anchored to="anchor_section">
 					<top anchor="bottom" relation="relative" offset="5" />
 					<left offset="5" />
 					<right offset="-5" />
 				</anchored>
+				<multilinespacing>18</multilinespacing>
 				<font>sheetlabel</font>
 				<color>#800000</color>
-			</simplestring>
+				<readonly />
+			</stringcontrol>
 
-			<buttoncontrol>
-				<anchored to="anchor_section" position="righthigh" offset="-15,5" width="20" height="20" />
-				<icon normal="button_clear" pressed="button_clear_down" />
+			<button_ct_damage_action name="apply">
+				<anchored to="anchor_section" width="132">
+					<top anchor="bottom" relation="relative" offset="8" />
+					<right offset="-5" />
+				</anchored>
+				<icon normal="button_action_apply" pressed="button_action_apply_down" />
+				<tooltip textres="ct_toolip_damage_apply" />
+				<labelres>button_apply</labelres>
+				<script>
+					function onButtonPress()
+						window.applyDamage();
+					end
+				</script>
+			</button_ct_damage_action>
+			<button_ct_damage_action name="discard">
+				<anchored to="apply" position="lefthigh" offset="8" width="82" />
+				<icon normal="button_action_discard" pressed="button_action_discard_down" />
+				<labelres>ct_damage_discard</labelres>
 				<tooltip textres="ct_toolip_damage_clear" />
 				<script>
 					function onButtonPress()
 						window.removeEntry();
 					end
 				</script>
-			</buttoncontrol>
+			</button_ct_damage_action>
+			<stringcontrol name="projection">
+				<anchored height="20">
+					<top parent="apply" />
+					<left parent="anchor_section" offset="5" />
+					<right parent="discard" anchor="left" offset="-12" />
+				</anchored>
+				<font>sheetlabel</font>
+				<readonly />
+			</stringcontrol>
+			<genericcontrol name="meter">
+				<anchored to="projection" position="insidetopleft" offset="108,6" width="90" height="8" />
+				<disabled />
+			</genericcontrol>
+			<genericcontrol name="lost">
+				<anchored to="meter" position="insidetopleft" width="90" height="8" />
+				<disabled />
+			</genericcontrol>
+			<genericcontrol name="remaining">
+				<anchored to="meter" position="insidetopleft" width="90" height="8" />
+				<disabled />
+			</genericcontrol>
 
 			<genericcontrol name="spacer">
 				<anchored to="anchor_section" height="10">

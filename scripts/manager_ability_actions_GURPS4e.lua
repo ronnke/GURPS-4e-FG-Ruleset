@@ -56,10 +56,42 @@ function openSheetEditor(w, bReadOnly)
 	return true;
 end
 
-function updateSheetActions(w, bReadOnly)
-	if w.iactions.getValue() == 1 and not AbilityActionsGURPS4e.openSheetEditor(w, bReadOnly) then
-		w.iactions.setValue(0);
+function bindSheetActionHandlers(sPath, fn, onChanged)
+	fn(sPath, "onChildUpdate", onChanged);
+	fn(sPath, "onChildDeleted", onChanged);
+	fn(sPath .. ".combataction.gurpsactions", "onChildDeleted", onChanged);
+end
+
+local function hasSheetContent(w)
+	if w.idetails then
+		local node = w.getDatabaseNode();
+		for _,sField in ipairs({ "page", "college", "resist", "costmaintain", "duration", "time" }) do
+			if StringManager.trim(DB.getValue(node, sField, "")) ~= "" then
+				return true;
+			end
+		end
 	end
+	local action = getSheetAction(w, false);
+	return action and AbilityActionsGURPS4e.hasConfiguredStep(action) or false;
+end
+
+function updateSheetActions(w, bReadOnly)
+	-- Empty entries still need an arrow for adding the first step while editing.
+	local arrow = w.iactions or w.idetails;
+	local bShow = not bReadOnly or hasSheetContent(w);
+	arrow.setVisible(bShow);
+	if arrow.getValue() == 1 then
+		if not bShow then
+			arrow.setValue(0);
+		elseif w.iactions then
+			if not AbilityActionsGURPS4e.openSheetEditor(w, bReadOnly) then
+				arrow.setValue(0);
+			end
+		elseif w.details.subwindow then
+			AbilityActionsGURPS4e.openSheetEditor(w.details.subwindow, bReadOnly);
+		end
+	end
+	return bShow;
 end
 
 function getSheetActionSource(sRecord)
@@ -83,6 +115,11 @@ function getActionName(node)
 		end
 	end
 	return DB.getValue(node, "name", "");
+end
+
+-- An NPC sheet opened from the tracker can edit the same node as a read-only step card.
+function isTrackerAction(w)
+	return WindowManager.getTopWindow(w).getClass() == "combattracker_host";
 end
 
 -- A standalone editor can outlive a change to the owning sheet's lock.
@@ -133,7 +170,8 @@ function updateEffectControls(w)
 	w.unit.setVisible(bDuration);
 	w.initsource.setVisible(bTimed);
 	-- Only the saved step's number control is bound to the database.
-	if sExpire == "perm" and w.duration.getValue() ~= 0 and AbilityActionsGURPS4e.canEdit(w.getDatabaseNode()) then
+	if sExpire == "perm" and w.duration.getValue() ~= 0 and not AbilityActionsGURPS4e.isTrackerAction(w)
+			and AbilityActionsGURPS4e.canEdit(w.getDatabaseNode()) then
 		w.duration.setValue(0);
 	end
 end

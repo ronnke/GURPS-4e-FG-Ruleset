@@ -48,6 +48,13 @@
 	<icon name="button_action_parry" file="graphics/buttons/button_action_parry.png" />
 	<icon name="button_action_parry_down" file="graphics/buttons/button_action_parry_down.png" />
 
+	<icon name="button_action_undo" file="graphics/buttons/button_action_undo.png" />
+	<icon name="button_action_undo_down" file="graphics/buttons/button_action_undo_down.png" />
+	<icon name="button_action_apply" file="graphics/buttons/button_action_apply.png" />
+	<icon name="button_action_apply_down" file="graphics/buttons/button_action_apply_down.png" />
+	<icon name="button_action_discard" file="graphics/buttons/button_action_discard.png" />
+	<icon name="button_action_discard_down" file="graphics/buttons/button_action_discard_down.png" />
+
 	<icon name="button_action_halfdamage" file="graphics/buttons/button_action_halfd.png" />
 	<icon name="button_action_halfdamage_down" file="graphics/buttons/button_action_halfd_down.png" />
 

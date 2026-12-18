@@ -371,7 +371,8 @@ function onInjury(rActor, nLostBefore, nInjury, tWound, bPrivateResult)
 			nHP = nHP,
 		});
 		if tWoundEffects.nKnockdown then
-			ActionInjuryRoll.request(rActor, ActionInjuryRoll.KIND_KNOCKDOWN, tWoundEffects.nKnockdown, tWoundEffects.sLocation, tWoundEffects.bMalesOnly, bPrivateResult);
+			tWound.sKnockdownMode = ActionInjuryRoll.request(rActor, ActionInjuryRoll.KIND_KNOCKDOWN,
+				tWoundEffects.nKnockdown, tWoundEffects.sLocation, tWoundEffects.bMalesOnly, bPrivateResult);
 		end
 	end
 
@@ -467,10 +468,11 @@ function request(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
 	local rRoll = ActionInjuryRoll.getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult);
 	if (ActionInjuryRoll.getCombatantMode(rActor, sKind) == ActionInjuryRoll.MODE_ROLL) and (rRoll.nTarget > 0) and not bMalesOnly then
 		InjuryRollQueueManagerGURPS4e.enqueue(rActor, rRoll);
-		return;
+		return ActionInjuryRoll.MODE_ROLL;
 	end
 	InjuryRollPendingManagerGURPS4e.addPending(rActor, rRoll);
 	ActionInjuryRoll.remind(rActor, rRoll);
+	return ActionInjuryRoll.MODE_MANUAL;
 end
 
 function deliverMessage(rActor, sText, bPrivateResult)

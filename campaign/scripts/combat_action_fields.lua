@@ -26,7 +26,8 @@ end
 
 function toggleTarget()
 	local node = getDatabaseNode();
-	if DB.getValue(node, "type", "") ~= "roll" and AbilityActionsGURPS4e.canEdit(node) then
+	if not AbilityActionsGURPS4e.isTrackerAction(self) and DB.getValue(node, "type", "") ~= "roll"
+			and AbilityActionsGURPS4e.canEdit(node) then
 		DB.setValue(node, "seqtarget", "string", seqtarget.getValue() == "self" and "targets" or "self");
 	end
 end
@@ -51,7 +52,7 @@ function updateDisplay()
 		return;
 	end
 	local bOpening = sType == "roll" and AbilityActionsGURPS4e.getOpeningStep(group) == node;
-	local bLock = WindowManager.getWindowReadOnlyState(self);
+	local bLock = AbilityActionsGURPS4e.isTrackerAction(self) or WindowManager.getWindowReadOnlyState(self);
 	AbilityActionsGURPS4e.showFields(self, sType, bOpening, bLock);
 	recipient_label.setVisible(sType ~= "roll");
 	expression.setAnchor("right", "", "right", "absolute", sType == "effect" and -134 or -8);

@@ -213,15 +213,7 @@
 
 	<windowclass name="charsheet_trait_item">
 		<margins control="0,0,0,2" />
-		<script>
-			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-			end
-			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "name", "points", "idelete" }, bReadOnly);
-				AbilityActionsGURPS4e.updateSheetActions(self, bReadOnly);
-			end
-		</script>
+		<script file="campaign/scripts/char_sheet_action_row.lua" />
 		<sheetdata>
 			<anchor_content_top />
 			<anchor_listitem_left_sm />
@@ -248,7 +240,9 @@
 			<spacer_content_top name="spacer_section">
 				<anchored height="20" />
 			</spacer_content_top>
-			<sub_sheet_actions name="actioneditor" />
+			<sub_content_section_top name="actioneditor">
+				<invisible />
+			</sub_content_section_top>
 			<spacer_content_top name="spacer_bottom" />
 		</sheetdata>
 	</windowclass>

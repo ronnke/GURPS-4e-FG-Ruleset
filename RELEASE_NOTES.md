@@ -19,7 +19,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - On a PC, open the arrow beside any trait, skill, spell, power or entry under **Other** to add the same steps. Check **Show in Combat Actions** to use them from Combat. Edits appear in both places. Unchecking hides the row and keeps its steps.
 - For previously prepared abilities, **Import old steps** copies the old setup into an empty, unlocked ability editor. The original stays intact. Disabled sequences import as **Manual** steps.
 - In **Combat Actions**, the dice icon rolls only the linked ability. Use the lightning icon to run the full sequence. The opening ability check and one configured automatic follow-up are enough to show the lightning icon. Blank and Manual steps do not count. Rolls on the original ability tab still trigger follow-ups.
-- Open a trait or ability dropdown to see compact step icons with tooltips on a locked sheet or the full editor on an unlocked sheet. The view changes in place when you change the lock. Spells use the existing **Details** arrow.
+- Locked sheets hide empty action dropdowns in PC **Traits**, **Skills**, **Powers** and **Other**, and NPC **Traits** and **Abilities**. PC spells keep their **Details** arrow if any spell field in the dropdown has a value or a step is configured. Unlock the sheet to see all arrows and edit the steps.
 - Choose **Self** or **Targets** separately for each Heal, Damage or Effect step. A single sequence can damage several targets and heal the acting character once. Existing steps retain their previous targeting.
 - Roll steps use the acting character, including older steps saved as Targets. Sequences no longer trigger resistance rolls or deduct FP or other resources. Explicit `FPCOST` effects still work.
 - The opening roll controls **Success** and **Failure** steps. **Always** runs on either result and **Manual** runs only from its own icon. Hover over any step icon for details, click to use it or drag it to a target.
@@ -86,6 +86,10 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - `HT` and `CHECK` effects can filter on `knockdown`, `consciousness`, `death` and `stun`, as in `Hard to Kill 2; HT: +2 death`.
 
 ### Combat and damage
+- In the GM’s Combat Tracker, expand an NPC’s **Combat** section to find **Actions** beneath its weapons. The list includes standalone actions and configured ability and trait actions marked **Show in Combat**. Use the lightning button to run a sequence or click an individual step. Expand an action with its arrow to see the **Steps** cards. Use a card’s cog to inspect its settings. Edit actions on the NPC sheet.
+- The GM can review one pending hit at a time under each combatant. Use the arrows to switch hits. The preview shows effective DR, penetrating damage, the wounding modifier and the projected HP, FP or CP change.
+- Expand **Modifiers** for armor divisor, Hardened and Injury Tolerance. Edit **Injury** to override the result or use the calculated value again. **Resolve hit** processes a hit that causes no injury.
+- **Undo** reopens the last discarded or applied hit when it can be reversed safely. It is unavailable after a turn change, a subsequent change to the affected totals or effects, a spent effect, or an automatic follow-up roll. Undo does not erase chat messages.
 - Damage in parts, such as "1d imp, 2d cut", rolls each part as its own hit instead of one combined roll. A damage type after a comma, as in "6d cr, ex", belongs to the damage before it.
 - The CT damage window works out DR by hit location from equipped defenses. Layered armor adds (B286).
 - Damage dice use the dice skin for their damage type.

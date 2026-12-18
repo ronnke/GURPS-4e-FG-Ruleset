@@ -14,7 +14,8 @@ function scrollToPendingAction(cActions)
 	if WindowManager.getDatabasePath(wCombatant) ~= tPending.sCombatantPath then
 		return;
 	end
-	for _,wAction in ipairs(cActions.getWindows(true)) do
+	-- The damage list keeps the current hit in view as new hits arrive.
+	for _,wAction in ipairs(cActions.getWindows(tPending.sSection ~= "sub_damage")) do
 		if WindowManager.getDatabasePath(wAction) == tPending.sActionPath then
 			_tPendingActionScroll = nil;
 			wCombatant.windowlist.scrollToWindow(wCombatant, nil, true);
@@ -27,7 +28,7 @@ function showPendingAction(sActionPath, sCombatantPath, sSection)
 	if not sActionPath or sActionPath == "" or not sCombatantPath or sCombatantPath == "" then
 		return;
 	end
-	local tPending = { sActionPath = sActionPath, sCombatantPath = sCombatantPath };
+	local tPending = { sActionPath = sActionPath, sCombatantPath = sCombatantPath, sSection = sSection };
 	_tPendingActionScroll = tPending;
 	local sClass = Session.IsHost and "combattracker_host" or "combattracker_client";
 	local wTracker = Interface.openWindow(sClass, CombatManager.CT_MAIN_PATH);

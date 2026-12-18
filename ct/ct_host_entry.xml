@@ -57,6 +57,20 @@
 
 			<sub_ct_section_defenses name="sub_defenses" insertbefore="summary_targets" />
 			<sub_ct_section_damage name="sub_damage" insertbefore="summary_targets" />
+			<button_ct_damage_action name="damage_undo" insertbefore="summary_targets">
+				<anchored width="64">
+					<top parent="active_spacer_top" anchor="bottom" relation="relative" offset="3" />
+					<left anchor="center" offset="-32" />
+				</anchored>
+				<icon normal="button_action_undo" pressed="button_action_undo_down" />
+				<labelres>ct_damage_undo_label</labelres>
+				<invisible />
+				<script>
+					function onButtonPress()
+						window.sub_damage.undoHit();
+					end
+				</script>
+			</button_ct_damage_action>
 			<sub_ct_section_injuryrolls name="sub_injuryrolls" insertbefore="summary_targets" />
 		</sheetdata>
 	</windowclass>

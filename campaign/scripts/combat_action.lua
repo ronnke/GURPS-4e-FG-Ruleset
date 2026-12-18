@@ -12,7 +12,8 @@ function onInit()
 	_bAbility = false;
 	_bShowRun = nil;
 	if source_name then
-		_sName = DB.getPath(DB.getParent(getDatabaseNode()), "name");
+		local node = getDatabaseNode();
+		_sName = DB.getPath(DB.getName(node) == "combataction" and DB.getParent(node) or node, "name");
 		DB.addHandler(_sName, "onUpdate", self.updateName);
 		self.updateName();
 		_bAbility = AbilityActionsGURPS4e.getOpeningAbility(getDatabaseNode()) ~= nil;
@@ -43,9 +44,18 @@ end
 
 function updateName()
 	source_name.setValue(AbilityActionsGURPS4e.getActionName(getDatabaseNode()));
+	if AbilityActionsGURPS4e.isTrackerAction(self) then
+		source_name.setTooltipText(source_name.getValue());
+	end
 end
 
 function updateRun()
+	if AbilityActionsGURPS4e.isTrackerAction(self) then
+		icons.applyFilter();
+		if editor.subwindow then
+			editor.subwindow.list.applyFilter();
+		end
+	end
 	local bShow = AbilitySequenceGURPS4e.hasSequence(getDatabaseNode());
 	if bShow ~= _bShowRun then
 		_bShowRun = bShow;
