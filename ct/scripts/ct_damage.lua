@@ -100,6 +100,9 @@ function toggleModifiers()
 	else
 		updateModifierLabel();
 	end
+	if _bModifiers then
+		windowlist.revealDamage();
+	end
 end
 
 function onHitLocationChanged()
@@ -255,6 +258,9 @@ function updateInjuryMessage(tEntry)
 	injury.setReadOnly(bPending);
 	messagetext.setValue(sMessage);
 	messagetext.setVisible(sMessage ~= "");
+	if not tEntry and bOverride then
+		windowlist.revealDamage();
+	end
 	_sPreview = table.concat({ sProjection, sMessage, sApply, _sCalculation }, "|");
 	return tPreview;
 end
