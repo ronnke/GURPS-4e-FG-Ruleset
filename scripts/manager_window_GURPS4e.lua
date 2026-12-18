@@ -17,7 +17,7 @@ function scrollToPendingAction(cActions)
 	for _,wAction in ipairs(cActions.getWindows(tPending.sSection ~= "sub_damage")) do
 		if WindowManager.getDatabasePath(wAction) == tPending.sActionPath then
 			_tPendingActionScroll = nil;
-			wCombatant.windowlist.scrollToWindow(wCombatant, nil, true);
+			wCombatant.windowlist.scrollToWindow(wCombatant, cActions, true);
 			return;
 		end
 	end

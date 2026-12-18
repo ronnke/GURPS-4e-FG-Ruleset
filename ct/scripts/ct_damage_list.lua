@@ -13,7 +13,8 @@ local _tUndo;
 local _bRestoring = false;
 
 function revealDamage()
-	window.windowlist.scrollToWindow(window, nil, true);
+	-- Expanded weapons or action steps can make the actor taller than the list.
+	window.windowlist.scrollToWindow(window, _tUndo and window.damage_undo or self);
 end
 
 function onFilter(w)

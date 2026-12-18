@@ -193,8 +193,9 @@ review.modifiers.setIcons=function(normal,pressed)
 end
 queue.window={getDatabaseNode=function() return actor end, damage_undo=undo}
 local reveals = 0
-queue.window.windowlist={scrollToWindow=function(w)
+queue.window.windowlist={scrollToWindow=function(w, target)
 	assert(w == queue.window)
+	assert(target == (undo.visible and undo or queue), "reveal the damage controls even on oversized rows")
 	reveals = reveals + 1
 end}
 queue.self=queue
