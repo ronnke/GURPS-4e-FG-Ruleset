@@ -15,7 +15,6 @@ local function matchesAny(sRecord, tChecks)
 	return false;
 end
 
--- Return nil for unhandled sheet drops so parent controls can process them.
 function handleDrop(nodeActor, draginfo, sDestination)
 	if not draginfo.isType("shortcut") then
 		return;
@@ -35,12 +34,10 @@ function handleDrop(nodeActor, draginfo, sDestination)
 	local sCombatCheck = _tCombatChecks[sDestination];
 	if (sDestination == "combat" and matchesAny(sRecord, _tCombatChecks)) or
 			(sCombatCheck and LibraryDataGURPS4e[sCombatCheck](sRecord)) then
-		-- CoreRPG inserts into inventory and invokes the registered character callbacks.
 		return ItemManager.handleAnyDrop(nodeActor, draginfo);
 	end
 end
 
--- NPCs store combat entries directly. The NPC main tab consumes all shortcuts.
 function handleNPCDrop(nodeActor, draginfo, sDestination, bReadOnly)
 	if bReadOnly then
 		return true;

@@ -3,8 +3,6 @@
 -- attribution and copyright information.
 --
 
--- IDs correlate events, they do not authenticate the sender. Keep injury IDs
--- numeric for the timeout queue's oldest-first sort.
 local _nRequest = 0;
 local _nSession;
 
@@ -22,7 +20,6 @@ function take(tRequests, sId)
 	return tRequest;
 end
 
--- Snapshot keys before callbacks can synchronously replace or finish a request.
 function matchingKeys(tItems, fnMatch)
 	local tKeys = {};
 	for vKey,vItem in pairs(tItems) do
@@ -37,8 +34,6 @@ function ownsPC(rActor)
 	return rActor and ActorManager.isPC(rActor) and ActorManager.isOwner(rActor);
 end
 
--- CoreRPG passes only msg to OOB handlers. Compare a claimed identity with
--- host state, never use it alone to select an actor or authorize a result.
 function matchesOwner(rActor, sUser)
 	return rActor and (sUser or "") ~= "" and ActorManager.getOwner(rActor) == sUser;
 end

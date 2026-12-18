@@ -51,7 +51,6 @@ function onClose()
 	detach();
 end
 
--- A tracker edit should only re-evaluate the affected character's checks.
 local function bindTracker()
 	local rActor = _nodeChar and ActorManager.resolveActor(_nodeChar);
 	local nodeCT = rActor and ActorManager.getCTNode(rActor);
@@ -87,8 +86,6 @@ function bindMember()
 	end
 	detach();
 	portrait.update();
-	-- Only the normal CoreRPG name/link are shared. Do not create fields
-	-- on another player's sheet or copy their stats into partyinformation.
 	_nodeChar = PartyManager.mapPStoChar(getDatabaseNode());
 	if _nodeChar then
 		for sGroup,fn in pairs({
@@ -142,8 +139,6 @@ local function updatePool(rActor, sPool, sCurrent, sMaximum, fnStatus)
 	local cMax, cDivider = self[sPool .. "max"], self[sPool .. "divider"];
 	local nCurrent = value("attributes." .. sCurrent, 0);
 	local nMaximum = value("attributes." .. sMaximum, 0);
-	-- The CoreRPG bar clamps its fill. Keep the actual (possibly negative)
-	-- score in the readout and tooltip.
 	cBar.setMax(math.max(0, nMaximum));
 	cBar.setValue(nCurrent);
 	local sTip = sPool:upper() .. " " .. (_nodeChar and string.format("%d / %d", nCurrent, nMaximum) or "-");
@@ -194,8 +189,6 @@ end
 
 function refreshMove()
 	local sMove = value("attributes.move", "");
-	-- Current Move includes effects. Keep the original text from the
-	-- selected encumbrance row, where all five boxes mean overloaded.
 	local sBase;
 	if _sCTPath then
 		for i = 0, 4 do
@@ -217,8 +210,6 @@ function refreshMove()
 	end
 end
 
--- Build the same preview as the character sheet on hover, always from
--- the original score. This also handles checks disabled by an effect.
 function updateEffectTooltip(c, sAttribute)
 	if not _sCTPath then
 		return;
@@ -249,7 +240,6 @@ function refreshMember()
 			local rRoll = ActionAbility.getRoll("ATTRIBUTE", s:upper(), nBase);
 			nValue = ActionsManagerGURPS4e.getRollPreview(rActor, rRoll) or nBase;
 		end
-		-- Keep the sheet score visible. The colour and tooltip reflect the roll preview.
 		c.setValue(nBase and tostring(nBase) or "-");
 		c.setColor(effectColor(nValue, nBase));
 		c.setTooltipText(Interface.getString("gurps_party_" .. s:lower()));
