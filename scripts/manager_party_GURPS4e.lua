@@ -5,8 +5,10 @@
 
 ATTRIBUTES = { "ST", "DX", "IQ", "HT", "Will", "Per" };
 
+local ENABLE_GM_TAB = false;
+
 function onInit()
-	if Session.IsHost then
+	if ENABLE_GM_TAB and Session.IsHost then
 		WindowTabManager.registerTab("partysheet_host", { sName = "gurps", sTabRes = "tab_gurps_party", sClass = "ps_gurps" });
 	end
 end

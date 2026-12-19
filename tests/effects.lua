@@ -133,3 +133,80 @@ assert(damage == "1 fat")
 g.applyOngoingHealing(actor, {remainder={"fp"},node=hidden})
 assert(healing == "FP")
 print("PASS time units, counters, secret notices, hidden sources, fatigue costs and ongoing effects")
+
+-- Run both preset window scripts and CoreRPG's button handlers with in-memory controls.
+local function list(create)
+	local rows = {}
+	rows.getWindows = function() return rows end
+	rows.setVisible = function(v) rows.visible = v end
+	rows.createWindow = function()
+		local w = create()
+		table.insert(rows, w)
+		return w
+	end
+	return rows
+end
+local function presetItem()
+	local w = setmetatable({}, {__index = _G})
+	w.button = {setText = function(s) w.text = s end}
+	w.close = function() w.closed = true end
+	setfenv(assert(loadstring(presetItemScript)), w)()
+	return w
+end
+local function openPresets()
+	corePresets.lights_list = list(presetItem)
+	corePresets.conditions_list = list(presetItem)
+	presetPanel.super = corePresets
+	presetPanel.conditions_list = corePresets.conditions_list
+	presetPanel.conditions_label = {setVisible = function(v) assert(not v) end}
+	presetPanel.condition_groups = list(function()
+		local w = {buttons = list(presetItem)}
+		w.header = {setValue = function(s) w.title = s end}
+		return w
+	end)
+	presetPanel.onInit()
+	assert(corePresets.lights_list[1].text == "Torch" and not corePresets.lights_list[1].closed)
+	assert(corePresets.conditions_list.visible == false)
+	for _,w in ipairs(corePresets.conditions_list) do assert(w.closed) end
+	return presetPanel.condition_groups
+end
+VisionManager = {getLightPresetEffects = function() return {{sName="Torch"}} end}
+Interface.getString = function(key) return groupTitles[key] or key end
+local groups = openPresets()
+local titles = {"POSTURE", "HEALTH & INJURY", "HAZARDS", "OTHER"}
+local expected = {
+	{"Crawling", "Crouched", "Kneeling", "Mounted", "Prone", "Seated"},
+	{"Dead", "Destroyed", "Mental Stun", "Mental Stun (Will)", "Mortally Wounded", "Physical Stun", "Shock", "Surprised", "Unconscious"},
+	{"Blinded", "Drunk", "Nauseated", "On Fire", "On Fire (Partial)", "Tipsy"},
+	{"Grappled", "Pinned", "Spell On"},
+}
+local seen = {}
+assert(#groups == #titles)
+for i,group in ipairs(groups) do
+	assert(group.title == titles[i])
+	local names = expected[i]
+	assert(#group.buttons == #names and #names > 0)
+	for j,w in ipairs(group.buttons) do
+		assert(w.text == names[j] and not seen[w.text], w.text)
+		assert(j == 1 or group.buttons[j-1].text:lower() < w.text:lower(), w.text)
+		seen[w.text] = true
+		for field,value in pairs(g.getConditionEffect(w.text)) do
+			assert(w.getEffect()[field] == value, w.text .. " " .. field)
+		end
+	end
+end
+for _,s in ipairs(DataCommon.conditionnames) do assert(seen[s], s) end
+local will = groups[2].buttons[4]
+assert(will.text == "Mental Stun (Will)" and will.getEffect().sName:find("RECOVER: Will", 1, true))
+local clicked, dragged
+ActorManager.getActiveActor = function() return actor end
+ActionsManager.resolveAction = function(_, a, roll) assert(a == actor) clicked = roll end
+ActionsManager.performAction = function(drag, _, roll) assert(drag == "drag") dragged = roll end
+assert(will.onButtonPress() and will.onDragStart(nil, nil, nil, "drag"))
+assert(clicked.sType == "effect" and clicked.sDesc == dragged.sDesc and clicked.sDesc:find("RECOVER: Will", 1, true))
+ActionCore.setConditions({"zulu", "prone", "PRONE", "alpha", "pinned", "consciousness roll", "supine", "stunned"})
+groups = openPresets()
+assert(#groups == 2 and groups[1].title == "POSTURE" and #groups[1].buttons == 1)
+assert(groups[2].title == "OTHER" and #groups[2].buttons == 3)
+assert(groups[2].buttons[1].text == "Alpha" and groups[2].buttons[2].text == "Pinned" and groups[2].buttons[3].text == "Zulu")
+print("PASS alphabetical condition groups, native click and drag, hidden presets, lights and extension fallback")

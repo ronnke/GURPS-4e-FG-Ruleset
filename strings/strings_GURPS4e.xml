@@ -588,6 +588,10 @@
 	<string name="roll_tooltip_disabled_part">disabled</string>
 
 	<!-- Effects -->
+	<string name="effect_group_posture">POSTURE</string>
+	<string name="effect_group_injury">HEALTH &amp; INJURY</string>
+	<string name="effect_group_hazards">HAZARDS</string>
+	<string name="effect_group_other">OTHER</string>
 	<string name="effect_label_durunitrnd">SEC</string>
 	<string name="effect_tooltip_expiration_day">Duration in Days</string>
 	<string name="effect_tooltip_expiration_hour">Duration in Hours</string>
@@ -943,17 +947,12 @@
 	<string name="gurps_party_mod">Mod</string>
 	<string name="gurps_party_roll_attribute">Roll the selected attribute for the party</string>
 	<string name="gurps_party_roll_skill">Roll the selected skill for the party</string>
-	<string name="gurps_party_query">Attribute or skill</string>
-	<string name="gurps_party_preview">Refresh</string>
-	<string name="gurps_party_roll">Roll party</string>
-	<string name="gurps_party_secret">Secret roll</string>
-	<string name="gurps_party_hint">Enter ST, DX, IQ, HT, Will, Per or an exact skill name. Missing or duplicate matches are skipped.</string>
 	<string name="gurps_party_missing">No match</string>
 	<string name="gurps_party_ambiguous">Multiple matches</string>
 	<string name="gurps_party_notes">Private GM notes</string>
-	<string name="gurps_party_add">+ Resource</string>
+	<string name="gurps_party_add">Add resource</string>
 	<string name="gurps_party_resource">Resource name</string>
-	<string name="gurps_party_limits">Current / Maximum</string>
+	<string name="gurps_party_current_label">Current</string>
 	<string name="gurps_party_current">Current value</string>
 	<string name="gurps_party_maximum">Maximum value</string>
 

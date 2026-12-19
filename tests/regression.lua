@@ -102,7 +102,11 @@ print("PASS conditional aliases, literal names and posture groups")
 local presets = EffectBuilderManager.getPresetItems()
 for id,label in pairs({
 	bound = "Bound; MOVE: =0; DEF: =0",
+	crippled = "Crippled",
+	disarmed = "Disarmed",
 	flying = "Flying",
+	supine = "Supine; ATK: -4 melee; DEF: -3; @ATK: -2 ranged; MOVE: =1",
+	surrendered = "Surrendered",
 	cover_very_light = "Cover (Very Light); @ATK: -1 ranged",
 	cover_light = "Cover (Light); @ATK: -2 ranged",
 	cover_medium = "Cover (Medium); @ATK: -3 ranged",
@@ -115,6 +119,8 @@ for id,label in pairs({
 	assert(EffectManagerGURPS4e.isCondition(name) and DataCommon.condcomps[name], name)
 	if id:match("^cover_") then
 		assert(EffectManagerGURPS4e.getEffectConditionGroups(label).Cover, name)
+	elseif id == "supine" then
+		assert(EffectManagerGURPS4e.getEffectConditionGroups(label).Posture, name)
 	end
 	local matches = 0
 	for _,item in ipairs(presets) do
@@ -125,7 +131,15 @@ for id,label in pairs({
 	end
 	assert(matches == 1, name)
 end
-print("PASS Bound, Flying and Cover presets, condition checks and token icons")
+print("PASS built-in presets, condition checks, groups and token icons")
+
+assert(EffectManagerGURPS4e.isCondition("Consciousness Roll"))
+assert(not EffectManagerGURPS4e.hasConditionButton("Consciousness Roll"))
+assert(EffectManagerGURPS4e.hasConditionButton("Prone"))
+for _,item in ipairs(presets) do
+	assert(item.sText ~= "Consciousness Roll")
+end
+print("PASS Consciousness Roll remains registered without a button or preset")
 
 -- Use real record classifiers. The database node and shortcut path resolve to the same item.
 local drops = CharDropManager
@@ -352,6 +366,7 @@ EffectManager.processActorEffectsExpire = noop
 TableManager = { applyOngoingTable = noop }
 EffectManager.applyTurnChangeEffect = noop
 EffectManagerGURPS4e.incrementCounters = noop
+local startConsciousnessTurn = cm.onActorStartTurn
 cm.onActorStartTurn = noop
 InjuryRollQueueManager.recoverLostRolls = noop
 InjuryRollQueueManager.startQueue = noop
@@ -365,6 +380,7 @@ ActionInjury.request = function(who, kind)
 	requests = requests + 1
 end
 EffectManager.processEffects(current, nextActor)
+cm.onActorStartTurn = startConsciousnessTurn
 assert(requests == 1, "expected one recovery request for the skipped actor")
 print("PASS stun recovery on a skipped turn")
 
@@ -377,3 +393,25 @@ assert(not CombatManager.isActorToSkipTurn({}))
 OptionsManager.isOption = function(k) return k == "CTSD" end
 assert(CombatManager.isActorToSkipTurn({down = true}))
 print("PASS ten modifier slots and native skip fallback")
+
+-- Run the turn-start rule with one HP remaining, exactly zero, and negative HP.
+ActorManager.getCTNodeName = function() return "combattracker.list.id-1" end
+CombatManager.getTokenFromCT = noop
+ActionInjury.isImmune = function() return false end
+GameManager.getRecordFieldValue = DB.getValue
+ActorManager.isFaction = function(a, faction) return a.faction == faction end
+ActorEffectManager.getCombatantEffectNodes = function() return {} end
+local added
+EffectManager.addEffectByTable = function(_, effect) added = effect end
+for _,hp in ipairs({1, 0, -1}) do
+	added = nil
+	local target = { hitpoints = 10, injury = 10 - hp, faction = hp == 0 and "friend" or "foe" }
+	cm.onActorStartTurn(target)
+	if hp > 0 then
+		assert(not added)
+	else
+		assert(added and added.sName == "Consciousness Roll" and added.sApply == "action")
+		assert(added.nGMOnly == (target.faction == "friend" and 0 or 1))
+	end
+end
+print("PASS automatic Consciousness Roll at 0 HP and below, action expiry and visibility")

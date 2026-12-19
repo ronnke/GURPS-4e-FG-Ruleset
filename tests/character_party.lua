@@ -75,7 +75,7 @@ EffectVarManager.onInit()
 Session.IsHost = true
 EffectManagerGURPS4e.onInit()
 ps.onInit()
-assert(tabs.partysheet_host.sClass == "ps_gurps" and not tabs.partysheet_client)
+assert(not next(tabs) and not nodes.gurpsgm)
 record("gurpsgm", {public = true})
 local private = ps.getPrivateNode(roster[1])
 assert(private.path == "gurpsgm.id-1" and nodes.gurpsgm.public == false)
@@ -83,7 +83,7 @@ private.notes = "Secret"
 assert(ps.getPrivateNode({link = a.path}).notes == "Secret")
 assert(not a.notes and not roster[1].notes and not ps.getPrivateNode(roster[2]).notes)
 assert(not ps.getPrivateNode(roster[3]))
-print("PASS GM-only tab, private records and relinking")
+print("PASS GM tab disabled for host and clients, private records and relinking")
 
 aa.onInit()
 ActionAbility.onInit()

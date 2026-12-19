@@ -372,7 +372,7 @@ function registerEffectQueries()
 		addCondition(s);
 	end
 	for sPreset,tPreset in pairs(DataCommon.conditionpresets or {}) do
-		addCondition(tPreset.sEffectName or sPreset);
+		addCondition(tPreset.sEffectName or sPreset, tPreset.bNoButton);
 	end
 	for sAlias,tMembers in pairs(DataCommon.conditionaliases or {}) do
 		addCondition(sAlias, true);
