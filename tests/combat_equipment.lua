@@ -94,6 +94,45 @@ local function controls(row, names)
 	for key in names:gmatch("%S+") do row[key] = control() end
 end
 
+for _,section in ipairs({section_meleecombat, section_rangedcombat, section_defenses, section_actions}) do
+	local items = {}
+	for _,name in ipairs(section.control_names) do
+		local c = control()
+		c.getName = function() return name end
+		c.setReadOnly = function(value) c.readonly = value end
+		c.visible = name ~= "idelete_header"
+		section[name] = c
+		table.insert(items, c)
+	end
+	section.self, section.getControls = section, function() return items end
+	combat_header.window, combat_toggle.window, combat_toggle.self = section, section, combat_toggle
+	local toggle = section.section_toggle
+	combat_toggle.getValue = toggle.getValue
+	toggle.updateAddButton = combat_toggle.updateAddButton
+	toggle.setValue = function(value) toggle.value = value; combat_toggle.onValueChanged() end
+	section.onInit()
+	assert(toggle.value == 0 and section.list.visible and section.list_iadd.visible)
+	assert(not combat_header.onClickDown(2) and combat_header.onClickDown(1))
+	combat_header.onClickRelease(1)
+	for _,c in ipairs(items) do
+		assert(c.visible == (c == section.header or c == toggle), c.getName())
+	end
+	locked = true
+	section.onLockModeChanged(locked)
+	combat_header.onClickRelease(1)
+	for _,c in ipairs(items) do
+		assert(c.visible == (c ~= section.list_iadd and c ~= section.idelete_header), c.getName())
+	end
+	if section == section_actions then assert(section.list.readonly and section.linked.visible) end
+	toggle.setValue(1)
+	locked = false
+	section.onLockModeChanged(locked)
+	assert(not section.list_iadd.visible)
+	toggle.setValue(0)
+	assert(section.list_iadd.visible)
+end
+print("PASS all four Combat sections collapse and restore their lists and columns across lock changes")
+
 local w, filter = combat_contents, combat_equipment_filter
 local inventory = DB.createChild(pc, "inventorylist")
 local sections = { "meleecombat", "rangedcombat", "defenses" }

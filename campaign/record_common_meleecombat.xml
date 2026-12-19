@@ -12,7 +12,7 @@
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
+				section_toggle.updateAddButton(bReadOnly);
 			end
 			function onDrop(_, _, draginfo)
 				return CharDropManager.handleDrop(getDatabaseNode(), draginfo, "melee");
@@ -22,15 +22,11 @@
 			<anchor_content_top />
 			<anchor_content_bottom />
 
-			<label_charframetop name="header">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="2" postoffset="2" />
-					<left offset="10" />
-					<right offset="-10" />
-				</anchored>
+			<label_combat_section name="header">
 				<static textres="char_label_combat_melee" />
 				<icons>char_combat_melee</icons>
-			</label_charframetop>
+			</label_combat_section>
+			<button_combat_section_toggle name="section_toggle" />
 
 			<button_iadd name="list_iadd">
 				<anchored to="header" position="insidetopright" offset="5,0" />
@@ -47,7 +43,7 @@
 				<sortby><control>name</control></sortby>
 				<newfocus>name</newfocus>
 			</list_content_labeled_alternating_top>
-			<scrollbar_list />
+			<scrollbar_list name="list_scrollbar" />
 
 			<anchor_list_content_label_left />
 			<anchor_list_content_label_right />

@@ -8,7 +8,7 @@ function onInit()
 end
 
 function onLockModeChanged(bReadOnly)
-	list_iadd.setVisible(not bReadOnly);
+	section_toggle.updateAddButton(bReadOnly);
 	list.setReadOnly(bReadOnly);
 end
 

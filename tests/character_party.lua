@@ -278,6 +278,8 @@ local function controls(w, names)
 end
 local section, draft, fields = combat_action_list, combat_action_add, combat_action_fields
 controls(section, "list_iadd list")
+section.section_toggle = combat_toggle
+combat_toggle.window, combat_toggle.getValue = section, function() return 0 end
 controls(row, "name isteps run icons idelete")
 controls(editor, "toolbar list_iadd list label_steps frame")
 controls(child, "execute kind name idelete movesteps moveup movedown details")

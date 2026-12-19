@@ -77,6 +77,7 @@ The automated queue tests cover 30 combinations of caster identity, roll complet
 
 ### Character and party sheets
 
+- On both PC and NPC Combat tabs, click each section title and its toggle. Check that each list collapses independently, the next header moves up, and the defense summary stays visible. Collapse Actions with standalone and linked rows, lock the sheet, then expand it. Verify both sets of rows return and the add button stays hidden until unlock.
 - Reroll a single member while another result is visible and a third is pending. Verify both unrelated results remain visible once their dice land.
 - Open an imported PC with hidden flags on unlinked combat entries. Verify visibility while locked and unlocked, including parries and location DR.
 
