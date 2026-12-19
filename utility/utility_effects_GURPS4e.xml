@@ -8,6 +8,24 @@
 <root>
 	<windowclass name="effectlist_preset_content" merge="join">
 		<script file="utility/scripts/effectlist_presets_GURPS4e.lua" />
+		<sheetdata>
+			<list_content_noscroll_top name="condition_groups">
+				<readonly />
+				<class>gurps_condition_group</class>
+			</list_content_noscroll_top>
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="gurps_condition_group">
+		<sheetdata>
+			<anchor_content_top />
+			<header_content_framed_headersimple name="header" />
+			<list_content_noscroll_top name="buttons">
+				<columns width="120" fillwidth="true" dynamic="true" />
+				<readonly />
+				<class>effect_preset_item</class>
+			</list_content_noscroll_top>
+		</sheetdata>
 	</windowclass>
 
 	<windowclass name="effectsmall" merge="join">

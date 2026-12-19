@@ -56,7 +56,7 @@ Click the following link to have your input on future ruleset development/improv
 - Undo the last applied or discarded hit when it can be reversed safely. Undo leaves chat messages intact.
 - Build combat actions from ordered rolls, damage, healing and effects. Run a sequence or use individual steps from a PC or NPC sheet.
 - Run NPC actions from the Combat Tracker. Locked sheets hide empty action dropdowns.
-- Roll party checks and keep private GM notes and counters for each character.
+- Roll attribute and skill checks from the Party Sheet's Main tab.
 - Apply location-specific armour, damage and injury modifiers, and automatic conditions such as Shock and Half Move & Dodge.
 - Existing campaigns update to data version 12 on load. Back up your campaign before testing.
 [/LIST]

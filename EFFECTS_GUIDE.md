@@ -212,7 +212,7 @@ Effects used in the combat tracker damage window are spent when you click **Appl
 - **Targeted effects** apply only to rolls against their targets.
 - **A switched-off effect does nothing**, and does not count for `IF:`.
 - **An effect named `Aim`** shows an aim icon on the token.
-- **One condition per group.** Adding a posture (Crawling, Crouched, Kneeling, Prone, Seated, Supine), a level of cover, or an All Out Attack, All Out Defense or Committed Attack removes any other from the same group. An effect counts by any of its names, so `Knocked Down; Prone` replaces Kneeling. A label typed straight into the CT does not.
+- **Mutually exclusive effects.** Adding a posture (Crawling, Crouched, Kneeling, Prone, Seated, Supine), a level of cover, or an All Out Attack, All Out Defense or Committed Attack removes any other from the same group. An effect counts by any of its names, so `Knocked Down; Prone` replaces Kneeling. A label typed straight into the CT does not.
 - **Postures** change Move as well as attacks and defenses (B551): Crouched gives 2/3 Move, Kneeling and Crawling 1/3, Prone and Supine 1 yard, and Seated none.
 - **Shock** and **Spell On** add up. Add Shock once for each -1, and Spell On once for each spell the bearer keeps up. Shock from an injury adds to any already there, and stops at -4 (B419). Shock added by hand has no limit.
 - **Cover** gives ranged attacks against the bearer a penalty: -1 for Very Light, -2 for Light, -3 for Medium and -4 for Heavy, as in `Cover (Light); @ATK: -2 ranged`. With Cover (Full) the bearer cannot be targeted, so `@ATK: disabled` stops every attack roll against them, melee included.
@@ -233,7 +233,7 @@ The option "GURPS: Apply Automatic Conditions" (On by default) covers Shock, Fat
 | Injured | `Shock; CHECK: -N dx, iq; ATK: -N` (N up to 4, ends next turn) |
 | Below 1/3 FP | `Fatigued; ST: /2 [up]` |
 | Below 1/3 HP or FP | `Half Move & Dodge; MOVE: /2 [up]; DEF: /2 [up] dodge` |
-| 0 HP or less, each turn | `Consciousness Roll` (the bearer's next action, or moving their token on their own turn, calls for the HT roll) |
+| 0 HP or less, each turn | The ruleset adds `Consciousness Roll` automatically. The bearer's next qualifying action or token movement on their turn calls for the HT roll. There is no manual button. |
 | Knockdown roll failed | `Physical Stun; SKIPTURN; DEF: -4` and `Prone` |
 | Knockdown failed by 5+, or consciousness failed | `Unconscious; SKIPTURN` and `Prone` |
 | Death roll failed, or -5xHP | `Dead; SKIPTURN`, or `Mortally Wounded; SKIPTURN` if failed by 1 or 2, and `Prone` |
@@ -334,9 +334,11 @@ A major groin wound leaves the knockdown roll in the tracker for the GM to choos
 
 ## 9. Built-in effects
 
+The left side of the Effects window groups condition buttons under **POSTURE**, **HEALTH & INJURY**, **HAZARDS** and **OTHER**. Look for stun and surprise under **HEALTH & INJURY** and both fire conditions under **HAZARDS**. **OTHER** includes Grappled, Pinned, Spell On and any unassigned buttons from extensions. The headings only help you find buttons. For example, Physical Stun and Mental Stun can both affect the same combatant.
+
 The ruleset adds ready-made effects to the **Custom** list of the Effects window in every campaign. Use them like any other custom effect.
 
-**Bound** sets Move and active defenses to zero. **Flying** is a reminder. Choose one of the five **Cover** levels (Very Light, Light, Medium, Heavy or Full). Applying a new level replaces the previous one.
+**Supine** replaces the current posture and has the same modifiers as Prone. **Bound** sets Move and active defenses to zero. **Crippled**, **Disarmed**, **Flying** and **Surrendered** are reminders. Choose one of the five **Cover** levels (Very Light, Light, Medium, Heavy or Full). Applying a new level replaces the previous one.
 
 The other presets include Aim, All Out Attack (Determined, Double and Strong), All Out Defense (Block, Dodge, Double and Parry), Committed Attack (Determined), Committed Attack (Strong), Deceptive Attack, Feverish Defense, Mighty Blow, Reloading, Retreat and Unready. An All Out Defense stops the bearer's attack rolls. Feverish Defense costs 1 FP when it is added, and ends after the next defense roll (B357). Mighty Blow also costs 1 FP, and ends after the next melee damage roll or with the bearer's turn. Retreat gives +3 to dodge and +1 to parry and block until the start of the bearer's next turn (B377). Parries with a fencing weapon, Boxing, Judo or Karate get +3, when rolled from the weapon and not from the Parry box. Reloading and Unready are only reminders. Aim adds up: each one is another +1 to ranged attacks, for the weapon's Acc and for extra turns of aiming (B364). Deceptive Attack adds up too: each one is another -2 to melee attacks and -1 to the target's defense (B369), and they all end with the bearer's turn.
 

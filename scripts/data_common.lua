@@ -293,13 +293,10 @@ creaturesubtype = {};
 
 conditionnames = {
 	"Blinded",
-	"Consciousness Roll",
 	"Crawling",
-	"Crippled",
 	"Crouched",
 	"Dead",
 	"Destroyed",
-	"Disarmed",
 	"Drunk",
 	"Grappled",
 	"Kneeling",
@@ -316,18 +313,27 @@ conditionnames = {
 	"Seated",
 	"Shock",
 	"Spell On",
-	"Supine",
-	"Surrendered",
 	"Surprised",
 	"Tipsy",
 	"Unconscious",
+};
+
+-- Effects window display order only. Combat replacement rules use conditiongroups.
+conditionbuttongroups = {
+	{ sTitleRes = "effect_group_posture", aConditions = { "Crawling", "Crouched", "Kneeling", "Prone", "Seated", "Mounted" } },
+	{ sTitleRes = "effect_group_injury", aConditions = {
+		"Physical Stun", "Mental Stun", "Mental Stun (Will)", "Surprised",
+		"Shock", "Unconscious", "Mortally Wounded", "Dead", "Destroyed",
+	} },
+	{ sTitleRes = "effect_group_hazards", aConditions = { "Blinded", "Nauseated", "Tipsy", "Drunk", "On Fire", "On Fire (Partial)" } },
+	-- Grappled, Pinned, Spell On and any unassigned buttons share the automatic OTHER group.
 };
 
 conditionpresets = {
 	["Physical Stun"] = { nDuration = 0, sExpiration = "incend", sTags = "SKIPTURN; DEF: -4" },
 	["Mental Stun"] = { nDuration = 0, sExpiration = "incend", sTags = "SKIPTURN; IF: !Physical Stun; DEF: -4" },
 	["Mental Stun (Will)"] = { sEffectName = "Mental Stun", nDuration = 0, sExpiration = "incend", sTags = "RECOVER: Will; SKIPTURN; IF: !Physical Stun; DEF: -4" },
-	["Consciousness Roll"] = { sApply = "action" },
+	["Consciousness Roll"] = { sApply = "action", bNoButton = true },
 	["Unconscious"] = { sTags = "SKIPTURN" },
 	["Mortally Wounded"] = { sTags = "SKIPTURN" },
 	["Dead"] = { sTags = "SKIPTURN" },
@@ -337,7 +343,6 @@ conditionpresets = {
 	["Seated"] = { sTags = "ATK: -2 melee; DEF: -2; @ATK: -2 ranged; MOVE: =0" },
 	["Crawling"] = { sTags = "ATK: -4 melee; DEF: -3; @ATK: -2 ranged; MOVE: /3" },
 	["Prone"] = { sTags = "ATK: -4 melee; DEF: -3; @ATK: -2 ranged; MOVE: =1" },
-	["Supine"] = { sTags = "ATK: -4 melee; DEF: -3; @ATK: -2 ranged; MOVE: =1" },
 	["Grappled"] = { sTags = "CHECK: -4 dx; ATK: -4; MOVE: =0" },
 	["Pinned"] = { sTags = "MOVE: =0; DEF: disabled" },
 	["Blinded"] = { sTags = "ATK: -10; DEF: -4" },
@@ -368,13 +373,17 @@ effectpresets = {
 	["cover_medium"] = { sName = "Cover (Medium); @ATK: -3 ranged" },
 	["cover_heavy"] = { sName = "Cover (Heavy); @ATK: -4 ranged" },
 	["cover_full"] = { sName = "Cover (Full); @ATK: disabled" },
+	["crippled"] = { sName = "Crippled" },
 	["deceptive_attack"] = { sName = "Deceptive Attack; ATK: -2 melee; @DEF: -1; STACK", nDuration = 1, sExpiration = "end" },
+	["disarmed"] = { sName = "Disarmed" },
 	["feverish_defense"] = { sName = "Feverish Defense; DEF: +2; FPCOST: 1", sApply = "roll" },
 	["flying"] = { sName = "Flying" },
 	["retreat"] = { sName = "Retreat; DEF: +3 dodge; DEF: +1 parry, block; DEF: +2 fencing, Boxing, Judo, Karate", nDuration = 1, sExpiration = "" },
 	["mighty_blow"] = { sName = "Mighty Blow; DMG: +2 melee; FPCOST: 1", nDuration = 1, sExpiration = "end", sApply = "roll" },
 	["aim"] = { sName = "Aim; ATK: +1 ranged; STACK", sExpiration = "incend" },
 	["reloading"] = { sName = "Reloading" },
+	["supine"] = { sName = "Supine; ATK: -4 melee; DEF: -3; @ATK: -2 ranged; MOVE: =1" },
+	["surrendered"] = { sName = "Surrendered" },
 	["unready"] = { sName = "Unready" },
 };
 

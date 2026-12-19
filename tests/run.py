@@ -54,6 +54,8 @@ with ZipFile(args.core) as core:
     layout = ET.fromstring(core.read("layout/template_layout_content_misc.xml"))
     spacer_height = int(layout.find("template[@name='spacer_content_top']/genericcontrol/anchored").get("height"))
     manual_entry = core.read("utility/scripts/manualroll_entry.lua")
+    core_presets = core.read("utility/scripts/effectlist_presets.lua")
+    core_preset_item = core.read("utility/scripts/effect_preset.lua")
     select_dialog = core.read("utility/scripts/dialog_select.lua")
     select_base = core.read("common/scripts/control_select_base.lua")
 
@@ -77,6 +79,17 @@ for suite in (
     load_manager = runtime.eval(loader)
     for source in sources:
         load_manager(*source)
+    if suite == "tests/effects.lua":
+        layout = ET.fromstring(files["utility/utility_effects_GURPS4e.xml"])
+        panel = layout.find("windowclass[@name='effectlist_preset_content']")
+        group = panel.findtext("sheetdata/list_content_noscroll_top[@name='condition_groups']/class")
+        grid = layout.find(f"windowclass[@name='{group}']/sheetdata/list_content_noscroll_top[@name='buttons']")
+        assert grid.findtext("class") == "effect_preset_item"
+        path = panel.find("script").get("file")
+        load_manager("presetPanel", files[path], path)
+        load_manager("corePresets", core_presets, "utility/scripts/effectlist_presets.lua")
+        runtime.globals().presetItemScript = core_preset_item
+        runtime.globals().groupTitles = strings_for(runtime, "effect_group_")
     if suite == "tests/ct_damage.lua":
         tracker = ET.fromstring(files["ct/ct_host.xml"]).find("windowclass[@name='combattracker_host']")
         for size in ("placement/size", "sizelimits/minimum"):
