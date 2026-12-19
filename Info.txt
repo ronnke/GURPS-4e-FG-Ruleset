@@ -51,14 +51,21 @@ Click the following link to have your input on future ruleset development/improv
 [SIZE=4][B]Version Information[/B][/SIZE]
 
 [LIST]
-[*][B]GURPS 4e Ruleset v3.20.0 Release Candidate[/B] - 18th Dec 2026 (FG Unity Only)
-- Review pending hits directly in the Combat Tracker. Switch between hits, adjust DR and injury, and preview changes to HP, FP or Control Points before applying damage.
-- Undo the last applied or discarded hit when it can be reversed safely. Undo leaves chat messages intact.
-- Build combat actions from ordered rolls, damage, healing and effects. Run a sequence or use individual steps from a PC or NPC sheet.
-- Run NPC actions from the Combat Tracker. Locked sheets hide empty action dropdowns.
-- Roll attribute and skill checks from the Party Sheet's Main tab.
-- Apply location-specific armour, damage and injury modifiers, and automatic conditions such as Shock and Half Move & Dodge.
-- Existing campaigns update to data version 12 on load. Back up your campaign before testing.
+[*][B]GURPS 4e Ruleset v3.20.0[/B] - 20th Dec 2026 (FG Unity Only)
+- Reworked: Damage application helper in the Combat Tracker. Added hit location DR, injury preview and Undo.
+- Reworked: Effect system to apply modifiers on dice rolls and bring the ruleset inline with new FG effects system.
+- Reworked: Large sections of the codebase to improve performance and maintainability.
+- Added: Combat action sequences for PCs and NPCs. NPC actions can also be run from the Combat Tracker.
+- Added: Collapsible sections on PC and NPC Combat tabs.
+- Added: Individual and group attribute and skill rolls on the Party Sheet.
+- Added: Effect Builder and new preset effects. Grouped condition buttons by type.
+- Added: Automatic conditions and rolls for knockdown, stun recovery, consciousness and death.
+- Added: House rule options for target SM, graded knockdown and consciousness rolls.
+- Added: Combat tracker helpers for rolling defenses and other rolls. 
+- Changed: Linked weapons and defenses appear on the PC Combat tab only when equipped.
+- Fixed: Bugs with damage calculations, parries, rapid fire and ammo use.
+- Fixed: Bug with effect epiration.
+- Other minor fixes and improvements.
 [/LIST]
 [LIST]
 [*][B]GURPS 4e Ruleset v3.19.2[/B] - 3rd Oct 2026 (FG Unity Only)
