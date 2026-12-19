@@ -58,15 +58,11 @@
 		<sheetdata>
 			<anchor_content_top />
 			<anchor_content_bottom />
-			<label_charframetop name="header">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="2" postoffset="2" />
-					<left offset="10" />
-					<right offset="-10" />
-				</anchored>
+			<label_combat_section name="header">
 				<static textres="char_label_combat_actions" />
 				<icons>char_combat_defense</icons>
-			</label_charframetop>
+			</label_combat_section>
+			<button_combat_section_toggle name="section_toggle" />
 			<button_iadd name="list_iadd">
 				<anchored to="header" position="insidetopright" offset="5,0" />
 				<target>list</target>

@@ -6,6 +6,51 @@
 -->
 
 <root>
+	<template name="label_combat_section">
+		<label_charframetop>
+			<anchored to="contentanchor" height="20">
+				<top relation="relative" offset="2" postoffset="2" />
+				<left offset="10" />
+				<right offset="-10" />
+			</anchored>
+			<script>
+				function onClickDown(button)
+					return button == 1;
+				end
+				function onClickRelease(button)
+					if button == 1 then
+						window.section_toggle.setValue(1 - window.section_toggle.getValue());
+						return true;
+					end
+				end
+			</script>
+		</label_charframetop>
+	</template>
+	<template name="button_combat_section_toggle">
+		<button_collapse_expand_toggle>
+			<anchored to="header" position="insidetopleft" offset="22,0" />
+			<colortarget>header</colortarget>
+			<script>
+				function updateAddButton(bReadOnly)
+					window.list_iadd.setVisible(not bReadOnly and getValue() == 0);
+				end
+				function onValueChanged()
+					local bExpanded = getValue() == 0;
+					-- Each sheet has different columns. Their labels, anchors and spacers
+					-- are siblings of the lists, so they need to collapse with them.
+					for _,c in pairs(window.getControls()) do
+						local sName = c.getName() or "";
+						if sName == "list" or sName == "linked" or sName == "list_scrollbar"
+								or sName:match("^label") or sName:match("^spacer_") then
+							c.setVisible(bExpanded);
+						end
+					end
+					self.updateAddButton(WindowManager.getWindowReadOnlyState(window));
+				end
+			</script>
+		</button_collapse_expand_toggle>
+	</template>
+
 	<template name="tabs_char_h">
 		<buttongroup_tabs_h name="tabs">
 			<anchored width="92" height="18">

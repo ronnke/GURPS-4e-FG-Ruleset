@@ -151,6 +151,12 @@ for suite in (
         load_manager("run_button", run_button.text, path)
         runtime.globals().coreManualEntry = manual_entry
         runtime.globals().gurpsManualEntry = files["utility/scripts/manualroll_entry_GURPS4e.lua"]
+    if suite in ("tests/character_party.lua", "tests/combat_equipment.lua"):
+        path = "campaign/template_char.xml"
+        templates = ET.fromstring(files[path])
+        load_manager("combat_toggle", templates.findtext(
+            "template[@name='button_combat_section_toggle']/button_collapse_expand_toggle/script"), path)
+        load_manager("combat_header", templates.findtext("template[@name='label_combat_section']//script"), path)
     if suite == "tests/combat_equipment.lua":
         runtime.globals().equipmentStrings = runtime.table_from(strings)
         load_manager("select_dialog", select_dialog, "utility/scripts/dialog_select.lua")
@@ -160,9 +166,21 @@ for suite in (
         for name in ("combat_contents", "combat_equipment_filter"):
             path = f"campaign/scripts/{name}.lua"
             load_manager(name, files[path], path)
+        def load_section(name, section, path):
+            assert section.find("sheetdata/label_combat_section[@name='header']") is not None
+            assert section.find("sheetdata/button_combat_section_toggle[@name='section_toggle']") is not None
+            script = section.find("script")
+            load_manager(name, files[script.get("file")] if script.get("file") else script.text, path)
+            runtime.globals()[name].control_names = runtime.table_from(
+                [c.get("name") for c in section.find("sheetdata") if c.get("name")])
+
+        path = "campaign/record_char_actions.xml"
+        load_section("section_actions", ET.fromstring(files[path]).find("windowclass[@name='common_list_actions']"), path)
         for category, row_name in (("meleecombat", "meleeweapon"), ("rangedcombat", "rangedweapon"), ("defenses", "defense")):
             path = f"campaign/record_common_{category}.xml"
-            row_script = ET.fromstring(files[path]).find(f"windowclass[@name='common_listitem_{row_name}']/script")
+            common = ET.fromstring(files[path])
+            load_section("section_" + category, common.find(f"windowclass[@name='common_list_{row_name}']"), path)
+            row_script = common.find(f"windowclass[@name='common_listitem_{row_name}']/script")
             load_manager("row_" + category, row_script.text, path)
         for sheet, prefix in (("char", "charsheet"), ("npc", "npc")):
             combat = ET.fromstring(files[f"campaign/record_{sheet}_combat.xml"])
@@ -170,8 +188,9 @@ for suite in (
             sections = contents.findall("sub_content_top")
             assert [c.get("name") for c in sections] == ["meleecombat", "rangedcombat", "defenses", "actions"]
             assert sections[-1].findtext("class") == "common_list_actions" and contents.find("*[@name='actionmode']") is None
-            for equipment in sections[:3]:
+            for equipment, base in zip(sections[:3], ("meleeweapon", "rangedweapon", "defense")):
                 name = equipment.findtext("class")
+                assert combat.find(f"windowclass[@name='{name}']").get("copy") == "common_list_" + base
                 script = combat.find(f"windowclass[@name='{name}']/sheetdata/*[@name='list']/script")
                 if sheet == "char":
                     assert script.get("file") == "campaign/scripts/combat_equipment_filter.lua"
