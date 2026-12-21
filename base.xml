@@ -113,6 +113,7 @@
 	<includefile source="ct/template_ct_entry.xml" />
 	<includefile source="ct/template_ct_entry_section.xml" />
 	<includefile source="ct/template_ct_prompt.xml" />
+	<includefile source="ct/ct_entry_contest.xml" />
 	<includefile source="ct/ct_entry_damage.xml" />
 	<includefile source="ct/ct_entry_defense.xml" />
 	<includefile source="ct/ct_entry_injuryroll.xml" />

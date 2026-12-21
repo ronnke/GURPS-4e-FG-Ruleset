@@ -127,6 +127,8 @@ function onInit()
 		self.updateVisibility();
 	elseif promptkind[1] == "damage" then
 		setDatabaseNode(DamagePromptManager.getHostList(window.getDatabaseNode()));
+	elseif promptkind[1] == "contest" then
+		setDatabaseNode(ActionContest.getHostList(window.getDatabaseNode()));
 	elseif promptkind[1] == "injury" and not Session.IsHost then
 		ActionInjury.setOptionCallbacks(OptionsManager.registerCallback, self.onListChanged);
 	end

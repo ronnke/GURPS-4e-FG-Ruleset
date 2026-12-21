@@ -41,6 +41,7 @@ function modRoll(rSource, rTarget, rRoll)
 		AbilitySequenceManager.prepareSheetRoll(rSource, rTarget, rRoll);
 	end
 	if rRoll.bGurpsContestOpening and rRoll.sGurpsTargets then
+		ActionsManagerGURPS4e.markHiddenGMDice(rRoll);
 		rTarget = ActorManager.resolveActor(rRoll.sGurpsTargets) or rTarget;
 	end
 	ActionAbility.applyEffects(rSource, rTarget, rRoll);

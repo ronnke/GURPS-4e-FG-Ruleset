@@ -25,6 +25,8 @@ do
 	DB = {getValue=function() return "on" end, setValue=function() error("unexpected campaign write") end}
 	CampaignRegistry = pat
 	OptionsGURPS4e.onInit()
+	assert(OptionsManager.isOption("PROMPTCONTEST","off"))
+	OptionsManager.setOption("PROMPTCONTEST","on")
 	local injuryKeys={"INJROLLKD","INJROLLDEATH","INJROLLSTUN","INJROLLCONSC"}
 	for _,key in ipairs(injuryKeys) do
 		assert(OptionsManager.isOption(key,"off"))
@@ -33,6 +35,8 @@ do
 	assert(OptionsManager.isOption("PROMPTDEF","off") and OptionsManager.isOption("PROMPTDMG","off"))
 	OptionsManager.setOption("PROMPTDEF","on")
 	CampaignRegistry = lee
+	assert(OptionsManager.isOption("PROMPTCONTEST","off"))
+	OptionsManager.setOption("PROMPTCONTEST","prompt")
 	for _,key in ipairs(injuryKeys) do assert(OptionsManager.isOption(key,"off")) end
 	assert(OptionsManager.isOption("PROMPTDEF","off") and OptionsManager.isOption("PROMPTDMG","off"))
 	OptionsManager.setOption("PROMPTDMG","on")
@@ -43,11 +47,14 @@ do
 	assert(OptionsManager.isOption("PROMPTDMG","on"))
 	CampaignRegistry = pat
 	OptionsGURPS4e.onTabletopInit()
+	assert(OptionsManager.isOption("PROMPTCONTEST","on"))
 	for _,key in ipairs(injuryKeys) do assert(OptionsManager.isOption(key,"prompt")) end
 	assert(OptionsManager.isOption("PROMPTDEF","prompt") and OptionsManager.isOption("PROMPTDMG","off"))
 	CampaignRegistry = {}
 	Session.IsHost=true
 	OptionsGURPS4e.onInit()
+	assert(OptionsManager.isOption("PROMPTCONTEST","off") and lee.OptPROMPTCONTEST=="prompt")
+	print("PASS CoreRPG preserves independent GM and player contest settings")
 	for _,key in ipairs(injuryKeys) do assert(OptionsManager.isOption(key,"off")) end
 	local scope="on"
 	DB.getValue=function(k) assert(k=="options.AUTOATTACKRES"); return scope end
@@ -73,6 +80,7 @@ local function path(node, ...)
 	return select("#", ...) > 0 and root .. "." .. table.concat({...}, ".") or root
 end
 local function create(key)
+	assertPromptPath(key)
 	records[key] = records[key] or {path=key}
 	return records[key]
 end
@@ -107,6 +115,22 @@ DB = {
 	addHandler=function(k,event,fn) handlers[k .. event] = fn end,
 	removeHandler=function(k,event,fn) assert(handlers[k..event]==fn); handlers[k..event]=nil end,
 }
+do
+	local function rejects(fn, ...)
+		local ok, err = pcall(fn, ...)
+		assert(not ok and tostring(err):find("Digit-leading prompt database name",1,true), tostring(err))
+	end
+	local id = "1700000000000001"
+	rejects(DB.createNode, id .. ".pending")
+	rejects(DB.createChild, "pending", id)
+	rejects(DB.setValue, "pending", id .. "-reply.score", "number", 12)
+	local row = DB.createChild("pending", "attack-" .. id)
+	DB.setValue(row, "promptid", "string", id)
+	assert(DB.getValue(row, "promptid", "") == id)
+	DB.deleteChild(row, "promptid")
+	DB.deleteNode(row)
+	print("PASS prompt database writes reject digit-leading names and preserve numeric request values")
+end
 local pc, ct = create("charsheet.id-1"), create("combattracker.list.id-1")
 local foe, other = create("combattracker.list.id-2"), create("combattracker.list.id-3")
 pc.owner = "Pat"
@@ -230,7 +254,7 @@ do
 		assert(defense.bLocal and defense.sGroupRes=="option_header_client")
 		assert(defense.tCustom.default==(host and "prompt" or "off"))
 		assert(defense.tCustom.baseval=="off" and defense.tCustom.values=="prompt")
-		for _,key in ipairs({"PROMPTDMG","INJROLLDEATH","INJROLLKD","INJROLLSTUN","INJROLLCONSC"}) do
+		for _,key in ipairs({"PROMPTDMG","PROMPTCONTEST","INJROLLDEATH","INJROLLKD","INJROLLSTUN","INJROLLCONSC"}) do
 			local data=assert(settings[key])
 			assert(data.bLocal and data.sGroupRes=="option_header_client")
 			local custom=data.tCustom
@@ -241,7 +265,8 @@ do
 	assert(defenseStrings.option_val_gurps_prompt=="Prompt")
 	assert(defenseStrings.option_label_PROMPTDEF=="GURPS: Automate Active Defense Rolls")
 	assert(defenseStrings.option_label_PROMPTDMG=="GURPS: Automate Damage Rolls")
-	print("PASS GM and player Per User settings offer On, Prompt and Off for damage and injury rolls, defaulting to Off")
+	assert(defenseStrings.option_label_PROMPTCONTEST=="GURPS: Automate Contest Rolls")
+	print("PASS GM and player Per User settings offer On, Prompt and Off for contest, damage and injury rolls, defaulting to Off")
 	AttackResultChat.onInit()
 	AttackDiagnostics.onInit()
 	assert(not settings.ATTACKDIAG)
@@ -261,7 +286,10 @@ do
 	local option = assert(settings.AUTOATTACKRES)
 	assert(defenseStrings.option_label_AUTOATTACKRES=="GURPS: Automate Attack Resolution")
 	assert(defenseStrings.option_label_AUTOINJROLL=="GURPS: Automate Injury Resolution")
-	for _,data in ipairs({option,assert(settings.AUTOINJROLL)}) do
+	assert(defenseStrings.option_label_AUTOCONTESTRES=="GURPS: Automate Contest Resolution")
+	assert(settings.AUTOCONTESTRES.tCustom.default=="all")
+	for _,data in ipairs({option,settings.AUTOCONTESTRES,assert(settings.AUTOINJROLL)}) do
+		assert(not data.bLocal and data.sGroupRes=="option_header_combat")
 		assert(data.tCustom.values=="all|pc|npc" and data.tCustom.baseval=="off")
 		assert(data.tCustom.labelsres=="option_val_all|option_val_pcs_only|option_val_npcs_only")
 	end
@@ -278,6 +306,8 @@ do
 	local sharing="on"
 	OptionsManager.getOption=function(k)
 		if k=="AUTOATTACKRES" then return value end
+		if k=="PROMPTCONTEST" then return "prompt" end
+		if k=="AUTOCONTESTRES" then return "all" end
 		assert(k=="SHRR")
 		return sharing
 	end
@@ -306,25 +336,6 @@ do
 		assert(t and t.sOutcome == outcome and t.nRemainingHits == remaining, outcome)
 		assert(not next(resolved) and not thrown)
 		return t
-	end
-	-- Exercise CoreRPG's actual launch and decode path. REVL marks the drag
-	-- secret after modifiers, even when the GM did not request a secret roll.
-	local function hiddenThrow(source,target,roll,total)
-		assert(Session.IsHost and reveal=="off")
-		local throw=ActionsManager.buildThrow(source,target,roll)
-		local slot=throw.slots[1]
-		local drag={
-			getDescription=function() return throw.description end,
-			setSecret=function(v) throw.secret=v end, getSecret=function() return throw.secret end,
-			getMetaDataList=function() return slot.metadata end, getSlotType=function() return throw.type end,
-			getStringData=function() return roll.sDesc or "" end, getNumberData=function() return slot.number end,
-			getDiceData=function() return {total=total} end,
-		}
-		DiceManager.onDiceLaunched(drag)
-		local landed=ActionsManager.helperDecodeRollFromDrag(drag,true)
-		local msg=ActionsManager.createActionMessage(source,landed)
-		assert(landed.bSecret and msg.secret)
-		return landed,msg
 	end
 	open(foe,10)
 	queue.performPending(pending()[1],"dodge")
@@ -1512,7 +1523,7 @@ do
 	print("PASS Later retains original attack and a second prompt ignores sheet targets and resolves its own attack key")
 
 	-- A defense queued behind a contest must not replace its controls or answer it.
-	ContestPromptManager.handlePrompt({sId="contest1",sUser="Pat",sTarget=pc.path,sTargetCT=ct.path,
+	ContestPromptManager.handlePrompt({sId="contest1",sUser="Pat",sTarget=pc.path,sTargetCT=ct.path,sRollMode="prompt",sSourceKind="pc",
 		sTargetID=ids[ct.path],sScore="12",sOpponent="Goblin",sCheck="Will",sMode="resist"})
 	assert(window.title.text=="Resistance")
 	local waiting=offer(other)
@@ -2036,7 +2047,7 @@ do
 		defend(12)
 		take("hit",1)
 		Session.IsHost=false
-		ContestPromptManager.handlePrompt({sId="contest2",sUser="Pat",sTarget=pc.path,sTargetCT=ct.path,
+		ContestPromptManager.handlePrompt({sId="contest2",sUser="Pat",sTarget=pc.path,sTargetCT=ct.path,sRollMode="prompt",sSourceKind="pc",
 			sTargetID=ids[ct.path],sScore="12",sOpponent="Goblin",sCheck="Will",sMode="resist"})
 		deliver("gurpsdamageprompt")
 		assert(window.title.text=="Resistance")

@@ -26,7 +26,7 @@ local function submit(fn)
 	if (_sPendingDefense and not DB.findNode(_sPendingDefense))
 			or (_sSheetAttack and not DB.findNode(_sSheetAttack))
 			or (_sStep and not AbilitySequenceManager.getCurrentStep(_rSource, _sStep))
-			or (_sContest and not Session.IsHost and not ContestPromptManager.getPrompt(_sContest)) then
+			or (_sContest and not ActionContest.isRolling(_sContest)) then
 		self.closeEntry();
 		return;
 	end

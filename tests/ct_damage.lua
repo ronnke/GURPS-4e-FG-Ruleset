@@ -17,7 +17,10 @@ DB = {
 		if not k then return n.value end
 		return n[k] or d
 	end,
-	setValue=function(n,k,_,v) n[k]=v end,
+	setValue=function(n,k,_,v)
+		assertPromptPath(k)
+		n[k]=v
+	end,
 	getPath=function(n,k) return k and n.path.."."..k or n.path end,
 	getChildList=function(n,k)
 		if k then return n[k] or {} end
@@ -48,7 +51,11 @@ DB = {
 		queue.onListChanged()
 	end,
 	createChild=function(n,k)
-		if k then n[k]=n[k] or {} return n[k] end
+		if k then
+			assertPromptPath(k)
+			n[k]=n[k] or {}
+			return n[k]
+		end
 		local child={}
 		table.insert(n,child)
 		if n==actor.damage then

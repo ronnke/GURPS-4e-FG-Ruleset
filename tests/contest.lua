@@ -85,3 +85,36 @@ assert(not EffectDurationManager.resolveActionDuration("[MOV]", capped.tMargins)
 local plain, reason = EffectAmountManager.resolveRollMargins("DR: [MOV]", result(8, 12))
 assert(not plain and reason == "gurps_action_victory_missing")
 print("PASS MOV amounts, rounding, caps and duration arithmetic distinguish zero victory from a missing contest")
+
+-- A client advertises only its own roll preference. Changing scope or mode
+-- must leave other request types in the shared dialog untouched.
+Session = {IsHost=false, UserName="Jo"}
+local choices = {PROMPTCONTEST="off", AUTOCONTESTRES="all"}
+local callbacks, sent = {}, {}
+OptionsManager = {
+	getOption=function(k) return choices[k] end,
+	registerCallback=function(k,fn) callbacks[k]=fn end,
+}
+Comm = {deliverOOBMessage=function(msg,to)
+	assert(to=="" and msg.type=="gurpscontestuser" and msg.sUser=="Jo")
+	table.insert(sent,msg.sRollMode)
+end}
+Interface = {findWindow=function() end}
+DialogManager = {openDialog=function() end}
+ActionContest.onTabletopInit()
+assert(#sent==1 and sent[1]=="off")
+choices.PROMPTCONTEST="prompt"
+callbacks.PROMPTCONTEST()
+assert(sent[2]=="prompt")
+local prompts = ContestPromptManager
+prompts.queuePrompt({sId="defense",bDefense=true})
+prompts.queuePrompt({sId="first",sSourceKind="pc",sRollMode="prompt"})
+prompts.queuePrompt({sId="second",sSourceKind="npc",sRollMode="prompt"})
+choices.AUTOCONTESTRES="npc"
+callbacks.AUTOCONTESTRES()
+assert(not prompts.getPrompt("first") and prompts.getPrompt("second") and #sent==2)
+choices.PROMPTCONTEST="on"
+callbacks.PROMPTCONTEST()
+assert(not prompts.getPrompt("second") and prompts.getPrompt("defense") and sent[3]=="on")
+assert(select(3,prompts.getPage("defense",0))==1)
+print("PASS client sync on join and option changes withdraws only affected contest pages without rolling")

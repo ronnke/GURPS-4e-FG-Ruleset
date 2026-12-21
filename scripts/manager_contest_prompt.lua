@@ -28,12 +28,13 @@ end
 
 -- Only the three die faces cross back to the host. It retains the modified
 -- score, opening result and continuation for this use.
-local function reply(t, sDice)
+local function reply(t, sDice, bDecline)
 	_tPrompts[t.sId] = nil;
 	Comm.deliverOOBMessage({
 		type = ContestPromptManager.REPLY, sId = t.sId, sUser = Session.UserName,
 		sTargetCT = t.sTargetCT, sTargetID = t.sTargetID, sTarget = t.sTarget,
-		sDice = sDice, sPass = not sDice and "1" or nil,
+		sDice = sDice, sPass = not sDice and not bDecline and "1" or nil,
+		sDecline = bDecline and "1" or nil,
 	}, "");
 end
 
@@ -47,12 +48,22 @@ function acceptRequest(sId)
 	return true;
 end
 
+local function acceptsMode(t)
+	return (t.sRollMode == "on" or t.sRollMode == "prompt")
+		and OptionsManager.getOption("PROMPTCONTEST") == t.sRollMode
+		and ActionContest.inScope(t.sSourceKind);
+end
+
 function handlePrompt(msg)
 	local nScore = tonumber(msg.sScore);
 	if msg.sUser ~= Session.UserName
 			or (msg.sTargetCT or "") == "" or (msg.sTargetID or "") == "" or (msg.sTarget or "") == ""
 			or not nScore or nScore % 1 ~= 0 or not msg.sCheck or not msg.sOpponent
 			or not ContestPromptManager.acceptRequest(msg.sId) then
+		return;
+	end
+	if not acceptsMode(msg) then
+		reply(msg, nil, true);
 		return;
 	end
 	local rActor = ContestPromptManager.getRoller(msg);
@@ -63,11 +74,18 @@ function handlePrompt(msg)
 	local t = {
 		sId = msg.sId, sTargetCT = msg.sTargetCT, sTargetID = msg.sTargetID, sTarget = msg.sTarget,
 		sMode = msg.sMode, nScore = nScore, sCheckLabel = msg.sCheck,
+		sRollMode = msg.sRollMode, sSourceKind = msg.sSourceKind,
 		sParticipants = string.format(Interface.getString("gurps_action_contest_prompt"),
 			ActorManager.resolveDisplayName(rActor), msg.sOpponent),
 		sCheck = string.format(Interface.getString("gurps_action_contest_check"), msg.sCheck, nScore),
 	};
-	ContestPromptManager.queuePrompt(t);
+	if t.sRollMode == "on" then
+		-- Track dice and withdrawal without ever adding a dialog page.
+		_tPrompts[t.sId] = t;
+		ContestPromptManager.answer(t.sId, true);
+	else
+		ContestPromptManager.queuePrompt(t);
+	end
 end
 
 -- Keep a single CoreRPG dialog for all ready player requests. Offers waiting
@@ -150,6 +168,10 @@ function answer(sId, bRoll, sChoice)
 		else
 			DefensePromptManager.perform(t, sChoice);
 		end
+		return;
+	end
+	if not acceptsMode(t) then
+		reply(t, nil, true);
 		return;
 	end
 	local rActor = bRoll and ContestPromptManager.getRoller(t);

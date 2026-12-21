@@ -12,7 +12,15 @@ User = {
 }
 Interface = {getString = identity}
 Input = {isControlPressed = no, isShiftPressed = no}
-OptionsManager = {isOption = no}
+local contestOptions = {scope="all", gm="on", player="prompt", callbacks={}}
+OptionsManager = {
+	isOption = no,
+	getOption = function(k)
+		if k == "AUTOCONTESTRES" then return contestOptions.scope end
+		if k == "PROMPTCONTEST" then return Session.IsHost and contestOptions.gm or contestOptions.player end
+	end,
+	registerCallback = function(k,fn) contestOptions.callbacks[k] = fn end,
+}
 Utility = {encodeJSON = identity, decodeJSON = identity, getDiceTotal = function() return 0 end}
 local handlers, outgoing, warnings, thrown, records, slash = {}, {}, {}, {}, {}, {}
 OOBManager = {registerOOBMsgHandler = function(k, fn) handlers[k] = fn end}
@@ -72,6 +80,7 @@ DB = {
 	getParent = function(v) return v.parent end,
 	getValue = function(v, key, default) return v[key] or default end,
 	setValue = function(v, key, _, value)
+		assertPromptPath(key)
 		v[key] = value
 		local changed = dbHandlers[CombatManager.CT_COMBATANT_PATH .. "." .. key .. ":onUpdate"]
 		if changed then changed({parent = v}) end
@@ -1184,6 +1193,156 @@ do
 	EffectManagerGURPS4e.getEffectComps = oldEffects
 	print("PASS original sheet drops capture the opponent and disabled opposing checks stop the sequence")
 	do
+		local oldPC, oldType, oldFocus = ActorManager.isPC, ActorManager.isRecordType, WindowManagerGURPS4e.showPendingAction
+		local oldCreate, oldChild, oldDelete, oldList = DB.createNode, DB.createChild, DB.deleteNode, DB.getChildList
+		local queue, shown = {}, nil
+		DB.createNode = function(path)
+			assertPromptPath(path)
+			assert(path == "gurps_pendingcontestrolls." .. a.path)
+			return {path=path}
+		end
+		DB.createChild = function(list,id)
+			local path = DB.getPath(list,id)
+			assertPromptPath(path)
+			queue[path] = {path=path}
+			return queue[path]
+		end
+		local function click(button,row)
+			assert(row,"contest row missing")
+			button.window = {getDatabaseNode=function() return row end}
+			button.onButtonPress()
+		end
+		DB.deleteNode = function(n)
+			local path = DB.getPath(n)
+			assert(queue[path])
+			queue[path] = nil
+		end
+		DB.getChildList = function(v,key)
+			if key or v.path ~= "gurps_pendingcontestrolls." .. a.path then return oldList(v,key) end
+			local list = {}
+			for _,row in pairs(queue) do table.insert(list,row) end
+			return list
+		end
+		WindowManagerGURPS4e.showPendingAction = function(path,actor,section)
+			assert(actor==a.path and section=="sub_contestrolls")
+			shown = assert(queue[path])
+		end
+		local options = contestOptions
+		local sourcePC = true
+		ActorManager.isPC = function(actor) return actor==pc and sourcePC end
+		ActorManager.isRecordType = function(actor,kind) return kind=="npc" and not ActorManager.isPC(actor) end
+		for _,mode in ipairs({"","regular","resist"}) do
+			contest.contestmode = mode
+			for _,isPC in ipairs({true,false}) do
+				sourcePC = isPC
+				for _,scope in ipairs({"all","pc","npc","off"}) do
+					options.scope = scope
+					local included = scope=="all" or scope==(isPC and "pc" or "npc")
+					for _,choice in ipairs({"off","on","prompt"}) do
+						options.gm, shown = choice, nil
+						open(8)
+						if included and choice=="on" then
+							assert(#thrown==1 and thrown[1].actor==a)
+							ActionContest.cancel(table.remove(thrown).roll.sGurpsContest)
+						elseif included and choice=="prompt" then
+							assert(shown and shown.typelabel==ContestManager.getModeLabel(mode))
+							assert(shown.actors=="Guard opposes Mage" and shown.checklabel=="WILL" and shown.score==12)
+							assert(not shown.tContext and not shown.rRoll)
+							click(contest_tracker_clear,shown)
+							assert(not queue[shown.path], "Discard left a pending contest")
+						end
+						assert(not next(queue))
+						idle()
+					end
+				end
+			end
+		end
+		print("PASS all three contest types, both initiator types, four scopes and three GM modes")
+		sourcePC, options.scope, options.gm = true, "off", "off"
+		open(14)
+		idle()
+		options.scope = "pc"
+		open(14)
+		assert(not finish("failure","Lost; DX: -1",0).tOpposing)
+		options.gm = "prompt"
+		open(8)
+		local first = shown
+		open(8)
+		local second = shown
+		assert(first.order < second.order)
+		-- A legacy numeric request already rewritten by FG in a saved campaign.
+		local orphan = DB.createChild(ActionContest.getHostList(a),"_797870593000006")
+		assert(#DB.getChildList(ActionContest.getHostList(a))==2)
+		assert(not queue[orphan.path] and queue[first.path] and queue[second.path])
+		open(8)
+		click(contest_tracker_clear,shown)
+		assert(not queue[shown.path] and queue[first.path] and queue[second.path])
+		idle()
+		click(contest_tracker_roll,second)
+		click(contest_tracker_roll,second)
+		assert(queue[first.path] and not queue[second.path])
+		oppose(10)
+		finish("success","Won; DX: -3; DR: 5",2)
+		options.scope = "npc"
+		options.callbacks.AUTOCONTESTRES()
+		assert(not next(queue))
+		click(contest_tracker_roll,first)
+		idle()
+		options.scope = "all"
+		open(8)
+		options.gm = "on"
+		options.callbacks.PROMPTCONTEST()
+		assert(not next(queue))
+		idle()
+		print("PASS GM contest XML buttons discard or roll only the selected row, stale rows and settings changes never roll")
+		ActorManager.isPC, ActorManager.isRecordType = oldPC, oldType
+		local defender = node("charsheet.id-2", {owner="Jo", ct=a.path, ["attributes.will"]=12})
+		activeUsers, identities.Jo, a.actor = {"Jo"}, {"id-2"}, defender
+		handlers.gurpscontestuser({sUser="Jo",sRollMode="prompt"})
+		options.gm, shown = "prompt", nil
+		seq.start(spellAction)
+		step("ability",pc,8)
+		local offer = table.remove(outgoing,1).msg
+		assert(offer.type==ContestPromptManager.PROMPT and not shown)
+		flush()
+		offer.sPass = "1"
+		handlers[ContestPromptManager.REPLY](offer)
+		assert(table.remove(outgoing,1).msg.type==ContestPromptManager.DISMISS)
+		assert(shown and shown.score==12 and #thrown==0)
+		click(contest_tracker_roll,shown)
+		step("ability",defender,10)
+		flush()
+		finish("success","Won; DX: -3; DR: 5",2,nil,defender)
+		a.hidden = true
+		open(8)
+		a.hidden = nil
+		assert(shown and queue[shown.path])
+		click(contest_tracker_roll,shown)
+		assert(thrown[1].roll.bSecret)
+		step("ability",defender,10)
+		flush()
+		finish("success","Won; DX: -3; DR: 5",2,true,defender)
+		-- Hidden dice alone must not let an old GM row override a returning owner.
+		local oldOption = OptionsManager.isOption
+		OptionsManager.isOption = function(k,v) return k == "REVL" and v == "off" end
+		identities.Jo, shown = {}, nil
+		open(8)
+		assert(shown and queue[shown.path])
+		identities.Jo = {"id-2"}
+		click(contest_tracker_roll,shown)
+		assert(not next(queue))
+		idle()
+		OptionsManager.isOption = oldOption
+		print("PASS a returning player invalidates a stale GM contest row even with GM rolls hidden")
+		userEvents.onLogin("Jo",false)
+		activeUsers, identities.Jo, a.actor, records[defender.path] = {}, nil, nil, nil
+		options.gm = "on"
+		print("PASS player pass queues one GM prompt, hidden responses stay private after revealing the opponent")
+		DB.createNode, DB.createChild, DB.deleteNode, DB.getChildList = oldCreate, oldChild, oldDelete, oldList
+		WindowManagerGURPS4e.showPendingAction = oldFocus
+		contest.contestmode = ""
+	end
+	do
 		-- Use the installed CoreRPG dialog queue and the ruleset's window script.
 		local oldInterface, window, onClosed = Interface
 		local function field()
@@ -1230,9 +1389,7 @@ do
 			end
 			error("missing " .. kind)
 		end
-		local function request(total)
-			seq.start(spellAction)
-			step("ability", pc, total or 8)
+		local function receivePrompt()
 			local msg = pop(ContestPromptManager.PROMPT, "Jo")
 			assert(msg.sTarget == defender.path and msg.sTargetCT == a.path and msg.sTargetID == a.gurpscombatantid)
 			assert(not msg.sTotal and not msg.sOutcome and not msg.tOpening and not msg.tContext)
@@ -1244,6 +1401,11 @@ do
 			assert(window and window.participants.text == "Guard opposes Mage")
 			gm()
 			return msg
+		end
+		local function request(total)
+			seq.start(spellAction)
+			step("ability", pc, total or 8)
+			return receivePrompt()
 		end
 		local function roll(msg, x, y, z)
 			local roller = assert(records[msg.sTarget])
@@ -1275,6 +1437,82 @@ do
 			step("ability", defender, 10)
 			flush()
 			finish("success", "Won; DX: -3; DR: 5", 2, secret, defender)
+		end
+		do
+			local options = contestOptions
+			local function sync(mode)
+				player()
+				options.player = mode
+				ActionContest.sendUserMode()
+				gm()
+				assert(deliver().type=="gurpscontestuser")
+			end
+			local function offer()
+				seq.start(spellAction)
+				step("ability",pc,8)
+				local msg = pop(ContestPromptManager.PROMPT,"Jo")
+				flush()
+				player()
+				handlers[msg.type](msg)
+				handlers[msg.type](msg)
+				return msg
+			end
+			-- Off and unsynced owners never fall back to the GM's On.
+			EffectManagerGURPS4e.getEffectComps = function(actor,tag)
+				assert(actor~=defender or tag~="WILL", "Off spent an opposing effect")
+				return {}
+			end
+			open(8)
+			idle()
+			local oldOption, guardEffects = OptionsManager.isOption, EffectManagerGURPS4e.getEffectComps
+			for _,hidden in ipairs({false,true}) do
+				OptionsManager.isOption = function(k,v) return hidden and k == "REVL" and v == "off" end
+				options.gm = "on"
+				EffectManagerGURPS4e.getEffectComps = guardEffects
+				sync("off")
+				open(8)
+				idle()
+				EffectManagerGURPS4e.getEffectComps = oldEffects
+				sync("on")
+				options.gm = "off"
+				local msg = offer()
+				assert(msg.sRollMode=="on" and not window and not ContestPromptManager.getPage(msg.sId,0))
+				assert(#thrown==1 and thrown[1].roll.sGurpsContest==msg.sId)
+				thrown[1].roll.aDice = {{value=3},{value=3},{value=4}}
+				step("ability",defender,10)
+				gm()
+				local answer = pop(ContestPromptManager.REPLY,"")
+				assert(answer.sDice=="334")
+				handlers[answer.type](answer)
+				handlers[answer.type](answer)
+				flush()
+				finish("success","Won; DX: -3; DR: 5",2,hidden,defender)
+			end
+			OptionsManager.isOption = oldOption
+			print("PASS player On and Off control opposing rolls independently of GM dice visibility")
+			sync("prompt")
+			local passed = request()
+			player()
+			window.close()
+			gm()
+			assert(deliver().sPass=="1")
+			assert(dismiss()==passed.sId)
+			idle()
+			options.gm = "on"
+			local pending = request()
+			sync("off")
+			assert(not window and dismiss()==pending.sId)
+			idle()
+			sync("on")
+			options.player = "off" -- changed after dispatch, before delivery
+			local obsolete = offer()
+			assert(not window and #thrown==0)
+			gm()
+			local declined = deliver()
+			assert(declined.sDecline=="1" and not declined.sPass and dismiss()==obsolete.sId)
+			idle()
+			sync("prompt")
+			print("PASS independent owner modes, automatic player dice without UI, GM Off on pass and stale preference withdrawal")
 		end
 		local beforePrompt = #messages
 		results.ability = abilityResult
@@ -1313,6 +1551,7 @@ do
 		print("PASS owner prompt and player dice use host scores, reject malformed or mismatched replies and resolve once")
 		do
 			local scout = node("charsheet.id-3", {owner="Lee", ct=b.path, ["attributes.will"]=14})
+			handlers.gurpscontestuser({sUser="Lee",sRollMode="prompt"})
 			activeUsers, identities.Lee, b.actor = {"Pat","Jo","Lee"}, {"id-3"}, scout
 			targets = {a,b}
 			seq.start(spellAction)
@@ -1437,6 +1676,9 @@ do
 		assert(dismiss() == late.sId)
 		handlers[late.type](late)
 		hostRoll()
+		open(8)
+		idle()
+		handlers.gurpscontestuser({sUser="Jo",sRollMode="prompt"})
 		local pending = request()
 		userEvents.onIdentityActivation("id-1", "Jo", false)
 		idle()
@@ -1474,11 +1716,86 @@ do
 		defender.owner, contest.contestmod, EffectManagerGURPS4e.getEffectComps = "Jo", 0, oldEffects
 		print("PASS owner changes discard player dice and GM fallback reuses the modified score without spending effects twice")
 
-		local oldOption = OptionsManager.isOption
-		OptionsManager.isOption = function(k,v) return k == "REVL" and v == "off" end
-		open(8)
-		hostRoll(true)
-		OptionsManager.isOption = oldOption
+		do
+			local oldOption = OptionsManager.isOption
+			local hideDice = true
+			OptionsManager.isOption = function(k,v) return hideDice and k == "REVL" and v == "off" end
+			results.ability = abilityResult
+			-- Exercise the same launch and metadata round trip as an attack.
+			-- The landed roll is secret in both the ordinary and Ctrl cases.
+			local function launch(secret, sheet)
+				Input.isControlPressed = secret and yes or no
+				if sheet then
+					local r = AbilityActionManager.getCheck(spell)
+					r.bGurpsSheetRoll = true
+					ActionsManagerGURPS4e.performAction(nil, pc, r)
+				else
+					seq.start(spellAction)
+				end
+				Input.isControlPressed = no
+				thrown[1].roll = hiddenThrow(pc,defender,thrown[1].roll,8)
+				local landed = step("ability",pc,8).roll
+				assert(landed.bSecret and messages[#messages].secret)
+			end
+			local oldPC, oldType = ActorManager.isPC, ActorManager.isRecordType
+			ActorManager.isPC = function(actor) return actor == defender end
+			ActorManager.isRecordType = function(actor,kind) return actor == pc and kind == "npc" end
+			for _,mode in ipairs({"resist", "", "regular"}) do
+				contest.contestmode = mode
+				local before = #messages
+				launch(false, mode == "regular")
+				local prompt = receivePrompt()
+				assert(prompt.sSourceKind == "npc" and prompt.sScore == "12" and prompt.sCheck == "WILL")
+				assert(not prompt.sMargin and not prompt.sAction and not prompt.sDice and not prompt.sSettings)
+				-- Revealing later rolls cannot expose this opener's margin.
+				hideDice = mode ~= ""
+				local answer = roll(prompt,3,3,4)
+				handlers[answer.type](answer)
+				handlers[answer.type](answer)
+				flush()
+				assert(#messages == before+3 and messages[#messages].secret, "hidden contest summary leaked")
+				if mode == "regular" then
+					finish("tie","Draw",0,true,defender)
+				else
+					finish("success","Won; DX: -3; DR: 5",2,true,defender)
+				end
+				hideDice = true
+			end
+			contest.contestmode = "resist"
+			launch(true)
+			flush()
+			hostRoll(true)
+			records[pc.ct].hidden = true
+			open(8)
+			hostRoll(true)
+			records[pc.ct].hidden = nil
+			ActorManager.isPC, ActorManager.isRecordType = oldPC, oldType
+			print("PASS hidden GM dice allow all three player contest prompts while the opener, summary and follow-ups stay private")
+
+			-- A public PC opener is resolved by the host under its own REVL setting.
+			player("Pat")
+			seq.start(spellAction)
+			step("ability",pc,8)
+			gm()
+			assert(deliver().type == "gurpssequencebegin")
+			assert(deliver().sSecret == "0")
+			local offer = receivePrompt()
+			local reply = roll(offer,3,3,4)
+			handlers[reply.type](reply)
+			flush()
+			finish("success","Won; DX: -3; DR: 5",2,true,defender)
+			print("PASS hidden GM dice preserve player-to-player contest prompts")
+
+			local passed = request()
+			player()
+			window.close()
+			gm()
+			assert(deliver().sPass == "1" and dismiss() == passed.sId)
+			hostRoll(true)
+			print("PASS passing a hidden GM contest returns the response to the GM without revealing the roll")
+			results.ability = nil
+			OptionsManager.isOption = oldOption
+		end
 		a.hidden = true
 		open(8)
 		hostRoll(true)
@@ -1898,6 +2215,17 @@ do
 		idle()
 		submitCheck()
 		flush()
+		local withdrawn = nextEntry()
+		contestOptions.scope = "off"
+		contestOptions.callbacks.AUTOCONTESTRES()
+		launched = nil
+		withdrawn.processRoll()
+		assert(not launched and reports==0)
+		contestOptions.scope = "all"
+		idle()
+		print("PASS disabling contest resolution blocks stale GM manual dice before launch")
+		submitCheck()
+		flush()
 		ActionsManager.roll = throw
 		nextEntry().processOK()
 		flush()
@@ -1956,7 +2284,7 @@ do
 		print("PASS a cancelled player opening retires its host snapshot before late dice arrive")
 		Session.IsHost, Session.UserName = false, "Pat"
 		local function manualPrompt(id)
-			ContestPromptManager.handlePrompt({sId=id, sTarget=pc.path, sTargetCT=pc.ct, sUser="Pat",
+			ContestPromptManager.handlePrompt({sId=id, sTarget=pc.path, sTargetCT=pc.ct, sUser="Pat", sRollMode="prompt", sSourceKind="pc",
 				sTargetID=AbilitySequenceManager.getCombatantId(pc.ct), sScore="12", sCheck="Will", sOpponent="Mage"})
 			return nextEntry()
 		end

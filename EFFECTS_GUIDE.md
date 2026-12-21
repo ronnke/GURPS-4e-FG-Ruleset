@@ -448,6 +448,8 @@ If both the opening Roll and the Contest have caps, the lower one applies. A sco
 
 ### Let one or more targets oppose a roll
 
+**Opposing rolls default to Off for everyone.** To have the GM roll for NPCs and ask players to roll for their PCs, leave **Automate Contest Resolution** at **All**. Under **Per User - Settings**, the GM chooses **On** for **Automate Contest Rolls** and each player chooses **Prompt**.
+
 1. Open a linked skill, spell, power or ability. For a standalone action or trait, add a **Roll** first.
 2. Add **Contest** immediately after the opening check. Under **Against**, choose **Attributes** or **Skills**, then select the opponent's roll, such as **Will** or **Mind Shield**. Choose **Custom** to type an exact ability name or a fixed level such as `12`. The modifier adjusts the target's score. A spell with a recognised resistance attribute fills in the attribute and selects **Resistance**.
 
@@ -455,7 +457,7 @@ If both the opening Roll and the Contest have caps, the lower one applies. A sco
 3. Choose a **Mode** from the table below. To limit the actor's opening score, check **Cap roll** and enter the maximum score. Add follow-up steps for **Success**, **Failure**, **Tie** or **Always**.
 4. Select one or more opponents in the tracker. Run the sequence with the lightning button or roll the linked ability from its original entry. The actor makes a separate opening roll against each opponent.
 
-Chat shows each check in its usual roll format, then gives the contest result in bold. The sender line identifies the actor and opponent. For example, if Fast Talk succeeds by 3 and WILL succeeds by 4 in a Resistance roll, the target resists by 1.
+When the contest resolves, chat shows each check in its usual roll format, then gives the contest result in bold. The sender line identifies the actor and opponent. For example, if Fast Talk succeeds by 3 and WILL succeeds by 4 in a Resistance roll, the target resists by 1.
 
 > **[RESISTANCE]**<br>
 > **Fast Talk vs WILL.**<br>
@@ -497,11 +499,23 @@ Use `[MOS]` and `[MOF]` for the actor's adjusted roll, including on a tie. For e
 
 ### Respond to a contest
 
-For a public contest against a PC with an active player, that player sees the participants, contest mode, opposing check and adjusted score. Choose **Roll 3d6** to roll on the player's machine. If manual dice are enabled, enter the three dice as usual. The GM's and player's modifier stacks stay untouched by the response. Apply any planned adjustment in the Contest step before starting.
+Under **Options → Combat**, the GM sets **GURPS: Automate Contest Resolution** for Resistance Rolls, Quick Contests and Regular Contests. **All** is the default. **PCs Only** and **NPCs Only** apply to the character starting the contest. For example, PCs Only includes a PC casting against an NPC. With **Off** or an excluded initiator, the opening check still rolls and the table handles the rest.
 
-Choose **Let GM roll** or close the prompt to pass the roll to the GM. Cancelling the player's manual dice entry also passes the roll. If the player disconnects or releases the character, the GM takes over automatically. The GM can type `/contest` to roll the oldest unanswered request at any time. A late player result cannot resolve the same contest again.
+Under **Options → Per User - Settings**, the GM and each player choose **GURPS: Automate Contest Rolls** independently. The active owner handles ordinary responses for their PC. The GM handles NPCs, inactive or unowned PCs, explicitly secret rolls, dice tower rolls and contests with a hidden participant.
 
-The GM rolls directly for NPCs, inactive or unowned PCs, secret rolls, dice tower rolls and contests involving a hidden combatant. Cancelling the GM's manual dice entry stops that contest. Other pending contests can still finish.
+With **Chat: Show GM rolls** set to **Off**, a visible NPC can still prompt a player to roll for a visible PC. The player sees the participants, contest type, their own check and the score to roll against. The GM's opening roll, the detailed contest result and linked follow-up rolls stay private. Hold **Ctrl** when rolling as GM to keep the entire contest on the host.
+
+| Setting | What happens when you owe a roll |
+| --- | --- |
+| **On** | Your dice roll immediately without a contest prompt. Fantasy Grounds manual dice entry still works. |
+| **Prompt** | The GM sees **Contest Rolls** under the responding combatant in the Combat Tracker. Players see the shared roll dialog. Check the participants, mode, check and adjusted score, then choose **Roll 3d6**. |
+| **Off** (default) | You get no prompt or automated roll. Resolve the contest and its effects manually. A separate sheet roll will not resume the sequence. |
+
+If a response is required, **Off** ends automation for that opponent without a summary or follow-up steps, including **Always**. A player's Off never passes a public roll to the GM. An eligible failed Resistance opener already decides the outcome, so Failure and Always steps still run without an opposing roll.
+
+Players can choose **Let GM roll** or close the prompt. Cancelling player dice, releasing the character or disconnecting also passes the request to the GM. The GM's setting then applies. The GM can type `/contest` to roll the oldest waiting player request directly. Discarding a tracker row or cancelling GM dice stops only that contest.
+
+The response leaves both modifier stacks untouched. Apply any planned adjustment in the Contest step before starting.
 
 ### Scale an effect with the opening roll
 

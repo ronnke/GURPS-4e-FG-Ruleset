@@ -27,8 +27,10 @@
 	<string name="option_label_ATTACKDIAG">GURPS: Attack Resolution Diagnostics (GM)</string>
 	<string name="option_label_PROMPTDEF">GURPS: Automate Active Defense Rolls</string>
 	<string name="option_label_PROMPTDMG">GURPS: Automate Damage Rolls</string>
+	<string name="option_label_PROMPTCONTEST">GURPS: Automate Contest Rolls</string>
 	<string name="option_val_gurps_prompt">Prompt</string>
 	<string name="option_label_AUTOATTACKRES">GURPS: Automate Attack Resolution</string>
+	<string name="option_label_AUTOCONTESTRES">GURPS: Automate Contest Resolution</string>
 	<string name="option_label_SHOWATTACKRES">GURPS: Show Final Attack Results</string>
 	<string name="option_val_gm_only">GM only</string>
 	<string name="option_label_AUTOINJROLL">GURPS: Automate Injury Resolution</string>
@@ -515,6 +517,8 @@
 	<string name="button_apply">Apply</string>
 	<string name="ct_prompt_defense">Active Defense</string>
 	<string name="ct_prompt_roll">Roll Damage</string>
+	<string name="ct_prompt_contest">Contest Rolls</string>
+	<string name="ct_contestroll_tooltip_clear">Discard this contest without rolling or running follow-up actions.</string>
 	<string name="ct_prompt_apply">Apply Damage</string>
 	<string name="ct_prompt_injury">Injury Roll</string>
 	<string name="ct_prompt_attack_position">Attack %d of %d</string>

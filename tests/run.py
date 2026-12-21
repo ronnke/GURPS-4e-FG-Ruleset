@@ -82,6 +82,8 @@ for suite in (
     load_manager = runtime.eval(loader)
     for source in sources:
         load_manager(*source)
+    if suite in ("tests/ability_sequence.lua", "tests/defense.lua", "tests/ct_damage.lua"):
+        runtime.execute((ROOT / "tests/prompt_paths.lua").read_bytes(), name="@tests/prompt_paths.lua")
     if suite == "tests/injury_chat.lua":
         runtime.globals().injuryStrings = strings_for(runtime, "injuryroll_", "attack_result_")
     if suite == "tests/defense.lua":
@@ -94,6 +96,11 @@ for suite in (
                                                       "ct_defense_button_score", "ct_damage_", "ct_prompt_", "gurps_action_contest_")
     if suite == "tests/ability_sequence.lua":
         runtime.globals().contestStrings = strings_for(runtime, "gurps_action_contest_", "ct_prompt_")
+        path = "ct/ct_entry_contest.xml"
+        row = ET.fromstring(files[path]).find("windowclass[@name='ct_section_contestroll']/sheetdata")
+        for button in ("clear", "roll"):
+            code = row.findtext(f"*[@name='{button}']/script")
+            load_manager("contest_tracker_" + button, code, path)
     if suite in ("tests/ability_sequence.lua", "tests/defense.lua"):
         prompt = ET.fromstring(files["utility/utility_contest.xml"]).find("windowclass[@name='gurps_contest_prompt']")
         runtime.globals().promptControls = runtime.table_from([c.get("name") for c in prompt.find("sheetdata")])
@@ -129,10 +136,14 @@ for suite in (
             runtime.globals().gurpsManualEntry = files["utility/scripts/manualroll_entry_GURPS4e.lua"]
             host = ET.fromstring(files["ct/ct_host_entry.xml"])
             assert host.find(".//sub_ct_section_damagerolls[@name='sub_damagerolls']") is not None
+            assert host.find(".//sub_ct_section_contestrolls[@name='sub_contestrolls']") is not None
+            assert b"sub_contestrolls" not in files["ct/ct_client_entry.xml"]
+            contest = ET.fromstring(files["ct/ct_entry_contest.xml"])
+            contest_row = contest.find("windowclass[@name='ct_section_contestroll']/sheetdata")
             damage = ET.fromstring(files["ct/ct_entry_damage.xml"])
             damage_row = damage.find("windowclass[@name='ct_section_damageroll']/sheetdata")
             defense_row = tracker.find("windowclass[@name='ct_section_defense']/sheetdata")
-            for row in (damage_row, defense_row):
+            for row in (damage_row, defense_row, contest_row):
                 for tag in ("frame_ct_prompt", "band_ct_prompt", "spacer_ct_prompt", "discard_ct_prompt",
                             "previous_ct_prompt", "position_ct_prompt", "next_ct_prompt"):
                     assert row.find(tag) is not None, tag
@@ -195,7 +206,7 @@ for suite in (
 
         path = templates.find("template[@name='list_ct_roll_prompts']/list_ct_pending_actions/script").get("file")
         for kind, xml, section in (("defense", "defense", "defense"), ("damage", "damage", "damageroll"),
-                                   ("injury", "injuryroll", "injuryroll")):
+                                   ("contest", "contest", "contestroll"), ("injury", "injuryroll", "injuryroll")):
             doc = ET.fromstring(files[f"ct/ct_entry_{xml}.xml"])
             controls = {**shared, **{t.get("name"): t[0] for t in doc.findall("template")}}
             for window in doc.findall("windowclass"):

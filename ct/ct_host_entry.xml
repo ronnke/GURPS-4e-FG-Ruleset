@@ -56,6 +56,7 @@
 			<sub_ct_section name="sub_combat" insertbefore="sub_targets" />
 
 			<sub_ct_section_defenses name="sub_defenses" insertbefore="summary_targets" />
+			<sub_ct_section_contestrolls name="sub_contestrolls" insertbefore="summary_targets" />
 			<sub_ct_section_damagerolls name="sub_damagerolls" insertbefore="summary_targets" />
 			<sub_ct_section_damage name="sub_damage" insertbefore="summary_targets" />
 			<button_ct_damage_action name="damage_undo" insertbefore="summary_targets">

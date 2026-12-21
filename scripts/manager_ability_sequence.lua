@@ -800,7 +800,7 @@ function onCheck(rSource, rRoll, sOutcome)
 		msg.sOutcome = ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget) and "success" or "failure";
 	end
 	if Session.IsHost then
-		AbilitySequenceManager.handleResult(msg, true);
+		AbilitySequenceManager.handleResult(msg, true, rRoll);
 	else
 		Comm.deliverOOBMessage(msg, "");
 	end
@@ -838,9 +838,8 @@ local function resolveTargets(tUse)
 	return tTargets;
 end
 
-local function isPrivate(rSource, bSecret, tTargets)
-	if ActionsManagerGURPS4e.isRollSecret({ bSecret = bSecret })
-			or CombatManager.isCTHidden(ActorManager.getCTNode(rSource)) then
+local function hasHiddenParticipant(rSource, tTargets)
+	if CombatManager.isCTHidden(ActorManager.getCTNode(rSource)) then
 		return true;
 	end
 	for _,rTarget in ipairs(tTargets or {}) do
@@ -849,6 +848,10 @@ local function isPrivate(rSource, bSecret, tTargets)
 		end
 	end
 	return false;
+end
+
+local function isPrivate(rSource, bSecret, tTargets)
+	return ActionsManagerGURPS4e.isRollSecret({ bSecret = bSecret }) or hasHiddenParticipant(rSource, tTargets);
 end
 
 local function validateUse(tUse, msg, rSource, node)
@@ -916,7 +919,7 @@ local function dispatchBranch(tUse, tContext, rSource, action, tTargets, bSecret
 	ActionsPerformManager.performActionQueue(rSource, tTargets, tEntries);
 end
 
-function handleResult(msg, bLocal)
+function handleResult(msg, bLocal, rOpening)
 	if not Session.IsHost or (msg.sUse or "") == ""
 			or (msg.sOutcome ~= "success" and msg.sOutcome ~= "failure" and msg.sOutcome ~= "cancel") then
 		return;
@@ -955,16 +958,28 @@ function handleResult(msg, bLocal)
 	if not rSource then
 		return;
 	end
-	local bSecret = isPrivate(rSource, msg.sSecret == "1", tTargets);
 	ActionsManagerGURPS4e.applyOpeningCap(tContext, tUse.nCap);
 	if tUse.sTargetMode ~= "contest" then
-		dispatchBranch(tUse, tContext, rSource, action, tTargets, bSecret);
+		dispatchBranch(tUse, tContext, rSource, action, tTargets, isPrivate(rSource, msg.sSecret == "1", tTargets));
 		return;
 	end
+	-- An excluded contest is still opposed. Never run the opener's branch alone.
+	if not ActionContest.isEnabled(rSource) then
+		return;
+	end
+	-- Hidden GM dice protect the opener, margin and follow-ups. Only an
+	-- explicitly private roll or hidden participant prevents an owner prompt.
+	-- Use the pre-launch marker only on the host's own roll.
+	local bPrivateRoll = msg.sSecret == "1";
+	if bLocal and rOpening then
+		bPrivateRoll = ActionsManagerGURPS4e.isPrivateCombatRoll(rOpening);
+	end
+	tContext.bHostOnly = bPrivateRoll or hasHiddenParticipant(rSource, tTargets);
+	local bSecret = tContext.bHostOnly or ActionsManagerGURPS4e.isRollSecret({ bSecret = msg.sSecret == "1" });
 	local sOpponent = ActorManager.getCreatureNodeName(tTargets[1]);
 	local function validateContest(sAbility, bRollSecret)
 		local actor, current, targets = validateUse(tUse, msg);
-		if not actor then
+		if not actor or not ActionContest.isEnabled(actor) then
 			return;
 		end
 		if ActorManager.getCreatureNodeName(targets[1]) ~= sOpponent then

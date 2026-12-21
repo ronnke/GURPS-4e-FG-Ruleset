@@ -6,6 +6,26 @@ function checkDisplayErrors()
 	assert(#notices==0,"Unexpected diagnostic: "..tostring(notices[1]))
 end
 
+-- CoreRPG marks the drag secret after modifiers when GM dice are hidden.
+-- Round trip the real metadata so a lost or mistyped marker fails the tests.
+function hiddenThrow(source,target,roll,total)
+	assert(Session.IsHost and OptionsManager.isOption("REVL","off"))
+	local throw=ActionsManager.buildThrow(source,target,roll)
+	local slot=throw.slots[1]
+	local drag={
+		getDescription=function() return throw.description end,
+		setSecret=function(v) throw.secret=v end, getSecret=function() return throw.secret end,
+		getMetaDataList=function() return slot.metadata end, getSlotType=function() return throw.type end,
+		getStringData=function() return roll.sDesc or "" end, getNumberData=function() return slot.number end,
+		getDiceData=function() return {total=total} end,
+	}
+	DiceManager.onDiceLaunched(drag)
+	local landed=ActionsManager.helperDecodeRollFromDrag(drag,true)
+	local msg=ActionsManager.createActionMessage(source,landed)
+	assert(landed.bSecret and msg.secret)
+	return landed,msg
+end
+
 function withDisplayFailure(manager, field, expected, fn)
 	checkDisplayErrors()
 	local original=manager[field]

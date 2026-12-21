@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+	Please see the license.html file included with this distribution for
+	attribution and copyright information.
+-->
+
+<root>
+	<template name="sub_ct_section_contestrolls">
+		<list_ct_roll_prompts>
+			<class>ct_section_contestroll</class>
+			<promptkind>contest</promptkind>
+		</list_ct_roll_prompts>
+	</template>
+
+	<windowclass name="ct_section_contestroll">
+		<script file="ct/scripts/ct_contestroll.lua" />
+		<sheetdata>
+			<order_ct_prompt name="order" />
+			<icon_ct_prompt name="icon_section">
+				<icon>ct_prompt_roll</icon>
+			</icon_ct_prompt>
+			<anchor_ct_section name="anchor_section" />
+			<heading_ct_prompt name="heading">
+				<static textres="ct_prompt_contest" />
+			</heading_ct_prompt>
+			<type_ct_prompt name="type_display" />
+			<next_ct_prompt name="nextprompt" />
+			<position_ct_prompt name="position" />
+			<previous_ct_prompt name="previous" />
+			<rule_ct_prompt name="header_rule" />
+			<band_ct_prompt name="breakdown" />
+			<value_ct_damage name="checklabel">
+				<anchored><left parent="breakdown" /><right parent="breakdown" offset="-115" /></anchored>
+				<font>sheetlabel</font>
+			</value_ct_damage>
+			<caption_ct_damage name="label_check">
+				<anchored to="checklabel" />
+				<static textres="ct_prompt_check" />
+			</caption_ct_damage>
+			<value_ct_damage name="score">
+				<anchored><left parent="checklabel" anchor="right" /><right parent="breakdown" /></anchored>
+				<color>#800000</color>
+			</value_ct_damage>
+			<caption_ct_damage name="label_score">
+				<anchored to="score" />
+				<static textres="ct_prompt_target" />
+				<font>sheetlabel</font>
+				<color>#800000</color>
+			</caption_ct_damage>
+			<divider_ct_prompt name="divider_score"><anchored to="score" /></divider_ct_prompt>
+			<stringcontrol name="actors">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="10" />
+					<left offset="5" />
+					<right offset="-235" />
+				</anchored>
+				<multilinespacing>20</multilinespacing>
+				<font>sheetlabel</font>
+				<color>#075864</color>
+				<readonly />
+			</stringcontrol>
+			<discard_ct_prompt name="clear">
+				<anchored to="actors" position="righthigh" offset="8" />
+				<tooltip textres="ct_contestroll_tooltip_clear" />
+				<script>
+					function onButtonPress()
+						ActionContest.answerHost(DB.getPath(window.getDatabaseNode()), false);
+					end
+				</script>
+			</discard_ct_prompt>
+			<button_ct_damage_action name="roll">
+				<anchored to="clear" position="righthigh" offset="8" width="132" />
+				<icon normal="button_action_roll132" pressed="button_action_roll132_down" />
+				<labelres>gurps_action_contest_roll</labelres>
+				<script>
+					function onButtonPress()
+						ActionContest.answerHost(DB.getPath(window.getDatabaseNode()), true);
+					end
+				</script>
+			</button_ct_damage_action>
+			<spacer_ct_prompt name="spacer" />
+			<frame_ct_prompt name="frame_section" />
+		</sheetdata>
+	</windowclass>
+</root>

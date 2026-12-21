@@ -50,6 +50,7 @@ function registerOptions()
 	});
 
 	registerResolutionOption("AUTOATTACKRES", "off");
+	registerResolutionOption("AUTOCONTESTRES", "all");
 
 	OptionsManager.registerOptionData({
 		sKey = "SHOWATTACKRES", sGroupRes = "option_header_combat",
@@ -68,7 +69,7 @@ function registerOptions()
 		tCustom = { labelsres = "option_val_gurps_prompt", values = "prompt", baselabelres = "option_val_off", baseval = "off", default = Session.IsHost and "prompt" or "off" },
 	});
 
-	for _,sKey in ipairs({ "PROMPTDMG", "INJROLLKD", "INJROLLCONSC", "INJROLLDEATH", "INJROLLSTUN" }) do
+	for _,sKey in ipairs({ "PROMPTDMG", "PROMPTCONTEST", "INJROLLKD", "INJROLLCONSC", "INJROLLDEATH", "INJROLLSTUN" }) do
 		OptionsManager.registerOptionData({
 			sKey = sKey, sGroupRes = "option_header_client", bLocal = true,
 			tCustom = { labelsres = "option_val_on|option_val_gurps_prompt", values = "on|prompt", baselabelres = "option_val_off", baseval = "off", default = "off" },

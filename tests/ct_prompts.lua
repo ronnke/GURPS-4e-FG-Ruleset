@@ -11,6 +11,7 @@ Interface = {getString = function(k) return assert(promptStrings[k], k) end}
 OptionsManager = {registerCallback = noop, unregisterCallback = noop, isOption = function() return true end}
 DefenseQueueManager.getQueuePath = noop
 DamagePromptManager.getHostList = noop
+ActionContest.getHostList = noop
 
 local function control()
 	local c = {}
@@ -70,6 +71,11 @@ local actor = init(defense,"defense",attacks)
 local first,second = row("damage-10",10),row("damage-2",2)
 local rolls = {first,second}
 init(damage,"damage",rolls)
+local quick,resist = row("quick",1),row("resist",2)
+init(contest,"contest",{quick,resist})
+check(contest,quick,"Roll 1 of 2")
+click(contest,nextButton)
+check(contest,resist,"Roll 2 of 2")
 check(defense,b,"Attack 1 of 3")
 check(damage,second,"Roll 1 of 2")
 click(defense,previousButton)
@@ -169,6 +175,11 @@ local function bind(w,node)
 	w.getDatabaseNode = function() return node end
 end
 local burst = {hits=3, weapon="Carbine", mode="Burst", actors="A to B", formula="2d pi", typelabel="Piercing"}
+bind(contestRow,{typelabel="Resistance",actors="A opposes B",score=12,checklabel="WILL"})
+contestRow.updatePrompt()
+assert(contestRow.actors.value=="A opposes B" and contestRow.type_display.value=="Resistance")
+assert(contestRow.checklabel.value=="WILL" and contestRow.score.value=="12")
+print("PASS contest tracker pages and adjusted opposing check")
 bind(damageRow,burst)
 damageRow.updatePrompt()
 assert(damageRow.hits.value=="3" and damageRow.label_formula.value=="Per hit" and damageRow.formula.value=="2d pi")
