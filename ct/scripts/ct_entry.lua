@@ -3,6 +3,13 @@
 -- attribution and copyright information.
 --
 
+local function setHealthHandlers(fn)
+	local node = getDatabaseNode();
+	CombatManagerGURPS4e.setHealthHandlers(fn, node, self.onHealthChanged, self.onFatigueChanged);
+	fn(DB.getPath(node, "effects"), "onChildUpdate", self.onHealthChanged);
+	fn(DB.getPath(node, "effects"), "onChildDeleted", self.onHealthChanged);
+end
+
 function onInit()
 	if super and super.onInit then
 		super.onInit();
@@ -11,19 +18,11 @@ function onInit()
 	self.onHealthChanged();
 	self.onFatigueChanged();
 
-	local node = getDatabaseNode();
-	DB.addHandler(DB.getPath(node, "hps"), "onUpdate", self.onHealthChanged);
-	DB.addHandler(DB.getPath(node, "fps"), "onUpdate", self.onFatigueChanged);
-	DB.addHandler(DB.getPath(node, "effects"), "onChildUpdate", self.onHealthChanged);
-	DB.addHandler(DB.getPath(node, "effects"), "onChildDeleted", self.onHealthChanged);
+	setHealthHandlers(DB.addHandler);
 end
 
 function onClose()
-	local node = getDatabaseNode();
-	DB.removeHandler(DB.getPath(node, "hps"), "onUpdate", self.onHealthChanged);
-	DB.removeHandler(DB.getPath(node, "fps"), "onUpdate", self.onFatigueChanged);
-	DB.removeHandler(DB.getPath(node, "effects"), "onChildUpdate", self.onHealthChanged);
-	DB.removeHandler(DB.getPath(node, "effects"), "onChildDeleted", self.onHealthChanged);
+	setHealthHandlers(DB.removeHandler);
 end
 
 function onActiveChanged()

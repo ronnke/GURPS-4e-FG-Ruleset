@@ -3,24 +3,25 @@
 -- attribution and copyright information.
 --
 
+local function setHealthHandlers(fn)
+	local node = getDatabaseNode();
+	CombatManagerGURPS4e.setHealthHandlers(fn, node, self.onInjuryChanged, self.onFatigueChanged);
+	fn(DB.getPath(node, "status"), "onUpdate", self.onInjuryChanged);
+end
+
 function onInit()
 	if super and super.onInit then
 		super.onInit();
 	end
 
-	local node = getDatabaseNode();
-	DB.addHandler(DB.getPath(node, "injury"), "onUpdate", self.onInjuryChanged);
-	DB.addHandler(DB.getPath(node, "fatigue"), "onUpdate", self.onFatigueChanged);
-
+	setHealthHandlers(DB.addHandler);
 	self.onInjuryChanged();
 	self.onFatigueChanged();
 	self.updateInjuryRolls();
 end
 
 function onClose()
-	local node = getDatabaseNode();
-	DB.removeHandler(DB.getPath(node, "injury"), "onUpdate", self.onInjuryChanged);
-	DB.removeHandler(DB.getPath(node, "fatigue"), "onUpdate", self.onFatigueChanged);
+	setHealthHandlers(DB.removeHandler);
 end
 
 function onLinkChanged()
@@ -41,16 +42,23 @@ function onFactionChanged()
 	self.updateShowOrder();
 end
 
-function onInjuryChanged()
+-- The linked sheet can arrive after the tracker fields on a player client.
+local function getHealthActor()
 	local rActor = ActorManager.resolveActor(getDatabaseNode());
-	local _, _, sColor = ActorManagerGURPS4e.getInjuryStatus(rActor);
+	if rActor then
+		rActor.bUseCTHealth = true;
+	end
+	return rActor;
+end
+
+function onInjuryChanged()
+	local _, _, sColor = ActorManagerGURPS4e.getInjuryStatus(getHealthActor());
 	hps.setColor(sColor);
 	status.setColor(sColor);
 end
 
 function onFatigueChanged()
-	local rActor = ActorManager.resolveActor(getDatabaseNode());
-	local _, _, sColor = ActorManagerGURPS4e.getFatigueStatus(rActor);
+	local _, _, sColor = ActorManagerGURPS4e.getFatigueStatus(getHealthActor());
 	fps.setColor(sColor);
 end
 

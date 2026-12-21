@@ -67,6 +67,16 @@ function onActorEndTurn(rActor)
 	ActionInjury.onActorEndTurn(rActor);
 end
 
+-- A change to maximum points and loss can leave the current value unchanged.
+function setHealthHandlers(fnHandler, nodeCT, fnHP, fnFP)
+	for _,sField in ipairs({ "injury", "hps", "attributes.hitpoints" }) do
+		fnHandler(DB.getPath(nodeCT, sField), "onUpdate", fnHP);
+	end
+	for _,sField in ipairs({ "fatigue", "fps", "attributes.fatiguepoints" }) do
+		fnHandler(DB.getPath(nodeCT, sField), "onUpdate", fnFP);
+	end
+end
+
 --
 -- Size and reach
 --

@@ -75,6 +75,7 @@ def strings_for(runtime, *prefixes):
 for suite in (
     "tests/regression.lua", "tests/character_party.lua", "tests/combat_equipment.lua", "tests/party_main.lua", "tests/ability_sequence.lua",
     "tests/effects.lua", "tests/actions.lua", "tests/defense.lua", "tests/contest.lua", "tests/requests.lua", "tests/injury_chat.lua", "tests/ct_damage.lua", "tests/ct_prompts.lua",
+    "tests/ct_health.lua",
 ):
     # Each suite replaces different FG services and needs fresh callback lists.
     runtime = LuaRuntime()
@@ -167,6 +168,10 @@ for suite in (
         load_manager("corePresets", core_presets, "utility/scripts/effectlist_presets.lua")
         runtime.globals().presetItemScript = core_preset_item
         runtime.globals().groupTitles = strings_for(runtime, "effect_group_")
+    if suite == "tests/ct_health.lua":
+        for name, file in (("entry", "clientct_entry"), ("gm", "ct_entry")):
+            path = f"ct/scripts/{file}.lua"
+            load_manager(name, files[path], path)
     if suite == "tests/ct_prompts.lua":
         runtime.globals().promptStrings = runtime.table_from(strings)
         templates = ET.fromstring(files["ct/template_ct_prompt.xml"])

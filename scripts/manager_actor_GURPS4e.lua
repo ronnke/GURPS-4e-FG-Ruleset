@@ -101,20 +101,27 @@ end
 -- HP and FP
 --
 
+local function getPoolValue(rActor, sField)
+	if type(rActor) == "table" and rActor.bUseCTHealth then
+		return GameManager.getRecordFieldValueLinked(rActor, sField, 0);
+	end
+	return GameManager.getRecordFieldValue(rActor, sField, 0);
+end
+
 function getHitPoints(rActor)
-	return GameManager.getRecordFieldValue(rActor, "hitpoints", 0);
+	return getPoolValue(rActor, "hitpoints");
 end
 
 function getInjury(rActor)
-	return GameManager.getRecordFieldValue(rActor, "injury", 0);
+	return getPoolValue(rActor, "injury");
 end
 
 function getFatiguePoints(rActor)
-	return GameManager.getRecordFieldValue(rActor, "fatiguepoints", 0);
+	return getPoolValue(rActor, "fatiguepoints");
 end
 
 function getFatigue(rActor)
-	return GameManager.getRecordFieldValue(rActor, "fatigue", 0);
+	return getPoolValue(rActor, "fatigue");
 end
 
 --
