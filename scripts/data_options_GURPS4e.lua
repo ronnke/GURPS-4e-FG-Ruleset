@@ -67,13 +67,12 @@ function registerOptions()
 		sKey = "PROMPTDEF", sGroupRes = "option_header_client", bLocal = true,
 		tCustom = { labelsres = "option_val_gurps_prompt", values = "prompt", baselabelres = "option_val_off", baseval = "off", default = Session.IsHost and "prompt" or "off" },
 	});
-	OptionsManager.registerOptionData({
-		sKey = "PROMPTDMG", sGroupRes = "option_header_client", bLocal = true,
-		tCustom = { labelsres = "option_val_on|option_val_gurps_prompt", values = "on|prompt", baselabelres = "option_val_off", baseval = "off", default = "off" },
-	});
 
-	for _,sKey in ipairs({ "INJROLLKD", "INJROLLCONSC", "INJROLLDEATH", "INJROLLSTUN" }) do
-		OptionsManager.registerOptionData({ sKey = sKey, sGroupRes = "option_header_client", bLocal = true, tCustom = { default = "on" } });
+	for _,sKey in ipairs({ "PROMPTDMG", "INJROLLKD", "INJROLLCONSC", "INJROLLDEATH", "INJROLLSTUN" }) do
+		OptionsManager.registerOptionData({
+			sKey = sKey, sGroupRes = "option_header_client", bLocal = true,
+			tCustom = { labelsres = "option_val_on|option_val_gurps_prompt", values = "on|prompt", baselabelres = "option_val_off", baseval = "off", default = "off" },
+		});
 	end
 
 	OptionsManager.registerOptionData({

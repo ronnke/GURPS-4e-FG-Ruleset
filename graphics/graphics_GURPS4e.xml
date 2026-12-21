@@ -48,6 +48,15 @@
 	<icon name="button_action_parry" file="graphics/buttons/button_action_parry.png" />
 	<icon name="button_action_parry_down" file="graphics/buttons/button_action_parry_down.png" />
 
+	<icon name="ct_prompt_defense" file="graphics/icons/ct_prompt_defense.png" />
+	<icon name="ct_prompt_roll" file="graphics/icons/ct_prompt_roll.png" />
+	<icon name="ct_prompt_damage" file="graphics/icons/ct_prompt_damage.png" />
+	<icon name="ct_prompt_injury" file="graphics/icons/ct_prompt_injury.png" />
+	<icon name="button_action_roll90" file="graphics/buttons/button_action_roll90.png" />
+	<icon name="button_action_roll90_down" file="graphics/buttons/button_action_roll90_down.png" />
+	<icon name="button_action_roll132" file="graphics/buttons/button_action_roll132.png" />
+	<icon name="button_action_roll132_down" file="graphics/buttons/button_action_roll132_down.png" />
+
 	<icon name="button_action_undo" file="graphics/buttons/button_action_undo.png" />
 	<icon name="button_action_undo_down" file="graphics/buttons/button_action_undo_down.png" />
 	<icon name="button_action_apply" file="graphics/buttons/button_action_apply.png" />

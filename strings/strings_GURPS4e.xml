@@ -50,7 +50,7 @@
 	<string name="option_val_targetsm_standard">Standard</string>
 
 	<!-- Final attack results -->
-	<string name="attack_result_sender">%s &#8594; %s</string>
+	<string name="attack_result_sender">%s &#9658; %s</string>
 	<string name="attack_result_unknown_actor">Unknown combatant</string>
 	<string name="attack_result_header">[ATTACK]</string>
 	<string name="attack_result_burst_header">%s [%d HITS]</string>
@@ -74,7 +74,7 @@
 	<string name="attack_result_outcome_unreported">UNREPORTED</string>
 
 	<!-- Temporary GM diagnostics -->
-	<string name="attack_diag_header">[Attack] %s &#8594; %s</string>
+	<string name="attack_diag_header">[Attack] %s &#9658; %s</string>
 	<string name="attack_diag_attack">[Attack] %s</string>
 	<string name="attack_diag_defense">[Defense] %s &#8212; %s</string>
 	<string name="attack_diag_unavailable">[Defense] Result unavailable to GM</string>
@@ -513,6 +513,26 @@
 
 	<!-- Combat tracker: damage -->
 	<string name="button_apply">Apply</string>
+	<string name="ct_prompt_defense">Active Defense</string>
+	<string name="ct_prompt_roll">Roll Damage</string>
+	<string name="ct_prompt_apply">Apply Damage</string>
+	<string name="ct_prompt_injury">Injury Roll</string>
+	<string name="ct_prompt_attack_position">Attack %d of %d</string>
+	<string name="ct_prompt_roll_position">Roll %d of %d</string>
+	<string name="ct_prompt_previous">Previous pending prompt</string>
+	<string name="ct_prompt_next">Next pending prompt</string>
+	<string name="ct_prompt_attack_type">Attack type</string>
+	<string name="ct_prompt_check">Check</string>
+	<string name="ct_prompt_attacker">Attacker</string>
+	<string name="ct_prompt_weapon">Weapon</string>
+	<string name="ct_prompt_mode">Mode</string>
+	<string name="ct_prompt_hits">Hits</string>
+	<string name="ct_prompt_defendable">Defendable</string>
+	<string name="ct_prompt_per_hit">Per hit</string>
+	<string name="ct_prompt_parries">Weapon parries</string>
+	<string name="ct_prompt_effects">Effects</string>
+	<string name="ct_prompt_target">Roll against</string>
+	<string name="ct_prompt_multiple_types">Multiple types</string>
 	<string name="ct_damage_label_armordivisor">Armor divisor</string>
 	<string name="ct_damage_label_damage">Damage</string>
 	<string name="ct_damage_label_dr">DR</string>
@@ -548,7 +568,7 @@
 	<string name="ct_damage_calculation">Adjusted damage %g, effective DR %g, penetrating damage %g, wounding modifier ×%g, calculated injury %g</string>
 	<string name="ct_damage_capped">Injury capped at %g</string>
 	<string name="ct_damage_stopped">No penetration</string>
-	<string name="ct_damage_projection">%s  %g → %g</string>
+	<string name="ct_damage_projection">%s %g &#9658; %g</string>
 	<string name="ct_damage_apply_amount">Apply %g injury</string>
 	<string name="ct_damage_apply_pool">Apply %g %s</string>
 	<string name="ct_damage_resolve">Resolve hit</string>
@@ -574,6 +594,7 @@
 	<string name="damage_prompt_multiple">Roll Damage &#8212; %d hits</string>
 	<string name="damage_prompt_roll">Roll damage</string>
 	<string name="damage_prompt_skip">Skip</string>
+	<string name="ct_damageroll_tooltip_clear">Clear this prompt without rolling damage</string>
 	<string name="damage_prompt_per_hit">%s per hit</string>
 	<string name="damage_prompt_changed">The attack or weapon has changed. Roll damage manually if needed.</string>
 	<string name="ct_defense_tooltip_clear">Clear this attack without rolling a defense</string>

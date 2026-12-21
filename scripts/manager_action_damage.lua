@@ -117,6 +117,7 @@ end
 --
 
 function modRoll(rSource, rTarget, rRoll)
+	ActionsManagerGURPS4e.markHiddenGMDice(rRoll);
 	rRoll.bPrivateResult = rRoll.bPrivateResult or rRoll.bSecret or false;
 	if rRoll.aDice then
 		if rRoll.bDiceFormula then
@@ -421,7 +422,9 @@ function onRoll(rSource, rTarget, rRoll)
 		if not DamagePromptManager.matchesRoll(rSource, rTarget, rRoll) then
 			return;
 		end
-		if ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, rRoll.bSecret) then
+		-- Core can hide the GM's dice at launch without making the injury private.
+		local bPrivate = rRoll.bPrivateResult or ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll);
+		if ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, bPrivate) then
 			rRoll.bSecret, rRoll.bPrivateResult = true, true;
 		end
 	end

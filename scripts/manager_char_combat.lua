@@ -69,14 +69,20 @@ end
 -- Weapon skill levels
 --
 
-function getWeaponSkillLevel(nodeActor, sSkill)
+function getWeaponSkillLevel(nodeActor, sSkill, tStats)
 	if not nodeActor or ((sSkill or "") == "") then
 		return nil;
 	end
 	local nBest, sBest = nil, nil;
 	for _,sAlternative in ipairs(StringManager.split(sSkill, ",", true)) do
 		local sName, nMod = CharAbilityManager.splitAbilityModifier(sAlternative);
-		local tStat = ActorManagerGURPS4e.getStat(nodeActor, sName);
+		local tStat = tStats and tStats[sName];
+		if tStat == nil then
+			tStat = ActorManagerGURPS4e.getStat(nodeActor, sName);
+			if tStats then
+				tStats[sName] = tStat or false;
+			end
+		end
 		if tStat and tStat.level then
 			local nLevel = tStat.level + (nMod or 0);
 			if not nBest or (nLevel > nBest) then
@@ -99,19 +105,24 @@ function modeNamesSkill(sModeSkill, sName)
 	return false;
 end
 
-function updateModeLevel(nodeMode, nodeActor)
+function updateModeLevel(nodeMode, nodeActor, tStats, sChangedSkill)
 	local sSkill = DB.getValue(nodeMode, "skill", "");
-	if sSkill == "" then
+	if sSkill == "" or (sChangedSkill and not CharCombatManager.modeNamesSkill(sSkill, sChangedSkill)) then
 		return;
 	end
-	local nLevel = CharCombatManager.getWeaponSkillLevel(nodeActor or CharCombatManager.getModeActor(nodeMode), sSkill);
+	local nLevel = CharCombatManager.getWeaponSkillLevel(nodeActor or CharCombatManager.getModeActor(nodeMode), sSkill, tStats);
 	if nLevel then
 		CharManager.setValueIfChanged(nodeMode, "level", "number", nLevel);
 	end
 end
 
-function updateWeaponLevels(nodeActor)
-	CharCombatManager.forEachWeaponMode(nodeActor, function(nodeMode) CharCombatManager.updateModeLevel(nodeMode, nodeActor); end);
+function updateWeaponLevels(nodeActor, sChangedSkill)
+	-- A lookup can scan every ability list. Share hits and misses across
+	-- this actor's modes only until the current refresh finishes.
+	local tStats = {};
+	CharCombatManager.forEachWeaponMode(nodeActor, function(nodeMode)
+		CharCombatManager.updateModeLevel(nodeMode, nodeActor, tStats, sChangedSkill);
+	end);
 end
 
 function onWeaponSkillFieldChanged(nodeField)
@@ -120,12 +131,7 @@ function onWeaponSkillFieldChanged(nodeField)
 		CharCombatManager.updateWeaponLevels(nodeActor);
 		return;
 	end
-	local sName = DB.getValue(DB.getParent(nodeField), "name", "");
-	CharCombatManager.forEachWeaponMode(nodeActor, function(nodeMode)
-		if CharCombatManager.modeNamesSkill(DB.getValue(nodeMode, "skill", ""), sName) then
-			CharCombatManager.updateModeLevel(nodeMode, nodeActor);
-		end
-	end);
+	CharCombatManager.updateWeaponLevels(nodeActor, DB.getValue(DB.getParent(nodeField), "name", ""));
 end
 
 function onWeaponSkillDeleted(nodeList)

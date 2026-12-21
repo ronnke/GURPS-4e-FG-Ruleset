@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+	Please see the license.html file included with this distribution for
+	attribution and copyright information.
+-->
+
+<root>
+	<template name="button_ct_damage_action">
+		<buttoncontrol>
+			<anchored height="20" />
+			<script>
+				local _caption;
+				function onInit()
+					if not _caption then
+						self.setCaption(Interface.getString(labelres[1]));
+					end
+				end
+				function setCaption(sText)
+					if not _caption then
+						_caption = addTextWidget({ font = "button-white", text = sText });
+						_caption.setPosition("center", 10, 0);
+						_caption.setColor("FFFFFFFF");
+					else
+						_caption.setText(sText);
+					end
+				end
+			</script>
+		</buttoncontrol>
+	</template>
+
+	<template name="value_ct_damage">
+		<stringcontrol>
+			<anchored height="20">
+				<top parent="breakdown" offset="4" />
+			</anchored>
+			<font>sheetnumber</font>
+			<center />
+			<readonly />
+		</stringcontrol>
+	</template>
+
+	<template name="caption_ct_damage">
+		<label>
+			<anchored height="16">
+				<top anchor="bottom" />
+				<left />
+				<right />
+			</anchored>
+			<font>sheettext</font>
+			<center />
+		</label>
+	</template>
+
+	<template name="list_ct_roll_prompts">
+		<list_ct_pending_actions>
+			<noscroll />
+			<script file="ct/scripts/ct_prompt_list.lua" />
+		</list_ct_pending_actions>
+	</template>
+
+	<template name="icon_ct_prompt">
+		<icon_ct_section>
+			<anchored position="insidetopleft" offset="0,3" width="32" height="32" />
+		</icon_ct_section>
+	</template>
+	<template name="heading_ct_prompt">
+		<label>
+			<anchored to="anchor_section" width="111" height="20">
+				<top offset="6" />
+				<left offset="5" />
+			</anchored>
+			<font>sheetlabel</font>
+			<color>#582537</color>
+		</label>
+	</template>
+	<template name="type_ct_prompt">
+		<stringcontrol>
+			<anchored to="anchor_section">
+				<top anchor="bottom" relation="relative" offset="6" />
+				<left offset="118" />
+				<right offset="-145" />
+			</anchored>
+			<multilinespacing>20</multilinespacing>
+			<font>sheetlabel</font>
+			<color>#800000</color>
+			<right />
+			<readonly />
+		</stringcontrol>
+	</template>
+	<template name="previous_ct_prompt">
+		<buttoncontrol>
+			<anchored to="position" position="lefthigh" offset="5" width="24" height="20" />
+			<icon normal="button_action_prevhit" pressed="button_action_prevhit_down" />
+			<tooltip textres="ct_prompt_previous" />
+			<script>
+				function onButtonPress()
+					local pager = window.windowlist or window;
+					pager.selectPrompt(-1);
+				end
+			</script>
+		</buttoncontrol>
+	</template>
+	<template name="position_ct_prompt">
+		<stringcontrol>
+			<anchored to="nextprompt" position="lefthigh" offset="5" width="70" height="20" />
+			<font>sheetlabel</font>
+			<center />
+			<readonly />
+		</stringcontrol>
+	</template>
+	<template name="next_ct_prompt">
+		<buttoncontrol>
+			<anchored to="anchor_section" position="insidetopright" offset="5,6" width="24" height="20" />
+			<icon normal="button_action_nexthit" pressed="button_action_nexthit_down" />
+			<tooltip textres="ct_prompt_next" />
+			<script>
+				function onButtonPress()
+					local pager = window.windowlist or window;
+					pager.selectPrompt(1);
+				end
+			</script>
+		</buttoncontrol>
+	</template>
+	<template name="rule_ct_prompt">
+		<genericcontrol>
+			<anchored to="anchor_section" height="1">
+				<top anchor="bottom" relation="relative" offset="3" />
+				<left offset="5" />
+				<right offset="-5" />
+			</anchored>
+			<script>
+				function onInit()
+					setBackColor("50644A30");
+				end
+			</script>
+			<disabled />
+		</genericcontrol>
+	</template>
+	<template name="band_ct_prompt">
+		<genericcontrol>
+			<anchored to="anchor_section" height="44">
+				<top anchor="bottom" relation="relative" offset="8" />
+				<left offset="5" />
+				<right offset="-5" />
+			</anchored>
+			<script>
+				function onInit()
+					setBackColor("180B5C67");
+				end
+			</script>
+			<disabled />
+		</genericcontrol>
+	</template>
+	<template name="divider_ct_prompt">
+		<genericcontrol>
+			<anchored width="1" height="32">
+				<top parent="breakdown" offset="6" />
+				<left />
+			</anchored>
+			<script>
+				function onInit()
+					setBackColor("250B5C67");
+				end
+			</script>
+			<disabled />
+		</genericcontrol>
+	</template>
+	<template name="order_ct_prompt">
+		<hn>
+			<script>
+				function onValueChanged()
+					window.windowlist.onListChanged();
+				end
+			</script>
+		</hn>
+	</template>
+	<template name="discard_ct_prompt">
+		<button_ct_damage_action>
+			<anchored width="82" />
+			<icon normal="button_action_discard" pressed="button_action_discard_down" />
+			<labelres>ct_damage_discard</labelres>
+		</button_ct_damage_action>
+	</template>
+	<template name="spacer_ct_prompt">
+		<genericcontrol>
+			<anchored to="anchor_section" height="10">
+				<top anchor="bottom" relation="relative" />
+				<left />
+				<right />
+			</anchored>
+			<disabled />
+		</genericcontrol>
+	</template>
+	<template name="frame_ct_prompt">
+		<frame_ct_section>
+			<anchored>
+				<left parent="icon_section" anchor="right" offset="0" />
+				<bottom parent="spacer" />
+			</anchored>
+		</frame_ct_section>
+	</template>
+</root>

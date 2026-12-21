@@ -443,6 +443,31 @@ do
 	local tie = {path="id-4", type="effect", expression="Draw", condition="tie"}
 	local always = {path="id-5", type="heal", expression="1 HP", seqtarget="self"}
 	spellAction.gurpsactions = {win, loss, tie, always, contest}
+	do
+		local read, value = DB.getChildList, DB.getValue
+		local lists, shared = 0, 0
+		DB.getChildList = function(v, key)
+			if v == spellAction and key == "gurpsactions" then lists = lists + 1 end
+			return read(v, key)
+		end
+		DB.getValue = function(v, key, ...)
+			if v == always and key == "name" then shared = shared + 1 end
+			return value(v, key, ...)
+		end
+		targets = {a,b}
+		seq.start(spellAction)
+		DB.getChildList, DB.getValue = read, value
+		-- One local read and one independent host validation for each opponent.
+		assert(lists == 3 and shared == 2, ("contest read %d step lists and serialized Always %d times"):format(lists, shared))
+		for _,opponent in ipairs({a,b}) do
+			local roll = step("ability", pc, 10).roll
+			assert(roll.sGurpsTargets == opponent.path)
+		end
+		for i = 1,2 do ActionContest.cancel(table.remove(thrown, 1).roll.sGurpsContest) end
+		flush()
+		idle()
+		print("PASS contest setup reuses the ordered steps and snapshots each shared follow-up once per opponent")
+	end
 	local function open(total, player)
 		targets = {a}
 		if player then Session.IsHost, Session.UserName = false, "Pat" end
@@ -1164,6 +1189,10 @@ do
 		local function field()
 			local f = {}
 			f.setValue = function(v) f.text = v end
+			f.setCaption = f.setValue
+			f.setVisible = function(v) f.visible = v end
+			f.setTooltipText = function(v) f.tooltip = v end
+			f.setIcons, f.setAnchor, f.setAnchoredWidth = noop, noop, noop
 			return f
 		end
 		Interface = {
@@ -1174,7 +1203,8 @@ do
 			end,
 			findWindow = function() return window end,
 			openWindow = function(class)
-				local w = setmetatable({title=field(), participants=field(), check=field(), bringToFront=noop}, {__index=_G})
+				local w = setmetatable({bringToFront=noop}, {__index=_G})
+				for _,name in ipairs(promptControls) do w[name] = field() end
 				w.self, window = w, w
 				w.close = function()
 					assert(window == w)
@@ -1249,7 +1279,7 @@ do
 		local beforePrompt = #messages
 		results.ability = abilityResult
 		local prompt = request()
-		assert(window.title.text == "Resistance" and window.check.text == "Roll WILL against 12")
+		assert(window.title.text == "Resistance" and window.check.text == "WILL" and window.result.text == "12" and window.check.tooltip == "Roll WILL against 12")
 		ModifierStack.setFreeAdjustment(3)
 		local response = roll(prompt, 3, 3, 4)
 		assert(not window and ModifierStack.getSum() == 3)
@@ -1332,7 +1362,7 @@ do
 		do
 			contest.contestcapenabled, contest.contestcap, contest.contestmod = 1, 10, 6
 			local prompt = request(8)
-			assert(prompt.sScore == "18" and window.check.text == "Roll WILL against 18")
+			assert(prompt.sScore == "18" and window.check.text == "WILL" and window.result.text == "18" and window.check.tooltip == "Roll WILL against 18")
 			local reply = roll(prompt, 4, 4, 4)
 			handlers[reply.type](reply)
 			flush()
@@ -1354,7 +1384,14 @@ do
 		finish("failure", "Lost; DX: -1", 0)
 		contest.contestmode = ""
 		local one, two = request(), request(11)
-		local first, second = roll(one, 3, 3, 4), roll(two, 4, 4, 2)
+		player()
+		assert(window.position.visible and window.position.text=="Roll 1 of 2")
+		prompt_previous.window = window
+		prompt_previous.onButtonPress()
+		assert(window.position.text=="Roll 2 of 2" and #thrown==0)
+		local second = roll(two, 4, 4, 2)
+		assert(window and not window.position.visible and not window.nextprompt.visible)
+		local first = roll(one, 3, 3, 4)
 		handlers[second.type](second)
 		flush()
 		finish("tie", "Draw", 0, nil, defender)
@@ -1886,6 +1923,7 @@ do
 		seq.start(spellAction)
 		local openingA, openingB = nextEntry(), nextEntry()
 		openingB.processCancel()
+		openingB.processOK() -- a stale callback cannot revive a cancelled opening
 		openingA.processOK()
 		flush()
 		assert(#entries == 1)
@@ -1902,6 +1940,20 @@ do
 		local oldDialog, oldFind = DialogManager.openDialog, Interface.findWindow
 		DialogManager.openDialog = function(_, data) ContestPromptManager.answer(data.sId, true) end
 		Interface.findWindow = noop
+		Session.IsHost, Session.UserName = false, "Pat"
+		targets = {a}
+		seq.start(spellAction)
+		local cancelled = nextEntry()
+		cancelled.processCancel()
+		cancelled.processOK()
+		Session.IsHost, Session.UserName = true, "GM"
+		assert(deliver().type == "gurpssequencebegin")
+		assert(deliver().sOutcome == "cancel")
+		assert(deliver().sOutcome == "success")
+		flush()
+		assert(#entries == 0)
+		idle()
+		print("PASS a cancelled player opening retires its host snapshot before late dice arrive")
 		Session.IsHost, Session.UserName = false, "Pat"
 		local function manualPrompt(id)
 			ContestPromptManager.handlePrompt({sId=id, sTarget=pc.path, sTargetCT=pc.ct, sUser="Pat",
@@ -2214,6 +2266,7 @@ local result = outgoing[1].msg
 assert(result.sTotal == "8" and result.sTarget == "13")
 for _,change in ipairs({
 	{sTotal="2"}, {sTotal="19"}, {sTotal="8.5"}, {sTarget=""}, {sTarget="13.5"}, {sOutcome="failure"},
+	{sOutcome="cancel", sUser="Other"}, {sOutcome="cancel", sTargets="wrong"}, {sOutcome="cancel", sSettings="wrong"},
 }) do
 	local invalid = UtilityManager.copyDeep(result)
 	for key,value in pairs(change) do invalid[key] = value end
@@ -2333,10 +2386,35 @@ EffectManagerGURPS4e.getEffectComps = function(_, tag, _, _, extra)
 	return {}
 end
 local before = disabled
+local notice, skipped = DisabledRollManager.outputNotice
+DisabledRollManager.outputNotice = function(actor, target, roll, ...)
+	skipped = roll
+	notice(actor, target, roll, ...)
+end
 seq.start(spellAction)
+DisabledRollManager.outputNotice = notice
 assert(disabled == before + 1 and pool.resource_level == 7)
+assert(skipped.sGurpsUse)
+skipped.nTotal = 8
+seq.onCheck(pc, skipped)
 idle()
-print("PASS disabled checks skip the sequence")
+print("PASS disabled checks retire the opening and ignore late dice")
+
+do
+	local checkDisabled, cancel = DisabledRollManager.isRollDisabled, seq.cancelOpening
+	local roll = {sType="ability", sGurpsUse="split"}
+	local cancellations = 0
+	DisabledRollManager.isRollDisabled = function(_, _, target) return target == a end
+	seq.cancelOpening = function(actor, opening)
+		assert(actor == pc and opening == roll)
+		cancellations = cancellations + 1
+	end
+	local groups = DisabledRollManager.groupTargetsByEnabledRolls(pc, {{a},{b}}, {roll})
+	assert(#groups == 1 and groups[1].tGroups[1][1] == b and cancellations == 0)
+	assert(#DisabledRollManager.removeDisabledRolls(pc, {roll}, {a}) == 0 and cancellations == 1)
+	DisabledRollManager.isRollDisabled, seq.cancelOpening = checkDisabled, cancel
+	print("PASS filtering keeps an opening usable for surviving targets and cancels a disabled tower roll")
+end
 
 
 -- A no-dice effect resolves before CoreRPG flushes delayed changes.
@@ -3232,7 +3310,7 @@ do
 	local due, afterAction, requests = false, false, 0
 	ActionInjury.isCombatant = function(actor) return actor == pc and records[pc.ct] ~= nil end
 	ActionInjury.isInScope = yes
-	ActionInjury.getCombatantMode = function() return ActionInjury.MODE_MANUAL end
+	ActionInjury.getRollMode = function() return ActionInjury.MODE_MANUAL end
 	cm.getActiveEffect = function() if due then return {} end end
 	cm.getRollModifier = function() return 0 end
 	InjuryRollPendingManager.getPendingNodes = function(actor, kind)
@@ -3242,6 +3320,25 @@ do
 	end
 	InjuryRollPendingManager.findPendingNode = function(path) return path == pending.path and pending end
 	OptionsManager.isOption = function(k,v) return afterAction and k == "CONSCROLL" and v == "after" end
+	do
+		local perform, held = ActionsManagerGURPS4e.performAction
+		ActionsManagerGURPS4e.performAction = function(drag, actor, roll)
+			held = roll
+			return perform(drag, actor, roll)
+		end
+		local opening = node(pc.path .. ".combat.actionlist.id-opening", {parent=pc, gurpsactions={
+			{path="id-1", type="roll", level=12}, {path="id-2", type="heal", expression="2 HP", seqtarget="self"}}})
+		due = true
+		seq.start(opening)
+		ActionsManagerGURPS4e.performAction = perform
+		assert(requests == 1 and held.sGurpsUse and #thrown == 0)
+		due = false
+		cm.resolveWaiter(pc, false)
+		held.nTotal = 9
+		seq.onCheck(pc, held)
+		idle()
+		print("PASS a failed consciousness hold retires the pending opening before a late result")
+	end
 	local check = rollStep(pc, "skilllist", "id-held", "Focus", 12, {path="id-2"})
 	local action = node(pc.path .. ".combat.actionlist.id-held", {parent=pc, name="Recover", gurpsactions={
 		{path="id-1", type="heal", expression="1d HP"}, check, {path="id-3", type="effect", expression="Done"}}})

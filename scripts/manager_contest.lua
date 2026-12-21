@@ -31,10 +31,10 @@ function isResistance(sMode)
 	return sMode == "resist";
 end
 
-function getPosition(node)
+function getPosition(node, tSteps)
 	if AbilityActionManager.getOpeningAbility(node) then
 		return 1;
-	elseif AbilityActionManager.getOpeningStep(node) then
+	elseif AbilityActionManager.getOpeningStep(node, tSteps) then
 		return 2;
 	end
 end
@@ -43,9 +43,10 @@ end
 -- turn an opposed action into an unopposed one.
 function getStep(node, tSteps)
 	local contest;
-	for i,step in ipairs(tSteps or AbilityActionManager.getOrderedSteps(node)) do
+	tSteps = tSteps or AbilityActionManager.getOrderedSteps(node);
+	for i,step in ipairs(tSteps) do
 		if DB.getValue(step, "type", "") == "contest" then
-			if contest or i ~= ContestManager.getPosition(node) or AbilityActionManager.getText(step) == ""
+			if contest or i ~= ContestManager.getPosition(node, tSteps) or AbilityActionManager.getText(step) == ""
 					or DB.getValue(step, "condition", "") ~= "" or not _tModes[ContestManager.getOptions(step)] then
 				return false;
 			end

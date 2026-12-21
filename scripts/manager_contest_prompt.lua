@@ -9,6 +9,7 @@ DISMISS = "gurpscontestdismiss";
 local DIALOG = "gurps_contest_prompt";
 local _tPrompts = {};
 local _tReceived = {};
+local _tReady = {};
 
 function onInit()
 	OOBManager.registerOOBMsgHandler(ContestPromptManager.PROMPT, ContestPromptManager.handlePrompt);
@@ -61,7 +62,7 @@ function handlePrompt(msg)
 	end
 	local t = {
 		sId = msg.sId, sTargetCT = msg.sTargetCT, sTargetID = msg.sTargetID, sTarget = msg.sTarget,
-		sMode = msg.sMode, nScore = nScore,
+		sMode = msg.sMode, nScore = nScore, sCheckLabel = msg.sCheck,
 		sParticipants = string.format(Interface.getString("gurps_action_contest_prompt"),
 			ActorManager.resolveDisplayName(rActor), msg.sOpponent),
 		sCheck = string.format(Interface.getString("gurps_action_contest_check"), msg.sCheck, nScore),
@@ -69,15 +70,50 @@ function handlePrompt(msg)
 	ContestPromptManager.queuePrompt(t);
 end
 
--- Contests, defenses and damage use one CoreRPG dialog queue. Keep only the ID in
--- the queue so withdrawing a request also invalidates an unopened window.
+-- Keep a single CoreRPG dialog for all ready player requests. Offers waiting
+-- for their public CT link and contests already rolling are not pages.
+local function removePage(sId)
+	for i,id in ipairs(_tReady) do
+		if id == sId then
+			table.remove(_tReady, i);
+			return;
+		end
+	end
+end
+
+function getPage(sId, nStep)
+	for i,id in ipairs(_tReady) do
+		if id == sId then
+			local n = 1 + (i - 1 + nStep) % #_tReady;
+			return _tReady[n], n, #_tReady;
+		end
+	end
+end
+
+function openNext()
+	if _tReady[1] then
+		DialogManager.openDialog(DIALOG, { sId = _tReady[1] });
+	end
+end
+
+local function addPage(sId)
+	table.insert(_tReady, sId);
+	local w = Interface.findWindow(DIALOG, "");
+	if w then
+		w.updatePager();
+		w.bringToFront();
+	else
+		ContestPromptManager.openNext();
+	end
+end
+
 function queuePrompt(t)
 	if Session.IsHost or _tPrompts[t.sId] then
 		return;
 	end
 	_tPrompts[t.sId] = t;
 	if not t.bWaiting then
-		DialogManager.openDialog(DIALOG, { sId = t.sId });
+		addPage(t.sId);
 	end
 end
 
@@ -85,7 +121,7 @@ function releasePrompt(sId)
 	local t = _tPrompts[sId];
 	if t and t.bWaiting then
 		t.bWaiting = nil;
-		DialogManager.openDialog(DIALOG, { sId = sId });
+		addPage(sId);
 	end
 end
 
@@ -95,15 +131,21 @@ end
 
 function answer(sId, bRoll, sChoice)
 	local t = _tPrompts[sId];
-	if Session.IsHost or not t or t.bRolling then
+	if Session.IsHost or not t or t.bRolling or t.bWaiting then
 		return;
 	end
-	if t.bDamage or t.bDefense then
+	removePage(sId);
+	if t.bDamage or t.bDefense or t.bInjury then
 		_tPrompts[sId] = nil;
 		if not bRoll then
 			return;
 		end
-		if t.bDamage then
+		if t.bInjury then
+			local node = InjuryRollPendingManager.getPromptNode(t);
+			if node then
+				InjuryRollPendingManager.performPendingRoll(node);
+			end
+		elseif t.bDamage then
 			DamagePromptManager.perform(t);
 		else
 			DefensePromptManager.perform(t, sChoice);
@@ -134,15 +176,16 @@ end
 
 function cancel(sId)
 	local t = _tPrompts[sId];
-	if t and not t.bDefense and not t.bDamage then
+	if t and not t.bDefense and not t.bDamage and not t.bInjury then
+		removePage(sId);
 		reply(t);
 	end
 end
 
-local function closeWithdrawnPrompt()
+local function refreshDialog()
 	local w = Interface.findWindow(DIALOG, "");
 	if w then
-		w.closeIfWithdrawn();
+		w.updatePager();
 	end
 end
 
@@ -152,12 +195,13 @@ function dismissMatching(fn)
 	local bRemoved = false;
 	for sId,t in pairs(_tPrompts) do
 		if fn(t) then
+			removePage(sId);
 			_tPrompts[sId] = nil;
 			bRemoved = true;
 		end
 	end
 	if bRemoved then
-		closeWithdrawnPrompt();
+		refreshDialog();
 	end
 end
 
@@ -166,7 +210,8 @@ function handleDismiss(msg)
 		-- Withdrawal can arrive before the original offer.
 		_tReceived[msg.sId] = true;
 		if RequestManager.take(_tPrompts, msg.sId) then
-			closeWithdrawnPrompt();
+			removePage(msg.sId);
+			refreshDialog();
 		end
 	end
 end

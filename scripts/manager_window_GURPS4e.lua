@@ -14,12 +14,23 @@ function scrollToPendingAction(cActions)
 	if WindowManager.getDatabasePath(wCombatant) ~= tPending.sCombatantPath then
 		return;
 	end
-	for _,wAction in ipairs(cActions.getWindows(tPending.sSection ~= "sub_damage")) do
-		if WindowManager.getDatabasePath(wAction) == tPending.sActionPath then
-			_tPendingActionScroll = nil;
-			wCombatant.windowlist.scrollToWindow(wCombatant, cActions, true);
-			return;
+	if cActions ~= wCombatant[tPending.sSection] then
+		return;
+	end
+	local bFound = false;
+	if cActions.hasPrompt then
+		bFound = cActions.hasPrompt(tPending.sActionPath);
+	else
+		for _,wAction in ipairs(cActions.getWindows()) do
+			if WindowManager.getDatabasePath(wAction) == tPending.sActionPath then
+				bFound = true;
+				break;
+			end
 		end
+	end
+	if bFound then
+		_tPendingActionScroll = nil;
+		wCombatant.windowlist.scrollToWindow(wCombatant, cActions, true);
 	end
 end
 

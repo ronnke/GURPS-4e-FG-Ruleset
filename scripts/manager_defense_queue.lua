@@ -137,7 +137,8 @@ local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 		return;
 	end
 
-	local sAttack = ActorManager.getDisplayName(rAttacker) or "";
+	local sAttacker = ActorManager.getDisplayName(rAttacker) or "";
+	local sAttack = sAttacker;
 	local sWeapon = ActionsManagerGURPS4e.getWeaponLabel(tAttack.sWeapon, tAttack.sMode);
 	if sWeapon ~= "" then
 		sAttack = sAttack ~= "" and (sAttack .. " - " .. sWeapon) or sWeapon;
@@ -157,12 +158,21 @@ local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 	DB.setValue(nodePending, "defender", "string", sDefender);
 	DB.setValue(nodePending, "privatechat", "number", bPrivateDefense and 1 or 0);
 	DB.setValue(nodePending, "attacklabel", "string", sAttack);
+	-- Keep the individual columns alongside the full tooltip. Order marks the row ready.
+	DB.setValue(nodePending, "attackername", "string", sAttacker);
+	DB.setValue(nodePending, "weapon", "string", tAttack.sWeapon or "");
+	DB.setValue(nodePending, "mode", "string", tAttack.sMode or "");
+	DB.setValue(nodePending, "attacktype", "string", tAttack.sType);
+	DB.setValue(nodePending, "hits", "number", math.max(1, math.floor(tAttack.nRapidFireHits or 0)));
+	if tAttack.nCriticalFollowUpHits then
+		DB.setValue(nodePending, "defendable", "number", tAttack.nCriticalFollowUpHits);
+	end
 	DB.setValue(nodePending, "order", "number", nOrder);
 	AttackResolutionManager.begin(tAttack, rAttacker, sDefender, bPrivateDefense, nodePending);
 	-- Keep the queue host-only. A PC only needs the public attacker's tracker path.
 	if bSheet then
 		DB.setValue(nodeDefender, DB.getPath(SHEET_ATTACKS, sKey), "string", tAttack.sAttacker);
-		DefensePromptManager.offer(rDefender, tAttack.sAttacker, sKey, sWeapon);
+		DefensePromptManager.offer(rDefender, rAttacker, tAttack, sKey);
 	end
 	if bTracker then
 		WindowManagerGURPS4e.showPendingAction(DB.getPath(nodePending), sDefender, "sub_defenses");

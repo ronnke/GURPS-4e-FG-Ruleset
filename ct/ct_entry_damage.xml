@@ -8,74 +8,96 @@
 <root>
 	<!-- Pending rolls belong to the attacker. Damage review below belongs to the defender. -->
 	<template name="sub_ct_section_damagerolls">
-		<list_ct_pending_actions>
+		<list_ct_roll_prompts>
 			<class>ct_section_damageroll</class>
-			<noscroll />
-			<sortby><field>order</field></sortby>
-			<script>
-				function onInit()
-					setDatabaseNode(DamagePromptManager.getHostList(window.getDatabaseNode()));
-				end
-			</script>
-		</list_ct_pending_actions>
+			<promptkind>damage</promptkind>
+		</list_ct_roll_prompts>
 	</template>
 
 	<windowclass name="ct_section_damageroll">
+		<script file="ct/scripts/ct_damageroll.lua" />
 		<sheetdata>
-			<hn name="order" />
-			<icon_ct_section name="icon_section">
-				<icon>roll_damage</icon>
-			</icon_ct_section>
+			<order_ct_prompt name="order" />
+			<icon_ct_prompt name="icon_section">
+				<icon>ct_prompt_roll</icon>
+			</icon_ct_prompt>
 			<anchor_ct_section name="anchor_section" />
-			<stringfield name="summary">
+			<heading_ct_prompt name="heading">
+				<static textres="ct_prompt_roll" />
+			</heading_ct_prompt>
+			<type_ct_prompt name="type_display" />
+			<next_ct_prompt name="nextprompt" />
+			<position_ct_prompt name="position" />
+			<previous_ct_prompt name="previous" />
+			<rule_ct_prompt name="header_rule" />
+			<band_ct_prompt name="breakdown" />
+			<value_ct_damage name="mode">
+				<anchored><left parent="breakdown" anchor="center" offset="-108" /><right parent="breakdown" anchor="center" /></anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_mode">
+				<anchored to="mode" />
+				<static textres="ct_prompt_mode" />
+			</caption_ct_damage>
+			<value_ct_damage name="weapon">
+				<anchored><left parent="breakdown" /><right parent="mode" anchor="left" /></anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_weapon">
+				<anchored to="weapon" />
+				<static textres="ct_prompt_weapon" />
+			</caption_ct_damage>
+			<value_ct_damage name="hits">
+				<anchored><left parent="breakdown" anchor="center" /><right parent="breakdown" anchor="center" offset="75" /></anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_hits">
+				<anchored to="hits" />
+				<static textres="ct_prompt_hits" />
+			</caption_ct_damage>
+			<value_ct_damage name="formula">
+				<anchored><left parent="hits" anchor="right" /><right parent="breakdown" /></anchored>
+				<color>#800000</color>
+			</value_ct_damage>
+			<caption_ct_damage name="label_formula">
+				<anchored to="formula" />
+				<font>sheetlabel</font>
+				<color>#800000</color>
+			</caption_ct_damage>
+
+			<divider_ct_prompt name="divider_mode"><anchored to="mode" /></divider_ct_prompt>
+			<divider_ct_prompt name="divider_hits"><anchored to="hits" /></divider_ct_prompt>
+			<divider_ct_prompt name="divider_formula"><anchored to="formula" /></divider_ct_prompt>
+
+			<stringcontrol name="actors">
 				<anchored to="anchor_section">
 					<top anchor="bottom" relation="relative" offset="10" />
 					<left offset="5" />
-					<right offset="-5" />
+					<right offset="-235" />
 				</anchored>
+				<multilinespacing>20</multilinespacing>
 				<font>sheetlabel</font>
-				<multilinespacing>20</multilinespacing>
+				<color>#075864</color>
 				<readonly />
-			</stringfield>
-			<stringfield name="details">
-				<anchored to="anchor_section">
-					<top anchor="bottom" relation="relative" offset="3" />
-					<left offset="5" />
-					<right offset="-5" />
-				</anchored>
-				<font>sheettext</font>
-				<multilinespacing>20</multilinespacing>
-				<readonly />
-			</stringfield>
-			<button_text name="roll">
-				<anchored to="anchor_section" width="110" height="20">
-					<top anchor="bottom" relation="relative" offset="6" />
-					<left offset="5" />
-				</anchored>
-				<state textres="damage_prompt_roll" />
-				<script>
-					function onButtonPress()
-						DamagePromptManager.answerHost(DB.getPath(window.getDatabaseNode()), true);
-					end
-				</script>
-			</button_text>
-			<button_text name="skip">
-				<anchored to="roll" position="righthigh" offset="10" width="70" height="20" />
-				<state textres="damage_prompt_skip" />
+			</stringcontrol>
+			<discard_ct_prompt name="clear">
+				<anchored to="actors" position="righthigh" offset="8" />
+				<tooltip textres="ct_damageroll_tooltip_clear" />
 				<script>
 					function onButtonPress()
 						DamagePromptManager.answerHost(DB.getPath(window.getDatabaseNode()), false);
 					end
 				</script>
-			</button_text>
-			<genericcontrol name="spacer">
-				<anchored to="anchor_section" height="10">
-					<top anchor="bottom" relation="relative" />
-					<left />
-					<right />
-				</anchored>
-				<disabled />
-			</genericcontrol>
+			</discard_ct_prompt>
+			<button_ct_damage_action name="roll">
+				<anchored to="clear" position="righthigh" offset="8" width="132" />
+				<icon normal="button_action_roll132" pressed="button_action_roll132_down" />
+				<labelres>damage_prompt_roll</labelres>
+				<script>
+					function onButtonPress()
+						DamagePromptManager.answerHost(DB.getPath(window.getDatabaseNode()), true);
+					end
+				</script>
+			</button_ct_damage_action>
+			<spacer_ct_prompt name="spacer" />
+			<frame_ct_prompt name="frame_section" />
 		</sheetdata>
 	</windowclass>
 
@@ -137,65 +159,25 @@
 		</combobox>
 	</template>
 
-	<template name="button_ct_damage_action">
-		<buttoncontrol>
-			<anchored height="20" />
-			<script>
-				local _caption;
-				function onInit()
-					self.setCaption(Interface.getString(labelres[1]));
-				end
-				function setCaption(sText)
-					if not _caption then
-						_caption = addTextWidget({ font = "button-white", text = sText });
-						_caption.setPosition("center", 10, 0);
-						_caption.setColor("FFFFFFFF");
-					else
-						_caption.setText(sText);
-					end
-				end
-			</script>
-		</buttoncontrol>
-	</template>
-
-	<template name="value_ct_damage">
-		<stringcontrol>
-			<anchored height="20">
-				<top parent="breakdown" offset="4" />
-			</anchored>
-			<font>sheetnumber</font>
-			<center />
-			<readonly />
-		</stringcontrol>
-	</template>
-
-	<template name="caption_ct_damage">
-		<label>
-			<anchored height="16">
-				<top anchor="bottom" />
-				<left />
-				<right />
-			</anchored>
-			<font>sheettext</font>
-			<center />
-		</label>
-	</template>
-
 	<windowclass name="ct_section_damage">
 		<script file="ct/scripts/ct_damage.lua" />
 		<sheetdata>
-			<icon_ct_section name="icon_section">
-				<icon>roll_damage</icon>
-			</icon_ct_section>
+			<icon_ct_prompt name="icon_section">
+				<icon>ct_prompt_damage</icon>
+			</icon_ct_prompt>
 			<anchor_ct_section name="anchor_section" />
 
+			<heading_ct_prompt name="heading">
+				<static textres="ct_prompt_apply" />
+			</heading_ct_prompt>
 			<stringcontrol name="title">
-				<anchored to="anchor_section" height="20">
+				<anchored to="anchor_section">
 					<top anchor="bottom" relation="relative" offset="6" />
-					<left offset="5" />
+					<left offset="116" />
 					<right offset="-267" />
 				</anchored>
-				<font>sheetlabel</font>
+				<multilinespacing>20</multilinespacing>
+				<font>sheettext</font>
 				<readonly />
 			</stringcontrol>
 			<stringcontrol name="type_display">
@@ -232,14 +214,7 @@
 				</script>
 			</buttoncontrol>
 
-			<genericcontrol name="header_rule">
-				<anchored to="anchor_section" height="1">
-					<top anchor="bottom" relation="relative" offset="3" />
-					<left offset="5" />
-					<right offset="-5" />
-				</anchored>
-				<disabled />
-			</genericcontrol>
+			<rule_ct_prompt name="header_rule" />
 
 			<number_ct_damage name="damage">
 				<anchored to="anchor_section" width="92">
@@ -345,14 +320,9 @@
 				<invisible />
 			</label_ct_damage>
 
-			<genericcontrol name="breakdown">
-				<anchored to="anchor_section" height="44">
-					<top anchor="bottom" relation="relative" offset="10" />
-					<left offset="5" />
-					<right offset="-5" />
-				</anchored>
-				<disabled />
-			</genericcontrol>
+			<band_ct_prompt name="breakdown">
+				<anchored><top anchor="bottom" relation="relative" offset="10" /></anchored>
+			</band_ct_prompt>
 			<value_ct_damage name="adjusted">
 				<anchored width="78">
 					<left parent="breakdown" />
@@ -411,6 +381,11 @@
 				<anchored to="wounding" />
 				<static textres="ct_damage_wounding" />
 			</caption_ct_damage>
+			<divider_ct_prompt name="divider_effective_dr"><anchored to="effective_dr" /></divider_ct_prompt>
+			<divider_ct_prompt name="divider_penetrating"><anchored to="penetrating" /></divider_ct_prompt>
+			<divider_ct_prompt name="divider_wounding"><anchored to="wounding" /></divider_ct_prompt>
+			<divider_ct_prompt name="divider_injury"><anchored to="injury"><left offset="-10" /></anchored></divider_ct_prompt>
+
 			<button_ct_damage_action name="restore">
 				<anchored to="anchor_section" width="207">
 					<top anchor="bottom" relation="relative" offset="10" />
@@ -439,7 +414,7 @@
 
 			<button_ct_damage_action name="apply">
 				<anchored to="anchor_section" width="132">
-					<top anchor="bottom" relation="relative" offset="8" />
+					<top anchor="bottom" relation="relative" offset="4" />
 					<right offset="-5" />
 				</anchored>
 				<icon normal="button_action_apply" pressed="button_action_apply_down" />
@@ -470,7 +445,10 @@
 				</anchored>
 			</genericcontrol>
 			<genericcontrol name="meter">
-				<anchored to="projection" position="insidetopleft" offset="108,6" width="90" height="8" />
+				<anchored to="projection" width="90" height="8">
+					<left />
+					<top offset="6" />
+				</anchored>
 				<disabled />
 			</genericcontrol>
 			<genericcontrol name="lost">
@@ -482,21 +460,8 @@
 				<disabled />
 			</genericcontrol>
 
-			<genericcontrol name="spacer">
-				<anchored to="anchor_section" height="10">
-					<top anchor="bottom" relation="relative" />
-					<left />
-					<right />
-				</anchored>
-				<disabled />
-			</genericcontrol>
-
-			<frame_ct_section name="frame_section">
-				<anchored>
-					<left parent="icon_section" anchor="right" offset="0" />
-					<bottom parent="spacer" />
-				</anchored>
-			</frame_ct_section>
+			<spacer_ct_prompt name="spacer" />
+			<frame_ct_prompt name="frame_section" />
 		</sheetdata>
 	</windowclass>
 </root>

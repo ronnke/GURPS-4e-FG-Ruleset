@@ -259,14 +259,16 @@ function getOpeningAbility(node)
 	end
 end
 
-function getOpeningStep(node)
+function getOpeningStep(node, tSteps)
 	if AbilityActionManager.getOpeningAbility(node) then
 		return;
 	end
-	local first;
-	for _,step in ipairs(DB.getChildList(node, "gurpsactions")) do
-		if not first or AbilityActionManager.isStepBefore(step, first) then
-			first = step;
+	local first = tSteps and tSteps[1];
+	if not tSteps then
+		for _,step in ipairs(DB.getChildList(node, "gurpsactions")) do
+			if not first or AbilityActionManager.isStepBefore(step, first) then
+				first = step;
+			end
 		end
 	end
 	if first and DB.getValue(first, "type", "") == "roll" and DB.getValue(first, "condition", "") ~= "manual"
@@ -312,17 +314,18 @@ function addAction(nodeAbility, sType)
 		return;
 	end
 	local tSteps, nPosition;
+	local nOrder = 0;
 	if sType == "contest" then
 		tSteps = AbilityActionManager.getOrderedSteps(nodeAbility);
-		nPosition = ContestManager.getPosition(nodeAbility);
+		nPosition = ContestManager.getPosition(nodeAbility, tSteps);
 		if not nPosition or ContestManager.getStep(nodeAbility, tSteps) ~= nil then
 			ChatManager.SystemMessage(Interface.getString("gurps_sequence_contest_invalid"));
 			return;
 		end
-	end
-	local nOrder = 0;
-	for _,step in ipairs(DB.getChildList(nodeAbility, "gurpsactions")) do
-		nOrder = math.max(nOrder, DB.getValue(step, "steporder", 0));
+	else
+		for _,step in ipairs(DB.getChildList(nodeAbility, "gurpsactions")) do
+			nOrder = math.max(nOrder, DB.getValue(step, "steporder", 0));
+		end
 	end
 	local nodeList = DB.createChild(nodeAbility, "gurpsactions");
 	local nodeAction = nodeList and DB.createChild(nodeList);

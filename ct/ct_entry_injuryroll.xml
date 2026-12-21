@@ -6,103 +6,77 @@
 -->
 
 <root>
-	<!-- Section - HT rolls after injury -->
 	<template name="sub_ct_section_injuryrolls">
-		<list_ct_pending_actions name="injuryrolls">
-			<datasource>.injuryrolls</datasource>
+		<list_ct_roll_prompts>
 			<class>ct_section_injuryroll</class>
-			<script>
-				function onFilter(w)
-					return Session.IsHost or not InjuryRollPendingManager.isPendingPrivate(w.getDatabaseNode());
-				end
-				function onSortCompare(w1, w2)
-					return InjuryRollPendingManager.comparePending(w1.getDatabaseNode(), w2.getDatabaseNode());
-				end
-			</script>
-		</list_ct_pending_actions>
-	</template>
-
-	<template name="string_ct_injuryroll_value">
-		<stringcontrol>
-			<anchored position="righthigh" offset="5" width="30" height="20" />
-			<frame name="fielddark" offset="7,5,7,5" />
-			<font>sheetnumber</font>
-			<center />
-			<readonly />
-		</stringcontrol>
+			<promptkind>injury</promptkind>
+			<datasource>.injuryrolls</datasource>
+		</list_ct_roll_prompts>
 	</template>
 
 	<windowclass name="ct_section_injuryroll">
 		<script file="ct/scripts/ct_injuryroll.lua" />
 		<sheetdata>
+			<order_ct_prompt name="order" />
+			<order_ct_prompt name="privatechat" />
 			<hs name="kind">
 				<script>
 					function onValueChanged()
-						window.update();
+						window.windowlist.onListChanged();
 					end
 				</script>
 			</hs>
-
-			<icon_ct_section name="icon_section">
-				<icon>action_roll</icon>
-			</icon_ct_section>
-
+			<icon_ct_prompt name="icon_section">
+				<icon>ct_prompt_injury</icon>
+			</icon_ct_prompt>
 			<anchor_ct_section name="anchor_section" />
-
-			<stringcontrol name="title">
-				<anchored to="anchor_section" height="20">
-					<top anchor="bottom" relation="relative" offset="10" />
-					<left offset="5" />
-					<right offset="-30" />
-				</anchored>
-				<font>sheetlabel</font>
-				<readonly />
-			</stringcontrol>
-
-			<label name="label_score">
-				<anchored to="anchor_section">
-					<top anchor="bottom" relation="relative" offset="5" />
-					<left offset="5" />
-				</anchored>
-				<static textres="ct_injuryroll_label_score" />
-			</label>
-			<string_ct_injuryroll_value name="score">
-				<anchored to="label_score" />
-			</string_ct_injuryroll_value>
-
-			<string_ct_injuryroll_value name="modifier">
-				<anchored to="score" offset="15" />
+			<heading_ct_prompt name="heading">
+				<static textres="ct_prompt_injury" />
+			</heading_ct_prompt>
+			<type_ct_prompt name="type_display">
+				<anchored><left offset="90" /></anchored>
+			</type_ct_prompt>
+			<next_ct_prompt name="nextprompt" />
+			<position_ct_prompt name="position" />
+			<previous_ct_prompt name="previous" />
+			<rule_ct_prompt name="header_rule" />
+			<band_ct_prompt name="breakdown" />
+			<value_ct_damage name="modifier">
 				<tooltip textres="ct_injuryroll_tooltip_modifier" />
-			</string_ct_injuryroll_value>
-
-			<label name="label_target">
-				<anchored to="modifier" position="righthigh" offset="20" />
-				<static textres="ct_injuryroll_label_target" />
-			</label>
-			<string_ct_injuryroll_value name="target">
-				<anchored to="label_target" />
+				<anchored><left parent="breakdown" anchor="center" offset="-86" /><right parent="breakdown" anchor="center" /></anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_modifier">
+				<anchored to="modifier" />
+				<static textres="gurps_action_modifier" />
+			</caption_ct_damage>
+			<value_ct_damage name="score">
+				<anchored><left parent="breakdown" /><right parent="modifier" anchor="left" /></anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_score">
+				<anchored to="score" />
+			</caption_ct_damage>
+			<value_ct_damage name="effects">
+				<anchored><left parent="breakdown" anchor="center" /><right parent="breakdown" anchor="center" offset="68" /></anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_effects">
+				<anchored to="effects" />
+				<static textres="ct_prompt_effects" />
+			</caption_ct_damage>
+			<value_ct_damage name="target">
 				<tooltip textres="ct_injuryroll_tooltip_target" />
-			</string_ct_injuryroll_value>
+				<anchored><left parent="effects" anchor="right" /><right parent="breakdown" /></anchored>
+				<color>#800000</color>
+			</value_ct_damage>
+			<caption_ct_damage name="label_target">
+				<anchored to="target" />
+				<static textres="ct_prompt_target" />
+				<font>sheetlabel</font>
+				<color>#800000</color>
+			</caption_ct_damage>
 
-			<button_text name="roll">
-				<anchored to="target" position="righthigh" offset="20" width="50" height="20" />
-				<tooltip textres="ct_injuryroll_tooltip_roll" />
-				<state textres="ct_injuryroll_button_roll" />
-				<script>
-					function onButtonPress()
-						window.performRoll(false);
-					end
-				</script>
-			</button_text>
-			<button_text name="roll_groin_penalty">
-				<anchored to="roll" position="righthigh" offset="5" width="65" height="20" />
-				<state textres="ct_injuryroll_button_roll_groin_penalty" />
-				<script>
-					function onButtonPress()
-						window.performRoll(true);
-					end
-				</script>
-			</button_text>
+			<divider_ct_prompt name="divider_modifier"><anchored to="modifier" /></divider_ct_prompt>
+			<divider_ct_prompt name="divider_effects"><anchored to="effects" /></divider_ct_prompt>
+			<divider_ct_prompt name="divider_target"><anchored to="target" /></divider_ct_prompt>
 
 			<stringcontrol name="note">
 				<anchored to="anchor_section">
@@ -110,38 +84,61 @@
 					<left offset="5" />
 					<right offset="-5" />
 				</anchored>
-				<multilinespacing>20</multilinespacing>
+				<multilinespacing>18</multilinespacing>
 				<font>sheetlabel</font>
 				<color>#800000</color>
 				<readonly />
+				<invisible />
 			</stringcontrol>
-
-			<buttoncontrol name="clear">
-				<anchored to="anchor_section" position="righthigh" offset="-15,5" width="20" height="20" />
-				<icon normal="button_clear" pressed="button_clear_down" />
+			<discard_ct_prompt name="clear">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="10" />
+					<right offset="-145" />
+				</anchored>
 				<tooltip textres="ct_injuryroll_tooltip_clear" />
 				<script>
 					function onButtonPress()
 						window.removeEntry();
 					end
 				</script>
-			</buttoncontrol>
-
-			<genericcontrol name="spacer">
-				<anchored to="anchor_section" height="10">
-					<top anchor="bottom" relation="relative" />
-					<left />
-					<right />
+			</discard_ct_prompt>
+			<stringcontrol name="inline_note">
+				<anchored height="20">
+					<top parent="clear" />
+					<left parent="breakdown" />
+					<right parent="clear" anchor="left" offset="-8" />
 				</anchored>
-				<disabled />
-			</genericcontrol>
-
-			<frame_ct_section name="frame_section">
-				<anchored>
-					<left parent="icon_section" anchor="right" offset="0" />
-					<bottom parent="spacer" />
+				<font>sheetlabel</font>
+				<color>#800000</color>
+				<readonly />
+			</stringcontrol>
+			<button_ct_damage_action name="roll">
+				<anchored width="132">
+					<top parent="clear" />
+					<right parent="breakdown" />
 				</anchored>
-			</frame_ct_section>
+				<icon normal="button_action_roll132" pressed="button_action_roll132_down" />
+				<tooltip textres="ct_injuryroll_tooltip_roll" />
+				<labelres>ct_injuryroll_button_roll</labelres>
+				<script>
+					function onButtonPress()
+						window.performRoll(false);
+					end
+				</script>
+			</button_ct_damage_action>
+			<button_ct_damage_action name="roll_groin_penalty">
+				<anchored to="roll" position="lefthigh" offset="8" width="90" />
+				<icon normal="button_action_roll90" pressed="button_action_roll90_down" />
+				<labelres>ct_injuryroll_button_roll_groin_penalty</labelres>
+				<invisible />
+				<script>
+					function onButtonPress()
+						window.performRoll(true);
+					end
+				</script>
+			</button_ct_damage_action>
+			<spacer_ct_prompt name="spacer" />
+			<frame_ct_prompt name="frame_section" />
 		</sheetdata>
 	</windowclass>
 </root>

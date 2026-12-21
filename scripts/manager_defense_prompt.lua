@@ -47,7 +47,7 @@ end
 
 -- Only the active owner receives the public offer. The receiving client
 -- decides whether to display it using its own local preference.
-function offer(rDefender, sAttacker, sKey, sWeapon)
+function offer(rDefender, rAttacker, tAttack, sKey)
 	if not Session.IsHost then
 		return;
 	end
@@ -57,11 +57,19 @@ function offer(rDefender, sAttacker, sKey, sWeapon)
 	end
 	local sCT = ActorManager.getCTNodeName(rDefender);
 	local t = {
-		type = PROMPT, sId = sKey, sUser = sOwner, sWeapon = sWeapon,
+		type = PROMPT, sId = sKey, sUser = sOwner,
+		sWeapon = tAttack.sWeapon or "", sMode = tAttack.sMode or "", sAttackType = tAttack.sType,
 		sTarget = ActorManager.getCreatureNodeName(rDefender), sTargetCT = sCT,
 		sTargetID = AbilitySequenceManager.getCombatantId(sCT),
-		sAttacker = sAttacker, sAttackerID = AbilitySequenceManager.getCombatantId(sAttacker),
+		sAttacker = tAttack.sAttacker, sAttackerID = AbilitySequenceManager.getCombatantId(tAttack.sAttacker),
 	};
+	-- The owner can defend even when the GM keeps roll results private.
+	if AttackResolutionManager.isPublic(rAttacker, rDefender, tAttack.bSecret) then
+		t.sHits = tostring(math.max(1, math.floor(tAttack.nRapidFireHits or 0)));
+		if tAttack.nCriticalFollowUpHits then
+			t.sDefendable = tostring(tAttack.nCriticalFollowUpHits);
+		end
+	end
 	if t.sTargetID and t.sAttackerID then
 		_tOffered[sKey] = t;
 		Comm.deliverOOBMessage(t, sOwner);
@@ -96,12 +104,15 @@ function handlePrompt(msg)
 			or type(msg.sTargetCT) ~= "string" or not UtilityManager.isPathMatch(msg.sTargetCT, CombatManager.CT_COMBATANT_PATH)
 			or type(msg.sAttacker) ~= "string" or not UtilityManager.isPathMatch(msg.sAttacker, CombatManager.CT_COMBATANT_PATH)
 			or not msg.sTargetID or not msg.sAttackerID or not msg.sTarget
-			or (msg.sWeapon and type(msg.sWeapon) ~= "string")
+			or (msg.sWeapon and type(msg.sWeapon) ~= "string") or (msg.sMode and type(msg.sMode) ~= "string")
+			or (msg.sHits and (type(msg.sHits) ~= "string" or not msg.sHits:match("^[1-9]%d*$")))
+			or (msg.sDefendable and (not msg.sHits or type(msg.sDefendable) ~= "string" or not msg.sDefendable:match("^[1-9]%d*$")))
 			or not ContestPromptManager.getRoller(msg) or not ContestPromptManager.acceptRequest(msg.sId) then
 		return;
 	end
 	ContestPromptManager.queuePrompt({
 		bDefense = true, bWaiting = not matchesAttack(msg), sId = msg.sId, sWeapon = msg.sWeapon,
+		sMode = msg.sMode, sAttackType = msg.sAttackType, sHits = msg.sHits, sDefendable = msg.sDefendable,
 		sTarget = msg.sTarget, sTargetCT = msg.sTargetCT, sTargetID = msg.sTargetID,
 		sAttacker = msg.sAttacker, sAttackerID = msg.sAttackerID,
 	});

@@ -94,16 +94,8 @@ local function report(t)
 	-- Retain the original privacy decision and recheck both actors at delivery.
 	-- CoreRPG's normal result fallback can still send a short message to players.
 	local bPublic = bAll and AttackResolutionManager.isPublic(rAttacker, rDefender, t.bSecret);
-	local rMessage = {
-		font = "chat_record_share", secret = not bPublic,
-		sender = string.format(Interface.getString("attack_result_sender"), displayName(rAttacker), displayName(rDefender)),
-		text = resultText(t),
-	};
-	if bPublic then
-		Comm.deliverChatMessage(rMessage);
-	else
-		Comm.addChatMessage(rMessage);
-	end
+	local sSender = string.format(Interface.getString("attack_result_sender"), displayName(rAttacker), displayName(rDefender));
+	ActionsManagerGURPS4e.outputResultSummary(sSender, resultText(t), bPublic);
 end
 
 function onResolved(t)

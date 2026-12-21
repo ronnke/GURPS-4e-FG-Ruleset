@@ -215,9 +215,17 @@ local function describeDamage(t, rAttacker, rDefender)
 		sDamage = string.format(Interface.getString("damage_prompt_per_hit"), sDamage);
 	end
 	if Session.IsHost then
-		return sTitle, sActors, sDamage, sWeapon;
+		local sType = tRolls[1].sDamageType or "";
+		local sLabel = DamageManager.getTypeLabel(sType);
+		for _,rRoll in ipairs(tRolls) do
+			if (rRoll.sDamageType or "") ~= sType then
+				sLabel = Interface.getString("ct_prompt_multiple_types");
+				break;
+			end
+		end
+		return sTitle, sActors, sDamage, sWeapon, sLabel;
 	end
-	return sTitle, StringManager.append(sActors, sWeapon, "\n"), sDamage;
+	return sTitle, sActors, sDamage;
 end
 
 -- Check again on landing and on the GM before queuing damage. A tracker
@@ -286,7 +294,7 @@ function perform(t)
 end
 
 local function queueHost(t, rAttacker, rDefender)
-	local sTitle, sActors, sDamage, sWeapon = describeDamage(t, rAttacker, rDefender);
+	local sTitle, sActors, sDamage, sWeapon, sLabel = describeDamage(t, rAttacker, rDefender);
 	if not sTitle then
 		return;
 	end
@@ -295,9 +303,15 @@ local function queueHost(t, rAttacker, rDefender)
 	_tHostPending[sPath] = t;
 	local node = DB.createChild(nodeList, t.sId);
 	_nOrder = _nOrder + 1;
-	DB.setValue(node, "order", "number", _nOrder);
 	DB.setValue(node, "summary", "string", sTitle .. "  " .. sActors);
 	DB.setValue(node, "details", "string", StringManager.append(sWeapon, sDamage, "  "));
+	DB.setValue(node, "actors", "string", sActors);
+	DB.setValue(node, "weapon", "string", t.sWeapon);
+	DB.setValue(node, "mode", "string", t.sMode);
+	DB.setValue(node, "hits", "number", tonumber(t.sHits));
+	DB.setValue(node, "formula", "string", t.sShownDamage);
+	DB.setValue(node, "typelabel", "string", sLabel);
+	DB.setValue(node, "order", "number", _nOrder);
 	WindowManagerGURPS4e.showPendingAction(sPath, t.sAttacker, "sub_damagerolls");
 end
 

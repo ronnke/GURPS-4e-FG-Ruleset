@@ -7,6 +7,18 @@
 -- Damage notation
 --
 
+local _tDamageTypes = {
+	imp = "ct_damage_type_imp", cut = "ct_damage_type_cut", cr = "ct_damage_type_cr",
+	burn = "ct_damage_type_burn", cor = "ct_damage_type_cor", pi = "ct_damage_type_pi",
+	["pi-"] = "ct_damage_type_pi_small", ["pi+"] = "ct_damage_type_pi_large", ["pi++"] = "ct_damage_type_pi_huge",
+	fat = "ct_damage_type_fat", aff = "ct_damage_type_aff", tox = "ct_damage_type_tox",
+	con = "ct_damage_type_con", rad = "ct_damage_type_rad",
+};
+
+function getTypeLabel(sType)
+	return _tDamageTypes[sType] and Interface.getString(_tDamageTypes[sType]) or sType;
+end
+
 local _tTypeSet, _tTypesLongestFirst;
 
 local function loadTables()

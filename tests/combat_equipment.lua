@@ -57,7 +57,10 @@ function DB.getChild(node, key)
 	for i = 2, #dots do node = node.parent end
 	return #key == #dots and node or nodes[DB.getPath(node, key:sub(#dots + 1))]
 end
-function DB.getChildList(node, key) return DB.getChild(node, key) or {} end
+function DB.getChildList(node, key)
+	if not key then return node end
+	return DB.getChild(node, key) or {}
+end
 function DB.getChildCount(node, key) return #DB.getChildList(node, key) end
 function DB.deleteNode(node)
 	nodes[node.path] = nil
@@ -382,13 +385,15 @@ ActorManager.getCTNode = identity
 ActorManager.isRecordType = function() return false end
 pc["combat.parry"] = 9
 local visible, rolls = {}, {}
-prompt.self, prompt.windowlist, prompt.title = prompt, {applySort = noop}, control()
+prompt.self = prompt
+controls(prompt, "attackername weapon mode hits label_hits type_display label_parries")
+pending.attacktype, pending.attackername, pending.hits, pending.defendable = "ranged", "Gunner", 4, 3
 prompt.getDatabaseNode = function() return pending end
 for _,key in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
-	prompt[key] = {setText = noop, setEnabled = function(enabled) prompt[key].enabled = enabled end}
+	prompt[key] = {setCaption = noop, setEnabled = function(enabled) prompt[key].enabled = enabled end}
 end
 prompt.weaponparries = {
-	applySort = noop, setVisible = noop,
+	applySort = noop, setVisible = function(v) prompt.weaponparries.visible = v end,
 	createWindow = function()
 		local active
 		return {
@@ -414,12 +419,20 @@ queue.getDefender = function(row)
 	lookups = lookups + 1
 	return getDefender(row)
 end
-prompt.onInit()
+prompt.updatePrompt()
+assert(prompt.attackername.value=="Gunner" and prompt.hits.value=="3 / 4" and prompt.label_hits.value=="Defendable")
+assert(prompt.label_parries.visible and prompt.weaponparries.visible, "show parries immediately")
 assert(not visible[a] and not visible[b] and visible[independent])
 carry(second, 2)
 assert(visible[a] and visible[b] and visible[independent] and prompt.parry.enabled)
 carry(second, 1)
 assert(not visible[a] and not visible[b] and visible[independent] and prompt.parry.enabled)
+independent.parry = "No"
+prompt.updateParries()
+assert(not prompt.label_parries.visible and not prompt.weaponparries.visible)
+independent.parry = "10"
+prompt.updateParries()
+assert(prompt.label_parries.visible and prompt.weaponparries.visible and visible[independent])
 assert(lookups == 1, "tracker display repeatedly resolved the same defender")
 queue.getDefender = getDefender
 ActionDefense.getWeaponParryRoll = parryRoll
@@ -444,3 +457,31 @@ queue.cancelPendingRoll(pending.path)
 prompt.onClose()
 assert(not next(watched))
 print("PASS pending parries follow equipment changes and reject stale selections")
+
+do
+	local skill = DB.createChild(pc, "abilities.skilllist.id-001")
+	skill.name, skill.level = "Spear", 14
+	local field = DB.createChild(skill, "level")
+	local meleeMode = DB.createChild(pc, "combat.meleecombatlist.spear.meleemodelist.thrust")
+	local rangedMode = DB.createChild(pc, "combat.rangedcombatlist.spear.rangedmodelist.throw")
+	meleeMode.skill, rangedMode.skill = "Spear, Throwing", "Spear -2, Throwing +1"
+	local getStat, reads = ActorManagerGURPS4e.getStat, {}
+	ActorManagerGURPS4e.getStat = function(actor, name)
+		reads[name] = (reads[name] or 0) + 1
+		return getStat(actor, name)
+	end
+	CharCombatManager.updateWeaponLevels(pc)
+	assert(meleeMode.level == 14 and rangedMode.level == 12)
+	assert(reads.Spear == 1 and reads.Throwing == 1, "repeated skill scans across weapon modes")
+	local throwing = DB.createChild(pc, "abilities.skilllist.id-002")
+	throwing.name, throwing.level, skill.level, reads = "Throwing", 13, 15, {}
+	CharCombatManager.onWeaponSkillFieldChanged(field)
+	assert(meleeMode.level == 15 and rangedMode.level == 14)
+	assert(reads.Spear == 1 and reads.Throwing == 1)
+	rangedMode.skill, rangedMode.level = "Throwing", 16
+	skill.level = 17
+	CharCombatManager.onWeaponSkillFieldChanged(field)
+	assert(meleeMode.level == 17 and rangedMode.level == 16)
+	ActorManagerGURPS4e.getStat = getStat
+	print("PASS weapon modes share skill lookups within a refresh and see new and changed skills on the next update")
+end

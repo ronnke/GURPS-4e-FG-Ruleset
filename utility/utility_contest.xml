@@ -9,12 +9,12 @@
 	<windowclass name="gurps_contest_prompt">
 		<frame>utilitybox</frame>
 		<placement>
-			<size width="396" height="218" />
+			<size width="560" height="206" />
 			<nosave />
 		</placement>
 		<sizelimits>
-			<minimum width="396" height="218" />
-			<maximum width="396" height="350" />
+			<minimum width="560" height="206" />
+			<maximum width="560" height="338" />
 			<dynamic resize="vertical" />
 		</sizelimits>
 		<script file="utility/scripts/contest_prompt.lua" />
@@ -22,34 +22,98 @@
 			<windowtitlebar_utilitybox name="title" />
 			<windowmenubar_utilitybox name="menubar" />
 			<genericcontrol name="detailsframe">
-				<bounds>22,34,-22,-62</bounds>
+				<bounds>22,33,-22,-18</bounds>
 				<frame name="groupbox" />
 				<disabled />
 			</genericcontrol>
+			<genericcontrol name="anchor_section">
+				<anchored height="0">
+					<top offset="46" />
+					<left offset="34" />
+					<right offset="-34" />
+				</anchored>
+				<disabled />
+			</genericcontrol>
+			<genericcontrol name="defense_icon">
+				<bounds>37,42,32,32</bounds>
+				<icon>ct_prompt_defense</icon>
+				<disabled /><invisible />
+			</genericcontrol>
+			<genericcontrol name="roll_icon">
+				<bounds>37,42,32,32</bounds>
+				<icon>ct_prompt_roll</icon>
+				<disabled />
+			</genericcontrol>
 			<stringcontrol name="participants">
-				<bounds>42,50,312,44</bounds>
-				<font>sheettext</font>
-				<center /><multilinespacing>19</multilinespacing><readonly /><nodrag />
-			</stringcontrol>
-			<stringcontrol name="check">
-				<bounds>42,100,312,24</bounds>
+				<anchored height="20">
+					<top parent="anchor_section" offset="6" />
+					<left parent="anchor_section" offset="43" />
+					<right parent="anchor_section" offset="-5" />
+				</anchored>
 				<font>sheetlabel</font>
-				<center /><readonly /><nodrag />
+				<color>#582537</color>
+				<readonly /><nodrag />
 			</stringcontrol>
-			<button_ct_defense name="dodge">
-				<anchored position="insidetopleft" offset="42,100" width="96" height="24" />
+			<next_ct_prompt name="nextprompt" />
+			<position_ct_prompt name="position">
+				<anchored width="88" />
+			</position_ct_prompt>
+			<previous_ct_prompt name="previous" />
+			<rule_ct_prompt name="header_rule">
+				<anchored><top anchor="bottom" relation="relative" offset="28" /></anchored>
+			</rule_ct_prompt>
+			<band_ct_prompt name="breakdown" />
+
+			<!-- Attacks and damage share four columns. Contests use two wider columns. -->
+			<value_ct_damage name="weapon">
+				<anchored width="142"><left parent="breakdown" /></anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_weapon">
+				<anchored to="weapon" />
+				<static textres="ct_prompt_weapon" />
+			</caption_ct_damage>
+			<value_ct_damage name="mode">
+				<anchored width="118"><left parent="weapon" anchor="right" /></anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_mode">
+				<anchored to="mode" />
+				<static textres="ct_prompt_mode" />
+			</caption_ct_damage>
+			<value_ct_damage name="context">
+				<anchored width="94"><left parent="mode" anchor="right" /></anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_context">
+				<anchored to="context" />
+			</caption_ct_damage>
+			<value_ct_damage name="check">
+				<anchored width="354"><left parent="breakdown" /></anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_check">
+				<anchored to="check" />
+				<static textres="ct_prompt_check" />
+			</caption_ct_damage>
+			<value_ct_damage name="result">
+				<anchored><left parent="breakdown" offset="354" /><right parent="breakdown" /></anchored>
+				<color>#800000</color>
+			</value_ct_damage>
+			<caption_ct_damage name="label_result">
+				<anchored to="result" />
+				<font>sheetlabel</font>
+				<color>#800000</color>
+			</caption_ct_damage>
+			<divider_ct_prompt name="divider_weapon"><anchored to="mode" /></divider_ct_prompt>
+			<divider_ct_prompt name="divider_mode"><anchored to="context" /></divider_ct_prompt>
+			<divider_ct_prompt name="divider_result"><anchored to="result" /></divider_ct_prompt>
+
+			<label name="label_parries">
+				<bounds>39,130,-39,16</bounds>
+				<font>sheetlabelsmall</font>
+				<color>#075864</color>
+				<static textres="ct_prompt_parries" />
 				<invisible />
-			</button_ct_defense>
-			<button_ct_defense name="block">
-				<anchored to="dodge" position="righthigh" offset="12" width="96" height="24" />
-				<invisible />
-			</button_ct_defense>
-			<button_ct_defense name="parry">
-				<anchored to="block" position="righthigh" offset="12" width="96" height="24" />
-				<invisible />
-			</button_ct_defense>
+			</label>
 			<windowlist name="weaponparries">
-				<bounds>42,136,-62,-80</bounds>
+				<bounds>39,149,-58,-56</bounds>
 				<class>ct_listitem_weaponparry</class>
 				<invisible />
 				<sortby><control>weaponmode</control></sortby>
@@ -59,24 +123,45 @@
 				<target>weaponparries</target>
 				<invisible />
 			</scrollbar>
-			<button_text name="pass">
-				<anchored position="insidebottomleft" offset="46,29" width="142" height="26" />
-				<state textres="gurps_action_contest_pass" />
-				<script>
-					function onButtonPress()
-						window.close();
-					end
-				</script>
-			</button_text>
-			<button_text name="roll">
-				<anchored position="insidebottomright" offset="46,29" width="142" height="26" />
-				<state textres="gurps_action_contest_roll" />
+
+			<button_ct_prompt_defense name="block">
+				<anchored position="insidebottomright" offset="39,30" />
+				<labelres>ct_label_block</labelres>
+				<invisible />
+			</button_ct_prompt_defense>
+			<button_ct_prompt_defense name="parry">
+				<anchored to="block" position="lefthigh" offset="8" />
+				<labelres>ct_label_parry</labelres>
+				<invisible />
+			</button_ct_prompt_defense>
+			<button_ct_prompt_defense name="dodge">
+				<anchored to="parry" position="lefthigh" offset="8" />
+				<labelres>ct_label_dodge</labelres>
+				<invisible />
+			</button_ct_prompt_defense>
+			<button_ct_damage_action name="roll">
+				<anchored position="insidebottomright" offset="39,30" width="132" />
+				<icon normal="button_action_roll132" pressed="button_action_roll132_down" />
+				<labelres>gurps_action_contest_roll</labelres>
 				<script>
 					function onButtonPress()
 						window.processRoll();
 					end
 				</script>
-			</button_text>
+			</button_ct_damage_action>
+			<button_ct_damage_action name="pass">
+				<anchored width="82">
+					<bottom offset="-30" />
+					<right parent="roll" anchor="left" offset="-8" />
+				</anchored>
+				<icon normal="button_action_discard" pressed="button_action_discard_down" />
+				<labelres>gurps_action_contest_pass</labelres>
+				<script>
+					function onButtonPress()
+						window.close();
+					end
+				</script>
+			</button_ct_damage_action>
 		</sheetdata>
 	</windowclass>
 </root>

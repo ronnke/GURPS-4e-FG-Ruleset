@@ -65,8 +65,8 @@ GameManager.getRecordFieldValue, GameManager.setRecordFieldValue = DB.getValue, 
 local injury=InjuryManager
 injury.getDamageTarget=function() return actor end
 injury.getLocationDR=function(_,s) return s=="Arm" and 3 or 4 end
-local pending,spent,shock,manual,reported,undone,automated,queued
-local effectDR,scope,calculations=0,"all",0
+local pending,spent,shock,manual,reported,undone,queued
+local effectDR,scope,calculations,knockdown=0,"all",0,"prompt"
 injury.getTakenEffects=function(_,_,_,_,_,track)
 	calculations=calculations+1
 	local used=track~=false and (spent and {{node={path="effect"},kComp=1}} or {}) or nil
@@ -89,10 +89,10 @@ ActionsManagerGURPS4e.outputInjuryResult=function(_,_,data) reported=data end
 -- Run the actual injury callback and request routing. Only stub the roll and effect services.
 GameManager.addEventFunction("onInjuryPostApply",ActionInjury.onInjuryPostApply)
 OptionsManager={
-	getOption=function(key) assert(key==ActionInjury.OPTION_SCOPE) return scope end,
-	isOption=function(key,value)
-		assert(key==ActionInjury.OPTION_AUTOMATE_KNOCKDOWN and value=="off")
-		return not automated
+	getOption=function(key)
+		if key==ActionInjury.OPTION_SCOPE then return scope end
+		assert(key==ActionInjury.OPTION_AUTOMATE_KNOCKDOWN)
+		return knockdown
 	end,
 }
 DB.getOwner=noop
@@ -137,21 +137,25 @@ review.projection.addTextWidget = function(opts)
 	table.insert(widgets,w)
 	w.setText = function(s) w.text=s end
 	w.setColor = function(c) w.color=c end
-	w.getSize = function() return #w.text*6,16 end
+	w.getSize = function() return #(w.text:gsub("►","*"))*6,16 end
 	w.setPosition = function(anchor,x,y) assert(anchor=="left"); w.x,w.y=x,y end
 	w.destroy = function() assert(table.remove(widgets)==w) end
 	return w
 end
+review.meter.setAnchor = function(edge,parent,side,relation,offset)
+	assert(edge=="left" and parent=="projection" and side=="left" and relation=="absolute")
+	review.meter.left = offset
+end
 local function projectionText()
-	local parts, right = {}, 0
-	for i,w in ipairs(widgets) do
-		assert(w.y==(i%2==0 and -2 or 0))
-		assert(w.x-w.getSize()/2>=right and w.color==widgets[1].color)
-		right = w.x+w.getSize()/2
-		table.insert(parts,w.text)
+	local text = review.projection.tooltip
+	assert(#widgets==(text=="" and 0 or 1))
+	if widgets[1] then
+		local w = widgets[1]
+		assert(w.text==text and w.y==0 and w.x==math.floor(w.getSize()/2))
+		if review.meter.visible then
+			assert(review.meter.left==w.getSize()+12 and review.meter.left+90<=198)
+		end
 	end
-	local text = table.concat(parts," ")
-	assert(text==review.projection.tooltip)
 	return text
 end
 review.getDatabaseNode=function() return hit end
@@ -215,10 +219,25 @@ assert(review.title.value=="Mira  ·  Broadsword  ·  Swing")
 assert(hit.injury==9 and review.penetrating.value=="6" and review.wounding.value=="×1.5")
 assert(review.adjusted.value=="10" and review.effective_dr.value=="4")
 assert(review.lost.width==90 and review.remaining.width==32)
-assert(review.apply.caption=="Apply 9 injury" and projectionText()=="HP  14 → 5")
+assert(review.apply.caption=="Apply 9 injury" and projectionText()=="HP 14 ► 5")
 assert(review.messagetext.value:find("Major Wound") and review.messagetext.value:find("Knockdown"))
 assert(not review.prevhit.visible and not review.nexthit.visible and not review.restore.visible)
 assert(reveals==0, "loading the tracker should preserve its position")
+do
+	actor.hitpoints,hit.damage,hit.damagetype=11,12,"pi"
+	review.updateInjury()
+	assert(projectionText()=="HP 11 ► 3" and review.meter.visible and review.remaining.width==24)
+	assert(review.messagetext.value=="Major Wound · Knockdown (HT)")
+	local size=widgets[1].getSize
+	widgets[1].getSize=function() return 104,16 end
+	review.updateInjury()
+	assert(not review.meter.visible and not review.remaining.visible and not review.lost.visible)
+	widgets[1].getSize=size
+	actor.hitpoints,hit.damage,hit.damagetype=14,10,"cut"
+	review.updateInjury()
+	assert(review.meter.visible and projectionText()=="HP 14 ► 5")
+	print("PASS damage preview aligns the solid arrowhead and places the meter after the measured text")
+end
 review.toggleModifiers()
 assert(reveals==1)
 assert(review.hardened.visible and review.injurytolerance.visible)
@@ -228,9 +247,9 @@ hit.hitlocation,hit.damagetype,hit.damage,hit.dr="Skull","imp",9,2
 review.updateInjury()
 assert(review.type_display.value=="Impaling" and review.effective_dr.value=="4")
 assert(review.penetrating.value=="5" and review.wounding.value=="×4" and hit.injury==20)
-assert(projectionText()=="HP  15 → -5" and widgets[1].color=="FF990F22")
+assert(projectionText()=="HP 15 ► -5" and widgets[1].color=="FF990F22")
 assert(review.lost.visible and review.lost.width==90 and not review.remaining.visible)
-assert(review.messagetext.value=="Major Wound   ·   Knockdown (HT-10)   ·   Skull DR +2")
+assert(review.messagetext.value=="Major Wound · Knockdown (HT-10) · Skull DR +2")
 local wound={sHitLocation="Skull",sDamageType="imp",nHP=15,nInjury=20,nKnockback=0}
 assert(injury.getInjuryMessage(wound,"")=="Skull DR +2; Major Wound; -10 Knockdown; ")
 actor.hitpoints,hit.damagetype,hit.damage=14,"cut",10
@@ -263,7 +282,7 @@ assert(review.modifiers.icon=="button_action_modifiers_open")
 assert(calculations==beforeToggle)
 print("PASS damage modifier controls preserve independent defaults and expand without recalculation")
 review.injury.setValue(3)
-assert(review.restore.visible and projectionText()=="HP  14 → 11" and not review.messagetext.visible)
+assert(review.restore.visible and projectionText()=="HP 14 ► 11" and not review.messagetext.visible)
 assert(review.restore.caption=="Use calculated injury (9)" and review.restore.tooltip==review.restore.caption)
 table.insert(hits,other)
 queue.onListChanged()
@@ -317,7 +336,7 @@ effectsChanged()
 assert(hit.calculatedinjury==7 and hit.injury==2 and review.restore.visible)
 assert(review.restore.caption=="Use calculated injury (7)" and review.apply.caption=="Apply 2 injury")
 assert(review.restore.tooltip==review.restore.caption)
-assert(projectionText()=="HP  14 → 12")
+assert(projectionText()=="HP 14 ► 12")
 -- A temporary match between the override and calculated amount must not reset the override.
 review.injury.setValue(3)
 effectDR=4
@@ -360,10 +379,10 @@ review.applyDamage()
 assert(#errors==1 and #hits==2 and actor.injury==0)
 pending=false
 review.toggleModifiers()
-assert(review.apply.enabled and projectionText()=="HP  14 → 5")
+assert(review.apply.enabled and projectionText()=="HP 14 ► 5")
 actor.injury=1
 review.applyDamage()
-assert(#errors==2 and #hits==2 and projectionText()=="HP  13 → 4")
+assert(#errors==2 and #hits==2 and projectionText()=="HP 13 ► 4")
 actor.injury=0
 handlers[actor.path..".hps:onUpdate"]()
 hit.effectdice={{roll=4,key="test"}}
@@ -379,7 +398,7 @@ do
 		"Apply must use one fresh effect evaluation, projection and pool classification")
 end
 assert(actor.injury==9 and reported.bPrivateResult and shock and manual and undo.visible)
-assert(undo.tooltip=="Undo hit (HP  14 → 5)" and not undo.text)
+assert(undo.tooltip=="Undo hit (HP 14 ► 5)" and not undo.text)
 assert(#hits==1 and queue.getWindows(true)[1]==other)
 assert(reveals==1)
 queue.undoHit()
@@ -388,7 +407,7 @@ print("PASS tracker reveals the affected combatant on expansion, apply and undo"
 assert(undone and actor.injury==0 and not shock and not manual and not undo.visible)
 assert(saved.effectdice[1].roll==4 and saved.effectdice[1].key=="test" and saved.privatechat==1)
 assert(queue.getWindows(true)[1]==review and review.hitcount.value=="Hit 2 of 2")
-assert(projectionText()=="HP  14 → 5")
+assert(projectionText()=="HP 14 ► 5")
 withDisplayFailure(ActionsManagerGURPS4e,"outputInjuryResult",{"injury result","injury result"},function()
 	injury.applyToPools(nil,actor,"cut fat",3,"test")
 end)
@@ -400,12 +419,14 @@ assert(actor.injury==9 and shock and manual and undo.visible and #hits==1)
 queue.undoHit()
 assert(actor.injury==0 and not shock and not manual and not undo.visible and #hits==2)
 print("PASS failed injury chat still completes the review, follow-up and undo")
-scope="off"
-review.applyDamage()
-assert(actor.injury==9 and shock and not manual and not queued and undo.visible)
-queue.undoHit()
-assert(actor.injury==0 and not shock and not undo.visible and queue.getWindows(true)[1]==review)
-scope="all"
+for _,settings in ipairs({{"off","prompt"},{"all","off"}}) do
+	scope,knockdown=unpack(settings)
+	review.applyDamage()
+	assert(actor.injury==9 and shock and not manual and not queued and undo.visible)
+	queue.undoHit()
+	assert(actor.injury==0 and not shock and not undo.visible and queue.getWindows(true)[1]==review)
+end
+scope,knockdown="all","prompt"
 print("PASS major wound undo when injury rolls are disabled")
 review.injury.setValue(2)
 review.removeEntry()
@@ -424,10 +445,10 @@ hit={path="hit.4",damagetype="fat",damage=10,dr=4,hitlocation="Torso",armordivis
 	hardened="1",injurytolerance="None",privatechat=1}
 hits={review}
 queue.onListChanged()
-assert(projectionText()=="FP  10 → 4" and review.apply.caption=="Apply 6 FP")
+assert(projectionText()=="FP 10 ► 4" and review.apply.caption=="Apply 6 FP")
 hit.damagetype="con"
 review.updateInjury()
-assert(projectionText()=="CP  2 → 8" and review.apply.caption=="Apply 6 CP" and not review.meter.visible)
+assert(projectionText()=="CP 2 ► 8" and review.apply.caption=="Apply 6 CP" and not review.meter.visible)
 hit.damage=13
 for _,kind in ipairs({"fat","con","fat con","aff"}) do
 	hit.damagetype=kind
@@ -440,15 +461,15 @@ review.updateInjury()
 assert(projectionText()=="" and review.apply.caption=="Resolve hit")
 hit.damagetype="cut fat con"
 review.updateInjury()
-assert(projectionText()=="HP  9 → 0   FP  10 → 1   CP  2 → 11")
+assert(projectionText()=="HP 9 ► 0   FP 10 ► 1   CP 2 ► 11")
 assert(review.type_display.value=="cut fat con (2)" and not review.meter.visible)
-assert(review.messagetext.value=="Major Wound   ·   Knockdown (HT)")
+assert(review.messagetext.value=="Major Wound · Knockdown (HT)")
 print("PASS only hits affecting HP show major wound and knockdown consequences")
 hit.damagetype="cut"
 hit.dr=50
 actor.hitpoints=20
 review.updateInjury()
-assert(projectionText()=="HP  15 → 15" and widgets[2].text=="→" and widgets[2].color=="FF075864")
+assert(projectionText()=="HP 15 ► 15" and widgets[1].color=="FF075864")
 actor.hitpoints=14
 review.updateInjury()
 assert(review.apply.caption=="Resolve hit" and review.messagetext.value:find("No penetration"))
@@ -465,7 +486,7 @@ review.applyDamage()
 assert(expirations==1 and not undo.visible and actor.injury==5)
 print("PASS Apply shares one fresh calculation with Undo and consumes single-use effects once")
 spent,effectDR=false,0
-automated=true
+knockdown="on"
 actor.injury=0
 hit.path="hit.5"
 hit.dr=4

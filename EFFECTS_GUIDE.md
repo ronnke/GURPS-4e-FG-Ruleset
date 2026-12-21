@@ -150,12 +150,12 @@ With automatic resolution enabled, **GURPS: Show Final Attack Results** controls
 | **GM only** | Only the GM sees the summary. |
 | **All** | Everyone sees public results allowed by **Chat: Show results to players**. Secret rolls, dice tower rolls and attacks involving hidden combatants stay with the GM. |
 
-Turning **Show GM Rolls** off hides the GM's dice. Ordinary attacks still trigger eligible defense and damage prompts. Shared final summaries can still show the defense margin. Choose **GM only** for final results if you want to keep those margins private.
+Turning **Show GM Rolls** off hides the GM's dice. Ordinary attacks still trigger eligible defense and damage prompts. When the GM applies the injury, the player can still receive death and knockdown prompts. Shared final summaries can still show the defense margin. Choose **GM only** for final results if you want to keep those margins private.
 
 For example, if the Knight parries the Orc's attack by 2, chat shows
 
 ```text
-Orc → Knight
+Orc ► Knight
 [ATTACK] Broadsword
 [DEFENSE] Parry — Success by 2
 [DEFENDED]
@@ -178,7 +178,7 @@ A success avoids one hit plus the margin of success. A critical defense avoids e
 For example, with five potential hits, a roll of 9 against Dodge 11 avoids three hits. With final attack results enabled, chat shows
 
 ```text
-Orc → Knight
+Orc ► Knight
 [ATTACK] Assault Rifle (Burst) [5 HITS]
 [DEFENSE] Dodge — Success by 2
 [HIT] 2 of 5 hits! [3 AVOIDED]
@@ -193,17 +193,17 @@ The GM and each player set **GURPS: Automate Damage Rolls** independently under 
 | Setting | When one or more hits remain |
 |---|---|
 | **On** | Roll damage immediately for each remaining hit against the original defender. |
-| **Prompt** | Show the attacker the hit count, combatants, weapon mode and damage per hit. Choose **Roll damage** or **Skip**. |
+| **Prompt** | Show the attacker the hit count, combatants, weapon mode and damage per hit. Choose whether to roll damage. |
 | **Off** (default) | Roll damage manually. |
 
-- **GM** — NPCs and PCs without an active player use the GM's preference. **Prompt** adds a row under the attacker in the Combat Tracker. Private attacks keep their damage rolls private.
+- **GM** — NPCs and PCs without an active player use the GM's preference. **Prompt** adds a row under the attacker in the Combat Tracker. Choose **Roll damage** or use the top-right clear button to dismiss that hit without rolling. Private attacks keep their damage rolls private.
 - **Player** — A public attack by a PC you control uses your preference. **Prompt** opens a dialog. Secret attacks, hidden combatants and restricted results require manual damage for player-controlled attackers.
 
 Existing player defense and damage prompts carry over as **Prompt**. Switching away from **Prompt** closes pending dialogs without rolling. **On** applies to new results.
 
 Both **On** and **Roll damage** roll each damage component separately for each hit. Two hits from a weapon with two damage components produce four rolls. The original defender receives the results even if you change targets. The GM reviews damage in the Combat Tracker before applying injury.
 
-Choose **Skip** or close the prompt to roll nothing. Use the weapon's damage field manually for special cases such as half damage or a critical hit that changes the damage roll.
+In the player dialog, choose **Skip** or close the prompt to roll nothing. Use the weapon's damage field manually for special cases such as half damage or a critical hit that changes the damage roll.
 
 Both combatants must be on the tracker and the attack must use an available weapon mode with rollable damage. Misses and fully defended attacks trigger no damage rolls or prompts. If the weapon or combatants change, roll manually if needed.
 
@@ -404,7 +404,19 @@ Recovery clears the effects tied to those HP and FP thresholds. A Dead effect fr
 
 ### Follow-up settings and outcomes
 
-**GURPS: Automate Injury Resolution** applies to the injured character. Choose **All** (default), **PCs Only**, **NPCs Only** or **Off** independently of automatic conditions. Each user can automate knockdown, consciousness, death and stun recovery separately. Manual rolls wait in the CT. The GM handles unowned characters and chooses **Roll** or **Roll -5** for major groin wounds.
+**GURPS: Automate Injury Resolution** applies to the injured character. Choose **All** (default), **PCs Only**, **NPCs Only** or **Off** independently of automatic conditions.
+
+Under **Per User – Settings**, choose a mode separately for death, knockdown, stun recovery and consciousness. The active player's settings apply to their PCs. The GM's settings apply to everyone else.
+
+| Mode | What happens |
+|---|---|
+| **On** | Rolls automatically. The GM still chooses **Roll** or **Roll -5** for major groin wounds. |
+| **Prompt** | The GM's combat tracker focuses the injury section. The active player sees eligible public checks only in the roll dialog. Private rolls and optional groin penalties stay with the GM. |
+| **Off** (default) | Skips the check entirely. Actions proceed without waiting for a consciousness roll. |
+
+Choose **Roll 3d6** to roll now. Choosing **Let GM roll** or closing the dialog leaves the check pending in the GM's tracker. An action waiting for a consciousness check stays on hold until the check is resolved or removed.
+
+Each completed check adds a **bold summary** after the dice message. For example, a death roll of 7 against HT 11 shows **[DEATH ROLL] Success by 4** with **[Survives]** on the next line. Private summaries stay with the GM. **Show Final Attack Results** has no effect on these summaries.
 
 - **Consciousness.** At 0 HP or less, eligible combatants get `Consciousness Roll` at turn start. An ability, attack or defense roll, a voluntary posture change or token movement can trigger it. Doing nothing needs no roll. **GURPS: Roll for Consciousness** defaults to **Before Action**. Failure cancels the waiting action. **After Action** lets the action finish first.
 - **Knockdown.** A failure normally causes Physical Stun and a fall. A critical failure or failure by 5 or more causes unconsciousness and a fall. A failed consciousness roll has the same result.

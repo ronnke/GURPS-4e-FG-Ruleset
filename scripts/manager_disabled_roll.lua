@@ -100,10 +100,29 @@ local function filterRolls(rSource, rTarget, tRolls, bSecret)
 	return tEnabled, table.concat(tEnabledIndexes, ",");
 end
 
+-- A roll disabled against one target may still run against another.
+local function cancelSkippedOpenings(rSource, tRolls, tActions)
+	local tKept = {};
+	for _,tAction in ipairs(tActions) do
+		for _,rRoll in ipairs(tAction.tRolls) do
+			if rRoll.sGurpsUse then
+				tKept[rRoll.sGurpsUse] = true;
+			end
+		end
+	end
+	for _,rRoll in ipairs(tRolls) do
+		if rRoll.sGurpsUse and not tKept[rRoll.sGurpsUse] then
+			AbilitySequenceManager.cancelOpening(rSource, rRoll);
+		end
+	end
+end
+
 function groupTargetsByEnabledRolls(rSource, tGroups, rRolls)
 	local tActions, tActionsByKey = {}, {};
+	local bAllKept = false;
 	for _,tTargets in ipairs(tGroups) do
 		local tEnabled, sKey = filterRolls(rSource, getGroupTarget(tTargets), rRolls);
+		bAllKept = bAllKept or #tEnabled == #rRolls;
 		if #tEnabled > 0 then
 			local tAction = tActionsByKey[sKey];
 			if not tAction then
@@ -114,9 +133,16 @@ function groupTargetsByEnabledRolls(rSource, tGroups, rRolls)
 			table.insert(tAction.tGroups, tTargets);
 		end
 	end
+	if not bAllKept then
+		cancelSkippedOpenings(rSource, rRolls, tActions);
+	end
 	return tActions;
 end
 
 function removeDisabledRolls(rActor, tRolls, tTargets)
-	return (filterRolls(rActor, tTargets and getGroupTarget(tTargets), tRolls, true));
+	local tEnabled = filterRolls(rActor, tTargets and getGroupTarget(tTargets), tRolls, true);
+	if #tEnabled < #tRolls then
+		cancelSkippedOpenings(rActor, tRolls, { { tRolls = tEnabled } });
+	end
+	return tEnabled;
 end

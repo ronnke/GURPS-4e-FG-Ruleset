@@ -25,9 +25,15 @@ do
 	DB = {getValue=function() return "on" end, setValue=function() error("unexpected campaign write") end}
 	CampaignRegistry = pat
 	OptionsGURPS4e.onInit()
+	local injuryKeys={"INJROLLKD","INJROLLDEATH","INJROLLSTUN","INJROLLCONSC"}
+	for _,key in ipairs(injuryKeys) do
+		assert(OptionsManager.isOption(key,"off"))
+		OptionsManager.setOption(key,"prompt")
+	end
 	assert(OptionsManager.isOption("PROMPTDEF","off") and OptionsManager.isOption("PROMPTDMG","off"))
 	OptionsManager.setOption("PROMPTDEF","on")
 	CampaignRegistry = lee
+	for _,key in ipairs(injuryKeys) do assert(OptionsManager.isOption(key,"off")) end
 	assert(OptionsManager.isOption("PROMPTDEF","off") and OptionsManager.isOption("PROMPTDMG","off"))
 	OptionsManager.setOption("PROMPTDMG","on")
 	OptionsGURPS4e.onTabletopInit()
@@ -37,10 +43,12 @@ do
 	assert(OptionsManager.isOption("PROMPTDMG","on"))
 	CampaignRegistry = pat
 	OptionsGURPS4e.onTabletopInit()
+	for _,key in ipairs(injuryKeys) do assert(OptionsManager.isOption(key,"prompt")) end
 	assert(OptionsManager.isOption("PROMPTDEF","prompt") and OptionsManager.isOption("PROMPTDMG","off"))
 	CampaignRegistry = {}
 	Session.IsHost=true
 	OptionsGURPS4e.onInit()
+	for _,key in ipairs(injuryKeys) do assert(OptionsManager.isOption(key,"off")) end
 	local scope="on"
 	DB.getValue=function(k) assert(k=="options.AUTOATTACKRES"); return scope end
 	DB.setValue=function(k,t,v) assert(k=="options.AUTOATTACKRES" and t=="string"); scope=v end
@@ -214,21 +222,26 @@ do
 	local settings, resolved, changed = {}, {}
 	OptionsManager.registerStandardOption = noop
 	OptionsManager.registerOptionData = function(t) settings[t.sKey] = t end
-	OptionsGURPS4e.onInit()
-	assert(settings.PROMPTDEF.bLocal and settings.PROMPTDEF.tCustom.default=="prompt")
-	assert(settings.PROMPTDMG.bLocal and settings.PROMPTDMG.tCustom.default=="off")
-	Session.IsHost = false
-	OptionsGURPS4e.onInit()
-	for _,key in ipairs({"PROMPTDEF","PROMPTDMG"}) do
-		local data=assert(settings[key])
-		assert(data.bLocal and data.sGroupRes=="option_header_client")
-		assert(data.tCustom.default=="off" and data.tCustom.baseval=="off")
+	for _,host in ipairs({true,false}) do
+		Session.IsHost = host
+		settings = {}
+		OptionsGURPS4e.onInit()
+		local defense = settings.PROMPTDEF
+		assert(defense.bLocal and defense.sGroupRes=="option_header_client")
+		assert(defense.tCustom.default==(host and "prompt" or "off"))
+		assert(defense.tCustom.baseval=="off" and defense.tCustom.values=="prompt")
+		for _,key in ipairs({"PROMPTDMG","INJROLLDEATH","INJROLLKD","INJROLLSTUN","INJROLLCONSC"}) do
+			local data=assert(settings[key])
+			assert(data.bLocal and data.sGroupRes=="option_header_client")
+			local custom=data.tCustom
+			assert(custom.default=="off" and custom.baseval=="off" and custom.baselabelres=="option_val_off")
+			assert(custom.values=="on|prompt" and custom.labelsres=="option_val_on|option_val_gurps_prompt")
+		end
 	end
-	assert(settings.PROMPTDEF.tCustom.values=="prompt" and settings.PROMPTDMG.tCustom.values=="on|prompt")
-	assert(settings.PROMPTDMG.tCustom.labelsres=="option_val_on|option_val_gurps_prompt" and defenseStrings.option_val_gurps_prompt=="Prompt")
+	assert(defenseStrings.option_val_gurps_prompt=="Prompt")
 	assert(defenseStrings.option_label_PROMPTDEF=="GURPS: Automate Active Defense Rolls")
 	assert(defenseStrings.option_label_PROMPTDMG=="GURPS: Automate Damage Rolls")
-	print("PASS GM and player Per User settings have independent defense and damage defaults")
+	print("PASS GM and player Per User settings offer On, Prompt and Off for damage and injury rolls, defaulting to Off")
 	AttackResultChat.onInit()
 	AttackDiagnostics.onInit()
 	assert(not settings.ATTACKDIAG)
@@ -845,7 +858,7 @@ do
 	local duplicate = thrown
 	finish()
 	t = take("defended",0)
-	summary("[Attack] Orc → Knight","[Attack] Success by 4 (9 vs 13)",
+	summary("[Attack] Orc ► Knight","[Attack] Success by 4 (9 vs 13)",
 		"[Defense] Parry — Success by 1 (10 vs 11)","[Resolution] DEFENDED","[Remaining Hits] 0")
 	queue.onDefenseResult(pc,duplicate)
 	Session.IsHost = false
@@ -859,7 +872,7 @@ do
 	summary("Dodge — Failure by 1 (10 vs 9)","[Resolution] HIT","[Remaining Hits] 1")
 	open(foe,17)
 	take("miss",0)
-	summary("[Attack] Goblin → Knight","Critical failure by 4","[Resolution] MISS","[Remaining Hits] 0")
+	summary("[Attack] Goblin ► Knight","Critical failure by 4","[Resolution] MISS","[Remaining Hits] 0")
 	open(foe,4)
 	take("criticalhit",1)
 	summary("Critical success by 9","[Resolution] CRITICAL HIT","[Remaining Hits] 1")
@@ -910,7 +923,7 @@ do
 		ActorManager.resolveDisplayName = function(v) return v==pc and "Knight" or "Stranger" end
 		local function capture(msg, private)
 			assert(Session.IsHost and msg.secret==private and msg.font=="chat_record_share")
-			assert(not msg.dice and not msg.type and msg.sender=="Stranger → Knight")
+			assert(not msg.dice and not msg.type and msg.sender=="Stranger ► Knight")
 			table.insert(results,msg)
 		end
 		Comm.addChatMessage = function(msg) capture(msg,true) end
@@ -1124,6 +1137,8 @@ do
 		addEventHandler=function(event,fn) events[event]=fn end,
 	}
 	ActorManager.resolveDisplayName = function(v) return v==pc and "Knight" or "Orc" end
+	ActorManager.isFaction=function(v,f) return v==pc and f=="friend" end
+	ActorManager.isVisible=function(v) return not ActorManager.getCTNode(v).hidden end
 	local ids = {[ct.path]="ct1",[foe.path]="ct2",[other.path]="ct3"}
 	AbilitySequenceManager.getCombatantId = function(s) return ids[s] end
 	local registerOOB=OOBManager.registerOOBMsgHandler
@@ -1144,7 +1159,9 @@ do
 		f.setAnchor=noop
 		f.getValue=function() return f.text end
 		f.setValue=function(v) f.text=v end
-		f.setText=f.setValue
+		f.setText,f.setCaption=f.setValue,f.setValue
+		f.setIcons,f.setAnchoredWidth=noop,noop
+		f.setTooltipText=function(s) f.tooltip=s end
 		return f
 	end
 	Interface = {
@@ -1155,9 +1172,8 @@ do
 		end,
 		findWindow=function() return window end,
 		openWindow=function(class)
-			local w=setmetatable({title=field(),participants=field(),check=field(),detailsframe=field(),
-				dodge=field(),block=field(),parry=field(),weaponparries=field(),parryscroll=field(),
-				roll=field(),pass=field(),bringToFront=noop},{__index=_G})
+			local w=setmetatable({bringToFront=noop},{__index=_G})
+			for _,name in ipairs(promptControls) do w[name]=field() end
 			window,w.self=w,w
 			local list=w.weaponparries
 			w.height=promptLayout.height
@@ -1208,6 +1224,13 @@ do
 		open(source,10)
 		return deliver("gurpsdefenseprompt")
 	end
+	local function page(button, position)
+		local current = window
+		assert(window.previous.visible and window.nextprompt.visible)
+		button.window = window
+		button.onButtonPress()
+		assert(window == current and window.position.visible and window.position.text == position)
+	end
 	local function click(choice)
 		assert(not Session.IsHost and window)
 		if choice and window.weaponparries.rows[choice] then
@@ -1253,6 +1276,7 @@ do
 		local register=OptionsManager.registerCallback
 		OptionsManager.registerCallback=function(k,f) assert(k=="PROMPTDEF"); callback=f end
 		OptionsManager.unregisterCallback=function(k,f) assert(k=="PROMPTDEF" and f==callback); callback=nil end
+		tracker_defenses.getWindows=function() return {} end
 		tracker_defenses.self=tracker_defenses
 		tracker_defenses.window={getDatabaseNode=function() return ct end}
 		tracker_defenses.setDatabaseNode=function(node) assert(node.path==queue.getQueuePath(ct)) end
@@ -1283,6 +1307,8 @@ do
 	assert(window and window.title.text=="Active Defense" and window.participants.text:find("Orc attacks Knight"))
 	assert(window.roll.visible==false and window.pass.text=="Later" and not window.check.visible)
 	assert(window.dodge.text=="Dodge 9" and window.block.text=="Block 8" and window.parry.text=="Parry 10")
+	assert(not window.position.visible and not window.nextprompt.visible and not window.previous.visible)
+	assert(window.weapon.text=="Test" and window.mode.text=="Strike" and window.context.text=="Melee")
 	local rapier=assert(window.weaponparries.rows[mode.path])
 	assert(rapier.weaponmode.text=="Rapier" and rapier.score.text=="9F")
 	assert(spent==before and not thrown)
@@ -1373,6 +1399,7 @@ do
 	value="all"; changed()
 	open(foe,7,4)
 	local burst=deliver("gurpsdefenseprompt")
+	assert(window.context.text=="Ranged" and window.result.text=="4")
 	local uses=spent
 	click(mode.path)
 	finish({2,3,3})
@@ -1437,9 +1464,36 @@ do
 		print("PASS duplicate and out-of-order offers cannot reopen or queue deferred and cancelled defenses")
 	end
 
+	do
+		sharing="off"
+		open(foe,4,3)
+		local limited=deliver("gurpsdefenseprompt")
+		assert(not limited.sHits and not limited.sDefendable and window.result.text=="—")
+		sharing="on"
+		open(foe,4,3)
+		local public=deliver("gurpsdefenseprompt")
+		page(prompt_next,"Roll 2 of 2")
+		assert(window.result.text=="2 / 3" and window.label_result.text=="Defendable")
+		click("dodge")
+		assert(thrown.sDefenseAttack==public.sId and window and not window.position.visible)
+		finish({2,3,3})
+		take("criticalhit",1)
+		deliver(dismiss)
+		assert(window and window.result.text=="—")
+		clear()
+		take("cancelled")
+		deliver(dismiss)
+		assert(not window)
+		print("PASS answering a later defense preserves the first request and respects hit-count privacy")
+	end
+
 	local firstRequest=offer(foe)
 	local firstRow=pending()[1]
 	local secondRequest=offer(foe)
+	assert(window.position.text=="Roll 1 of 2")
+	page(prompt_next,"Roll 2 of 2")
+	page(prompt_next,"Roll 1 of 2")
+	assert(#pending()==2 and not thrown)
 	click()
 	assert(window and #pending()==2 and not thrown)
 	selected={other}
@@ -1463,11 +1517,25 @@ do
 	assert(window.title.text=="Resistance")
 	local waiting=offer(other)
 	local withdrawn=offer(other)
-	assert(window.title.text=="Resistance")
+	assert(window.title.text=="Resistance" and window.position.text=="Roll 1 of 3")
+	local uses = spent
+	page(prompt_next,"Roll 2 of 3")
+	assert(window.title.text=="Active Defense" and window.label_parries.visible and window.weaponparries.visible)
+	assert(window.weaponparries.rows[mode.path] and window.dodge.visible and not window.roll.visible)
+	page(prompt_previous,"Roll 1 of 3")
+	assert(not window.weaponparries.visible and not next(window.weaponparries.rows) and not window.label_parries.visible)
+	assert(not window.dodge.visible and window.roll.visible and window.check.visible and window.result.text=="12")
+	assert(window.height==promptLayout.height and not handlers[path(pc,"combat").."onChildUpdate"])
+	assert(spent==uses and not thrown and #pending()==2)
+	print("PASS paging from a contest to defense and back releases weapon rows and handlers without spending effects")
 	clear(DB.findNode(path(queue.getQueuePath(ct),withdrawn.sId)))
 	take("cancelled")
 	deliver(dismiss)
+	assert(window.position.text=="Roll 1 of 2")
+	page(prompt_previous,"Roll 2 of 2")
+	local activeWindow=window
 	ContestPromptManager.handleDismiss({sId="contest1"})
+	assert(window==activeWindow and not window.position.visible and not window.previous.visible)
 	assert(window and window.title.text:find("Active Defense"))
 	click("block")
 	assert(not window and thrown.sDefenseAttack==waiting.sId)
@@ -1476,13 +1544,166 @@ do
 	deliver(dismiss)
 	print("PASS contest and defense share one dialog queue and withdrawn requests are skipped")
 
+	do
+		local injury = InjuryRollPendingManager
+		local getOption, onIdentity = OptionsManager.getOption, events.onIdentityActivation
+		local perform, preview = ActionsManagerGURPS4e.performAction, ActionsManagerGURPS4e.getRollPreview
+		local focused, rolled
+		Session.IsHost = false
+		injury.onInit()
+		injury.onTabletopInit()
+		OptionsManager.getOption = function(k)
+			assert(k=="INJROLLDEATH" or k=="INJROLLSTUN" or k=="INJROLLKD" or k=="INJROLLCONSC")
+			return "prompt"
+		end
+		WindowManagerGURPS4e.showPendingAction = function(sPath,sActor,sSection)
+			assert(Session.IsHost and sActor==ct.path and sSection=="sub_injuryrolls")
+			focused=sPath
+		end
+		DB.setValue(pc,"attributes.health","number",12)
+		ActionsManagerGURPS4e.getRollPreview = function(actor,roll)
+			assert(actor==pc and roll.nTarget==12)
+			return 13
+		end
+		ActionsManagerGURPS4e.performAction = function(_,actor,roll)
+			assert(not Session.IsHost and actor==pc and not rolled and roll.sType=="injuryrollmanual")
+			rolled=roll
+		end
+		local function add(secret,kind)
+			Session.IsHost=true
+			local row=injury.addPending(pc,ActionInjury.getRoll(pc,kind or "death",0,"",false,secret))
+			assert(focused==row.path)
+			return row
+		end
+		local private=add(true)
+		assert(#packets==0)
+		local list=CombatManager.CT_COMBATANT_PATH..".injuryrolls.*"
+		local changed=assert(handlers[list..".*onUpdate"])
+		Session.IsHost=false
+		DB.setValue(private,"promptid","string","injury-999")
+		changed(DB.getChild(private,"promptid"))
+		assert(not window,"a private row opened a player prompt")
+		DB.deleteNode(private)
+		local first=add()
+		local link=path(first,"promptid")
+		local id=DB.getValue(link,"")
+		DB.deleteNode(link)
+		local msg=deliver(injury.OOB_MSGTYPE_FOCUS)
+		assert(not window)
+		local kindPath=path(first,"kind")
+		DB.deleteNode(kindPath)
+		DB.setValue(link,"string",id)
+		changed(DB.findNode(link))
+		assert(not window)
+		DB.setValue(kindPath,"string","death")
+		changed(DB.findNode(kindPath))
+		assert(window,"injury prompt lost when the kind arrived after the prompt ID")
+		assert(window.title.text=="Injury Roll" and window.participants.text=="Knight")
+		assert(window.check.text=="Death Roll" and window.result.text=="HT 13")
+		assert(window.roll.text=="Roll 3d6" and window.pass.text=="Let GM roll" and not window.dodge.visible)
+		local second=add()
+		deliver(injury.OOB_MSGTYPE_FOCUS)
+		assert(window.position.text=="Roll 1 of 2")
+		handlers[list.."onDelete"](second)
+		DB.deleteNode(second)
+		assert(window and not window.position.visible)
+		prompt_roll.window=window
+		prompt_roll.onButtonPress()
+		assert(not window and rolled.sPendingNode==first.path)
+		injury.handlePendingFocus(msg)
+		assert(not window)
+		DB.deleteNode(first)
+		rolled=nil
+		-- The tracker can arrive before the notification or without it.
+		local synced=add(false,"knockdown")
+		Session.IsHost=false
+		local promptField=DB.getChild(synced,"promptid")
+		handlers[list..".*onAdd"](promptField)
+		assert(window and window.check.text=="Knockdown and Stunning")
+		local activeDialog=window
+		changed(promptField)
+		deliver(injury.OOB_MSGTYPE_FOCUS)
+		assert(window==activeDialog and not window.position.visible)
+		click()
+		changed(promptField)
+		assert(not window and not rolled)
+		DB.deleteNode(synced)
+
+		local delayed=add(false,"consciousness")
+		local ctId=ids[ct.path]
+		ids[ct.path]=nil
+		deliver(injury.OOB_MSGTYPE_FOCUS)
+		changed(DB.getChild(delayed,"promptid"))
+		assert(not window)
+		ids[ct.path]=ctId
+		local ctField=create(path(ct,"gurpscombatantid"))
+		handlers[CombatManager.CT_COMBATANT_PATH..".gurpscombatantidonUpdate"](ctField)
+		assert(window and window.check.text==defenseStrings.injuryroll_title_consciousness)
+		click()
+		DB.deleteNode(delayed)
+
+		local restored=add(false,"consciousness")
+		table.remove(packets,1)
+		Session.IsHost=false
+		local identities=User.getActiveIdentities
+		User.getActiveIdentities=function() return {} end
+		changed(DB.getChild(restored,"promptid"))
+		assert(not window)
+		User.getActiveIdentities=identities
+		events.onIdentityActivation("id-1","Pat",true)
+		assert(window and window.check.text==defenseStrings.injuryroll_title_consciousness)
+		handlers[list.."onDelete"](restored)
+		DB.deleteNode(restored)
+		assert(not window and not rolled)
+		print("PASS injury dialogs recover incomplete rows, late combatant IDs and reconnects without duplicate offers")
+
+		for _,kind in ipairs({"death","knockdown","consciousness"}) do
+			local pending=add(false,kind)
+			deliver(injury.OOB_MSGTYPE_FOCUS)
+			assert(window.check.text==defenseStrings["injuryroll_title_"..kind] and window.result.text=="HT 13")
+			assert(window.roll.text=="Roll 3d6" and window.pass.text=="Let GM roll")
+			click()
+			assert(not window and not rolled and DB.findNode(pending.path))
+			DB.deleteNode(pending)
+		end
+		local stale=add()
+		deliver(injury.OOB_MSGTYPE_FOCUS)
+		pc.owner="Jo"
+		prompt_roll.window=window
+		prompt_roll.onButtonPress()
+		assert(not rolled and not window)
+		pc.owner="Pat"
+		DB.deleteNode(stale)
+		DB.setValue(pc,"attributes.intelligence","number",12)
+		local physical=add(false,"stun")
+		deliver(injury.OOB_MSGTYPE_FOCUS)
+		assert(window.check.text=="Recover from Physical Stun" and window.result.text=="HT 13")
+		assert(window.pass.text=="Let GM roll")
+		local mental=add(false,"mentalstun")
+		deliver(injury.OOB_MSGTYPE_FOCUS)
+		page(prompt_next,"Roll 2 of 2")
+		assert(window.check.text=="Recover from Mental Stun" and window.result.text=="IQ 13")
+		click()
+		assert(not rolled and DB.findNode(mental.path) and window.check.text=="Recover from Physical Stun")
+		prompt_roll.window=window
+		prompt_roll.onButtonPress()
+		assert(not window and rolled.sPendingNode==physical.path)
+		DB.deleteNode(physical)
+		DB.deleteNode(mental)
+		print("PASS stun recovery dialogs let the player roll or leave the pending check with the GM")
+		WindowManagerGURPS4e.showPendingAction=noop
+		OptionsManager.getOption,events.onIdentityActivation=getOption,onIdentity
+		ActionsManagerGURPS4e.performAction,ActionsManagerGURPS4e.getRollPreview=perform,preview
+		print("PASS GM injury focus and player dialog, delayed sync, privacy, removal, Let GM roll, ownership and one manual roll")
+	end
+
 	Session.IsHost=true
 	open(other,10)
 	local msg=packets[1]
 	local link=queue.getSheetAttackPath(ct.path,msg.sId)
 	DB.deleteNode(link)
 	deliver("gurpsdefenseprompt")
-	assert(not window)
+	assert(not window and not ContestPromptManager.getPage(msg.sId,0))
 	DB.setValue(link,"string",other.path)
 	handlers[queue.getSheetAttackPath(CombatManager.CT_COMBATANT_PATH,"*").."onUpdate"](DB.findNode(link))
 	assert(window)
@@ -1582,8 +1803,6 @@ do
 			if Session.IsHost then gmSwitches[k]=f else switches[k]=f end
 		end
 		sharing="on"
-		ActorManager.isFaction=function(v,f) return v==pc and f=="friend" end
-		ActorManager.isVisible=function(v) return not ActorManager.getCTNode(v).hidden end
 		ActionsManager.roll=function(source,targets,roll)
 			if roll.sType~="damage" then return priorRoll(source,targets,roll) end
 			assert(#targets==1)
@@ -1725,16 +1944,26 @@ do
 		reveal="on"
 		print("PASS Show GM Rolls Off allows player damage after an ordinary failed GM defense and respects a secret defense")
 
+		playerAttack(1)
+		take("criticalhit",1)
+		local single=deliver("gurpsdamageprompt")
+		assert(not window.position.visible and window.weapon.text=="Rapier")
 		playerAttack(3,burst)
 		defend(9,"block")
 		take("hit",2)
-		deliver("gurpsdamageprompt")
-		assert(window and window.title.text=="Roll Damage — 2 hits" and window.check.text:find("per hit"))
-		assert(window.participants.text=="Knight → Orc\nRifle (Burst)" and #rolls==0)
+		local multi=deliver("gurpsdamageprompt")
+		assert(window.position.text=="Roll 1 of 2" and window.weapon.text=="Rapier")
+		page(prompt_previous,"Roll 2 of 2")
+		assert(window and window.title.text=="Roll Damage — 2 hits" and window.result.tooltip:find("per hit") and window.label_result.text=="Per hit")
+		assert(window.participants.text=="Knight ► Orc" and window.weapon.text=="Rifle" and window.mode.text=="Burst" and window.context.text=="2" and #rolls==0)
 		selected={foe}
 		answerDamage(true)
 		selected={}
+		assert(window and not window.position.visible and window.weapon.text=="Rapier")
+		assert(ContestPromptManager.getPrompt(single.sId) and not ContestPromptManager.getPrompt(multi.sId))
+		answerDamage(false)
 		assert(not window and #rolls==2 and rolls[1].roll~=rolls[2].roll)
+		print("PASS player damage pager counts requests, rolls the selected burst and preserves the other weapon")
 		for _,entry in ipairs(rolls) do
 			assert(entry.source==pc and entry.target==other and entry.roll.sAttackType=="ranged")
 			assert(entry.roll.sWeapon=="Rifle" and not entry.roll.bSecret and #entry.roll.aDice==2)
@@ -1753,7 +1982,7 @@ do
 		take("criticalhit",1)
 		assert(not window and #packets==1)
 		local offerDamage=deliver("gurpsdamageprompt")
-		assert(window and window.participants.text=="Knight → Orc\nRapier")
+		assert(window and window.participants.text=="Knight ► Orc" and window.weapon.text=="Rapier")
 		callbacks[offerDamage.type](offerDamage)
 		selected={foe}
 		answerDamage(true)
@@ -1811,6 +2040,12 @@ do
 			sTargetID=ids[ct.path],sScore="12",sOpponent="Goblin",sCheck="Will",sMode="resist"})
 		deliver("gurpsdamageprompt")
 		assert(window.title.text=="Resistance")
+		page(prompt_next,"Roll 2 of 2")
+		assert(window.weapon.text=="Rapier" and window.result.text:find("imp") and not window.check.visible)
+		assert(window.roll.text=="Roll damage" and window.pass.text=="Skip" and #rolls==0)
+		page(prompt_next,"Roll 1 of 2")
+		assert(window.title.text=="Resistance" and window.check.text=="Will" and window.result.text=="12")
+		assert(window.pass.text=="Let GM roll" and window.roll.text=="Roll 3d6" and #rolls==0)
 		ContestPromptManager.handleDismiss({sId="contest2"})
 		assert(window.title.text=="Roll Damage — 1 hit")
 		events.onIdentityActivation("id-1","Pat",false)
@@ -1935,12 +2170,15 @@ do
 			assert(#DB.getChildList(list)==2)
 			assert(#focused==2 and #packets==0 and not window and #rolls==0)
 			assert(DB.getValue(focused[1],"summary",""):find("1 hit") and DB.getValue(focused[1],"details",""):find("Carbine"))
+			assert(DB.getValue(focused[1],"weapon","")=="Carbine" and DB.getValue(focused[1],"mode","")=="Burst")
+			assert(DB.getValue(focused[1],"hits",0)==1 and DB.getValue(focused[1],"typelabel","")=="Piercing")
+			assert(DB.getValue(focused[1],"formula",""):find("2d"))
 			answer(tracker_roll,focused[2])
 			assert(ownerChecks==3,"delayed GM damage must recheck control")
 			RequestManager.getActiveOwner=activeOwner
 			DamagePromptManager.answerHost(focused[2],true)
 			assert(#rolls==1 and rolls[1].source==other and rolls[1].target==pc and rolls[1].roll.bSecret)
-			answer(tracker_skip,focused[1])
+			answer(tracker_clear,focused[1])
 			assert(#rolls==1)
 			rolls={}
 			hit()
@@ -1972,9 +2210,61 @@ do
 			hit()
 			DamagePromptManager.onCombatantDeleted(ct)
 			assert(not DB.findNode(focused[4]) and #rolls==0)
+			-- Follow an NPC's GM damage through Core's dice launch, the damage
+			-- review row and both injury checks for an actively owned PC.
+			local getOption, hp, isCombatant = OptionsManager.getOption, ActorManagerGURPS4e.getHitPoints, ActionInjury.isCombatant
+			local down, immune, death, remind = ActionInjury.isDown, ActionInjury.isImmune, ActionInjury.applyDeathByInjury, ActionInjury.remind
+			OptionsManager.getOption=function(k)
+				if k=="INJROLLKD" or k=="INJROLLDEATH" then return "prompt" end
+				if k=="AUTOINJROLL" then return "all" end
+				return getOption(k)
+			end
+			ActorManagerGURPS4e.getHitPoints=function() return 12 end
+			ActionInjury.isCombatant=function(actor) return actor==pc end
+			ActionInjury.isDown,ActionInjury.isImmune,ActionInjury.applyDeathByInjury,ActionInjury.remind=no,no,no,noop
+			ActionInjury.handleUserChoices({user="Pat",INJROLLKD="prompt",INJROLLDEATH="prompt"})
+			reveal="off"
+			for _,case in ipairs({ "both", "knockdown", "secret", "hidden" }) do
+				local secret=case=="secret"
+				local knockdownOnly=case=="knockdown"
+				gmDamage=knockdownOnly and "on" or "prompt"
+				hit(secret)
+				if gmDamage=="prompt" then answer(tracker_roll,focused[#focused]) end
+				local roll=table.remove(rolls).roll
+				local landed=hiddenThrow(other,pc,roll,10)
+				other.hidden=case=="hidden"
+				ActionDamage.onRoll(other,pc,landed)
+				assert(landed.bSecret,"GM damage dice were revealed")
+				local row=table.remove(queueEntries).row
+				other.hidden=false
+				local private=InjuryManager.isDamageEntryPrivate(row,pc)
+				assert(private==(secret or case=="hidden"),"wrong damage privacy with Show GM Rolls Off: "..case)
+				ActionInjury.onInjury(pc,0,knockdownOnly and 7 or 26,{sDamageType="pi",sHitLocation="Torso"},private)
+				local checks=InjuryRollPendingManager.getPendingNodes(pc)
+				assert(#checks==(knockdownOnly and 1 or 2) and #packets==(private and 0 or #checks))
+				if not private then
+					deliver(InjuryRollPendingManager.OOB_MSGTYPE_FOCUS)
+					if not knockdownOnly then
+						deliver(InjuryRollPendingManager.OOB_MSGTYPE_FOCUS)
+						assert(window.check.text=="Death Roll")
+						page(prompt_next,"Roll 2 of 2")
+					end
+					assert(window.check.text=="Knockdown and Stunning: Torso")
+					click()
+					if not knockdownOnly then click() end
+					assert(not window)
+				end
+				Session.IsHost=true
+				for _,node in ipairs(checks) do DB.deleteNode(node) end
+				DB.deleteNode(row)
+			end
+			reveal="on"
+			OptionsManager.getOption,ActorManagerGURPS4e.getHitPoints,ActionInjury.isCombatant=getOption,hp,isCombatant
+			ActionInjury.isDown,ActionInjury.isImmune,ActionInjury.applyDeathByInjury,ActionInjury.remind=down,immune,death,remind
+			print("PASS hidden GM damage dice allow player death and knockdown dialogs while secret damage stays GM-only")
 			gmDamage="off"
 			WindowManagerGURPS4e.showPendingAction=noop
-			print("PASS GM damage tracker rolls and skips independently, protects secret results and respects player control")
+			print("PASS GM damage tracker rolls and clears independently, protects secret results and respects player control")
 		end
 		DB.setValue(burst,"damage","string","")
 		playerAttack(3,burst)

@@ -7,120 +7,131 @@
 
 <root>
 	<template name="sub_ct_section_defenses">
-		<list_ct_pending_actions>
+		<list_ct_roll_prompts>
 			<class>ct_section_defense</class>
-			<noscroll />
-			<sortby><field>order</field></sortby>
-			<script>
-				function onInit()
-					if Session.IsHost then
-						setDatabaseNode(DB.createNode(DefenseQueueManager.getQueuePath(window.getDatabaseNode())));
-						OptionsManager.registerCallback("PROMPTDEF", self.updateVisibility);
-						self.updateVisibility();
-					end
-				end
-				function updateVisibility()
-					setVisible(OptionsManager.isOption("PROMPTDEF", "prompt"));
-				end
-				function onClose()
-					OptionsManager.unregisterCallback("PROMPTDEF", self.updateVisibility);
-				end
-			</script>
-		</list_ct_pending_actions>
+			<promptkind>defense</promptkind>
+		</list_ct_roll_prompts>
 	</template>
 
-	<template name="button_ct_defense">
-		<button_text>
-			<anchored width="85" height="20" />
+	<template name="button_ct_prompt_defense">
+		<button_ct_damage_action>
+			<anchored width="90" />
+			<icon normal="button_action_roll90" pressed="button_action_roll90_down" />
 			<script>
 				function onButtonPress()
 					window.performDefense(getName());
 				end
 				function onHover(bOnControl)
 					if bOnControl then
-						local sPreview = window.getDefensePreview(getName());
-						setTooltipText(sPreview or Interface.getString("ct_label_" .. getName()));
+						setTooltipText(window.getDefensePreview(getName()) or Interface.getString(labelres[1]));
 					end
 				end
 			</script>
-		</button_text>
+		</button_ct_damage_action>
 	</template>
 
 	<windowclass name="ct_section_defense">
 		<script file="ct/scripts/ct_defense.lua" />
 		<sheetdata>
-			<hn name="order">
-				<script>
-					function onValueChanged()
-						window.updateAttack();
-					end
-				</script>
-			</hn>
-
-			<icon_ct_section name="icon_section">
-				<icon>action_defense</icon>
-			</icon_ct_section>
+			<order_ct_prompt name="order" />
+			<icon_ct_prompt name="icon_section">
+				<icon>ct_prompt_defense</icon>
+			</icon_ct_prompt>
 			<anchor_ct_section name="anchor_section" />
-
-			<stringcontrol name="title">
-				<anchored to="anchor_section" height="20">
-					<top anchor="bottom" relation="relative" offset="10" />
-					<left offset="5" />
-					<right offset="-30" />
-				</anchored>
+			<heading_ct_prompt name="heading">
+				<static textres="ct_prompt_defense" />
+			</heading_ct_prompt>
+			<type_ct_prompt name="type_display" />
+			<next_ct_prompt name="nextprompt" />
+			<position_ct_prompt name="position">
+				<anchored width="92" />
+			</position_ct_prompt>
+			<previous_ct_prompt name="previous" />
+			<rule_ct_prompt name="header_rule" />
+			<band_ct_prompt name="breakdown" />
+			<value_ct_damage name="weapon">
+				<anchored><left parent="breakdown" anchor="center" offset="-120" /><right parent="breakdown" anchor="center" /></anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_weapon">
+				<anchored to="weapon" />
+				<static textres="ct_prompt_weapon" />
+			</caption_ct_damage>
+			<value_ct_damage name="attackername">
+				<anchored><left parent="breakdown" /><right parent="weapon" anchor="left" /></anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_attackername">
+				<anchored to="attackername" />
+				<static textres="ct_prompt_attacker" />
+			</caption_ct_damage>
+			<value_ct_damage name="mode">
+				<anchored><left parent="breakdown" anchor="center" /><right parent="breakdown" anchor="center" offset="121" /></anchored>
+			</value_ct_damage>
+			<caption_ct_damage name="label_mode">
+				<anchored to="mode" />
+				<static textres="ct_prompt_mode" />
+			</caption_ct_damage>
+			<value_ct_damage name="hits">
+				<anchored><left parent="mode" anchor="right" /><right parent="breakdown" /></anchored>
+				<color>#800000</color>
+			</value_ct_damage>
+			<caption_ct_damage name="label_hits">
+				<anchored to="hits" />
 				<font>sheetlabel</font>
-				<readonly />
-			</stringcontrol>
-			<buttoncontrol name="clear">
-				<anchored to="title" position="righthigh" offset="5" width="20" height="20" />
-				<icon normal="button_clear" pressed="button_clear_down" />
+				<color>#800000</color>
+			</caption_ct_damage>
+
+			<divider_ct_prompt name="divider_weapon"><anchored to="weapon" /></divider_ct_prompt>
+			<divider_ct_prompt name="divider_mode"><anchored to="mode" /></divider_ct_prompt>
+			<divider_ct_prompt name="divider_hits"><anchored to="hits" /></divider_ct_prompt>
+
+			<label name="label_parries">
+				<anchored to="anchor_section" height="16">
+					<top anchor="bottom" relation="relative" offset="8" />
+					<left offset="5" />
+					<right offset="-5" />
+				</anchored>
+				<font>sheetlabelsmall</font>
+				<color>#075864</color>
+				<static textres="ct_prompt_parries" />
+			</label>
+			<windowlist name="weaponparries">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="2" />
+					<left offset="5" />
+					<right offset="-5" />
+				</anchored>
+				<class>ct_listitem_weaponparry</class>
+				<noscroll />
+				<sortby><control>weaponmode</control></sortby>
+			</windowlist>
+
+			<button_ct_prompt_defense name="block">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="10" />
+					<right offset="-5" />
+				</anchored>
+				<labelres>ct_label_block</labelres>
+			</button_ct_prompt_defense>
+			<button_ct_prompt_defense name="parry">
+				<anchored to="block" position="lefthigh" offset="8" />
+				<labelres>ct_label_parry</labelres>
+			</button_ct_prompt_defense>
+			<button_ct_prompt_defense name="dodge">
+				<anchored to="parry" position="lefthigh" offset="8" />
+				<labelres>ct_label_dodge</labelres>
+			</button_ct_prompt_defense>
+			<discard_ct_prompt name="clear">
+				<anchored to="dodge" position="lefthigh" offset="8" />
 				<tooltip textres="ct_defense_tooltip_clear" />
 				<script>
 					function onButtonPress()
 						DefenseQueueManager.removePending(window.getDatabaseNode());
 					end
 				</script>
-			</buttoncontrol>
+			</discard_ct_prompt>
 
-			<button_ct_defense name="dodge">
-				<anchored to="anchor_section">
-					<top anchor="bottom" relation="relative" offset="5" />
-					<left offset="5" />
-				</anchored>
-			</button_ct_defense>
-			<button_ct_defense name="block">
-				<anchored to="dodge" position="righthigh" offset="10" />
-			</button_ct_defense>
-			<button_ct_defense name="parry">
-				<anchored to="block" position="righthigh" offset="10" />
-			</button_ct_defense>
-
-			<windowlist name="weaponparries">
-				<anchored to="anchor_section">
-					<top anchor="bottom" relation="relative" offset="5" />
-					<left offset="5" />
-					<right offset="-5" />
-				</anchored>
-				<class>ct_listitem_weaponparry</class>
-				<noscroll />
-				<invisible />
-				<sortby><control>weaponmode</control></sortby>
-			</windowlist>
-
-			<genericcontrol name="spacer">
-				<anchored to="anchor_section" height="10">
-					<top anchor="bottom" relation="relative" />
-					<left />
-					<right />
-				</anchored>
-				<disabled />
-			</genericcontrol>
-			<frame_ct_section name="frame_section">
-				<anchored>
-					<left parent="icon_section" anchor="right" offset="0" />
-					<bottom parent="spacer" />
-				</anchored>
-			</frame_ct_section>
+			<spacer_ct_prompt name="spacer" />
+			<frame_ct_prompt name="frame_section" />
 		</sheetdata>
 	</windowclass>
 

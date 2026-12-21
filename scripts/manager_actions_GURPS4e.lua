@@ -253,7 +253,7 @@ function isRollSecret(rRoll)
 end
 
 -- CoreRPG marks GM dice secret at launch when REVL is off. Remember which
--- attacks and defenses were public before that flag was applied to the dice.
+-- combat rolls were public before that flag was applied to the dice.
 function markHiddenGMDice(rRoll)
 	rRoll.bGurpsHiddenDice = Session.IsHost and not rRoll.bSecret and not rRoll.bTower
 		and OptionsManager.isOption("REVL", "off") or nil;
@@ -696,6 +696,15 @@ function outputRollMessage(rRoll, rMessage)
 		Comm.deliverChatMessage(rMessage, "");
 	else
 		Comm.deliverChatMessage(rMessage);
+	end
+end
+
+function outputResultSummary(sSender, sText, bPublic)
+	local rMessage = { font = "chat_record_share", sender = sSender, text = sText, secret = not bPublic };
+	if bPublic then
+		Comm.deliverChatMessage(rMessage);
+	else
+		Comm.addChatMessage(rMessage);
 	end
 end
 

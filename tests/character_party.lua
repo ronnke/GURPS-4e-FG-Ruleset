@@ -240,6 +240,7 @@ local cm = ConsciousnessManager
 local waitID
 ActionInjury.isCombatant = function(actor) return actor == a end
 ActionInjury.isInScope = function() return true end
+ActionInjury.getRollMode = function() return ActionInjury.MODE_MANUAL end
 cm.getActiveEffect = function() return {} end
 cm.applyAction = function(_, _, id) waitID = id end
 ps.rollParty("Per", false)
@@ -685,6 +686,10 @@ do
 	assert(current.contestcapenabled == 1 and current.contestcap == 19)
 	assert(ContestManager.getStep(action) == current and power.getActionTooltip(current):find("Regular Contest", 1, true))
 	assert(not aa.moveStep(current, 1) and aa.getOrderedSteps(action)[2] == current)
+	-- A misplaced Contest can be repaired by moving it after the opening Roll.
+	opening.steporder, current.steporder = 2, 1
+	assert(ContestManager.getStep(action) == false)
+	assert(aa.moveStep(current, 1) and ContestManager.getStep(action) == current)
 	draft.save()
 	assert(#action.gurpsactions == 3)
 	fields.updateDisplay()

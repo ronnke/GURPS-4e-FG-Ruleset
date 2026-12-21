@@ -111,7 +111,7 @@ function onActorStartTurn(rActor)
 		return;
 	end
 	_tTurnMoves[ActorManager.getCTNodeName(rActor)] = getTokenPlace(ActorManager.getCTNode(rActor));
-	if not ActionInjury.isCombatantInScope(rActor) then
+	if not ActionInjury.getCombatantMode(rActor, ActionInjury.KIND_CONSCIOUSNESS) then
 		return;
 	end
 	if ActionInjury.isImmune(rActor, ActionInjury.KIND_CONSCIOUSNESS) then
@@ -136,7 +136,9 @@ end
 --
 
 local function hasRollDue(rSource)
-	return ActionInjury.isCombatant(rSource) and ActionInjury.isInScope(rSource) and (ConsciousnessManager.getActiveEffect(rSource) ~= nil);
+	return ActionInjury.isCombatant(rSource) and ActionInjury.isInScope(rSource)
+		and (ConsciousnessManager.getActiveEffect(rSource) ~= nil)
+		and (ActionInjury.getRollMode(rSource, ActionInjury.KIND_CONSCIOUSNESS) ~= nil);
 end
 
 local function isRollDue(rSource, sType)
@@ -173,6 +175,7 @@ function holdIfRequired(rSource, rRolls, fnResume, fnCancel)
 		holdAction(rSource, fnResume, fnCancel or function()
 			for _,rRoll in ipairs(rRolls) do
 				DefenseQueueManager.cancelPendingRoll(rRoll.sPendingDefense);
+				AbilitySequenceManager.cancelOpening(rSource, rRoll);
 			end
 		end);
 		return true;
@@ -182,7 +185,8 @@ end
 
 function roll(rSource, vTargets, rRoll, bMultiTarget)
 	if Session.IsHost and rRoll and rRoll.bTower and not isRollAfterAction() and isRollDue(rSource, rRoll.sType) then
-		holdAction(rSource, function() _fnRoll(rSource, vTargets, rRoll, bMultiTarget); end);
+		holdAction(rSource, function() _fnRoll(rSource, vTargets, rRoll, bMultiTarget); end,
+			function() AbilitySequenceManager.cancelOpening(rSource, rRoll); end);
 		return;
 	end
 	return _fnRoll(rSource, vTargets, rRoll, bMultiTarget);

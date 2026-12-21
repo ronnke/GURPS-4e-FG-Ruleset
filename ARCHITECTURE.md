@@ -56,6 +56,8 @@ The script order in base.xml preserves all existing relative positions. New help
 7. CoreRPG keys the queue by character sheet. Before advancing it after completion or cancellation, resolve the caster again from the sheet path so a later use gets the current tracker entry. Each queued step retains its original caster ID. For `[SELF TO TARGETS]`, CoreRPG passes only the filter targets to `onActionGetRoll`. The hook checks the caster separately so CoreRPG can skip a stale self effect and continue the queue.
 8. Healing and damage validate the current step in their registered result handlers. The host chains CoreRPG's effect handler at tabletop initialisation to check the bearer and any filter targets before application. The merged manualroll_entry delegates normal submissions to CoreRPG and retires only the current use on cancellation.
 
+The host reads the ordered steps once per sequence start and builds all possible branches in one pass. It reads the sheet again when dice return. Cancelling a manual opening roll, failing a consciousness hold or disabling the opening for every target sends a `cancel` outcome through the sequence result handler. The host releases that use's saved branches and remembers its ID to ignore late results. Other opponents retain their own uses.
+
 ### Roll presentation
 
 GURPS result handlers call `RollPresentationManager.present` around message construction or delivery when a display error could interrupt resolution. The guard logs only a fixed category, omits the exception and never retries a delivery. Attack handlers use the normal message builder's totals and fall back to `ActionsManagerGURPS4e.getCheckValues` if it fails. The summary and diagnostic listeners guard their own output so the next listener can run.
@@ -70,7 +72,7 @@ The host calls `GameManager.callEventFunctions("onGurpsAttackResolved", tContext
 
 The host's `AttackResultChat` listener reads `SHOWATTACKRES` at resolution time. Off is the default. GM only uses local chat. All broadcasts one summary only when the context is public, the attacker is visible and CoreRPG's `ActionsManager.getShowResultToPlayer` allows the result for the visible defender. Otherwise the message stays local to the GM. The queue preserves the original attacker's hidden state across later chat drops. The summary uses display names and carries no dice, drop key or context. Cancelled and unreported entries produce no summary.
 
-CoreRPG sets the secret flag on GM dice at launch when `REVL` is off. Attack and defense modifiers mark ordinary GM rolls with `bGurpsHiddenDice` before launch so that hiding the dice leaves resolution and player prompts available. Explicit secrets, tower rolls and hidden combatants remain private. Only the GM can drop a hidden GM chat roll onto another target.
+CoreRPG sets the secret flag on GM dice at launch when `REVL` is off. Attack, defense, damage and injury modifiers mark ordinary GM rolls with `bGurpsHiddenDice` before launch. This preserves eligibility for [injury prompts and public PC results](#injury-rolls-and-prompt-visibility). Only the GM can drop a hidden GM chat roll onto another target.
 
 The temporary `AttackDiagnostics` listener registers `ATTACKDIAG` only on the host. The option is local and defaults to Off. With automation and diagnostics enabled, it formats one GM-only `ChatManager.SystemMessage` per completed context independently of `SHOWATTACKRES`. The persistent attack counter stays internal for queue ordering and matching defenses to attacks.
 
@@ -93,13 +95,17 @@ The host sums the three faces and supplies the effective score with a zero modif
 
 `PROMPTDEF` and `PROMPTDMG` are local CoreRPG options under `option_header_client` for both the GM and players. Defense defaults to `prompt` for the GM and `off` for players. Existing `on` defense preferences become `prompt`. Disabling the GM helper hides the tracker section and stops new GM-only entries. Public PC attacks still support sheet defenses and player prompts. Damage defaults to `off` for everyone.
 
+Each tracker entry keeps an independent selection for defenses, damage rolls, pending hits and injury checks. The controls in `ct/template_ct_prompt.xml` share the Apply Damage layout. The first, second and fourth lists use `ct_prompt_list.lua`, which counts eligible rows before paging and keeps the current selection when other rows change. Apply Damage keeps its own hit list for injury recalculation and undo. One damage prompt can cover several hits.
+
 For a new public defense, `DefensePromptManager` offers the attack to the active PC owner. The client waits for the matching public CT field before opening the shared `gurps_contest_prompt` dialog through `ContestPromptManager`. It checks ownership, combatant IDs and visibility when displaying choices and again when rolling. Choices use the GM helper's defense builder and non-consuming previews. The selected roll carries the exact attack key through targeting and uses the normal sheet result path.
 
-Both windows use `button_ct_defense`, `ct_listitem_weaponparry` and the equipment handlers in `DefenseQueueManager`. The player prompt supplies an effect-adjusted preview for each available mode and rolls the selected mode path directly. Changes to base defenses refresh the buttons, equipment changes refresh the weapon list and effects on either participant refresh both. The GM helper displays base scores and builds full weapon rolls only for tooltips and rolls.
+The player dialog shows one ready request at a time. Its arrows cycle through all ready defenses, damage rolls, injury checks and contests in arrival order. Pending public links and contests already rolling are excluded. Changing pages releases the previous defense handlers and refreshes the selected request without answering it. A new arrival preserves the selected request. After an answer or withdrawal of the current request, CoreRPG opens the oldest remaining one.
+
+The tracker and standalone dialog share `button_ct_prompt_defense`, `ct_listitem_weaponparry` and the equipment handlers in `DefenseQueueManager`. Player defense prompts include hit counts only when the host shares results. The player prompt supplies an effect-adjusted preview for each available mode and rolls the selected mode path directly. Changes to base defenses refresh the buttons, equipment changes refresh the weapon list and effects on either participant refresh both. The GM helper displays base scores and builds full weapon rolls only for tooltips and rolls.
 
 **Later** or closing the dialog leaves the defense pending. Starting a GM defense, removing the row or a participant, releasing the identity or disabling prompts withdraws the associated requests. Disconnecting drops the owner's outstanding notifications. The GM can still handle pending rows manually.
 
-`ContestPromptManager` remembers accepted and withdrawn request IDs for the client session across contests, defenses and damage. A repeated offer cannot reopen a closed dialog or trigger another automatic roll. A withdrawal can arrive before its offer. Manual sheet defenses check that the matching public CT field still exists before submitting dice. Late results for cleared attacks leave the character record untouched.
+`ContestPromptManager` remembers accepted and withdrawn request IDs for the client session across contests, defenses, damage and injury checks. A repeated offer cannot reopen a closed dialog or trigger another automatic roll. A withdrawal can arrive before its offer. Manual sheet defenses check that the matching public CT field still exists before submitting dice. Late results for cleared attacks leave the character record untouched.
 
 ### Damage rolls
 
@@ -114,6 +120,27 @@ When a player rolls damage between tracker combatants, the client sends a `gurps
 Damage submission runs before chat delivery. The GM queues ordinary damage and tower results directly using the resolved actors, even when another user owns the PC. Direct rolls, validated player results, linked damage and dropped results converge on `InjuryManager.queueDamageEntry`. Extensions observing all damage reviews can hook that function.
 
 The host consumes each linked result once per step and recipient. Before sending linked damage or healing, it records the expected message type against the step and combatant ID. The apply handler validates and consumes that entry even if the sequence has advanced. Removing a combatant clears its outstanding deliveries.
+
+### Injury rolls and prompt visibility
+
+`AUTOINJROLL` determines which injured combatants qualify. For an actively owned PC, `ActionInjury` uses the player's settings received through `injuryrolluser`. Until those settings arrive, checks default to Off. The GM's settings apply to all other eligible combatants.
+
+| Per-user setting | Option key | When the check is due |
+|---|---|---|
+| Automate Death Rolls | `INJROLLDEATH` | HP injury crosses a death-check threshold. |
+| Automate Knockdown Rolls | `INJROLLKD` | A wound calls for a knockdown and stunning check. |
+| Automate Consciousness Rolls | `INJROLLCONSC` | An eligible action, posture change or movement triggers a consciousness check. |
+| Automate Stun Recovery Rolls | `INJROLLSTUN` | Physical or mental stun is active at turn end. |
+
+**Off** (default) skips the check. **On** rolls automatically when possible. **Prompt** creates a pending `injuryrolls` row and focuses `sub_injuryrolls` in the GM's combat tracker. The active owner sees eligible public checks only in the shared dialog. **Roll 3d6** resolves the same pending row. **Let GM roll** or closing the dialog leaves it for the GM. A held action continues to wait for its consciousness check.
+
+**Hidden GM dice.** With **Show GM Rolls** (`REVL`) off, `ActionDamage.modRoll` calls `markHiddenGMDice` before CoreRPG sets `bSecret`. When targeted damage lands, `ActionDamage.onRoll` uses `isPrivateCombatRoll` and `isInjuryResultPrivate` to preserve the original privacy decision and check current visibility. Using `bSecret` alone here would suppress both death and knockdown prompts for ordinary GM damage.
+
+`InjuryManager.queueDamageEntry` stores injury privacy in `privatechat`. Applying the hit rechecks visibility and passes `bPrivateResult` through `onInjuryPostApply`. A public hit can produce both prompts while the GM's damage dice stay hidden. Explicitly secret damage, tower rolls and hidden combatants keep the checks with the GM. The GM also decides whether an optional groin penalty applies.
+
+**Injury chat summaries.** The roller posts the usual dice message. Once the host accepts an automatic or manual result, `ActionInjury.applyOutcome` reports the final outcome after immunity adjustments. Player replies carry `sTotal` and `sTarget` for formatting the check and `sPrivate` for visibility. The host retains any privacy restriction from the original request and rechecks actor visibility and CoreRPG result sharing before broadcasting. Restricted summaries stay local to the GM.
+
+Attack and injury summaries share `AttackResultChat.getCheckSummary` and `ActionsManagerGURPS4e.outputResultSummary`. The latter sends one bold message without dice. `SHOWATTACKRES` controls only attack summaries. `RollPresentationManager` isolates chat failures so the host can still apply effects and resume waiting actions.
 
 ## Records and messages
 
@@ -162,8 +189,8 @@ No migration is required. PCs keep abilities under charsheet.*.abilities in skil
 | gurpsdefenseprompt | The host sends the public attack key, owner, PC path, both CT paths and combatant IDs, and weapon label. The shared `gurpscontestdismiss` message withdraws the attack key. Player rolls use the sheet defense channel. |
 | gurpsdamageprompt | Addressed to the active attacker owner. Carries a request ID, user and character, both CT paths and IDs, weapon and mode identifiers, attack type and confirmed hit count. The player builds rolls locally. |
 | gurpsdamageresult | Player to GM only. Carries the linked character, user, CT paths and IDs, roll ID, resolved total, armor divisor, damage descriptors, rolled effects and privacy flag as strings. |
-| injuryrollthrow / injuryrollresult / injuryrolluser | Per-user choices select manual or automatic handling. A player echoes request ID, CT path, roll kind and user. The host compares the outstanding request and active identity. Disconnects rethrow on the GM. A timeout can move a still-needed roll to a manual row. Its outstanding result remains valid only while that row exists. |
-| injuryrollfocus / injuryrollremove and manual results | Focus routes to the owner. Host verifies CT ancestry, visibility flag, kind, actor and claimed owner for player changes. GM choices stay manual. |
+| injuryrollthrow / injuryrollresult / injuryrolluser | Per-user choices select automatic rolls (`on`), manual prompts (`prompt`) or no check (`off`, the default). A player echoes request ID, CT path, roll kind and user. The host compares the outstanding request and active identity. Disconnects rethrow on the GM. A timeout can move a still-needed roll to a manual row. Its outstanding result remains valid only while that row exists. |
+| injuryrollfocus / injuryrollremove and manual results | The GM tracker focuses the pending section. The player tracker excludes prompted checks before counting pages. Either the notification or a public CT row update can open the active owner's dialog. The client also checks existing rows at startup and identity activation. It accepts each `promptid` once per session after the row and combatant are ready, then rechecks ownership, combatant ID and row before rolling. The host verifies CT ancestry, visibility flag, kind, actor and claimed owner for player changes. Optional penalties stay with the GM. |
 | injuryrollaction / injuryrollrelease | The host checks ownership, tracker path and `gurpscombatantid` for remote actions. A release consumes its waiting action once. A failed check cancels the held defense or the current linked sequence. On deletion the host waits for the post-delete callback before releasing the hold so queued steps see the updated tracker. |
 | gurps_drop_attack_result | Player results arrive via owned PC records. The host validates them and stores chat keys. Public drops reference an existing result. Deleting the combatant clears defense state. |
 | Sheet defenses | For public attacks between visible combatants, the host copies the attack key and attacker path to the defending PC's CT entry under `gurps_defense_attackers`. A single explicit target wins. Otherwise, all pending public attacks must identify the same attacker. The client binds the oldest matching key before rolling and reports the result through the owned PC's `gurps_defense_answers` as described under Active defense resolution. |
@@ -214,4 +241,4 @@ These rules are easy to break and are not obvious from the code.
 **Effects and requests**
 
 - CoreRPG condition group keys are case-sensitive, and Core searches only group members. Literal legacy effect names are matched as well.
-- Request IDs only correlate events. Injury IDs stay numeric so the timeout queue can sort oldest first. Snapshot the keys before callbacks, which can replace or finish a request synchronously.
+- Request IDs only correlate events. Automatic injury throw IDs stay numeric so the timeout queue can sort oldest first. Player dialog IDs use the `injury-` prefix. Snapshot the keys before callbacks, which can replace or finish a request synchronously.

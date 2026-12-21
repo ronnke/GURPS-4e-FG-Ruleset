@@ -12,18 +12,8 @@ local _tResult;
 local _sPreview;
 local _sCalculation;
 
-local _tDamageTypes = {
-	imp = "ct_damage_type_imp", cut = "ct_damage_type_cut", cr = "ct_damage_type_cr",
-	burn = "ct_damage_type_burn", cor = "ct_damage_type_cor", pi = "ct_damage_type_pi",
-	["pi-"] = "ct_damage_type_pi_small", ["pi+"] = "ct_damage_type_pi_large", ["pi++"] = "ct_damage_type_pi_huge",
-	fat = "ct_damage_type_fat", aff = "ct_damage_type_aff", tox = "ct_damage_type_tox",
-	con = "ct_damage_type_con", rad = "ct_damage_type_rad",
-};
-
 function onInit()
 	local node = getDatabaseNode();
-	header_rule.setBackColor("50644A30");
-	breakdown.setBackColor("180B5C67");
 	meter.setBackColor("3040301E");
 	_sEffectDicePath = DB.getPath(node, "effectdice.*.key");
 	DB.addHandler(_sEffectDicePath, "onUpdate", updateInjury);
@@ -67,7 +57,7 @@ local function updateHeader(node, rSource, tHit)
 	add(DB.getValue(node, "weapon", ""));
 	add(DB.getValue(node, "mode", ""));
 	local sType = tHit.sDamageType;
-	local sLabelType = _tDamageTypes[sType] and Interface.getString(_tDamageTypes[sType]) or sType;
+	local sLabelType = DamageManager.getTypeLabel(sType);
 	if tHit.nDivisor ~= 1 then
 		local sDivisor = " (" .. divisorText(tHit.nDivisor) .. ")";
 		sType = sType .. sDivisor;
@@ -133,12 +123,15 @@ function onModifierChanged(sField, sValue)
 	updateInjury();
 end
 
-local function showMeter(v)
-	local bVisible = v ~= nil and (v.nMax or 0) > 0 and v.nBefore > 0;
+local function showMeter(v, nTextWidth)
+	-- Keep the bar inside the original 198-pixel allowance at minimum tracker width.
+	local nLeft = nTextWidth + 12;
+	local bVisible = v ~= nil and (v.nMax or 0) > 0 and v.nBefore > 0 and nLeft + 90 <= 198;
 	meter.setVisible(bVisible);
 	lost.setVisible(bVisible and v.nBefore > v.nAfter);
 	remaining.setVisible(bVisible and v.nAfter > 0);
 	if bVisible then
+		meter.setAnchor("left", "projection", "left", "absolute", nLeft);
 		local bHP = v.sPool == "HP";
 		lost.setBackColor(bHP and "DFA79B" or "94C6CE");
 		remaining.setBackColor(bHP and "982D3A" or "116571");
@@ -147,35 +140,26 @@ local function showMeter(v)
 	end
 end
 
-local _tProjectionWidgets = {};
+local _projectionText;
 local function drawProjection(sText, sColor)
 	projection.setTooltipText(sText);
-	local x, n = 0, 0;
-	local function draw(sPart, y)
-		n = n + 1;
-		local widget = _tProjectionWidgets[n];
-		if not widget then
-			widget = projection.addTextWidget({ font = "sheetlabel", text = sPart });
-			_tProjectionWidgets[n] = widget;
-		else
-			widget.setText(sPart);
+	if sText == "" then
+		if _projectionText then
+			_projectionText.destroy();
+			_projectionText = nil;
 		end
-		widget.setColor("FF" .. sColor);
-		local width = widget.getSize();
-		widget.setPosition("left", x + math.floor(width / 2), y);
-		x = x + width + 4;
+		return 0;
 	end
-	if sText ~= "" then
-		for part in (sText .. " → "):gmatch("(.-) → ") do
-			if n > 0 then
-				draw("→", -2);
-			end
-			draw(part, 0);
-		end
+	-- A single label keeps the numbers and solid arrowhead on the same baseline.
+	if not _projectionText then
+		_projectionText = projection.addTextWidget({ font = "sheetlabel", text = sText });
+	else
+		_projectionText.setText(sText);
 	end
-	for i = #_tProjectionWidgets, n + 1, -1 do
-		table.remove(_tProjectionWidgets).destroy();
-	end
+	_projectionText.setColor("FF" .. sColor);
+	local nWidth = _projectionText.getSize();
+	_projectionText.setPosition("left", math.floor(nWidth / 2), 0);
+	return nWidth;
 end
 
 local function showProjection(tPreview)
@@ -185,8 +169,8 @@ local function showProjection(tPreview)
 	end
 	local sText = table.concat(tText, "   ");
 	local v = tPreview[1];
-	drawProjection(sText, v and v.sPool == "HP" and v.nAfter <= 0 and "990F22" or "075864");
-	showMeter(#tPreview == 1 and #sText < 17 and v or nil);
+	local nWidth = drawProjection(sText, v and v.sPool == "HP" and v.nAfter <= 0 and "990F22" or "075864");
+	showMeter(#tPreview == 1 and v or nil, nWidth);
 	return sText, #tPreview == 1 and v.sPool;
 end
 

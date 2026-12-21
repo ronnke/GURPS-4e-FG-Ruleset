@@ -3,7 +3,7 @@
 -- attribution and copyright information.
 --
 
-local _rSource, _sStep, _sContest, _sPendingDefense, _sSheetAttack;
+local _rSource, _rOpening, _sStep, _sContest, _sPendingDefense, _sSheetAttack;
 local _bSubmitted = false;
 
 function setData(rRoll, rSource, aTargets)
@@ -13,6 +13,8 @@ function setData(rRoll, rSource, aTargets)
 		ActorManager.getCTNodeName(rSource), rRoll.sDefenseAttack);
 	if rRoll.sGurpsStep and AbilitySequenceManager.getCurrentStep(rSource, rRoll.sGurpsStep) then
 		_rSource, _sStep = rSource, rRoll.sGurpsStep;
+	elseif rSource and rRoll.sType == "ability" and rRoll.sGurpsUse then
+		_rSource, _rOpening = rSource, rRoll;
 	end
 	super.setData(rRoll, rSource, aTargets);
 	if rRoll.sGurpsOpponent then
@@ -57,5 +59,7 @@ function onClose()
 		AbilitySequenceManager.cancelManualStep(_rSource, _sStep);
 	elseif _sContest then
 		ActionContest.cancel(_sContest);
+	elseif _rOpening then
+		AbilitySequenceManager.cancelOpening(_rSource, _rOpening);
 	end
 end

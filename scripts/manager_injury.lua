@@ -389,7 +389,7 @@ function getInjuryMessage(tWound, sEffectNotes, bPreview)
 		if (sEffectNotes or "") ~= "" then
 			add(sEffectNotes);
 		end
-		return table.concat(tMessage, "   ·   ");
+		return table.concat(tMessage, " · ");
 	end
 
 	local sMessage = (#tMessage > 0) and (table.concat(tMessage, "; ") .. "; ") or "";

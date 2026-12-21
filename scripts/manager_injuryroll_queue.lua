@@ -141,14 +141,17 @@ end
 -- Results of automatic rolls
 --
 
-function onThrownResult(sId, sOutcome)
+function onThrownResult(sId, sOutcome, tSummary)
 	local tThrown = Session.IsHost and RequestManager.take(_tThrown, sId);
 	if not tThrown then
 		return;
 	end
+	if tSummary and tThrown.bPrivateResult then
+		tSummary.bPrivate = true;
+	end
 	if tThrown.sPendingNode then
 		if ActionInjury.isOutcomeOfKind(sOutcome, tThrown.sKind) then
-			ActionInjury.applyOutcome(nil, sOutcome, tThrown.sPendingNode);
+			ActionInjury.applyOutcome(nil, sOutcome, tThrown.sPendingNode, tSummary);
 		end
 		return;
 	end
@@ -157,14 +160,14 @@ function onThrownResult(sId, sOutcome)
 			(not ConsciousnessManager.isAtZeroOrBelow(rActor) or not ConsciousnessManager.getActiveEffect(rActor)) then
 		ConsciousnessManager.resolveWaiter(rActor, not ActionInjury.isDown(rActor));
 	elseif rActor and ActionInjury.isOutcomeOfKind(sOutcome, tThrown.sKind) then
-		ActionInjury.applyOutcome(rActor, sOutcome);
+		ActionInjury.applyOutcome(rActor, sOutcome, nil, tSummary);
 	end
 	if rActor and tThrown.bQueued then
 		InjuryRollQueueManager.rollNextQueued(rActor);
 	end
 end
 
-function handlePlayerResult(msg)
+function handlePlayerResult(msg, tSummary)
 	local t = Session.IsHost and _tThrown[msg.sThrownId or ""];
 	if not t or t.sUser == "" or t.sUser ~= msg.sUser or t.sActor ~= msg.sActor or t.sKind ~= msg.sKind then
 		return;
@@ -174,10 +177,10 @@ function handlePlayerResult(msg)
 		InjuryRollQueueManager.rethrow(msg.sThrownId);
 		return;
 	end
-	InjuryRollQueueManager.onPlayerResult(msg.sThrownId, msg.sOutcome, msg.sDeclined == "1");
+	InjuryRollQueueManager.onPlayerResult(msg.sThrownId, msg.sOutcome, msg.sDeclined == "1", tSummary);
 end
 
-function onPlayerResult(sId, sOutcome, bDeclined)
+function onPlayerResult(sId, sOutcome, bDeclined, tSummary)
 	local tThrown = _tThrown[sId or ""];
 	if not tThrown or tThrown.sUser == "" then
 		return;
@@ -185,7 +188,7 @@ function onPlayerResult(sId, sOutcome, bDeclined)
 	if bDeclined then
 		InjuryRollQueueManager.rethrow(sId);
 	elseif ActionInjury.isOutcomeOfKind(sOutcome, tThrown.sKind) then
-		InjuryRollQueueManager.onThrownResult(sId, sOutcome);
+		InjuryRollQueueManager.onThrownResult(sId, sOutcome, tSummary);
 	end
 end
 

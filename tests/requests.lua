@@ -161,19 +161,35 @@ print("PASS CoreRPG actor ownership for controlled combatants")
 
 -- A player's automation choices apply only while that player controls the character.
 local options, activeUsers = OptionsManager, User.getActiveUsers
-OptionsManager = {isOption = function(_, v) return v == "off" end}
+OptionsManager = {getOption = function(key) return key=="AUTOINJROLL" and "all" or "on" end}
+local login
+User.addEventHandler = function(event,fn) assert(event=="onLogin") login=fn end
+injury.onTabletopInit()
+assert(not injury.getCombatantMode(actor, "death"), "unsynced player inherited GM automation")
 injury.handleUserChoices({user="Pat"})
+assert(not injury.getCombatantMode(actor, "death"))
+for _,kind in ipairs({"death","knockdown","stun","mentalstun"}) do
+	assert(not injury.request(actor,kind,0))
+end
+injury.handleUserChoices({user="Pat", INJROLLDEATH="on", INJROLLSTUN="prompt", INJROLLKD="off", INJROLLCONSC="prompt"})
 assert(injury.isAutomated(actor, "death"))
+assert(injury.getCombatantMode(actor, "stun")==injury.MODE_MANUAL)
+assert(injury.getCombatantMode(actor, "mentalstun")==injury.MODE_MANUAL)
+assert(injury.getCombatantMode(actor, "consciousness")==injury.MODE_MANUAL)
+assert(not injury.getCombatantMode(actor, "knockdown"))
 User.getActiveUsers = function() return {"Jo"} end
-assert(not injury.isAutomated(actor, "death"), "a disconnected player's choices overrode the GM")
-OptionsManager, User.getActiveUsers = options, activeUsers
+login("Pat",false)
+assert(injury.isAutomated(actor, "knockdown"), "a disconnected player's choices overrode the GM")
+User.getActiveUsers = activeUsers
+assert(not injury.getCombatantMode(actor, "death"), "a reconnect reused the previous session's choices")
+OptionsManager = options
 print("PASS player automation choices apply only while the owner is connected")
 
 -- Delay delivery until after the GM removes or replaces the combatant.
 consciousness.onInit()
 injury.isInScope = function() return true end
 consciousness.getActiveEffect = function() return {} end
-OptionsManager = {isOption=function() return false end}
+OptionsManager = {isOption=function() return false end, getOption=function() return "prompt" end}
 local resolve = ActorManager.resolveActor
 local resumed, cancelled = 0, 0
 DefenseQueueManager.cancelPendingRoll = function(id)

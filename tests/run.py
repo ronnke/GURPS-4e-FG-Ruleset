@@ -74,27 +74,34 @@ def strings_for(runtime, *prefixes):
 
 for suite in (
     "tests/regression.lua", "tests/character_party.lua", "tests/combat_equipment.lua", "tests/party_main.lua", "tests/ability_sequence.lua",
-    "tests/effects.lua", "tests/actions.lua", "tests/defense.lua", "tests/contest.lua", "tests/requests.lua", "tests/ct_damage.lua",
+    "tests/effects.lua", "tests/actions.lua", "tests/defense.lua", "tests/contest.lua", "tests/requests.lua", "tests/injury_chat.lua", "tests/ct_damage.lua", "tests/ct_prompts.lua",
 ):
     # Each suite replaces different FG services and needs fresh callback lists.
     runtime = LuaRuntime()
     load_manager = runtime.eval(loader)
     for source in sources:
         load_manager(*source)
+    if suite == "tests/injury_chat.lua":
+        runtime.globals().injuryStrings = strings_for(runtime, "injuryroll_", "attack_result_")
     if suite == "tests/defense.lua":
         load_manager("ChatManager", core_chat, managers["ChatManager"])
         load_manager("OptionsManager", core_options, managers["OptionsManager"])
         runtime.globals().defenseStrings = strings_for(runtime, "attack_diag_", "attack_result_", "ct_label_", "option_label_ATTACKDIAG",
                                                       "option_label_SHOWATTACKRES", "option_val_gm_only",
                                                       "defense_prompt_", "damage_prompt_", "option_label_PROMPT", "option_label_AUTO",
-                                                      "option_val_gurps_prompt",
-                                                      "ct_defense_button_score", "gurps_action_contest_")
+                                                      "option_val_gurps_prompt", "injuryroll_",
+                                                      "ct_defense_button_score", "ct_damage_", "ct_prompt_", "gurps_action_contest_")
     if suite == "tests/ability_sequence.lua":
-        runtime.globals().contestStrings = strings_for(runtime, "gurps_action_contest_")
+        runtime.globals().contestStrings = strings_for(runtime, "gurps_action_contest_", "ct_prompt_")
     if suite in ("tests/ability_sequence.lua", "tests/defense.lua"):
         prompt = ET.fromstring(files["utility/utility_contest.xml"]).find("windowclass[@name='gurps_contest_prompt']")
-        buttons = prompt.findall("sheetdata/button_ct_defense")
-        assert [b.get("name") for b in buttons] == ["dodge", "block", "parry"]
+        runtime.globals().promptControls = runtime.table_from([c.get("name") for c in prompt.find("sheetdata")])
+        templates = ET.fromstring(files["ct/template_ct_prompt.xml"])
+        for name in ("previous", "next"):
+            code = templates.findtext(f"template[@name='{name}_ct_prompt']/buttoncontrol/script")
+            load_manager("prompt_" + name, code, "ct/template_ct_prompt.xml")
+        buttons = prompt.findall("sheetdata/button_ct_prompt_defense")
+        assert [b.get("name") for b in buttons] == ["block", "parry", "dodge"]
         assert all(b.find("invisible") is not None for b in buttons)
         assert prompt.findtext("sheetdata/windowlist[@name='weaponparries']/class") == "ct_listitem_weaponparry"
         assert prompt.findtext("sheetdata/scrollbar/target") == "weaponparries"
@@ -106,12 +113,14 @@ for suite in (
         maximum = int(prompt.find("sizelimits/maximum").get("height"))
         frame = prompt.findtext("sheetdata/genericcontrol[@name='detailsframe']/bounds")
         left, top, right, bottom = map(int, frame.split(","))
-        later = prompt.find("sheetdata/button_text[@name='pass']/anchored")
-        assert later.get("position") == "insidebottomleft"
-        assert bottom < -int(later.get("offset").split(",")[1]) - int(later.get("height"))
+        for button in ("block", "roll"):
+            anchor = prompt.find(f"sheetdata/*[@name='{button}']/anchored")
+            assert anchor.get("position") == "insidebottomright" and anchor.get("offset") == "39,30"
+        assert prompt.find("sheetdata/button_ct_damage_action[@name='pass']/anchored/bottom").get("offset") == "-30"
         bounds = prompt.findtext("sheetdata/windowlist[@name='weaponparries']/bounds")
         x, y, end_x, end_y = map(int, bounds.split(","))
-        assert x >= left + 16 and end_x <= right - 16 and end_y <= bottom - 16
+        assert x >= left + 16 and end_x <= right - 16 and end_y <= -30 - 20 - 5
+        assert height + end_y >= y and maximum + end_y - y >= 6 * 22
         runtime.globals().promptLayout = runtime.table_from(dict(
             width=width, height=height, maximum=maximum, listTop=y, listBottom=end_y))
         tracker = ET.fromstring(files["ct/ct_entry_defense.xml"])
@@ -120,18 +129,32 @@ for suite in (
             host = ET.fromstring(files["ct/ct_host_entry.xml"])
             assert host.find(".//sub_ct_section_damagerolls[@name='sub_damagerolls']") is not None
             damage = ET.fromstring(files["ct/ct_entry_damage.xml"])
-            damage_row = damage.find("windowclass[@name='ct_section_damageroll']")
-            for button in ("roll", "skip"):
-                code = damage_row.findtext(f"sheetdata/button_text[@name='{button}']/script")
-                load_manager("tracker_" + button, code, "ct/ct_entry_damage.xml")
-            load_manager("tracker_defenses", tracker.findtext("template[@name='sub_ct_section_defenses']/list_ct_pending_actions/script"), "ct/ct_entry_defense.xml")
+            damage_row = damage.find("windowclass[@name='ct_section_damageroll']/sheetdata")
+            defense_row = tracker.find("windowclass[@name='ct_section_defense']/sheetdata")
+            for row in (damage_row, defense_row):
+                for tag in ("frame_ct_prompt", "band_ct_prompt", "spacer_ct_prompt", "discard_ct_prompt",
+                            "previous_ct_prompt", "position_ct_prompt", "next_ct_prompt"):
+                    assert row.find(tag) is not None, tag
+            for button, field in (("button_ct_damage_action[@name='roll']", "clear"),
+                                  ("discard_ct_prompt[@name='clear']", "actors")):
+                control = damage_row.find(button)
+                anchor = control.find("anchored")
+                assert anchor.get("to") == field and anchor.get("position") == "righthigh"
+                assert int(anchor.get("offset")) == 8
+                load_manager("tracker_" + control.get("name"), control.findtext("script"), "ct/ct_entry_damage.xml")
+            actors = damage_row.find("stringcontrol[@name='actors']")
+            assert actors.findtext("multilinespacing") == "20"
+            assert -int(actors.find("anchored/right").get("offset")) == 5 + 82 + 132 + 2 * 8
+            path = templates.find("template[@name='list_ct_roll_prompts']/list_ct_pending_actions/script").get("file")
+            load_manager("tracker_defenses", files[path], path)
+            runtime.globals().tracker_defenses.promptkind = runtime.table_from(["defense"])
         row = tracker.find("windowclass[@name='ct_listitem_weaponparry']")
         runtime.globals().parryRowScript = row.findtext("script")
         load_manager("parryButton", row.findtext("sheetdata/buttoncontrol[@name='roll']/script"), "ct/ct_entry_defense.xml")
-        load_manager("defenseButton", tracker.findtext("template[@name='button_ct_defense']/button_text/script"), "ct/ct_entry_defense.xml")
+        load_manager("defenseButton", tracker.findtext("template[@name='button_ct_prompt_defense']/button_ct_damage_action/script"), "ct/ct_entry_defense.xml")
         runtime.globals().contestDialog = files[prompt.find("script").get("file")]
         for button in ("roll", "pass"):
-            code = prompt.findtext(f"sheetdata/button_text[@name='{button}']/script")
+            code = prompt.findtext(f"sheetdata/button_ct_damage_action[@name='{button}']/script")
             load_manager("prompt_" + button, code, "utility/utility_contest.xml")
     if suite == "tests/effects.lua":
         layout = ET.fromstring(files["utility/utility_effects_GURPS4e.xml"])
@@ -144,6 +167,65 @@ for suite in (
         load_manager("corePresets", core_presets, "utility/scripts/effectlist_presets.lua")
         runtime.globals().presetItemScript = core_preset_item
         runtime.globals().groupTitles = strings_for(runtime, "effect_group_")
+    if suite == "tests/ct_prompts.lua":
+        runtime.globals().promptStrings = runtime.table_from(strings)
+        templates = ET.fromstring(files["ct/template_ct_prompt.xml"])
+        # Fantasy Grounds calculates controls in declaration order, including
+        # anchor targets inherited from the shared prompt templates.
+        shared = {t.get("name"): t[0] for t in templates.findall("template")}
+
+        def check_prompt_anchors(row, controls):
+            seen = set()
+            for control in row.find("sheetdata"):
+                source = control
+                while source is not None:
+                    for anchor in source.findall("anchored"):
+                        targets = [anchor.get("to")] + [edge.get("parent") for edge in anchor]
+                        for target in filter(None, targets):
+                            assert target in seen, (
+                                f"{row.get('name')}: {control.get('name')} anchors to {target} before it is calculated"
+                            )
+                    source = controls.get(source.tag)
+                seen.add(control.get("name"))
+
+        path = templates.find("template[@name='list_ct_roll_prompts']/list_ct_pending_actions/script").get("file")
+        for kind, xml, section in (("defense", "defense", "defense"), ("damage", "damage", "damageroll"),
+                                   ("injury", "injuryroll", "injuryroll")):
+            doc = ET.fromstring(files[f"ct/ct_entry_{xml}.xml"])
+            controls = {**shared, **{t.get("name"): t[0] for t in doc.findall("template")}}
+            for window in doc.findall("windowclass"):
+                check_prompt_anchors(window, controls)
+            queue = doc.find("template/list_ct_roll_prompts")
+            assert queue.findtext("promptkind") == kind
+            assert queue.findtext("class") == "ct_section_" + section
+            load_manager(kind, files[path], path)
+            row = doc.find(f"windowclass[@name='ct_section_{section}']")
+            if kind == "defense":
+                sheet = row.find("sheetdata")
+                names = [c.get("name") for c in sheet]
+                assert "parry_toggle" not in names
+                assert names.index("weaponparries") < names.index("block") < names.index("spacer")
+                for name in ("weaponparries", "block"):
+                    anchor = sheet.find(f"*[@name='{name}']/anchored")
+                    assert anchor.get("to") == "anchor_section" and anchor.find("top").get("relation") == "relative"
+                for left, right in (("clear", "dodge"), ("dodge", "parry"), ("parry", "block")):
+                    anchor = sheet.find(f"*[@name='{left}']/anchored")
+                    assert anchor.get("to") == right and anchor.get("position") == "lefthigh"
+            row_path = row.find("script").get("file")
+            load_manager(kind + "Row", files[row_path], row_path)
+            runtime.globals()[kind + "Row"].names = runtime.table_from([e.get("name") for e in row.find("sheetdata")])
+        dialog = ET.fromstring(files["utility/utility_contest.xml"]).find("windowclass[@name='gurps_contest_prompt']")
+        check_prompt_anchors(dialog, shared)
+        print("PASS tracker and player prompt controls anchor only to previously declared controls")
+        for name in ("previous", "next"):
+            code = templates.findtext(f"template[@name='{name}_ct_prompt']/buttoncontrol/script")
+            load_manager(name + "Button", code, "ct/template_ct_prompt.xml")
+        icons = ET.fromstring(files["graphics/graphics_GURPS4e.xml"])
+        for width in (90, 132):
+            for end in ("", "_down"):
+                asset = icons.find(f"icon[@name='button_action_roll{width}{end}']")
+                image = files[asset.get("file")]
+                assert int.from_bytes(image[16:20], "big") == 2 * width and int.from_bytes(image[20:24], "big") == 40
     if suite == "tests/ct_damage.lua":
         tracker = ET.fromstring(files["ct/ct_host.xml"]).find("windowclass[@name='combattracker_host']")
         for size in ("placement/size", "sizelimits/minimum"):
@@ -162,7 +244,8 @@ for suite in (
             runtime.globals()[name].choicefield = runtime.table_from([control.findtext("choicefield")])
         host = ET.fromstring(files["ct/ct_host_entry.xml"])
         assert host.find(".//sub_ct_section_damage[@name='sub_damage']") is not None
-        caption = damage.findtext("template[@name='button_ct_damage_action']/buttoncontrol/script")
+        templates = ET.fromstring(files["ct/template_ct_prompt.xml"])
+        caption = templates.findtext("template[@name='button_ct_damage_action']/buttoncontrol/script")
         icons = ET.fromstring(files["graphics/graphics_GURPS4e.xml"])
         def check_damage_icons(button, key):
             width = int(button.find("anchored").get("width"))

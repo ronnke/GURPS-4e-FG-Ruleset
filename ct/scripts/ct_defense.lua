@@ -16,10 +16,6 @@ function getDefensePreview(sDefense, sModePath)
 	return DefenseQueueManager.getPreview(getDatabaseNode(), sDefense, sModePath);
 end
 
-function onInit()
-	self.updateAttack();
-end
-
 function onClose()
 	if _sScoresPath then
 		DB.removeHandler(_sScoresPath, "onChildUpdate", self.updateScores);
@@ -37,20 +33,34 @@ local function updateScoreButtons(rDefender)
 			_tScores[sDefense] = nScore;
 			local sLabel = Interface.getString("ct_label_" .. sDefense);
 			local sText = string.format(Interface.getString("ct_defense_button_score"), sLabel, tostring(nScore));
-			self[sDefense].setText(sText, sText);
+			self[sDefense].setCaption(sText);
 			self[sDefense].setEnabled(nScore > 0);
 		end
 	end
 end
 
-function updateAttack()
+local function showParries(nodeCombatant)
+	local n = DefenseQueueManager.updateParryList(nodeCombatant, weaponparries, _tParries);
+	label_parries.setVisible(n > 0);
+end
+
+function updatePrompt()
 	local nodePending = getDatabaseNode();
-	if DB.getValue(nodePending, "order", 0) == 0 then
-		return;
-	end
 	local sLabel = DB.getValue(nodePending, "attacklabel", "");
-	title.setValue(sLabel ~= "" and string.format(Interface.getString("ct_defense_label_against"), sLabel)
-		or Interface.getString("char_label_combat_defenses"));
+	local sType = DB.getValue(nodePending, "attacktype", "");
+	local sAttacker = DB.getValue(nodePending, "attackername", "");
+	local nDefendable = DB.getValue(nodePending, "defendable", 0);
+	local nHits = DB.getValue(nodePending, "hits", 1);
+	type_display.setValue(sType == "ranged" and Interface.getString("ct_label_rangedcombat")
+		or sType == "melee" and Interface.getString("ct_label_meleecombat") or "—");
+	attackername.setValue(sAttacker ~= "" and sAttacker or sLabel);
+	weapon.setValue(DB.getValue(nodePending, "weapon", ""));
+	mode.setValue(DB.getValue(nodePending, "mode", ""));
+	hits.setValue(nDefendable > 0 and string.format("%d / %d", nDefendable, nHits) or tostring(nHits));
+	label_hits.setValue(Interface.getString(nDefendable > 0 and "ct_prompt_defendable" or "ct_prompt_hits"));
+	for _,c in ipairs({ attackername, weapon, mode, hits }) do
+		c.setTooltipText(sLabel);
+	end
 	local rDefender = DefenseQueueManager.getDefender(nodePending);
 	local nodeCombatant = DefenseQueueManager.getCombatNode(rDefender);
 	if nodeCombatant and not _sScoresPath then
@@ -60,8 +70,7 @@ function updateAttack()
 		DefenseQueueManager.setParryHandlers(DB.addHandler, _sCombatant, self.updateParries);
 	end
 	updateScoreButtons(rDefender);
-	DefenseQueueManager.updateParryList(nodeCombatant, weaponparries, _tParries);
-	windowlist.applySort();
+	showParries(nodeCombatant);
 end
 
 function updateScores()
@@ -69,5 +78,5 @@ function updateScores()
 end
 
 function updateParries()
-	DefenseQueueManager.updateParryList(DB.findNode(_sCombatant), weaponparries, _tParries);
+	showParries(DB.findNode(_sCombatant));
 end

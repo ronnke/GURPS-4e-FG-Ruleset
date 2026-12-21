@@ -64,6 +64,7 @@ local _tScopes = {
 	[SCOPE_NPC] = { bNPC = true },
 };
 local _tAutomateOptions = { OPTION_AUTOMATE_KNOCKDOWN, OPTION_AUTOMATE_CONSCIOUSNESS, OPTION_AUTOMATE_DEATH, OPTION_AUTOMATE_STUN };
+local _tRollModes = { on = MODE_ROLL, prompt = MODE_MANUAL };
 local _tUserChoices = {};
 
 local _tRaisedPostures = { EFFECT_CROUCHED, EFFECT_KNEELING, EFFECT_SEATED, EFFECT_CRAWLING };
@@ -78,14 +79,18 @@ function onInit()
 	OOBManager.registerOOBMsgHandler(ActionInjury.OOB_MSGTYPE_USER, ActionInjury.handleUserChoices);
 
 	if not Session.IsHost then
-		for _,sOption in ipairs(_tAutomateOptions) do
-			OptionsManager.registerCallback(sOption, ActionInjury.sendUserChoices);
-		end
+		ActionInjury.setOptionCallbacks(OptionsManager.registerCallback, ActionInjury.sendUserChoices);
 	end
 end
 
 function onTabletopInit()
-	if not Session.IsHost then
+	if Session.IsHost then
+		User.addEventHandler("onLogin", function(sUser, bActive)
+			if not bActive then
+				_tUserChoices[sUser] = nil;
+			end
+		end);
+	else
 		ActionInjury.sendUserChoices();
 	end
 end
@@ -115,12 +120,21 @@ end
 -- Who is rolled for
 --
 
+function setOptionCallbacks(fnHandler, fnUpdate)
+	for _,sOption in ipairs(_tAutomateOptions) do
+		fnHandler(sOption, fnUpdate);
+	end
+end
+
 function sendUserChoices()
 	local msgOOB = { type = ActionInjury.OOB_MSGTYPE_USER, user = Session.UserName };
 	for _,sOption in ipairs(_tAutomateOptions) do
 		msgOOB[sOption] = OptionsManager.getOption(sOption);
 	end
 	Comm.deliverOOBMessage(msgOOB, "");
+	ContestPromptManager.dismissMatching(function(t)
+		return t.bInjury and msgOOB[_tKinds[t.sKind].sOption] ~= "prompt";
+	end);
 end
 
 function handleUserChoices(msgOOB)
@@ -129,14 +143,15 @@ function handleUserChoices(msgOOB)
 	end
 	local tChoices = {};
 	for _,sOption in ipairs(_tAutomateOptions) do
-		tChoices[sOption] = (msgOOB[sOption] ~= "off");
+		tChoices[sOption] = _tRollModes[msgOOB[sOption]];
 	end
 	_tUserChoices[msgOOB.user] = tChoices;
 end
 
 function getUserChoices(rActor)
 	local sOwner = ActionInjury.getActiveOwner(rActor);
-	return sOwner and _tUserChoices[sOwner];
+	-- An active player who has not synced yet defaults to Off.
+	return sOwner and (_tUserChoices[sOwner] or {});
 end
 
 function isInScope(rActor)
@@ -147,13 +162,20 @@ function isInScope(rActor)
 	return (tScope.bNPC == true) and ActorManager.isRecordType(rActor, "npc");
 end
 
-function isAutomated(rActor, sKind)
-	local sOption = _tKinds[sKind].sOption;
-	local tChoices = ActionInjury.getUserChoices(rActor);
+function getLocalRollMode(sKind)
+	return _tRollModes[OptionsManager.getOption(_tKinds[sKind].sOption)];
+end
+
+function getRollMode(rActor, sKind)
+	local tChoices = Session.IsHost and ActionInjury.getUserChoices(rActor);
 	if tChoices then
-		return tChoices[sOption];
+		return tChoices[_tKinds[sKind].sOption];
 	end
-	return not OptionsManager.isOption(sOption, "off");
+	return ActionInjury.getLocalRollMode(sKind);
+end
+
+function isAutomated(rActor, sKind)
+	return ActionInjury.getRollMode(rActor, sKind) == ActionInjury.MODE_ROLL;
 end
 
 function isCombatant(rActor)
@@ -177,7 +199,7 @@ function getCombatantMode(rActor, sKind)
 	if not ActionInjury.isCombatantInScope(rActor) then
 		return nil;
 	end
-	return ActionInjury.isAutomated(rActor, sKind) and ActionInjury.MODE_ROLL or ActionInjury.MODE_MANUAL;
+	return ActionInjury.getRollMode(rActor, sKind);
 end
 
 function getActiveOwner(rActor)
@@ -436,8 +458,12 @@ function getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
 end
 
 function request(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
+	local sMode = ActionInjury.getCombatantMode(rActor, sKind);
+	if not sMode then
+		return;
+	end
 	local rRoll = ActionInjury.getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult);
-	if (ActionInjury.getCombatantMode(rActor, sKind) == ActionInjury.MODE_ROLL) and (rRoll.nTarget > 0) and not bMalesOnly then
+	if (sMode == ActionInjury.MODE_ROLL) and (rRoll.nTarget > 0) and not bMalesOnly then
 		InjuryRollQueueManager.enqueue(rActor, rRoll);
 		return ActionInjury.MODE_ROLL;
 	end
@@ -470,6 +496,7 @@ function remind(rActor, rRoll)
 end
 
 function modRoll(rSource, rTarget, rRoll)
+	ActionsManagerGURPS4e.markHiddenGMDice(rRoll);
 	local tKind = _tKinds[rRoll.sKind or ""] or {};
 	local sAttribute = rRoll.sTargetDesc or tKind.sAttribute or "HT";
 	local tTags = { EffectManagerGURPS4e.TAG_CHECK, EffectManagerGURPS4e.getAttributeTag(sAttribute) };
@@ -612,6 +639,20 @@ local function outputInjuryRoll(rSource, rRoll, sOutcome)
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
+-- Only the host reports an accepted result. Player totals are display data
+-- and never replace the outcome or supply text for the chat message.
+local function outputInjurySummary(rActor, sKind, sOutcome, tSummary)
+	local sHeading = _tKinds[sKind].sTag;
+	local nTotal, nTarget = tSummary.nTotal, tSummary.nTarget;
+	if nTotal and nTotal >= 3 and nTotal <= 18 and nTotal % 1 == 0 and nTarget and nTarget % 1 == 0 then
+		local tCheck = ActionsManagerGURPS4e.getRollResult(nTotal, nTarget);
+		sHeading = sHeading .. " " .. AttackResultChat.getCheckSummary(tCheck);
+	end
+	local sText = string.format("%s\n[%s]", sHeading, Interface.getString("injuryroll_result_" .. sOutcome));
+	local bPublic = not tSummary.bPrivate and not isSecret(rActor) and ActionsManager.getShowResultToPlayer(rActor, rActor);
+	ActionsManagerGURPS4e.outputResultSummary(ActorManager.resolveDisplayName(rActor), sText, bPublic);
+end
+
 function onRoll(rSource, _, rRoll)
 	if not rSource then
 		return;
@@ -633,11 +674,13 @@ function onRoll(rSource, _, rRoll)
 	if not sOutcome then
 		return;
 	end
+	local bPrivate = rRoll.sHidden == "1" or ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll);
 	if Session.IsHost then
+		local tSummary = { nTotal = nTotal, nTarget = nTarget, bPrivate = bPrivate };
 		if (rRoll.sThrownId or "") ~= "" then
-			InjuryRollQueueManager.onThrownResult(rRoll.sThrownId, sOutcome);
+			InjuryRollQueueManager.onThrownResult(rRoll.sThrownId, sOutcome, tSummary);
 		else
-			ActionInjury.applyOutcome(rSource, sOutcome, rRoll.sPendingNode);
+			ActionInjury.applyOutcome(rSource, sOutcome, rRoll.sPendingNode, tSummary);
 			if rRoll.sQueued == "1" then
 				InjuryRollQueueManager.rollNextQueued(rSource);
 			end
@@ -647,13 +690,14 @@ function onRoll(rSource, _, rRoll)
 			type = ActionInjury.OOB_MSGTYPE_RESULT,
 			sUser = Session.UserName, sActor = ActorManager.getCTNodeName(rSource), sKind = rRoll.sKind,
 			sOutcome = sOutcome,
+			sTotal = tostring(nTotal), sTarget = tostring(nTarget), sPrivate = bPrivate and "1" or "0",
 			sThrownId = rRoll.sThrownId,
 			sPendingNode = rRoll.sPendingNode,
 		}, "");
 	end
 end
 
-function applyOutcome(rActor, sOutcome, sPendingNode)
+function applyOutcome(rActor, sOutcome, sPendingNode, tSummary)
 	if not Session.IsHost then
 		return;
 	end
@@ -668,17 +712,24 @@ function applyOutcome(rActor, sOutcome, sPendingNode)
 	if not ActionInjury.isCombatant(rActor) then
 		return;
 	end
-	local tOutcome = _tOutcomes[ActionInjury.getActorOutcome(rActor, sOutcome) or ""];
+	sOutcome = ActionInjury.getActorOutcome(rActor, sOutcome);
+	local tOutcome = _tOutcomes[sOutcome or ""];
 	if not tOutcome then
 		return;
 	end
 	if nodePending then
+		if tSummary and InjuryRollPendingManager.isPendingPrivate(nodePending) then
+			tSummary.bPrivate = true;
+		end
 		DB.deleteNode(nodePending);
 	end
 	if tOutcome.sKind == ActionInjury.KIND_CONSCIOUSNESS and
 			(not ConsciousnessManager.isAtZeroOrBelow(rActor) or not ConsciousnessManager.getRollModifier(rActor)) then
 		ConsciousnessManager.resolveWaiter(rActor, not ActionInjury.isDown(rActor));
 		return;
+	end
+	if tSummary then
+		RollPresentationManager.present("injury summary", outputInjurySummary, rActor, tOutcome.sKind, sOutcome, tSummary);
 	end
 	if tOutcome.fnApply then
 		ConsciousnessManager.applyForcedPostureChange(tOutcome.fnApply, rActor);
@@ -708,12 +759,13 @@ function handleResult(msgOOB)
 	if not Session.IsHost then
 		return;
 	end
+	local tSummary = { nTotal = tonumber(msgOOB.sTotal), nTarget = tonumber(msgOOB.sTarget), bPrivate = msgOOB.sPrivate ~= "0" };
 	if (msgOOB.sPendingNode or "") ~= "" then
 		local nodePending = InjuryRollPendingManager.resolvePlayerRequest(msgOOB);
 		if nodePending and DB.getValue(nodePending, "malesonly", 0) ~= 1 then
-			ActionInjury.applyOutcome(nil, msgOOB.sOutcome, msgOOB.sPendingNode);
+			ActionInjury.applyOutcome(nil, msgOOB.sOutcome, msgOOB.sPendingNode, tSummary);
 		end
 		return;
 	end
-	InjuryRollQueueManager.handlePlayerResult(msgOOB);
+	InjuryRollQueueManager.handlePlayerResult(msgOOB, tSummary);
 end

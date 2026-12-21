@@ -209,6 +209,9 @@ ActionsManagerGURPS4e.onInit()
 cm.onInit()
 ActionInjury.isCombatant = function() return true end
 ActionInjury.isInScope = function() return true end
+ActionInjury.getActiveOwner = noop
+local consciousnessMode = "prompt"
+OptionsManager.getOption = function(k) assert(k=="INJROLLCONSC") return consciousnessMode end
 cm.getActiveEffect = function() if due then return {} end end
 cm.applyAction = function(_, _, id)
 	assert(pending == nil, "duplicate request")
@@ -415,3 +418,8 @@ for _,hp in ipairs({1, 0, -1}) do
 	end
 end
 print("PASS automatic Consciousness Roll at 0 HP and below, action expiry and visibility")
+consciousnessMode, added, due, after = "off", nil, true, false
+cm.onActorStartTurn({hitpoints=10, injury=10})
+assert(not added and not cm.holdIfRequired(actor, {{sType="ability"}}, noop))
+assert(not pending)
+print("PASS Off skips the turn-start consciousness effect and never holds an action even with an existing effect")
