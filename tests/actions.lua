@@ -36,6 +36,7 @@ for kind in pairs(GameSystem.actions) do
 end
 assert(ActionsManager.getPostRollHandler("ranged") == ActionRanged.onPostRoll)
 print("PASS native action handlers, targeting and post-roll bindings")
+assert(DamageManager.limitDamage(0, nil) == 1 and DamageManager.limitDamage(0, "cr") == 0)
 
 do
 	local function check(total, target, success, critical, margin, text)
@@ -103,3 +104,76 @@ assert(ActionInitiative.getPreviewText(actor):find("1d4"))
 assert(ActionReaction.getPreviewText(actor):find("3d"))
 assert(ActionInitiative.getInitBonus(4, 2, {}) == 3)
 print("PASS apply entry points, client guards, reaction and scaled initiative previews")
+
+do
+	local combat = CombatManagerGURPS4e
+	local rows = {
+		{path="a", speed=1, base=6, name="Z", friendfoe="foe", ["attributes.dexterity"]=12},
+		{path="b", speed=2, base=6, name="A", friendfoe="foe"},
+		{path="c", speed=3, base=6, name="A", friendfoe="foe"},
+		{path="d", speed=4, base=6, name="Z", friendfoe="friend"},
+		{path="e", speed=5, base=7, name="Z", friendfoe="foe"},
+	}
+	local scans, reads, writes = 0, {}, 0
+	DB = {
+		getPath=function(n) return n.path end,
+		getValue=function(n, k, d)
+			reads[k] = (reads[k] or 0) + 1
+			return n[k] or d
+		end,
+		setValue=function(n, k, _, v)
+			n[k] = v
+			if k == "speed" then combat.onSortKeyChanged() else writes = writes + 1 end
+		end,
+	}
+	OptionsManager.getOption = function() return "" end
+	CombatManager.getCombatantNodes = function()
+		scans, reads = scans + 1, {}
+		return rows
+	end
+	CombatManager.callForEachCombatant = function(fn) for _,row in ipairs(rows) do fn(row) end end
+	ActorManagerGURPS4e.getCombatantBasicSpeed = function(n) return n.base end
+	combat.onRandomInitOptionChanged()
+	for i,index in ipairs({5,1,4,2,3}) do assert(rows[index].initresult == i) end
+	assert(scans == 1 and writes == #rows)
+	for _,k in ipairs({"speed","attributes.dexterity","friendfoe","name"}) do assert(reads[k] <= #rows, k) end
+	combat.syncTurnOrder(false)
+	assert(writes == #rows)
+	DB.setValue(rows[3], "speed", "number", 9)
+	assert(rows[3].initresult == 1 and rows[5].initresult == 2)
+	Session.IsHost = false
+	OptionsManager.getOption = function() return "friend" end
+	reads = {}
+	assert(combat.sortfuncGURPS(rows[4], rows[3]) and combat.sortfuncGURPS(rows[2], rows[3]))
+	assert(not reads.speed and not reads["attributes.dexterity"])
+	print("PASS initiative changes sort once, respect ties and visibility and read fresh values on later edits")
+
+	Session.IsHost = true
+	OptionsManager.getOption = function(k) return k == "INIT" and "group" or "" end
+	ActorManager.resolveActor = function(n) return n end
+	ActorManager.isPC = function(n) return n.pc end
+	ActorManager.isRecordType = function(n, kind) return kind == "npc" and not n.pc end
+	DB.getName = DB.getPath
+	local throws = 0
+	Comm.addChatMessage = function() throws = throws + 1 end
+	rows = {
+		{path="a", base=6, name="Guard 1", friendfoe="foe"},
+		{path="b", base=5, name="Guard 2", friendfoe="foe"},
+		{path="c", base=4, name="Guard 3", friendfoe="friend"},
+		{path="d", base=7, name="", friendfoe="foe"},
+		{path="e", base=8, name="", friendfoe="foe"},
+		{path="f", base=9, name="Hero", friendfoe="friend", pc=true, speed=1},
+	}
+	scans = 0
+	combat.rollInit("npc")
+	assert(rows[1].speed == 6 and rows[2].speed == 6 and rows[3].speed == 4)
+	assert(rows[4].speed == 7 and rows[5].speed == 8 and rows[6].speed == 1)
+	assert(throws == 4 and scans == 2)
+	rows[1].base = 10
+	combat.rollInit()
+	assert(rows[2].speed == 10 and rows[6].speed == 9 and throws == 9)
+	rows[2].speed = 3
+	combat.rollEntryInit(rows[1])
+	assert(rows[1].speed == 3 and throws == 9)
+	print("PASS group initiative indexes each batch once and respects factions, blank names and individual rerolls")
+end

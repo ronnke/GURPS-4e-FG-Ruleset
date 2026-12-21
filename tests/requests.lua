@@ -40,6 +40,19 @@ local function reply(m, user)
 	return {type=injury.OOB_MSGTYPE_RESULT, sThrownId=m.sId, sUser=user, sActor=m.sActor,
 		sKind=m.sKind, sOutcome="valid"}
 end
+if stressTest then
+	for i=1,20000 do
+		local m = request(false)
+		assert(m.recipient=="Pat" and queue.isThrown(m.sId))
+		send(reply(m,"Jo"))
+		assert(queue.isThrown(m.sId))
+		send(reply(m,"Pat"))
+		send(reply(m,"Pat"))
+		assert(#applied==1 and not queue.isThrown(m.sId))
+		applied = {}
+	end
+	print("PASS 20000 injury prompts with wrong-owner and duplicate replies")
+end
 local req = request(false)
 assert(req.recipient=="Pat" and queue.isThrown(req.sId))
 local invalid = reply(req,"Pat")

@@ -40,6 +40,7 @@ def validate(files, core, compile_lua):
 
     controls = names("template") | BUILTINS
     classes = names("windowclass")
+    icons = names("icon")
     strings = names("string")
     used_strings = set()
 
@@ -52,13 +53,24 @@ def validate(files, core, compile_lua):
                 referenced.add(e.text.strip())
             if e.tag == "class" and e.text and e.text.strip() not in classes:
                 raise AssertionError(f"{path}: unknown window class {e.text}")
+            if e.tag == "windowclass" and e.get("copy") and e.get("copy") not in classes:
+                raise AssertionError(f"{path}: unknown base window class {e.get('copy')}")
             if e.tag in ("sheetdata", "template"):
+                control_names = set()
                 for control in e:
                     if control.tag not in controls:
                         raise AssertionError(f"{path}: unknown control {control.tag}")
-            for attr in ("textres", "nameres", "tooltipres"):
-                if e.get(attr):
-                    used_strings.add(e.get(attr))
+                    name = control.get("name")
+                    if name:
+                        if name in control_names:
+                            raise AssertionError(f"{path}: duplicate control {name}")
+                        control_names.add(name)
+            for key, value in (*e.items(), (e.tag, (e.text or "").strip())):
+                if key in ("textres", "nameres", "tooltipres", "tabres", "labelres", "labelsres",
+                           "tooltipsres", "defaultlabelres", "defaulttooltipres"):
+                    used_strings.update(part for part in value.split("|") if part)
+                if key in ("icon", "normal", "pressed", "hover", "disabled") and value and value not in icons:
+                    raise AssertionError(f"{path}: unknown icon {value}")
             if e.tag == "script" and e.text and e.text.strip():
                 compile_lua(e.text, path)
                 used_strings.update(literal_strings(e.text))

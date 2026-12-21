@@ -63,6 +63,35 @@ assert(EffectQueryManager.checkConditionParse("NAME(Orc)") == "NAME")
 print("PASS effect tags, round trips, GURPS dice, scores, rounding and HP descriptors")
 
 do
+	local sheet = {["attributes.dexterity"]=12, ["attributes.basicspeed"]="6.25", basemove="5/10"}
+	local skills = {{name="DX", level=20}, {name="Brawl", level=11}, {name="Brawl II", level=13},
+		{name="brawl II", level=14}, {name="Basic Move", level=8}}
+	local getValue, getChildList = DB.getValue, DB.getChildList
+	local reads, scans = {}, 0
+	DB.getValue = function(n, k, d)
+		reads[k] = (reads[k] or 0) + 1
+		return getValue(n, k, d)
+	end
+	DB.getChildList = function(n, k)
+		scans = scans + 1
+		return k == "abilities.skilllist" and skills or {}
+	end
+	assert(g.getScoreBonus(sheet, "DX") == 12 and g.getScoreBonus(sheet, "SPEED") == 6.25)
+	assert(g.getScoreBonus(sheet, "MOVE") == 5 and g.getScoreBonus(sheet, "unknown") == 0)
+	assert(g.getScoreBonus(nil, "HT") == 0)
+	assert(scans == 0 and reads["attributes.dexterity"] == 1 and not reads["attributes.health"])
+	sheet["attributes.dexterity"], sheet["attributes.basicmove"] = 15, 0
+	assert(g.getScoreBonus(sheet, "DX") == 15 and g.getScoreBonus(sheet, "MOVE") == 0 and scans == 0)
+	reads = {}
+	assert(g.getCompSetValue({sSet="Brawl II+Dexterity-DX"}, sheet) == 14)
+	assert(reads["attributes.dexterity"] == 1)
+	sheet["attributes.basicmove"], sheet.basemove = nil, nil
+	assert(g.getScoreBonus(sheet, "MOVE") == 8)
+	DB.getValue, DB.getChildList = getValue, getChildList
+	print("PASS bracket scores avoid ability scans, read live values and preserve set expression precedence")
+end
+
+do
 	local resolve = EffectAmountManager.resolveRollMargins
 	local success = ActionsManagerGURPS4e.getRollResult(8, 13)
 	local failure = ActionsManagerGURPS4e.getRollResult(15, 10)

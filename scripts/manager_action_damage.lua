@@ -55,7 +55,7 @@ function onPlayerDamageResult(msg)
 		return;
 	end
 	local nTotal, nDivisor = tonumber(msg.sTotal), tonumber(msg.sDivisor);
-	if not nTotal or nTotal % 1 ~= 0 or not nDivisor or nDivisor < 0
+	if not nTotal or nTotal % 1 ~= 0 or not (nDivisor and nDivisor >= 0 and nDivisor < math.huge)
 			or type(msg.sDamageSource) ~= "string" or not UtilityManager.isPathMatch(msg.sDamageSource, CombatManager.CT_COMBATANT_PATH)
 			or type(msg.sDamageTarget) ~= "string" or not UtilityManager.isPathMatch(msg.sDamageTarget, CombatManager.CT_COMBATANT_PATH) then
 		return;

@@ -192,7 +192,7 @@
 				<description textres="ct_label_hndsr" />
 				<default>0</default>
 			</string_ct_ability>
-			<label_ct_ability name="label_health">
+			<label_ct_ability name="label_hndsr">
 				<anchored to="hndsr" />
 				<static textres="ct_label_hndsr" />
 			</label_ct_ability>

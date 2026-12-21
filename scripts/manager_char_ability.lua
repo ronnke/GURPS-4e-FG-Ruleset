@@ -40,6 +40,7 @@ function onTabletopInit()
 	end
 	DB.addHandler("charsheet.*.abilities.skilllist.*.name", "onUpdate", CharAbilityManager.onSkillNameChanged);
 	DB.addHandler("charsheet.*.abilities.skilllist.*.level", "onUpdate", CharAbilityManager.onSkillLevelChanged);
+	DB.addHandler("charsheet.*.abilities.skilllist", "onChildDeleted", CharAbilityManager.onSkillDeleted);
 
 	CharAbilityManager.initSkillNames();
 end
@@ -72,13 +73,33 @@ function initSkillNames()
 	end
 end
 
-local function defaultsNameEither(sDefaults, sOldName, sNewName)
+local function defaultsAffected(sDefaults, sOldName, sNewName)
+	-- A newly imported row may not have a cached name yet.
+	if not sOldName then
+		return true;
+	end
 	for _,sName in ipairs(CharAbilityManager.parseAbilityDefaultNames(sDefaults)) do
-		if (sName == sOldName) or (sName == sNewName) then
+		if sName == sOldName or sName == sNewName then
 			return true;
 		end
 	end
 	return false;
+end
+
+local function updateDefaults(nodeList, nodeChanged, sOldName, sNewName)
+	for _,nodeSkill in ipairs(DB.getChildList(nodeList)) do
+		local sDefaults = DB.getValue(nodeSkill, "defaults", "");
+		if nodeSkill ~= nodeChanged and sDefaults ~= "" and defaultsAffected(sDefaults, sOldName, sNewName) then
+			CharAbilityManager.reconcileSkill(nodeSkill);
+		end
+	end
+end
+
+function onSkillDeleted(nodeList, sChild)
+	local sPath = DB.getPath(nodeList, sChild);
+	local sOldName = _tSkillNames[sPath];
+	_tSkillNames[sPath] = nil;
+	updateDefaults(nodeList, nil, sOldName);
 end
 
 function onSkillNameChanged(nodeField)
@@ -89,12 +110,7 @@ function onSkillNameChanged(nodeField)
 	_tSkillNames[sPath] = sNewName;
 
 	CharAbilityManager.reconcileSkill(nodeSkill);
-	for _,nodeOther in ipairs(DB.getChildList(DB.getParent(nodeSkill))) do
-		local sDefaults = DB.getValue(nodeOther, "defaults", "");
-		if (nodeOther ~= nodeSkill) and (sDefaults ~= "") and (not sOldName or defaultsNameEither(sDefaults, sOldName, sNewName)) then
-			CharAbilityManager.reconcileSkill(nodeOther);
-		end
-	end
+	updateDefaults(DB.getParent(nodeSkill), nodeSkill, sOldName, sNewName);
 end
 
 function onSkillLevelChanged(nodeField)
@@ -168,12 +184,7 @@ function reconcileDependentSkills(nodeChangedSkill)
 		return;
 	end
 
-	for _,nodeSkill in ipairs(DB.getChildList(DB.getParent(nodeChangedSkill))) do
-		if (nodeSkill ~= nodeChangedSkill)
-				and StringManager.contains(CharAbilityManager.parseAbilityDefaultNames(DB.getValue(nodeSkill, "defaults", "")), sChangedName) then
-			CharAbilityManager.reconcileSkill(nodeSkill);
-		end
-	end
+	updateDefaults(DB.getParent(nodeChangedSkill), nodeChangedSkill, sChangedName);
 end
 
 function reconcileAbilitiesBasedOn(nodeActor, sBasis)

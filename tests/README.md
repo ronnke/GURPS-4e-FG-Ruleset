@@ -9,7 +9,9 @@ python tests/run.py
 
 The runner looks for `../CoreRPG.pak` by default. To use another installed copy, pass its full path as the first argument. Use a trusted package because the runner executes Lua from it.
 
-The runner follows XML includes from base.xml, checks case-sensitive file references, control templates, window classes and literal strings, and compiles runtime Lua including inline scripts with Lua 5.1. It runs regression, character and party, equipment, ability sequence, effect, action and multiplayer request suites in separate runtimes. These use CoreRPG's callback dispatch, selection dialog, party roster, power actions, action queue, effect queries, modifier stack and turn traversal. The tests substitute in-memory records, UI callbacks, dice throws and network responses.
+The runner follows XML includes from base.xml, checks case-sensitive file references, duplicate control names, control templates, window classes, icons and string resources, and compiles runtime Lua including inline scripts with Lua 5.1. It runs regression, character and party, equipment, ability sequence, effect, action, migration and multiplayer request suites in separate runtimes. These use CoreRPG's callback dispatch, selection dialog, party roster, power actions, action queue, effect queries, modifier stack and turn traversal. The tests substitute in-memory records, UI callbacks, dice throws and network responses.
+
+The effect and initiative tests count database reads and list scans. They also check that edits take effect on the next lookup or sort. The migration tests use synthetic exports, including characters without ruleset version metadata. Before release, import copies of older and current exports and compare maximum and remaining HP and FP, languages, weapon modes, item quantities, unit costs and skill adjustments.
 
 The contest, defense, damage and injury prompt tests check database writes for path components beginning with digits. Fantasy Grounds rewrites these names when storing XML, which can prevent a button from finding its request. Use a letter-prefixed name or let Fantasy Grounds generate the child name. Numeric IDs are valid as field values, message data and in-memory keys. The same checks run with `--package`.
 
@@ -20,6 +22,8 @@ The presentation tests inject chat failures, verify that resolution continues, a
 Run `python tests/build.py` after committing the reviewed changes. The script archives the runtime files and licences from HEAD into `build/phase-4-test-<commit>/GURPS.pak`. It checks the archive against the commit and runs the suite using the packaged runtime. To retest a package, use `python tests/run.py --package <path>`. The installed ruleset is left in place.
 
 The automated queue tests cover 30 combinations of caster identity, roll completion and self targeting. They check the recipient, effect filter, resource balance and queue state after each use.
+
+Run `python tests/run.py --stress` to repeat those combinations 100 times and exercise 20,000 simulated injury requests with wrong-owner and duplicate replies, plus 10,000 damage and undo cycles. Each suite keeps its Lua state between iterations. Combine this with `--package <path>` to check a release archive.
 
 ## In-app checks before release
 

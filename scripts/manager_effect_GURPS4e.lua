@@ -643,8 +643,8 @@ end
 function getSetActor(sTag, rActor, rTarget)
 	return EffectAmountManager.getSetActor(sTag, rActor, rTarget);
 end
-function getScoreValues(rActor)
-	return EffectAmountManager.getScoreValues(rActor);
+function getScoreValues(rActor, sOnly)
+	return EffectAmountManager.getScoreValues(rActor, sOnly);
 end
 function evalSetValue(sText, tValues, tNames)
 	return EffectAmountManager.evalSetValue(sText, tValues, tNames);

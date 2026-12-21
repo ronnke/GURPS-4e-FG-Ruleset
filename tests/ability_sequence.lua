@@ -2374,13 +2374,16 @@ do
 			node(pc.ct, {actor = pc})
 		end
 	end
-	for _,change in ipairs({"unchanged", "same path", "new path"}) do
-		for _,mode in ipairs({"OK", "cancel", "roll", "delete", "delayed delete"}) do
-			for _,tag in ipairs({"[SELF]", "[SELF TO TARGETS]"}) do
-				checkHandoff(mode, tag, change)
+	for cycle=1,(stressTest and 100 or 1) do
+		for _,change in ipairs({"unchanged", "same path", "new path"}) do
+			for _,mode in ipairs({"OK", "cancel", "roll", "delete", "delayed delete"}) do
+				for _,tag in ipairs({"[SELF]", "[SELF TO TARGETS]"}) do
+					checkHandoff(mode, tag, change)
+				end
 			end
 		end
 	end
+	if stressTest then print("PASS 3000 action handoffs") end
 	ActorManager, ActorManagerGURPS4e.resolveActor = mockActor, resolve
 	targets, spellAction.gurpsactions, effect.expression = {b}, oldActions, "Light; PER: 1"
 	EffectManager.addEffectByTable, results.effect = oldAdd, nil

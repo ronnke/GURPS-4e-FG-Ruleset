@@ -49,16 +49,25 @@ end
 
 function onCharImport(nodePC)
 	VersionManagerGURPS4e.updateChar(nodePC, getImportVersion());
+	if Session.IsHost then
+		CharEncumbranceManagerGURPS4e.restoreMissingLevels(nodePC);
+	end
 end
 
 function onImport(node)
 	if UtilityManager.isPathMatch(DB.getPath(node), "charsheet.*") then
-		VersionManagerGURPS4e.updateChar(node, getImportVersion());
+		VersionManagerGURPS4e.onCharImport(node);
 	end
 end
 
 function updateChar(nodePC, nVersion)
 	nVersion = nVersion or 0;
+	-- All three fields were introduced in v4. Sparse exports can have
+	-- Move without either pool. Replaying v3 would reset encumbrance.
+	if nVersion == 0 and (DB.getChild(nodePC, "attributes.hitpoints") or DB.getChild(nodePC, "attributes.fatiguepoints")
+			or DB.getChild(nodePC, "attributes.move")) then
+		nVersion = 4;
+	end
 	for _,tMigration in ipairs(getMigrations()) do
 		if tMigration.fnChar and nVersion < tMigration.nVersion then
 			tMigration.fnChar(nodePC);
@@ -107,7 +116,7 @@ local function copyFields(nodeSource, nodeTarget, tFields)
 	for _,tField in ipairs(tFields) do
 		local vValue = DB.getValue(nodeSource, tField.sFrom, tField.vDefault or ((tField.sType == "number") and 0 or ""));
 		if tField.bFromText then
-			vValue = tonumber(vValue);
+			vValue = tonumber(vValue) or 0;
 		end
 		DB.setValue(nodeTarget, tField.sTo, tField.sType, vValue);
 	end
@@ -133,21 +142,22 @@ end
 
 local function moveWeaponList(nodeChar, sOldList, sNewList, tWeapon)
 	local nodeNewList = DB.createChild(nodeChar, sNewList);
-	for _,nodeOld in ipairs(DB.getChildList(nodeChar, sOldList)) do
-		local nodeWeapon = nil;
-		for _,nodeExisting in ipairs(DB.getChildList(nodeChar, sNewList)) do
-			if DB.getValue(nodeOld, tWeapon.tNameFields[1]) == DB.getValue(nodeExisting, "name") then
-				nodeWeapon = nodeExisting;
-				break;
-			end
+	local tWeapons = {};
+	for _,nodeExisting in ipairs(DB.getChildList(nodeChar, sNewList)) do
+		local sName = DB.getValue(nodeExisting, "name", "");
+		if sName ~= "" then
+			tWeapons[sName] = tWeapons[sName] or nodeExisting;
 		end
-
+	end
+	for _,nodeOld in ipairs(DB.getChildList(nodeChar, sOldList)) do
+		local nodeWeapon = tWeapons[DB.getValue(nodeOld, tWeapon.tNameFields[1], "")];
 		if not nodeWeapon then
 			local sName = getFirstText(nodeOld, tWeapon.tNameFields);
 			if sName ~= "" then
 				nodeWeapon = DB.createChild(nodeNewList);
 				DB.setValue(nodeWeapon, "name", "string", sName);
 				copyFields(nodeOld, nodeWeapon, tWeapon.tFields);
+				tWeapons[sName] = tWeapons[sName] or nodeWeapon;
 			end
 		end
 
@@ -190,8 +200,8 @@ local function migrateStats3(nodeChar)
 		{ sFrom = "stats.swing", sTo = "attributes.swing", sType = "string" },
 		{ sFrom = "stats.thrust", sTo = "attributes.thrust", sType = "string" },
 
-		{ sFrom = "stats.current_hps", sTo = "attributes.current_hps", sType = "number" },
-		{ sFrom = "stats.current_fps", sTo = "attributes.current_fps", sType = "number" },
+		{ sFrom = "stats.current_hps", sTo = "attributes.current_hps", sType = "number", vDefault = DB.getValue(nodeChar, "stats.hps", 0) },
+		{ sFrom = "stats.current_fps", sTo = "attributes.current_fps", sType = "number", vDefault = DB.getValue(nodeChar, "stats.fps", 0) },
 
 		{ sFrom = "stats.block", sTo = "combat.block", sType = "number" },
 		{ sFrom = "stats.block_notes", sTo = "combat.block_notes", sType = "string", vDefault = 0 },
@@ -253,7 +263,7 @@ local function migrateTraits3(nodeChar)
 		{ sFrom = "trait_points", sTo = "points", sType = "number" },
 	};
 
-	if DB.getChild(nodeChar, "adslist") then
+	if DB.getChild(nodeChar, "languagelist") then
 		moveList(nodeChar, "languagelist", "traits.languagelist", {
 			{ sFrom = "language_name", sTo = "name", sType = "string" },
 			{ sFrom = "language_spoken", sTo = "spoken", sType = "string" },
@@ -353,25 +363,33 @@ local function migrateCombat3(nodeChar)
 	end
 end
 
-local function migrateInventory3(nodeChar)
-	for _,nodeItem in ipairs(DB.getChildList(nodeChar, "inventorylist")) do
-		local nQuantity = tonumber(DB.getValue(nodeItem, "inventory_quantity", 0));
-		local nWeight = tonumber(DB.getValue(nodeItem, "inventory_weight", 0));
-		local nCost = tonumber(DB.getValue(nodeItem, "inventory_cost", "0"));
-		if nQuantity and (nQuantity ~= 0) then
-			nWeight = nWeight / nQuantity;
-			nCost = nCost / nQuantity;
-		end
-
-		DB.setValue(nodeItem, "name", "string", DB.getValue(nodeItem, "inventory_name", ""));
-		DB.setValue(nodeItem, "weight", "number", nWeight);
-		DB.setValue(nodeItem, "count", "number", nQuantity);
-		DB.setValue(nodeItem, "location", "string", DB.getValue(nodeItem, "inventory_location", ""));
-		DB.setValue(nodeItem, "cost", "string", nCost);
-
-		for _,sField in ipairs({ "name", "weight", "quantity", "location", "cost" }) do
+local function migrateItem3(nodeItem)
+	-- An unversioned import may mix current items with legacy total costs
+	-- and weights. Only replace fields actually present in the old format.
+	for _,sField in ipairs({ "name", "location" }) do
+		local sValue = DB.getValue(nodeItem, "inventory_" .. sField);
+		if sValue then
+			DB.setValue(nodeItem, sField, "string", sValue);
 			DB.deleteChild(nodeItem, "inventory_" .. sField);
 		end
+	end
+	local nQuantity = tonumber(DB.getValue(nodeItem, "inventory_quantity", ""));
+	local nWeight = tonumber(DB.getValue(nodeItem, "inventory_weight", ""));
+	local sCost = DB.getValue(nodeItem, "inventory_cost");
+	local nDivisor = nQuantity and nQuantity ~= 0 and nQuantity or 1;
+	if sCost then
+		local nCost = tonumber(sCost);
+		DB.setValue(nodeItem, "cost", "string", nCost and tostring(nCost / nDivisor) or sCost);
+		DB.deleteChild(nodeItem, "inventory_cost");
+	end
+	-- Retain unparseable source fields for manual recovery.
+	if nWeight then
+		DB.setValue(nodeItem, "weight", "number", nWeight / nDivisor);
+		DB.deleteChild(nodeItem, "inventory_weight");
+	end
+	if nQuantity then
+		DB.setValue(nodeItem, "count", "number", nQuantity);
+		DB.deleteChild(nodeItem, "inventory_quantity");
 	end
 end
 
@@ -414,7 +432,9 @@ function migrateChar3(nodeChar)
 	migrateTraits3(nodeChar);
 	migrateAbilities3(nodeChar);
 	migrateCombat3(nodeChar);
-	migrateInventory3(nodeChar);
+	for _,nodeItem in ipairs(DB.getChildList(nodeChar, "inventorylist")) do
+		migrateItem3(nodeItem);
+	end
 	migrateCurrentMove3(nodeChar);
 	if DB.getChild(nodeChar, "points_cost_totals") then
 		migratePointTotals3(nodeChar);
@@ -441,8 +461,8 @@ function migrateChar4(nodeChar)
 	end
 
 	copyFields(nodeChar, nodeChar, {
-		{ sFrom = "attributes.current_hps", sTo = "attributes.hps", sType = "number" },
-		{ sFrom = "attributes.current_fps", sTo = "attributes.fps", sType = "number" },
+		{ sFrom = "attributes.current_hps", sTo = "attributes.hps", sType = "number", vDefault = DB.getValue(nodeChar, "attributes.hitpoints", 0) },
+		{ sFrom = "attributes.current_fps", sTo = "attributes.fps", sType = "number", vDefault = DB.getValue(nodeChar, "attributes.fatiguepoints", 0) },
 		{ sFrom = "attributes.current_move", sTo = "attributes.move", sType = "string" },
 	});
 	for _,sField in ipairs({ "current_hps", "current_fps", "current_move" }) do
@@ -454,9 +474,12 @@ function migrateChar5(nodeChar)
 			"abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist",
 			"combat.meleecombatlist", "combat.rangedcombatlist", "combat.protectionlist" }) do
 		for _,nodeOld in ipairs(DB.getChildList(nodeChar, sList)) do
-			local sText = DB.getValue(nodeOld, "text", "");
-			DB.deleteChild(nodeOld, "text");
-			DB.setValue(nodeOld, "text", "formattedtext", sText);
+			local nodeText = DB.getChild(nodeOld, "text");
+			if nodeText and DB.getType(nodeText) == "string" then
+				local sText = DB.getValue(nodeOld, "text", "");
+				DB.deleteChild(nodeOld, "text");
+				DB.setValue(nodeOld, "text", "formattedtext", sText);
+			end
 		end
 	end
 end
@@ -475,22 +498,39 @@ end
 
 function migrateChar7(nodeChar)
 	for _,nodeItem in ipairs(DB.getChildList(nodeChar, "inventorylist")) do
-		DB.setValue(nodeItem, "isidentified", "number", 1);
+		if not DB.getChild(nodeItem, "isidentified") then
+			DB.setValue(nodeItem, "isidentified", "number", 1);
+		end
+	end
+end
+
+local function migratePool8(nodeChar, sMax, sCurrent, sLoss)
+	local nMax = DB.getValue(nodeChar, sMax);
+	local nCurrent = DB.getValue(nodeChar, sCurrent);
+	local nLoss = DB.getValue(nodeChar, sLoss);
+	-- Missing current points are common in partial exports. Zero is explicit.
+	if nCurrent == nil and nMax ~= nil then
+		nCurrent = nMax - (nLoss or 0);
+		DB.setValue(nodeChar, sCurrent, "number", nCurrent);
+	end
+	if nLoss == nil then
+		DB.setValue(nodeChar, sLoss, "number", math.max((nMax or 0) - (nCurrent or 0), 0));
 	end
 end
 
 function migrateChar8(nodeChar)
 	if DB.getChild(nodeChar, "attributes") then
-		local nInjury = DB.getValue(nodeChar, "attributes.hitpoints", 0) - DB.getValue(nodeChar, "attributes.hps", 0);
-		local nFatigue = DB.getValue(nodeChar, "attributes.fatiguepoints", 0) - DB.getValue(nodeChar, "attributes.fps", 0);
-		DB.setValue(nodeChar, "attributes.injury", "number", math.max(nInjury, 0));
-		DB.setValue(nodeChar, "attributes.fatigue", "number", math.max(nFatigue, 0));
+		migratePool8(nodeChar, "attributes.hitpoints", "attributes.hps", "attributes.injury");
+		migratePool8(nodeChar, "attributes.fatiguepoints", "attributes.fps", "attributes.fatigue");
 	end
 end
 
 local function getAbilityInfo9(nodeChar, nodeAbility, sDefaults)
+	if DB.getChild(nodeAbility, "level_adj") then
+		return;
+	end
 	return CharAbilityManager.calculateAbilityInfo(nodeChar, DB.getValue(nodeAbility, "type", ""), DB.getValue(nodeAbility, "points", 0),
-		DB.getValue(nodeAbility, "name", ""), sDefaults, DB.getValue(nodeAbility, "level_adj", 0));
+		DB.getValue(nodeAbility, "name", ""), sDefaults, 0);
 end
 
 local function keepLevel9(nodeAbility, nCalculatedLevel)
@@ -517,10 +557,14 @@ function migrateChar9(nodeChar)
 end
 function migrateChar10(nodeChar)
 	for _,nodePower in ipairs(DB.getChildList(nodeChar, "abilities.powerlist")) do
-		DB.setValue(nodePower, "level_adj", "number", DB.getValue(nodePower, "level", 0));
+		if not DB.getChild(nodePower, "level_adj") then
+			DB.setValue(nodePower, "level_adj", "number", DB.getValue(nodePower, "level", 0));
+		end
 	end
 	for _,nodeOther in ipairs(DB.getChildList(nodeChar, "abilities.otherlist")) do
-		DB.setValue(nodeOther, "otherlevel", "number", DB.getValue(nodeOther, "level", 0));
+		if not DB.getChild(nodeOther, "otherlevel") then
+			DB.setValue(nodeOther, "otherlevel", "number", DB.getValue(nodeOther, "level", 0));
+		end
 	end
 end
 --
@@ -619,7 +663,8 @@ function migrateChar12(nodeChar)
 	for _,sList in ipairs({ "abilities.skilllist", "abilities.spelllist", "abilities.powerlist" }) do
 		for _,nodeAbility in ipairs(DB.getChildList(nodeChar, sList)) do
 			local sType = DB.getValue(nodeAbility, "type", "");
-			local sNormal = CharAbilityManager.normalizeType(sType);
+			-- Only rewrite complete types. The roll parser also accepts prefixes.
+			local sNormal = sType:match("^%a+/[%a%s]+$") and CharAbilityManager.normalizeType(sType);
 			if (sNormal or "") ~= "" and sNormal ~= sType then
 				DB.setValue(nodeAbility, "type", "string", sNormal);
 			end

@@ -65,7 +65,8 @@ end
 --
 
 function getRateOfFire(nodeMode)
-	local sRoF, sMultiplier = string.match(DB.getValue(nodeMode, "rof", ""), "(%d+)%s*x?%s*(%d*)");
+	local sRoF, sRest = tostring(DB.getValue(nodeMode, "rof", "")):match("(%d+)(.*)");
+	local sMultiplier = sRest and sRest:gsub("×", "x"):match("^%s*[xX]%s*(%d+)");
 	return tonumber(sRoF) or 0, tonumber(sMultiplier) or 1;
 end
 

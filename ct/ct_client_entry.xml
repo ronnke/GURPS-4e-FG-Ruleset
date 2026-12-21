@@ -13,6 +13,9 @@
 		<script file="ct/scripts/clientct_entry.lua" />
 		<sheetdata>
 			<number_clientct_init name="initresult" merge="delete" />
+			<string_clientct_name name="nonid_name" merge="join">
+				<empty textres="library_recordtype_empty_nonid" />
+			</string_clientct_name>
 
 			<base_clientct_health name="healthbase" insertbefore="name">
 				<anchored width="150" />

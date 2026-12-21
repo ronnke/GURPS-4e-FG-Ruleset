@@ -134,13 +134,30 @@ function getSetActor(sTag, rActor, rTarget)
 	return rActor;
 end
 
-function getScoreValues(rActor)
-	local tValues, tNames = {}, {};
+local function getBasicMove(nodeActor)
+	return StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, "attributes.basicmove", ""))
+		or StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, "basemove", ""));
+end
+
+function getScoreValues(rActor, sOnly)
 	local nodeActor = rActor and ActorManager.getCreatureNode(rActor);
 	if not nodeActor then
-		return tValues, tNames;
+		return {}, {};
 	end
 
+	-- Bracket tags need one live field. Only expressions need a sorted
+	-- dictionary of ability names and aliases.
+	local sField = _tScoreFields[sOnly];
+	if sField then
+		local nValue = StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, sField, 0), 0);
+		return { [sOnly] = nValue }, { sOnly };
+	end
+	local nBasicMove = getBasicMove(nodeActor);
+	if sOnly == "basic move" and nBasicMove then
+		return { [sOnly] = nBasicMove }, { sOnly };
+	end
+
+	local tValues, tNames = {}, {};
 	for _,sList in ipairs(_tAbilityLists) do
 		for _,nodeAbility in ipairs(DB.getChildList(nodeActor, sList)) do
 			local sName = StringManager.trim(DB.getValue(nodeAbility, "name", "")):lower();
@@ -150,10 +167,11 @@ function getScoreValues(rActor)
 			end
 		end
 	end
+	local tFields = {};
 	for sName,sField in pairs(_tScoreFields) do
-		tValues[sName] = StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, sField, 0), 0);
+		tFields[sField] = tFields[sField] or StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, sField, 0), 0);
+		tValues[sName] = tFields[sField];
 	end
-	local nBasicMove = StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, "attributes.basicmove", "")) or StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, "basemove", ""));
 	if nBasicMove then
 		tValues["basic move"] = nBasicMove;
 	end
@@ -307,8 +325,12 @@ function hasBracketScore(s)
 end
 
 function getScoreBonus(rActor, sKey)
-	local tValues = EffectManagerGURPS4e.getScoreValues(rActor);
-	return tValues[_tBracketScores[sKey] or ""] or 0;
+	local sName = _tBracketScores[sKey];
+	if not sName then
+		return 0;
+	end
+	local tValues = EffectManagerGURPS4e.getScoreValues(rActor, sName);
+	return tValues[sName] or 0;
 end
 
 -- Opening margins belong to a single sequence, never to the actor's sheet.

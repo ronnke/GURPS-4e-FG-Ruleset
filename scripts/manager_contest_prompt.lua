@@ -217,12 +217,19 @@ function dismissMatching(fn)
 	local bRemoved = false;
 	for sId,t in pairs(_tPrompts) do
 		if fn(t) then
-			removePage(sId);
 			_tPrompts[sId] = nil;
 			bRemoved = true;
 		end
 	end
 	if bRemoved then
+		-- Filter once in display order, including when several pages vanish.
+		local tReady = {};
+		for _,sId in ipairs(_tReady) do
+			if _tPrompts[sId] then
+				table.insert(tReady, sId);
+			end
+		end
+		_tReady = tReady;
 		refreshDialog();
 	end
 end

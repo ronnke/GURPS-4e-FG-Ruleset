@@ -30,6 +30,18 @@ function matchingKeys(tItems, fnMatch)
 	return tKeys;
 end
 
+-- Tracker rows persist across sessions, while their requests live in memory.
+-- Remove stale display rows only when binding the list, never on insertion.
+function getHostList(sRoot, nodeCT, tPending)
+	local nodeList = DB.createNode(DB.getPath(sRoot, DB.getPath(nodeCT)));
+	for _,node in ipairs(DB.getChildList(nodeList)) do
+		if not tPending[DB.getPath(node)] then
+			DB.deleteNode(node);
+		end
+	end
+	return nodeList;
+end
+
 function ownsPC(rActor)
 	return rActor and ActorManager.isPC(rActor) and ActorManager.isOwner(rActor);
 end

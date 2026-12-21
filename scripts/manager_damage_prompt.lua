@@ -23,16 +23,8 @@ function onInit()
 	end
 end
 
--- Clean up display rows from previous sessions when the tracker binds its
--- list. Adding a request does not need to rescan the existing rows.
 function getHostList(nodeCT)
-	local nodeList = DB.createNode(DB.getPath(HOST_QUEUE, DB.getPath(nodeCT)));
-	for _,node in ipairs(DB.getChildList(nodeList)) do
-		if not _tHostPending[DB.getPath(node)] then
-			DB.deleteNode(node);
-		end
-	end
-	return nodeList;
+	return RequestManager.getHostList(HOST_QUEUE, nodeCT, _tHostPending);
 end
 
 function answerHost(sPath, bRoll)

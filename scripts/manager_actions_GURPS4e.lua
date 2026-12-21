@@ -53,9 +53,19 @@ function addPostResolveHandler(sType, fn)
 	end);
 end
 
+-- CoreRPG locks both the stack and delayed effect updates. Always release
+-- them, even if a roll handler fails. Only a completed use resets the stack.
+function withLockedModifiers(fn, ...)
+	ActionsManager.lockModifiers();
+	local bOK, vUsed = pcall(fn, ...);
+	ActionsManager.unlockModifiers(bOK and vUsed == true);
+	if not bOK then
+		error(vUsed, 0);
+	end
+end
+
 local function rollResolvedGroups(rSource, tActions, tStack)
 	local bUsed = false;
-	ActionsManager.lockModifiers();
 	for _,tAction in ipairs(tActions) do
 		for _,tGroup in ipairs(tAction.tGroups) do
 			local tRolls = UtilityManager.copyDeep(tAction.tRolls);
@@ -74,7 +84,7 @@ local function rollResolvedGroups(rSource, tActions, tStack)
 			end
 		end
 	end
-	ActionsManager.unlockModifiers(bUsed);
+	return bUsed;
 end
 
 function onPostTargeting(rSource, tGroups, tRolls)
@@ -111,7 +121,7 @@ function onPostTargeting(rSource, tGroups, tRolls)
 		tActions = DisabledRollManager.groupTargetsByEnabledRolls(rSource, tGroups, tRolls);
 	end
 	local function dispatch()
-		rollResolvedGroups(rSource, tActions, tStack);
+		ActionsManagerGURPS4e.withLockedModifiers(rollResolvedGroups, rSource, tActions, tStack);
 	end
 	if bLinked then
 		if rFirst.sType ~= "ability" or not AbilitySequenceManager.holdLinkedCheck(rSource, tRolls, dispatch) then
@@ -350,9 +360,7 @@ function prepareTowerRolls(rActor, tRolls, tTargets)
 	end
 	tRolls = DisabledRollManager.removeDisabledRolls(rActor, tRolls, tTargets);
 	if #tRolls > 0 then
-		ActionsManager.lockModifiers();
-		local bModStackUsed = ActionsManager.applyModifiersToRolls(rActor, tTargets, tRolls);
-		ActionsManager.unlockModifiers(bModStackUsed);
+		ActionsManagerGURPS4e.withLockedModifiers(ActionsManager.applyModifiersToRolls, rActor, tTargets, tRolls);
 	end
 	return tRolls;
 end

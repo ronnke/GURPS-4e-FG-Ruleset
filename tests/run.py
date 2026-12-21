@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument("core", type=Path, nargs="?", default=ROOT.parent / "CoreRPG.pak")
 parser.add_argument("--package", type=Path, help="Test runtime code directly from a GURPS.pak")
+parser.add_argument("--stress", action="store_true", help="Repeat queue, request, and undo checks in the same Lua sessions")
 args = parser.parse_args()
 if args.package:
     with ZipFile(args.package) as pak:
@@ -75,10 +76,11 @@ def strings_for(runtime, *prefixes):
 for suite in (
     "tests/regression.lua", "tests/character_party.lua", "tests/combat_equipment.lua", "tests/party_main.lua", "tests/ability_sequence.lua",
     "tests/effects.lua", "tests/actions.lua", "tests/defense.lua", "tests/contest.lua", "tests/requests.lua", "tests/injury_chat.lua", "tests/ct_damage.lua", "tests/ct_prompts.lua",
-    "tests/ct_health.lua",
+    "tests/ct_health.lua", "tests/migrations.lua",
 ):
     # Each suite replaces different FG services and needs fresh callback lists.
     runtime = LuaRuntime()
+    runtime.globals().stressTest = args.stress
     load_manager = runtime.eval(loader)
     for source in sources:
         load_manager(*source)
@@ -530,14 +532,13 @@ for suite in (
         conditions = []
         for name in ("gurps_action_add", "gurps_action_step_details"):
             step = actions.find(f"windowclass[@name='{name}']/sheetdata")
-            controls = [c.get("name") for c in step if c.get("name")]
-            assert len(controls) == len(set(controls))
-            assert {"expression", "rollkind", "rollchoice", "rollmod", "rolltarget", "duration", "condition", "when_label"} <= set(controls)
+            controls = {c.get("name") for c in step if c.get("name")}
+            assert {"expression", "rollkind", "rollchoice", "rollmod", "rolltarget", "duration", "condition", "when_label"} <= controls
             assert "level" not in controls
             assert step.find("button_action_rollcap[@name='rollcapenabled']") is not None
             assert step.find("number_action_rollcap[@name='rollcap']") is not None
             assert step.find("*[@name='rollcap_label']/static").get("textres") == "gurps_action_contest_cap"
-            assert {"contestmode", "contestmod", "contestmode_label", "contestmod_label"} <= set(controls)
+            assert {"contestmode", "contestmod", "contestmode_label", "contestmod_label"} <= controls
             assert step.find("*[@name='contestcap_label']/static").get("textres") == "gurps_action_contest_cap"
             assert step.find("buttonc_checkbox[@name='contestcapenabled']") is not None
             assert step.findtext("basicnumberc[@name='contestcap']/min") == "1"

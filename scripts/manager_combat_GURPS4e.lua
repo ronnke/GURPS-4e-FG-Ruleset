@@ -3,7 +3,6 @@
 -- attribution and copyright information.
 --
 
-local INIT_NOT_ROLLED = -10000;
 local MAX_SIZE_GRID_UNITS = 100;
 local MAX_RELATIVE_SIZE_BONUS = 4;
 
@@ -12,7 +11,6 @@ local _tVehicleCopies = { sm = "traits.sizemodifier", dr = "combat.dr" };
 local _tSortKeyFields = { "speed", "attributes.dexterity", "friendfoe", "name" };
 
 local _bSyncing = false;
-local _sSortOptCTSI = nil;
 
 local _fnActorStartTurn;
 local _fnActorEndTurn;
@@ -47,6 +45,15 @@ end
 function onTabletopInit()
 	CombatManagerGURPS4e.syncTurnOrder(true);
 	if Session.IsHost then
+		-- Imported entries can lack the public label normally supplied by
+		-- CoreRPG on add. Turn announcements also read this field.
+		for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
+			local sClass = DB.getValue(nodeCT, "link", "", "");
+			if (sClass == "npc" or sClass == "vehicle") and DB.getValue(nodeCT, "isidentified", 0) == 0
+					and DB.getValue(nodeCT, "nonid_name", "") == "" then
+				DB.setValue(nodeCT, "nonid_name", "string", Interface.getString("library_recordtype_empty_nonid_" .. sClass));
+			end
+		end
 		OptionsManager.registerCallback("RNDINIT", CombatManagerGURPS4e.onRandomInitOptionChanged);
 	end
 end
@@ -234,7 +241,6 @@ local function withTurnOrderSyncPaused(fnUpdate, ...)
 	local bOK, sError = pcall(fnUpdate, ...);
 	_bSyncing = bWasSyncing;
 	if not bOK then
-		_sSortOptCTSI = nil;
 		error(sError, 0);
 	end
 end
@@ -246,13 +252,21 @@ function syncTurnOrder(bForce)
 end
 
 function syncTurnOrderMain(bForce)
-	local tEntries = {};
+	-- Keep reads local to this sort. Most comparisons finish at speed,
+	-- so only fetch tie breakers for the entries that need them.
+	local tEntries, tKeys = {}, {};
 	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
 		table.insert(tEntries, nodeCT);
+		tKeys[nodeCT] = {};
 	end
-	_sSortOptCTSI = OptionsManager.getOption("CTSI");
-	table.sort(tEntries, CombatManagerGURPS4e.sortfuncGURPS);
-	_sSortOptCTSI = nil;
+	local function getKey(node, sField, vDefault)
+		local t = tKeys[node];
+		if t[sField] == nil then
+			t[sField] = DB.getValue(node, sField, vDefault);
+		end
+		return t[sField];
+	end
+	table.sort(tEntries, function(a, b) return CombatManagerGURPS4e.sortfuncGURPS(a, b, getKey); end);
 	for nPosition,nodeCT in ipairs(tEntries) do
 		CharManager.setValueIfChanged(nodeCT, "initresult", "number", nPosition);
 	end
@@ -294,10 +308,11 @@ local function isInitShown(sFaction, sOptCTSI)
 	return Session.IsHost or (sOptCTSI == "on") or ((sOptCTSI == "friend") and (sFaction == "friend"));
 end
 
-function sortfuncGURPS(node1, node2)
-	local sOptCTSI = _sSortOptCTSI or OptionsManager.getOption("CTSI");
-	local sFaction1 = DB.getValue(node1, "friendfoe", "");
-	local sFaction2 = DB.getValue(node2, "friendfoe", "");
+function sortfuncGURPS(node1, node2, getKey)
+	getKey = getKey or DB.getValue;
+	local sOptCTSI = not Session.IsHost and OptionsManager.getOption("CTSI");
+	local sFaction1 = getKey(node1, "friendfoe", "");
+	local sFaction2 = getKey(node2, "friendfoe", "");
 
 	local bShowInit1 = isInitShown(sFaction1, sOptCTSI);
 	local bShowInit2 = isInitShown(sFaction2, sOptCTSI);
@@ -306,14 +321,14 @@ function sortfuncGURPS(node1, node2)
 	end
 
 	if bShowInit1 then
-		local nSpeed1 = DB.getValue(node1, "speed", 0);
-		local nSpeed2 = DB.getValue(node2, "speed", 0);
+		local nSpeed1 = getKey(node1, "speed", 0);
+		local nSpeed2 = getKey(node2, "speed", 0);
 		if nSpeed1 ~= nSpeed2 then
 			return nSpeed1 > nSpeed2;
 		end
 
-		local nDX1 = DB.getValue(node1, "attributes.dexterity", 0);
-		local nDX2 = DB.getValue(node2, "attributes.dexterity", 0);
+		local nDX1 = getKey(node1, "attributes.dexterity", 0);
+		local nDX2 = getKey(node2, "attributes.dexterity", 0);
 		if nDX1 ~= nDX2 then
 			return nDX1 > nDX2;
 		end
@@ -324,8 +339,8 @@ function sortfuncGURPS(node1, node2)
 		return bFriend1;
 	end
 
-	local sName1 = DB.getValue(node1, "name", "");
-	local sName2 = DB.getValue(node2, "name", "");
+	local sName1 = getKey(node1, "name", "");
+	local sName2 = getKey(node2, "name", "");
 	if sName1 ~= sName2 then
 		return sName1 < sName2;
 	end
@@ -448,13 +463,14 @@ function onRandomInitOptionChanged()
 	if not Session.IsHost or isRandomInit() then
 		return;
 	end
-	CombatManager.callForEachCombatant(function(nodeCT)
-		DB.setValue(nodeCT, "speed", "number", ActorManagerGURPS4e.getCombatantBasicSpeed(nodeCT));
+	withTurnOrderSyncPaused(CombatManager.callForEachCombatant, function(nodeCT)
+		CharManager.setValueIfChanged(nodeCT, "speed", "number", ActorManagerGURPS4e.getCombatantBasicSpeed(nodeCT));
 	end);
+	CombatManagerGURPS4e.syncTurnOrder(false);
 end
 
-function rollEntryInit(nodeEntry)
-	CombatManagerGURPS4e.rollStandardEntryInit(CombatManagerGURPS4e.getEntryInitRecord(nodeEntry));
+function rollEntryInit(nodeEntry, tGroups)
+	CombatManagerGURPS4e.rollStandardEntryInit(CombatManagerGURPS4e.getEntryInitRecord(nodeEntry), tGroups);
 end
 
 function getEntryInitRecord(nodeEntry)
@@ -499,55 +515,66 @@ local function isInitType(nodeCT, sType)
 	return ActorManager.isRecordType(rActor, sType);
 end
 
+local function getInitGroup(nodeCT)
+	local sName = CombatManager.stripCreatureNumber(DB.getValue(nodeCT, "name", ""));
+	if sName ~= "" then
+		return string.format("%q%q", DB.getValue(nodeCT, "friendfoe", ""), sName);
+	end
+end
+
 function rollInit(sType)
 	local tNodesToRoll = {};
+	-- Only unselected or already rolled entries can supply a group speed.
+	-- This avoids writing temporary speeds to the tracker and rescanning
+	-- every combatant for each NPC.
+	local tGroups = OptionsManager.getOption("INIT") == "group" and {} or nil;
 	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
 		if isInitType(nodeCT, sType) then
 			table.insert(tNodesToRoll, nodeCT);
+		elseif tGroups then
+			local sGroup = getInitGroup(nodeCT);
+			if sGroup then
+				tGroups[sGroup] = nodeCT;
+			end
 		end
 	end
 
 	withTurnOrderSyncPaused(function()
 		for _,nodeCT in ipairs(tNodesToRoll) do
-			DB.setValue(nodeCT, "speed", "number", INIT_NOT_ROLLED);
-		end
-		for _,nodeCT in ipairs(tNodesToRoll) do
-			CombatManagerGURPS4e.rollEntryInit(nodeCT);
+			CombatManagerGURPS4e.rollEntryInit(nodeCT, tGroups);
 		end
 	end);
 	CombatManagerGURPS4e.syncTurnOrder(false);
 end
 
-local function getGroupInit(nodeEntry)
-	local sGroupName = CombatManager.stripCreatureNumber(DB.getValue(nodeEntry, "name", ""));
-	if sGroupName == "" then
-		return nil;
-	end
-
-	local nGroupInit = nil;
-	local sFaction = DB.getValue(nodeEntry, "friendfoe", "");
-	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
-		if (DB.getName(nodeCT) ~= DB.getName(nodeEntry))
-				and (DB.getValue(nodeCT, "friendfoe", "") == sFaction)
-				and (CombatManager.stripCreatureNumber(DB.getValue(nodeCT, "name", "")) == sGroupName) then
-			local nInit = DB.getValue(nodeCT, "speed", 0);
-			if nInit ~= INIT_NOT_ROLLED then
-				nGroupInit = nInit;
-			end
-		end
-	end
-	return nGroupInit;
-end
-
-function rollStandardEntryInit(tInit)
+function rollStandardEntryInit(tInit, tGroups)
 	if not tInit or not tInit.nodeEntry then
 		return;
 	end
 
-	if not ActorManager.isPC(ActorManager.resolveActor(tInit.nodeEntry)) and (OptionsManager.getOption("INIT") == "group") then
-		tInit.nInitMatch = getGroupInit(tInit.nodeEntry);
+	local nodeEntry = tInit.nodeEntry;
+	local sGroup = (tGroups or OptionsManager.getOption("INIT") == "group") and getInitGroup(nodeEntry);
+	if sGroup and not ActorManager.isPC(ActorManager.resolveActor(nodeEntry)) then
+		local nodeMatch;
+		if tGroups then
+			nodeMatch = tGroups[sGroup];
+		else
+			-- A standalone reroll can match any other entry.
+			local sID = DB.getName(nodeEntry);
+			for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
+				if DB.getName(nodeCT) ~= sID and getInitGroup(nodeCT) == sGroup then
+					nodeMatch = nodeCT;
+				end
+			end
+		end
+		if nodeMatch then
+			tInit.nInitMatch = DB.getValue(nodeMatch, "speed", 0);
+		end
 	end
 	CombatManagerGURPS4e.helperRollEntryInit(tInit);
+	if tGroups and sGroup then
+		tGroups[sGroup] = nodeEntry;
+	end
 end
 
 function helperRollEntryInit(tInit)

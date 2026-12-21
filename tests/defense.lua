@@ -830,7 +830,11 @@ do
 		queue.onDefenseResult(other,{sPendingDefense=entry.path,sType="dodge",nTotal=10,nTarget=11})
 		local final=take("hit",1)
 		assert(final.nPotentialHits==3 and final.sWeapon=="Rifle" and final.sDefender==other.path)
-		DB.setValue(burst,"rof","string","2x3")
+		for _,rof in ipairs({"2 X 3", "2×3", "2x3"}) do
+			DB.setValue(burst,"rof","string",rof)
+			local shots, multiplier = ActionRanged.getRateOfFire(burst)
+			assert(shots == 2 and multiplier == 3)
+		end
 		DB.setValue(burst,"rcl","string","1")
 		local ranged=ActionRanged.getRoll(pc,burst.path)
 		assert(ranged.nRoF==2 and ranged.nRoFMultiplier==3 and ActionRanged.getRapidFireHits(ranged,6,13)==6)
@@ -2013,6 +2017,10 @@ do
 		apply.sTotal="invalid"
 		receiveDamage(apply)
 		apply.sTotal=total
+		local divisor = apply.sDivisor
+		apply.sDivisor="1e999"
+		receiveDamage(apply)
+		apply.sDivisor=divisor
 		apply.sCharacter=foe.path
 		receiveDamage(apply)
 		apply.sCharacter=pc.path

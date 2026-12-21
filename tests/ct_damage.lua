@@ -426,13 +426,16 @@ assert(actor.injury==9 and shock and manual and undo.visible and #hits==1)
 queue.undoHit()
 assert(actor.injury==0 and not shock and not manual and not undo.visible and #hits==2)
 print("PASS failed injury chat still completes the review, follow-up and undo")
-for _,settings in ipairs({{"off","prompt"},{"all","off"}}) do
-	scope,knockdown=unpack(settings)
-	review.applyDamage()
-	assert(actor.injury==9 and shock and not manual and not queued and undo.visible)
-	queue.undoHit()
-	assert(actor.injury==0 and not shock and not undo.visible and queue.getWindows(true)[1]==review)
+for cycle=1,(stressTest and 5000 or 1) do
+	for _,settings in ipairs({{"off","prompt"},{"all","off"}}) do
+		scope,knockdown=unpack(settings)
+		review.applyDamage()
+		assert(actor.injury==9 and shock and not manual and not queued and undo.visible)
+		queue.undoHit()
+		assert(actor.injury==0 and not shock and not undo.visible and queue.getWindows(true)[1]==review)
+	end
 end
+if stressTest then print("PASS 10000 damage and undo cycles") end
 scope,knockdown="all","prompt"
 print("PASS major wound undo when injury rolls are disabled")
 review.injury.setValue(2)

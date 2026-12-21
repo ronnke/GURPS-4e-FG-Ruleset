@@ -212,6 +212,14 @@ assert(ps.getPreview(b, "Per") == "9")
 assert(ps.getRoll(a, " stealth ").sAbilityNode == skill.path)
 assert(not ps.getRoll(b, "stealth") and not ps.getRoll(a, "stea"))
 ModifierStack.setFreeAdjustment(3)
+do
+	local getRoll = ps.getRoll
+	ps.getRoll = function() error("party lookup failed") end
+	local ok, err = pcall(ps.rollParty, "per", true)
+	ps.getRoll = getRoll
+	assert(not ok and err:find("party lookup failed"))
+	assert(not ModifierManager.isLocked() and ModifierStack.getSum() == 3)
+end
 ps.rollParty("per", true)
 assert(#checks == 2 and checks[1].bSecret and checks[2].bSecret)
 assert(checks[1].nMod == 5 and checks[2].nMod == 3)

@@ -132,7 +132,7 @@ local function tidyMultiplier(sDamage)
 end
 
 function limitDamage(nTotal, sDamageType)
-	if (nTotal <= 0) and StringManagerGURPS4e.containsAny({ "cr" }, sDamageType) then
+	if (nTotal <= 0) and StringManagerGURPS4e.containsAny({ "cr" }, sDamageType or "") then
 		return 0, "[NO DAMAGE]";
 	elseif nTotal < 1 then
 		return 1, "[MINIMUM 1 DAMAGE]";

@@ -118,3 +118,14 @@ callbacks.PROMPTCONTEST()
 assert(not prompts.getPrompt("second") and prompts.getPrompt("defense") and sent[3]=="on")
 assert(select(3,prompts.getPage("defense",0))==1)
 print("PASS client sync on join and option changes withdraws only affected contest pages without rolling")
+
+for i=1,8 do
+	prompts.queuePrompt({sId="page"..i, bDamage=i%2==1, bWaiting=i==4})
+end
+prompts.dismissMatching(function(t) return t.bDamage or t.bWaiting end)
+assert(not prompts.getPrompt("page4"))
+for i,id in ipairs({"defense","page2","page6","page8"}) do
+	local current, index, count = prompts.getPage("defense",i-1)
+	assert(current == id and index == i and count == 4)
+end
+print("PASS bulk prompt withdrawal preserves remaining page order and clears waiting requests")

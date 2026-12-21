@@ -18,18 +18,6 @@
 			<embed />
 		</tab>
 		<tab merge="add">
-			<name>systems</name>
-			<resource>tab_systems</resource>
-			<class>vehicle_systems</class>
-			<embed />
-		</tab>
-		<tab merge="add">
-			<name>combat</name>
-			<resource>tab_combat</resource>
-			<class>vehicle_combat</class>
-			<embed />
-		</tab>
-		<tab merge="add">
 			<name>notes</name>
 			<resource>tab_notes</resource>
 			<class>record_content_text</class>
@@ -165,37 +153,4 @@
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="vehicle_systems">
-		<sheetdata>
-			<anchor_column name="columnanchor" />
-
-			<label_charsheet name="TBA">
-				<anchored height="20">
-					<top parent="columnanchor" anchor="bottom" relation="relative" offset="10" />
-					<left />
-					<right />
-				</anchored>
-				<static text="IN DEVELOPMENT" />
-				<center />
-				<color>#808080</color>
-			</label_charsheet>
-		</sheetdata>
-	</windowclass>
-
-	<windowclass name="vehicle_combat">
-		<sheetdata>
-			<anchor_column name="columnanchor" />
-
-			<label_charsheet name="TBA">
-				<anchored height="20">
-					<top parent="columnanchor" anchor="bottom" relation="relative" offset="10" />
-					<left />
-					<right />
-				</anchored>
-				<static text="IN DEVELOPMENT" />
-				<center />
-				<color>#808080</color>
-			</label_charsheet>
-		</sheetdata>
-	</windowclass>
 </root>

@@ -110,12 +110,7 @@ function onCheckResult(rSource, rRoll, nTotal, nTarget)
 	end
 end
 
-function rollParty(sQuery, bSecret, tOptions)
-	if not Session.IsHost then
-		return;
-	end
-	tOptions = tOptions or {};
-	ModifierManager.lock();
+local function rollMembers(sQuery, bSecret, tOptions)
 	local sDesc, nMod = ModifierStack.getStack(true);
 	local tStack = { sDesc = sDesc, nMod = nMod };
 	for _,rActor in ipairs(PartyManager.getPartyActors()) do
@@ -133,5 +128,18 @@ function rollParty(sQuery, bSecret, tOptions)
 			ActionsManagerGURPS4e.performAction(nil, rActor, rRoll);
 		end
 	end
-	ModifierManager.unlock(tStack.bHeld);
+	return tStack.bHeld;
+end
+
+function rollParty(sQuery, bSecret, tOptions)
+	if not Session.IsHost then
+		return;
+	end
+	-- Only the stack is shared. Each member flushes its own effect updates.
+	ModifierManager.lock();
+	local bOK, vHeld = pcall(rollMembers, sQuery, bSecret, tOptions or {});
+	ModifierManager.unlock(bOK and vHeld);
+	if not bOK then
+		error(vHeld, 0);
+	end
 end

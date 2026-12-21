@@ -146,6 +146,9 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - A fractional armor divisor, such as (0.5), treats DR 0 as DR 1 (B378).
 
 ### Characters
+- Character imports preserve current and maximum HP and FP when version information is missing. Missing current values use the maximum less any recorded injury or fatigue. Explicit zero and negative values are kept.
+- Legacy imports retain languages, weapon modes and nonnumeric item prices. Ability type cleanup preserves custom suffixes and existing level adjustments.
+- Characters missing their encumbrance table can recover Move, Dodge and weight thresholds from their basic attributes. Existing table entries keep their values.
 - Point totals include all disadvantages and refresh on change.
 - Hyphenated skill names (Fast-Talk) are no longer cut short.
 - Will, Per and Tech skills recalculate.
@@ -153,12 +156,14 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Resources default to 0, and a maximum of 0 means no maximum.
 
 ### Interface
+- Unidentified NPCs and vehicles without a public name show **Unidentified** in the player tracker. Restored entries use the public name in turn announcements.
 - The item, vehicle and NPC library lists have their tooltips.
 - Minimized advantage, disadvantage and feature windows show their type in the tooltip.
 - The "Delete Effect" CT menu entry shows its icon.
 - Sharing a library skill, spell or power to chat no longer repeats the "Type" line.
 
 ## Removed
+- The empty **Systems** and **Combat** tabs on vehicle sheets. Vehicle details, notes and combat tracker controls remain available.
 - The Half Move/Dodge checkbox on the sheet and combat tracker, replaced by the automatic effect.
 - The effect unit button (SEC+/SEC/MIN/HR/DAY), replaced by the expiration button.
 - The plain Cover condition button. Choose the level of cover from **Effects → Custom**.

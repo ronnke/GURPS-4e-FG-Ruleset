@@ -121,13 +121,7 @@ local function throwAsHost(t, rTarget)
 end
 
 function getHostList(nodeCT)
-	local nodeList = DB.createNode(DB.getPath(HOST_QUEUE, DB.getPath(nodeCT)));
-	for _,node in ipairs(DB.getChildList(nodeList)) do
-		if not _tPending[DB.getPath(node)] then
-			DB.deleteNode(node);
-		end
-	end
-	return nodeList;
+	return RequestManager.getHostList(HOST_QUEUE, nodeCT, _tPending);
 end
 
 local function queueHost(t, rSource, rTarget)
@@ -236,6 +230,21 @@ local function finish(t, rRoll, nTotal)
 	t.fnFinish(actor, action, targets);
 end
 
+local function prepareResponse(t, rSource, rTarget, rRoll)
+	ActionsManager.applyModifiers(rTarget, rSource, rRoll, true);
+	t.sAbility = rRoll.sAbilityNode;
+	t.sCheck = rRoll.sTargetDesc;
+	if t.sMode == "regular" then
+		local _, nScore = ActionsManagerGURPS4e.getCheckValues(rRoll);
+		ContestManager.prepareRegular(t.tContext, nScore);
+		if t.tContext.nOriginalDefense then
+			-- The summary explains the conversion from the original modified score.
+			rRoll.nTarget, rRoll.nMod, rRoll.sTargetWork = t.tContext.nDefense, 0, nil;
+		end
+	end
+	requestRoll(t, rTarget, rSource, rRoll);
+end
+
 function start(rSource, rTarget, step, tContext, bSecret, fnValidate, fnFinish, opening)
 	local sMode = ContestManager.getOptions(step);
 	local t = { sMode = sMode, tContext = tContext, fnValidate = fnValidate, fnFinish = fnFinish };
@@ -272,20 +281,7 @@ function start(rSource, rTarget, step, tContext, bSecret, fnValidate, fnFinish, 
 	-- This is the target's passive response, independent of either user's stack
 	-- and any actions attached to the target's skill.
 	rRoll.bSecret = bSecret;
-	ActionsManager.lockModifiers();
-	ActionsManager.applyModifiers(rTarget, rSource, rRoll, true);
-	t.sAbility = rRoll.sAbilityNode;
-	t.sCheck = rRoll.sTargetDesc;
-	if sMode == "regular" then
-		local _, nScore = ActionsManagerGURPS4e.getCheckValues(rRoll);
-		ContestManager.prepareRegular(tContext, nScore);
-		if tContext.nOriginalDefense then
-			-- The summary explains the conversion from the original modified score.
-			rRoll.nTarget, rRoll.nMod, rRoll.sTargetWork = tContext.nDefense, 0, nil;
-		end
-	end
-	requestRoll(t, rTarget, rSource, rRoll);
-	ActionsManager.unlockModifiers(false);
+	ActionsManagerGURPS4e.withLockedModifiers(prepareResponse, t, rSource, rTarget, rRoll);
 end
 
 function onResult(rActor, rRoll)

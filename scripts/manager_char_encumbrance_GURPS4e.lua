@@ -79,8 +79,8 @@ function onBasicLiftChange(nodeField)
 	setLevelFields(DB.getChild(nodeField, "..."), "_weight", "string", tWeights);
 end
 
-function onBasicMoveChange(nodeField)
-	local nBasicMove = tonumber(string.match(DB.getValue(nodeField, "", ""), "%d+"));
+local function getLevelMoves(sBasicMove)
+	local nBasicMove = tonumber(string.match(sBasicMove, "%d+"));
 	local tMoves = {};
 	if nBasicMove then
 		for i,nFifths in ipairs(_tEncumbranceMoveFifths) do
@@ -91,7 +91,11 @@ function onBasicMoveChange(nodeField)
 			tMoves[i - 1] = tostring(nMove);
 		end
 	end
-	setLevelFields(DB.getChild(nodeField, "..."), "_move", "string", tMoves);
+	return tMoves;
+end
+
+function onBasicMoveChange(nodeField)
+	setLevelFields(DB.getChild(nodeField, "..."), "_move", "string", getLevelMoves(DB.getValue(nodeField, "", "")));
 end
 
 function onEncumbranceFieldChange(nodeField)
@@ -112,8 +116,50 @@ function getDodgeBase(nodeChar)
 	return math.floor(nBasicSpeed) + 3;
 end
 
+-- Some exports omit the encumbrance table. Rebuild absent values only,
+-- before recalculation can replace current Move and Dodge with zero.
+function restoreMissingLevels(nodeChar)
+	local nodeMove = DB.getChild(nodeChar, "encumbrance.enc0_move");
+	local nodeDodge = DB.getChild(nodeChar, "encumbrance.enc0_dodge");
+	if nodeMove and nodeDodge and DB.getChild(nodeChar, "encumbrance.enc0_weight") then
+		return;
+	end
+	-- A character with no base values may have only a hand-entered
+	-- current score. Do not trigger a recalculation that would erase it.
+	local tMoves = getLevelMoves(DB.getValue(nodeChar, "attributes.basicmove", ""));
+	local nDodge = DB.getValue(nodeChar, "encumbrance.enc0_dodge") or CharEncumbranceManagerGURPS4e.getDodgeBase(nodeChar);
+	if not (nodeMove or tMoves[0]) or not nDodge then
+		return;
+	end
+	local nLift = CharEncumbranceManagerGURPS4e.parseWeight(DB.getValue(nodeChar, "attributes.basiclift", ""));
+	if nLift == 0 and not DB.getChild(nodeChar, "attributes.basiclift") then
+		nLift = CharEncumbranceManagerGURPS4e.calcBasicLift(DB.getValue(nodeChar, "attributes.strength", 0));
+	end
+	local bChanged = false;
+	local function fill(sField, sType, v)
+		if v and not DB.getChild(nodeChar, sField) then
+			DB.setValue(nodeChar, sField, sType, v);
+			bChanged = true;
+		end
+	end
+	_bSettingLevels = true;
+	for i = 0, 4 do
+		local sPrefix = "encumbrance.enc" .. i;
+		fill(sPrefix .. "_move", "string", tMoves[i]);
+		fill(sPrefix .. "_dodge", "number", math.max(0, nDodge - i));
+		if nLift > 0 then
+			fill(sPrefix .. "_weight", "string", CharEncumbranceManagerGURPS4e.formatWeight(nLift * _tEncumbranceMultipliers[i + 1]));
+		end
+	end
+	_bSettingLevels = false;
+	if bChanged then
+		CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
+	end
+end
+
 function initDodgeBase()
 	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
+		CharEncumbranceManagerGURPS4e.restoreMissingLevels(nodeChar);
 		if not DB.getChild(nodeChar, "encumbrance.dodgebase") then
 			local nBase = CharEncumbranceManagerGURPS4e.getDodgeBase(nodeChar);
 			if nBase and (DB.getValue(nodeChar, "encumbrance.enc0_dodge", 0) ~= 0) then
@@ -141,6 +187,9 @@ function onBasicSpeedChange(nodeField)
 end
 
 function onNoEncumbranceDodgeChange(nodeField)
+	if _bSettingLevels then
+		return;
+	end
 	local nDodge = DB.getValue(nodeField, "", 0);
 	local tDodges = {};
 	for nLevel = 1, 4 do
