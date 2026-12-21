@@ -11,12 +11,29 @@ local _tActionLists = {
 	["traits.adslist"] = true, ["traits.perkslist"] = true, ["traits.disadslist"] = true,
 	["traits.quirkslist"] = true, ["traits.featureslist"] = true,
 };
-local _tIcons = { roll = "button_roll", heal = "button_action_heal", damage = "button_action_damage", effect = "button_action_effect" };
+local _tIcons = { roll = "button_roll", contest = "button_action_parry", heal = "button_action_heal", damage = "button_action_damage", effect = "button_action_effect" };
 local _tEffectFields = { unit = "sUnits", expiration = "sExpiration", initsource = "sInitSource" };
 local _tUnitLabels = { minute = "min", hour = "hr", day = "day" };
 
+DEFAULT_CAP = 16;
+
+function normalizeCap(nValue)
+	return math.max(1, math.floor(tonumber(nValue) or DEFAULT_CAP));
+end
+
+function getRollCap(step)
+	if step and DB.getValue(step, "rollcapenabled", 0) == 1 then
+		return AbilityActionManager.normalizeCap(DB.getValue(step, "rollcap", DEFAULT_CAP));
+	end
+end
+
+function saveRollCap(step, bEnabled, nValue)
+	DB.setValue(step, "rollcap", "number", AbilityActionManager.normalizeCap(nValue));
+	DB.setValue(step, "rollcapenabled", "number", bEnabled and 1 or 0);
+end
+
 function getActionTypes()
-	return { "roll", "heal", "damage", "effect" };
+	return { "roll", "contest", "heal", "damage", "effect" };
 end
 
 function getSheetActionLists(bNPC)
@@ -127,12 +144,17 @@ function canEdit(node)
 end
 
 function showFields(w, sType, bOpening, bReadOnly)
-	w.expression.setVisible(sType ~= "roll");
+	local bContest = sType == "contest";
+	for _,key in ipairs({ "contestmode", "contestmode_label", "contestmod", "contestmod_label", "contestcapenabled", "contestcap", "contestcap_label" }) do
+		w[key].setVisible(bContest);
+	end
+	w.expression.setVisible(sType ~= "roll" and not bContest);
 	w.expression_label.setVisible(sType ~= "roll");
 	w.rollkind.showPicker(sType == "roll", bOpening, bReadOnly);
-	w.seqtarget.setVisible(sType ~= "roll");
-	w.condition.setVisible(not bOpening);
-	w.when_label.setVisible(not bOpening);
+	w.contestkind.showPicker(bContest, bReadOnly);
+	w.seqtarget.setVisible(sType ~= "roll" and not bContest);
+	w.condition.setVisible(not bOpening and not bContest);
+	w.when_label.setVisible(not bOpening and not bContest);
 	w.builder.setVisible(sType == "effect" and not bReadOnly);
 	w.expiration.setVisible(sType == "effect");
 	AbilityActionManager.updateEffectControls(w);
@@ -147,7 +169,10 @@ function showFields(w, sType, bOpening, bReadOnly)
 end
 
 function getStepTarget(step, node)
-	if DB.getValue(step, "type", "") == "roll" then
+	local sType = DB.getValue(step, "type", "");
+	if sType == "contest" then
+		return "targets";
+	elseif sType == "roll" then
 		return "self";
 	end
 	local sTarget = DB.getValue(step, "seqtarget", "");
@@ -162,13 +187,17 @@ end
 function updateEffectControls(w)
 	local sExpire = w.expiration.getValue();
 	local bTimed = w.expiration.isVisible() and sExpire ~= "perm";
-	local bDuration = bTimed and sExpire ~= "endnext";
+	local bDuration = bTimed and EffectDurationManager.usesActionDuration(sExpire);
+	w.duration_label.setVisible(bDuration);
 	w.duration.setVisible(bDuration);
 	w.unit.setVisible(bDuration);
 	w.initsource.setVisible(bTimed);
-	if sExpire == "perm" and w.duration.getValue() ~= 0 and not AbilityActionManager.isTrackerAction(w)
+	if sExpire == "perm" and tostring(w.duration.getValue()) ~= "0" and not AbilityActionManager.isTrackerAction(w)
 			and AbilityActionManager.canEdit(w.getDatabaseNode()) then
-		w.duration.setValue(0);
+		w.duration.setValue("0");
+		if w.commitDuration then
+			w.commitDuration();
+		end
 	end
 end
 
@@ -187,6 +216,14 @@ function getOrderedSteps(node)
 	return tSteps;
 end
 
+local function saveOrder(tSteps)
+	for n,part in ipairs(tSteps) do
+		if DB.getValue(part, "steporder", 0) ~= n then
+			DB.setValue(part, "steporder", "number", n);
+		end
+	end
+end
+
 function moveStep(step, nDirection)
 	if not step or (nDirection ~= -1 and nDirection ~= 1) or not AbilityActionManager.canEdit(step) then
 		return;
@@ -203,11 +240,11 @@ function moveStep(step, nDirection)
 				return;
 			end
 			tSteps[i], tSteps[j] = tSteps[j], tSteps[i];
-			for n,part in ipairs(tSteps) do
-				if DB.getValue(part, "steporder", 0) ~= n then
-					DB.setValue(part, "steporder", "number", n);
-				end
+			if ContestManager.getStep(node, tSteps) == false then
+				ChatManager.SystemMessage(Interface.getString("gurps_sequence_contest_invalid"));
+				return;
 			end
+			saveOrder(tSteps);
 			return true;
 		end
 	end
@@ -274,6 +311,15 @@ function addAction(nodeAbility, sType)
 	if not _tIcons[sType] or not nodeAbility or DB.isReadOnly(nodeAbility) then
 		return;
 	end
+	local tSteps, nPosition;
+	if sType == "contest" then
+		tSteps = AbilityActionManager.getOrderedSteps(nodeAbility);
+		nPosition = ContestManager.getPosition(nodeAbility);
+		if not nPosition or ContestManager.getStep(nodeAbility, tSteps) ~= nil then
+			ChatManager.SystemMessage(Interface.getString("gurps_sequence_contest_invalid"));
+			return;
+		end
+	end
 	local nOrder = 0;
 	for _,step in ipairs(DB.getChildList(nodeAbility, "gurpsactions")) do
 		nOrder = math.max(nOrder, DB.getValue(step, "steporder", 0));
@@ -282,7 +328,12 @@ function addAction(nodeAbility, sType)
 	local nodeAction = nodeList and DB.createChild(nodeList);
 	if nodeAction then
 		DB.setValue(nodeAction, "type", "string", sType);
-		DB.setValue(nodeAction, "steporder", "number", nOrder + 1);
+		if nPosition then
+			table.insert(tSteps, nPosition, nodeAction);
+			saveOrder(tSteps);
+		else
+			DB.setValue(nodeAction, "steporder", "number", nOrder + 1);
+		end
 	end
 	return nodeAction;
 end
@@ -328,8 +379,8 @@ local function getContext(nodeAction)
 			PowerActionManagerCore.getActionText(nodeAction);
 end
 
-local function findNamedRoll(rActor, sText)
-	local sTag = EffectManagerGURPS4e.getAttributeTag(sText);
+local function findNamedRoll(rActor, sText, bSkillOnly)
+	local sTag = not bSkillOnly and EffectManagerGURPS4e.getAttributeTag(sText);
 	if sTag then
 		return "attribute", sTag;
 	end
@@ -337,7 +388,7 @@ local function findNamedRoll(rActor, sText)
 	local sQuery = sText:lower();
 	local sMatch, sRef;
 	if sheet then
-		local tLists = ActorManager.isPC(rActor) and _tKinds or _tNPCKinds;
+		local tLists = ActorManager.isPC(rActor) and (bSkillOnly and { skilllist = true } or _tKinds) or _tNPCKinds;
 		for sList in pairs(tLists) do
 			for _,node in ipairs(DB.getChildList(sheet, "abilities." .. sList)) do
 				if StringManager.trim(DB.getValue(node, "name", "")):lower() == sQuery then
@@ -391,6 +442,24 @@ function getSelectedCheck(rActor, sList, sRef)
 	end
 end
 
+function getOpposingCheck(rTarget, step)
+	local sName = AbilityActionManager.getText(step);
+	local sKind = DB.getValue(step, "contestkind", "");
+	local rRoll;
+	if sKind == "attribute" then
+		rRoll = AbilityActionManager.getSelectedCheck(rTarget, "attribute", sName);
+	elseif sKind ~= "skill" and sName:match("^%d+$") then
+		rRoll = ActionAbility.getRoll("SKILL", sName, tonumber(sName));
+	else
+		local sList, sRef = findNamedRoll(rTarget, sName, sKind == "skill");
+		rRoll = AbilityActionManager.getSelectedCheck(rTarget, sList, sRef);
+	end
+	if ActionsManagerGURPS4e.getRollTargetNumber(rRoll) > 0 then
+		rRoll.nMod = DB.getValue(step, "contestmod", 0);
+		return rRoll;
+	end
+end
+
 function saveRollSelection(step, sList, sRef, sName)
 	DB.setValue(step, "rolllist", "string", sList);
 	DB.setValue(step, "rollref", "string", sRef);
@@ -413,6 +482,7 @@ local function resolveCheck(nodeAction, rActor, sName, sText)
 	end
 	if ActionsManagerGURPS4e.getRollTargetNumber(rRoll) > 0 then
 		rRoll.nMod = (rRoll.nMod or 0) + DB.getValue(nodeAction, "rollmod", 0);
+		rRoll.nGurpsRollCap = AbilityActionManager.getRollCap(nodeAction);
 		return rRoll;
 	end
 	if sLookup or sList ~= "" or sRef ~= "" then
@@ -427,12 +497,16 @@ function getCheckTooltip(rActor, rRoll)
 		sText = string.format("%s (%s %+d = %d)", rRoll.sTargetDesc, rRoll.nTarget, rRoll.nMod,
 			ActionsManagerGURPS4e.getRollTargetNumber(rRoll) + rRoll.nMod);
 	end
+	if rRoll.nGurpsRollCap then
+		sText = string.format("%s / %s %d", sText, Interface.getString("gurps_action_contest_cap"), rRoll.nGurpsRollCap);
+	end
 	local sPreview = ActionsManagerGURPS4e.getRollPreviewText(rActor, rRoll);
 	return sPreview and (sText .. "\r" .. sPreview) or sText;
 end
 
 local function getEffect(nodeAction, sText)
 	local rEffect = EffectManager.decodeEffectFromText(sText);
+	local sDuration;
 	if rEffect then
 		rEffect.nDuration = math.max(0, DB.getValue(nodeAction, "duration", 0));
 		for field,key in pairs(_tEffectFields) do
@@ -441,23 +515,28 @@ local function getEffect(nodeAction, sText)
 				rEffect[key] = sValue;
 			end
 		end
-		if rEffect.sExpiration == "perm" or rEffect.sExpiration == "endnext" then
+		if not EffectDurationManager.usesActionDuration(rEffect.sExpiration) then
 			rEffect.nDuration = 0;
 			rEffect.sUnits = "";
+		else
+			local sExpression = DB.getValue(nodeAction, "durationexpr", "");
+			if sExpression ~= "" then
+				sDuration = sExpression;
+			end
 		end
 	end
-	return rEffect;
+	return rEffect, sDuration;
 end
 
 local function getEffectTooltip(nodeAction, sText)
-	local rEffect = getEffect(nodeAction, sText);
+	local rEffect, sDuration = getEffect(nodeAction, sText);
 	if not rEffect then
 		return sText;
 	end
-	if rEffect.nDuration > 0 then
+	if sDuration or rEffect.nDuration > 0 then
 		local sSuffix = _tUnitLabels[rEffect.sUnits] or _tUnitLabels[rEffect.sExpiration] or "rnd";
 		local sUnit = Interface.getString("effect_label_durunit" .. sSuffix);
-		sText = string.format("%s (%d %s)", sText, rEffect.nDuration, sUnit);
+		sText = string.format("%s (%s %s)", sText, sDuration or rEffect.nDuration, sUnit);
 	end
 	local sExpiry = rEffect.sExpiration;
 	if sExpiry and sExpiry ~= "" then
@@ -493,6 +572,15 @@ local function getStepTooltip(nodeAction, tData)
 end
 
 function getTooltip(nodeAction, tData)
+	if tData.sType == "contest" then
+		local sMode, bCap, nCap = ContestManager.getOptions(nodeAction);
+		sMode = ContestManager.getModeLabel(sMode);
+		if bCap then
+			sMode = string.format("%s / %s %d", sMode, Interface.getString("gurps_action_contest_cap"), nCap);
+		end
+		return string.format("%s / %s %+d\r%s", sMode, AbilityActionManager.getText(nodeAction),
+			DB.getValue(nodeAction, "contestmod", 0), Interface.getString("gurps_action_contest_run"));
+	end
 	local sName = StringManager.trim(DB.getValue(nodeAction, "name", ""));
 	local sText = getStepTooltip(nodeAction, tData);
 	local tDetails = {};
@@ -520,7 +608,8 @@ function getLinkedRolls(nodeAction, rActor, sName)
 	if not _tIcons[tData.sType] then
 		return {};
 	end
-	return PowerActionManagerCore.callActionTypeFunction("fnGetGurpsRolls", nodeAction, tData) or {};
+	local tRolls, sDuration = PowerActionManagerCore.callActionTypeFunction("fnGetGurpsRolls", nodeAction, tData);
+	return tRolls or {}, sDuration;
 end
 
 function buildLinkedRolls(nodeAction, tData)
@@ -536,16 +625,21 @@ function buildLinkedRolls(nodeAction, tData)
 	elseif sType == "damage" then
 		return ActionDamage.getRolls(rActor, sName, "", sText);
 	elseif sType == "effect" then
-		local rEffect = getEffect(nodeAction, sText);
+		local rEffect, sDuration = getEffect(nodeAction, sText);
 		if rEffect then
-			return { ActionEffect.getRoll(rActor, rEffect, {}) };
+			return { ActionEffect.getRoll(rActor, rEffect, {}) }, sDuration;
 		end
 	end
 	return {};
 end
 
 function perform(nodeAction, tData)
+	if tData.sType == "contest" then
+		ChatManager.SystemMessage(Interface.getString("gurps_action_contest_run"));
+		return;
+	end
 	local rActor, sName, sText = getContext(nodeAction);
+	local rEffect;
 	if not rActor then
 		return;
 	end
@@ -560,6 +654,16 @@ function perform(nodeAction, tData)
 	elseif sText == "" then
 		ChatManager.SystemMessage(Interface.getString("gurps_action_hint_" .. tData.sType));
 		return;
+	elseif tData.sType == "effect" then
+		-- Direct clicks and drags never inherit a previous sequence's result.
+		local sDuration;
+		rEffect, sDuration = getEffect(nodeAction, sText);
+		if sDuration then
+			EffectDurationManager.resolveActionDuration(sDuration);
+			return;
+		elseif not EffectManagerGURPS4e.resolveRollMargins(sText) then
+			return;
+		end
 	end
 	if not tData.draginfo and AbilityActionManager.getStepTarget(nodeAction) == "self" then
 		local rolls = AbilityActionManager.getLinkedRolls(nodeAction, rActor, sName);
@@ -573,7 +677,6 @@ function perform(nodeAction, tData)
 	elseif tData.sType == "damage" then
 		ActionDamage.performRoll(tData.draginfo, rActor, sName, "", sText);
 	elseif tData.sType == "effect" then
-		local rEffect = getEffect(nodeAction, sText);
 		if rEffect then
 			ActionEffect.performRoll(tData.draginfo, rActor, rEffect);
 		else

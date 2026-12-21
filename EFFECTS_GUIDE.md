@@ -1,353 +1,548 @@
-# GURPS 4e Ruleset: Effects Guide
+# GURPS 4e Effects Guide
 
-How to write effects for the GURPS 4e ruleset (v3.20.0) in Fantasy Grounds Unity. Effects work on combatants in the Combat Tracker (CT).
+An effect can change a roll, record a condition or do something each turn. Apply it to a combatant in the Combat Tracker (CT). That combatant is the **bearer**.
 
-The GM can also build an effect without typing it. The edit button on an effect in the CT or the Effects window opens the **Effect Builder**, which lists the parts of the effect in plain words, picks tags, amounts, filters and conditions from lists, and shows the effect text as it changes. Hover over a choice to see what it does. It warns about common mistakes, and keeps any part you do not change exactly as written. **Apply** saves the effect.
+This guide covers the GURPS 4e ruleset v3.20.0 for Fantasy Grounds Unity.
 
-## 1. Structure
+[Write an effect](#write-an-effect) · [Rolls and Move](#rolls-and-move) · [Damage and injury](#damage-and-injury) · [Healing and FP](#healing-and-fp) · [Conditions](#conditions) · [Timing](#timing) · [Presets](#presets) · [Injury rolls](#injury-rolls) · [Combat actions](#combat-actions) · [Troubleshooting](#if-an-effect-seems-to-do-nothing)
 
+## Write an effect
+
+Suppose a fighter chooses All-Out Defense to improve Dodge. The **All Out Defense (Dodge)** preset uses this text.
+
+```text
+All Out Defense (Dodge); DEF: +2 dodge; ATK: disabled
 ```
+
+1. **Start with a name.** `All Out Defense (Dodge)` is the name you see in the CT.
+2. **Choose a tag and an amount.** `DEF: +2` adds 2 to active defenses.
+3. **Narrow the bonus.** The filter `dodge` limits it to Dodge. Dodge 9 becomes 11. Parry and Block stay the same.
+4. **Separate each change with a semicolon.** `ATK: disabled` prevents the fighter from rolling attacks.
+5. **Set the duration separately.** To match the preset, choose the recipient's turn, duration **1**, and expiration at the **start** of the turn. Apply it to the fighter on their turn. It ends at the start of their next turn.
+
+In **Effects → Custom**, drag the preset onto the fighter's CT entry or create your own effect and paste in the text above.
+
+**Effect Builder.** The GM can open the builder with the edit button on an effect in the Effects window or CT. Choose a preset or add parts, hover over choices for help, and check the preview and warnings. Click **Apply** to save. The builder keeps unedited parts as written.
+
+### Choose the bearer
+
+For these five pairs, use the plain tag to change what the bearer does. Use the `@` tag to change what someone else does to the bearer.
+
+| Change | On the acting combatant | On the other participant |
+|---|---|---|
+| Attack | `ATK` on the attacker | `@ATK` on the defender |
+| Active defense | `DEF` on the defender | `@DEF` on the attacker |
+| Damage | `DMG` on the attacker | `@DMG` on the recipient, before DR |
+| Injury | `INJ` on the attacker | `@INJ` on the recipient, after DR and wounding |
+| Healing | `HEAL` on the healer | `@HEAL` on the recipient |
+
+For example, `Cover (Light); @ATK: -2 ranged` goes on the combatant behind cover. Anyone making a ranged attack against that combatant takes −2.
+
+**Targeting an effect** restricts it to interactions with selected combatants. Suppose a successful Feint gives one opponent −2 to defend against the fighter's next attack.
+
+1. Put `Feint; @DEF: -2` on the fighter. Target the effect at that opponent.
+2. Have the fighter attack the opponent. If the opponent is a PC with only that fighter's public attacks pending, the player can roll directly from the character sheet with no target selected. Dodge 11 becomes 9.
+3. Remove the effect after the attack.
+
+**Choosing the attacker.** A single selected target or a direct drop takes priority. If several different attackers are waiting, select the attacker as the defender's only target or drag the defense onto that attacker. A completed sheet defense clears the oldest matching public attack from the GM's helper. For a secret attack or a hidden attacker, the GM can use the helper directly.
+
+### Write the parts
+
+A plain text part can serve as a name or reminder. For a modifier, use an uppercase tag followed immediately by a colon. Leave a space between the amount and the first filter. The name and filters are optional.
+
+```text
 Name; TAG: amount filter, filter; TAG: amount
-Prone; ATK: -4 melee; DEF: -3; @ATK: -2 ranged; MOVE: =1
 ```
 
-- **Parts** are separated by semicolons.
-- **Name**: a part with no tag. The first one names the effect.
-- **TAG:** what the part changes (section 3). Capitals, ending in a colon.
-- **Amount**: how much it changes (section 2).
-- **Filters**: words that limit what the part applies to, **separated by commas**. No filters means everything the tag reads. `!word` leaves out anything with that word.
-- **`@`** in front of a tag puts it on the other side of the roll: `@ATK: -2` is -2 to attacks made against the bearer.
+- **No filter** means every roll or hit the tag handles.
+- **Commas mean “or.”** `DEF: +1 parry, block` affects either defense. `parry block` would be one filter. Likewise, `ranged, Bow` matches every ranged attack **or** a weapon named Bow. Use `Bow` alone to single out that weapon.
+- **Use `!` to exclude a match.** `ATK: -2 melee, !Kick` affects melee attacks except those named Kick. `CHECK: -2 !defense` affects every success roll except active defenses.
+- **Names ignore case.** A name also matches specializations in parentheses. `SKILL: +1 Guns` matches `Guns (Pistol)`. Use the full name to limit the bonus to that specialization.
+- **`self` requires the same combatant on both sides.** `HEAL: +1 hp, !self` adds 1 to HP healing given to others. The self restriction applies alongside the other filters.
 
-## 2. Amounts
+### Amounts and order
 
-| Written | Does | Example |
+| Write | Meaning | Example |
 |---|---|---|
-| `+2` `-2` | Adds or subtracts | `DEF: +1` |
-| `1d` `2d+1` | Adds dice. `1d` is 1d6. Damage tags only. | `DMG: 1d+1` |
-| `x2` `/2` | Multiplies or divides | `DMG: x2` |
-| `=10` `=DX+2` | Sets the value. Roll tags and `MOVE` only. | `ST: =DX+2` |
-| `[up]` `[down]` `[nearest]` | Rounds a fraction. Down if not given. | `DEF: /2 [up] dodge` |
-| `disabled` | Stops the roll. Success roll tags, `REACT` and `DMG` (section 3). | `DEF: disabled` |
+| `+2`, `-1` | Add a bonus or penalty. A positive number can omit the plus sign. | `HT: +2 death` |
+| `1d`, `2d+1` | Roll six-sided dice. `1d` means `1d6`. | `DMGO: 1d-1 burn` |
+| `x2`, `/2` | Multiply or divide by a positive number. Decimals work. | `MOVE: /1.5` |
+| `=1`, `=DX-5` | Replace the starting value with a number or expression. | `MOVE: =1` |
+| `[up]`, `[down]`, `[nearest]` | Choose how to round. The default is down. | `DEF: /2 [up] dodge` |
+| `disabled` | Stop a matching roll before dice are thrown. | `DEF: disabled` |
 
-A set value can use numbers, `+ - * /`, brackets, the scores `ST` `DX` `IQ` `HT` `Will` `Per` `HP` `FP` `Basic Speed` `Basic Move`, and the names of the character's skills, spells and powers.
+Use a separate part for each operation. Matching bonuses and penalties add together. Multipliers and divisors combine.
 
-A part does one thing. To add and multiply, write two parts: `Rage; DMG: +2; DMG: x2`.
+- **Rolls and Move** use the lowest matching `=` value, then multiply or divide, then add modifiers. For Dodge 9, `DEF: /2 [up] dodge; DEF: +1 dodge` gives 6.
+- **Damage, injury and healing** add numbers and dice before multiplying at each stage. `VULN` and `DMGRED` have their own rules below.
 
-### Scores in brackets
+### Sheet scores and formulas
 
-A score in square brackets is replaced with its number when the effect is applied, so `Ward; DR: [HT]` becomes `Ward; DR: 10` for HT 10. It works wherever an amount takes a number, for any tag.
+Use **`=` for a value that follows the sheet**. For a Stealth roll at its DX-based default, `SKILL: =DX-5 Stealth` gives 8 at DX 13. This requires a Stealth entry on the sheet. Remove it when the character learns Stealth.
 
-| Written | Gives |
+A formula can use numbers, parentheses, `+`, `-`, `*`, `/`, and the sheet values `ST`, `DX`, `IQ`, `HT`, `Will`, `Per`, `HP`, `FP`, `Basic Speed` and `Basic Move`. You can also use a skill, spell, power or other ability by name. Use double quotes around a name such as `"Guns (Pistol)"`. If several entries share a name, the highest level wins. A formula on `@ATK` or `@DEF` reads the combatant making the roll.
+
+Use **square brackets for a value fixed when applied**. For a custom protective ability that grants 1 DR per 5 points of the caster's Will, `Ward; DR: [WILL/5]` becomes `Ward; DR: 2` at Will 13. Later changes to Will leave that DR unchanged.
+
+| Write | Value used when applied |
 |---|---|
-| `[ST]` `[DX]` `[IQ]` `[HT]` `[WILL]` `[PER]` `[HP]` `[FP]` `[SPEED]` `[MOVE]` | The score on the sheet, in capitals. `[HP]` and `[FP]` are the full scores, and `[SPEED]` and `[MOVE]` are Basic Speed and Basic Move. Fractions are dropped. |
-| `[-HT]` | The score as a penalty |
-| `[ST/5]` `[HP*2]` | The score divided or multiplied, rounded down. `[ST^/5]` rounds up. |
-| `[HT5]` | The score, up to 5 |
-| `{_([ST]+[HT])/2_}` | A sum, with any fraction dropped. Write it without spaces. |
+| `[ST]`, `[DX]`, `[IQ]`, `[HT]`, `[WILL]`, `[PER]` | The source's score, written with an uppercase key |
+| `[HP]`, `[FP]`, `[SPEED]`, `[MOVE]` | Full HP, full FP, Basic Speed or Basic Move. Fractions are dropped. |
+| `[-HT]`, `[HT5]` | Negative HT, or HT capped at 5 |
+| `[ST/5]`, `[ST^/5]`, `[HP*2]` | Divide and round down, divide and round up, or multiply |
+| `{_([ST]+[HT])/2_}` | Average ST and HT and drop the fraction. Omit spaces. |
 
-- The scores are those of the combatant who applies the effect. From the GM's Effects window, that is the combatant whose turn it is, or the bearer if it is nobody's turn.
-- The number is fixed when the effect is applied and does not follow later changes. Use `=` for a set value that does.
-- Brackets are only read when an effect is applied. Typed straight into an effect already in the CT, or dropped on the CT as a global effect, they do nothing.
+The **source** is the combatant applying the effect. From the GM's Effects window, this is normally the active combatant. With no source, the ruleset uses the bearer. Apply the effect to a combatant to substitute scores. Editing an existing CT label or dropping a global effect on the CT skips this step.
 
-## 3. Tags
+## Rolls and Move
 
-### Rolls
+For a GURPS success roll, a bonus raises the effective target number. You still roll 3d6. An attribute effect leaves the underlying sheet score, derived statistics and weapon damage unchanged.
 
-A number changes effective skill, not the 3d6 roll. These tags take `+`, `x`, `/` and `=`.
+All tags in this table accept a number, `x`, `/` or `=`. All except `INIT` and `MOVE` also accept `disabled`.
 
-| Tag | Changes | Filters |
+| Tag | What it changes | Useful filters |
 |---|---|---|
-| `ST` `DX` `IQ` `HT` `WILL` `PER` | Rolls against that attribute | the rolls after injury (section 7): `knockdown`, `consciousness`, `death`, `stun` |
-| `CHECK` | Every success roll: attribute, skill, spell, power, attack, defense | any of the words below |
-| `SKILL` `SPELL` `POWER` `OTHER` | Skill, spell, power or Other ability rolls | the name, or its attribute (`dx`, `iq`) |
-| `ATK` | The bearer's attack rolls | `melee`, `ranged`, weapon name, mode name |
-| `@ATK` | Attack rolls against the bearer | same as `ATK` |
-| `DEF` | The bearer's defense rolls | `dodge`, `parry`, `block`, weapon name, mode name. For a weapon's parry, also its skill, and `fencing` or `unbalanced` when its Parry field has F or U. |
-| `@DEF` | Defense rolls against the bearer's attacks. Select the bearer as the only target or drag the defense onto them. | same as `DEF` |
-| `REACT` | Reaction rolls | |
-| `INIT` | Initiative rolls | |
-| `MOVE` | Current Move on the sheet and CT | |
+| `ST`, `DX`, `IQ`, `HT`, `WILL`, `PER` | Rolls against that attribute | [Injury roll](#injury-rolls) or relevant hit location |
+| `CHECK` | Attribute and ability checks, attacks, active defenses and injury rolls | `attribute`, `skill`, `spell`, `power`, `other`, `attack`, `defense` or a filter supplied by the roll, such as `dx` or `parry` |
+| `SKILL` | Skills, relative skill rolls and NPC Abilities | Name, governing attribute, `ability` for the NPC list |
+| `SPELL`, `POWER`, `OTHER` | The corresponding PC ability rolls | Name or governing attribute |
+| `ATK`, `@ATK` | Attacks | `melee`, `ranged`, weapon name or attack mode |
+| `DEF`, `@DEF` | Active defenses | `dodge`, `parry`, `block` or weapon parry details |
+| `REACT` | Reaction roll total | `reaction` |
+| `INIT` | Initiative bonus when using random initiative | `initiative` |
+| `MOVE` | Current Move shown on the sheet and CT | `move` |
 
-#### Disabled rolls
+### Which tag should I use for a DX penalty?
 
-`disabled` in place of an amount stops the rolls the part matches. No dice are thrown, the modifier stack is kept, and chat shows the roll as disabled. Hovering over the roll on the sheet or in the CT says it is disabled, and a damage tooltip marks each disabled part. A disabled roll does not call for a `Consciousness Roll` and spends no effects.
+| To penalize | Write |
+|---|---|
+| Direct DX rolls only | `DX: -2` |
+| DX-based skills only | `SKILL: -2 dx` |
+| Direct DX rolls and all ability rolls that identify DX as their governing attribute | `CHECK: -2 dx` |
+| DX rolls, DX-based abilities and attacks at −4, as in the Grappled preset | `CHECK: -4 dx; ATK: -4` |
 
-- It works on `ST` `DX` `IQ` `HT` `WILL` `PER`, `CHECK`, `SKILL` `SPELL` `POWER` `OTHER`, `ATK`, `@ATK`, `DEF`, `@DEF`, `REACT` and `DMG`, with the same filters and conditionals as any other amount. `ATK: disabled ranged` stops ranged attacks only, and `IFT: NAME(Orc); DEF: disabled` stops defenses against orcs.
-- It stops attribute, skill, spell, power, Other ability, attack, defense, reaction and damage rolls. It does not stop the rolls after injury (section 7), which `IMMUNE` stops, or ongoing damage from `DMGO`.
-- Each part of a damage roll is checked on its own: with `DMG: disabled cut`, a "1d imp, 2d cut" attack rolls only the impaling part.
-- A disabled defense leaves the attack waiting in the combat tracker, so another defense can be chosen or the attack removed with no defense.
+Combining `DX: -2` and `CHECK: -2 dx` would give −4 on a direct DX roll. Attacks need a separate modifier because they supply weapon and mode information instead of a governing attribute.
 
-### Damage and injury
+### Weapon parries and disabled rolls
 
-| Tag | Put on | Changes | Takes |
+For **weapon parries**, roll from the weapon to supply its name, mode, skill and any `fencing` (F) or `unbalanced` (U) flag in its Parry field. The general Parry box supplies none of those details.
+
+**`disabled` and `=0` behave differently.** `DEF: =0` still permits a roll. `DEF: disabled` prevents it. A disabled roll leaves the modifier stack and limited-use effects intact and triggers no consciousness check. If a defense is disabled, the pending attack stays in the CT so you can choose another defense or resolve it without one. `CHECK: disabled` leaves [injury rolls](#injury-rolls), reactions, damage and healing alone.
+
+### Attack resolution
+
+Under **Options → Per User - Settings**, the GM and each player set **GURPS: Automate Active Defense Rolls** independently. The choices are **Prompt** and **Off**. Defense prompts work even when automatic attack resolution is off.
+
+- **GM** — **Prompt** (default) opens the defense helper under the defender in the Combat Tracker. **Off** hides the helper. Resolve GM-only defenses manually while it is off.
+- **Player** — **Prompt** opens the defense chooser for public attacks against a PC you control. **Off** (default) leaves you free to roll from the sheet. Secret attacks and hidden combatants stay with the GM.
+
+Click **Dodge**, **Block** or **Parry** to roll immediately. Unavailable defenses are disabled. Below the buttons, each available melee weapon mode with a valid parry shows its name, adjusted score and parry icon. Click the icon to roll that mode. Weapons linked to inventory appear only while equipped. Manually entered weapons without an inventory link work as they do in the GM's Combat Tracker. Scroll to see more than six modes.
+
+The roll applies to the attack shown in the prompt, even if you have another attacker targeted. Choose **Later** or close the window to leave the attack pending without rolling. You can still defend from the sheet, or the GM can use the Combat Tracker. Contests and defenses appear one at a time.
+
+Under **Options → Combat**, the GM sets **GURPS: Automate Attack Resolution** to **All**, **PCs Only**, **NPCs Only** or **Off** (default). The choice applies to the attacker. For example, **PCs Only** resolves attacks made by PCs against any defender. The host matches each eligible attack to its defense result. Narrowing the setting leaves excluded defenses available for manual resolution in the Combat Tracker.
+
+With automatic resolution enabled, **GURPS: Show Final Attack Results** controls who sees the additional chat summary. It works with defenses from the prompt, character sheet or GM helper.
+
+| Setting | Final attack summary |
+|---|---|
+| **Off** (default) | No additional message. Ordinary rolls still appear as usual. |
+| **GM only** | Only the GM sees the summary. |
+| **All** | Everyone sees public results allowed by **Chat: Show results to players**. Secret rolls, dice tower rolls and attacks involving hidden combatants stay with the GM. |
+
+Turning **Show GM Rolls** off hides the GM's dice. Ordinary attacks still trigger eligible defense and damage prompts. Shared final summaries can still show the defense margin. Choose **GM only** for final results if you want to keep those margins private.
+
+For example, if the Knight parries the Orc's attack by 2, chat shows
+
+```text
+Orc → Knight
+[ATTACK] Broadsword
+[DEFENSE] Parry — Success by 2
+[DEFENDED]
+```
+
+The **[DEFENSE]** line shows the defense type and margin, including success by zero. The last line shows the attack outcome. Misses and single critical hits resolve immediately without a defense line. Other attacks wait for a defense. **Later** leaves the attack open. Clearing it posts no outcome.
+
+For testing, **GURPS: Attack Resolution Diagnostics (GM)** adds a separate private report with both checks and remaining hits. Turn diagnostics off to see just the normal results.
+
+With automation on, a player can roll Dodge, Block, Parry or a weapon parry from their sheet. The GM receives the dice and modified defense score and the ruleset resolves the matching attack. If several opponents have attacked you, target the attacker you are defending against. The oldest pending attack from that opponent is used.
+
+A successful defense against a single hit produces **DEFENDED**. A failed defense produces **HIT** for an ordinary attack. With automatic attack resolution off, sheet defenses simply close their matching entries.
+
+### Rapid-fire defenses
+
+With **GURPS: Automate Attack Resolution** enabled under **Options → Combat**, the ruleset calculates remaining hits for every active defense. It applies the Dodge calculation from the Basic Set, p. 375, to Block, Parry and weapon parries as a house rule. The GM decides which defenses are allowed.
+
+A success avoids one hit plus the margin of success. A critical defense avoids every hit eligible for defense. On a critical burst, the first hit always lands. A failed defense leaves all hits in place.
+
+For example, with five potential hits, a roll of 9 against Dodge 11 avoids three hits. With final attack results enabled, chat shows
+
+```text
+Orc → Knight
+[ATTACK] Assault Rifle (Burst) [5 HITS]
+[DEFENSE] Dodge — Success by 2
+[HIT] 2 of 5 hits! [3 AVOIDED]
+```
+
+A roll of 7 against Dodge 11 avoids all five ordinary hits and produces `[DEFENDED] All 5 hits avoided!`.
+
+### Damage rolls
+
+The GM and each player set **GURPS: Automate Damage Rolls** independently under **Options → Per User - Settings**. The GM's **GURPS: Automate Attack Resolution** setting must include the attacker. Damage rolls work independently of defense prompts and final chat summaries.
+
+| Setting | When one or more hits remain |
+|---|---|
+| **On** | Roll damage immediately for each remaining hit against the original defender. |
+| **Prompt** | Show the attacker the hit count, combatants, weapon mode and damage per hit. Choose **Roll damage** or **Skip**. |
+| **Off** (default) | Roll damage manually. |
+
+- **GM** — NPCs and PCs without an active player use the GM's preference. **Prompt** adds a row under the attacker in the Combat Tracker. Private attacks keep their damage rolls private.
+- **Player** — A public attack by a PC you control uses your preference. **Prompt** opens a dialog. Secret attacks, hidden combatants and restricted results require manual damage for player-controlled attackers.
+
+Existing player defense and damage prompts carry over as **Prompt**. Switching away from **Prompt** closes pending dialogs without rolling. **On** applies to new results.
+
+Both **On** and **Roll damage** roll each damage component separately for each hit. Two hits from a weapon with two damage components produce four rolls. The original defender receives the results even if you change targets. The GM reviews damage in the Combat Tracker before applying injury.
+
+Choose **Skip** or close the prompt to roll nothing. Use the weapon's damage field manually for special cases such as half damage or a critical hit that changes the damage roll.
+
+Both combatants must be on the tracker and the attack must use an available weapon mode with rollable damage. Misses and fully defended attacks trigger no damage rolls or prompts. If the weapon or combatants change, roll manually if needed.
+
+## Damage and injury
+
+**Damage** is the amount rolled for a hit. **Injury** is what the target suffers after Damage Resistance (DR) and wounding modifiers. Choose a tag by where the change belongs in that calculation.
+
+| Tag | Put it on | What it does | Amount |
 |---|---|---|---|
-| `DMG` | attacker | The bearer's damage rolls | `+`, dice, `x`, `/` |
-| `@DMG` | target | Damage of each hit on the bearer, before DR | `+`, dice, `x`, `/` |
-| `DR` | target | The bearer's DR | `+` |
-| `VULN` | target | Multiplies injury | number |
-| `DMGRED` | target | Divides injury | number |
-| `IMMUNE` | target | No injury from the damage types named, or from any if none is named | filters only |
-| `INJ` | attacker | Injury of each hit the bearer makes, after DR | `+`, dice, `x`, `/` |
-| `@INJ` | target | Injury of each hit on the bearer, after DR | `+`, dice, `x`, `/` |
+| `DMG` | Attacker | Changes each matching part of a damage roll | Number, dice, `x`, `/` or `disabled` |
+| `@DMG` | Recipient | Changes incoming damage before DR | Number, dice, `x` or `/` |
+| `DR` | Recipient | Adds to or subtracts from DR | Number |
+| `IMMUNE` | Recipient | Prevents injury from matching damage types | Filters only |
+| `VULN` | Recipient | Multiplies injury after wounding | `x2` or `2` for double |
+| `DMGRED` | Recipient | Divides injury after vulnerability, with a minimum of 1 for positive injury | `/2` or `2` for half |
+| `INJ`, `@INJ` | Attacker, recipient respectively | Adjusts positive injury before location caps | Number, dice, `x` or `/` |
 
-Filters for `DMG`: `melee`, `ranged`, weapon name, mode name and damage type (`cut`, `cr`, `imp`, `pi`, `burn`, `tox`, ...). The other tags, except `IMMUNE`, can also filter on hit location (`Skull`, `Face`, `Torso`, `Vitals`, `Arm`, `Leg`, ...).
+Only the highest matching `VULN` and the highest matching `DMGRED` apply. `INJ` and `@INJ` cannot create injury when DR stops the hit.
 
-`IMMUNE:` also takes an effect name, which stops that effect being added (`IMMUNE: shock`), or one of the rolls after injury (section 7).
+### A cutting hit to the torso
 
-### Combat actions
+A sword inflicts 10 cutting damage to the torso. DR 4 stops 4 points. The remaining 6 become 9 injury after the ×1.5 cutting modifier. Consider each of these effects separately.
 
-Open **Combat** on a PC or NPC and click **+** beside **Actions** below **Defenses**. Name the action. The list sorts alphabetically. The details arrow opens the steps. Use the **+** inside the expanded row to add a step and its cog to edit the details later.
+| Effect on the defender | Result |
+|---|---|
+| `Armor; DR: 2 torso` | DR rises to 6. The remaining 4 become 6 injury. |
+| `Injury Tolerance (Damage Reduction); DMGRED: /2` | The original 9 injury halves to 4 after rounding down. |
+| `Vulnerability (Cutting); VULN: x2 cut` | The original 9 injury doubles to 18. |
 
-On an unlocked PC sheet, open the arrow beside a trait, skill, spell, power or entry under **Other**. For spells, open **Details** and look below the spell fields. Add a step with **+**. Once you save a step, check **Show in Combat Actions** to list it under **Combat → Actions** below your standalone actions. A single step is enough, even if you set it to **Manual**.
+### Damage filters
 
-On NPC sheets, use the arrow on an **Abilities** row. NPC skills, spells, powers and other abilities share this list. The **Traits** field on **Main** is free text, so its arrow configures one sequence for the whole field.
+- `DMG` can match `melee`, `ranged`, a weapon name, a mode or a damage type. A standalone Damage step has no weapon category. Use its roll name or damage type instead.
+- `@DMG`, `DR`, `VULN`, `DMGRED`, `INJ` and `@INJ` also accept hit locations. Use `Eye`, `Skull`, `Face`, `Neck`, `Torso`, `Vitals`, `Groin`, `Arm`, `Hand`, `Leg` or `Foot`.
+- For damage immunity, specify the type, as in `IMMUNE: tox`. Common types are `cr`, `cut`, `imp`, `burn`, `cor`, `tox` and `fat`. Piercing sizes are distinct. To cover all four, use `IMMUNE: pi-, pi, pi+, pi++`.
+- Avoid an empty `IMMUNE:` unless you intend broad immunity. It matches every damage type and can also suppress shock and injury checks. See [injury rolls](#injury-rolls) for narrower choices.
 
-The two views share the same steps. Edit them in either place. Rename the entry on its original tab or uncheck **Show in Combat Actions** there to hide it without losing the setup.
+**Adding dice versus dealing damage.** `DMG: 1d burn` adds a die only to damage already marked `burn`. To deal a separate die of burning damage, enter `1d burn` in a **Damage** step. `DMG: disabled cut` suppresses only the cutting parts of a roll. It leaves ongoing damage alone.
 
-On the original **Skills**, **Spells**, **Powers**, **Other** or NPC **Abilities** tab, the normal roll button starts the sequence. In **Combat Actions**, the dice icon makes just the ability check at its current level. Use the lightning icon to run the whole sequence. Add only the steps you want to run afterwards. For example, on a First Aid skill add a **Heal** of `1d HP` set to **Success**. Rolling First Aid from Skills or clicking the Combat lightning icon triggers the heal on success. Any **Roll** step you add is an extra check. Choose **Manual** for steps you only want to use individually.
-
-The **Combat** lightning button runs a sequence with two or more configured automatic steps. The opening ability roll counts as one, so a linked skill, spell, power or other ability needs only one follow-up set to **Always**, **Success** or **Failure**. Traits and standalone actions need two configured automatic steps. Blank and **Manual** steps do not count.
-
-On a locked sheet, an action arrow appears only when there is a configured step. This applies to **Traits**, **Skills**, **Powers** and **Other** on PCs, and **Traits** and **Abilities** on NPCs. An NPC’s Traits text remains visible without an arrow. A PC spell shows its **Details** arrow if it has a configured step or any spell detail. Unlock the sheet to see every arrow and add content to empty entries.
-
-The locked dropdown shows compact step icons. Hover for the step name, details, recipient and trigger where applicable. Click or drag an icon to use one step. Unlock the sheet to switch an open dropdown to the full editor. The **Combat** tab keeps its own expand and collapse controls.
-
-Choose a type, give the step a name and enter its details. Click **Add step** to save it. You can repeat any type. New steps go at the end. On an unlocked sheet, use the up and down arrows on a step to move it one place. The editor, compact icons and sequence all use the saved order. A linked ability always rolls first. Hover to see the name and values, click to use a single step or drag it to a target.
-
-For a standalone Combat action, create **First Aid** and add a **Roll**. Set **Roll type** to **Skill**, then select **First Aid** from the character's skills. The list shows the current level beside each name. Enter a bonus or penalty in **Modifier**. For a skill of 14 and a modifier of −2, **Target** shows 12. The target updates from the sheet. Effects and temporary modifiers apply when rolling.
-
-PCs can choose **Attribute**, **Skill**, **Spell**, **Power** or **Other**. NPCs use **Attribute** or their combined **Ability** list. To replace a saved roll, open its cog and select a type and an entry. If you delete a linked ability, select a new entry for the step.
-
-**Older fixed rolls.** A step marked **Fixed level** keeps its saved score even when the expression is blank. For example, level 11 with a −1 modifier checks against 10. An opening check still determines which steps run. Browsing roll types leaves the saved level intact. Selecting a sheet entry replaces the fixed score with the live score and keeps the modifier.
-
-**Older rolls saved by name.** A step containing only `Per` uses the acting character's current Perception. A name such as `Restore` uses the one matching entry across Skills, Spells, Powers and Other on a PC, or Abilities on an NPC. Names must match in full. Capitalisation and leading or trailing spaces do not matter. Attribute names take priority.
-
-If no entry matches or several entries share the name, open the step's cog and choose the roll type and specific entry. This saves a link that follows later renames. If you delete a linked entry, select a replacement even if another entry has the same name.
-
-Add a **Heal** named **Treat wounds**, enter `1d HP` and set **Run on** to **Success**. Select a recipient in the combat tracker or choose **Self**. Click the lightning button to make the check and heal only on success. Clicking the healing icon directly skips the check.
-
-The opening ability check or a first Roll step determines which **Success** and **Failure** steps run. Without an opening check the sequence uses the success branch. **Always** is the default. **Manual** steps run only when clicked or dragged.
-
-**Targeting each step.** The acting character makes every Roll, including steps previously set to Targets. Rolls do not request resistance checks or filter out recipients. Heal, Damage and Effect steps offer **Targets** or **Self** when adding a step or opening its cog. New steps default to **Targets**.
-
-Older actions may have one recipient setting for the whole sequence. A step without its own setting inherits that choice. For example, a heal that inherits **Self** still heals the caster when another character is selected. Changing that heal to **Targets** leaves the other steps unchanged.
-
-Action sequences do not deduct FP or other resources. An effect that explicitly includes `FPCOST` still charges the bearer when added.
-
-For example, add **Damage** of `1d burn` on **Targets** and **Heal** of `2 HP` on **Self**. Set both to **Success**. With two targets selected, a successful check deals damage to each target and heals the acting character once. The order follows the list. Clicking a step icon also uses its setting. Dragging an individual step directly to a character chooses that recipient for that use.
-
-Select combat tracker targets before rolling or drag the ability roll to a target. Changing the selection after the roll starts has no effect. Turning targeting off ignores the current selection. Without a selection, a mixed sequence can still run its eligible **Self** steps and skips **Targets** steps. A check with only **Targets** follow-ups still rolls without applying them. The acting character needs a combat tracker entry for **Self** steps. Removing a combatant from the tracker excludes it from pending steps, even if you add it back before the GM receives the request.
-
-**Manual dice entry.** Cancelling a linked roll stops the remaining steps for that use. Completed steps and other queued sequences are preserved. The GM can use `/cq` to clear queued actions.
+## Healing and FP
 
 ### Healing rolls
 
-On the PC or NPC Combat tab, expand an action, click **+**, choose **Heal** and enter a fixed amount or dice. Use `3` or `1d+1 HP` to restore HP and `2 FP` to restore FP. Click with a target selected or drag the action onto a recipient. An untargeted roll reports the result without applying it.
+In a **Heal** step, enter an amount such as `2 HP`, `1d+1 HP` or `2 FP`. HP is the default. A living recipient can recover at most the points missing from that pool. An untargeted healing roll reports the amount without applying it.
 
-| Tag | Put on | Changes | Example |
-|---|---|---|---|
-| `HEAL` | Healer | Healing the bearer rolls | `Healer; HEAL: 1 hp` |
-| `@HEAL` | Recipient | Healing rolled for the bearer | `Slow recovery; @HEAL: /2 fp` |
+`HEAL` modifies healing the bearer gives. `@HEAL` modifies healing the bearer receives. Both accept numbers, dice, `x` and `/`. Filter by `hp`, `fp` or the name on the roll. A named Heal step uses its step name. `@HEAL: /2 hp` halves incoming HP healing while leaving FP recovery unchanged.
 
-Both tags accept fixed modifiers, dice, multiplication and division. Filter by `hp`, `fp` or the ability name. The GM applies at most the missing points to each living recipient. Use `HEALO` for automatic start-of-turn healing.
+### Start of turn
 
-### Ongoing
+`DMGO` deals damage, `FATO` causes fatigue loss and `HEALO` restores HP or FP. All three take a fixed amount or dice and apply at the start of the bearer's turn. `HEALO` defaults to HP.
 
-These apply at the start of the bearer's turn and take a number or dice.
-
-| Tag | Does | Example |
-|---|---|---|
-| `DMGO` | Damage to the bearer | `On Fire; DMGO: 1d-1 burn` |
-| `FATO` | Fatigue loss | `Exertion; FATO: 1` |
-| `HEALO` | Heals HP, or FP with the word `FP` | `Regeneration; HEALO: 1` |
-
-### FP cost
-
-`FPCOST` takes FP from the bearer once, when the effect is added in the CT, as in `Mighty Blow; DMG: +2 melee; FPCOST: 1`. It takes a whole number, and needs no Apply click. Editing the effect, or switching it off and on, costs nothing more.
-
-### Conditionals
-
-A conditional controls every part after it. `IF:` checks the bearer and `IFT:` checks the other side of the roll. `ELSEIF:`, `ELSEIFT:` and `ELSE` continue a chain, and checks combine with `AND`, `OR` and `!`.
-
-| Check | True when | Example |
-|---|---|---|
-| A condition or effect name | The combatant has it. `Stunned` is true for `Physical Stun` or `Mental Stun`. | `IF: Prone` |
-| `CUSTOM(name)` | The combatant has an effect of that name | `IF: CUSTOM(Berserk)` |
-| A health status | It is `Healthy`, `Good`, `Fair`, `Serious`, `Critical`, `Dead` or `Destroyed`, or `Wounded` for any injury. `Dead` and `Destroyed` are also true with an effect of that name. | `IF: Serious` |
-| `-nHP` | HP are at -n x HP or worse, for any number n. `-0HP` is 0 HP or less. `-2xHP` reads the same as `-2HP`. | `IF: -2HP` |
-| `FACTION(x)` | Faction is `friend`, `neutral` or `foe` | `IFT: FACTION(foe)` |
-| `NAME(text)` | The CT name contains the text | `IFT: NAME(Orc)` |
-| `RANGE(n)` | The other side is within n | `IFT: RANGE(2)` |
-
-`Dead` and `Destroyed` can sit behind a conditional. With `Fragile; IF: -1HP; Dead; SKIPTURN` the bearer counts as dead at -1xHP or worse: no more injury rolls, and the CT treats them as dead. They stop counting when the injury comes back above the line. The CT also treats a combatant with `Mortally Wounded` or `Unconscious` as dead (delete button, death marker, "Turn: Skip dead non-ally"), though further injury still calls for death rolls.
-
-### Other
-
-| Tag | Does | Example |
-|---|---|---|
-| `SKIPTURN` | The CT skips the bearer's turn. Takes no amount. | `Unconscious; SKIPTURN` |
-| `RECOVER: Will` | In a `Mental Stun` effect, the roll to recover is made on Will, not IQ | `Mental Stun; RECOVER: Will; SKIPTURN; DEF: -4` |
-
-## 4. Duration
-
-Durations are in seconds, one per turn. The expiration button on the effect sets how it ends:
-
-- **-STA**, **-END**: counts down at the start or end of the turn, and expires at 0.
-- **ENDNEXT**: lasts to the end of the bearer's next turn.
-- **+STA**, **+END**: counts up at the start or end of the turn, and never expires.
-- **HR**, **DAY**, **PERM**: never counts down in combat.
-
-The apply button limits how often an effect is used: **All Rolls** (the default), **One Action** or **One Roll** (the effect ends after the next action or roll it changes), **Apply Each Once** (each part ends once it is used), **Once per turn**, **Once per round** or **Twice per round**.
-
-Effects used in the combat tracker damage window are spent when you click **Apply**. Dice for a limited-use `@DMG` effect are rolled in that window for each hit that uses it.
-
-## 5. Things to know
-
-- **Use commas between filters.** `CHECK: -2 dx, iq` means DX or IQ. `CHECK: -2 dx iq` matches nothing.
-- **Attribute tags change attribute rolls only.** `DX: -2` does not reach DX-based skills. Add `CHECK: -2 dx` for skills, spells and powers, and `ATK:` or `DEF:` for attacks and defenses.
-- **A skill name matches its specializations.** `SKILL: +1 Guns` applies to `Guns (Pistol)`.
-- **Words after an amount are always filters.** `DMG: 1d burn` adds 1d to burning damage only. It does not add 1d of burning damage.
-- **Order.** Rolls and Move are set, then multiplied, then added to. Damage and injury are added to, then multiplied.
-- **Stacking.** Matching numbers add together and multipliers multiply together. Only the highest `VULN` and `DMGRED` count.
-- **Targeted effects** apply only to rolls against their targets.
-- **A switched-off effect does nothing**, and does not count for `IF:`.
-- **An effect named `Aim`** shows an aim icon on the token.
-- **Mutually exclusive effects.** Adding a posture (Crawling, Crouched, Kneeling, Prone, Seated, Supine), a level of cover, or an All Out Attack, All Out Defense or Committed Attack removes any other from the same group. An effect counts by any of its names, so `Knocked Down; Prone` replaces Kneeling. A label typed straight into the CT does not.
-- **Postures** change Move as well as attacks and defenses (B551): Crouched gives 2/3 Move, Kneeling and Crawling 1/3, Prone and Supine 1 yard, and Seated none.
-- **Shock** and **Spell On** add up. Add Shock once for each -1, and Spell On once for each spell the bearer keeps up. Shock from an injury adds to any already there, and stops at -4 (B419). Shock added by hand has no limit.
-- **Cover** gives ranged attacks against the bearer a penalty: -1 for Very Light, -2 for Light, -3 for Medium and -4 for Heavy, as in `Cover (Light); @ATK: -2 ranged`. With Cover (Full) the bearer cannot be targeted, so `@ATK: disabled` stops every attack roll against them, melee included.
-- **Only the roll changes**, not the scores on the sheet. The CT and the locked character sheet show Dodge, Parry and Block after `DEF` effects, and the tooltip of a roll shows it after effects.
-
-## 6. Automatic effects
-
-Automatic conditions use the combatant's normal visibility in the Combat Tracker. Shock, Fatigued, Half Move & Dodge and Consciousness Roll show how hurt a combatant is, so they are GM-only on non-friendly combatants. The GM can make any automatic condition GM-only. Refreshing or reactivating an existing effect keeps its saved GM-only setting. Automatic conditions are added without a separate chat notice.
-
-Effect notices in chat follow the visibility of the combatant who bears the effect, as in CoreRPG. An effect from a hidden combatant is announced without naming who applied it.
-
-Set **Chat: Show results to players** to control how much detail players see when injury, fatigue, healing, or control points are applied. It defaults to **On**. For non-friendly combatants, players see at most a brief injury or fatigue notice. The amount and effect details stay with the GM under every setting. Dice-tower results, explicitly secret applications, and applications involving hidden combatants stay with the GM.
-
-The option "GURPS: Apply Automatic Conditions" (On by default) covers Shock, Fatigued, Half Move & Dodge, Dead at -5xHP and Destroyed at -10xHP. Off, none of them is added, and Fatigued and Half Move & Dodge are removed. Dead and Destroyed follow the injury as those two follow their pools: Dead is kept on at -5xHP or worse and Destroyed at -10xHP or worse, and each is removed when the injury comes back over its line. This is so however the injury changes, applied as damage, healed or typed in, and whatever the option for the rolls says. A Dead from a failed death roll above -5xHP stays until you remove it.
-
-| When | Effect |
+| Effect | Result each turn |
 |---|---|
-| Injured | `Shock; CHECK: -N dx, iq; ATK: -N` (N up to 4, ends next turn) |
-| Below 1/3 FP | `Fatigued; ST: /2 [up]` |
-| Below 1/3 HP or FP | `Half Move & Dodge; MOVE: /2 [up]; DEF: /2 [up] dodge` |
-| 0 HP or less, each turn | The ruleset adds `Consciousness Roll` automatically. The bearer's next qualifying action or token movement on their turn calls for the HT roll. There is no manual button. |
-| Knockdown roll failed | `Physical Stun; SKIPTURN; DEF: -4` and `Prone` |
-| Knockdown failed by 5+, or consciousness failed | `Unconscious; SKIPTURN` and `Prone` |
-| Death roll failed, or -5xHP | `Dead; SKIPTURN`, or `Mortally Wounded; SKIPTURN` if failed by 1 or 2, and `Prone` |
-| -10xHP | `Destroyed; SKIPTURN` and `Prone` |
+| `On Fire; DMGO: 1d-1 burn` | Roll 1d−1 burning damage. |
+| `On Fire (Partial); DMGO: 1d-4 burn` | Roll 1d−4 burning damage. |
+| `Fatigue Drain; FATO: 1` | Apply 1 point of fatigue damage. |
+| `Regeneration (Very Fast); HEALO: 1` | Restore 1 HP. |
+| `FP Regeneration; HEALO: 1 FP` | Restore 1 FP. |
 
-## 7. Rolls after injury
+### One-time FP costs
 
-The ruleset makes these rolls for characters and NPCs in the CT. The GM option "GURPS: Injury Follow-up Rolls" sets who gets them: All, PCs Only, NPCs Only or Off. The Per User options "GURPS: Automate Knockdown Rolls", "Automate Consciousness Rolls", "Automate Death Rolls" and "Automate Stun Recovery Rolls" choose, for each roll, between an automatic roll (On) and a manual roll left in the tracker (Off). Players set them for their own characters, and the GM for everyone else. Effects change them like any other attribute roll, and a filter picks one roll out.
+`FPCOST: 1` charges the **bearer** 1 FP when the effect is added to the CT. Use a positive whole number. Editing or reactivating that entry does not charge again.
 
-A major groin wound leaves the knockdown roll in the tracker for the GM to choose **Roll** or **Roll -5**, even when knockdown rolls are automated.
+```text
+Feverish Defense; DEF: +2; FPCOST: 1
+```
 
-| Roll | Tag | Filter | Not rolled with |
+Apply this to the defender and choose **One Roll**. The defender pays immediately and gets +2 on the next active defense. For an ability that costs the caster FP, keep the cost off any effect you give to the recipient.
+
+## Conditions
+
+Use `IF:` to check the bearer and `IFT:` to check the other participant. Write the parts that always apply first. A check governs the parts that follow it. A second `IF:` or `IFT:` adds a requirement. To start an independent rule, use a separate effect.
+
+The **Mental Stun (Will)** button builds this effect.
+
+```text
+Mental Stun; RECOVER: Will; SKIPTURN; IF: !Physical Stun; DEF: -4
+```
+
+- `Mental Stun` names the condition. `RECOVER: Will` switches its recovery roll from IQ to Will.
+- `SKIPTURN` tells the CT to skip the bearer's turn. Stun recovery still takes place at the end of the turn.
+- `IF: !Physical Stun` applies the −4 defense penalty only while Physical Stun is absent. A combatant with both kinds of stun takes the penalty once and rolls to recover from each.
+
+### Checks you can use
+
+| Check | What it tests |
+|---|---|
+| `IF: Prone`, `IFT: Stunned` | A recognized condition or preset. `Stunned` matches either kind of stun. `All Out Attack` and `All Out Defense` each match all their variants. |
+| `IFT: CUSTOM(Undead)` | An active effect with a matching text part on the other combatant. Use `CUSTOM(...)` for your own labels. A trait on the sheet alone will not match. |
+| `IF: Wounded` | Any HP injury. For a particular health status use `Healthy`, `Good`, `Fair`, `Serious`, `Critical`, `Dead` or `Destroyed`. The last two also match active conditions of those names. |
+| `IF: -0HP`, `IF: -2HP` | Current HP at or below zero, or at or below −2 times full HP. `-2xHP` also works. For full HP 12, `-2HP` starts at −24. |
+| `IFT: FACTION(foe)` | CT faction. Use `friend`, `neutral` or `foe`. Use `ally` or `enemy` for a comparison with the bearer. |
+| `IFT: NAME(Guard)` | The CT name contains “Guard”, ignoring case. |
+| `IFT: RANGE(2)` | Tokens are at most 2 map distance units apart. Both tokens must be on a map with a measurable distance. |
+
+Use uppercase `AND` and `OR` with spaces, and put `!` before a check to reverse it. `AND` is evaluated first. For example, `IFT: Prone OR Supine` matches either posture. To choose between alternatives, use `ELSEIF:` for another bearer check, `ELSEIFT:` for another check of the other participant, or `ELSE` for the fallback. Only the first matching branch applies.
+
+For a character with **Higher Purpose (Slay Undead)**, the GM can mark qualifying opponents with an effect named `Undead`. Put the following effect on the character to give +1 to attacks against those opponents.
+
+```text
+Higher Purpose (Slay Undead); IFT: CUSTOM(Undead); ATK: +1
+```
+
+A condition can also control a plain name. With `Fragile (Unnatural); IF: -1HP; Dead; SKIPTURN`, the CT treats the bearer as dead and skips their turn at −1×HP or worse.
+
+## Timing
+
+Set timing on the effect record. Copying a line of text from a preset only copies its parts.
+
+**Duration** uses one second per GURPS turn. For countdowns, choose whose turn to count. **Self** follows the source, **Target** follows the recipient and **Current Turn** uses the turn on which the effect was applied. Built-in presets use the recipient.
+
+| Expiration | Behavior |
+|---|---|
+| **-STA**, **-END** | Count down at the start or end of the chosen turn. Expire at zero. A countdown added with zero duration becomes permanent. |
+| **ENDNEXT** | Expire at the end of the chosen combatant's next turn. |
+| **+STA**, **+END** | Increase the counter at the start or end of the bearer's turn. The counter never expires on its own. |
+| **HR**, **DAY**, **PERM** | Hours, days and permanent effects do not count down in combat. |
+
+The **Apply** setting controls how often the effect can be used. An effect can run out of uses before its duration ends.
+
+- **All Rolls** applies whenever the effect matches.
+- **One Action** or **One Roll** spends the effect on the next matching action or roll.
+- **Apply Each Once** spends each matching part separately.
+- **Once per turn**, **Once per round** and **Twice per round** limit uses within that interval.
+
+Previewing a roll spends nothing. In the CT damage window, limited-use effects are spent when you click **Apply**. Limited-use `@DMG` dice roll there for each affected hit. Other eligible `@DMG` dice can join the original damage roll.
+
+## Presets
+
+Use the condition buttons under **Posture**, **Health & Injury**, **Hazards** and **Other** to apply the supplied modifiers and timing. Typing `Prone` alone creates a label. The **Prone** button supplies the whole effect.
+
+```text
+Prone; ATK: -4 melee; DEF: -3; @ATK: -2 ranged; MOVE: =1
+```
+
+The prone fighter takes −4 on melee attacks and −3 on active defenses. Ranged attackers take −2 to hit the fighter. Move becomes 1.
+
+**Replacement.** Adding a posture, cover level or maneuver replaces the previous effect in the same group. The ruleset checks every plain name in the new effect, so `Knocked Down; Prone` replaces Kneeling. Editing a CT label in place skips replacement.
+
+| Group | Members |
+|---|---|
+| Posture | Crawling, Crouched, Kneeling, Prone, Seated, Supine |
+| Cover | Very Light, Light, Medium, Heavy, Full |
+| Maneuver | All Out Attack, All Out Defense and Committed Attack variants |
+
+**Repeated uses.** Add `STACK` as a separate part to allow duplicate copies. The ruleset removes that instruction as it adds the effect. For example, apply `Spell On; SPELL: -1; STACK` once per spell being maintained. Two copies give −2 to spell rolls. Aim, Deceptive Attack and manual Shock also use `STACK`.
+
+### Using the Custom list
+
+| Preset | What the ruleset handles |
+|---|---|
+| Aim | Each copy adds +1 to ranged attacks. Add copies for the allowed Acc and extra aiming bonuses. Remove them when aim ends. |
+| Deceptive Attack | Each copy gives −2 to melee attacks and −1 to defenses against the attacker until turn end. Roll the defense against that attacker. |
+| All Out Attack | All variants disable defenses. Determined adds +4 melee or +1 ranged. Strong adds a flat +2 melee damage. Make the second attack for Double yourself. |
+| All Out Defense | All variants disable attacks. Dodge, Parry and Block give +2 to the chosen defense. Roll the second defense for Double yourself. |
+| Committed Attack | Determined adds +2 to melee attacks. Strong adds +1 melee damage. Both give −2 to defenses. |
+| Feverish Defense, Mighty Blow | Each costs 1 FP. Feverish Defense adds +2 to one defense. Mighty Blow adds a flat +2 to one melee damage roll and expires at turn end if unused. |
+| Retreat | +3 Dodge, +1 Block and +1 Parry until the bearer's next turn. Weapon parries with fencing, Boxing, Judo or Karate get another +2. |
+| Cover | The four partial cover presets penalize incoming ranged attacks by −1 through −4. Full disables all attacks against the bearer, including melee. |
+| Supine, Bound | Supine uses the Prone modifiers. Bound sets Move and active defenses to zero. |
+| Crippled, Disarmed, Flying, Reloading, Surrendered, Unready | Reminders without roll modifiers. |
+
+The GM can edit a preset. When the campaign reopens, the ruleset keeps the edited copy and restores the original. Deleted presets also return. Your own effects and module entries are preserved.
+
+## Injury rolls
+
+Use a filter to change just one follow-up roll. `HT: +1` affects every HT roll, while `Hard to Kill 1; HT: +1 death` affects death checks alone. `CHECK` can also use the filters below. These rolls ignore `disabled`.
+
+| Roll | Attribute | Filter | How to prevent it |
 |---|---|---|---|
-| Knockdown and stunning | `HT` | `knockdown`, hit location | `IMMUNE: knockdown` |
-| Consciousness | `HT` | `consciousness` | `IMMUNE: consciousness` or `IMMUNE: unconscious` |
+| Knockdown and stunning | `HT` | `knockdown` or the wound location | `IMMUNE: knockdown` |
+| Stay conscious | `HT` | `consciousness` | `IMMUNE: consciousness` or `IMMUNE: unconscious` |
 | Death | `HT` | `death` | `IMMUNE: death` or `IMMUNE: dead` |
-| Recovery from `Physical Stun` | `HT` | `stun` | |
-| Recovery from `Mental Stun` | `IQ`, or `WILL` with `RECOVER: Will` | `stun` | |
+| Recover from Physical Stun | `HT` | `stun` | Prevent the condition with `IMMUNE: physical stun` |
+| Recover from Mental Stun | `IQ`, or `WILL` with `RECOVER: Will` | `stun` | Prevent the condition with `IMMUNE: mental stun` |
 
-- **`CHECK`** changes these rolls too, with the same filters.
-- **`disabled`** does not stop these rolls. `CHECK: disabled` and `HT: disabled` leave them to be made as usual.
-- **No filter means every roll on that attribute.** `HT: +1` changes all HT rolls, these included. `HT: +1 death` changes death rolls only.
-- **`IMMUNE: unconscious`** also stops the `Unconscious` effect, so a knockdown roll failed by 5 or more only stuns.
-- **`IMMUNE: stunned`** stops both `Physical Stun` and `Mental Stun`.
-- **House Rule option "GURPS: Graded Knockdown"** (Off by default). When On, a failed knockdown roll does more the further it fails by. By 1: `Physical Stun`. By 2: `Physical Stun` and `Kneeling`. By 3: `Physical Stun`, `Kneeling` and `Disarmed`. By 4: `Physical Stun`, `Prone` and `Disarmed`. By 5 or more, or on a critical failure: `Unconscious` and `Prone`.
-- **`IMMUNE: dead`** also stops the `Dead` effect, at -5xHP too. Its bearer is not dead by HP and goes on rolling for knockdown and consciousness, down to -10xHP.
-- **`IMMUNE: destroyed`** stops the `Destroyed` effect. Without `IMMUNE: dead` as well, its bearer still dies at -5xHP.
+`IMMUNE` can block a named effect as it is added. `IMMUNE: stunned` blocks both kinds of stun. `IMMUNE: unconscious` also blocks Unconscious after a failed knockdown roll. Death immunity prevents the automatic Dead condition at −5×HP. Destruction at −10×HP requires separate `IMMUNE: destroyed` protection.
 
-## 8. Examples
+These examples cover the indicated parts of GURPS advantages. Check what the sheet already includes before adding them.
 
-### Rolls
-
-| Effect | What it does |
+| Effect | What it covers |
 |---|---|
-| `Blessed; CHECK: +1` | +1 to every success roll |
-| `Elven Cloak; SKILL: +2 Stealth` | +2 to Stealth |
-| `Magery 2; SPELL: +2 iq` | +2 to IQ-based spells |
-| `Drugged; IQ: -2; CHECK: -2 iq` | -2 to IQ rolls and IQ-based skills, spells and powers |
-| `Hurt Hand; DX: -2; CHECK: -2 dx; ATK: -2` | -2 to DX rolls, everything DX-based, and attacks |
-| `Aim; ATK: +3 ranged` | +3 to ranged attacks |
-| `Hurt Arm; ATK: -2 melee; DEF: -2 parry, block` | -2 to melee attacks, parries and blocks |
-| `Smoke; @ATK: -2 ranged` | On the target: -2 to ranged attacks against it |
-| `Feint; @DEF: -3` | On the attacker, targeted at the victim: -3 to the victim's defenses |
-| `Reeling; DEF: /2 [up] dodge` | Dodge halved, rounded up |
-| `All Out Attack (Double); DEF: disabled` | No active defense |
-| `Hurt Arm; DEF: disabled parry, block` | Can dodge, but not parry or block |
-| `Pinned; ATK: disabled` | Cannot attack |
-| `Unseen Attacker; @DEF: disabled` | On the attacker, targeted at the victim: the victim cannot defend against the bearer |
-| `Paralyzed; CHECK: disabled` | No attribute, skill, spell, power, attack or defense rolls |
-| `Pacified; DMG: disabled` | No damage rolls |
-| `Unnoticed; REACT: disabled` | No reaction rolls |
-| `Surprised; DEF: =0` | Defends at 0: only a 3 or 4 succeeds |
-| `Grapple; DX: =Wrestling+2` | DX rolls are made against Wrestling+2 |
-| `Untrained; SKILL: =DX-4 Stealth, Climbing` | Stealth and Climbing are rolled at DX-4 |
-| `Hobbled; MOVE: /2 [up]` | Half Move, rounded up |
-| `Bound; MOVE: =0` | Cannot move |
+| `High Pain Threshold; HT: +3 knockdown; IMMUNE: shock` | +3 to knockdown and stunning rolls, and no Shock effect |
+| `Hard to Subdue 1; HT: +1 consciousness` | +1 to stay conscious |
+| `Combat Reflexes; DEF: +1; IQ: +6 stun` | +1 to active defenses and +6 to IQ rolls to recover from mental stun |
 
-### Damage and injury
+### Automatic conditions
 
-| Effect | What it does |
+The GM option **GURPS: Apply Automatic Conditions** is on by default. Check the CT before adding any of these by hand.
+
+| When | What the ruleset adds |
 |---|---|
-| `Might; DMG: +2 melee` | +2 to melee damage |
-| `Flaming Sword; DMG: 1d Broadsword` | +1d to Broadsword damage |
-| `Critical Hit; DMG: x2` | Double damage |
-| `Armor; DR: 3` | +3 DR |
-| `Helmet; DR: 4 skull, face` | +4 DR on the skull and face |
-| `Ward; DR: [WILL/5]` | +1 DR for every 5 points of Will of the combatant who applies it |
-| `Oil-Soaked; @DMG: +2 burn` | Takes +2 damage from each burning hit |
-| `Stone Skin; @DMG: /2 cut, imp` | Takes half damage from cutting and impaling hits |
-| `Vulnerability; VULN: 2 burn` | Double injury from burning damage |
-| `Damage Reduction; DMGRED: 2` | Half injury |
-| `Immunity to Poison; IMMUNE: tox` | No injury from toxic damage |
-| `Envenomed; INJ: +1` | +1 injury on each hit that gets through DR |
-| `Venom; INJ: 1d imp` | +1d injury on impaling hits that get through DR |
-| `Tough Hide; @INJ: -1` | Takes 1 less injury from each hit |
+| HP injury | Shock through the end of the next turn. For a −2 penalty the text is `Shock; CHECK: -2 dx, iq; ATK: -2`. Automatic shock combines with existing shock up to −4. Manual copies have no cap. |
+| Below one-third FP | `Fatigued; ST: /2 [up]` |
+| Below one-third HP or FP | `Half Move & Dodge; MOVE: /2 [up]; DEF: /2 [up] dodge`. Crossing both thresholds gives one effect. |
+| At or below −5×HP or −10×HP | `Dead; SKIPTURN` or `Destroyed; SKIPTURN` respectively |
 
-### Rolls after injury
+Recovery clears the effects tied to those HP and FP thresholds. A Dead effect from a failed death roll remains until removed. The CT also uses death markers and skip options for unconscious and mortally wounded combatants. Further injury can still require death rolls for them.
 
-| Effect | What it does |
+### Follow-up settings and outcomes
+
+**GURPS: Automate Injury Resolution** applies to the injured character. Choose **All** (default), **PCs Only**, **NPCs Only** or **Off** independently of automatic conditions. Each user can automate knockdown, consciousness, death and stun recovery separately. Manual rolls wait in the CT. The GM handles unowned characters and chooses **Roll** or **Roll -5** for major groin wounds.
+
+- **Consciousness.** At 0 HP or less, eligible combatants get `Consciousness Roll` at turn start. An ability, attack or defense roll, a voluntary posture change or token movement can trigger it. Doing nothing needs no roll. **GURPS: Roll for Consciousness** defaults to **Before Action**. Failure cancels the waiting action. **After Action** lets the action finish first.
+- **Knockdown.** A failure normally causes Physical Stun and a fall. A critical failure or failure by 5 or more causes unconsciousness and a fall. A failed consciousness roll has the same result.
+- **Graded Knockdown.** This optional house rule is off by default. Failure by 1 stuns, by 2 also brings the combatant to their knees, by 3 also disarms them, and by 4 stuns, disarms and knocks them prone. The knockout rule still applies.
+- **Death.** Death checks precede knockdown from the same injury. Failure by 1 or 2 gives Mortally Wounded. A larger failure gives Dead.
+
+**Visibility.** Automatic conditions follow the bearer's visibility. Shock, Fatigued, Half Move & Dodge and Consciousness Roll are GM-only on non-friendly combatants. Refreshing an effect preserves its GM-only setting. Hidden sources remain unnamed. **Chat: Show results to players** controls detail, but non-friendly injury and fatigue amounts, secret applications and dice-tower results stay private.
+
+## Combat actions
+
+Save an **Effect** step on a PC or NPC to reuse the same text and timing. Use a linked ability when a skill, spell or power should trigger the effect.
+
+### Apply an effect on a successful spell roll
+
+For an **Armor** spell that grants 2 DR, first put the caster and recipient in the CT.
+
+1. Unlock the caster's sheet. Under **Spells**, open **Details** for Armor. On an NPC, open the spell under **Abilities**.
+2. Click **+** in the steps area, choose **Effect**, name the step and enter `Armor; DR: 2`. Choose the spell's duration, expiration and turn.
+3. Set **Run on** to **Success**, choose **Targets**, and click **Add step**.
+4. Select the recipient and roll Armor from its original entry. On success, look for the effect on the recipient in the CT. A linked spell already makes the opening roll. Adding a **Roll** step would make an extra check.
+
+### Cap a Roll without a Contest
+
+In a **Roll** step, check **Cap roll** and enter a positive whole number. New steps start unchecked with a value of 16. Uncheck the box to keep the value for later. The cap limits the effective score after the step modifier, effects and temporary modifiers.
+
+For example, with a score of 28 capped at 10, a roll of 12 fails by 2. If this is the opening Roll, the **Failure** steps run and `[MOF]` is 2. A follow-up Roll can have its own cap and leaves the opening margins unchanged.
+
+If both the opening Roll and the Contest have caps, the lower one applies. A score at or below the cap stays unchanged. Chat shows the result without a separate cap notice.
+
+### Let one or more targets oppose a roll
+
+1. Open a linked skill, spell, power or ability. For a standalone action or trait, add a **Roll** first.
+2. Add **Contest** immediately after the opening check. Under **Against**, choose **Attributes** or **Skills**, then select the opponent's roll, such as **Will** or **Mind Shield**. Choose **Custom** to type an exact ability name or a fixed level such as `12`. The modifier adjusts the target's score. A spell with a recognised resistance attribute fills in the attribute and selects **Resistance**.
+
+   The **Skills** dropdown lists names from the acting sheet and available skill records. The GM also sees names from selected targets. Each opponent rolls against their own current level. The name must match a single skill on a PC or a single ability on an NPC. If the match is missing or ambiguous, that opponent's contest stops.
+3. Choose a **Mode** from the table below. To limit the actor's opening score, check **Cap roll** and enter the maximum score. Add follow-up steps for **Success**, **Failure**, **Tie** or **Always**.
+4. Select one or more opponents in the tracker. Run the sequence with the lightning button or roll the linked ability from its original entry. The actor makes a separate opening roll against each opponent.
+
+Chat shows each check in its usual roll format, then gives the contest result in bold. The sender line identifies the actor and opponent. For example, if Fast Talk succeeds by 3 and WILL succeeds by 4 in a Resistance roll, the target resists by 1.
+
+> **[RESISTANCE]**<br>
+> **Fast Talk vs WILL.**<br>
+> **[Resisted! by 1]**
+
+A tied Resistance roll shows **[Resisted!]**. The opening roll shows the score after any cap and the corresponding margin. Regular Contest summaries list any extreme-score adjustments below the result.
+
+| Mode | How the sequence decides the outcome |
 |---|---|
-| `High Pain Threshold; HT: +3 knockdown; IMMUNE: shock` | +3 to knockdown rolls, and never gets the Shock effect |
-| `Low Pain Threshold; HT: -4 knockdown` | -4 to knockdown rolls |
-| `Hard to Kill 1; HT: +1 death` | +1 to death rolls |
-| `Hard to Subdue 1; HT: +1 consciousness` | +1 to rolls to stay conscious |
-| `Combat Reflexes; DEF: +1; IQ: +6 stun; WILL: +6 stun` | +1 to defenses, and +6 to recover from mental stun |
-| `Construct; IMMUNE: knockdown, unconscious` | No knockdown or consciousness rolls, and never knocked out |
-| `Unfazed; IMMUNE: consciousness` | No rolls to stay conscious at 0 HP or less |
+| **Quick Contest** | A success beats a failure. If both succeed, the larger margin wins. If both fail, the smaller failure wins. Equal results run **Tie**. |
+| **Resistance** | The actor must succeed and beat the target. A failed opening check skips the opposing roll. A tie means the target resists. Both run **Failure**. |
+| **Regular Contest** | Each side rolls once. If exactly one side succeeds, that side wins. Two successes or two failures give a **Tie**, regardless of margins. |
 
-### Ongoing and conditional
+**Cap roll** is available in all three modes. It starts unchecked with a value of 16. Enter a positive whole number. Unchecking the box preserves the value for later.
 
-| Effect | What it does |
-|---|---|
-| `On Fire; DMGO: 1d-1 burn` | 1d-1 burning damage each turn |
-| `Poisoned; DMGO: 1 tox` | 1 toxic damage each turn, for the duration |
-| `Orc Hunter; IFT: NAME(Orc); ATK: +1; DEF: +1` | +1 to attack and defend against orcs |
-| `Last Stand; IF: Serious; CHECK: +1` | +1 to success rolls at 0 HP or less, down to -1xHP |
-| `Point-Blank; IFT: RANGE(1); ATK: +1 ranged` | +1 to ranged attacks on a target within 1 |
+The cap applies only to the actor's opening score after modifiers. For example, with a cap of 16, an actor with skill 20 facing Will 18 rolls against 16 and the opponent rolls against 18. A lower skill stays unchanged. A failed capped Resistance opener skips the target's roll. In a Regular Contest, the usual extreme-score adjustment follows the cap. Older actions with Rule of 16 enabled open with a fixed cap of 16, even against stronger opponents.
 
-## 9. Built-in effects
+**Success** means the actor won. **Always** also runs on ties. The target's own action sequence does not run. A missing or ambiguous opposing check stops only that opponent's contest.
 
-The left side of the Effects window groups condition buttons under **POSTURE**, **HEALTH & INJURY**, **HAZARDS** and **OTHER**. Look for stun and surprise under **HEALTH & INJURY** and both fire conditions under **HAZARDS**. **OTHER** includes Grappled, Pinned, Spell On and any unassigned buttons from extensions. The headings only help you find buttons. For example, Physical Stun and Mental Stun can both affect the same combatant.
+### Resolve several opponents
 
-The ruleset adds ready-made effects to the **Custom** list of the Effects window in every campaign. Use them like any other custom effect.
+Each distinct opponent gets an independent contest. The ruleset ignores duplicate selections and the acting character. Dropping the linked ability directly onto a combatant chooses that opponent alone. Changing the selection after rolling does not redirect a contest.
 
-**Supine** replaces the current posture and has the same modifiers as Prone. **Bound** sets Move and active defenses to zero. **Crippled**, **Disarmed**, **Flying** and **Surrendered** are reminders. Choose one of the five **Cover** levels (Very Light, Light, Medium, Heavy or Full). Applying a new level replaces the previous one.
+**Each matching step runs once per qualifying opponent.** A **Targets** step affects only the opponent for that result. **Self** steps and follow-up Rolls repeat for the actor. If you win against two opponents and lose against a third, a Success heal on Self runs twice. An Always Roll runs three times. Each effect uses its own contest's margins for both amount and duration.
 
-The other presets include Aim, All Out Attack (Determined, Double and Strong), All Out Defense (Block, Dodge, Double and Parry), Committed Attack (Determined), Committed Attack (Strong), Deceptive Attack, Feverish Defense, Mighty Blow, Reloading, Retreat and Unready. An All Out Defense stops the bearer's attack rolls. Feverish Defense costs 1 FP when it is added, and ends after the next defense roll (B357). Mighty Blow also costs 1 FP, and ends after the next melee damage roll or with the bearer's turn. Retreat gives +3 to dodge and +1 to parry and block until the start of the bearer's next turn (B377). Parries with a fencing weapon, Boxing, Judo or Karate get +3, when rolled from the weapon and not from the Parry box. Reloading and Unready are only reminders. Aim adds up: each one is another +1 to ranged attacks, for the weapon's Acc and for extra turns of aiming (B364). Deceptive Attack adds up too: each one is another -2 to melee attacks and -1 to the target's defense (B369), and they all end with the bearer's turn.
+Opponents can respond in any order. Each result runs its steps as soon as it resolves. Cancelling one contest or removing one opponent leaves the others in play. Without a Contest step, a sequence still uses one opening check for the selected targets.
 
-They are restored each time the campaign is opened:
+Use `[MOV]` for the actor's margin of victory in a **Quick Contest** or **Resistance**. If the actor succeeds by 5 and the opponent succeeds by 2, the actor wins by 3. If the opponent fails by 2 instead, the actor wins by 7. In an ordinary Quick Contest, failing by 1 against a failure by 4 also wins by 3. A loss, resisted attack or tie gives `[MOV]` a value of zero. In a Regular Contest or an unopposed sequence, an effect that needs `[MOV]` in its amount or duration is skipped with a warning. Later steps continue.
 
-- **Edit one** and your version is kept as your own effect. A fresh built-in effect appears beside it the next time the campaign is opened. Any change counts, including the duration, expiration and visibility.
-- **Delete one** and it comes back the next time the campaign is opened.
-- **Your own effects** and those from modules are never changed.
+For example, add a **Success** effect of `Shaken; DX: [-MOV]` with **Duration** `[MOV^/2]` SEC on **Targets**. Winning by 3 gives the opponent −3 DX for 2 seconds. The same arithmetic works for all three margins. `[MOS]` and `[MOF]` still describe the actor's own roll, including any opening cap.
 
-`IF:`, `IFT:` and `IMMUNE:` recognise their names, as in `IF: Aim`. `IF: All Out Attack` and `IF: All Out Defense` are true for any of their kinds.
+### Run a Regular Contest
 
-The list is `effectpresets` in `scripts/data_common.lua`, and an extension can add to it.
+Each use of **Regular Contest** resolves one exchange. If both checks succeed or both fail, chat shows **Tie**. The sequence runs **Tie** and **Always** steps once for that opponent and stops. To continue a competition such as arm wrestling, run the action again when ready.
+
+The ruleset applies the extreme-score adjustments from the *Basic Set*, p. 349, before comparing the checks. If both scores are 6 or lower, or both are 14 or higher, shift both by the same amount to bring the lower score to 10. If both exceed 20, scale them proportionally instead, rounding down.
+
+Use `[MOS]` and `[MOF]` for the actor's adjusted roll, including on a tie. For example, an actor at 13 and a target at 12 roll 8 and 10. Both succeed, so the result is **Tie**. A **Tie** effect of `Edge; DR: [MOS]` with duration `[MOS*2]` SEC grants 5 DR for 10 seconds.
+
+### Respond to a contest
+
+For a public contest against a PC with an active player, that player sees the participants, contest mode, opposing check and adjusted score. Choose **Roll 3d6** to roll on the player's machine. If manual dice are enabled, enter the three dice as usual. The GM's and player's modifier stacks stay untouched by the response. Apply any planned adjustment in the Contest step before starting.
+
+Choose **Let GM roll** or close the prompt to pass the roll to the GM. Cancelling the player's manual dice entry also passes the roll. If the player disconnects or releases the character, the GM takes over automatically. The GM can type `/contest` to roll the oldest unanswered request at any time. A late player result cannot resolve the same contest again.
+
+The GM rolls directly for NPCs, inactive or unowned PCs, secret rolls, dice tower rolls and contests involving a hidden combatant. Cancelling the GM's manual dice entry stops that contest. Other pending contests can still finish.
+
+### Scale an effect with the opening roll
+
+Use `[MOS]` for the margin of success or `[MOF]` for the margin of failure in an **Effect** step. Run the sequence with the lightning button or roll the linked ability from its original entry. Unopposed steps share the opening check's margins. Contests use the actor's result against the relevant opponent. Later Roll steps leave those margins unchanged.
+
+| Effect expression | Run on | Example result |
+|---|---|---|
+| `Ward; DR: [MOS]` | Success | Success by 5 grants 5 DR. |
+| `Dazed; DX: [-MOF]` | Failure | Failure by 3 penalises DX by 3. |
+| `Focus; PER: [MOS3]` | Success | Success by 5 grants +3 PER because the bonus is capped at 3. |
+| `Shield; DR: [MOS*2]` | Success | Success by 5 grants 10 DR. |
+| `Aim; ATK: [MOS/2] ranged` | Success | Success by 5 grants +2 to ranged attacks. |
+| `Shaken; CHECK: [-MOF^/2]` | Failure | Failure by 5 rounds up to 3 before applying the penalty of −3. |
+
+Use uppercase keys and whole numbers. You can combine margins with scores in formulas such as `Ward; DR: {_([WILL]+[MOS])/5_}`. The CT stores the calculated effect.
+
+On **Always** steps, the unused margin is zero. An unopposed success by zero still runs **Success** steps. Clicking or dragging the Effect step alone bypasses the opening roll. A missing roll or an invalid margin calculation such as `[MOS/0]` skips that effect with a warning. The remaining steps continue.
+
+### Set duration from a roll or contest
+
+In an **Effect** step, enter a whole number or a single margin expression in **Duration**. Choose the unit and expiration as usual. Press Enter or leave the field to save an edit. The action keeps the expression and the CT receives a number each time the sequence runs.
+
+| Effect | Run on | Duration | Result |
+|---|---|---|---|
+| `Ward; DR: [MOS3]` | Success | `[MOS*2]` SEC | Success by 5 grants 3 DR for 10 seconds. |
+| `Dazed; DX: -1` | Failure | `[MOF^/2]` MIN | Failure by 3 gives −1 DX for 2 minutes. |
+| `Focus; PER: 1` | Success | `[MOS/2]` SEC | Success by 5 lasts 2 seconds. Success by 1 skips the effect. |
+
+**Calculated durations of zero or less skip the effect.** Later steps still run. A fixed countdown of `0` keeps its usual permanent meaning. Permanent and end-of-next-turn expiration ignore the duration field.
+
+### Heal on a successful spell roll
+
+Open **Minor Healing** and add a **Heal** step of `2 HP` on **Success**. Choose **Targets** to treat a selected patient or **Self** to heal the caster. Roll the spell. A successful cast restores 2 HP to a patient missing at least 2 HP. A failed cast skips the Heal step.
+
+Account for casting costs separately. An explicit `FPCOST` still charges the bearer. Add a **Contest** step if a spell allows resistance.
+
+### Create or run other actions
+
+- **Standalone action.** Open **Combat → Actions**, click **+**, name the action and expand it. Add a **Roll** step first if a check should control the sequence. Choose the roll type and sheet entry. **Target** includes the step's modifier and any enabled cap. At roll time, effects and temporary modifiers apply before the cap.
+- **Linked action.** Open a PC trait, skill, spell, power or Other entry, or an NPC's Abilities row or shared Traits field. After saving a step, check **Show in Combat Actions** to use it there too. Both views share the same steps. Unchecking hides the row and keeps the setup.
+- **Edit or run.** Use the cog to edit a step and the arrows to reorder steps. On a locked sheet, hover over compact icons for details. Click or drag a step to use it alone, bypassing the opening check. Dragging to a combatant chooses that recipient for this use.
+- **Run the sequence.** In Combat, the dice icon rolls only the linked ability. The lightning button runs the sequence. It appears for at least two configured automatic steps, counting a linked ability's opening roll as one. Blank and **Manual** steps do not count.
+
+Without a Contest, the opening check selects **Success** or **Failure**. Without an opening check, the sequence follows the success branch. **Always** runs on every outcome. **Manual** runs only when you use the step directly. The acting character makes every Roll. A Contest requires the full sequence.
+
+Choose **Self** or **Targets** separately for each Effect, Heal or Damage step. Select targets before rolling. The sequence remembers that selection and skips removed combatants. With no targets, a mixed sequence can still apply **Self** steps once to the actor in the CT. Cancelling manual dice entry stops the remaining steps for that use. The GM can clear queued actions with `/cq`.
+
+**Older actions.** A fixed-level Roll keeps its saved score until you select a sheet entry. A Roll saved by name looks for an attribute first, then a unique matching ability. If the name is ambiguous or a linked entry was deleted, use the cog to select the intended entry. Steps without their own recipient inherit the action's older setting.
+
+## If an effect seems to do nothing
+
+1. Check that the effect is active on the right CT entry and still has uses left.
+2. Hover over the roll. Previews do not spend effects. Modifiers that need another combatant may appear only when you make the targeted roll.
+3. Check the tag against the roll you actually made. A Broadsword skill check uses `SKILL`, a sword attack uses `ATK`, and a parry uses `DEF`.
+4. Try the modifier without filters or conditions, then restore them one at a time. Check spelling, commas, the roll name and any required target.
+5. If the effect needs to do something when added, such as substituting a score or charging FP, apply a fresh copy from the Effects window.

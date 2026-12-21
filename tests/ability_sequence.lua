@@ -4,14 +4,20 @@ local function identity(x) return x end
 local function no() return false end
 local function yes() return true end
 Session = {IsHost = false, UserName = "GM"}
+local userEvents, activeUsers, identities = {}, {}, {}
+User = {
+	getActiveUsers = function() return activeUsers end,
+	getActiveIdentities = function(user) return identities[user] or {} end,
+	addEventHandler = function(event, fn) userEvents[event] = fn end,
+}
 Interface = {getString = identity}
 Input = {isControlPressed = no, isShiftPressed = no}
 OptionsManager = {isOption = no}
 Utility = {encodeJSON = identity, decodeJSON = identity, getDiceTotal = function() return 0 end}
-local handlers, outgoing, warnings, thrown, records = {}, {}, {}, {}, {}
+local handlers, outgoing, warnings, thrown, records, slash = {}, {}, {}, {}, {}, {}
 OOBManager = {registerOOBMsgHandler = function(k, fn) handlers[k] = fn end}
 Comm = {
-	registerSlashHandler = noop,
+	registerSlashHandler = function(k, fn) slash[k] = fn end,
 	deliverOOBMessage = function(msg, recipient)
 		table.insert(outgoing, {msg = msg, recipient = recipient})
 	end,
@@ -125,6 +131,9 @@ CombatManager.initTrackers()
 core.onInit()
 ConsciousnessManager.onInit()
 seq.onInit()
+ActionContest.onInit()
+ActionContest.onTabletopInit()
+ContestPromptManager.onInit()
 assert(not handlers.gurpsresist and not handlers.gurpsresistresult)
 assert(GameManager.callFunction("onActionGetRoll", pc, {}, {other = 7}) == 7)
 local nativeRoll = ActionsManager.roll
@@ -133,6 +142,7 @@ ActionsManager.roll = function(actor, selected, roll)
 end
 -- Enable real result handlers selectively when testing delivery.
 local results = {}
+local abilityResult = ActionAbility.onRoll
 ActionAbility.onRoll = noop
 for _,kind in ipairs({"ability", "heal", "damage", "effect"}) do
 	ActionsManager.registerResultHandler(kind, function(...)
@@ -172,6 +182,11 @@ local function idle()
 	assert(not core.peekActorActionQueueData(pc) and #thrown == 0 and #outgoing == 0)
 	assert(not ModifierManager.isLocked() and not EffectManager.isDelayedUpdate())
 end
+local function currentContext()
+	local entry = assert(seq.getCurrentStep(pc, thrown[1].roll.sGurpsStep))
+	assert(not entry.rGurpsRoll.tGurpsContext and not thrown[1].roll.tGurpsContext)
+	return assert(entry.tGurpsContext)
+end
 
 seq.start(spell)
 idle()
@@ -185,6 +200,13 @@ seq.start(spellAction)
 targets = {b} -- selection changes in flight must not redirect the actions
 local cast = step("ability", pc, 14)
 assert(after == 2 and pool.resource_level == 7 and #thrown == 2)
+do
+	local context = currentContext()
+	assert(context.sUse == cast.roll.sGurpsUse and context.sSource == pc.path and context.sAbility == spellAction.path)
+	assert(context.sTargets == a.path .. "|" .. b.path and context.sOutcome == "success")
+	local opening = context.tOpening
+	assert(opening.nTotal == 14 and opening.nTarget == 15 and opening.nMOS == 1 and opening.nMOF == 0)
+end
 seq.onCheck(pc, cast.roll)
 assert(pool.resource_level == 7 and #thrown == 2)
 flush()
@@ -199,11 +221,1250 @@ flush()
 idle()
 print("PASS ability records alone do not start sequences; target snapshots, native queue, chained hooks and no action charges")
 
+do
+	local saved = targets
+	local action = node(pc.path .. ".combat.actionlist.id-margins", {name="Focus", parent=pc, gurpsactions={
+		{path="id-1", type="roll", level=14, rollmod=-2},
+		{path="id-2", type="roll", level=11},
+		{path="id-3", type="heal", expression="2 HP", condition="success"},
+		{path="id-4", type="effect", expression="Dazed; DX: [-MOF]", durationexpr="[MOF^/2]", condition="failure"},
+	}})
+	targets = {a}
+	seq.start(action)
+	targets = {b}
+	seq.start(action)
+	local first = step("ability", pc, 12).roll
+	local second = step("ability", pc, 17).roll
+	flush()
+	local firstStep = thrown[1].roll.sGurpsStep
+	local success = currentContext()
+	assert(success.sUse == first.sGurpsUse and success.sTargets == a.path)
+	assert(success.tOpening.nTarget == 12 and success.tOpening.nTotal == 12)
+	assert(success.tOpening.bSuccess and success.tOpening.nMargin == 0)
+	step("ability", pc, 18) -- later failure cannot replace the successful opener
+	flush()
+	assert(currentContext() == success and success.tOpening.nMOS == 0)
+	assert(step("heal", pc).targets[1] == a)
+	flush()
+	assert(not seq.getCurrentStep(pc, firstStep))
+	local failure = currentContext()
+	assert(failure ~= success and failure.sUse == second.sGurpsUse and failure.sTargets == b.path)
+	assert(failure.sOutcome == "failure" and failure.tOpening.bCriticalFailure)
+	assert(failure.tOpening.nMargin == -5 and failure.tOpening.nMOF == 5)
+	step("ability", pc, 3)
+	flush()
+	assert(currentContext() == failure and failure.tOpening.nMOF == 5)
+	local applied = step("effect", pc)
+	assert(applied.targets[1] == b and EffectManager.decodeEffect(applied.roll).sName == "Dazed; DX: -5")
+	assert(EffectManager.decodeEffect(applied.roll).nDuration == 3)
+	flush()
+	idle()
+	targets = saved
+	print("PASS overlapping uses preserve independent opening margins and branches across opposite follow-up rolls")
+end
+
+do
+	local saved, original = targets, spellAction.gurpsactions
+	local oldAdd, oldCT, oldFaction = EffectManager.addEffectByTable, ActorManager.hasCT, ActorManager.isFaction
+	local applied = {}
+	ActorManager.hasCT, ActorManager.isFaction = yes, yes
+	EffectManager.addEffectByTable = function(bearer, data)
+		table.insert(applied, {bearer=bearer, name=data.sName, duration=data.nDuration, private=data.nGMOnly,
+			unit=data.sUnits, expiration=data.sExpiration, init=data.sInitSource})
+	end
+	results.effect = ActionEffect.onEffect
+	local template = "Focus; DR: [MOS3]; CHECK: [-MOF^/2]; WILL: [MOS*2]"
+	local mark = {path="id-1", type="effect", expression=template, duration=4}
+	spellAction.gurpsactions = {mark}
+	targets = {a,b}
+	Session.IsHost, Session.UserName = false, "Pat"
+	seq.start(spellAction)
+	step("ability", pc, 8)
+	Session.IsHost, Session.UserName = true, "GM"
+	flush()
+	local roll = step("effect", pc).roll
+	assert(roll.nMod == 4 and not roll.tGurpsContext)
+	flush()
+	idle()
+	assert(#applied == 2 and applied[1].bearer == a and applied[2].bearer == b)
+	for _,item in ipairs(applied) do
+		assert(item.name == "Focus; DR: 3; CHECK: 0; WILL: 10" and item.duration == 4)
+	end
+	mark.seqtarget = "self"
+	Input.isControlPressed = yes
+	seq.start(spellAction)
+	step("ability", pc, 16)
+	flush()
+	assert(step("effect", pc).roll.bSecret)
+	flush()
+	idle()
+	Input.isControlPressed = no
+	assert(#applied == 3 and applied[3].bearer == pc and applied[3].private == 1)
+	assert(applied[3].name == "Focus; DR: 0; CHECK: -2; WILL: 0" and applied[3].duration == 4)
+	assert(mark.expression == template and mark.duration == 4)
+	mark.duration, mark.durationexpr, mark.seqtarget = 0, "[MOS*2]", "targets"
+	mark.unit, mark.expiration, mark.initsource = "minute", "end", "target"
+	Session.IsHost, Session.UserName = false, "Pat"
+	seq.start(spellAction)
+	step("ability", pc, 8)
+	Session.IsHost, Session.UserName = true, "GM"
+	flush()
+	roll = step("effect", pc).roll
+	flush()
+	idle()
+	assert(#applied == 5 and roll.nMod == 10 and not roll.sGurpsDuration)
+	for i=4,5 do
+		assert(applied[i].duration == 10 and applied[i].unit == "minute")
+		assert(applied[i].expiration == "end" and applied[i].init == "target")
+		assert(applied[i].name == "Focus; DR: 3; CHECK: 0; WILL: 10")
+	end
+	mark.seqtarget, mark.durationexpr = "self", "[MOF^/2]"
+	Input.isControlPressed = yes
+	seq.start(spellAction)
+	step("ability", pc, 16)
+	flush()
+	step("effect", pc)
+	flush()
+	idle()
+	Input.isControlPressed = no
+	assert(#applied == 6 and applied[6].bearer == pc and applied[6].private == 1)
+	assert(applied[6].duration == 2 and mark.durationexpr == "[MOF^/2]" and mark.duration == 0)
+	print("PASS player and secret Self durations use independent margin arithmetic and preserve timing and units")
+	EffectManager.addEffectByTable, ActorManager.hasCT, ActorManager.isFaction = oldAdd, oldCT, oldFaction
+	results.effect, targets, spellAction.gurpsactions = nil, saved, original
+	print("PASS player and secret Self effects resolve fresh margins for each use and preserve fixed duration")
+end
+
+do
+	local saved = targets
+	targets = {a}
+	local mark = {path="id-1", type="effect", expression="Focus; DR: [MOS]"}
+	local restore = {path="id-2", type="heal", expression="1 HP"}
+	local action = node(pc.path .. ".combat.actionlist.id-skip-margin", {parent=pc, gurpsactions={mark,restore}})
+	local before = #warnings
+	seq.start(action)
+	assert(#warnings == before + 1 and warnings[#warnings] == "gurps_action_margin_missing")
+	assert(step("heal", pc).targets[1] == a)
+	flush()
+	idle()
+	table.insert(action.gurpsactions, {path="id-0", type="roll", level=13})
+	mark.expression = "Focus; DR: [MOS]; DX: [MOF/0]"
+	seq.start(action)
+	step("ability", pc, 8)
+	flush()
+	assert(#warnings == before + 2 and warnings[#warnings] == "gurps_action_margin_invalid")
+	assert(step("heal", pc).targets[1] == a)
+	flush()
+	idle()
+	print("PASS unavailable and invalid margins skip only their effect and the next action executes")
+	for _,duration in ipairs({"", "[MOV]"}) do
+		mark.expression = duration == "" and "Focus; DR: [MOV]" or "Focus; DR: 1"
+		mark.durationexpr = duration
+		seq.start(action)
+		step("ability", pc, 8)
+		flush()
+		assert(warnings[#warnings] == "gurps_action_victory_missing")
+		assert(step("heal", pc).targets[1] == a)
+		flush()
+		idle()
+	end
+	targets = saved
+	print("PASS unopposed rolls skip MOV effects and durations while preserving later actions")
+end
+
+do
+	local saved = targets
+	targets = {a}
+	local mark = {path="id-1", type="effect", expression="Ward; DR: 1", durationexpr="[MOS]"}
+	local restore = {path="id-2", type="heal", expression="1 HP"}
+	local action = node(pc.path .. ".combat.actionlist.id-duration", {parent=pc, gurpsactions={mark,restore}})
+	local function expectHeal()
+		assert(step("heal", pc).targets[1] == a)
+		flush()
+		idle()
+	end
+	local before = #warnings
+	seq.start(action)
+	expectHeal()
+	assert(#warnings == before + 1 and warnings[#warnings] == "gurps_action_margin_missing")
+	table.insert(action.gurpsactions, {path="id-0", type="roll", level=13})
+	for _,case in ipairs({{"[MOS]",13}, {"[MOS]",14}, {"[MOF]",10}, {"[-MOS]",9}, {"[MOS/2]",12},
+			{"[MOS*0]",8}, {"[MOS/0]",10}}) do
+		mark.durationexpr = case[1]
+		seq.start(action)
+		step("ability", pc, case[2])
+		flush()
+		expectHeal()
+	end
+	assert(#warnings == before + 2 and warnings[#warnings] == "gurps_action_duration_invalid")
+	mark.durationexpr = "[MOS]"
+	seq.start(action)
+	mark.durationexpr = "[MOS*2]"
+	step("ability", pc, 8)
+	flush()
+	assert(warnings[#warnings] == "gurps_sequence_changed")
+	idle()
+	for _,case in ipairs({{"", "[MOS3]",3}, {"", "[MOS/2]",2}, {"endnext","[MOF]",0}, {"",nil,0}}) do
+		mark.expiration, mark.durationexpr = case[1], case[2]
+		seq.start(action)
+		step("ability", pc, 8)
+		flush()
+		local data = EffectManager.decodeEffect(step("effect", pc).roll)
+		assert(data.nDuration == case[3] and (data.sExpiration or "") == case[1])
+		flush()
+		expectHeal()
+	end
+	targets = saved
+	print("PASS zero, negative, invalid and missing durations skip only one effect, fixed zero survives and edits cancel")
+end
+
 local function removeCT(target)
 	local path = ActorManager.getCTNodeName(target)
 	CombatManager.onDeleteCombatantEvent({path = path})
 	records[path] = nil
 	CombatManager.onPostDeleteCombatantEvent()
+end
+
+do
+	local original, saved = spellAction.gurpsactions, targets
+	local oldMessage, oldSend, oldDisplay, oldString = ChatManager.createBaseMessage, Comm.deliverChatMessage,
+		ActorManager.resolveDisplayName, Interface.getString
+	local messages = {}
+	ChatManager.createBaseMessage = function() return {} end
+	Comm.deliverChatMessage = function(msg)
+		assert(not msg.text:find("[Cap roll]", 1, true), msg.text)
+		table.insert(messages, msg)
+	end
+	ActorManager.resolveDisplayName = function(actor) return actor == pc and "Mage" or actor == b and "Scout" or "Guard" end
+	Interface.getString = function(key) return contestStrings[key] or key end
+	local contest = {path="id-1", type="contest", expression="Will"}
+	local win = {path="id-2", type="effect", expression="Won; DX: [-MOV]; DR: [MOS]", durationexpr="[MOV^/2]", condition="success"}
+	local loss = {path="id-3", type="effect", expression="Lost; DX: [-MOF]", condition="failure", seqtarget="self"}
+	local tie = {path="id-4", type="effect", expression="Draw", condition="tie"}
+	local always = {path="id-5", type="heal", expression="1 HP", seqtarget="self"}
+	spellAction.gurpsactions = {win, loss, tie, always, contest}
+	local function open(total, player)
+		targets = {a}
+		if player then Session.IsHost, Session.UserName = false, "Pat" end
+		seq.start(spellAction)
+		local check = step("ability", pc, total)
+		Session.IsHost, Session.UserName = true, "GM"
+		flush()
+		return check.roll
+	end
+	local function oppose(total)
+		assert(#thrown == 1 and thrown[1].roll.sGurpsContest and not core.peekActorActionQueueData(pc))
+		assert(not thrown[1].roll.sGurpsUse and not thrown[1].roll.tGurpsContext)
+		local check = step("ability", a, total)
+		flush()
+		return check.roll
+	end
+	local function finish(outcome, name, duration, secret, recipient, more)
+		local context = currentContext()
+		assert(context.sOutcome == outcome)
+		local effectRoll = step("effect", pc)
+		local data = EffectManager.decodeEffect(effectRoll.roll)
+		assert(data.sName == name and data.nDuration == duration, data.sName)
+		assert(effectRoll.targets[1] == (outcome == "failure" and pc or recipient or a))
+		assert((not not effectRoll.roll.bSecret) == (not not secret))
+		flush()
+		assert(currentContext() == context)
+		assert(step("heal", pc).targets[1] == pc)
+		flush()
+		if not more then idle() end
+		return context
+	end
+	results.ability = abilityResult
+	local opening = open(8, true) -- 13 vs 12, margins +5 and +2
+	targets = {b}
+	local opposed = oppose(10)
+	assert(opposed.sKind == "ATTRIBUTE" and opposed.nTarget == 12 and #messages == 3)
+	assert(messages[1].text == "[SPELL]\nRestore (13)\n[ Success! ] by 5" and messages[1].dice == opening.aDice, messages[1].text)
+	assert(messages[2].text == "[ATTRIBUTE]\nWILL (12)\n[ Success! ] by 2" and messages[2].dice == opposed.aDice, messages[2].text)
+	assert(messages[3].text == "[QUICK CONTEST]\nRestore vs WILL.\n[Success! by 3]", messages[3].text)
+	assert(messages[3].sender == "Mage vs Guard" and messages[3].font == "chat_record_share" and not messages[3].dice)
+	assert(finish("success", "Won; DX: -3; DR: 5", 2).nMOV == 3)
+	seq.onStepResolved(a, nil, opposed)
+	idle()
+	assert(#messages == 3)
+	print("PASS contest chat shows two ordinary checks and a separate bold summary without repeating the dice")
+	open(8,true)
+	withDisplayFailure(Comm,"deliverChatMessage",{"opposing roll","contest result"},function()
+		oppose(10)
+	end)
+	assert(finish("success","Won; DX: -3; DR: 5",2).nMOV==3)
+	print("PASS failed opposing roll and contest report still run the selected branch and finish the queue")
+	open(14)
+	oppose(16)
+	assert(finish("success", "Won; DX: -3; DR: 0", 2).tOpening.nMOF == 1)
+	open(11)
+	oppose(10)
+	assert(messages[#messages].text == "[QUICK CONTEST]\nRestore vs WILL.\n[Tie!]")
+	assert(finish("tie", "Draw", 0).nMOV == 0)
+	open(11)
+	oppose(9)
+	finish("failure", "Lost; DX: 0", 0)
+	assert(messages[#messages].text == "[QUICK CONTEST]\nRestore vs WILL.\n[Failure! by 1]")
+	results.ability = nil
+	print("PASS host opposing rolls, player casts, independent MOV duration, captured recipients, Tie, Always and replay safety")
+
+	do
+		local function checkOpeners()
+			assert(#thrown == 2 and thrown[1].actor == pc and thrown[2].actor == pc)
+			local one, two = thrown[1].roll, thrown[2].roll
+			assert(one.sGurpsUse and two.sGurpsUse and one.sGurpsUse ~= two.sGurpsUse)
+			assert(one.sGurpsTargets == a.path and two.sGurpsTargets == b.path)
+			assert(one.sGurpsOpponent == "Guard" and two.sGurpsOpponent == "Scout")
+			assert(not one.sDesc:find("Guard", 1, true) and not two.sDesc:find("Scout", 1, true))
+			assert(one.aDice ~= two.aDice)
+		end
+		targets = {a,pc,b,a}
+		results.ability = abilityResult
+		local beforePair = #messages
+		Session.IsHost, Session.UserName = false, "Pat"
+		pressRun(spellAction)
+		checkOpeners()
+		targets = {}
+		local first = step("ability",pc,8).roll
+		local second = step("ability",pc,15).roll
+		Session.IsHost, Session.UserName = true, "GM"
+		flush()
+		thrown[1], thrown[2] = thrown[2], thrown[1]
+		step("ability",b,10)
+		step("ability",a,10)
+		flush()
+		assert(#messages == beforePair+6)
+		assert(messages[beforePair+1].sender == "Mage vs Guard" and messages[beforePair+2].sender == "Mage vs Scout")
+		assert(messages[beforePair+4].sender == "Mage vs Scout" and messages[beforePair+4].text:find("[Failure! by",1,true))
+		assert(messages[beforePair+6].sender == "Mage vs Guard" and messages[beforePair+6].text:find("[Success! by 3]",1,true))
+		results.ability = nil
+		local failed = finish("failure", "Lost; DX: -2", 0, nil, nil, true)
+		local won = finish("success", "Won; DX: -3; DR: 5", 2)
+		assert(failed.sUse == second.sGurpsUse and failed.sTargets == b.path)
+		assert(won.sUse == first.sGurpsUse and won.sTargets == a.path and failed ~= won)
+		print("PASS multi-target Run gives each distinct opponent its own player opener and branch despite retargeting and reversed replies")
+
+		local steps, oldEffects = spellAction.gurpsactions, EffectManagerGURPS4e.getEffectComps
+		local reward = {path="id-3", type="effect", expression="Edge; DR: [MOV]", durationexpr="[MOS]", condition="success", seqtarget="self"}
+		local follow = {path="id-4", type="roll", level=11, condition="success"}
+		local damage = {path="id-6", type="damage", expression="1d burn", condition="success"}
+		spellAction.gurpsactions = {contest,win,reward,follow,always,damage}
+		EffectManagerGURPS4e.getEffectComps = function(actor, tag, _, other)
+			if actor == pc and tag == "SPELL" and other == a then return {{mod=1}} end
+			return {}
+		end
+		local function sheetRoll()
+			local roll = AbilityActionManager.getCheck(spell)
+			roll.bGurpsSheetRoll = true
+			return roll
+		end
+		targets = {a,b}
+		ModifierStack.setFreeAdjustment(2)
+		ActionsManagerGURPS4e.performAction(nil, pc, sheetRoll())
+		checkOpeners()
+		assert(step("ability",pc,9).roll.nMod == 3)
+		assert(step("ability",pc,11).roll.nMod == 2)
+		assert(ModifierStack.getSum() == 0)
+		flush()
+		step("ability",a,10)
+		step("ability",b,11)
+		flush()
+		local function checkSuccess(opponent, mos, mov)
+			local context = currentContext()
+			assert(context.sTargets == opponent.path and context.nMOV == mov)
+			local targetEffect = step("effect",pc)
+			local data = EffectManager.decodeEffect(targetEffect.roll)
+			assert(#targetEffect.targets == 1 and targetEffect.targets[1] == opponent)
+			assert(data.sName == "Won; DX: -" .. mov .. "; DR: " .. mos and data.nDuration == math.ceil(mov/2))
+			flush()
+			local selfEffect = step("effect",pc)
+			data = EffectManager.decodeEffect(selfEffect.roll)
+			assert(selfEffect.targets[1] == pc and data.sName == "Edge; DR: " .. mov and data.nDuration == mos)
+			flush()
+			assert(step("ability",pc,17).roll.nTarget == 11)
+			flush()
+			assert(step("heal",pc).targets[1] == pc)
+			flush()
+			assert(currentContext() == context and step("damage",pc,4).targets[1] == opponent)
+			flush()
+		end
+		checkSuccess(a,7,5)
+		checkSuccess(b,4,1)
+		idle()
+		print("PASS multi-target sheet casts apply opponent-specific modifiers, amounts and durations and repeat Self effects, heals, Rolls and damage")
+		spellAction.gurpsactions, EffectManagerGURPS4e.getEffectComps = steps, oldEffects
+
+		contest.contestmode, contest.contestcapenabled, contest.contestcap = "resist", 1, 16
+		spell.level, contest.contestmod, b.hidden = 22, 4, true
+		seq.start(spellAction)
+		assert(not step("ability",pc,10).roll.bSecret)
+		assert(step("ability",pc,11).roll.bSecret)
+		flush()
+		assert(not step("ability",a,11).roll.bSecret)
+		assert(step("ability",b,14).roll.bSecret)
+		flush()
+		assert(finish("success", "Won; DX: -1; DR: 6", 1, false, a, true).tOpening.nTarget == 16)
+		local hidden = finish("success", "Won; DX: -1; DR: 5", 1, true, b)
+		assert(hidden.tOpening.nTarget == 16 and hidden.tOpposing.nTarget == 18)
+		contest.contestmode, contest.contestcapenabled, spell.level, contest.contestmod, b.hidden = "", 0, 13, 0, nil
+		print("PASS multiple opponents retain their own modified scores and privacy with one fixed opening cap")
+
+		ActionsManager.actionDirect(pc, "ability", {sheetRoll()}, {{a},{b}})
+		checkOpeners()
+		step("ability",pc,8)
+		step("ability",pc,10)
+		flush()
+		local abandoned = table.remove(thrown,1).roll
+		ActionContest.cancel(abandoned.sGurpsContest)
+		step("ability",b,11)
+		flush()
+		assert(finish("tie","Draw",0,nil,b).sTargets == b.path)
+		abandoned.nTotal = 10
+		seq.onStepResolved(a,nil,abandoned)
+		idle()
+		seq.start(spellAction)
+		removeCT(a)
+		node(a.path,a)
+		step("ability",pc,8)
+		step("ability",pc,10)
+		flush()
+		assert(#thrown == 1)
+		step("ability",b,12)
+		flush()
+		finish("success","Won; DX: -1; DR: 3",1,nil,b)
+		print("PASS explicit groups produce no duplicate openings and cancellation or replacement affects only one opponent")
+
+		contest.contestmode = "regular"
+		local edge = {path="id-2",type="effect",condition="success",expression="Edge; DR: [MOS]",durationexpr="[MOS*2]"}
+		spellAction.gurpsactions = {contest,edge,loss,tie,always}
+		seq.start(spellAction)
+		step("ability",pc,8)
+		step("ability",pc,15)
+		flush()
+		step("ability",a,10)
+		step("ability",b,12)
+		flush()
+		local tied = finish("tie","Draw",0,nil,a,true)
+		local single = finish("failure","Lost; DX: -2",0)
+		assert(tied.sTargets == a.path and single.sTargets == b.path)
+		print("PASS simultaneous Regular Contests run independent Tie and Failure branches and one Always step per opponent")
+		spellAction.gurpsactions, contest.contestmode = steps, "resist"
+		seq.start(spellAction)
+		step("ability",pc,8)
+		step("ability",pc,16)
+		flush()
+		assert(#thrown == 2 and thrown[1].actor == a and thrown[2].roll.sType == "effect")
+		step("ability",a,10)
+		flush()
+		finish("failure","Lost; DX: -3",0,nil,nil,true)
+		finish("success","Won; DX: -3; DR: 5",2)
+		print("PASS a failed resistance opener skips only its own opposing throw and runs its own Self steps")
+
+		EffectManagerGURPS4e.getEffectComps = function(actor, tag, _, other)
+			if actor == pc and tag == "SPELL" and other == a then return {{bDisabled=true}} end
+			return {}
+		end
+		seq.start(spellAction)
+		assert(#thrown == 1 and step("ability",pc,10).roll.sGurpsTargets == b.path)
+		flush()
+		step("ability",b,12)
+		flush()
+		finish("success","Won; DX: -1; DR: 3",1,nil,b)
+		EffectManagerGURPS4e.getEffectComps = oldEffects
+		local previous = a["attributes.will"]
+		a["attributes.will"] = nil
+		seq.start(spellAction)
+		step("ability",pc,9)
+		step("ability",pc,10)
+		flush()
+		assert(#thrown == 1 and warnings[#warnings] == string.format(contestStrings.gurps_action_contest_missing, "Guard"))
+		step("ability",b,12)
+		flush()
+		finish("success","Won; DX: -1; DR: 3",1,nil,b)
+		a["attributes.will"] = previous
+		print("PASS disabled opening checks and missing opposing scores leave other opponents playable")
+
+		local oldControl, oldOption, oldAdd = Input.isControlPressed, OptionsManager.isOption, Comm.addChatMessage
+		local oldIdentity, oldName = ChatIdentityManager, ActorManager.getDisplayName
+		Input.isControlPressed, Comm.addChatMessage = yes, noop
+		OptionsManager.isOption = function(k, v) return k == "TBOX" and v == "on" end
+		ChatIdentityManager = {getActorAsset = noop, getDiceTowerAsset = function() return {icon="dicetower"} end}
+		ActorManager.getDisplayName = ActorManager.resolveDisplayName
+		for _,fromSheet in ipairs({false,true}) do
+			local beforeTower = #messages
+			results.ability = abilityResult
+			Session.IsHost, Session.UserName = false, "Pat"
+			if fromSheet then
+				ActionsManagerGURPS4e.performAction(nil, pc, sheetRoll())
+			else
+				seq.start(spellAction)
+			end
+			Session.IsHost, Session.UserName = true, "GM"
+			assert(#outgoing == 4 and #thrown == 0)
+			deliver()
+			deliver()
+			for i=1,2 do DiceTowerManager.handleDiceTower(table.remove(outgoing,1).msg) end
+			checkOpeners()
+			assert(step("ability",pc,8).roll.bTower and step("ability",pc,10).roll.bTower)
+			flush()
+			assert(step("ability",a,10).roll.bSecret and step("ability",b,12).roll.bSecret)
+			flush()
+			assert(#messages == beforeTower+6)
+			for i=beforeTower+1,#messages do assert(messages[i].secret) end
+			results.ability = nil
+			finish("success","Won; DX: -3; DR: 5",2,true,a,true)
+			finish("success","Won; DX: -1; DR: 3",1,true,b)
+		end
+		Input.isControlPressed, OptionsManager.isOption, Comm.addChatMessage = oldControl, oldOption, oldAdd
+		ChatIdentityManager, ActorManager.getDisplayName = oldIdentity, oldName
+		print("PASS multi-opponent Run and sheet dice tower sends separate private openings, opposing checks and follow-ups")
+
+		local oldAdd, oldCT, oldFaction = EffectManager.addEffectByTable, ActorManager.hasCT, ActorManager.isFaction
+		local applied = {}
+		ActorManager.hasCT, ActorManager.isFaction = yes, yes
+		EffectManager.addEffectByTable = function(bearer, data)
+			table.insert(applied, {bearer=bearer, name=data.sName, duration=data.nDuration, filter=data.sTargets})
+		end
+		results.effect = ActionEffect.onEffect
+		local standalone = node(pc.path .. ".combat.actionlist.id-multiple", {name="Mark", parent=pc, gurpsactions={
+			{path="id-1",type="roll",level=13},
+			{path="id-2",type="contest",expression="Will"},
+			{path="id-3",type="effect",expression="Mark; ATK: [MOV] [SELF TO TARGETS]",durationexpr="[MOV*2]"},
+		}})
+		pressRun(standalone)
+		checkOpeners()
+		step("ability",pc,8)
+		step("ability",pc,10)
+		flush()
+		step("ability",a,10)
+		step("ability",b,12)
+		flush()
+		for i=1,2 do
+			step("effect",pc)
+			flush()
+		end
+		idle()
+		assert(#applied == 2 and applied[1].bearer == pc and applied[2].bearer == pc)
+		assert(applied[1].name:find("ATK: 3",1,true) and applied[1].filter == a.path and applied[1].duration == 6)
+		assert(applied[2].name:find("ATK: 1",1,true) and applied[2].filter == b.path and applied[2].duration == 2)
+		EffectManager.addEffectByTable, ActorManager.hasCT, ActorManager.isFaction = oldAdd, oldCT, oldFaction
+		results.effect = nil
+		print("PASS standalone contests apply distinct native Self to Targets filters and durations per opponent")
+	end
+
+	contest.contestmode, contest.contestcapenabled, contest.contestcap, contest.contestmod, spell.level = "", 1, 14, 3, 20
+	open(8)
+	oppose(9)
+	assert(finish("tie", "Draw", 0).tMargins.nMOS == 6)
+	open(8)
+	oppose(11)
+	assert(finish("success", "Won; DX: -2; DR: 6", 1).nMOV == 2)
+	open(10)
+	contest.contestcap = 15
+	oppose(9)
+	assert(warnings[#warnings] == "gurps_sequence_changed")
+	idle()
+	open(10)
+	contest.contestcapenabled = 0
+	oppose(9)
+	assert(warnings[#warnings] == "gurps_sequence_changed")
+	idle()
+	open(10)
+	oppose(9)
+	assert(not finish("success", "Won; DX: -4; DR: 10", 2).nUncapped)
+	contest.contestmod, spell.level = 0, 13
+	print("PASS Quick Contest cap keeps Tie, adjusts MOS and MOV effects and duration, and rejects mid-roll edits")
+
+	contest.contestmode = "resist"
+	results.ability = abilityResult
+	local beforeResistance = #messages
+	open(14)
+	assert(not finish("failure", "Lost; DX: -1", 0).tOpposing)
+	assert(#messages == beforeResistance+2 and messages[#messages].text == "[RESISTANCE]\nRestore vs WILL.\n[Failure! No resistance roll needed.]")
+	assert(not messages[#messages].dice)
+	open(11)
+	oppose(10)
+	finish("failure", "Lost; DX: 0", 0)
+	assert(messages[#messages].text == "[RESISTANCE]\nRestore vs WILL.\n[Resisted!]")
+	contest.contestcapenabled, contest.contestcap, contest.contestmod, spell.level = 1, 12, 5, 21
+	open(14, true)
+	local failedCap = finish("failure", "Lost; DX: -2", 0)
+	assert(failedCap.tOpening.nTarget == 12 and not failedCap.tOpposing)
+	assert(messages[#messages-1].text:find("Restore (21) -> (12)\n[ Failure! ] by 2",1,true))
+	assert(messages[#messages].text == "[RESISTANCE]\nRestore vs WILL.\n[Failure! No resistance roll needed.]")
+	print("PASS a capped Resistance failure skips the opposing roll and uses the same score in chat and effects")
+	spell.level, contest.contestmod = 11, 0
+	ModifierStack.setFreeAdjustment(4)
+	open(11)
+	oppose(12)
+	assert(messages[#messages-2].text:find("Restore (11+4)=(15) -> (12)", 1, true))
+	assert(finish("success", "Won; DX: -1; DR: 1", 1).nUncapped == 15)
+	assert(ModifierStack.getSum() == 0)
+	spell.level, contest.contestmod = 21, 5
+	print("PASS the opening cap applies after the actor's modifier stack and does not change the opposing check")
+	contest.contestcap = 17
+	a.hidden = true
+	open(10, true)
+	assert(thrown[1].roll.bSecret)
+	assert(oppose(12).nMod == 5)
+	local capped = finish("success", "Won; DX: -2; DR: 7", 1, true)
+	assert(capped.tOpening.nTarget == 17 and capped.nUncapped == 21)
+	assert(messages[#messages].secret and messages[#messages].text == "[RESISTANCE]\nRestore vs WILL.\n[Success! by 2]")
+	assert(messages[#messages-1].secret and messages[#messages-2].secret)
+	assert(messages[#messages-1].text:find("WILL (12+5)=(17)",1,true))
+	results.ability = nil
+	a.hidden, contest.contestcapenabled, contest.contestmod, spell.level = nil, 0, 0, 13
+	print("PASS resistance ties resist and the private response retains the target's modifier")
+
+	do
+		local steps = spellAction.gurpsactions
+		local reward = {path="id-3", type="effect", expression="Edge; DR: [MOS*2]", durationexpr="[MOS^/2]", condition="success"}
+		local setback = {path="id-4", type="effect", expression="Fatigue; DX: [-MOF]", durationexpr="[MOF*2]", condition="failure", seqtarget="self"}
+		local movAmount = {path="id-2a", type="effect", expression="Invalid; DR: [MOV]", condition="success"}
+		local movDuration = {path="id-2b", type="effect", expression="Invalid", durationexpr="[MOV]", condition="success"}
+		local draw = {path="id-4a", type="effect", expression="Draw; DR: [MOS]; DX: [-MOF]", durationexpr="[MOS]", condition="tie"}
+		contest.contestmode = "regular"
+		spellAction.gurpsactions = {contest, movAmount, movDuration, reward, setback, always, draw}
+		local before, warned = #messages, #warnings
+		results.ability = abilityResult
+		open(4, true)
+		targets = {b}
+		local first = oppose(12)
+		assert(messages[#messages].text == "[REGULAR CONTEST]\nRestore vs WILL.\n[Tie!]")
+		seq.onStepResolved(a, nil, first)
+		assert(finish("tie", "Draw; DR: 9; DX: 0", 9).tMargins.nMOV == nil)
+		assert(#messages == before+3)
+		draw.durationexpr = "[MOF*2]"
+		open(14)
+		oppose(18)
+		assert(messages[#messages].text == "[REGULAR CONTEST]\nRestore vs WILL.\n[Tie!]")
+		assert(finish("tie", "Draw; DR: 0; DX: -1", 2).tMargins.nMOF == 1)
+		assert(#warnings == warned and #messages == before+6)
+		assert(messages[before+4].text == "[SPELL]\nRestore (13)\n[ Failure! ] by 1")
+		assert(messages[before+5].text == "[ATTRIBUTE]\nWILL (12)\n[ Critical Failure! ] by 6")
+		print("PASS two successes or two failures run Tie and Always once with actor margins, no replay and no automatic reroll")
+		open(10)
+		oppose(14)
+		assert(#warnings == warned+2 and warnings[warned+1] == "gurps_action_victory_missing"
+			and warnings[warned+2] == "gurps_action_victory_missing")
+		local resolved = finish("success", "Edge; DR: 6", 2)
+		assert(resolved.tOpening.nTotal == 10 and resolved.tActing.nTotal == 10)
+		assert(resolved.tMargins.nMOS == 3 and resolved.tMargins.nMOV == nil and resolved.nMOV == nil)
+		assert(#messages == before+9 and messages[#messages].text == "[REGULAR CONTEST]\nRestore vs WILL.\n[Success!]")
+		results.ability = nil
+		print("PASS Regular Contest skips MOV amounts and durations and runs the success branch once")
+		open(15)
+		oppose(9)
+		assert(messages[#messages].text == "[REGULAR CONTEST]\nRestore vs WILL.\n[Failure!]")
+		assert(finish("failure", "Fatigue; DX: -2", 4).tMargins.nMOF == 2)
+		print("PASS Regular Contest rolls after a failed opener and uses only decisive MOF for the failure effect and duration")
+
+		local prevEffects, spent = EffectManagerGURPS4e.getEffectComps, 0
+		EffectManagerGURPS4e.getEffectComps = function(actor, tag, _, other, options)
+			if (actor == pc and other == a and tag == "SPELL") or (actor == a and other == pc and tag == "WILL") then
+				if not (options and options.bIgnoreExpire) then spent = spent+1 end
+				return {{mod=2}}
+			end
+			return {}
+		end
+		spell.level, contest.contestmod = 17, 2
+		open(11)
+		ModifierStack.setFreeAdjustment(4)
+		a.hidden = true
+		assert(oppose(11).nTarget == 10)
+		assert(messages[#messages].secret and messages[#messages].text:find("19 vs 16 to 13 vs 10",1,true))
+		assert(messages[#messages-1].secret)
+		a.hidden = nil
+		finish("success", "Edge; DR: 4", 1, true)
+		assert(spent == 2 and ModifierStack.getSum() == 4)
+		EffectManagerGURPS4e.getEffectComps, spell.level, contest.contestmod = prevEffects, 13, 0
+		ModifierStack.reset()
+		print("PASS Regular Contest normalizes modified scores once, keeps hidden results private and preserves the modifier stack")
+
+		spell.level, contest.contestmod, contest.contestcapenabled, contest.contestcap = 20, 3, 1, 15
+		open(11)
+		assert(oppose(9).nTarget == 10)
+		local report = messages[#messages].text
+		assert(report:find("15 vs 15 to 10 vs 10",1,true))
+		local adjusted = finish("failure", "Fatigue; DX: -1", 2)
+		assert(adjusted.tMargins.nMOV == nil and adjusted.nUncapped == 20)
+		spell.level, contest.contestmod, contest.contestcapenabled = 13, 0, 0
+		print("PASS Regular Contest caps once and uses the adjusted score for effects and duration")
+
+		open(8)
+		contest.contestmode = ""
+		oppose(8)
+		assert(warnings[#warnings] == "gurps_sequence_changed")
+		idle()
+		contest.contestmode = "regular"
+		open(8)
+		local late = table.remove(thrown,1).roll
+		removeCT(a)
+		node(a.path, a)
+		late.nTotal = 10
+		seq.onStepResolved(a, nil, late)
+		idle()
+		spellAction.gurpsactions = steps
+		print("PASS changed mode and replacement opponent invalidate an outstanding Regular Contest response")
+	end
+	contest.contestmode = ""
+	for _,selection in ipairs({{}, {pc}, {pc,pc}}) do
+		targets = selection
+		seq.start(spellAction)
+		assert(warnings[#warnings] == "gurps_sequence_contest_target")
+		idle()
+	end
+	targets = {a}
+	contest.expression = "Unknown skill"
+	open(10)
+	assert(warnings[#warnings] == string.format(contestStrings.gurps_action_contest_missing, "Guard"))
+	idle()
+	contest.expression = "12"
+	open(10)
+	win.durationexpr = "[MOV]"
+	oppose(12)
+	assert(warnings[#warnings] == "gurps_sequence_changed")
+	idle()
+	open(10)
+	contest.contestmod = 1
+	oppose(12)
+	assert(warnings[#warnings] == "gurps_sequence_changed")
+	idle()
+	contest.contestmod = 0
+	open(10)
+	local stale = table.remove(thrown, 1)
+	removeCT(a)
+	node(a.path, a)
+	stale.roll.nTotal = 11
+	seq.onStepResolved(a, nil, stale.roll)
+	idle()
+	open(10)
+	local cancelled = table.remove(thrown, 1).roll
+	ActionContest.cancel(cancelled.sGurpsContest)
+	cancelled.nTotal = 12
+	seq.onStepResolved(a, nil, cancelled)
+	idle()
+	print("PASS contests reject wrong target counts, missing checks, branch and contest edits, deleted combatants and cancelled dice")
+	contest.expression, win.durationexpr = "mind shield", "[MOV^/2]"
+	local skill = node(a.path .. ".abilities.skilllist.id-resist", {name="Mind Shield", level=14})
+	a["abilities.skilllist"] = {skill}
+	open(10)
+	assert(oppose(13).sAbilityNode == skill.path)
+	finish("success", "Won; DX: -2; DR: 3", 1)
+	do
+		local oldSpells, oldSkills = a["abilities.spelllist"], b["abilities.skilllist"]
+		a["abilities.spelllist"] = {{name="Mind Shield", path="id-spell"}}
+		assert(not AbilityActionManager.getOpposingCheck(a, contest))
+		contest.contestkind = "skill"
+		local second = node(b.path .. ".abilities.skilllist.id-other", {name="MIND SHIELD", level=10})
+		b["abilities.skilllist"] = {second}
+		local check = AbilityActionManager.getOpposingCheck(b, contest)
+		assert(check.sAbilityNode == second.path and ActionsManagerGURPS4e.getRollTargetNumber(check) == 10)
+		open(10)
+		assert(oppose(13).sAbilityNode == skill.path)
+		finish("success", "Won; DX: -2; DR: 3", 1)
+		a["abilities.spelllist"], b["abilities.skilllist"], records[second.path] = oldSpells, oldSkills, nil
+		open(10)
+		contest.contestkind = "custom"
+		oppose(13)
+		assert(warnings[#warnings] == "gurps_sequence_changed")
+		idle()
+		contest.contestkind, contest.expression, skill.name = "skill", "Will", "Will"
+		assert(AbilityActionManager.getOpposingCheck(a, contest).sAbilityNode == skill.path)
+		contest.contestkind = "attribute"
+		assert(AbilityActionManager.getOpposingCheck(a, contest).sKind == "ATTRIBUTE")
+		contest.contestkind, contest.expression, skill.name = "skill", "mind shield", "Mind Shield"
+		print("PASS Contest skill selection distinguishes spells and attributes, resolves each target and rejects mid-roll type edits")
+	end
+	open(10)
+	table.insert(a["abilities.skilllist"], {name="Mind Shield", path="id-duplicate"})
+	oppose(13)
+	assert(warnings[#warnings] == "gurps_sequence_changed")
+	idle()
+	open(10)
+	assert(warnings[#warnings] == string.format(contestStrings.gurps_action_contest_missing, "Guard"))
+	idle()
+	local oldPC = ActorManager.isPC
+	ActorManager.isPC = function(actor) return actor == pc end
+	local ability = node(a.path .. ".abilities.abilitieslist.id-resist", {name="Mind Shield", level=12})
+	a["abilities.abilitieslist"] = {ability}
+	assert(AbilityActionManager.getOpposingCheck(a, contest).sAbilityNode == ability.path)
+	contest.contestkind = nil
+	open(10)
+	assert(oppose(13).sAbilityNode == ability.path)
+	finish("success", "Won; DX: -4; DR: 3", 2)
+	ActorManager.isPC = oldPC
+	a["abilities.skilllist"], a["abilities.abilitieslist"] = nil, nil
+	records[skill.path], records[ability.path] = nil, nil
+	print("PASS opposing checks resolve PC and NPC abilities and stop on ambiguous or changed references")
+
+	contest.expression = "Will"
+	open(8)
+	local delayed = table.remove(thrown, 1)
+	targets = {b}
+	seq.start(spellAction)
+	step("ability", pc, 10)
+	flush()
+	step("ability", b, 12)
+	flush()
+	finish("success", "Won; DX: -1; DR: 3", 1, nil, b)
+	table.insert(thrown, delayed)
+	oppose(10)
+	finish("success", "Won; DX: -3; DR: 5", 2)
+	print("PASS overlapping contests resolved in reverse order retain separate opponents, victory margins and durations")
+	local oldEffects = EffectManagerGURPS4e.getEffectComps
+	EffectManagerGURPS4e.getEffectComps = function(actor, tag, _, other)
+		if actor == pc and other == a and tag == "SPELL" then return {{mod=1}} end
+		if actor == a and other == pc and tag == "WILL" then return {{mod=2}} end
+		return {}
+	end
+	local before = #messages
+	results.ability = abilityResult
+	targets = {a}
+	seq.start(spellAction)
+	ModifierStack.setFreeAdjustment(4)
+	local _, attack = ActionsManagerGURPS4e.getCheckValues(step("ability", pc, 10).roll)
+	assert(attack == 14)
+	flush()
+	assert(messages[before + 1].text:find("Restore (13+1)=(14)", 1, true))
+	local _, defense = ActionsManagerGURPS4e.getCheckValues(oppose(13))
+	assert(defense == 14)
+	assert(messages[before + 2].text:find("WILL (12+2)=(14)", 1, true))
+	assert(#messages == before + 3 and messages[#messages].text == "[QUICK CONTEST]\nRestore vs WILL.\n[Success! by 3]")
+	assert(ModifierStack.getSum() == 4)
+	ModifierStack.reset()
+	finish("success", "Won; DX: -3; DR: 4", 2)
+	results.ability, EffectManagerGURPS4e.getEffectComps = nil, oldEffects
+	print("PASS effects on each participant use their opponent, the response preserves the GM stack and chat shows one decision")
+
+	local action = node(pc.path .. ".combat.actionlist.id-contest", {name="Contest only", parent=pc,
+		gurpsactions={{path="id-1", type="roll", level=13}, {path="id-2", type="contest", expression="Will"}}})
+	assert(seq.hasSequence(action))
+	pressRun(action)
+	step("ability", pc, 10)
+	flush()
+	oppose(8)
+	assert(messages[#messages].text == "[QUICK CONTEST]\nContest only vs WILL.\n[Failure! by 1]",messages[#messages].text)
+	idle()
+	action.gurpsactions[1].expression = "Fast Talk"
+	results.ability = abilityResult
+	pressRun(action)
+	step("ability", pc, 8)
+	flush()
+	oppose(10)
+	assert(messages[#messages-2].text == "[SKILL]\nFast Talk (13)\n[ Success! ] by 5")
+	assert(messages[#messages].text == "[QUICK CONTEST]\nFast Talk vs WILL.\n[Success! by 3]")
+	idle()
+	action.gurpsactions[2].contestmode = "resist"
+	pressRun(action)
+	step("ability", pc, 10)
+	flush()
+	oppose(8)
+	assert(messages[#messages].text == "[RESISTANCE]\nFast Talk vs WILL.\n[Resisted! by 1]")
+	assert(messages[#messages].font == "chat_record_share" and not messages[#messages].dice)
+	print("PASS the three-line resistance summary shows the defender's winning margin")
+	results.ability = nil
+	idle()
+	print("PASS bold summary identifies the opening skill independently of the standalone action name")
+	print("PASS standalone Roll and Contest finish without follow-up steps")
+	do
+		local opener = {path="id-1", type="roll", expression="Fast Talk", level=28, rollcapenabled=1, rollcap=10}
+		local follow = {path="id-2", type="roll", expression="Second check", level=15, rollcapenabled=1, rollcap=11}
+		local failed = {path="id-3", type="effect", expression="Dazed; DX: [-MOF]", durationexpr="[MOF*2]", condition="failure"}
+		local won = {path="id-4", type="effect", expression="Ward; DR: [MOS]", durationexpr="[MOS]", condition="success"}
+		local solo = node(pc.path .. ".combat.actionlist.id-cap", {name="Solo", parent=pc, gurpsactions={opener, follow, failed, won}})
+		results.ability = abilityResult
+		local beforeSolo = #messages
+		Session.IsHost, Session.UserName = false, "Pat"
+		pressRun(solo)
+		local roll = step("ability", pc, 12).roll
+		assert(not seq.succeeded(roll) and not roll.bGurpsContestOpening)
+		Session.IsHost, Session.UserName = true, "GM"
+		flush()
+		assert(#messages == beforeSolo+1)
+		assert(messages[#messages].text == "[SKILL]\nFast Talk (10)\n[ Failure! ] by 2", messages[#messages].text)
+		local ctx = currentContext()
+		assert(ctx.sOutcome == "failure" and ctx.tOpening.nTarget == 10 and ctx.nUncapped == 28)
+		local extra = step("ability", pc, 8).roll
+		assert(seq.succeeded(extra) and messages[#messages].text == "[SKILL]\nSecond check (11)\n[ Success! ] by 3")
+		flush()
+		assert(currentContext() == ctx and ctx.tOpening.nMOF == 2)
+		local applied = EffectManager.decodeEffect(step("effect", pc).roll)
+		assert(applied.sName == "Dazed; DX: -2" and applied.nDuration == 4)
+		flush()
+		idle()
+		print("PASS unopposed player Roll cap controls chat, Failure, MOF and duration while a follow-up has its own cap")
+
+		opener.level, opener.rollmod, follow.rollcapenabled = 9, 1, 0
+		ModifierStack.setFreeAdjustment(3)
+		pressRun(solo)
+		step("ability", pc, 7)
+		flush()
+		assert(messages[#messages].text:find("(10)\n[ Success! ] by 3",1,true))
+		assert(currentContext().tOpening.nMOS == 3)
+		assert(not step("ability", pc, 16).roll.nGurpsRollCap)
+		assert(not messages[#messages].text:find("[Cap roll]",1,true))
+		flush()
+		applied = EffectManager.decodeEffect(step("effect", pc).roll)
+		assert(applied.sName == "Ward; DR: 3" and applied.nDuration == 3)
+		flush()
+		idle()
+		print("PASS a standalone cap applies after step and stack modifiers and controls Success effects without leaking")
+
+		for _,part in ipairs({opener,follow}) do
+			part.rollcapenabled = 1
+			local warned = #warnings
+			pressRun(solo)
+			part.rollcap = part.rollcap + 1
+			step("ability", pc, 8)
+			flush()
+			assert(#warnings == warned+1 and warnings[#warnings] == "gurps_sequence_changed")
+			assert(not messages[#messages].text:find("[Cap roll]",1,true))
+			idle()
+		end
+		print("PASS pending Roll cap edits cancel stale sequences, and a cap at or above the score adds no chat line")
+
+		local check = {path="id-2", type="contest", expression="Will", contestcapenabled=1}
+		solo.gurpsactions = {opener,check}
+		opener.level, opener.rollmod = 28, 0
+		for _,caps in ipairs({{10,16}, {16,10}, {10,0}}) do
+			opener.rollcap, check.contestcap = unpack(caps)
+			check.contestcapenabled = check.contestcap > 0 and 1 or 0
+			pressRun(solo)
+			step("ability",pc,12)
+			flush()
+			assert(not messages[#messages].text:find("[Cap roll]",1,true))
+			assert(oppose(5).nTarget == 12)
+			assert(messages[#messages].text == "[QUICK CONTEST]\nFast Talk vs WILL.\n[Failure! by 9]",messages[#messages].text)
+			idle()
+		end
+		results.ability = nil
+		print("PASS capped Rolls and Contests omit the cap notice, use the lower limit and leave the opponent uncapped")
+	end
+	local sheet = AbilityActionManager.getCheck(spell)
+	sheet.bGurpsSheetRoll = true
+	targets = {b}
+	ActionsManager.actionDirect(pc, "ability", {sheet}, {{a}})
+	assert(step("ability", pc, 8).roll.sGurpsTargets == a.path)
+	flush()
+	oppose(10)
+	finish("success", "Won; DX: -3; DR: 5", 2)
+	EffectManagerGURPS4e.getEffectComps = function(actor, tag)
+		if actor == a and tag == "WILL" then return {{bDisabled=true}} end
+		return {}
+	end
+	open(8)
+	assert(messages[#messages].text:find("roll_message_disabled", 1, true))
+	idle()
+	EffectManagerGURPS4e.getEffectComps = oldEffects
+	print("PASS original sheet drops capture the opponent and disabled opposing checks stop the sequence")
+	do
+		-- Use the installed CoreRPG dialog queue and the ruleset's window script.
+		local oldInterface, window, onClosed = Interface
+		local function field()
+			local f = {}
+			f.setValue = function(v) f.text = v end
+			return f
+		end
+		Interface = {
+			getString = oldInterface.getString,
+			addKeyedEventHandler = function(event, class, fn)
+				assert(event == "onWindowClosed" and class == "gurps_contest_prompt")
+				onClosed = fn
+			end,
+			findWindow = function() return window end,
+			openWindow = function(class)
+				local w = setmetatable({title=field(), participants=field(), check=field(), bringToFront=noop}, {__index=_G})
+				w.self, window = w, w
+				w.close = function()
+					assert(window == w)
+					w.onClose()
+					window = nil
+					onClosed(class)
+				end
+				setfenv(assert(loadstring(contestDialog)), w)()
+				return w
+			end,
+		}
+		local defender = node("charsheet.id-2", {owner="Jo", ct=a.path, ["attributes.will"]=12})
+		activeUsers, identities.Jo, a.actor = {"Pat","Jo"}, {"id-2"}, defender
+		contest.contestmode, targets = "resist", {a}
+		local function player(user) Session.IsHost, Session.UserName = false, user or "Jo" end
+		local function gm() Session.IsHost, Session.UserName = true, "GM" end
+		local function pop(kind, recipient)
+			for i,packet in ipairs(outgoing) do
+				if packet.msg.type == kind then
+					assert(packet.recipient == recipient)
+					return table.remove(outgoing, i).msg
+				end
+			end
+			error("missing " .. kind)
+		end
+		local function request(total)
+			seq.start(spellAction)
+			step("ability", pc, total or 8)
+			local msg = pop(ContestPromptManager.PROMPT, "Jo")
+			assert(msg.sTarget == defender.path and msg.sTargetCT == a.path and msg.sTargetID == a.gurpscombatantid)
+			assert(not msg.sTotal and not msg.sOutcome and not msg.tOpening and not msg.tContext)
+			flush()
+			idle()
+			player()
+			handlers[msg.type](msg)
+			handlers[msg.type](msg)
+			assert(window and window.participants.text == "Guard opposes Mage")
+			gm()
+			return msg
+		end
+		local function roll(msg, x, y, z)
+			local roller = assert(records[msg.sTarget])
+			player(roller.owner)
+			prompt_roll.window = window
+			prompt_roll.onButtonPress()
+			assert(#thrown == 1)
+			local r = thrown[1].roll
+			assert(r.sGurpsContest == msg.sId and r.nMod == 0 and not r.sGurpsUse and not r.sAbilityNode)
+			r.aDice = {{value=x}, {result=y}, {value=z}}
+			step("ability", roller, x+y+z)
+			local reply = pop(ContestPromptManager.REPLY, "")
+			assert(reply.sId == msg.sId and reply.sDice == x..y..z and reply.sUser == roller.owner and not reply.sScore)
+			seq.onStepResolved(roller, nil, r)
+			gm()
+			flush()
+			idle()
+			return reply
+		end
+		local function dismiss(user)
+			local msg = pop(ContestPromptManager.DISMISS, user or "Jo")
+			player(user)
+			handlers[msg.type](msg)
+			gm()
+			return msg.sId
+		end
+		local function hostRoll(secret)
+			assert(#thrown == 1 and (not not thrown[1].roll.bSecret) == (not not secret))
+			step("ability", defender, 10)
+			flush()
+			finish("success", "Won; DX: -3; DR: 5", 2, secret, defender)
+		end
+		local beforePrompt = #messages
+		results.ability = abilityResult
+		local prompt = request()
+		assert(window.title.text == "Resistance" and window.check.text == "Roll WILL against 12")
+		ModifierStack.setFreeAdjustment(3)
+		local response = roll(prompt, 3, 3, 4)
+		assert(not window and ModifierStack.getSum() == 3)
+		player()
+		handlers[prompt.type](prompt)
+		assert(not window, "duplicate offer reopened an answered contest")
+		gm()
+		ModifierStack.reset()
+		for field,bad in pairs({sUser="Pat", sTargetCT=b.path, sTargetID="old", sTarget=pc.path, sId="stale"}) do
+			local copy = UtilityManager.copyDeep(response)
+			copy[field] = bad
+			handlers[copy.type](copy)
+			idle()
+		end
+		for _,bad in ipairs({"", "7", "012", "177", "4311", "1.5"}) do
+			local copy = UtilityManager.copyDeep(response)
+			copy.sDice = bad
+			handlers[copy.type](copy)
+			idle()
+		end
+		assert(#messages == beforePrompt+1)
+		response.sOutcome, response.sScore, response.sTotal = "failure", "30", "18"
+		handlers[response.type](response)
+		handlers[response.type](response)
+		flush()
+		assert(#messages == beforePrompt+3)
+		results.ability = nil
+		assert(messages[#messages-1].dice[3].result == 4 and messages[#messages-1].text:find("[ATTRIBUTE]\nWILL (12)",1,true))
+		assert(not messages[#messages].dice and messages[#messages].text == "[RESISTANCE]\nRestore vs WILL.\n[Success! by 3]")
+		finish("success", "Won; DX: -3; DR: 5", 2, nil, defender)
+		print("PASS owner prompt and player dice use host scores, reject malformed or mismatched replies and resolve once")
+		do
+			local scout = node("charsheet.id-3", {owner="Lee", ct=b.path, ["attributes.will"]=14})
+			activeUsers, identities.Lee, b.actor = {"Pat","Jo","Lee"}, {"id-3"}, scout
+			targets = {a,b}
+			seq.start(spellAction)
+			step("ability",pc,8)
+			step("ability",pc,11)
+			local jo, lee = pop(ContestPromptManager.PROMPT,"Jo"), pop(ContestPromptManager.PROMPT,"Lee")
+			assert(jo.sId ~= lee.sId and jo.sTarget == defender.path and lee.sTarget == scout.path)
+			assert(jo.sScore == "12" and lee.sScore == "14")
+			flush()
+			player("Lee")
+			handlers[lee.type](lee)
+			local answer = roll(lee,3,3,4)
+			local crossed = UtilityManager.copyDeep(answer)
+			crossed.sId = jo.sId
+			handlers[crossed.type](crossed)
+			idle()
+			handlers[answer.type](answer)
+			flush()
+			assert(finish("failure","Lost; DX: 0",0).sTargets == b.path)
+			player("Jo")
+			handlers[jo.type](jo)
+			answer = roll(jo,3,3,4)
+			handlers[answer.type](answer)
+			flush()
+			finish("success","Won; DX: -3; DR: 5",2,nil,defender)
+			print("PASS independently addressed player resistance prompts reject crossed IDs and allow reversed completion")
+			b.hidden = true
+			seq.start(spellAction)
+			step("ability",pc,8)
+			step("ability",pc,10)
+			local visible = pop(ContestPromptManager.PROMPT,"Jo")
+			flush()
+			assert(#thrown == 1 and step("ability",scout,12).roll.bSecret)
+			flush()
+			finish("success","Won; DX: -1; DR: 3",1,true,scout)
+			player("Jo")
+			handlers[visible.type](visible)
+			answer = roll(visible,3,3,4)
+			handlers[answer.type](answer)
+			flush()
+			finish("success","Won; DX: -3; DR: 5",2,false,defender)
+			b.hidden, b.actor, records[scout.path], identities.Lee = nil, nil, nil, nil
+			activeUsers, targets = {"Pat","Jo"}, {a}
+			print("PASS one hidden PC stays on the host while a public PC in the same contest receives a prompt")
+		end
+
+		do
+			contest.contestcapenabled, contest.contestcap, contest.contestmod = 1, 10, 6
+			local prompt = request(8)
+			assert(prompt.sScore == "18" and window.check.text == "Roll WILL against 18")
+			local reply = roll(prompt, 4, 4, 4)
+			handlers[reply.type](reply)
+			flush()
+			local resolved = finish("failure", "Lost; DX: 0", 0)
+			assert(resolved.tOpening.nTarget == 10 and resolved.tOpposing.nTarget == 18)
+			contest.contestmod = 0
+			print("PASS player resistance prompts and results retain the target's full modified score above the cap")
+		end
+		-- Legacy combined Resistance mode still works without a separate flag.
+		contest.contestmode, contest.contestcapenabled, contest.contestcap, spell.level = "rule16", nil, nil, 20
+		local capped = request(10)
+		local answer = roll(capped, 2, 2, 2)
+		handlers[answer.type](answer)
+		flush()
+		assert(finish("failure", "Lost; DX: 0", 0).tOpening.nTarget == 16)
+		spell.level = 13
+		open(14)
+		assert(not window)
+		finish("failure", "Lost; DX: -1", 0)
+		contest.contestmode = ""
+		local one, two = request(), request(11)
+		local first, second = roll(one, 3, 3, 4), roll(two, 4, 4, 2)
+		handlers[second.type](second)
+		flush()
+		finish("tie", "Draw", 0, nil, defender)
+		handlers[first.type](first)
+		flush()
+		finish("success", "Won; DX: -3; DR: 5", 2, nil, defender)
+		print("PASS legacy capped prompt, failed resistance opener and queued Quick Contests with replies in reverse order")
+
+		do
+			identities.Pat, contest.contestmode, spell.level, contest.contestmod = {"id-1"}, "regular", 19, 4
+			local opening = request(11)
+			assert(opening.sScore == "10" and window.title.text == "Regular Contest")
+			local answer = roll(opening, 3, 3, 4)
+			handlers[answer.type](answer)
+			handlers[answer.type](answer)
+			assert(#outgoing == 0 and not window)
+			flush()
+			assert(finish("tie", "Draw", 0, nil, defender).tMargins.nMOS == 2)
+			print("PASS a player response resolves a Regular Contest tie without another prompt for either owner")
+			local pendingOpponent = request(14)
+			slash.contest()
+			assert(dismiss() == pendingOpponent.sId and not window)
+			assert(step("ability", defender, 9).roll.nTarget == 10)
+			flush()
+			finish("failure", "Lost; DX: -1", 0)
+			identities.Pat, spell.level, contest.contestmod = nil, 13, 0
+			print("PASS GM takeover uses the adjusted opposing score in a single Regular Contest")
+		end
+
+		contest.contestmode = "resist"
+		local pass = request()
+		player()
+		prompt_pass.window = window
+		prompt_pass.onButtonPress()
+		gm()
+		local declined = pop(ContestPromptManager.REPLY, "")
+		assert(declined.sPass == "1")
+		handlers[declined.type](declined)
+		assert(dismiss() == pass.sId and thrown[1].roll.sGurpsContest ~= pass.sId)
+		hostRoll()
+		local late = roll(request(), 1, 1, 1)
+		userEvents.onLogin("Jo", false)
+		assert(dismiss() == late.sId)
+		handlers[late.type](late)
+		hostRoll()
+		local pending = request()
+		userEvents.onIdentityActivation("id-1", "Jo", false)
+		idle()
+		userEvents.onIdentityActivation("id-2", "Jo", false)
+		assert(dismiss() == pending.sId and not window)
+		hostRoll()
+		local oldest, queued = request(), request()
+		slash.contest()
+		assert(dismiss() == oldest.sId and window)
+		hostRoll()
+		slash.contest()
+		assert(dismiss() == queued.sId and not window)
+		hostRoll()
+		print("PASS passing, disconnect, identity loss and GM takeover retire the correct prompt and ignore late dice")
+
+		local spent = 0
+		EffectManagerGURPS4e.getEffectComps = function(actor, tag, _, opponent, options)
+			if actor == defender and opponent == pc and tag == "WILL" then
+				if not (options and options.bIgnoreExpire) then spent = spent + 1 end
+				return {{mod=2}}
+			end
+			return {}
+		end
+		contest.contestmod = -1
+		local modified = request()
+		assert(modified.sScore == "13" and spent == 1)
+		local stale = roll(modified, 1, 1, 1)
+		defender.owner = "Pat"
+		handlers[stale.type](stale)
+		assert(dismiss() == modified.sId)
+		step("ability", defender, 10)
+		flush()
+		finish("success", "Won; DX: -2; DR: 5", 1, nil, defender)
+		assert(spent == 1)
+		defender.owner, contest.contestmod, EffectManagerGURPS4e.getEffectComps = "Jo", 0, oldEffects
+		print("PASS owner changes discard player dice and GM fallback reuses the modified score without spending effects twice")
+
+		local oldOption = OptionsManager.isOption
+		OptionsManager.isOption = function(k,v) return k == "REVL" and v == "off" end
+		open(8)
+		hostRoll(true)
+		OptionsManager.isOption = oldOption
+		a.hidden = true
+		open(8)
+		hostRoll(true)
+		a.hidden, identities.Jo = nil, {}
+		open(8)
+		hostRoll()
+		identities.Jo = {"id-2"}
+		local removed = request()
+		removeCT(a)
+		assert(dismiss() == removed.sId and not window)
+		node(a.path, a)
+		idle()
+		local changed = roll(request(), 3, 3, 4)
+		contest.contestmod = 1
+		handlers[changed.type](changed)
+		assert(warnings[#warnings] == "gurps_sequence_changed")
+		idle()
+		print("PASS hidden and inactive defenders stay local, deletion withdraws prompts and edited contests cannot resume")
+		activeUsers, identities.Jo, a.actor, records[defender.path], Interface = {}, nil, nil, nil, oldInterface
+	end
+	spellAction.gurpsactions, targets = original, saved
+	ChatManager.createBaseMessage, Comm.deliverChatMessage, ActorManager.resolveDisplayName, Interface.getString =
+		oldMessage, oldSend, oldDisplay, oldString
 end
 
 local function decodeActors(shortcuts)
@@ -254,6 +1515,7 @@ do
 		deliver()
 		finishPlayerCheck(tower)
 		if expected then
+			assert(currentContext().tOpening.nMOS == 4)
 			local linked = step("heal", pc)
 			assert(#linked.targets == 1 and linked.targets[1] == expected and pool.resource_level == 7)
 			flush()
@@ -386,6 +1648,22 @@ do
 		idle()
 	end
 	print("PASS linked healing and damage reject late rolls, duplicates and stale apply messages")
+	for _,action in ipairs({heal,{path="id-0",type="damage",expression="1d burn",condition="success"}}) do
+		spellAction.gurpsactions={action}
+		local before=#applied
+		local replay=cast(a)
+		withDisplayFailure(actions,"outputRollMessage",{action==heal and "healing" or "damage"},replay)
+		local apply=assert(outgoing[1])
+		assert(apply.msg.sGurpsStep and apply.msg.sGurpsRecipient)
+		table.insert(outgoing,2,UtilityManager.copyDeep(apply))
+		flush()
+		idle()
+		replay()
+		flush()
+		idle()
+		assert(#applied==before+1 and applied[#applied]==a)
+	end
+	print("PASS linked heal and damage survive chat failure and reject both duplicate deliveries and replayed rolls")
 	local oldAdd, oldCT = EffectManager.addEffectByTable, ActorManager.hasCT
 	local effects = {}
 	ActorManager.hasCT = yes
@@ -563,6 +1841,91 @@ do
 	idle()
 	print("PASS launching manual dice retains the active step until resolution")
 	ActionsManager.roll = nativeRoll
+	do
+		local savedSteps, savedTargets = spellAction.gurpsactions, targets
+		local oldMessage, oldSend, oldDisplay = ChatManager.createBaseMessage, Comm.deliverChatMessage, ActorManager.resolveDisplayName
+		local reports = 0
+		ChatManager.createBaseMessage = function() return {} end
+		Comm.deliverChatMessage = function(msg)
+			if not msg.dice then reports = reports + 1 end
+		end
+		ActorManager.resolveDisplayName = ActorManager.getDisplayName
+		targets = {a}
+		spellAction.gurpsactions = {{path="id-1", type="contest", expression="Will"},
+			{path="id-2", type="effect", condition="success", expression="Ward; DR: [MOV]", durationexpr="[MOV*2]"}}
+		submitCheck()
+		flush()
+		local response = nextEntry()
+		response.processCancel()
+		assert(#entries == 0 and reports == 0)
+		idle()
+		submitCheck()
+		flush()
+		ActionsManager.roll = throw
+		nextEntry().processOK()
+		flush()
+		local ward = EffectManager.decodeEffect(step("effect", pc).roll)
+		assert(ward.sName == "Ward; DR: 1" and ward.nDuration == 2 and reports == 1)
+		flush()
+		idle()
+		ActionsManager.roll = nativeRoll
+		spellAction.gurpsactions[1].contestmode = "regular"
+		submitCheck()
+		flush()
+		nextEntry().processCancel()
+		assert(#entries == 0 and reports == 1)
+		idle()
+		submitCheck()
+		flush()
+		nextEntry().processOK()
+		flush()
+		assert(#entries == 0 and reports == 2)
+		idle()
+		print("PASS a manual Regular Contest stops on cancellation or a tie with no pending dice")
+		targets, spellAction.gurpsactions[1].contestmode = {a,b}, ""
+		seq.start(spellAction)
+		local openingA, openingB = nextEntry(), nextEntry()
+		openingB.processCancel()
+		openingA.processOK()
+		flush()
+		assert(#entries == 1)
+		ActionsManager.roll = throw
+		nextEntry().processOK()
+		flush()
+		local survivor = step("effect",pc)
+		assert(survivor.targets[1] == a and EffectManager.decodeEffect(survivor.roll).nDuration == 2)
+		flush()
+		assert(#entries == 0 and reports == 3)
+		idle()
+		ActionsManager.roll = nativeRoll
+		print("PASS cancelling one manual contest opener leaves the other opponent and sequence intact")
+		local oldDialog, oldFind = DialogManager.openDialog, Interface.findWindow
+		DialogManager.openDialog = function(_, data) ContestPromptManager.answer(data.sId, true) end
+		Interface.findWindow = noop
+		Session.IsHost, Session.UserName = false, "Pat"
+		local function manualPrompt(id)
+			ContestPromptManager.handlePrompt({sId=id, sTarget=pc.path, sTargetCT=pc.ct, sUser="Pat",
+				sTargetID=AbilitySequenceManager.getCombatantId(pc.ct), sScore="12", sCheck="Will", sOpponent="Mage"})
+			return nextEntry()
+		end
+		manualPrompt("player-cancel").processCancel()
+		assert(#outgoing == 1 and table.remove(outgoing, 1).msg.sPass == "1")
+		local obsolete = manualPrompt("taken-over")
+		ContestPromptManager.handleDismiss({sId="taken-over"})
+		obsolete.processOK()
+		idle()
+		manualPrompt("player-ok").processOK()
+		local reply = table.remove(outgoing, 1).msg
+		assert(reply.type == ContestPromptManager.REPLY and reply.sId == "player-ok" and reply.sDice == "333")
+		Session.IsHost, Session.UserName = true, "GM"
+		DialogManager.openDialog, Interface.findWindow = oldDialog, oldFind
+		flush()
+		idle()
+		print("PASS manual player dice send three faces, cancellation passes and withdrawn prompts cannot submit")
+		ChatManager.createBaseMessage, Comm.deliverChatMessage, ActorManager.resolveDisplayName = oldMessage, oldSend, oldDisplay
+		spellAction.gurpsactions, targets = savedSteps, savedTargets
+		print("PASS manual contest response cancellation and resubmission on a new use with native dice entries")
+	end
 
 	-- A manual entry retains the old actor table. Use Core's real actor
 	-- resolution here so looking up the sheet produces a fresh CT path.
@@ -848,6 +2211,15 @@ assert(pool.resource_level == 7 and #thrown == 0)
 Session.IsHost, Session.UserName = true, "GM"
 assert(deliver().type == "gurpssequencebegin")
 local result = outgoing[1].msg
+assert(result.sTotal == "8" and result.sTarget == "13")
+for _,change in ipairs({
+	{sTotal="2"}, {sTotal="19"}, {sTotal="8.5"}, {sTarget=""}, {sTarget="13.5"}, {sOutcome="failure"},
+}) do
+	local invalid = UtilityManager.copyDeep(result)
+	for key,value in pairs(change) do invalid[key] = value end
+	seq.handleResult(invalid)
+	assert(not core.peekActorActionQueueData(pc) and #thrown == 0)
+end
 local wrong = UtilityManager.copyDeep(result)
 wrong.sUser = "Other"
 seq.handleResult(wrong)
@@ -856,12 +2228,14 @@ deliver()
 deliver()
 seq.handleResult(result)
 assert(pool.resource_level == 7 and #thrown == 1)
+assert(currentContext().tOpening.nMOS == 5 and currentContext().sUse == result.sUse)
 step("heal", pc)
 flush()
+assert(currentContext().tOpening.nMOS == 5)
 step("effect", pc)
 flush()
 idle()
-print("PASS owner requests, host validation, unrelated and late replies")
+print("PASS player margins survive host validation, malformed results, unrelated and late replies")
 
 local fatigue = 0
 ActorManagerGURPS4e.getFatiguePoints = function() return 10 end
@@ -1425,6 +2799,7 @@ do
 	print("PASS deleted NPC checks release the queue before a tracker path is reused")
 	action.gurpsactions = {restore, skip}
 	seq.start(action)
+	assert(currentContext().sOutcome == "success" and not currentContext().tOpening)
 	assert(step("heal",pc).targets[1] == b)
 	flush()
 	idle()
@@ -1432,6 +2807,7 @@ do
 	action.gurpsactions = {rollStep(pc, "skilllist", "id-manual", "Manual", 10, {path="id-1", condition="manual"}), restore, miss}
 	assert(seq.hasSequence(action))
 	seq.start(action)
+	assert(not currentContext().tOpening)
 	assert(step("heal",pc).targets[1] == b)
 	flush()
 	idle()

@@ -1,5 +1,6 @@
 local function noop() end
 Session = {IsHost=true}
+OptionsManager = {isOption=function() return false end}
 Interface = {addKeyedEventHandler=noop, getString=function(k) return k end}
 OOBManager = {registerOOBMsgHandler=noop}
 Comm = {registerSlashHandler=noop}
@@ -36,6 +37,33 @@ end
 assert(ActionsManager.getPostRollHandler("ranged") == ActionRanged.onPostRoll)
 print("PASS native action handlers, targeting and post-roll bindings")
 
+do
+	local function check(total, target, success, critical, margin, text)
+		local result = actions.getRollResult(total, target)
+		assert(result.nTotal == total and result.nTarget == target)
+		assert(result.bSuccess == success and result.nMargin == margin)
+		assert(result.nMOS == math.max(0, margin) and result.nMOF == math.max(0, -margin))
+		assert(result.bCriticalSuccess == (critical and success))
+		assert(result.bCriticalFailure == (critical and not success))
+		assert(actions.getRollResultText(total, target) == text)
+	end
+	check(10, 13, true, false, 3, "[ Success! ] by 3")
+	check(13, 13, true, false, 0, "[ Success! ] by 0")
+	check(14, 12, false, false, -2, "[ Failure! ] by 2")
+	check(3, 11, true, true, 8, "[ Critical Success! ] by 8")
+	check(5, 15, true, true, 10, "[ Margin Critical! ] by 10")
+	check(6, 15, true, false, 9, "[ Success! ] by 9")
+	check(6, 16, true, true, 10, "[ Margin Critical! ] by 10")
+	check(16, 6, false, true, -10, "[ Critical Failure! ] by 10")
+	check(17, 15, false, true, -2, "[ Critical Failure! ] by 2")
+	check(17, 16, false, false, -1, "[ Failure! ] by 1")
+	-- Automatic outcomes can run counter to the numerical difference.
+	check(4, 2, true, true, 0, "[ Critical Success! ]")
+	check(17, 20, false, false, 0, "[ Failure! ]")
+	check(18, 20, false, true, 0, "[ Critical Failure! ]")
+	print("PASS success and failure margins, critical thresholds, automatic outcomes and unchanged chat text")
+end
+
 local order = {}
 local function record(label) table.insert(order, label) end
 actions.createActionMessage = function() return {text="test"} end
@@ -69,7 +97,7 @@ for _,m in ipairs({ActionDamage, ActionHeal, ActionInitiative}) do
 end
 Session.IsHost = true
 Interface.getString = function() return "%s (%s)" end
-OptionsManager = {getOption=function() return "d4x" end}
+OptionsManager.getOption = function() return "d4x" end
 actions.applyPreviewEffects = function(_,roll) roll.nMod = 2 return true end
 assert(ActionInitiative.getPreviewText(actor):find("1d4"))
 assert(ActionReaction.getPreviewText(actor):find("3d"))

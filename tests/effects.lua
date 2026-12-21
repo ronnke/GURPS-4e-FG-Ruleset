@@ -12,7 +12,7 @@ DB = {
 }
 ActorManager = {resolveActor = identity, getCreatureNode = identity, getCTNode = identity,
 	isEqual = function(a,b) return a == b end, getCTNodeName = function(a) return a.path end}
-ActorCommonManager = {getBonus = function(_, k) return ({HP=13, HT=12, ST=15})[k] or 0 end,
+ActorCommonManager = {getBonus = function(_, k) return ({HP=13, HT=12, ST=15, DX=5})[k] or 0 end,
 	getEffectsBonus = function() return 0 end}
 OptionsManager = {isOption = no}
 Interface = {getString = identity}
@@ -61,6 +61,75 @@ local key, name, neg = EffectQueryManager.checkConditionParse("!-2.5xHP")
 assert(key == "HP" and name == "-2.5xHP" and neg)
 assert(EffectQueryManager.checkConditionParse("NAME(Orc)") == "NAME")
 print("PASS effect tags, round trips, GURPS dice, scores, rounding and HP descriptors")
+
+do
+	local resolve = EffectAmountManager.resolveRollMargins
+	local success = ActionsManagerGURPS4e.getRollResult(8, 13)
+	local failure = ActionsManagerGURPS4e.getRollResult(15, 10)
+	for _,case in ipairs({{"MOS", success}, {"MOF", failure}}) do
+		local key, opening = unpack(case)
+		for _,format in ipairs({"[%s]", "[+%s]", "[-%s]", "[%s3]", "[%s/2]", "[%s^/2]",
+				"[-%s/2]", "[-%s^/2]", "[%s*2]", "[%s3*2]", "[%s0]", "[%s*0]"}) do
+			-- Compare with CoreRPG's score arithmetic on an equal starting value.
+			local expected = ActorEffectManager.evalEffectTagsBonus(actor, format:format("DX"))
+			assert(resolve(format:format(key), opening) == tostring(expected), format)
+			local fixed, expr = EffectDurationManager.parseActionDuration(format:format(key))
+			assert(fixed == 0 and expr == format:format(key))
+			local duration = EffectDurationManager.resolveActionDuration(expr, opening)
+			assert(duration == (expected > 0 and expected or nil), format)
+		end
+	end
+	assert(resolve("[MOS] [-MOF] [MOS]", success) == "5 0 5")
+	assert(resolve("[MOS] [-MOF] [MOS]", failure) == "0 -5 0")
+	assert(resolve("DX: [-MOS]", ActionsManagerGURPS4e.getRollResult(12, 12)) == "DX: 0")
+	local unchanged = "Ward; DR: [ST/5]; DEF: /2 [up] dodge [SELF TO TARGETS]; [MOST]"
+	assert(resolve(unchanged) == unchanged)
+	local text, reason = resolve("DX: [MOS]")
+	assert(not text and reason == "gurps_action_margin_missing")
+	for _,bad in ipairs({"[MOF/0]", "[MOS//2]", "[MOS/]", "[MOS*1.5]", "[MOS+1]"}) do
+		text, reason = resolve("DR: [MOS]; DX: " .. bad, success)
+		assert(not text and reason == "gurps_action_margin_invalid", bad)
+	end
+	local mixed = {sName=resolve("Ward; DR: {_([ST]+[MOS])/2_}; DX: [-MOS/2]", success)}
+	assert(mixed.sName == "Ward; DR: {_([ST]+5)/2_}; DX: -2")
+	EffectManager.onEffectEval(actor, mixed)
+	assert(mixed.sName == "Ward; DR: 10; DX: -2", mixed.sName)
+	local manual = {sName="Ward; DR: [MOS]", nGMOnly=1}
+	EffectManager.onEffectEval(actor, manual)
+	assert(not GameManager.callFunction("onEffectPreAdd", actor, manual) and private)
+	local opposed = {sName="Ward; DR: [MOV]", nGMOnly=1}
+	EffectManager.onEffectEval(actor, opposed)
+	assert(opposed.sGurpsMarginError == "gurps_action_victory_missing")
+	assert(not GameManager.callFunction("onEffectPreAdd", actor, opposed) and private)
+	print("PASS margin arithmetic, native scores and formulas, malformed amounts and missing opening rolls")
+end
+
+do
+	local durations = EffectDurationManager
+	AbilityActionManager.onInit()
+	for _,invalid in ipairs({"-3", "1.5", "1d6", "MOS", "[MOS/0]", "[MOF]+1", "[MOS][MOF]", "[WILL]"}) do
+		assert(not durations.parseActionDuration(invalid), invalid)
+	end
+	local fixed, expr = durations.parseActionDuration(" 0 ")
+	assert(fixed == 0 and expr == "")
+	local result = ActionsManagerGURPS4e.getRollResult(8, 13)
+	for _,expiry in ipairs({"", "end", "incstart", "incend", "endnext", "perm"}) do
+		local step = {type="effect", expression="Shield; DR: 1", durationexpr="[MOS^/2]", expiration=expiry}
+		local rolls, expression = AbilityActionManager.buildLinkedRolls(step, {sType="effect", rActor=actor})
+		local timed = expiry ~= "perm" and expiry ~= "endnext"
+		assert(expression == (timed and step.durationexpr or nil))
+		if timed then rolls[1].nMod = durations.resolveActionDuration(expression, result) end
+		local decoded = EffectManager.decodeEffectFromText(rolls[1].sDesc)
+		assert((decoded.sExpiration or "") == expiry and rolls[1].nMod == (timed and 3 or 0))
+	end
+	for _,unit in ipairs({"minute", "hour", "day"}) do
+		local data = {nDuration=durations.resolveActionDuration("[MOS/2]", result), sUnits=unit}
+		EffectVarManager.onEffectAddSetupDuration(actor, data)
+		assert(data.nDuration == (unit == "minute" and 120 or 2) and data.sUnits == "")
+		assert(unit == "minute" or data.sExpiration == unit)
+	end
+	print("PASS duration syntax, whole-unit arithmetic, counters, expiration overrides and unit conversion")
+end
 
 local spent = 0
 EffectManager.applyEffectExpiration = function() spent = spent + 1 end

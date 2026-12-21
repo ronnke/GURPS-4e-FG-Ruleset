@@ -49,7 +49,7 @@ end
 -- Chat notice
 --
 
-function outputNotice(rSource, rTarget, rRoll, bSecret)
+local function displayNotice(rSource, rTarget, rRoll, bSecret)
 	local tLines = { ActionsManagerGURPS4e.getTargetPrefix(rTarget, bSecret) .. (rRoll.sDesc or "") };
 	local sLabel = ActionsManagerGURPS4e.getRollLabel(rRoll);
 	if sLabel ~= "" then
@@ -66,6 +66,10 @@ function outputNotice(rSource, rTarget, rRoll, bSecret)
 	else
 		Comm.deliverChatMessage(rMessage);
 	end
+end
+
+function outputNotice(rSource, rTarget, rRoll, bSecret)
+	RollPresentationManager.present("disabled action", displayNotice, rSource, rTarget, rRoll, bSecret);
 end
 
 --

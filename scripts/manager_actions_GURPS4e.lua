@@ -78,6 +78,11 @@ local function rollResolvedGroups(rSource, tActions, tStack)
 end
 
 function onPostTargeting(rSource, tGroups, tRolls)
+	if tRolls and AbilitySequenceManager.expandSheetContest(rSource, tRolls, tGroups) then
+		-- Each opening already carries its opponent. Avoid rolling the whole
+		-- list again for each pre-targeted group.
+		tGroups = { {} };
+	end
 	local rFirst = tRolls and tRolls[1];
 	if not rFirst then
 		return;
@@ -87,6 +92,7 @@ function onPostTargeting(rSource, tGroups, tRolls)
 	if not bLinked then
 		for _,rRoll in ipairs(tRolls) do
 			rRoll.sGurpsStep, rRoll.sGurpsRecipient = nil, nil;
+			rRoll.sGurpsContest = nil;
 		end
 	end
 	if not bLinked and not DisabledRollManager.hasActionRoll(tRolls) then
@@ -145,31 +151,41 @@ function isRollCriticalFailure(nTotal, nTarget)
 	return (nTotal == 18) or ((nTotal == 17) and (nTarget <= 15)) or ((nTotal - nTarget) >= 10);
 end
 
+function getRollResult(nTotal, nTarget)
+	local bSuccess = ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget);
+	-- Automatic success or failure can contradict the arithmetic difference.
+	-- Keep the actual outcome and give it zero margin in that case.
+	local nMOS = bSuccess and math.max(0, nTarget - nTotal) or 0;
+	local nMOF = not bSuccess and math.max(0, nTotal - nTarget) or 0;
+	return {
+		nTotal = nTotal, nTarget = nTarget, bSuccess = bSuccess,
+		bCriticalSuccess = ActionsManagerGURPS4e.isRollCriticalSuccess(nTotal, nTarget),
+		bCriticalFailure = ActionsManagerGURPS4e.isRollCriticalFailure(nTotal, nTarget),
+		nMOS = nMOS, nMOF = nMOF, nMargin = nMOS - nMOF,
+	};
+end
+
 function getRollResultText(nTotal, nTarget)
-	local sLabel, nMargin, bShowMargin;
-	if ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget) then
-		nMargin = nTarget - nTotal;
-		bShowMargin = (nMargin >= 0);
+	local tResult = ActionsManagerGURPS4e.getRollResult(nTotal, nTarget);
+	local sLabel;
+	if tResult.bSuccess then
 		if nTotal <= 4 then
 			sLabel = "[ Critical Success! ]";
-		elseif ActionsManagerGURPS4e.isRollCriticalSuccess(nTotal, nTarget) then
+		elseif tResult.bCriticalSuccess then
 			sLabel = "[ Margin Critical! ]";
 		else
 			sLabel = "[ Success! ]";
 		end
-	else
-		nMargin = nTotal - nTarget;
-		bShowMargin = (nMargin > 0);
-		if ActionsManagerGURPS4e.isRollCriticalFailure(nTotal, nTarget) then
-			sLabel = "[ Critical Failure! ]";
-		else
-			sLabel = "[ Failure! ]";
+		if nTotal <= nTarget then
+			return string.format("%s by %d", sLabel, tResult.nMOS);
 		end
-	end
-	if not bShowMargin then
 		return sLabel;
 	end
-	return string.format("%s by %d", sLabel, nMargin);
+	sLabel = tResult.bCriticalFailure and "[ Critical Failure! ]" or "[ Failure! ]";
+	if tResult.nMOF > 0 then
+		return string.format("%s by %d", sLabel, tResult.nMOF);
+	end
+	return sLabel;
 end
 
 --
@@ -193,6 +209,31 @@ function getRollTargetNumber(rRoll)
 	return tonumber(string.match(tostring(rRoll and rRoll.nTarget or ""), "%-?%d+") or "") or 0;
 end
 
+function getUncappedCheckValues(rRoll)
+	local nBase = ActionsManagerGURPS4e.getRollTargetNumber(rRoll);
+	return ActionsManagerGURPS4e.total(rRoll), nBase + (tonumber(rRoll.nMod) or 0), nBase;
+end
+
+local function getCappedScore(rRoll, nScore)
+	local nCap = tonumber(rRoll.nGurpsRollCap);
+	return nCap and math.min(nScore, nCap) or nScore;
+end
+
+function getCheckValues(rRoll)
+	local nTotal, nScore, nBase = ActionsManagerGURPS4e.getUncappedCheckValues(rRoll);
+	local nTarget = getCappedScore(rRoll, nScore);
+	return nTotal, nTarget, nBase, nTarget < nScore and nScore or nil;
+end
+
+function applyOpeningCap(tContext, nLimit)
+	local tOpening = tContext.tOpening;
+	if nLimit and tOpening and tOpening.nTarget > nLimit then
+		tContext.nUncapped = tOpening.nTarget;
+		tContext.tOpening = ActionsManagerGURPS4e.getRollResult(tOpening.nTotal, nLimit);
+		tContext.sOutcome = tContext.tOpening.bSuccess and "success" or "failure";
+	end
+end
+
 function prepareRollTarget(rRoll)
 	if not rRoll or (type(rRoll.nTarget) ~= "string") then
 		return;
@@ -209,6 +250,18 @@ end
 
 function isRollSecret(rRoll)
 	return rRoll.bSecret or rRoll.bTower or (Session.IsHost and OptionsManager.isOption("REVL", "off"));
+end
+
+-- CoreRPG marks GM dice secret at launch when REVL is off. Remember which
+-- attacks and defenses were public before that flag was applied to the dice.
+function markHiddenGMDice(rRoll)
+	rRoll.bGurpsHiddenDice = Session.IsHost and not rRoll.bSecret and not rRoll.bTower
+		and OptionsManager.isOption("REVL", "off") or nil;
+end
+
+function isPrivateCombatRoll(rRoll, rMessage)
+	return rRoll.bTower or ((rRoll.bSecret or (rMessage and rMessage.secret))
+		and not (Session.IsHost and rRoll.bGurpsHiddenDice));
 end
 
 local function setRollsSecret(tRolls)
@@ -292,6 +345,9 @@ function getAttackRoll(sType, sNode)
 end
 
 function prepareTowerRolls(rActor, tRolls, tTargets)
+	if AbilitySequenceManager.expandSheetContest(rActor, tRolls, { tTargets or {} }) then
+		tTargets = nil;
+	end
 	tRolls = DisabledRollManager.removeDisabledRolls(rActor, tRolls, tTargets);
 	if #tRolls > 0 then
 		ActionsManager.lockModifiers();
@@ -410,6 +466,7 @@ function applyRollEffectModifier(rRoll, nMod, nCount)
 end
 
 function modAttack(rSource, rTarget, rRoll, sType)
+	ActionsManagerGURPS4e.markHiddenGMDice(rRoll);
 	ActionsManagerGURPS4e.applyAttackEffects(rSource, rTarget, rRoll, sType);
 	ActionsManagerGURPS4e.applyAttackSizeModifier(rSource, rTarget, rRoll, sType);
 end
@@ -546,7 +603,8 @@ function getRollPreview(rActor, rRoll, rTarget)
 	if (nBase == 0) or not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll, rTarget) then
 		return nil;
 	end
-	return ActionsManagerGURPS4e.getRollTargetNumber(rRoll) + (tonumber(rRoll.nMod) or 0), nBase;
+	local nScore = ActionsManagerGURPS4e.getRollTargetNumber(rRoll) + (tonumber(rRoll.nMod) or 0);
+	return getCappedScore(rRoll, nScore), nBase;
 end
 
 function getRollPreviewText(rActor, rRoll, rTarget)
@@ -603,15 +661,17 @@ function getTargetFlag(rRoll)
 end
 
 function setSuccessRollText(rMessage, rTarget, rRoll, sLabel, sTargetFlag)
-	local nTotal = ActionsManagerGURPS4e.total(rRoll);
-	local nBase = ActionsManagerGURPS4e.getRollTargetNumber(rRoll);
-	local nTarget = nBase + (tonumber(rRoll.nMod) or 0);
+	local nTotal, nTarget, nBase, nUncapped = ActionsManagerGURPS4e.getCheckValues(rRoll);
+	local sWork = ActionsManagerGURPS4e.getTargetWorkText(rRoll, nBase);
+	if nUncapped and (rRoll.bGurpsContestOpening or sWork ~= "") then
+		sWork = string.format("%s(%d) -> ", sWork, nUncapped);
+	end
 
 	rMessage.text = string.format("%s%s\n%s %s(%d%s)\n%s",
 		ActionsManagerGURPS4e.getTargetPrefix(rTarget, rMessage.secret),
 		rMessage.text,
 		sLabel,
-		ActionsManagerGURPS4e.getTargetWorkText(rRoll, nBase),
+		sWork,
 		nTarget,
 		sTargetFlag or "",
 		ActionsManagerGURPS4e.getRollResultText(nTotal, nTarget)

@@ -278,7 +278,7 @@ local function updateDeathEffect(rActor, sEffect, nLine, nAfter, bCanHave, sMess
 		EffectManager.addEffectByTable(rActor, rEffect);
 	end
 	if sMessageRes then
-		ActionInjury.deliverMessage(rActor, string.format(Interface.getString(sMessageRes), ActorManager.resolveDisplayName(rActor)),
+		RollPresentationManager.present("injury threshold", ActionInjury.deliverMessage, rActor, string.format(Interface.getString(sMessageRes), ActorManager.resolveDisplayName(rActor)),
 			bPrivateResult or EffectManager.isGMEffect(rActor, nodeThreshold));
 	end
 	fall(rActor);
@@ -442,7 +442,7 @@ function request(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
 		return ActionInjury.MODE_ROLL;
 	end
 	InjuryRollPendingManager.addPending(rActor, rRoll);
-	ActionInjury.remind(rActor, rRoll);
+	RollPresentationManager.present("injury reminder", ActionInjury.remind, rActor, rRoll);
 	return ActionInjury.MODE_MANUAL;
 end
 
@@ -600,6 +600,18 @@ function getActorOutcome(rActor, sOutcome)
 	return (ActionInjury.isGradedKnockdown() and tOutcome.sImmuneGradedOutcome) or tOutcome.sImmuneOutcome;
 end
 
+local function outputInjuryRoll(rSource, rRoll, sOutcome)
+	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
+	if ActorManager.isPC(rSource) and not isSecret(rSource) and not rRoll.bTower and (rRoll.sHidden ~= "1") then
+		rMessage.secret = nil;
+	end
+	ActionsManagerGURPS4e.setSuccessRollText(rMessage, nil, rRoll, rRoll.sTargetDesc or "HT");
+	if sOutcome then
+		rMessage.text = string.format("%s\n%s", rMessage.text, Interface.getString("injuryroll_result_" .. sOutcome));
+	end
+	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+end
+
 function onRoll(rSource, _, rRoll)
 	if not rSource then
 		return;
@@ -614,17 +626,9 @@ function onRoll(rSource, _, rRoll)
 		end
 	end
 
-	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-	if ActorManager.isPC(rSource) and not isSecret(rSource) and not rRoll.bTower and (rRoll.sHidden ~= "1") then
-		rMessage.secret = nil;
-	end
-	local nTotal, nTarget = ActionsManagerGURPS4e.setSuccessRollText(rMessage, nil, rRoll, rRoll.sTargetDesc or "HT");
-
+	local nTotal, nTarget = ActionsManagerGURPS4e.getCheckValues(rRoll);
 	local sOutcome = ActionInjury.getActorOutcome(rSource, ActionInjury.getOutcome(rRoll.sKind, nTotal, nTarget));
-	if sOutcome then
-		rMessage.text = string.format("%s\n%s", rMessage.text, Interface.getString("injuryroll_result_" .. sOutcome));
-	end
-	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+	RollPresentationManager.present("injury roll", outputInjuryRoll, rSource, rRoll, sOutcome);
 
 	if not sOutcome then
 		return;

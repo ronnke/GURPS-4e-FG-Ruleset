@@ -139,13 +139,15 @@ ActionsManagerGURPS4e.createActionMessage=function() return {text="test"} end
 ActionsManagerGURPS4e.setSuccessRollText=function() return 8,11 end
 ActionsManagerGURPS4e.outputRollMessage=noop
 injury.getOutcome=function() return "valid" end
-injury.onRoll(actor,nil,playerRoll)
+withDisplayFailure(ActionsManagerGURPS4e,"outputRollMessage",{"injury roll"},function()
+	injury.onRoll(actor,nil,playerRoll)
+end)
 Session.IsHost, Session.UserName=true,"GM"
 local result=table.remove(messages)
 send(result)
 send(result)
 assert(#applied==5 and not queue.isThrown(req.sId))
-print("PASS player injury round trip through native OOB dispatch")
+print("PASS player injury round trip through native OOB dispatch despite a failed chat message")
 
 -- Ownership of a controlled non-PC is resolved by Core, too. Injury requests
 -- remain restricted to PCs.

@@ -13,11 +13,19 @@ function onInit()
 	end
 end
 
-function getTargeting(_, tGroups)
-	if (#tGroups == 1) and (#tGroups[1] == 1) then
-		return tGroups;
+function getTargeting(rSource, tGroups, tRolls)
+	local rTarget = #tGroups == 1 and #tGroups[1] == 1 and tGroups[1][1] or nil;
+	local rRoll = tRolls and tRolls[1];
+	if rRoll and rRoll.bDefensePrompt then
+		-- A later prompt can be answered before an earlier attack from the same opponent.
+		rRoll.bDefensePrompt = nil;
+	elseif rRoll and not rRoll.sPendingDefense then
+		-- Keep the original attack even if another arrives while the roll is held.
+		local rAttacker, sKey = DefenseQueueManager.getSheetAttack(rSource, rTarget);
+		rRoll.sDefenseAttack = sKey;
+		rTarget = rTarget or rAttacker;
 	end
-	return {};
+	return rTarget and { { rTarget } } or {};
 end
 
 --
@@ -60,13 +68,21 @@ local function getParrySkill(nodeMode)
 	return sSkill;
 end
 
-function getWeaponParryRoll(nodeMode)
+-- The tracker displays the base score without needing a skill or dice.
+function getWeaponParryScore(nodeMode)
 	local nParry, sFlags = ActionDefense.getParryTarget(DB.getValue(nodeMode, "parry", ""), DB.getValue(nodeMode, "level", 0));
-	if not nParry then
-		return nil;
+	if nParry then
+		return tostring(nParry) .. sFlags, sFlags;
+	end
+end
+
+function getWeaponParryRoll(nodeMode, sWeapon)
+	local sScore, sFlags = ActionDefense.getWeaponParryScore(nodeMode);
+	if not sScore then
+		return;
 	end
 	local sMode = DB.getValue(nodeMode, "name", "");
-	local rRoll = buildRoll("parry", sMode, tostring(nParry) .. sFlags, DB.getValue(DB.getChild(nodeMode, "..."), "name", ""), sMode);
+	local rRoll = buildRoll("parry", sMode, sScore, sWeapon or DB.getValue(DB.getChild(nodeMode, "..."), "name", ""), sMode);
 	rRoll.sParryFlags = sFlags;
 	rRoll.sSkill = getParrySkill(nodeMode);
 	return rRoll;
@@ -92,6 +108,11 @@ function getEffectQuery(sType, rRoll)
 end
 
 function modRoll(rSource, rTarget, rRoll)
+	ActionsManagerGURPS4e.markHiddenGMDice(rRoll);
+	if not rTarget and not rRoll.sPendingDefense then
+		-- Previews and tower rolls can bypass the targeting handler.
+		rTarget, rRoll.sDefenseAttack = DefenseQueueManager.getSheetAttack(rSource);
+	end
 	local tTags, tDescriptors = ActionDefense.getEffectQuery(rRoll.sType, rRoll);
 	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors, { EffectManagerGURPS4e.TAG_DEFENSE_AGAINST });
 end
@@ -108,12 +129,16 @@ local function getDefenseLabel(rRoll)
 	return sWeapon .. sDefense;
 end
 
+local function outputDefenseMessage(rSource, rTarget, rRoll)
+	local rMessage = ActionsManagerGURPS4e.createSuccessMessage(rSource, rTarget, rRoll, getDefenseLabel(rRoll), ActionsManagerGURPS4e.getTargetFlag(rRoll));
+	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+end
+
 function onRoll(rSource, rTarget, rRoll)
 	if not rSource then
 		return;
 	end
 
-	local rMessage = ActionsManagerGURPS4e.createSuccessMessage(rSource, rTarget, rRoll, getDefenseLabel(rRoll), ActionsManagerGURPS4e.getTargetFlag(rRoll));
-	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+	RollPresentationManager.present("defense", outputDefenseMessage, rSource, rTarget, rRoll);
 	DefenseQueueManager.onDefenseResult(rSource, rRoll);
 end

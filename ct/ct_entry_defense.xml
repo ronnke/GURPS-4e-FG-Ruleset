@@ -15,7 +15,15 @@
 				function onInit()
 					if Session.IsHost then
 						setDatabaseNode(DB.createNode(DefenseQueueManager.getQueuePath(window.getDatabaseNode())));
+						OptionsManager.registerCallback("PROMPTDEF", self.updateVisibility);
+						self.updateVisibility();
 					end
+				end
+				function updateVisibility()
+					setVisible(OptionsManager.isOption("PROMPTDEF", "prompt"));
+				end
+				function onClose()
+					OptionsManager.unregisterCallback("PROMPTDEF", self.updateVisibility);
 				end
 			</script>
 		</list_ct_pending_actions>
@@ -26,11 +34,11 @@
 			<anchored width="85" height="20" />
 			<script>
 				function onButtonPress()
-					DefenseQueueManager.performPending(window.getDatabaseNode(), getName());
+					window.performDefense(getName());
 				end
 				function onHover(bOnControl)
 					if bOnControl then
-						local sPreview = DefenseQueueManager.getPreview(window.getDatabaseNode(), getName());
+						local sPreview = window.getDefensePreview(getName());
 						setTooltipText(sPreview or Interface.getString("ct_label_" .. getName()));
 					end
 				end
@@ -121,24 +129,23 @@
 		<script>
 			local _sModePath;
 
-			function setMode(nodeMode, rRoll)
-				_sModePath = DB.getPath(nodeMode);
-				local sLabel = ActionsManagerGURPS4e.getWeaponLabel(rRoll.sWeapon, rRoll.sMode);
+			function setMode(sModePath, sLabel, sScore)
+				_sModePath = sModePath;
 				local bLabelChanged = weaponmode.getValue() ~= sLabel;
 				if bLabelChanged then
 					weaponmode.setValue(sLabel);
 				end
-				if score.getValue() ~= rRoll.nTarget then
-					score.setValue(rRoll.nTarget);
+				if score.getValue() ~= sScore then
+					score.setValue(sScore);
 				end
 				return bLabelChanged;
 			end
 			function performRoll()
-				DefenseQueueManager.performPending(windowlist.window.getDatabaseNode(), "parry", _sModePath);
+				windowlist.window.performDefense("parry", _sModePath);
 			end
 			function updateTooltip()
 				local sLabel = Interface.getString("char_tooltip_roll_parry");
-				local sPreview = DefenseQueueManager.getPreview(windowlist.window.getDatabaseNode(), "parry", _sModePath);
+				local sPreview = windowlist.window.getDefensePreview("parry", _sModePath);
 				roll.setTooltipText(sPreview and (sLabel .. "\r" .. sPreview) or sLabel);
 			end
 		</script>

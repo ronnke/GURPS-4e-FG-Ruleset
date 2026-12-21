@@ -4,34 +4,112 @@
 --
 
 OOB_MSGTYPE_APPLYDMG = "applydmg";
+local PLAYER_RESULT = "gurpsdamageresult";
 
 THRUST_NAME = "Basic Thrust";
 SWING_NAME = "Basic Swing";
 
 function onInit()
 	OOBManager.registerOOBMsgHandler(ActionDamage.OOB_MSGTYPE_APPLYDMG, ActionDamage.handleApply);
-
+	OOBManager.registerOOBMsgHandler(PLAYER_RESULT, ActionDamage.onPlayerDamageResult);
 	ActionsManagerGURPS4e.registerRollHandlers("damage", ActionDamage.modRoll, ActionDamage.onRoll);
+end
+
+local function queueDamage(rSource, rTarget, rRoll)
+	if rRoll.sDamageTargetID and not DamagePromptManager.acceptApply(rSource, rTarget, rRoll) then
+		return;
+	end
+	InjuryManager.queueDamageEntry(rSource, rTarget, rRoll);
+end
+
+-- Address the GM directly. Only send scalar review fields and the exact
+-- tracker entries involved in the roll, independent of current targeting.
+local function submitPlayerDamage(rSource, rTarget, rRoll)
+	if Session.IsHost or rRoll.sGurpsRecipient or not RequestManager.ownsPC(rSource) then
+		return false;
+	end
+	local sSource = ActorManager.getCTNodeName(rSource);
+	local sTarget = ActorManager.getCTNodeName(rTarget);
+	local sSourceID = rRoll.sDamageSourceID or AbilitySequenceManager.getCombatantId(sSource);
+	local sTargetID = rRoll.sDamageTargetID or AbilitySequenceManager.getCombatantId(sTarget);
+	if sSource == "" or sTarget == "" or not sSourceID or not sTargetID then
+		return false;
+	end
+	local sKey = rRoll.sDamageRollID or ("manual-" .. sSourceID .. "-" .. RequestManager.nextId());
+	local bPrivate = ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget,
+		rRoll.bPrivateResult or ActionsManagerGURPS4e.isRollSecret(rRoll));
+	Comm.deliverOOBMessage({
+		type = PLAYER_RESULT, sUser = Session.UserName, sCharacter = ActorManager.getCreatureNodeName(rSource),
+		sDamageRollID = sKey, sDamageSource = sSource, sDamageSourceID = sSourceID,
+		sDamageTarget = sTarget, sDamageTargetID = sTargetID,
+		sTotal = tostring(rRoll.nTotal), sDivisor = tostring(rRoll.nDivisor or 1),
+		sPrivate = bPrivate and "1" or "0", sDamageType = rRoll.sDamageType,
+		sWeapon = rRoll.sWeapon, sMode = rRoll.sMode, sAttackType = rRoll.sAttackType,
+		sTargetEffects = rRoll.sTargetEffects,
+	}, "");
+	return true;
+end
+
+function onPlayerDamageResult(msg)
+	if not Session.IsHost then
+		return;
+	end
+	local nTotal, nDivisor = tonumber(msg.sTotal), tonumber(msg.sDivisor);
+	if not nTotal or nTotal % 1 ~= 0 or not nDivisor or nDivisor < 0
+			or type(msg.sDamageSource) ~= "string" or not UtilityManager.isPathMatch(msg.sDamageSource, CombatManager.CT_COMBATANT_PATH)
+			or type(msg.sDamageTarget) ~= "string" or not UtilityManager.isPathMatch(msg.sDamageTarget, CombatManager.CT_COMBATANT_PATH) then
+		return;
+	end
+	local rSource = ActorManager.resolveActor(msg.sDamageSource);
+	local rTarget = ActorManager.resolveActor(msg.sDamageTarget);
+	if not rSource or not ActorManager.isPC(rSource) or ActorManager.getCreatureNodeName(rSource) ~= msg.sCharacter
+			or not RequestManager.matchesOwner(rSource, msg.sUser) then
+		return;
+	end
+	local rRoll = {
+		nTotal = nTotal, nDivisor = nDivisor, bPrivateResult = msg.sPrivate ~= "0",
+		sDamageRollID = msg.sDamageRollID, sDamageSourceID = msg.sDamageSourceID,
+		sDamageTarget = msg.sDamageTarget, sDamageTargetID = msg.sDamageTargetID,
+	};
+	for _,sField in ipairs({ "sDamageType", "sWeapon", "sMode", "sAttackType", "sTargetEffects" }) do
+		if msg[sField] ~= nil and type(msg[sField]) ~= "string" then
+			return;
+		end
+		rRoll[sField] = msg[sField];
+	end
+	if not rRoll.sDamageTargetID then
+		return;
+	end
+	queueDamage(rSource, rTarget, rRoll);
 end
 
 function notifyApply(rSource, rTarget, rRoll)
 	if not rTarget then
 		return;
 	end
+	-- The GM already has the resolved actors. Linked steps retain their
+	-- deferred recipient validation when the sequence advances.
+	if Session.IsHost and not rRoll.sGurpsRecipient then
+		queueDamage(rSource, rTarget, rRoll);
+		return;
+	end
+	if submitPlayerDamage(rSource, rTarget, rRoll) then
+		return;
+	end
 	local msgOOB = ActionsManagerGURPS4e.buildApplyMessage(ActionDamage.OOB_MSGTYPE_APPLYDMG, rSource, rRoll);
 	msgOOB.sTargetNode = ActorManager.getCreatureNodeName(rTarget);
-	Comm.deliverOOBMessage(msgOOB, "");
+	AbilitySequenceManager.deliverApply(msgOOB);
 end
 
 function handleApply(msgOOB)
 	local rTarget = ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sTargetNode);
-	if not rTarget or not AbilitySequenceManager.matchesRecipient(rTarget, msgOOB.sGurpsRecipient) then
+	if not rTarget or not AbilitySequenceManager.acceptApply(rTarget, msgOOB) then
 		return;
 	end
 
 	local rSource = ActorManager.resolveActor(msgOOB.sSourceNode);
 	local rRoll = UtilityManager.decodeRollFromOOB(msgOOB);
-	InjuryManager.queueDamageEntry(rSource, rTarget, rRoll);
+	queueDamage(rSource, rTarget, rRoll);
 end
 
 --
@@ -302,7 +380,6 @@ end
 
 local function outputDamageMessage(rSource, rTarget, rRoll, tAdjusted)
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-	rRoll.nTotal = ActionsManagerGURPS4e.total(rRoll);
 	rMessage.nTotal = rRoll.nTotal;
 
 	if rSource then
@@ -336,6 +413,18 @@ end
 
 function onRoll(rSource, rTarget, rRoll)
 	rTarget = ActionsManagerGURPS4e.getTowerTarget(rSource, rTarget, rRoll);
+	if rRoll.sDamageTargetID then
+		-- A tower throw returns without the original targeting group.
+		if rRoll.bTower and not rTarget then
+			rTarget = ActorManager.resolveActor(rRoll.sDamageTarget);
+		end
+		if not DamagePromptManager.matchesRoll(rSource, rTarget, rRoll) then
+			return;
+		end
+		if ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, rRoll.bSecret) then
+			rRoll.bSecret, rRoll.bPrivateResult = true, true;
+		end
+	end
 	if (not rSource and not rTarget) or not AbilitySequenceManager.acceptResult(rSource, rTarget, rRoll) then
 		return;
 	end
@@ -362,8 +451,9 @@ function onRoll(rSource, rTarget, rRoll)
 		rRoll.sMultRound = nil;
 	end
 
-	outputDamageMessage(rSource, rTarget, rRoll, tAdjusted);
+	rRoll.nTotal = ActionsManagerGURPS4e.total(rRoll);
 	ActionDamage.notifyApply(rSource, rTarget, rRoll);
+	RollPresentationManager.present("damage", outputDamageMessage, rSource, rTarget, rRoll, tAdjusted);
 end
 
 --

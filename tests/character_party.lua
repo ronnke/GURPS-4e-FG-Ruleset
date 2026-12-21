@@ -285,21 +285,29 @@ controls(editor, "toolbar list_iadd list label_steps frame")
 controls(child, "execute kind name idelete movesteps moveup movedown details")
 controls(fields, "when_label condition expression_label expression duration recipient_label")
 fields.expression.setAnchor = function(edge, _, _, _, offset)
-	if edge == "right" then fields.expression.right = offset end
+	fields.expression[edge] = offset
 end
 controls(draft, "kind stepname expression_label expression duration hint condition when_label add")
+controls(draft, "contestcustom")
+draft.contestcustom.setValue("")
 draft.add.setEnabled = function(b) draft.add.enabled = b end
 fields.rollkind, fields.rollchoice = saved_picker, saved_choice
 draft.rollkind, draft.rollchoice = draft_picker, draft_choice
+fields.contestkind, fields.contestchoice = saved_contestkind, saved_contestchoice
+draft.contestkind, draft.contestchoice = draft_contestkind, draft_contestchoice
 for _,w in ipairs({ fields, draft }) do
-	controls(w, "unit expiration initsource builder seqtarget")
+	controls(w, "unit expiration initsource builder seqtarget duration_label")
+	controls(w, "contestmode contestmode_label contestmod contestmod_label contestcapenabled contestcap contestcap_label")
 	controls(w, "rollkind_label rollmod_label rollmod rolltarget_label rolltarget")
-	for _,c in ipairs({w.rollkind, w.rollchoice}) do
+	controls(w, "rollcap_label rollcapenabled rollcap")
+	for _,c in ipairs({w.rollkind, w.rollchoice, w.contestkind, w.contestchoice}) do
 		c.self, c.window, c.super = c, w, {onClose=noop}
 		c.setVisible = function(b) c.visible = b end
 		c.setReadOnly = function(b) c.readonly = b end
 		c.setTooltipText = function(v) c.tooltip = v end
 	end
+	w.contestchoice.isListControlActive = function() return false end
+	w.contestchoice.super.activate = function() return true end
 	for _,k in ipairs({"unit", "expiration", "initsource"}) do w[k].setValue("") end
 end
 draft.condition.setValue("")
@@ -327,6 +335,7 @@ fields.getDatabaseNode = child.getDatabaseNode
 child.name.setEmptyText = noop
 local stepEvents, rollEvents = {}, {}
 DB.addHandler = function(path, event, fn)
+	if type(path) == "table" then path = path.path end
 	if path ~= group.path .. ".gurpsactions" then
 		rollEvents[path .. event .. tostring(fn)] = fn
 		return
@@ -334,6 +343,7 @@ DB.addHandler = function(path, event, fn)
 	stepEvents[event] = fn
 end
 DB.removeHandler = function(path, event, fn)
+	if type(path) == "table" then path = path.path end
 	if path ~= group.path .. ".gurpsactions" then
 		local key = path .. event .. tostring(fn)
 		assert(rollEvents[key] == fn)
@@ -410,14 +420,18 @@ assert(opens == 1 and not nodes[group.path .. ".gurpsactions"])
 draft.kind.setValue("")
 draft.onInit()
 assert(not draft.condition.visible)
+assert(draft.rollcap.getValue() == 16 and draft.rollcapenabled.getValue() == 0)
 for _,kind in ipairs({"heal", "damage", "effect", ""}) do
 	draft.kind.setValue(kind)
 	draft.updateType()
 	assert(draft.rollkind.visible == (kind == "") and draft.duration.visible == (kind == "effect"))
 	assert(draft.seqtarget.visible == (kind ~= ""))
 	assert(draft.rollmod.visible == draft.rollkind.visible and draft.expression.visible == not draft.rollkind.visible)
+	assert(draft.rollcap.visible == draft.rollkind.visible and draft.rollcapenabled.visible == draft.rollkind.visible)
+	assert(draft.rollcap_label.visible == draft.rollkind.visible)
 	assert(draft.unit.visible == draft.duration.visible and draft.builder.visible == draft.duration.visible)
-	assert(draft.expression.right == (draft.duration.visible and -180 or -54))
+	assert(draft.duration_label.visible == draft.duration.visible)
+	assert(draft.expression.right == (draft.duration.visible and -84 or -54))
 	assert(draft.condition.visible == (kind ~= "") and draft.when_label.visible == draft.condition.visible)
 end
 draft.stepname.setValue("Check")
@@ -440,6 +454,12 @@ assert(draft.rolltarget.value == "12" and draft.rollchoice.tooltip == "Stealth (
 draft.rollkind.setValue("spelllist")
 draft.rollchoice.setValue(DB.getName(spell))
 assert(draft.rolltarget.value == "10" and not group.rollref)
+button_action_rollcap.window, number_action_rollcap.window = draft, draft
+draft.rollcapenabled.setValue(1)
+button_action_rollcap.onValueChanged()
+draft.rollcap.setValue(9)
+number_action_rollcap.onValueChanged()
+assert(draft.rolltarget.value == "9" and not group.rollcap and not group.rollcapenabled)
 draft.save()
 draft.rollkind.onClose()
 local list = nodes[group.path .. ".gurpsactions"]
@@ -452,7 +472,21 @@ child.updateMode()
 assert(fields.rollkind.visible and not fields.condition.visible and not fields.seqtarget.visible and child.execute.icon == "button_roll")
 assert(not fields.recipient_label.visible and not fields.expression.visible)
 assert(current.rolllist == "spelllist" and current.rollref == DB.getName(spell) and current.rollmod == -2)
-assert(fields.rolltarget.value == "10" and fields.rollmod.value == -2 and fields.rollchoice.getValue() == current.rollref)
+assert(fields.rolltarget.value == "9" and fields.rollmod.value == -2 and fields.rollchoice.getValue() == current.rollref)
+assert(current.rollcapenabled == 1 and current.rollcap == 9 and not current.contestcapenabled)
+assert(fields.rollcap.visible and fields.rollcapenabled.visible and not fields.contestcap.visible)
+assert(power.getActionTooltip(current):find("Cap roll 9", 1, true))
+button_action_rollcap.window, number_action_rollcap.window = fields, fields
+fields.rollcap.setValue(12)
+number_action_rollcap.onValueChanged()
+assert(current.rollcap == 12 and fields.rolltarget.value == "10")
+fields.rollcapenabled.setValue(0)
+button_action_rollcap.onValueChanged()
+fields.updateDisplay()
+assert(current.rollcapenabled == 0 and fields.rollcap.getValue() == 12)
+assert(not power.getActionTooltip(current):find("Cap roll", 1, true))
+draft.rollcapenabled.setValue(0)
+print("PASS Roll cap starts off, previews the limited target and persists separately from Contest across edits")
 do
 	local picker = fields.rollkind
 	spell.name, spell.level = "Restore vitality", 15
@@ -478,6 +512,10 @@ do
 	locked = true
 	fields.onLockModeChanged()
 	assert(picker.readonly and fields.rollchoice.readonly and fields.rollmod.readonly)
+	assert(fields.rollcap.readonly and fields.rollcapenabled.readonly)
+	fields.rollcapenabled.setValue(1)
+	button_action_rollcap.onValueChanged()
+	assert(current.rollcapenabled == 0)
 	fields.rollmod.setValue(5)
 	picker.onModifierChanged()
 	assert(current.rollmod == 3)
@@ -510,18 +548,18 @@ first.expression, second.expression = "1d burn", "2d cr"
 draft.kind.setValue("effect")
 draft.stepname.setValue("Recover")
 draft.expression.setValue("Rested; PER: 1")
-draft.duration.setValue(3)
+draft.duration.setValue("3")
 draft.expiration.setValue("endnext")
 draft.updateType()
 assert(not draft.duration.visible and not draft.unit.visible and draft.initsource.visible)
 draft.expiration.setValue("perm")
 aa.updateEffectControls(draft)
-assert(not draft.initsource.visible and not draft.duration.visible and draft.duration.getValue() == 0)
+assert(not draft.initsource.visible and not draft.duration.visible and draft.duration.getValue() == "0")
 assert(group.duration == nil and group.expiration == nil)
 draft.expiration.setValue("end")
 draft.unit.setValue("minute")
 draft.initsource.setValue("target")
-draft.duration.setValue(3)
+draft.duration.setValue("3")
 draft.condition.setValue("success")
 draft.seqtarget.setValue("self")
 draft.updateType()
@@ -545,7 +583,7 @@ fields.updateDisplay()
 child.updateMode()
 assert(fields.duration.visible and fields.condition.visible and child.execute.icon == "button_action_effect")
 assert(fields.seqtarget.visible and fields.seqtarget.getValue() == "self")
-assert(fields.recipient_label.visible and fields.expression.right == -134)
+assert(fields.recipient_label.visible and fields.expression.right == -38)
 assert(fields.builder.visible and fields.expiration.visible and fields.unit.visible and fields.initsource.visible)
 ActionsManager.performMultiAction = function(drag, actor, kind, rolls)
 	assert(actor == a and drag == "drag" and kind == "effect")
@@ -554,6 +592,22 @@ end
 fields.actionDrag("drag")
 ActionsManager.performMultiAction = multi
 assert(dispatched.effect.sDesc == linked.sDesc and dispatched.effect.sInitSource == "target")
+do
+	local oldChat, oldText, notices = ChatManager, current.expression, 0
+	ChatManager = {SystemMessage=function(s)
+		assert(s == actionStrings.gurps_action_margin_missing)
+		notices = notices + 1
+	end}
+	ActionsManager.performMultiAction = function() error("a manual effect inherited a margin") end
+	current.expression = "Rested; PER: [MOS]"
+	assert(power.getActionTooltip(current):find("[MOS]", 1, true) and notices == 0)
+	power.performAction(nil, current)
+	current.expression = "Fatigued; DX: [-MOF]"
+	fields.actionDrag("drag")
+	assert(notices == 2)
+	ChatManager, current.expression, ActionsManager.performMultiAction = oldChat, oldText, multi
+	print("PASS margin tooltips retain expressions and manual clicks and drags require a sequence")
+end
 do
 	local timed = { type = "effect", expression = "Test", duration = 2, initsource = "turn" }
 	for _,expiry in ipairs({"", "end", "endnext", "incstart", "incend", "perm"}) do
@@ -571,21 +625,241 @@ do
 	end
 end
 print("PASS global effect timing controls, draft isolation, drag and sequence settings")
+do
+	local oldChat, previous, savedNode, notice = ChatManager, current, draft.getDatabaseNode
+	ChatManager = {SystemMessage = function(s) notice = s end}
+	local action = record(group.parent.path .. ".id-contest", {parent=group.parent})
+	action.gurpsactions = DB.createChild(action, "gurpsactions")
+	draft.getDatabaseNode = function() return action end
+	draft.kind.setValue("contest")
+	draft.contestmod.setValue(-2)
+	draft.contestmode.setValue("resist")
+	assert(draft.contestcapenabled.getValue() == 0 and draft.contestcap.getValue() == 16)
+	draft.contestcapenabled.setValue(1)
+	draft.contestcap.setValue(14)
+	draft.updateType()
+	assert(draft.contestkind.visible and draft.contestchoice.visible and not draft.expression.visible)
+	assert(table.concat(draft.contestkind.getValuesData(), "|") == "attribute|skill|custom")
+	assert(table.concat(draft.contestchoice.getValuesData(), "|") == "|ST|DX|IQ|HT|WILL|PER")
+	assert(not draft.add.enabled)
+	draft.save()
+	assert(#action.gurpsactions == 0 and not notice)
+	draft.contestchoice.setValue("WILL")
+	assert(draft.add.enabled and not draft.contestcustom.visible)
+	assert(draft.contestmode.visible and draft.contestmod.visible and not draft.condition.visible)
+	assert(draft.contestcapenabled.visible and draft.contestcap.visible and draft.contestcap_label.visible)
+	assert(not draft.rollcapenabled.visible and not draft.rollcap.visible)
+	assert(not action.contestcapenabled and not action.contestcap)
+	assert(not draft.rollkind.visible and not draft.duration.visible and not draft.seqtarget.visible)
+	draft.save()
+	assert(#action.gurpsactions == 0 and notice == actionStrings.gurps_sequence_contest_invalid)
+	local opening = aa.addAction(action, "roll")
+	opening.level = 13
+	local existing = aa.addAction(action, "effect")
+	existing.expression, existing.condition = "Shaken; DX: [-MOV]", "success"
+	draft.save()
+	current = ContestManager.getStep(action)
+	assert(current.contestmod == -2 and current.contestmode == "resist" and current.expression == "WILL" and current.contestkind == "attribute")
+	assert(current.contestcapenabled == 1 and current.contestcap == 14 and current.contestrule16 == nil)
+	assert(aa.getOrderedSteps(action)[2] == current and existing.steporder == 3)
+	assert(not current.condition and not current.seqtarget and AbilitySequenceManager.hasSequence(action))
+	assert(power.getActionTooltip(current):find("WILL -2", 1, true))
+	assert(power.getActionTooltip(current):find("Resistance / Cap roll 14", 1, true))
+	saved_contestmode.window, saved_contestcapenabled.window, saved_contestcap.window = fields, fields, fields
+	fields.onInit()
+	assert(fields.contestcapenabled.visible and fields.contestcapenabled.getValue() == 1)
+	assert(not fields.expression.visible and fields.contestkind.getValue() == "attribute" and fields.contestchoice.getValue() == "WILL")
+	assert(fields.contestcap.visible and fields.contestcap.getValue() == 14)
+	fields.contestcap.setValue(19)
+	saved_contestcap.onValueChanged()
+	assert(current.contestcap == 19 and power.getActionTooltip(current):find("Cap roll 19", 1, true))
+	fields.contestmode.setValue("regular")
+	saved_contestmode.onValueChanged()
+	assert(current.contestmode == "regular" and current.contestcapenabled == 1 and current.contestcap == 19)
+	fields.contestcapenabled.setValue(0)
+	saved_contestcapenabled.onValueChanged()
+	fields.refreshContest()
+	assert(fields.contestcap.getValue() == 19 and not power.getActionTooltip(current):find("Cap roll", 1, true))
+	fields.contestcapenabled.setValue(1)
+	saved_contestcapenabled.onValueChanged()
+	assert(current.contestcapenabled == 1 and current.contestcap == 19)
+	assert(ContestManager.getStep(action) == current and power.getActionTooltip(current):find("Regular Contest", 1, true))
+	assert(not aa.moveStep(current, 1) and aa.getOrderedSteps(action)[2] == current)
+	draft.save()
+	assert(#action.gurpsactions == 3)
+	fields.updateDisplay()
+	assert(fields.contestmode.visible and not fields.recipient_label.visible and not fields.condition.visible)
+	locked = true
+	fields.onLockModeChanged()
+	assert(fields.contestkind.readonly and fields.contestchoice.readonly)
+	fields.contestchoice.setValue("HT")
+	assert(current.expression == "WILL")
+	assert(fields.contestmode.readonly and fields.contestmod.readonly and fields.contestcapenabled.readonly and fields.contestcap.readonly)
+	fields.contestcapenabled.setValue(0)
+	fields.contestcap.setValue(10)
+	saved_contestcapenabled.onValueChanged()
+	saved_contestcap.onValueChanged()
+	assert(current.contestcapenabled == 1 and current.contestcap == 19)
+	locked = false
+	current.contestmode, current.contestcapenabled, current.contestcap = "rule16", nil, nil
+	fields.onLockModeChanged()
+	assert(fields.contestmode.getValue() == "resist" and fields.contestcapenabled.getValue() == 1 and fields.contestcap.getValue() == 16)
+	assert(current.contestmode == "rule16" and current.contestcapenabled == nil and current.contestcap == nil)
+	current.contestmode, current.contestrule16 = "resist", 1
+	fields.refreshContest()
+	assert(fields.contestcapenabled.getValue() == 1 and fields.contestcap.getValue() == 16)
+	fields.contestcapenabled.setValue(0)
+	saved_contestcapenabled.onValueChanged()
+	assert(current.contestmode == "resist" and current.contestcapenabled == 0)
+	assert(not power.getActionTooltip(current):find("Cap roll", 1, true))
+	fields.contestmode.setValue("")
+	saved_contestmode.onValueChanged()
+	assert(current.contestmode == "" and current.contestcapenabled == 0)
+	do
+		local oldRecords, oldTargets = RecordManager, TargetingManager
+		local npc = {["abilities.abilitieslist"]={{name="Mind Shield", level=15}}}
+		TargetingManager = {getFullTargets=function(actor)
+			assert(actor == a and Session.IsHost)
+			return {npc}
+		end}
+		RecordManager = {callForEachRecord=function(kind, fn)
+			assert(kind == "ability")
+			fn({type="Skill", name=" Acrobatics "})
+			fn({type="Skill", name="stealth"})
+			fn({type="Spell", name="Fireball"})
+		end}
+		local picker, choice = fields.contestkind, fields.contestchoice
+		picker.setValue("skill")
+		assert(choice.visible and not fields.expression.visible and choice.getValue() == "")
+		assert(current.expression == "WILL" and current.contestkind == "attribute")
+		assert(choice.activate())
+		assert(table.concat(choice.getValuesData(), "|") == "|Acrobatics|Mind Shield|Stealth")
+		choice.setValue("Mind Shield")
+		assert(current.expression == "Mind Shield" and current.contestkind == "skill" and not current.rollref)
+		choice.setValue("")
+		assert(choice.getValue() == "Mind Shield" and current.expression == "Mind Shield")
+		npc["abilities.abilitieslist"] = {}
+		fields.updateDisplay()
+		assert(choice.getValue() == "Mind Shield" and choice.tooltip == "Mind Shield")
+		assert(choice.activate() and choice.hasValue("Mind Shield"))
+		picker.setValue("custom")
+		assert(fields.expression.visible and fields.expression.left == 176 and fields.expression.right == -8 and not choice.visible)
+		assert(current.contestkind == "custom")
+		current.expression, current.contestkind = "12", nil
+		fields.updateDisplay()
+		assert(picker.getValue() == "custom" and fields.expression.visible and not current.contestkind)
+		current.expression = "Willpower"
+		fields.updateDisplay()
+		assert(picker.getValue() == "attribute" and choice.getValue() == "WILL" and not fields.expression.visible)
+		assert(current.expression == "Willpower" and not current.contestkind)
+		choice.setValue("DX")
+		assert(current.expression == "DX" and current.contestkind == "attribute")
+
+		local nextAction = record(group.parent.path .. ".id-skill", {parent=group.parent})
+		nextAction.gurpsactions = DB.createChild(nextAction, "gurpsactions")
+		aa.addAction(nextAction, "roll").level = 12
+		draft.getDatabaseNode = function() return nextAction end
+		draft.updateType()
+		draft.contestkind.setValue("custom")
+		assert(draft.contestcustom.visible and not draft.contestchoice.visible)
+		draft.contestcustom.setValue(" 12 ")
+		assert(draft.contestkind.getSelection() == "12")
+		draft.contestkind.setValue("skill")
+		assert(not draft.add.enabled and not draft.contestcustom.visible)
+		Session.IsHost = false
+		assert(draft.contestchoice.activate())
+		Session.IsHost = true
+		assert(table.concat(draft.contestchoice.getValuesData(), "|") == "|Acrobatics|Stealth")
+		draft.contestchoice.setValue("Acrobatics")
+		assert(draft.add.enabled and #nextAction.gurpsactions == 1)
+		draft.save()
+		local saved = ContestManager.getStep(nextAction)
+		assert(saved.contestkind == "skill" and saved.expression == "Acrobatics" and not saved.rollref)
+		RecordManager, TargetingManager = oldRecords, oldTargets
+		print("PASS Contest dropdowns save attribute tags and unique skill names, retain Custom and respect sheet visibility")
+	end
+	fields.onClose()
+	print("PASS editable roll cap persists across modes and toggles, respects locks and reads both legacy cap formats")
+	power.performAction(nil, current)
+	assert(notice == actionStrings.gurps_action_contest_run)
+	local testSpell = record(spell.parent.path .. ".id-resist", {parent=spell.parent, resist="HT"})
+	local linked = record(testSpell.path .. ".combataction", {parent=testSpell})
+	linked.gurpsactions = DB.createChild(linked, "gurpsactions")
+	draft.getDatabaseNode = function() return linked end
+	draft.expression.setValue("")
+	draft.contestcapenabled.setValue(0)
+	draft.updateType()
+	assert(draft.contestchoice.getValue() == "HT" and draft.contestmode.getValue() == "resist")
+	draft.save()
+	assert(ContestManager.getStep(linked) == linked.gurpsactions[1] and AbilitySequenceManager.hasSequence(linked))
+	assert(linked.gurpsactions[1].contestcapenabled == 0)
+	assert(linked.gurpsactions[1].expression == "HT" and linked.gurpsactions[1].contestkind == "attribute")
+	draft.kind.setValue("effect")
+	draft.expression.setValue("Rested; PER: 1")
+	ChatManager, current, draft.getDatabaseNode = oldChat, previous, savedNode
+	draft.updateType()
+	assert(not draft.contestkind.visible and not draft.contestchoice.visible and not draft.contestcustom.visible and draft.expression.visible)
+	assert(not draft.contestmode.visible and not draft.contestcapenabled.visible and not draft.contestcap.visible and not draft.contestcap_label.visible and draft.condition.visible)
+	print("PASS Contest editor inserts after the opener, prevents duplicate or misplaced steps and recognises spell resistance")
+end
+do
+	local oldChat, previous, savedNode, notice = ChatManager, current, draft.getDatabaseNode
+	ChatManager = {SystemMessage = function(s) notice = s end}
+	local action = record(group.parent.path .. ".id-duration", {parent=group.parent})
+	draft.getDatabaseNode = function() return action end
+	draft.duration.setValue("[MOS/0]")
+	draft.save()
+	assert(not DB.getChild(action, "gurpsactions") and notice == actionStrings.gurps_action_duration_invalid)
+	draft.duration.setValue(" [MOS^/2] ")
+	draft.save()
+	current = DB.getChild(action, "gurpsactions")[1]
+	assert(current.duration == 0 and current.durationexpr == "[MOS^/2]" and not action.durationexpr)
+	assert(power.getActionTooltip(current):find("[MOS^/2] effect_label_durunitmin", 1, true))
+	fields.onInit()
+	saved_duration.window = fields
+	assert(fields.duration.getValue() == "[MOS^/2]" and fields.duration_label.visible)
+	fields.duration.setValue("7")
+	assert(saved_duration.onEnter())
+	assert(current.duration == 7 and current.durationexpr == "")
+	fields.duration.setValue("[MOF*2]")
+	saved_duration.onLoseFocus()
+	assert(current.duration == 0 and current.durationexpr == "[MOF*2]")
+	notice = nil
+	fields.duration.setValue("[MOF]2")
+	fields.commitDuration()
+	assert(notice == actionStrings.gurps_action_duration_invalid and fields.duration.getValue() == "[MOF*2]")
+	notice = nil
+	saved_duration.onDragStart(1, 0, 0, "drag")
+	assert(notice == actionStrings.gurps_action_margin_missing)
+	notice = nil
+	power.performAction(nil, current)
+	assert(notice == actionStrings.gurps_action_margin_missing)
+	locked = true
+	fields.duration.setValue("3")
+	fields.commitDuration()
+	assert(current.durationexpr == "[MOF*2]")
+	locked = false
+	fields.onClose()
+	ChatManager, current, draft.getDatabaseNode = oldChat, previous, savedNode
+	fields.refreshDuration()
+	assert(fields.duration.getValue() == "3" and current.durationexpr == nil)
+	print("PASS draft and saved duration expressions, numeric round trips, invalid edits, locks and manual use")
+end
 fields.expiration.setValue("perm")
-fields.duration.setValue(5)
+fields.duration.setValue("5")
 -- The GM can inspect a step from the tracker while the NPC sheet is unlocked.
 topClass = "combattracker_host"
 fields.onLockModeChanged()
 fields.toggleTarget()
-assert(fields.duration.getValue() == 5 and not fields.builder.visible)
+assert(fields.duration.getValue() == "5" and not fields.builder.visible)
 assert(fields.expression.readonly and fields.condition.readonly and fields.seqtarget.readonly and current.seqtarget == "self")
 topClass = "charsheet"
 locked = true
 fields.onLockModeChanged()
-assert(fields.duration.getValue() == 5 and not fields.duration.visible and not fields.builder.visible)
+assert(fields.duration.getValue() == "5" and not fields.duration.visible and not fields.builder.visible)
 locked = false
 fields.onLockModeChanged()
-assert(fields.duration.getValue() == 0 and not fields.initsource.visible and fields.builder.visible)
+assert(fields.duration.getValue() == "0" and not fields.initsource.visible and fields.builder.visible)
 fields.expiration.setValue("")
 fields.updateDisplay()
 assert(fields.unit.visible and fields.initsource.visible and fields.duration.visible)
@@ -748,6 +1022,14 @@ do
 	assert(child.execute.tooltip:find("Check (16 -2 = 14)", 1, true))
 	button.onButtonPress()
 	assert(result.nTarget == 16 and result.nMod == -2 and not result.sAbilityNode)
+	fields.rollcapenabled.setValue(1)
+	button_action_rollcap.onValueChanged()
+	fields.rollcap.setValue(10)
+	number_action_rollcap.onValueChanged()
+	button.onButtonPress()
+	assert(result.nGurpsRollCap == 10 and fields.rolltarget.value == "10")
+	fields.rollcapenabled.setValue(0)
+	button_action_rollcap.onValueChanged()
 	fields.rollmod.setValue(1)
 	fields.rollkind.onModifierChanged()
 	assert(current.rollmod == 1 and fields.rolltarget.value == "17")

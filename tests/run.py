@@ -45,7 +45,7 @@ with ZipFile(args.core) as core:
         "OOBManager", "ActorEffectManager", "ActionCore", "ActionHealthD20", "ModifierStack", "ModifierManager", "SetManager",
         "PowerManagerCore", "PowerActionManagerCore", "PartyManager", "DiceRollManager", "DiceManager",
         "ActionEffect", "EffectVarManager", "ActionHealCore", "DiceTowerManager", "ManualRollManager",
-        "ActionsPerformManager", "ActionDamageCore", "ActionAttackCore",
+        "ActionsPerformManager", "ActionDamageCore", "ActionAttackCore", "DialogManager",
     ):
         file = managers[name]
         sources.append((name, core.read(file), file))
@@ -54,6 +54,8 @@ with ZipFile(args.core) as core:
     layout = ET.fromstring(core.read("layout/template_layout_content_misc.xml"))
     spacer_height = int(layout.find("template[@name='spacer_content_top']/genericcontrol/anchored").get("height"))
     manual_entry = core.read("utility/scripts/manualroll_entry.lua")
+    core_chat = core.read(managers["ChatManager"])
+    core_options = core.read(managers["OptionsManager"])
     core_presets = core.read("utility/scripts/effectlist_presets.lua")
     core_preset_item = core.read("utility/scripts/effect_preset.lua")
     select_dialog = core.read("utility/scripts/dialog_select.lua")
@@ -72,13 +74,65 @@ def strings_for(runtime, *prefixes):
 
 for suite in (
     "tests/regression.lua", "tests/character_party.lua", "tests/combat_equipment.lua", "tests/party_main.lua", "tests/ability_sequence.lua",
-    "tests/effects.lua", "tests/actions.lua", "tests/requests.lua", "tests/ct_damage.lua",
+    "tests/effects.lua", "tests/actions.lua", "tests/defense.lua", "tests/contest.lua", "tests/requests.lua", "tests/ct_damage.lua",
 ):
     # Each suite replaces different FG services and needs fresh callback lists.
     runtime = LuaRuntime()
     load_manager = runtime.eval(loader)
     for source in sources:
         load_manager(*source)
+    if suite == "tests/defense.lua":
+        load_manager("ChatManager", core_chat, managers["ChatManager"])
+        load_manager("OptionsManager", core_options, managers["OptionsManager"])
+        runtime.globals().defenseStrings = strings_for(runtime, "attack_diag_", "attack_result_", "ct_label_", "option_label_ATTACKDIAG",
+                                                      "option_label_SHOWATTACKRES", "option_val_gm_only",
+                                                      "defense_prompt_", "damage_prompt_", "option_label_PROMPT", "option_label_AUTO",
+                                                      "option_val_gurps_prompt",
+                                                      "ct_defense_button_score", "gurps_action_contest_")
+    if suite == "tests/ability_sequence.lua":
+        runtime.globals().contestStrings = strings_for(runtime, "gurps_action_contest_")
+    if suite in ("tests/ability_sequence.lua", "tests/defense.lua"):
+        prompt = ET.fromstring(files["utility/utility_contest.xml"]).find("windowclass[@name='gurps_contest_prompt']")
+        buttons = prompt.findall("sheetdata/button_ct_defense")
+        assert [b.get("name") for b in buttons] == ["dodge", "block", "parry"]
+        assert all(b.find("invisible") is not None for b in buttons)
+        assert prompt.findtext("sheetdata/windowlist[@name='weaponparries']/class") == "ct_listitem_weaponparry"
+        assert prompt.findtext("sheetdata/scrollbar/target") == "weaponparries"
+        # A fixed window clips the list even when the script requests more height.
+        assert prompt.find("sizelimits/dynamic") is not None
+        size = prompt.find("placement/size")
+        assert size.attrib == prompt.find("sizelimits/minimum").attrib
+        width, height = int(size.get("width")), int(size.get("height"))
+        maximum = int(prompt.find("sizelimits/maximum").get("height"))
+        frame = prompt.findtext("sheetdata/genericcontrol[@name='detailsframe']/bounds")
+        left, top, right, bottom = map(int, frame.split(","))
+        later = prompt.find("sheetdata/button_text[@name='pass']/anchored")
+        assert later.get("position") == "insidebottomleft"
+        assert bottom < -int(later.get("offset").split(",")[1]) - int(later.get("height"))
+        bounds = prompt.findtext("sheetdata/windowlist[@name='weaponparries']/bounds")
+        x, y, end_x, end_y = map(int, bounds.split(","))
+        assert x >= left + 16 and end_x <= right - 16 and end_y <= bottom - 16
+        runtime.globals().promptLayout = runtime.table_from(dict(
+            width=width, height=height, maximum=maximum, listTop=y, listBottom=end_y))
+        tracker = ET.fromstring(files["ct/ct_entry_defense.xml"])
+        if suite == "tests/defense.lua":
+            runtime.globals().gurpsManualEntry = files["utility/scripts/manualroll_entry_GURPS4e.lua"]
+            host = ET.fromstring(files["ct/ct_host_entry.xml"])
+            assert host.find(".//sub_ct_section_damagerolls[@name='sub_damagerolls']") is not None
+            damage = ET.fromstring(files["ct/ct_entry_damage.xml"])
+            damage_row = damage.find("windowclass[@name='ct_section_damageroll']")
+            for button in ("roll", "skip"):
+                code = damage_row.findtext(f"sheetdata/button_text[@name='{button}']/script")
+                load_manager("tracker_" + button, code, "ct/ct_entry_damage.xml")
+            load_manager("tracker_defenses", tracker.findtext("template[@name='sub_ct_section_defenses']/list_ct_pending_actions/script"), "ct/ct_entry_defense.xml")
+        row = tracker.find("windowclass[@name='ct_listitem_weaponparry']")
+        runtime.globals().parryRowScript = row.findtext("script")
+        load_manager("parryButton", row.findtext("sheetdata/buttoncontrol[@name='roll']/script"), "ct/ct_entry_defense.xml")
+        load_manager("defenseButton", tracker.findtext("template[@name='button_ct_defense']/button_text/script"), "ct/ct_entry_defense.xml")
+        runtime.globals().contestDialog = files[prompt.find("script").get("file")]
+        for button in ("roll", "pass"):
+            code = prompt.findtext(f"sheetdata/button_text[@name='{button}']/script")
+            load_manager("prompt_" + button, code, "utility/utility_contest.xml")
     if suite == "tests/effects.lua":
         layout = ET.fromstring(files["utility/utility_effects_GURPS4e.xml"])
         panel = layout.find("windowclass[@name='effectlist_preset_content']")
@@ -361,7 +415,19 @@ for suite in (
         assert row.find("*[@name='icons']/anchored/left").get("parent") == "isteps"
         picker = actions.find("template[@name='combo_action_rollkind']/comboboxc/script").get("file")
         choice = actions.findtext("template[@name='combo_action_rollchoice']/comboboxc/script")
+        contest_picker = actions.find("template[@name='combo_action_contestkind']/comboboxc/script").get("file")
+        contest_choice = actions.findtext("template[@name='combo_action_contestchoice']/comboboxc/script")
         assert actions.find("template[@name='label_action_rolltarget']/stringcontrol/readonly") is not None
+        for template, control in (("button_action_rollcap", "buttonc_checkbox"), ("number_action_rollcap", "basicnumberc")):
+            xml_control = actions.find(f"template[@name='{template}']/{control}")
+            assert xml_control.find("tooltip").get("textres") == "gurps_action_roll_cap_hint"
+            load_manager(template, xml_control.findtext("script"), xml)
+        assert actions.findtext("template[@name='number_action_rollcap']/basicnumberc/min") == "1"
+        assert actions.find("template[@name='string_action_duration']/basicstringc") is not None
+        modes = actions.find("template[@name='button_action_contest_mode']/button_stringcycler/parameters")
+        assert modes.findtext("defaultlabelres") == "gurps_action_contest_quick"
+        assert modes.findtext("values").split("|") == ["resist", "regular"]
+        assert modes.findtext("labelsres").split("|") == ["gurps_action_contest_" + mode for mode in ("resist", "regular")]
         conditions = []
         for name in ("gurps_action_add", "gurps_action_step_details"):
             step = actions.find(f"windowclass[@name='{name}']/sheetdata")
@@ -369,7 +435,30 @@ for suite in (
             assert len(controls) == len(set(controls))
             assert {"expression", "rollkind", "rollchoice", "rollmod", "rolltarget", "duration", "condition", "when_label"} <= set(controls)
             assert "level" not in controls
+            assert step.find("button_action_rollcap[@name='rollcapenabled']") is not None
+            assert step.find("number_action_rollcap[@name='rollcap']") is not None
+            assert step.find("*[@name='rollcap_label']/static").get("textres") == "gurps_action_contest_cap"
+            assert {"contestmode", "contestmod", "contestmode_label", "contestmod_label"} <= set(controls)
+            assert step.find("*[@name='contestcap_label']/static").get("textres") == "gurps_action_contest_cap"
+            assert step.find("buttonc_checkbox[@name='contestcapenabled']") is not None
+            assert step.findtext("basicnumberc[@name='contestcap']/min") == "1"
+            assert step.find("*[@name='contestmode']/sourceless") is not None
+            duration = step.find("string_action_duration[@name='duration']")
+            assert duration is not None and "duration_label" in controls
+            if name == "gurps_action_step_details":
+                mode = step.find("*[@name='contestmode']/anchored")
+                assert 320 + int(mode.find("right").get("offset")) - int(mode.find("left").get("offset")) >= 122
+                for suffix in ("cap_label", "capenabled", "cap"):
+                    assert step.findtext(f"*[@name='contest{suffix}']/bounds") == step.findtext(f"*[@name='roll{suffix}']/bounds")
+                load_manager("saved_duration", duration.findtext("script"), xml)
+                for field in ("contestmode", "contestcapenabled", "contestcap"):
+                    load_manager("saved_" + field, step.findtext(f"*[@name='{field}']/script"), xml)
             prefix = "draft" if name == "gurps_action_add" else "saved"
+            for suffix in ("kind", "choice"):
+                assert step.find(f"combo_action_contest{suffix}[@name='contest{suffix}']") is not None
+                assert step.find(f"*[@name='contest{suffix}']/anchored").attrib == step.find(f"*[@name='roll{suffix}']/anchored").attrib
+            load_manager(prefix + "_contestkind", select_base + b"\n" + files[contest_picker], contest_picker)
+            load_manager(prefix + "_contestchoice", select_base + b"\n" + contest_choice.encode(), xml)
             load_manager(prefix + "_picker", select_base + b"\n" + files[picker], picker)
             load_manager(prefix + "_choice", select_base + b"\n" + choice.encode(), xml)
             conditions.append(step.findtext("*[@name='condition']/parameters/values"))
@@ -378,11 +467,14 @@ for suite in (
                 assert (control.find("sourceless") is not None) == (name == "gurps_action_add")
             assert step.find("button_action_effect_builder") is not None
             assert step.find("button_action_recipient[@name='seqtarget']") is not None
-        assert conditions == ["success|failure|manual"] * 2
+        assert conditions == ["success|failure|tie|manual"] * 2
+        assert "contest" in actions.findtext("windowclass[@name='gurps_action_add']//comboboxc[@name='kind']/parameters/values").split("|")
         path = "utility/scripts/effect_builder_GURPS4e.lua"
         load_manager("action_builder", files[path], path)
         for name in ("combat_action", "combat_action_editor", "ability_action", "campaign_rollable",
                      "combat_action_list", "combat_action_add", "combat_action_fields", "combat_linked_actions"):
             path = f"campaign/scripts/{name}.lua"
             load_manager(name, files[path], path)
+    runtime.execute((ROOT / "tests/presentation.lua").read_bytes(), name="@tests/presentation.lua")
     runtime.execute((ROOT / suite).read_bytes(), name="@" + suite)
+    runtime.globals().checkDisplayErrors()

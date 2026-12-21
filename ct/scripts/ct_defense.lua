@@ -4,21 +4,16 @@
 --
 
 local _sScoresPath;
-local _sWeaponsPath;
-local _sCarriedPath;
+local _sCombatant;
 local _tScores = {};
-local _tParryWindows = {};
+local _tParries = {};
 
-local function updateWeaponHandlers(fnHandler)
-	local sModes = _sWeaponsPath .. ".*.meleemodelist";
-	for _,sPath in ipairs({ _sWeaponsPath, _sWeaponsPath .. ".*", sModes, sModes .. ".*" }) do
-		fnHandler(sPath, "onChildUpdate", self.updateParries);
-	end
-	fnHandler(_sWeaponsPath, "onChildDeleted", self.updateParries);
-	fnHandler(sModes, "onChildDeleted", self.updateParries);
-	if _sCarriedPath then
-		fnHandler(_sCarriedPath, "onUpdate", self.updateParries);
-	end
+function performDefense(sDefense, sModePath)
+	DefenseQueueManager.performPending(getDatabaseNode(), sDefense, sModePath);
+end
+
+function getDefensePreview(sDefense, sModePath)
+	return DefenseQueueManager.getPreview(getDatabaseNode(), sDefense, sModePath);
 end
 
 function onInit()
@@ -29,8 +24,22 @@ function onClose()
 	if _sScoresPath then
 		DB.removeHandler(_sScoresPath, "onChildUpdate", self.updateScores);
 	end
-	if _sWeaponsPath then
-		updateWeaponHandlers(DB.removeHandler);
+	if _sCombatant then
+		DefenseQueueManager.setParryHandlers(DB.removeHandler, _sCombatant, self.updateParries);
+	end
+end
+
+local function updateScoreButtons(rDefender)
+	local nodeCT = ActorManager.getCTNode(rDefender);
+	for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
+		local nScore = nodeCT and ActorManagerGURPS4e.getBaseDefense(nodeCT, sDefense, rDefender) or 0;
+		if _tScores[sDefense] ~= nScore then
+			_tScores[sDefense] = nScore;
+			local sLabel = Interface.getString("ct_label_" .. sDefense);
+			local sText = string.format(Interface.getString("ct_defense_button_score"), sLabel, tostring(nScore));
+			self[sDefense].setText(sText, sText);
+			self[sDefense].setEnabled(nScore > 0);
+		end
 	end
 end
 
@@ -45,65 +54,20 @@ function updateAttack()
 	local rDefender = DefenseQueueManager.getDefender(nodePending);
 	local nodeCombatant = DefenseQueueManager.getCombatNode(rDefender);
 	if nodeCombatant and not _sScoresPath then
-		local sCombat = DB.getPath(nodeCombatant, "combat");
-		_sScoresPath = ActorManager.isRecordType(rDefender, "vehicle") and DB.getPath(nodeCombatant) or sCombat;
-		_sWeaponsPath = DB.getPath(sCombat, "meleecombatlist");
-		if ActorManager.isPC(rDefender) then
-			_sCarriedPath = DB.getPath(nodeCombatant, "inventorylist.*.carried");
-		end
+		_sCombatant = DB.getPath(nodeCombatant);
+		_sScoresPath = ActorManager.isRecordType(rDefender, "vehicle") and _sCombatant or DB.getPath(nodeCombatant, "combat");
 		DB.addHandler(_sScoresPath, "onChildUpdate", self.updateScores);
-		updateWeaponHandlers(DB.addHandler);
+		DefenseQueueManager.setParryHandlers(DB.addHandler, _sCombatant, self.updateParries);
 	end
-	self.updateScores();
-	self.updateParries();
+	updateScoreButtons(rDefender);
+	DefenseQueueManager.updateParryList(nodeCombatant, weaponparries, _tParries);
 	windowlist.applySort();
 end
 
 function updateScores()
-	local rDefender = DefenseQueueManager.getDefender(getDatabaseNode());
-	local nodeCT = ActorManager.getCTNode(rDefender);
-	for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
-		local nScore = nodeCT and ActorManagerGURPS4e.getBaseDefense(nodeCT, sDefense) or 0;
-		if _tScores[sDefense] ~= nScore then
-			_tScores[sDefense] = nScore;
-			local sLabel = Interface.getString("ct_label_" .. sDefense);
-			local sText = string.format(Interface.getString("ct_defense_button_score"), sLabel, tostring(nScore));
-			self[sDefense].setText(sText, sText);
-			self[sDefense].setEnabled(nScore > 0);
-		end
-	end
+	updateScoreButtons(DefenseQueueManager.getDefender(getDatabaseNode()));
 end
 
 function updateParries()
-	local rDefender = DefenseQueueManager.getDefender(getDatabaseNode());
-	local nodeCombatant = DefenseQueueManager.getCombatNode(rDefender);
-	local tParryWindows = {};
-	local bSort = false;
-	local tWeapons = nodeCombatant and DB.getChildList(nodeCombatant, "combat.meleecombatlist") or {};
-	for _,nodeWeapon in ipairs(tWeapons) do
-		local bAvailable = DefenseQueueManager.canOfferWeaponParry(nodeCombatant, nodeWeapon);
-		local tModes = bAvailable and DB.getChildList(nodeWeapon, "meleemodelist") or {};
-		for _,nodeMode in ipairs(tModes) do
-			local rRoll = ActionDefense.getWeaponParryRoll(nodeMode);
-			if rRoll then
-				local sPath = DB.getPath(nodeMode);
-				local wParry = _tParryWindows[sPath] or weaponparries.createWindow();
-				tParryWindows[sPath] = wParry;
-				bSort = wParry.setMode(nodeMode, rRoll) or bSort;
-			end
-		end
-	end
-	for sPath,wParry in pairs(_tParryWindows) do
-		if not tParryWindows[sPath] then
-			wParry.close();
-		end
-	end
-	if bSort then
-		weaponparries.applySort();
-	end
-	local bHasParries = next(tParryWindows) ~= nil;
-	if bHasParries ~= (next(_tParryWindows) ~= nil) then
-		weaponparries.setVisible(bHasParries);
-	end
-	_tParryWindows = tParryWindows;
+	DefenseQueueManager.updateParryList(DB.findNode(_sCombatant), weaponparries, _tParries);
 end

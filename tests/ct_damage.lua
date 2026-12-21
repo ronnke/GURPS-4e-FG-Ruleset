@@ -389,6 +389,17 @@ assert(undone and actor.injury==0 and not shock and not manual and not undo.visi
 assert(saved.effectdice[1].roll==4 and saved.effectdice[1].key=="test" and saved.privatechat==1)
 assert(queue.getWindows(true)[1]==review and review.hitcount.value=="Hit 2 of 2")
 assert(projectionText()=="HP  14 → 5")
+withDisplayFailure(ActionsManagerGURPS4e,"outputInjuryResult",{"injury result","injury result"},function()
+	injury.applyToPools(nil,actor,"cut fat",3,"test")
+end)
+assert(actor.injury==3 and actor.fatigue==4)
+actor.injury,actor.fatigue,shock=0,1,nil
+print("PASS failed HP output does not interrupt FP application")
+withDisplayFailure(ActionsManagerGURPS4e,"outputInjuryResult",{"injury result"},review.applyDamage)
+assert(actor.injury==9 and shock and manual and undo.visible and #hits==1)
+queue.undoHit()
+assert(actor.injury==0 and not shock and not manual and not undo.visible and #hits==2)
+print("PASS failed injury chat still completes the review, follow-up and undo")
 scope="off"
 review.applyDamage()
 assert(actor.injury==9 and shock and not manual and not queued and undo.visible)

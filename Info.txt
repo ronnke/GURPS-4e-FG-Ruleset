@@ -64,7 +64,7 @@ Click the following link to have your input on future ruleset development/improv
 - Added: Combat tracker helpers for rolling defenses and other rolls. 
 - Changed: Linked weapons and defenses appear on the PC Combat tab only when equipped.
 - Fixed: Bugs with damage calculations, parries, rapid fire and ammo use.
-- Fixed: Bug with effect epiration.
+- Fixed: Bug with effect expiration.
 - Other minor fixes and improvements.
 [/LIST]
 [LIST]

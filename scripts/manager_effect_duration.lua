@@ -3,6 +3,43 @@
 -- attribution and copyright information.
 --
 
+-- Effect steps keep their original numeric duration and an optional margin expression.
+function usesActionDuration(sExpiration)
+	return sExpiration ~= "perm" and sExpiration ~= "endnext";
+end
+
+function parseActionDuration(vInput)
+	local sText = StringManager.trim(tostring(vInput or ""));
+	if sText == "" then
+		return 0, "";
+	end
+	if sText:match("^%d+$") and tonumber(sText) < math.huge then
+		return tonumber(sText), "";
+	end
+	if EffectAmountManager.parseMarginTag(sText) then
+		return 0, sText;
+	end
+end
+
+function saveActionDuration(node, nDuration, sExpression)
+	DB.setValue(node, "duration", "number", nDuration);
+	if DB.getValue(node, "durationexpr", "") ~= sExpression then
+		DB.setValue(node, "durationexpr", "string", sExpression);
+	end
+end
+
+function resolveActionDuration(sExpression, tOpening)
+	local tMargin = EffectAmountManager.parseMarginTag(sExpression);
+	local nDuration = EffectAmountManager.getMarginValue(tMargin, tOpening);
+	if not nDuration then
+		local sKey = EffectAmountManager.getMarginError(tMargin, tOpening) or "gurps_action_duration_invalid";
+		ChatManager.SystemMessage(Interface.getString(sKey));
+	elseif nDuration > 0 then
+		return nDuration;
+	end
+	-- A fixed zero may mean permanent. Never send a calculated zero to CoreRPG.
+end
+
 --
 -- Expirations and counters
 --

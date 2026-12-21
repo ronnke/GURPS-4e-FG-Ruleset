@@ -267,7 +267,7 @@ local function setAside(sId)
 			local rRoll = ActionInjury.getRoll(rActor, tThrown.sKind, tThrown.nMod, tThrown.sLocation, tThrown.bMalesOnly, tThrown.bPrivateResult);
 			nodePending = InjuryRollPendingManager.addPending(rActor, rRoll);
 			if nodePending then
-				ActionInjury.remind(rActor, rRoll);
+				RollPresentationManager.present("injury reminder", ActionInjury.remind, rActor, rRoll);
 			end
 		end
 	end

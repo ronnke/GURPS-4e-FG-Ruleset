@@ -125,6 +125,7 @@
 	<includefile source="utility/templates_GURPS4e.xml" />
 	<includefile source="utility/utility_effects_GURPS4e.xml" />
 	<includefile source="utility/utility_effect_builder_GURPS4e.xml" />
+	<includefile source="utility/utility_contest.xml" />
 
 	<!-- Rules, record definitions and options -->
 	<script name="DataCommon" file="scripts/data_common.lua" />
@@ -146,6 +147,7 @@
 	<!-- Language, roll dispatch, actors and combat -->
 	<script name="LanguageManagerGURPS4e" file="scripts/manager_language_GURPS4e.lua" />
 	<script name="ActionsManagerGURPS4e" file="scripts/manager_actions_GURPS4e.lua" />
+	<script name="RollPresentationManager" file="scripts/manager_roll_presentation.lua" />
 	<script name="RollableManager" file="scripts/manager_rollable.lua" />
 	<script name="ActorManagerGURPS4e" file="scripts/manager_actor_GURPS4e.lua" />
 	<script name="CombatManagerGURPS4e" file="scripts/manager_combat_GURPS4e.lua" />
@@ -155,6 +157,9 @@
 
 	<!-- Request tracking and active defense -->
 	<script name="RequestManager" file="scripts/manager_request.lua" />
+	<script name="AttackResolutionManager" file="scripts/manager_attack_resolution.lua" />
+	<script name="AttackResultChat" file="scripts/manager_attack_result_chat.lua" />
+	<script name="AttackDiagnostics" file="scripts/manager_attack_diagnostics.lua" />
 	<script name="DefenseQueueManager" file="scripts/manager_defense_queue.lua" />
 
 	<!-- Campaign migration, sharing and desktop support -->
@@ -183,6 +188,11 @@
 	<script name="ActionDamage" file="scripts/manager_action_damage.lua" />
 	<script name="ActionHeal" file="scripts/manager_action_heal.lua" />
 	<script name="AbilityActionManager" file="scripts/manager_ability_action.lua" />
+	<script name="ContestManager" file="scripts/manager_contest.lua" />
+	<script name="ContestPromptManager" file="scripts/manager_contest_prompt.lua" />
+	<script name="DefensePromptManager" file="scripts/manager_defense_prompt.lua" />
+	<script name="DamagePromptManager" file="scripts/manager_damage_prompt.lua" />
+	<script name="ActionContest" file="scripts/manager_action_contest.lua" />
 	<script name="PartyManagerGURPS4e" file="scripts/manager_party_GURPS4e.lua" />
 	<script name="ActionReaction" file="scripts/manager_action_reaction.lua" />
 	<script name="ActionInitiative" file="scripts/manager_action_initiative.lua" />

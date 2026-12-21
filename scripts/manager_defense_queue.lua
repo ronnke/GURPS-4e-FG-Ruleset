@@ -7,11 +7,15 @@ local OOB_MSGTYPE_ATTACKDROP = "gurps_drop_attack_result";
 
 local QUEUE_ROOT = "gurps_pendingdefenses";
 local PLAYER_RESULTS = "gurps_defense_results";
+local SHEET_ATTACKS = "gurps_defense_attackers";
+local PLAYER_ANSWERS = "gurps_defense_answers";
 local CHAT_ATTACK_DRAG_TYPE = "gurps_attack_result";
 local CHAT_ATTACK_PREFIX = CHAT_ATTACK_DRAG_TYPE .. ":";
 local CHAT_ATTACK_METADATA = "gurps_attack";
 
 local _tAttackResults = {};
+local _tResultsByAttacker = {};
+local _tReceivedPlayerResults = {};
 local _tRolling = {};
 
 function onInit()
@@ -21,6 +25,9 @@ function onInit()
 		local sResultPath = DB.getPath("charsheet.*", PLAYER_RESULTS, "*");
 		DB.addHandler(sResultPath, "onAdd", DefenseQueueManager.onPlayerAttackResult);
 		DB.addHandler(sResultPath, "onUpdate", DefenseQueueManager.onPlayerAttackResult);
+		local sAnswerPath = DB.getPath("charsheet.*", PLAYER_ANSWERS, "*");
+		DB.addHandler(sAnswerPath, "onAdd", DefenseQueueManager.onPlayerDefenseResult);
+		DB.addHandler(sAnswerPath, "onUpdate", DefenseQueueManager.onPlayerDefenseResult);
 		CombatManager.setCustomDeleteCombatantHandler(DefenseQueueManager.onCombatantDeleted);
 	end
 end
@@ -31,11 +38,14 @@ end
 
 function onCombatantDeleted(nodeCT)
 	local sCombatant = DB.getPath(nodeCT);
-	for sResult,tAttack in pairs(_tAttackResults) do
-		if tAttack.sAttacker == sCombatant then
+	DefensePromptManager.withdrawCombatant(sCombatant);
+	AttackResolutionManager.onCombatantDeleted(sCombatant);
+	-- Retire only this attacker's chat drops. Defender slots are distinguished
+	-- by their combatant IDs, so other actors' history needs no cleanup.
+	local tResults = RequestManager.take(_tResultsByAttacker, sCombatant);
+	if tResults then
+		for _,sResult in ipairs(tResults) do
 			_tAttackResults[sResult] = nil;
-		else
-			tAttack.tDefenders[sCombatant] = nil;
 		end
 	end
 	local sQueue = DefenseQueueManager.getQueuePath(nodeCT);
@@ -43,6 +53,20 @@ function onCombatantDeleted(nodeCT)
 		_tRolling[DB.getPath(nodePending)] = nil;
 	end
 	DB.deleteNode(sQueue);
+	-- Retire the defender's tracker row as well as its public sheet link.
+	-- Private rows have no sheet link, and the attacker's CT path can be reused.
+	for _,nodeDefender in pairs(CombatManager.getCombatantNodes()) do
+		for _,nodePending in ipairs(DB.getChildList(DefenseQueueManager.getQueuePath(nodeDefender))) do
+			if DB.getValue(nodePending, "attacker", "") == sCombatant then
+				DefenseQueueManager.removePending(nodePending);
+			end
+		end
+		for _,nodeAttack in ipairs(DB.getChildList(nodeDefender, SHEET_ATTACKS)) do
+			if DB.getValue(nodeAttack, "") == sCombatant then
+				DB.deleteNode(nodeAttack);
+			end
+		end
+	end
 end
 
 --
@@ -54,7 +78,7 @@ local function getAttackerPath(rSource)
 	return sAttacker ~= "" and sAttacker or ActorManager.getCreatureNodeName(rSource);
 end
 
-local function findWeaponMode(nodeCombatant, sType, sModePath)
+function findWeaponMode(nodeCombatant, sType, sModePath)
 	local nodeMode = nodeCombatant and DB.findNode(sModePath);
 	local nodeModes = nodeMode and DB.getParent(nodeMode);
 	local nodeWeapon = nodeModes and DB.getParent(nodeModes);
@@ -79,14 +103,37 @@ local function getDefenseRequirement(tAttack)
 	return false;
 end
 
-local function queueAttack(tAttack, sDefender, bPrivate)
-	if type(sDefender) ~= "string" or tAttack.tDefenders[sDefender]
-		or not UtilityManager.isPathMatch(sDefender, CombatManager.CT_COMBATANT_PATH) then
+-- Immediate results and draggable attacks use the same target and privacy checks.
+local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
+	if type(sDefender) ~= "string" or not UtilityManager.isPathMatch(sDefender, CombatManager.CT_COMBATANT_PATH) then
 		return;
 	end
+	local sDefenderID;
+	if tAttack.tDefenders then
+		sDefenderID = AbilitySequenceManager.getCombatantId(sDefender) or sDefender;
+		if tAttack.tDefenders[sDefender] == sDefenderID then
+			return;
+		end
+	end
 	local nodeDefender = DB.findNode(sDefender);
-	local rAttacker = ActorManager.resolveActor(tAttack.sAttacker);
-	if not nodeDefender or DB.getPath(nodeDefender) ~= sDefender or not rAttacker then
+	local rDefender = nodeDefender and ActorManager.resolveActor(nodeDefender);
+	if not rDefender or ActorManager.getCTNodeName(rDefender) ~= sDefender then
+		return;
+	end
+	-- Initial rolls already have the actor. A later chat drop must resolve it anew.
+	rAttacker = rAttacker or ActorManager.resolveActor(tAttack.sAttacker);
+	if not rAttacker then
+		return;
+	end
+	-- Preserve privacy for this target even if it becomes visible before the GM rolls.
+	local bPrivateDefense = ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender, tAttack.bSecret or bPrivate);
+	if not tAttack.tDefenders then
+		AttackResolutionManager.begin(tAttack, rAttacker, sDefender, bPrivateDefense);
+		return;
+	end
+	local bSheet = not bPrivateDefense and ActorManager.isPC(rDefender) and ActorManager.getCTNode(rAttacker);
+	local bTracker = OptionsManager.isOption("PROMPTDEF", "prompt");
+	if not bTracker and not bSheet then
 		return;
 	end
 
@@ -103,40 +150,39 @@ local function queueAttack(tAttack, sDefender, bPrivate)
 	local nOrder = DB.getValue(sCounter, 0) + 1;
 	DB.setValue(sCounter, "number", nOrder);
 	local nodeQueue = DB.createNode(DefenseQueueManager.getQueuePath(nodeDefender));
-	local nodePending = DB.createChild(nodeQueue, string.format("attack-%09d", nOrder));
-	tAttack.tDefenders[sDefender] = true;
+	local sKey = string.format("attack-%09d", nOrder);
+	local nodePending = DB.createChild(nodeQueue, sKey);
+	tAttack.tDefenders[sDefender] = sDefenderID;
 	DB.setValue(nodePending, "attacker", "string", tAttack.sAttacker);
 	DB.setValue(nodePending, "defender", "string", sDefender);
-	DB.setValue(nodePending, "privatechat", "number", (tAttack.bSecret or bPrivate) and 1 or 0);
+	DB.setValue(nodePending, "privatechat", "number", bPrivateDefense and 1 or 0);
 	DB.setValue(nodePending, "attacklabel", "string", sAttack);
 	DB.setValue(nodePending, "order", "number", nOrder);
-	WindowManagerGURPS4e.showPendingAction(DB.getPath(nodePending), sDefender, "sub_defenses");
+	AttackResolutionManager.begin(tAttack, rAttacker, sDefender, bPrivateDefense, nodePending);
+	-- Keep the queue host-only. A PC only needs the public attacker's tracker path.
+	if bSheet then
+		DB.setValue(nodeDefender, DB.getPath(SHEET_ATTACKS, sKey), "string", tAttack.sAttacker);
+		DefensePromptManager.offer(rDefender, tAttack.sAttacker, sKey, sWeapon);
+	end
+	if bTracker then
+		WindowManagerGURPS4e.showPendingAction(DB.getPath(nodePending), sDefender, "sub_defenses");
+	end
 end
 
-local function recordAttack(sResult, tAttack, sDefender)
-	local bNeedsDefense, nCriticalFollowUpHits = getDefenseRequirement(tAttack);
-	if _tAttackResults[sResult] or not bNeedsDefense then
-		return;
-	end
-	tAttack.nCriticalFollowUpHits = nCriticalFollowUpHits;
-	tAttack.tDefenders = {};
-	_tAttackResults[sResult] = tAttack;
-	queueAttack(tAttack, sDefender);
-end
-
-local function getAttackDiceTotal(tDice)
-	if type(tDice) ~= "table" or #tDice ~= 3 then
-		return;
-	end
-	local nTotal = 0;
-	for i = 1, 3 do
-		local nDie = tDice[i];
-		if type(nDie) ~= "number" or nDie < 1 or nDie > 6 or nDie % 1 ~= 0 then
-			return;
+local function recordAttack(tAttack, sDefender, rAttacker, bNeedsDefense, nCriticalFollowUpHits)
+	-- Only attacks that allow a defense can be dropped on additional targets.
+	if bNeedsDefense then
+		tAttack.nCriticalFollowUpHits = nCriticalFollowUpHits;
+		tAttack.tDefenders = {};
+		_tAttackResults[tAttack.sResult] = tAttack;
+		local tResults = _tResultsByAttacker[tAttack.sAttacker];
+		if not tResults then
+			tResults = {};
+			_tResultsByAttacker[tAttack.sAttacker] = tResults;
 		end
-		nTotal = nTotal + nDie;
+		table.insert(tResults, tAttack.sResult);
 	end
-	return nTotal;
+	applyAttack(tAttack, sDefender, rAttacker);
 end
 
 function onPlayerAttackResult(nodeResult)
@@ -149,53 +195,61 @@ function onPlayerAttackResult(nodeResult)
 	local sCharacter = DB.getPath(nodeChar);
 	local sOwner = DB.getOwner(nodeChar) or "";
 	DB.deleteNode(nodeResult);
-	if sOwner == "" or _tAttackResults[sResult] then
+	if sOwner == "" or _tReceivedPlayerResults[sResult] then
 		return;
 	end
 
-	local tResult = Utility.decodeJSON(sData);
-	if type(tResult) ~= "table" or (tResult.sType ~= "melee" and tResult.sType ~= "ranged")
+	local bOK, tResult = pcall(Utility.decodeJSON, sData);
+	if not bOK or type(tResult) ~= "table" or (tResult.sType ~= "melee" and tResult.sType ~= "ranged")
 		or type(tResult.sModePath) ~= "string" or type(tResult.nTarget) ~= "number" or tResult.nTarget % 1 ~= 0 then
 		return;
 	end
-	local nTotal = getAttackDiceTotal(tResult.tDice);
+	local nTotal = DiceManagerGURPS4e.get3d6Total(tResult.tDice);
+	if not nTotal then
+		return;
+	end
 	local sType = tResult.sType;
-	local nodeMode = findWeaponMode(nodeChar, sType, tResult.sModePath);
-	if not nTotal or not nodeMode then
+	local nodeMode, nodeWeapon = DefenseQueueManager.findWeaponMode(nodeChar, sType, tResult.sModePath);
+	if not nodeMode then
 		return;
 	end
 	local rAttacker = type(tResult.sAttacker) == "string" and ActorManager.resolveActor(tResult.sAttacker);
 	if not rAttacker or ActorManager.getCreatureNodeName(rAttacker) ~= sCharacter then
 		return;
 	end
-	local rRoll = (sType == "melee" and ActionMelee or ActionRanged).getRoll(rAttacker, DB.getPath(nodeMode));
+	local nHits;
+	if sType == "ranged" then
+		nHits = ActionRanged.getRapidFireHits(ActionRanged.getRapidFireStats(nodeMode), nTotal, tResult.nTarget);
+	end
 	local tAttack = {
-		sAttacker = getAttackerPath(rAttacker),
-		sWeapon = rRoll.sWeapon,
-		sMode = rRoll.sMode,
+		sResult = sResult, sAttacker = getAttackerPath(rAttacker),
+		sType = sType, sModePath = tResult.sModePath,
+		sWeapon = DB.getValue(nodeWeapon, "name", ""),
+		sMode = DB.getValue(nodeMode, "name", ""),
 		nTotal = nTotal,
 		nTarget = tResult.nTarget,
-		nRapidFireHits = sType == "ranged" and ActionRanged.getRapidFireHits(rRoll, nTotal, tResult.nTarget) or nil,
+		nRapidFireHits = nHits,
 		bSecret = tResult.bSecret == true or CombatManager.isCTHidden(ActorManager.getCTNode(rAttacker)),
 	};
-	recordAttack(sResult, tAttack, tResult.sDefender);
+	-- A delayed owner write may arrive after its chat record has been retired.
+	_tReceivedPlayerResults[sResult] = true;
+	recordAttack(tAttack, tResult.sDefender, rAttacker, getDefenseRequirement(tAttack));
 end
 
 local function submitPlayerAttack(sKey, tAttack, sDefender, rSource, rRoll)
-	local nodeChar = ActorManager.isPC(rSource) and ActorManager.getCreatureNode(rSource);
 	if not RequestManager.ownsPC(rSource) then
 		return;
 	end
-	local tDice = {};
-	for i,rDie in ipairs(rRoll.aDice) do
-		tDice[i] = rDie.value or rDie.result;
+	local tDice = DiceManagerGURPS4e.get3d6Faces(rRoll);
+	if not tDice then
+		return;
 	end
 	local sData = Utility.encodeJSON({
 		sType = rRoll.sType, sModePath = rRoll.sNode, sAttacker = tAttack.sAttacker,
 		sDefender = sDefender, nTarget = tAttack.nTarget, tDice = tDice, bSecret = tAttack.bSecret,
 	});
 	if sData then
-		local sPath = DB.getPath(nodeChar, PLAYER_RESULTS, sKey);
+		local sPath = DB.getPath(ActorManager.getCreatureNode(rSource), PLAYER_RESULTS, sKey);
 		DB.setValue(sPath, "string", sData);
 		return sPath;
 	end
@@ -204,27 +258,33 @@ end
 function outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, nRapidFireHits)
 	local tAttack = {
 		sAttacker = getAttackerPath(rSource),
+		sType = rRoll.sType, sModePath = rRoll.sNode,
 		sWeapon = rRoll.sWeapon or "",
 		sMode = rRoll.sMode or "",
 		nTotal = nTotal,
 		nTarget = nTarget,
 		nRapidFireHits = nRapidFireHits,
-		bSecret = rMessage.secret or rRoll.bTower or false,
+		-- A later chat drop can happen after the attacker has been revealed.
+		bHiddenDice = Session.IsHost and rRoll.bGurpsHiddenDice,
+		bSecret = ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll, rMessage)
+			or CombatManager.isCTHidden(ActorManager.getCTNode(rSource)) or false,
 	};
-	local sResult, sDefender;
-	if getDefenseRequirement(tAttack) then
+	local sDefender = ActorManager.getCTNodeName(rTarget);
+	local bNeedsDefense, nFollowUp = getDefenseRequirement(tAttack);
+	if bNeedsDefense or (sDefender ~= "" and AttackResolutionManager.isEnabled(rSource)) then
 		local sKey = string.format("attack-%d-%d-%s", os.time(), math.random(1, 1000000000), RequestManager.nextId());
-		sDefender = ActorManager.getCTNodeName(rTarget);
 		if Session.IsHost then
-			sResult = sKey;
+			tAttack.sResult = sKey;
 		else
-			sResult = submitPlayerAttack(sKey, tAttack, sDefender, rSource, rRoll);
+			tAttack.sResult = submitPlayerAttack(sKey, tAttack, sDefender, rSource, rRoll);
 		end
 	end
-	rMessage.type = CHAT_ATTACK_PREFIX .. rRoll.sType .. ":" .. (sResult or "-");
-	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
-	if Session.IsHost and sResult then
-		recordAttack(sResult, tAttack, sDefender);
+	if rMessage then
+		rMessage.type = CHAT_ATTACK_PREFIX .. rRoll.sType .. ":" .. (bNeedsDefense and tAttack.sResult or "-");
+		RollPresentationManager.presentRoll(rRoll, rMessage);
+	end
+	if Session.IsHost and tAttack.sResult then
+		recordAttack(tAttack, sDefender, rSource, bNeedsDefense, nFollowUp);
 	end
 end
 
@@ -253,7 +313,7 @@ function onChatAttackDrop(tDrop)
 	if Session.IsHost then
 		local tAttack = _tAttackResults[sResult];
 		if tAttack then
-			queueAttack(tAttack, sDefender, tDrop.draginfo.getSecret());
+			applyAttack(tAttack, sDefender, nil, tDrop.draginfo.getSecret() and not tAttack.bHiddenDice);
 		end
 	elseif sResult ~= "-" and sDefender ~= "" then
 		Comm.deliverOOBMessage({ type = OOB_MSGTYPE_ATTACKDROP, sResult = sResult, sDefender = sDefender }, "");
@@ -263,14 +323,43 @@ end
 
 function handleAttackDrop(msg)
 	local tAttack = type(msg.sResult) == "string" and _tAttackResults[msg.sResult];
-	if tAttack and not tAttack.bSecret then
-		queueAttack(tAttack, msg.sDefender);
+	if tAttack and not tAttack.bSecret and not tAttack.bHiddenDice then
+		applyAttack(tAttack, msg.sDefender);
 	end
 end
 
 --
 -- Pending defenses
 --
+
+function getSheetAttackPath(sDefender, sKey)
+	return DB.getPath(sDefender, SHEET_ATTACKS, sKey);
+end
+
+function getSheetAttack(rDefender, rTarget)
+	local nodeCT = ActorManager.getCTNode(rDefender);
+	if not nodeCT then
+		return;
+	end
+	local sTarget = rTarget and ActorManager.getCTNodeName(rTarget);
+	local sAttacker, sKey;
+	for _,nodeAttack in ipairs(DB.getChildList(nodeCT, SHEET_ATTACKS)) do
+		local sPath = DB.getValue(nodeAttack, "");
+		if not sTarget or sTarget == sPath then
+			if sAttacker and sAttacker ~= sPath then
+				return; -- Different attackers need an explicit target.
+			end
+			-- Attack keys contain the zero-padded queue order.
+			if not sKey or DB.getName(nodeAttack) < sKey then
+				sAttacker, sKey = sPath, DB.getName(nodeAttack);
+			end
+		end
+	end
+	local nodeAttacker = sAttacker and DB.findNode(sAttacker);
+	if nodeAttacker and not CombatManager.isCTHidden(nodeAttacker) then
+		return rTarget or ActorManager.resolveActor(nodeAttacker), sKey;
+	end
+end
 
 function getDefender(nodePending)
 	return ActorManager.resolveActor(DB.getValue(nodePending, "defender", ""));
@@ -287,30 +376,96 @@ function canOfferWeaponParry(nodeCombatant, nodeWeapon)
 	return not ActorManager.isPC(nodeCombatant) or CharCombatManager.isEntryVisible(nodeCombatant, nodeWeapon);
 end
 
+-- Both the GM tracker and the player's dialog follow equipment changes even
+-- when the character sheet is closed.
+function setParryHandlers(fnHandler, sCombatant, fnUpdate)
+	local sWeapons = sCombatant .. ".combat.meleecombatlist";
+	local sModes = sWeapons .. ".*.meleemodelist";
+	for _,sPath in ipairs({ sWeapons, sWeapons .. ".*", sModes, sModes .. ".*" }) do
+		fnHandler(sPath, "onChildUpdate", fnUpdate);
+	end
+	fnHandler(sWeapons, "onChildDeleted", fnUpdate);
+	fnHandler(sModes, "onChildDeleted", fnUpdate);
+	fnHandler(sCombatant .. ".inventorylist.*.carried", "onUpdate", fnUpdate);
+end
+
+local function getParryDisplay(nodeMode, sWeapon, fnScore)
+	local sScore, sMode;
+	if fnScore then
+		local rRoll = ActionDefense.getWeaponParryRoll(nodeMode, sWeapon);
+		if not rRoll then
+			return;
+		end
+		sScore, sMode = fnScore(rRoll), rRoll.sMode;
+	else
+		sScore = ActionDefense.getWeaponParryScore(nodeMode);
+	end
+	if sScore then
+		return sScore, ActionsManagerGURPS4e.getWeaponLabel(sWeapon, sMode or DB.getValue(nodeMode, "name", ""));
+	end
+end
+
+function updateParryList(nodeCombatant, list, tRows, fnScore)
+	local tActive, nCount, bSort = {}, 0, false;
+	local tWeapons = nodeCombatant and DB.getChildList(nodeCombatant, "combat.meleecombatlist") or {};
+	for _,nodeWeapon in ipairs(tWeapons) do
+		if DefenseQueueManager.canOfferWeaponParry(nodeCombatant, nodeWeapon) then
+			local sWeapon = DB.getValue(nodeWeapon, "name", "");
+			for _,nodeMode in ipairs(DB.getChildList(nodeWeapon, "meleemodelist")) do
+				local sScore, sLabel = getParryDisplay(nodeMode, sWeapon, fnScore);
+				if sScore then
+					local sPath = DB.getPath(nodeMode);
+					local w = tRows[sPath] or list.createWindow();
+					tRows[sPath], tActive[sPath] = w, true;
+					bSort = w.setMode(sPath, sLabel, sScore) or bSort;
+					nCount = nCount + 1;
+				end
+			end
+		end
+	end
+	for sPath,w in pairs(tRows) do
+		if not tActive[sPath] then
+			w.close();
+			tRows[sPath] = nil;
+		end
+	end
+	if bSort then
+		list.applySort();
+	end
+	list.setVisible(nCount > 0);
+	return nCount;
+end
+
 local function getPendingWeaponParryRoll(rDefender, sModePath)
 	local nodeCombatant = DefenseQueueManager.getCombatNode(rDefender);
-	local nodeMode, nodeWeapon = findWeaponMode(nodeCombatant, "melee", sModePath);
+	local nodeMode, nodeWeapon = DefenseQueueManager.findWeaponMode(nodeCombatant, "melee", sModePath);
 	if nodeMode and DefenseQueueManager.canOfferWeaponParry(nodeCombatant, nodeWeapon) then
 		return ActionDefense.getWeaponParryRoll(nodeMode);
 	end
 end
 
-local function getPendingRoll(nodePending, sDefense, sModePath)
-	local rDefender = DefenseQueueManager.getDefender(nodePending);
+function getDefenseRoll(rDefender, sDefense, sModePath)
 	local nodeCT = ActorManager.getCTNode(rDefender);
 	if not nodeCT then
 		return nil;
 	end
-	local rRoll;
 	if sModePath then
-		rRoll = getPendingWeaponParryRoll(rDefender, sModePath);
+		return getPendingWeaponParryRoll(rDefender, sModePath);
 	elseif StringManager.contains(ActorManagerGURPS4e.CT_DEFENSES, sDefense) then
-		local nTarget = ActorManagerGURPS4e.getBaseDefense(nodeCT, sDefense);
+		local nTarget = ActorManagerGURPS4e.getBaseDefense(nodeCT, sDefense, rDefender);
 		if nTarget > 0 then
-			rRoll = ActionDefense.getRoll(sDefense, nTarget);
+			return ActionDefense.getRoll(sDefense, nTarget);
 		end
 	end
+end
+
+local function getPendingRoll(nodePending, sDefense, sModePath)
+	local rDefender = DefenseQueueManager.getDefender(nodePending);
+	local rRoll = DefenseQueueManager.getDefenseRoll(rDefender, sDefense, sModePath);
 	local rAttacker = ActorManager.resolveActor(DB.getValue(nodePending, "attacker", ""));
+	if rRoll then
+		rRoll.sPendingDefense = DB.getPath(nodePending);
+	end
 	return rRoll, rDefender, rAttacker;
 end
 
@@ -331,11 +486,12 @@ function performPending(nodePending, sDefense, sModePath)
 	if not rRoll then
 		return;
 	end
-	rRoll.sPendingDefense = sPending;
 	rRoll.bSecret = Input.isControlPressed()
 		or ActionsManagerGURPS4e.isInjuryResultPrivate(rDefender, rAttacker, DB.getValue(nodePending, "privatechat", 0) == 1);
 	ActionsManagerGURPS4e.prepareRollTarget(rRoll);
-	_tRolling[sPending] = not OptionsManager.isOption("MANUALROLL", "on") or nil;
+	DefensePromptManager.withdraw(DB.getName(nodePending));
+	-- Manual dice also own this entry until submission or cancellation.
+	_tRolling[sPending] = true;
 	local bOK, sError = pcall(ActionsManager.actionDirect, rDefender, rRoll.sType, { rRoll }, { { rAttacker } });
 	if not bOK then
 		DefenseQueueManager.cancelPendingRoll(sPending);
@@ -349,20 +505,129 @@ function cancelPendingRoll(sPending)
 	end
 end
 
-function removePending(nodePending)
+local function closePending(nodePending, rRoll, bAnswered)
 	if Session.IsHost and nodePending then
-		DefenseQueueManager.cancelPendingRoll(DB.getPath(nodePending));
+		local sPending = DB.getPath(nodePending);
+		DefensePromptManager.withdraw(DB.getName(nodePending));
+		DefenseQueueManager.cancelPendingRoll(sPending);
+		local nodeCT = ActorManager.getCTNode(DefenseQueueManager.getDefender(nodePending));
+		if nodeCT then
+			DB.deleteChild(nodeCT, DB.getPath(SHEET_ATTACKS, DB.getName(nodePending)));
+		end
 		DB.deleteNode(nodePending);
+		AttackResolutionManager.finish(sPending, rRoll, bAnswered);
 	end
 end
 
+function removePending(nodePending)
+	closePending(nodePending);
+end
+
+local function finishSheetDefense(nodeCT, sKey, rRoll)
+	if not nodeCT or type(sKey) ~= "string" or not sKey:match("^attack%-%d+$") then
+		return;
+	end
+	local sPending = DB.getPath(DefenseQueueManager.getQueuePath(nodeCT), sKey);
+	local nodePending = DB.findNode(sPending);
+	local sAttacker = DB.getValue(nodeCT, DB.getPath(SHEET_ATTACKS, sKey), "");
+	if nodePending and not _tRolling[sPending] and DB.getValue(nodePending, "privatechat", 0) == 0
+			and DB.getValue(nodePending, "defender", "") == DB.getPath(nodeCT)
+			and sAttacker ~= "" and sAttacker == DB.getValue(nodePending, "attacker", "") then
+		closePending(nodePending, rRoll, true);
+	end
+end
+
+local function submitPlayerDefense(rSource, rRoll)
+	local sDefender = ActorManager.getCTNodeName(rSource);
+	if sDefender == "" or not RequestManager.ownsPC(rSource) then
+		return;
+	end
+	local sAttacker = DB.getValue(DefenseQueueManager.getSheetAttackPath(sDefender, rRoll.sDefenseAttack), "");
+	local rAttacker = sAttacker ~= "" and ActorManager.resolveActor(sAttacker);
+	if not rAttacker then
+		return; -- The attack was cleared while the dice were in flight.
+	end
+	-- Out-of-scope attacks keep the original acknowledgement. Tower rolls resolve on the host
+	-- and private dice must never be copied to the shared character record.
+	local sData = sDefender;
+	if AttackResolutionManager.isEnabled(rAttacker) then
+		if ActionsManagerGURPS4e.isRollSecret(rRoll) then
+			return;
+		end
+		local nTotal, nTarget = ActionsManagerGURPS4e.getCheckValues(rRoll);
+		local tDice, nDiceTotal = DiceManagerGURPS4e.get3d6Faces(rRoll);
+		if not tDice or nDiceTotal ~= nTotal then
+			return;
+		end
+		sData = Utility.encodeJSON({
+			sKey = rRoll.sDefenseAttack, sDefender = sDefender, sUser = Session.UserName,
+			sType = rRoll.sType, nTarget = nTarget, tDice = tDice,
+		});
+	end
+	if sData then
+		local sAnswer = DB.getPath(PLAYER_ANSWERS, rRoll.sDefenseAttack);
+		DB.setValue(ActorManager.getCreatureNode(rSource), sAnswer, "string", sData);
+	end
+end
+
+function onPlayerDefenseResult(nodeAnswer)
+	if not Session.IsHost then
+		return;
+	end
+	local sData = DB.getValue(nodeAnswer, "");
+	if sData == "" then
+		return;
+	end
+	local nodeChar = DB.getChild(nodeAnswer, "...");
+	local sKey = DB.getName(nodeAnswer);
+	DB.deleteNode(nodeAnswer);
+	local rDefender = ActorManager.resolveActor(nodeChar);
+	local sDefender = ActorManager.getCTNodeName(rDefender);
+	local sOwner = DB.getOwner(nodeChar) or "";
+	if sOwner == "" or sDefender == "" or type(sData) ~= "string" then
+		return;
+	end
+	if sData == sDefender then
+		-- A legacy reply can close its own row but cannot establish a hit.
+		finishSheetDefense(ActorManager.getCTNode(rDefender), sKey);
+		return;
+	end
+	local bOK, tResult = pcall(Utility.decodeJSON, sData);
+	if not bOK or type(tResult) ~= "table" or tResult.sKey ~= sKey
+			or tResult.sUser ~= sOwner or tResult.sDefender ~= sDefender
+			or type(tResult.sType) ~= "string" or not StringManager.contains(ActorManagerGURPS4e.CT_DEFENSES, tResult.sType)
+			or type(tResult.nTarget) ~= "number" or tResult.nTarget % 1 ~= 0 then
+		return;
+	end
+	local nTotal = DiceManagerGURPS4e.get3d6Total(tResult.tDice);
+	if not nTotal then
+		return;
+	end
+	-- The player's score already includes effects and the modifier stack.
+	-- Rebuild only the check inputs. The host determines the outcome once.
+	finishSheetDefense(ActorManager.getCTNode(rDefender), sKey, {
+		sType = tResult.sType, nTarget = tResult.nTarget, nMod = 0, nTotal = nTotal,
+	});
+end
+
 function onDefenseResult(rSource, rRoll)
+	if rRoll.bPreview then
+		return;
+	end
+	if rRoll.sDefenseAttack then
+		if Session.IsHost then
+			finishSheetDefense(ActorManager.getCTNode(rSource), rRoll.sDefenseAttack, rRoll);
+		else
+			submitPlayerDefense(rSource, rRoll);
+		end
+		return;
+	end
 	if not Session.IsHost or not rRoll.sPendingDefense then
 		return;
 	end
 	local nodeCT = ActorManager.getCTNode(rSource);
 	local nodePending = DB.findNode(rRoll.sPendingDefense);
 	if nodeCT and nodePending and DB.getPath(DB.getParent(nodePending)) == DefenseQueueManager.getQueuePath(nodeCT) then
-		DefenseQueueManager.removePending(nodePending);
+		closePending(nodePending, rRoll, true);
 	end
 end

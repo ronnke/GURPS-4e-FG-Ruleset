@@ -64,15 +64,22 @@ end
 -- Rolls
 --
 
+function getRateOfFire(nodeMode)
+	local sRoF, sMultiplier = string.match(DB.getValue(nodeMode, "rof", ""), "(%d+)%s*x?%s*(%d*)");
+	return tonumber(sRoF) or 0, tonumber(sMultiplier) or 1;
+end
+
+-- Read the same weapon fields for a fresh roll and a result received by the GM.
+function getRapidFireStats(nodeMode, tStats)
+	tStats = tStats or {};
+	tStats.nRoF, tStats.nRoFMultiplier = ActionRanged.getRateOfFire(nodeMode);
+	tStats.nRcl = math.max(1, tonumber(string.match(DB.getValue(nodeMode, "rcl", ""), "%d+")) or 1);
+	return tStats;
+end
+
 function getRoll(_, sNode)
 	local rRoll, nodeMode = ActionsManagerGURPS4e.getAttackRoll("ranged", sNode);
-	if nodeMode then
-		local sRoF, sRoFMultiplier = string.match(DB.getValue(nodeMode, "rof", ""), "(%d+)%s*[x]?%s*(%d*)");
-		rRoll.nRoF = tonumber(sRoF) or 0;
-		rRoll.nRoFMultiplier = tonumber(sRoFMultiplier) or 1;
-		rRoll.nRcl = math.max(1, tonumber(string.match(DB.getValue(nodeMode, "rcl", ""), "%d+")) or 1);
-	end
-	return rRoll;
+	return nodeMode and ActionRanged.getRapidFireStats(nodeMode, rRoll) or rRoll;
 end
 
 function modRoll(rSource, rTarget, rRoll)
@@ -94,10 +101,10 @@ function onRoll(rSource, rTarget, rRoll)
 		return;
 	end
 
-	local rMessage, nTotal, nTarget = ActionsManagerGURPS4e.createAttackMessage(rSource, rTarget, rRoll);
+	local rMessage, nTotal, nTarget = RollPresentationManager.getAttackResult(rSource, rTarget, rRoll);
 
 	local nHits = ActionRanged.getRapidFireHits(rRoll, nTotal, nTarget);
-	if nHits > 0 then
+	if rMessage and nHits > 0 then
 		rMessage.text = rMessage.text .. string.format(" [Maximum %d hit%s]", nHits, nHits > 1 and "s" or "");
 	end
 

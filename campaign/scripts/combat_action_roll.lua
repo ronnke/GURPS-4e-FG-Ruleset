@@ -111,7 +111,13 @@ end
 local function updateTarget()
 	local _, _, _, nScore = self.getSelection();
 	nScore = _nFixed or nScore;
-	window.rolltarget.setValue(nScore and tostring(nScore + window.rollmod.getValue()) or "-");
+	if nScore then
+		nScore = nScore + window.rollmod.getValue();
+		if window.rollcapenabled.getValue() == 1 then
+			nScore = math.min(nScore, AbilityActionManager.normalizeCap(window.rollcap.getValue()));
+		end
+	end
+	window.rolltarget.setValue(nScore and tostring(nScore) or "-");
 	if window.add then
 		window.add.setEnabled(nScore ~= nil);
 	end
@@ -150,6 +156,8 @@ function onStepChanged()
 	self.setItems(getKinds(sList));
 	self.setValue(sList);
 	window.rollmod.setValue(DB.getValue(_nodeStep, "rollmod", 0));
+	window.rollcapenabled.setValue(DB.getValue(_nodeStep, "rollcapenabled", 0));
+	window.rollcap.setValue(DB.getValue(_nodeStep, "rollcap", AbilityActionManager.DEFAULT_CAP));
 	local sText = AbilityActionManager.getText(_nodeStep);
 	if nFixed and sText == "" then
 		sText = DB.getValue(_nodeStep, "name", "");
@@ -173,7 +181,8 @@ end
 
 function showPicker(bRoll, bOpening, bLocked)
 	_bLocked = bLocked or false;
-	for _,key in ipairs({ "rollkind_label", "rollkind", "rollmod_label", "rollmod", "rolltarget_label", "rolltarget" }) do
+	for _,key in ipairs({ "rollkind_label", "rollkind", "rollmod_label", "rollmod", "rolltarget_label", "rolltarget",
+			"rollcap_label", "rollcapenabled", "rollcap" }) do
 		window[key].setVisible(bRoll);
 	end
 	if not bRoll then
@@ -188,6 +197,8 @@ function showPicker(bRoll, bOpening, bLocked)
 		return;
 	end
 	self.setReadOnly(_bLocked);
+	window.rollcapenabled.setReadOnly(_bLocked);
+	window.rollcap.setReadOnly(_bLocked);
 	if not window.stepname then
 		window.rollmod_label.setAnchor("left", "", bOpening and "left" or "center", "absolute", bOpening and 3 or 7);
 	end
@@ -259,6 +270,18 @@ function onModifierChanged()
 	if _nodeStep and AbilityActionManager.canEdit(_nodeStep) and (_nFixed or self.getSelection()) then
 		_bUpdating = true;
 		DB.setValue(_nodeStep, "rollmod", "number", window.rollmod.getValue());
+		_bUpdating = false;
+	end
+	updateTarget();
+end
+
+function onCapChanged()
+	if not _bActive or _bUpdating or _bLocked then
+		return;
+	end
+	if _nodeStep and AbilityActionManager.canEdit(_nodeStep) then
+		_bUpdating = true;
+		AbilityActionManager.saveRollCap(_nodeStep, window.rollcapenabled.getValue() == 1, window.rollcap.getValue());
 		_bUpdating = false;
 	end
 	updateTarget();

@@ -64,5 +64,5 @@ function onRoll(rSource, rTarget, rRoll)
 		rMessage.text = rMessage.text .. string.format("\nReaction %s", sDiceWork);
 	end
 
-	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+	RollPresentationManager.presentRoll(rRoll, rMessage);
 end

@@ -40,6 +40,9 @@ function modRoll(rSource, rTarget, rRoll)
 		rRoll.bGurpsSheetRoll = nil;
 		AbilitySequenceManager.prepareSheetRoll(rSource, rTarget, rRoll);
 	end
+	if rRoll.bGurpsContestOpening and rRoll.sGurpsTargets then
+		rTarget = ActorManager.resolveActor(rRoll.sGurpsTargets) or rTarget;
+	end
 	ActionAbility.applyEffects(rSource, rTarget, rRoll);
 end
 
@@ -86,14 +89,26 @@ function getAbilityAttribute(nodeAbility)
 	return DB.getValue(nodeAbility, "type", ""):match("^%s*([^/%s]+)%s*/");
 end
 
+local function outputAbilityMessage(rSource, rTarget, rRoll)
+	local rMessage, nTotal, nTarget = ActionsManagerGURPS4e.createSuccessMessage(rSource, rTarget, rRoll, rRoll.sTargetDesc or "");
+	if rRoll.sGurpsOpponent then
+		rMessage.sender = string.format("%s vs %s", ActorManager.resolveDisplayName(rSource), rRoll.sGurpsOpponent);
+	end
+	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+	return nTotal, nTarget;
+end
+
 function onRoll(rSource, rTarget, rRoll)
-	if not rSource then
+	-- The host prints opposing rolls only after validation.
+	if not rSource or rRoll.sGurpsContest then
 		return;
 	end
 
-	local rMessage, nTotal, nTarget = ActionsManagerGURPS4e.createSuccessMessage(rSource, rTarget, rRoll, rRoll.sTargetDesc or "");
-	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+	local nTotal, nTarget = RollPresentationManager.present("ability", outputAbilityMessage, rSource, rTarget, rRoll);
 	if rRoll.sGurpsPartyCheck then
+		if not nTotal then
+			nTotal, nTarget = ActionsManagerGURPS4e.getCheckValues(rRoll);
+		end
 		PartyManagerGURPS4e.onCheckResult(rSource, rRoll, nTotal, nTarget);
 	end
 end

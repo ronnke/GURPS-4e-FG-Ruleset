@@ -810,7 +810,7 @@ function applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivat
 		bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, bPrivateResult or (tWound and tWound.bPrivateResult)),
 		bPrivateNotes = tWound and tWound.bPrivateNotes,
 	};
-	ActionsManagerGURPS4e.outputInjuryResult(rSource, rTarget, tApplyData);
+	RollPresentationManager.present("injury result", ActionsManagerGURPS4e.outputInjuryResult, rSource, rTarget, tApplyData);
 	GameManager.callEventFunctions("onInjuryPostApply", rSource, rTarget, tApplyData);
 end
 

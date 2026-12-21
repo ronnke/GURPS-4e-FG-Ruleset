@@ -6,6 +6,79 @@
 -->
 
 <root>
+	<!-- Pending rolls belong to the attacker. Damage review below belongs to the defender. -->
+	<template name="sub_ct_section_damagerolls">
+		<list_ct_pending_actions>
+			<class>ct_section_damageroll</class>
+			<noscroll />
+			<sortby><field>order</field></sortby>
+			<script>
+				function onInit()
+					setDatabaseNode(DamagePromptManager.getHostList(window.getDatabaseNode()));
+				end
+			</script>
+		</list_ct_pending_actions>
+	</template>
+
+	<windowclass name="ct_section_damageroll">
+		<sheetdata>
+			<hn name="order" />
+			<icon_ct_section name="icon_section">
+				<icon>roll_damage</icon>
+			</icon_ct_section>
+			<anchor_ct_section name="anchor_section" />
+			<stringfield name="summary">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="10" />
+					<left offset="5" />
+					<right offset="-5" />
+				</anchored>
+				<font>sheetlabel</font>
+				<multilinespacing>20</multilinespacing>
+				<readonly />
+			</stringfield>
+			<stringfield name="details">
+				<anchored to="anchor_section">
+					<top anchor="bottom" relation="relative" offset="3" />
+					<left offset="5" />
+					<right offset="-5" />
+				</anchored>
+				<font>sheettext</font>
+				<multilinespacing>20</multilinespacing>
+				<readonly />
+			</stringfield>
+			<button_text name="roll">
+				<anchored to="anchor_section" width="110" height="20">
+					<top anchor="bottom" relation="relative" offset="6" />
+					<left offset="5" />
+				</anchored>
+				<state textres="damage_prompt_roll" />
+				<script>
+					function onButtonPress()
+						DamagePromptManager.answerHost(DB.getPath(window.getDatabaseNode()), true);
+					end
+				</script>
+			</button_text>
+			<button_text name="skip">
+				<anchored to="roll" position="righthigh" offset="10" width="70" height="20" />
+				<state textres="damage_prompt_skip" />
+				<script>
+					function onButtonPress()
+						DamagePromptManager.answerHost(DB.getPath(window.getDatabaseNode()), false);
+					end
+				</script>
+			</button_text>
+			<genericcontrol name="spacer">
+				<anchored to="anchor_section" height="10">
+					<top anchor="bottom" relation="relative" />
+					<left />
+					<right />
+				</anchored>
+				<disabled />
+			</genericcontrol>
+		</sheetdata>
+	</windowclass>
+
 	<template name="sub_ct_section_damage">
 		<list_ct_pending_actions>
 			<datasource>.damage</datasource>

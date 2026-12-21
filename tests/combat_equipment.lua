@@ -392,7 +392,12 @@ prompt.weaponparries = {
 	createWindow = function()
 		local active
 		return {
-			setMode = function(m, roll) active = m; visible[m] = roll end,
+			setMode = function(path, label, score)
+				local m = assert(DB.findNode(path))
+				assert(label:find(m.name,1,true) and score=="10")
+				active = m
+				visible[m] = true
+			end,
 			close = function() visible[active] = nil end,
 		}
 	end,
@@ -402,12 +407,22 @@ OptionsManager = {isOption = function() return false end}
 ActionsManager.actionDirect = function(_, _, tRolls) table.insert(rolls, tRolls[1]) end
 assert(queue.canOfferWeaponParry(npc, DB.getChild(npc, "combat.meleecombatlist")[1]))
 second.carried = 0 -- A stale isHidden flag must not expose a parry when the prompt opens.
+local parryRoll = ActionDefense.getWeaponParryRoll
+ActionDefense.getWeaponParryRoll = function() error("base score display built a full parry roll") end
+local getDefender, lookups = queue.getDefender, 0
+queue.getDefender = function(row)
+	lookups = lookups + 1
+	return getDefender(row)
+end
 prompt.onInit()
 assert(not visible[a] and not visible[b] and visible[independent])
 carry(second, 2)
 assert(visible[a] and visible[b] and visible[independent] and prompt.parry.enabled)
 carry(second, 1)
 assert(not visible[a] and not visible[b] and visible[independent] and prompt.parry.enabled)
+assert(lookups == 1, "tracker display repeatedly resolved the same defender")
+queue.getDefender = getDefender
+ActionDefense.getWeaponParryRoll = parryRoll
 assert(queue.getPreview(pending, "parry", a.path) == nil)
 queue.performPending(pending, "parry", a.path)
 assert(#rolls == 0)

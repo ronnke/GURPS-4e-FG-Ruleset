@@ -311,6 +311,75 @@ function getScoreBonus(rActor, sKey)
 	return tValues[_tBracketScores[sKey] or ""] or 0;
 end
 
+-- Opening margins belong to a single sequence, never to the actor's sheet.
+function isMarginTag(sTag)
+	return (sTag or ""):match("^%[[^%a%]]*MO[SFV]%f[%A]") ~= nil;
+end
+
+function parseMarginTag(sTag)
+	local sSign, sKey, sCap, sRest = sTag:match("^%[([+-]?)(MO[SFV])(%d*)(.-)%]$");
+	if not sKey then
+		return;
+	end
+	local tMargin = { sKey = "n" .. sKey, bNegative = sSign == "-", nCap = tonumber(sCap) };
+	if sRest == "" then
+		return tMargin;
+	end
+	local sRound, sOp, sAmount = sRest:match("^(%^?)([/*])(%d+)$");
+	local nAmount = tonumber(sAmount);
+	if not nAmount or nAmount == math.huge or (sOp == "/" and nAmount == 0) or (sOp == "*" and sRound == "^") then
+		return;
+	end
+	tMargin.sOp, tMargin.nAmount, tMargin.bRoundUp = sOp, nAmount, sRound == "^";
+	return tMargin;
+end
+
+function getMarginValue(tMargin, tOpening)
+	local nValue = tMargin and tOpening and tOpening[tMargin.sKey];
+	if not nValue then
+		return;
+	end
+	-- Match bracket score arithmetic: cap first, then scale, then apply the sign.
+	nValue = math.min(nValue, tMargin.nCap or nValue);
+	if tMargin.sOp == "/" then
+		nValue = (tMargin.bRoundUp and math.ceil or math.floor)(nValue / tMargin.nAmount);
+	elseif tMargin.sOp == "*" then
+		nValue = nValue * tMargin.nAmount;
+	end
+	if nValue < math.huge then
+		return tMargin.bNegative and nValue > 0 and -nValue or nValue;
+	end
+end
+
+function resolveRollMargins(sText, tOpening)
+	if not sText:find("MO[SFV]") then
+		return sText;
+	end
+	local sError;
+	local sResolved = sText:gsub("%[[^%[%]]+%]", function(sTag)
+		if sError or not EffectAmountManager.isMarginTag(sTag) then
+			return;
+		end
+		local tMargin = EffectAmountManager.parseMarginTag(sTag);
+		local nValue = EffectAmountManager.getMarginValue(tMargin, tOpening);
+		if not nValue then
+			sError = EffectAmountManager.getMarginError(tMargin, tOpening) or "gurps_action_margin_invalid";
+			return;
+		end
+		return string.format("%.0f", nValue);
+	end);
+	if sError then
+		return nil, sError;
+	end
+	return sResolved;
+end
+
+function getMarginError(tMargin, tValues)
+	if tMargin and not (tValues and tValues[tMargin.sKey]) then
+		return tMargin.sKey == "nMOV" and "gurps_action_victory_missing" or "gurps_action_margin_missing";
+	end
+end
+
 function getAmountsMultiplierText(tAmounts)
 	local tText = {};
 	for _,tComp in ipairs(tAmounts.tMult or {}) do

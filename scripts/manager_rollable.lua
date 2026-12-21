@@ -7,14 +7,15 @@
 -- Roll kinds
 --
 
-local function successKind(sName, fnGetRoll)
+local function successKind(sName, fnGetRoll, fnPreviewTarget)
 	return {
 		name = sName,
 		roll = function(draginfo, control, node, rActor)
 			ActionsManagerGURPS4e.performAction(draginfo, rActor, fnGetRoll(control, node, rActor));
 		end,
 		preview = function(control, node, rActor)
-			return ActionsManagerGURPS4e.getRollPreviewText(rActor, fnGetRoll(control, node, rActor));
+			local rTarget = fnPreviewTarget and fnPreviewTarget(rActor);
+			return ActionsManagerGURPS4e.getRollPreviewText(rActor, fnGetRoll(control, node, rActor), rTarget);
 		end,
 	};
 end
@@ -52,10 +53,15 @@ local function getDefenseTarget(control, node)
 	return control.getValue();
 end
 
+local function getDefensePreviewTarget(rActor)
+	local tTargets = ModifierStack.getTargeting() and TargetingManager.getFullTargets(rActor) or {};
+	return #tTargets == 1 and tTargets[1] or nil;
+end
+
 local function defenseKind(sName)
 	return successKind(sName, function(control, node)
 		return ActionDefense.getRoll(sName, getDefenseTarget(control, node));
-	end);
+	end, getDefensePreviewTarget);
 end
 
 local function damageKind(sName, fnGetArgs)
@@ -94,7 +100,7 @@ local _tKinds = {
 	defenseKind("dodge"),
 	defenseKind("parry"),
 	defenseKind("block"),
-	successKind("weaponparry", function(_, node) return ActionDefense.getWeaponParryRoll(node); end),
+	successKind("weaponparry", function(_, node) return ActionDefense.getWeaponParryRoll(node); end, getDefensePreviewTarget),
 
 	weaponDamageKind("damage", false),
 	weaponDamageKind("halfdamage", true),

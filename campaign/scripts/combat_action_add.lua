@@ -4,6 +4,9 @@
 --
 
 function onInit()
+	duration.setValue("0");
+	rollcap.setValue(AbilityActionManager.DEFAULT_CAP);
+	contestcap.setValue(AbilityActionManager.DEFAULT_CAP);
 	self.updateType();
 	stepname.setFocus();
 end
@@ -38,7 +41,7 @@ function updateType()
 		and #DB.getChildList(node, "gurpsactions") == 0;
 	AbilityActionManager.showFields(self, sType, bOpening);
 	hint.setVisible(sType ~= "roll");
-	expression.setAnchor("right", "", "right", "absolute", sType == "effect" and -180 or -54);
+	expression.setAnchor("right", "", "right", "absolute", sType == "effect" and -84 or -54);
 end
 
 function save()
@@ -56,9 +59,26 @@ function save()
 		if not sText then
 			return;
 		end
+	elseif sType == "contest" then
+		sText = contestkind.getSelection();
+		if sText == "" then
+			if contestcustom.isVisible() then
+				contestcustom.setFocus();
+			end
+			return;
+		end
 	elseif not AbilityActionManager.isStepConfigured(sType, sText) then
 		expression.setFocus();
 		return;
+	end
+	local nDuration, sDuration = 0, "";
+	if sType == "effect" and EffectDurationManager.usesActionDuration(expiration.getValue()) then
+		nDuration, sDuration = EffectDurationManager.parseActionDuration(duration.getValue());
+		if not nDuration then
+			ChatManager.SystemMessage(Interface.getString("gurps_action_duration_invalid"));
+			duration.setFocus();
+			return;
+		end
 	end
 	local part = AbilityActionManager.addAction(node, sType);
 	if part then
@@ -66,6 +86,12 @@ function save()
 		if sType == "roll" then
 			AbilityActionManager.saveRollSelection(part, sList, sRef, sText);
 			DB.setValue(part, "rollmod", "number", rollmod.getValue());
+			AbilityActionManager.saveRollCap(part, rollcapenabled.getValue() == 1, rollcap.getValue());
+		elseif sType == "contest" then
+			DB.setValue(part, "contestkind", "string", contestkind.getValue());
+			DB.setValue(part, "expression", "string", sText);
+			ContestManager.setOptions(part, contestmode.getValue(), contestcapenabled.getValue() == 1, contestcap.getValue());
+			DB.setValue(part, "contestmod", "number", contestmod.getValue());
 		else
 			DB.setValue(part, "expression", "string", sText);
 			DB.setValue(part, "seqtarget", "string", seqtarget.getValue() == "self" and "self" or "targets");
@@ -75,7 +101,7 @@ function save()
 			DB.setValue(part, "condition", "string", sWhen);
 		end
 		if sType == "effect" then
-			DB.setValue(part, "duration", "number", duration.getValue());
+			EffectDurationManager.saveActionDuration(part, nDuration, sDuration);
 			DB.setValue(part, "unit", "string", unit.getValue());
 			DB.setValue(part, "expiration", "string", expiration.getValue());
 			DB.setValue(part, "initsource", "string", initsource.getValue());

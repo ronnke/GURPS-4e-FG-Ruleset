@@ -164,7 +164,7 @@ function onRoll(rSource, rTarget, rRoll)
 		return;
 	end
 	local nHeal = ActionHeal.getHealTotal(rRoll);
-	outputHealMessage(rSource, rTarget, rRoll, nHeal);
+	RollPresentationManager.present("healing", outputHealMessage, rSource, rTarget, rRoll, nHeal);
 	if nHeal > 0 then
 		ActionHeal.notifyApply(rTarget, rRoll, nHeal);
 	end
@@ -178,20 +178,21 @@ function notifyApply(rTarget, rRoll, nHeal)
 	if not rTarget then
 		return;
 	end
-	Comm.deliverOOBMessage({
+	AbilitySequenceManager.deliverApply({
 		type = ActionHeal.OOB_MSGTYPE_APPLYHEAL,
 		sTargetNode = ActorManager.getCreatureNodeName(rTarget),
 		sGurpsRecipient = rRoll.sGurpsRecipient,
+		sGurpsStep = rRoll.sGurpsStep,
 		sPool = rRoll.sPool,
 		nHeal = tostring(nHeal),
 		sLabel = ActionsManagerGURPS4e.getRollLabel(rRoll),
 		sPrivateResult = ActionsManagerGURPS4e.isRollSecret(rRoll) and "1" or "0",
-	}, "");
+	});
 end
 
 function handleApply(msgOOB)
 	local rTarget = ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sTargetNode);
-	if rTarget and AbilitySequenceManager.matchesRecipient(rTarget, msgOOB.sGurpsRecipient) then
+	if rTarget and AbilitySequenceManager.acceptApply(rTarget, msgOOB) then
 		ActionHeal.applyHeal(rTarget, msgOOB.sPool, msgOOB.nHeal, msgOOB.sLabel, msgOOB.sPrivateResult == "1");
 	end
 end

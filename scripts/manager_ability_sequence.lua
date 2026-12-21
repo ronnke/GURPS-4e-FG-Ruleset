@@ -10,6 +10,7 @@ local _tWaitingForEffects = {};
 local _tActiveSources = {};
 local COMBATANT_ID = "gurpscombatantid";
 local _tCombatants = {};
+local _tPendingApplies = {};
 
 function onInit()
 	if Session.IsHost then
@@ -36,7 +37,9 @@ function onInit()
 end
 
 function onStepResolved(rSource, rTarget, rRoll)
-	if rRoll.sType == "ability" and rSource and rRoll.sGurpsUse and not rRoll.bPreview then
+	if rRoll.sType == "ability" and rRoll.sGurpsContest then
+		ActionContest.onResult(rSource, rRoll);
+	elseif rRoll.sType == "ability" and rSource and rRoll.sGurpsUse and not rRoll.bPreview then
 		AbilitySequenceManager.onCheck(rSource, rRoll);
 	elseif Session.IsHost and rRoll.sGurpsStep then
 		AbilitySequenceManager.completeStep(rSource, rTarget, rRoll.sGurpsStep);
@@ -77,6 +80,34 @@ function matchesRecipient(rTarget, sRecipient)
 	end
 	return rTarget and ActorManager.getCTNode(rTarget)
 		and _tCombatants[ActorManager.getCTNodeName(rTarget)] == sRecipient;
+end
+
+-- A linked step may finish before its host-directed apply message arrives.
+-- Keep only outstanding deliveries, keyed by combatant and unique step.
+function deliverApply(msg)
+	local sRecipient, sStep = msg.sGurpsRecipient, msg.sGurpsStep;
+	if Session.IsHost and sRecipient and sStep then
+		_tPendingApplies[sRecipient] = _tPendingApplies[sRecipient] or {};
+		_tPendingApplies[sRecipient][sStep] = msg.type;
+	end
+	Comm.deliverOOBMessage(msg, "");
+end
+
+function acceptApply(rTarget, msg)
+	local sRecipient, sStep = msg.sGurpsRecipient, msg.sGurpsStep;
+	if not sRecipient and not sStep then
+		return true;
+	end
+	local tPending = _tPendingApplies[sRecipient];
+	if not tPending or not sStep or not msg.type or tPending[sStep] ~= msg.type
+			or not AbilitySequenceManager.matchesRecipient(rTarget, sRecipient) then
+		return false;
+	end
+	tPending[sStep] = nil;
+	if not next(tPending) then
+		_tPendingApplies[sRecipient] = nil;
+	end
+	return true;
 end
 
 local function isRemoved(tEntry, rTarget)
@@ -123,6 +154,9 @@ function acceptResult(rSource, rTarget, rRoll)
 		end
 		rRoll.sTargets = table.concat(tPaths, "|");
 	end
+	-- Claim this recipient before delivery. CoreRPG still completes the step
+	-- in onActionPostResolve, including for multi-target actions.
+	tEntry.tRecipients[sActor] = nil;
 	rRoll.sGurpsRecipient = sRecipient;
 	return true;
 end
@@ -260,7 +294,13 @@ function completeStep(rSource, rTarget, sStep)
 end
 
 function onCombatantDeleted(nodeCT)
-	_tCombatants[DB.getPath(nodeCT)] = nil;
+	local sPath = DB.getPath(nodeCT);
+	ActionContest.onCombatantDeleted(sPath);
+	local sRecipient = _tCombatants[sPath];
+	if sRecipient then
+		_tPendingApplies[sRecipient] = nil;
+	end
+	_tCombatants[sPath] = nil;
 end
 
 function onPostCombatantDeleted()
@@ -302,7 +342,7 @@ function onEffectsReady()
 end
 
 local function warn(sKey)
-	ChatManager.SystemMessage(Interface.getString("gurps_sequence_" .. sKey));
+	RollPresentationManager.present("sequence notice", ChatManager.SystemMessage, Interface.getString("gurps_sequence_" .. sKey));
 end
 
 local function getCustomSource(sPath)
@@ -319,18 +359,35 @@ local function getRollSettings(step, rSource)
 	-- Include the matched row so a pending roll cannot switch to a namesake.
 	local sList, sRef, nFixed, sLookup = AbilityActionManager.getRollSelection(step, rSource);
 	local sSettings = string.format("%q %q %s %s", sList, sRef, DB.getValue(step, "rollmod", 0), nFixed or 0);
-	return sLookup and (sSettings .. " " .. sLookup) or sSettings;
+	local nCap = AbilityActionManager.getRollCap(step);
+	if nCap then
+		sSettings = sSettings .. " cap " .. nCap;
+	end
+	return sLookup and (sSettings .. " " .. sLookup) or sSettings, nCap;
 end
 
 local function getSettings(node, rSource)
 	local tSettings = { "action" };
 	local first = AbilityActionManager.getOpeningStep(node);
+	local nCap;
 	if first then
 		table.insert(tSettings, DB.getName(first));
 		table.insert(tSettings, DB.getValue(first, "expression", ""));
-		table.insert(tSettings, getRollSettings(first, rSource));
+		local sSettings;
+		sSettings, nCap = getRollSettings(first, rSource);
+		table.insert(tSettings, sSettings);
 	end
-	return table.concat(tSettings, "|");
+	local contest = ContestManager.getStep(node);
+	if contest then
+		local sSettings, nContestCap = ContestManager.getSettings(contest);
+		table.insert(tSettings, sSettings);
+		if nContestCap and (not nCap or nContestCap < nCap) then
+			nCap = nContestCap;
+		end
+	elseif contest == false then
+		return nil;
+	end
+	return table.concat(tSettings, "|"), nCap;
 end
 
 local function getTargeting(rRoll, sRecipient)
@@ -354,6 +411,7 @@ function hasSequence(node)
 	local nSteps = AbilityActionManager.getOpeningAbility(node) and 1 or 0;
 	for _,step in ipairs(DB.getChildList(node, "gurpsactions")) do
 		local sWhen = DB.getValue(step, "condition", "");
+		-- A Contest already counts as the second step. A Tie alone cannot run.
 		if (matchesOutcome(sWhen, "success") or sWhen == "failure") and AbilityActionManager.isConfigured(step) then
 			nSteps = nSteps + 1;
 			if nSteps == 2 then
@@ -370,11 +428,13 @@ local function getBranch(node, rSource, sOutcome, tNodes)
 	for i,v in ipairs(tNodes or AbilityActionManager.getOrderedSteps(node)) do
 		local sWhen = DB.getValue(v, "condition", "");
 		local bOpening = bChildOpener and i == 1 and DB.getValue(v, "type", "") == "roll";
-		if not bOpening and matchesOutcome(sWhen, sOutcome) and AbilityActionManager.isConfigured(v) then
+		if not bOpening and DB.getValue(v, "type", "") ~= "contest"
+				and matchesOutcome(sWhen, sOutcome) and AbilityActionManager.isConfigured(v) then
 			table.insert(tRows, v);
-			table.insert(tSnapshot, string.format("%q %q %q %s %q %q %s %q %q %q %q", DB.getName(v), sWhen,
+			table.insert(tSnapshot, string.format("%q %q %q %s %q %q %s %q %q %q %q %q", DB.getName(v), sWhen,
 				DB.getValue(v, "name", ""), getRollSettings(v, rSource),
 				DB.getValue(v, "type", ""), DB.getValue(v, "expression", ""), DB.getValue(v, "duration", 0),
+				DB.getValue(v, "durationexpr", ""),
 				DB.getValue(v, "unit", ""), DB.getValue(v, "expiration", ""), DB.getValue(v, "initsource", ""),
 				AbilityActionManager.getStepTarget(v, node)));
 		end
@@ -386,7 +446,7 @@ local function buildEntries(rSource, node, tRows)
 	local tEntries = {};
 	for _,v in ipairs(tRows) do
 		local sRecipient = AbilityActionManager.getStepTarget(v, node);
-		local tRolls = AbilityActionManager.getLinkedRolls(v, rSource, AbilityActionManager.getActionName(node));
+		local tRolls, sDuration = AbilityActionManager.getLinkedRolls(v, rSource, AbilityActionManager.getActionName(node));
 		if #tRolls == 0 then
 			warn("invalid");
 			return;
@@ -394,13 +454,19 @@ local function buildEntries(rSource, node, tRows)
 		for _,rRoll in ipairs(tRolls) do
 			rRoll.sGurpsStep = "gurpslinked" .. RequestManager.nextId();
 			table.insert(tEntries, { sType = rRoll.sGurpsStep, rGurpsRoll = rRoll, tCompleted = {},
-				sTargeting = getTargeting(rRoll, sRecipient) });
+				sGurpsDuration = sDuration, sTargeting = getTargeting(rRoll, sRecipient) });
 		end
 	end
 	return tEntries;
 end
 
 local function getTargetMode(node)
+	local contest = ContestManager.getStep(node);
+	if contest == false then
+		return "invalid";
+	elseif contest then
+		return "contest", true;
+	end
 	local first = AbilityActionManager.getOpeningAbility(node) or AbilityActionManager.getOpeningStep(node);
 	local mode;
 	for _,step in ipairs(DB.getChildList(node, "gurpsactions")) do
@@ -410,12 +476,12 @@ local function getTargetMode(node)
 				(matchesOutcome(sWhen, "success") or (first and sWhen == "failure")) then
 			local recipient = AbilityActionManager.getStepTarget(step, node);
 			if mode and mode ~= recipient then
-				return "mixed";
+				return "mixed", first ~= nil;
 			end
 			mode = recipient;
 		end
 	end
-	return mode or "none";
+	return mode or "none", first ~= nil;
 end
 
 function handleBegin(msg, bLocal)
@@ -444,8 +510,9 @@ function handleBegin(msg, bLocal)
 	if not node or #tIDs ~= #tPaths then
 		return;
 	end
-	local mode = getTargetMode(node);
-	if mode ~= msg.sTargetMode
+	local mode, bHasCheck = getTargetMode(node);
+	if mode == "invalid" or mode ~= msg.sTargetMode
+			or (mode == "contest" and (#tPaths ~= 1 or tPaths[1] == sSourceCT))
 			or (#tPaths == 0 and mode ~= "none" and mode ~= "mixed")
 			or (mode == "self" and (#tPaths ~= 1 or tPaths[1] ~= sSourceCT))
 			or (mode == "mixed" and sSourceCT == "") then
@@ -464,11 +531,14 @@ function handleBegin(msg, bLocal)
 		end
 	end
 	local tSteps = AbilityActionManager.getOrderedSteps(node);
-	_tUses[sKey] = { tGurpsCombatants = tCombatants, sTargets = msg.sTargets, sAbility = msg.sAbility,
+	local sSettings, nCap = getSettings(node, rSource);
+	_tUses[sKey] = { tGurpsCombatants = tCombatants, sTargets = msg.sTargets, sAbility = msg.sAbility, bHasCheck = bHasCheck,
+		sSettings = sSettings, nCap = nCap,
 		sSourceCT = sSourceCT, sTargetMode = mode, sOwner = not bLocal and msg.sUser or nil,
 		tBranches = {
 			success = getBranch(node, rSource, "success", tSteps),
 			failure = getBranch(node, rSource, "failure", tSteps),
+			tie = mode == "contest" and getBranch(node, rSource, "tie", tSteps) or nil,
 		},
 	};
 end
@@ -516,6 +586,10 @@ local function beginUse(node, rSource, rRoll, bSkipCheck, rTarget)
 	end
 
 	local mode = getTargetMode(node);
+	if mode == "invalid" then
+		warn("contest_invalid");
+		return;
+	end
 	local tPaths = {};
 	if mode ~= "none" then
 		if mode == "self" or rTarget then
@@ -524,17 +598,27 @@ local function beginUse(node, rSource, rRoll, bSkipCheck, rTarget)
 			tPaths = getTargetPaths(TargetingManager.getFullTargets(rSource));
 		end
 	end
+	if mode == "contest" then
+		if #tPaths ~= 1 or tPaths[1] == "" or tPaths[1] == ActorManager.getCTNodeName(rSource) then
+			warn("contest_target");
+			return;
+		end
+		rRoll.bGurpsContestOpening = true;
+		if rTarget and CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
+			rRoll.bSecret = true;
+		end
+	end
 	if (mode == "mixed" and ActorManager.getCTNodeName(rSource) == "")
 			or ((mode == "self" or mode == "targets") and (tPaths[1] or "") == "") then
 		warn("target");
 		return;
 	end
 	rRoll = rRoll or { bSecret = Input.isControlPressed() };
-	rRoll.sGurpsSettings = getSettings(node, rSource);
+	rRoll.sGurpsSettings, rRoll.nGurpsRollCap = getSettings(node, rSource);
 	return sendBegin(node, rSource, rRoll, mode, tPaths);
 end
 
-function prepareSheetRoll(rSource, rTarget, rRoll)
+local function getSheetSequence(rSource, rRoll)
 	if not rSource or not rRoll.sAbilityNode or rRoll.sGurpsUse or rRoll.sGurpsStep then
 		return;
 	end
@@ -545,8 +629,83 @@ function prepareSheetRoll(rSource, rTarget, rRoll)
 	end
 	local node = DB.findNode(sAction);
 	if node and AbilitySequenceManager.hasSequence(node) and (Session.IsHost or RequestManager.ownsPC(rSource)) then
+		return node;
+	end
+end
+
+function prepareSheetRoll(rSource, rTarget, rRoll)
+	local node = getSheetSequence(rSource, rRoll);
+	if node then
 		beginUse(node, rSource, rRoll, false, rTarget);
 	end
+end
+
+-- A contest use always has one opponent. Split the selection before modifiers
+-- and dice so every pair has its own opening check, CT guards and continuation.
+local function contestOpeners(node, rSource, rRoll, tTargets)
+	local tRolls, tSeen = {}, {};
+	local sSourceCT = ActorManager.getCTNodeName(rSource);
+	for _,rTarget in ipairs(tTargets) do
+		local sPath = ActorManager.getCTNodeName(rTarget);
+		if sPath ~= "" and sPath ~= sSourceCT and not tSeen[sPath] then
+			tSeen[sPath] = true;
+			local opening = UtilityManager.copyDeep(rRoll);
+			opening.bGurpsSheetRoll = nil;
+			if beginUse(node, rSource, opening, false, rTarget) then
+				if #tTargets > 1 and not CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
+					opening.sGurpsOpponent = ActorManager.resolveDisplayName(rTarget);
+				end
+				table.insert(tRolls, opening);
+			end
+		end
+	end
+	if not next(tSeen) then
+		warn("contest_target");
+	end
+	return tRolls;
+end
+
+-- Original sheet buttons can also be dragged, put on hotkeys or sent through
+-- the dice tower. Bind only at dispatch, respecting explicit drops first.
+function expandSheetContest(rSource, tRolls, tGroups)
+	local rRoll = tRolls[1];
+	if #tRolls ~= 1 or not rRoll.bGurpsSheetRoll or rRoll.bPreview then
+		return;
+	end
+	local node = getSheetSequence(rSource, rRoll);
+	if not node or not ContestManager.getStep(node) then
+		return;
+	end
+	local tTargets = {};
+	for _,group in ipairs(tGroups) do
+		for _,rTarget in ipairs(group) do
+			table.insert(tTargets, rTarget);
+		end
+	end
+	if #tTargets == 0 and ModifierStack.getTargeting() then
+		tTargets = TargetingManager.getFullTargets(rSource);
+	end
+	if #tTargets < 2 then
+		return;
+	end
+	local tOpeners = contestOpeners(node, rSource, rRoll, tTargets);
+	tRolls[1] = nil;
+	for i,opening in ipairs(tOpeners) do
+		tRolls[i] = opening;
+	end
+	return true;
+end
+
+local function getOpeningRoll(node, rSource)
+	local ability = AbilityActionManager.getOpeningAbility(node);
+	if ability then
+		return AbilityActionManager.getCheck(ability);
+	end
+	local first = AbilityActionManager.getOpeningStep(node);
+	if first then
+		return AbilityActionManager.getLinkedRolls(first, rSource, AbilityActionManager.getActionName(node))[1];
+	end
+	return nil, true;
 end
 
 function start(node)
@@ -557,22 +716,19 @@ function start(node)
 	if not RequestManager.ownsPC(rSource) and not (Session.IsHost and rSource) then
 		return;
 	end
-	local rRoll, bSkipCheck;
-	local ability = AbilityActionManager.getOpeningAbility(node);
-	if ability then
-		rRoll = AbilityActionManager.getCheck(ability);
-	else
-		local first = AbilityActionManager.getOpeningStep(node);
-		if first then
-			rRoll = AbilityActionManager.getLinkedRolls(first, rSource, AbilityActionManager.getActionName(node))[1];
-		else
-			local _, tRows = getBranch(node, rSource, "success");
-			if #tRows == 0 then
-				warn("empty");
-				return;
-			end
-			bSkipCheck = true;
+	local rRoll, bSkipCheck = getOpeningRoll(node, rSource);
+	if bSkipCheck then
+		local _, tRows = getBranch(node, rSource, "success");
+		if #tRows == 0 then
+			warn("empty");
+			return;
 		end
+	end
+	if rRoll and not bSkipCheck and ContestManager.getStep(node) then
+		local tTargets = ModifierStack.getTargeting() and TargetingManager.getFullTargets(rSource) or {};
+		local tRolls = contestOpeners(node, rSource, rRoll, tTargets);
+		ActionsManagerGURPS4e.performMultiAction(nil, rSource, "ability", tRolls);
+		return;
 	end
 	rRoll = beginUse(node, rSource, rRoll, bSkipCheck);
 	if not rRoll then
@@ -586,23 +742,48 @@ function start(node)
 end
 
 function succeeded(rRoll)
-	local nTarget = ActionsManagerGURPS4e.getRollTargetNumber(rRoll) + (tonumber(rRoll.nMod) or 0);
-	return ActionsManagerGURPS4e.isRollSuccess(ActionsManagerGURPS4e.total(rRoll), nTarget);
+	local nTotal, nTarget = ActionsManagerGURPS4e.getCheckValues(rRoll);
+	return ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget);
 end
 
 function onCheck(rSource, rRoll, sOutcome)
 	local msg = {
 		type = RESULT, sSource = ActorManager.getCreatureNodeName(rSource), sUser = Session.UserName,
 		sUse = rRoll.sGurpsUse, sAbility = rRoll.sGurpsAction or rRoll.sAbilityNode, sTargets = rRoll.sGurpsTargets,
-		sSettings = rRoll.sGurpsSettings,
-		sOutcome = sOutcome or (AbilitySequenceManager.succeeded(rRoll) and "success" or "failure"),
+		sSettings = rRoll.sGurpsSettings, sOutcome = sOutcome,
 		sSecret = ActionsManagerGURPS4e.isRollSecret(rRoll) and "1" or "0",
 	};
+	if not sOutcome then
+		-- The host independently applies the saved limits after checking the original result.
+		local nTotal, nTarget = ActionsManagerGURPS4e.getUncappedCheckValues(rRoll);
+		msg.sTotal, msg.sTarget = tostring(nTotal), tostring(nTarget);
+		msg.sOutcome = ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget) and "success" or "failure";
+	end
 	if Session.IsHost then
 		AbilitySequenceManager.handleResult(msg, true);
 	else
 		Comm.deliverOOBMessage(msg, "");
 	end
+end
+
+local function getResultContext(tUse, msg)
+	local tOpening;
+	if tUse.bHasCheck then
+		local nTotal, nTarget = tonumber(msg.sTotal), tonumber(msg.sTarget);
+		if not nTotal or nTotal % 1 ~= 0 or nTotal < 3 or nTotal > 18 or not nTarget or nTarget % 1 ~= 0 then
+			return;
+		end
+		tOpening = ActionsManagerGURPS4e.getRollResult(nTotal, nTarget);
+		if tOpening.bSuccess ~= (msg.sOutcome == "success") then
+			return;
+		end
+	elseif msg.sOutcome ~= "success" or msg.sTotal or msg.sTarget then
+		return;
+	end
+	return {
+		sUse = msg.sUse, sSource = msg.sSource, sAbility = tUse.sAbility, sTargets = tUse.sTargets,
+		sOutcome = msg.sOutcome, tOpening = tOpening,
+	};
 end
 
 local function resolveTargets(tUse)
@@ -630,6 +811,68 @@ local function isPrivate(rSource, bSecret, tTargets)
 	return false;
 end
 
+local function validateUse(tUse, msg)
+	local rSource = ActorManager.resolveActor(msg.sSource);
+	local node = DB.findNode(tUse.sAbility);
+	if not rSource or not node or ActorManager.getCreatureNodeName(rSource) ~= msg.sSource
+			or (tUse.sOwner and not RequestManager.matchesOwner(rSource, tUse.sOwner))
+			or (tUse.sSourceCT ~= "" and (ActorManager.getCTNodeName(rSource) ~= tUse.sSourceCT or isRemoved(tUse, rSource)))
+			or msg.sTargets ~= tUse.sTargets then
+		warn("target");
+		return;
+	end
+	if not tUse.sSettings or tUse.sSettings ~= msg.sSettings or getSettings(node, rSource) ~= tUse.sSettings then
+		warn("changed");
+		return;
+	end
+	local tTargets = resolveTargets(tUse);
+	if tUse.sTargets ~= "" and #tTargets == 0 then
+		warn("target");
+		return;
+	end
+	return rSource, node, tTargets;
+end
+
+local function dispatchBranch(tUse, tContext, rSource, node, tTargets, bSecret)
+	local sBranch, tRows = getBranch(node, rSource, tContext.sOutcome);
+	if tUse.tBranches[tContext.sOutcome] ~= sBranch then
+		warn("changed");
+		return;
+	end
+	if tUse.sTargets == "" and tUse.sTargetMode == "mixed" then
+		local bHasSelf = false;
+		for i = #tRows, 1, -1 do
+			local step = tRows[i];
+			if DB.getValue(step, "type", "") ~= "roll" then
+				if AbilityActionManager.getStepTarget(step, node) == "self" then
+					bHasSelf = true;
+				else
+					table.remove(tRows, i);
+				end
+			end
+		end
+		if not bHasSelf then
+			warn("target");
+			return;
+		end
+	end
+	local tEntries = buildEntries(rSource, node, tRows);
+	if not tEntries then
+		return;
+	end
+	local sCasterID = tUse.tGurpsCombatants[tUse.sSourceCT];
+	for _,entry in ipairs(tEntries) do
+		-- Shared by this use only. Keep private results off serialized rolls.
+		entry.tGurpsContext = tContext;
+		entry.sGurpsCaster = sCasterID;
+		entry.tGurpsCombatants = tUse.tGurpsCombatants;
+		if bSecret then
+			entry.rGurpsRoll.bSecret = true;
+		end
+	end
+	ActionsPerformManager.performActionQueue(rSource, tTargets, tEntries);
+end
+
 function handleResult(msg, bLocal)
 	if not Session.IsHost or (msg.sUse or "") == "" or (msg.sOutcome ~= "success" and msg.sOutcome ~= "failure") then
 		return;
@@ -651,62 +894,50 @@ function handleResult(msg, bLocal)
 	if type(tUse) ~= "table" or tUse.sAbility ~= msg.sAbility or (not bLocal and tUse.sOwner ~= msg.sUser) then
 		return;
 	end
+	local tContext = getResultContext(tUse, msg);
+	if not tContext then
+		return;
+	end
 	_tUses[sKey] = true;
-	local function validCaster()
-		return (not tUse.sOwner or RequestManager.matchesOwner(rSource, tUse.sOwner))
-			and (tUse.sSourceCT == "" or (ActorManager.getCTNodeName(rSource) == tUse.sSourceCT and not isRemoved(tUse, rSource)));
-	end
-	if getSettings(node, rSource) ~= msg.sSettings then
-		warn("changed");
-		return;
-	end
-	local sBranch, tRows = getBranch(node, rSource, msg.sOutcome);
-	if tUse.tBranches[msg.sOutcome] ~= sBranch then
-		warn("changed");
-		return;
-	end
-	local bNoTargets = tUse.sTargets == "";
-	if not validCaster() or msg.sTargets ~= tUse.sTargets then
-		warn("target");
-		return;
-	end
-	local tTargets = resolveTargets(tUse);
-	if not bNoTargets and #tTargets == 0 then
-		warn("target");
-		return;
-	end
-
-	if bNoTargets and tUse.sTargetMode == "mixed" then
-		local bHasSelf = false;
-		for i = #tRows, 1, -1 do
-			local step = tRows[i];
-			if DB.getValue(step, "type", "") ~= "roll" then
-				if AbilityActionManager.getStepTarget(step, node) == "self" then
-					bHasSelf = true;
-				else
-					table.remove(tRows, i);
-				end
-			end
-		end
-		if not bHasSelf then
-			warn("target");
-			return;
-		end
-	end
-	local tEntries = buildEntries(rSource, node, tRows);
-	if not tEntries then
+	local tTargets;
+	rSource, node, tTargets = validateUse(tUse, msg);
+	if not rSource then
 		return;
 	end
 	local bSecret = isPrivate(rSource, msg.sSecret == "1", tTargets);
-	local sCasterID = tUse.tGurpsCombatants[tUse.sSourceCT];
-	for _,entry in ipairs(tEntries) do
-		entry.sGurpsCaster = sCasterID;
-		entry.tGurpsCombatants = tUse.tGurpsCombatants;
-		if bSecret then
-			entry.rGurpsRoll.bSecret = true;
-		end
+	ActionsManagerGURPS4e.applyOpeningCap(tContext, tUse.nCap);
+	if tUse.sTargetMode ~= "contest" then
+		dispatchBranch(tUse, tContext, rSource, node, tTargets, bSecret);
+		return;
 	end
-	ActionsPerformManager.performActionQueue(rSource, tTargets, tEntries);
+	local sOpponent = ActorManager.getCreatureNodeName(tTargets[1]);
+	local function validateContest(sAbility, bRollSecret)
+		local actor, action, targets = validateUse(tUse, msg);
+		if not actor then
+			return;
+		end
+		if ActorManager.getCreatureNodeName(targets[1]) ~= sOpponent then
+			warn("changed");
+			return;
+		end
+		local step = ContestManager.getStep(action);
+		if sAbility then
+			local check = AbilityActionManager.getOpposingCheck(targets[1], step);
+			if not check or check.sAbilityNode ~= sAbility then
+				warn("changed");
+				return;
+			end
+		end
+		-- Once hidden, the response and follow-ups stay private.
+		bSecret = isPrivate(actor, bSecret or bRollSecret, targets);
+		return actor, action, targets, step, bSecret;
+	end
+	local function finishContest(actor, action, targets)
+		dispatchBranch(tUse, tContext, actor, action, targets, bSecret);
+	end
+	-- Resolve the label from the sheet, retaining the actual rolled score in tContext.
+	local opening = getOpeningRoll(node, rSource);
+	ActionContest.start(rSource, tTargets[1], ContestManager.getStep(node), tContext, bSecret, validateContest, finishContest, opening);
 end
 
 function getQueuedRoll(rSource, tTargets, rRoll, sTargeting)
@@ -747,6 +978,23 @@ function getQueuedRoll(rSource, tTargets, rRoll, sTargeting)
 	end
 	if #tTargets == 0 then
 		return;
+	end
+	if rRoll.sType == "effect" then
+		local tContext = tEntry.tGurpsContext;
+		local tMargins = tContext and (tContext.tMargins or tContext.tOpening);
+		if tEntry.sGurpsDuration then
+			local nDuration = EffectDurationManager.resolveActionDuration(tEntry.sGurpsDuration, tMargins);
+			if not nDuration then
+				return;
+			end
+			-- CoreRPG transports effect duration in the roll modifier, in the selected unit.
+			rRoll.nMod = nDuration;
+		end
+		local sResolved = EffectManagerGURPS4e.resolveRollMargins(rRoll.sDesc, tMargins);
+		if not sResolved then
+			return; -- Core skips just this step and continues the queue.
+		end
+		rRoll.sDesc = sResolved;
 	end
 	_tActiveSources[sSource] = rSource;
 	if sTargeting == "totargets" then

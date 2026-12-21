@@ -239,6 +239,11 @@ function reactivateEffect(rActor, nodeEffect, rEffect)
 end
 
 function onEffectPreAdd(rActor, rEffect)
+	if rEffect.sGurpsMarginError then
+		EffectManager.message(Interface.getString(rEffect.sGurpsMarginError), rActor,
+			isEffectNoticePrivate(rActor, rEffect), rEffect.sUser);
+		return false;
+	end
 	if EffectManagerGURPS4e.isImmuneToEffect(rActor, rEffect) then
 		announceNotAdded(rActor, rEffect, "effect_status_targetimmune");
 		return false;
@@ -526,6 +531,15 @@ function keepAmountText()
 
 	local fnTagBonus = ActorEffectManager.evalEffectTagsBonus;
 	ActorEffectManager.evalEffectTagsBonus = function(rActor, sTag, ...)
+		-- An unresolved margin from a global effect must not become a zero score.
+		if EffectAmountManager.isMarginTag(sTag) then
+			local rEffect = ...;
+			if type(rEffect) == "table" then
+				rEffect.sGurpsMarginError = EffectAmountManager.getMarginError(EffectAmountManager.parseMarginTag(sTag))
+						or "gurps_action_margin_invalid";
+			end
+			return nil;
+		end
 		if EffectAmountManager.isRoundingTag(sTag) then
 			return nil;
 		end
@@ -644,6 +658,15 @@ end
 function getScoreBonus(rActor, sKey)
 	return EffectAmountManager.getScoreBonus(rActor, sKey);
 end
+
+function resolveRollMargins(sText, tOpening)
+	local sResolved, sError = EffectAmountManager.resolveRollMargins(sText, tOpening);
+	if sError then
+		ChatManager.SystemMessage(Interface.getString(sError));
+	end
+	return sResolved;
+end
+
 function getAmountsMultiplierText(tAmounts)
 	return EffectAmountManager.getAmountsMultiplierText(tAmounts);
 end

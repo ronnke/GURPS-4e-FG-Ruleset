@@ -13,5 +13,5 @@ end
 
 function onRoll(rSource, _, rRoll)
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+	RollPresentationManager.presentRoll(rRoll, rMessage);
 end

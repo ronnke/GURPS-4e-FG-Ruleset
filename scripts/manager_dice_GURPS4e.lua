@@ -19,6 +19,37 @@ function registerDiceRolls()
 	end
 end
 
+local function isD6Face(n)
+	return type(n) == "number" and n >= 1 and n <= 6 and n % 1 == 0;
+end
+
+-- Extract local CoreRPG dice once for attacks, defenses and contests.
+function get3d6Faces(rRoll)
+	local tDice = rRoll.aDice;
+	if type(tDice) ~= "table" or #tDice ~= 3 then
+		return;
+	end
+	local tFaces, nTotal = {}, 0;
+	for i = 1, 3 do
+		local die = tDice[i];
+		local n = type(die) == "table" and tonumber(die.value or die.result);
+		if not isD6Face(n) then
+			return;
+		end
+		tFaces[i] = n;
+		nTotal = nTotal + n;
+	end
+	return tFaces, nTotal;
+end
+
+-- Owner-written JSON must contain three numbers. Do not coerce strings.
+function get3d6Total(tFaces)
+	if type(tFaces) == "table" and #tFaces == 3
+			and isD6Face(tFaces[1]) and isD6Face(tFaces[2]) and isD6Face(tFaces[3]) then
+		return tFaces[1] + tFaces[2] + tFaces[3];
+	end
+end
+
 --
 -- Dice notation
 --

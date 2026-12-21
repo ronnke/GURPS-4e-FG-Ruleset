@@ -24,7 +24,14 @@
 	<string name="tab_traits">Traits</string>
 
 	<!-- Options -->
-	<string name="option_label_AUTOINJROLL">GURPS: Injury Follow-up Rolls</string>
+	<string name="option_label_ATTACKDIAG">GURPS: Attack Resolution Diagnostics (GM)</string>
+	<string name="option_label_PROMPTDEF">GURPS: Automate Active Defense Rolls</string>
+	<string name="option_label_PROMPTDMG">GURPS: Automate Damage Rolls</string>
+	<string name="option_val_gurps_prompt">Prompt</string>
+	<string name="option_label_AUTOATTACKRES">GURPS: Automate Attack Resolution</string>
+	<string name="option_label_SHOWATTACKRES">GURPS: Show Final Attack Results</string>
+	<string name="option_val_gm_only">GM only</string>
+	<string name="option_label_AUTOINJROLL">GURPS: Automate Injury Resolution</string>
 	<string name="option_label_AUTORANGE">GURPS: Apply Range Penalties</string>
 	<string name="option_label_AUTOSHOCK">GURPS: Apply Automatic Conditions</string>
 	<string name="option_label_CONSCROLL">GURPS: Roll for Consciousness</string>
@@ -41,6 +48,41 @@
 	<string name="option_val_pcs_only">PCs Only</string>
 	<string name="option_val_targetsm_relative">Relative (Melee)</string>
 	<string name="option_val_targetsm_standard">Standard</string>
+
+	<!-- Final attack results -->
+	<string name="attack_result_sender">%s &#8594; %s</string>
+	<string name="attack_result_unknown_actor">Unknown combatant</string>
+	<string name="attack_result_header">[ATTACK]</string>
+	<string name="attack_result_burst_header">%s [%d HITS]</string>
+	<string name="attack_result_defense">[DEFENSE] %s &#8212; %s</string>
+	<string name="attack_result_no_defense">No defense allowed</string>
+	<string name="attack_result_partial">%d of %d hits! [%d AVOIDED]</string>
+	<string name="attack_result_all_avoided">All %d hits avoided!</string>
+	<string name="attack_result_all_hit">%d hits!</string>
+	<string name="attack_result_critical_one">%d hit! [%d AVOIDED]</string>
+	<string name="attack_result_critical_multiple">%d hits! [%d AVOIDED]</string>
+	<string name="attack_result_success">Success</string>
+	<string name="attack_result_failure">Failure</string>
+	<string name="attack_result_critical_success">Critical success</string>
+	<string name="attack_result_critical_failure">Critical failure</string>
+	<string name="attack_result_margin">%s by %d</string>
+	<string name="attack_result_outcome_hit">HIT</string>
+	<string name="attack_result_outcome_miss">MISS</string>
+	<string name="attack_result_outcome_criticalhit">CRITICAL HIT</string>
+	<string name="attack_result_outcome_defended">DEFENDED</string>
+	<string name="attack_result_outcome_cancelled">CANCELLED</string>
+	<string name="attack_result_outcome_unreported">UNREPORTED</string>
+
+	<!-- Temporary GM diagnostics -->
+	<string name="attack_diag_header">[Attack] %s &#8594; %s</string>
+	<string name="attack_diag_attack">[Attack] %s</string>
+	<string name="attack_diag_defense">[Defense] %s &#8212; %s</string>
+	<string name="attack_diag_unavailable">[Defense] Result unavailable to GM</string>
+	<string name="attack_diag_check">%s (%d vs %d)</string>
+	<string name="attack_diag_resolution">[Resolution] %s</string>
+	<string name="attack_diag_hits">[Remaining Hits] %s</string>
+	<string name="attack_diag_na">N/A</string>
+	<string name="attack_diag_unknown">Unknown</string>
 
 	<!-- Library: record types -->
 	<string name="library_recordtype_empty_ability">&#171; New Ability &#187;</string>
@@ -524,6 +566,16 @@
 	<string name="ct_defense_label_against">Defenses against: %s</string>
 	<string name="ct_defense_label_critical_burst">%s (defend against %d of %d hits)</string>
 	<string name="ct_defense_button_score">%s %s</string>
+	<string name="defense_prompt_title">Active Defense</string>
+	<string name="defense_prompt_participants">%s attacks %s</string>
+	<string name="defense_prompt_later">Later</string>
+	<string name="defense_prompt_changed">That defense is no longer available. The attack remains pending.</string>
+	<string name="damage_prompt_title">Roll Damage &#8212; 1 hit</string>
+	<string name="damage_prompt_multiple">Roll Damage &#8212; %d hits</string>
+	<string name="damage_prompt_roll">Roll damage</string>
+	<string name="damage_prompt_skip">Skip</string>
+	<string name="damage_prompt_per_hit">%s per hit</string>
+	<string name="damage_prompt_changed">The attack or weapon has changed. Roll damage manually if needed.</string>
 	<string name="ct_defense_tooltip_clear">Clear this attack without rolling a defense</string>
 	<string name="ct_injuryroll_label_score">HT:</string>
 	<string name="ct_injuryroll_label_target">Roll against:</string>
@@ -900,21 +952,56 @@
 	<string name="gurps_action_modifier">Modifier</string>
 	<string name="gurps_action_target">Target</string>
 	<string name="gurps_action_mod_hint">Add a bonus or penalty to this step only.</string>
-	<string name="gurps_action_target_hint">Sheet score plus this step's modifier. Effects and temporary modifiers apply when rolling.</string>
+	<string name="gurps_action_target_hint">Sheet score with this step's modifier and cap. At roll time the cap applies after effects and temporary modifiers.</string>
+	<string name="gurps_action_roll_cap_hint">Limit this roll's score after all modifiers. If a Contest also has a cap, the lower limit applies to the opening roll.</string>
 	<string name="gurps_action_field_heal">Healing</string>
 	<string name="gurps_action_field_damage">Damage</string>
 	<string name="gurps_action_field_effect">Effect</string>
 	<string name="gurps_action_roll">Roll</string>
+	<string name="gurps_action_contest">Contest</string>
+	<string name="gurps_action_field_contest">Against</string>
+	<string name="gurps_action_contest_mode">Mode</string>
+	<string name="gurps_action_contest_quick">Quick Contest</string>
+	<string name="gurps_action_contest_resist">Resistance</string>
+	<string name="gurps_action_contest_cap">Cap roll</string>
+	<string name="gurps_action_contest_cap_hint">Check to limit only the actor's opening score to the entered value after modifiers. In a Regular Contest, the cap applies before extreme-score adjustments.</string>
+	<string name="gurps_action_contest_regular">Regular Contest</string>
+	<string name="gurps_action_contest_success">Success!</string>
+	<string name="gurps_action_contest_failure">Failure!</string>
+	<string name="gurps_action_contest_scores">Extreme scores adjusted from %d vs %d to %d vs %d.</string>
+	<string name="gurps_action_contest_mode_hint">Click to cycle Quick Contest, Resistance or Regular Contest. In a Regular Contest each side rolls once. Two successes or two failures give a Tie.</string>
+	<string name="gurps_action_contest_mod_hint">Adjust the target's opposing score.</string>
+	<string name="gurps_action_hint_contest">Choose the target's attribute or skill. Use Custom for an exact ability name or fixed level.</string>
+	<string name="gurps_action_contest_custom">Custom</string>
+	<string name="gurps_action_contest_skills">Skills</string>
+	<string name="gurps_action_contest_no_skills">No skills. Use Custom.</string>
+	<string name="gurps_action_contest_run">Run the full sequence once per selected opponent, including Self steps.</string>
+	<string name="gurps_action_contest_missing">Contest stopped for %s. Choose a valid attribute, one matching ability or a positive fixed level.</string>
+	<string name="gurps_action_contest_by">%s by %d</string>
+	<string name="gurps_action_contest_resisted">Resisted!</string>
+	<string name="gurps_action_contest_tie">Tie!</string>
+	<string name="gurps_action_contest_no_roll">Failure! No resistance roll needed.</string>
+	<string name="gurps_action_contest_prompt">%s opposes %s</string>
+	<string name="gurps_action_contest_check">Roll %s against %d</string>
+	<string name="gurps_action_contest_roll">Roll 3d6</string>
+	<string name="gurps_action_contest_pass">Let GM roll</string>
+	<string name="gurps_action_contest_wait">Waiting for %s to roll %s for %s. Use /contest to roll the oldest pending response.</string>
+	<string name="gurps_action_contest_empty">No contest is waiting for a player.</string>
+	<string name="gurps_action_contest_takeover">GM rolling %s for %s.</string>
 	<string name="gurps_action_heal">Heal</string>
 	<string name="gurps_action_damage">Damage</string>
 	<string name="gurps_action_effect">Effect</string>
-	<string name="gurps_duration">Duration in the selected unit. A countdown of 0 never expires.</string>
+	<string name="gurps_duration">Enter a whole number or a margin such as [MOS], [MOF^/2] or [MOV*2]. Fixed 0 never expires on a countdown. A calculated duration of 0 or less skips the effect.</string>
+	<string name="gurps_action_duration_invalid">Invalid duration. Enter a non-negative whole number or one margin expression such as [MOS], [MOF^/2] or [MOV*2].</string>
 	<string name="gurps_action_hint_roll">Choose a roll type and a roll from the acting character's sheet.</string>
 	<string name="gurps_action_roll_missing">This roll has no usable score. Check the sheet or select another roll.</string>
 	<string name="gurps_action_duplicate">Multiple abilities match this name. Select the specific entry in the Roll step.</string>
 	<string name="gurps_action_hint_heal">Use dice or a fixed amount, such as 1d+1 HP or 3 FP.</string>
 	<string name="gurps_action_hint_damage">Enter the dice and damage type, such as 2d burn.</string>
-	<string name="gurps_action_hint_effect">Use the pencil to build an effect. Click SEC to change units and the stacked buttons to set timing.</string>
+	<string name="gurps_action_hint_effect">Use a fixed duration, [MOS], [MOF] or Quick Contest [MOV]. Click SEC to change units.</string>
+	<string name="gurps_action_victory_missing">Effect skipped. [MOV] requires a resolved Quick Contest, including resistance rolls.</string>
+	<string name="gurps_action_margin_missing">Effect skipped. [MOS] and [MOF] require an opening roll. Run the full sequence.</string>
+	<string name="gurps_action_margin_invalid">Effect skipped. Check the margin expression. Use [MOS], [-MOF], [MOV], [MOS3], [MOS*2], [MOS/2] or [MOS^/2].</string>
 
 	<string name="tab_gurps_party">GM</string>
 	<string name="gurps_party_member">Party member</string>
@@ -970,7 +1057,10 @@
 	<string name="gurps_sequence_manual">Manual</string>
 	<string name="gurps_sequence_success">Success</string>
 	<string name="gurps_sequence_failure">Failure</string>
-	<string name="gurps_sequence_when_hint">Select which check result runs this action. Manual actions run only when clicked or dragged.</string>
+	<string name="gurps_sequence_tie">Tie</string>
+	<string name="gurps_sequence_contest_invalid">Use one complete Contest immediately after the opening roll or linked ability.</string>
+	<string name="gurps_sequence_contest_target">Select one or more other combatants for this contest.</string>
+	<string name="gurps_sequence_when_hint">Choose the opening roll or contest outcome. Tie applies to Quick and Regular Contests. Resistance ties count as Failure. Manual actions run only when clicked or dragged.</string>
 	<string name="gurps_sequence_invalid">Check the ability level and linked action expressions.</string>
 
 	<string name="gurps_sequence_changed">The sequence settings changed while a roll was pending.</string>

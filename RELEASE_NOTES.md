@@ -68,7 +68,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Fatigued and Half Move & Dodge are removed on recovery.
 - **Defenses after effects:** the GM's combat tracker and the locked character sheet show Dodge, Parry and Block after `DEF` effects, with the defense as written in the tooltip.
 - **Rolls after effects:** hovering over a roll shows it after the character's effects, when they change it: the value an attribute, skill, spell, power, attack, parry or defense roll will be made against, or the dice of a damage, reaction or initiative roll. Effects that depend on a target or attacker are not counted until the roll is made, and one-use effects are not spent by looking.
-- **HT rolls after injury (B419-B423):** knockdown and stunning on a major wound or a hit to the head or vitals (at -10 for the skull or eye, and -5 for the face or vitals), consciousness when acting at 0 HP or less, death rolls at each multiple of -HP, and recovery from stun. Failures add Physical Stun, Prone, Unconscious, Mortally Wounded or Dead. Option "GURPS: Injury Follow-up Rolls" chooses who gets them: All (the default), PCs Only, NPCs Only or Off.
+- **HT rolls after injury (B419-B423):** knockdown and stunning on a major wound or a hit to the head or vitals (at -10 for the skull or eye, and -5 for the face or vitals), consciousness when acting at 0 HP or less, death rolls at each multiple of -HP, and recovery from stun. Failures add Physical Stun, Prone, Unconscious, Mortally Wounded or Dead. Option "GURPS: Automate Injury Resolution" chooses who gets them: All (the default), PCs Only, NPCs Only or Off.
 - **Manual rolls** wait in the combat tracker under the combatant with the attribute, modifier, and target number. The GM sees them all, and players see public checks for their own characters. Rolling one applies its result.
 - Per User options choose, roll by roll, whether a roll is automatic (On, the default) or manual (Off): "GURPS: Automate Knockdown Rolls", "Automate Consciousness Rolls", "Automate Death Rolls" and "Automate Stun Recovery Rolls". Each player's settings apply to the characters they own once they connect, and the GM's to everyone else.
 - A player character's automatic HT rolls after injury are thrown by its player's client, with the player's dice. The GM throws them when the player is not connected, or leaves before the result is back. A roll with no result after 30 seconds moves to the combat tracker. Other injury rolls can proceed while a held action still waits for its consciousness result.
@@ -122,6 +122,8 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 ## Fixes
 
 ### Rolls and combat
+- A failed chat message no longer stops attack or defense resolution, damage review, healing or injury follow-ups.
+- Repeated linked damage and healing results for the same step and target are ignored.
 - Rolls from CT weapon and attack lines, including module NPCs, post results and apply damage.
 - Damage with a space before the adds or armor divisor, such as "sw +2 cut" or "thr (2) imp", no longer counts them twice.
 - Ongoing damage rolled at 0 or less shows the minimum of 1 in chat, the same as the damage applied. Crushing damage can still be 0.

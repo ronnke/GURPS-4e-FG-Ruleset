@@ -3,18 +3,28 @@
 -- attribution and copyright information.
 --
 
-local _rSource, _sStep;
+local _rSource, _sStep, _sContest, _sPendingDefense, _sSheetAttack;
 local _bSubmitted = false;
 
 function setData(rRoll, rSource, aTargets)
+	_sContest = rRoll.sGurpsContest;
+	_sPendingDefense = Session.IsHost and rRoll.sPendingDefense;
+	_sSheetAttack = rRoll.sDefenseAttack and DefenseQueueManager.getSheetAttackPath(
+		ActorManager.getCTNodeName(rSource), rRoll.sDefenseAttack);
 	if rRoll.sGurpsStep and AbilitySequenceManager.getCurrentStep(rSource, rRoll.sGurpsStep) then
 		_rSource, _sStep = rSource, rRoll.sGurpsStep;
 	end
 	super.setData(rRoll, rSource, aTargets);
+	if rRoll.sGurpsOpponent then
+		desc.setValue(string.format("%s [%s]", rRoll.sDesc, rRoll.sGurpsOpponent));
+	end
 end
 
 local function submit(fn)
-	if _sStep and not AbilitySequenceManager.getCurrentStep(_rSource, _sStep) then
+	if (_sPendingDefense and not DB.findNode(_sPendingDefense))
+			or (_sSheetAttack and not DB.findNode(_sSheetAttack))
+			or (_sStep and not AbilitySequenceManager.getCurrentStep(_rSource, _sStep))
+			or (_sContest and not Session.IsHost and not ContestPromptManager.getPrompt(_sContest)) then
 		self.closeEntry();
 		return;
 	end
@@ -38,7 +48,14 @@ end
 
 function onClose()
 	super.onClose();
-	if not _bSubmitted and _sStep then
+	if _bSubmitted then
+		return;
+	end
+	if _sPendingDefense then
+		DefenseQueueManager.cancelPendingRoll(_sPendingDefense);
+	elseif _sStep then
 		AbilitySequenceManager.cancelManualStep(_rSource, _sStep);
+	elseif _sContest then
+		ActionContest.cancel(_sContest);
 	end
 end

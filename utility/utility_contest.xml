@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<!--
+	Please see the license.html file included with this distribution for
+	attribution and copyright information.
+-->
+
+<root>
+	<windowclass name="gurps_contest_prompt">
+		<frame>utilitybox</frame>
+		<placement>
+			<size width="396" height="218" />
+			<nosave />
+		</placement>
+		<sizelimits>
+			<minimum width="396" height="218" />
+			<maximum width="396" height="350" />
+			<dynamic resize="vertical" />
+		</sizelimits>
+		<script file="utility/scripts/contest_prompt.lua" />
+		<sheetdata>
+			<windowtitlebar_utilitybox name="title" />
+			<windowmenubar_utilitybox name="menubar" />
+			<genericcontrol name="detailsframe">
+				<bounds>22,34,-22,-62</bounds>
+				<frame name="groupbox" />
+				<disabled />
+			</genericcontrol>
+			<stringcontrol name="participants">
+				<bounds>42,50,312,44</bounds>
+				<font>sheettext</font>
+				<center /><multilinespacing>19</multilinespacing><readonly /><nodrag />
+			</stringcontrol>
+			<stringcontrol name="check">
+				<bounds>42,100,312,24</bounds>
+				<font>sheetlabel</font>
+				<center /><readonly /><nodrag />
+			</stringcontrol>
+			<button_ct_defense name="dodge">
+				<anchored position="insidetopleft" offset="42,100" width="96" height="24" />
+				<invisible />
+			</button_ct_defense>
+			<button_ct_defense name="block">
+				<anchored to="dodge" position="righthigh" offset="12" width="96" height="24" />
+				<invisible />
+			</button_ct_defense>
+			<button_ct_defense name="parry">
+				<anchored to="block" position="righthigh" offset="12" width="96" height="24" />
+				<invisible />
+			</button_ct_defense>
+			<windowlist name="weaponparries">
+				<bounds>42,136,-62,-80</bounds>
+				<class>ct_listitem_weaponparry</class>
+				<invisible />
+				<sortby><control>weaponmode</control></sortby>
+			</windowlist>
+			<scrollbar name="parryscroll">
+				<anchored to="weaponparries" />
+				<target>weaponparries</target>
+				<invisible />
+			</scrollbar>
+			<button_text name="pass">
+				<anchored position="insidebottomleft" offset="46,29" width="142" height="26" />
+				<state textres="gurps_action_contest_pass" />
+				<script>
+					function onButtonPress()
+						window.close();
+					end
+				</script>
+			</button_text>
+			<button_text name="roll">
+				<anchored position="insidebottomright" offset="46,29" width="142" height="26" />
+				<state textres="gurps_action_contest_roll" />
+				<script>
+					function onButtonPress()
+						window.processRoll();
+					end
+				</script>
+			</button_text>
+		</sheetdata>
+	</windowclass>
+</root>

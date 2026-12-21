@@ -308,7 +308,7 @@ function applyAction(rActor, sUser, sId, fnDropped)
 		nodePending = InjuryRollPendingManager.addPending(rActor, rRoll);
 		if nodePending then
 			tWaiter.sPendingNode = DB.getPath(nodePending);
-			ActionInjury.remind(rActor, rRoll);
+			RollPresentationManager.present("injury reminder", ActionInjury.remind, rActor, rRoll);
 		else
 			ConsciousnessManager.resolveWaiter(rActor, false);
 		end

@@ -20,6 +20,6 @@ function onRoll(rSource, rTarget, rRoll)
 		return;
 	end
 
-	local rMessage, nTotal, nTarget = ActionsManagerGURPS4e.createAttackMessage(rSource, rTarget, rRoll);
+	local rMessage, nTotal, nTarget = RollPresentationManager.getAttackResult(rSource, rTarget, rRoll);
 	DefenseQueueManager.outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget);
 end

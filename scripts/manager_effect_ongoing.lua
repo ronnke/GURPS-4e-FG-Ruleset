@@ -101,13 +101,9 @@ function throwEffectDice(rTarget, tCompData, nMod, tRoll)
 	ActionsManager.actionDirect(nil, "effectdice", { rRoll }, rTarget);
 end
 
-function onEffectDiceRoll(_, rTarget, rRoll)
-	local nTotal = tonumber(rRoll.nTotal) or 0;
-	local bHeal = (rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_HEAL);
-
+local function outputEffectDiceMessage(rTarget, rRoll, bHeal, bPrivateResult)
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(nil, rRoll);
 	rMessage.sender = nil;
-	local bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(nil, rTarget, rRoll.bPrivateResult);
 	if bPrivateResult then
 		rMessage.secret = true;
 	end
@@ -117,6 +113,13 @@ function onEffectDiceRoll(_, rTarget, rRoll)
 	rMessage.text = string.format(Interface.getString(bHeal and "effectdice_message_heal" or "effectdice_message_hit"),
 		rRoll.sEffect or "", rTarget and ActorManager.resolveDisplayName(rTarget) or "");
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+end
+
+function onEffectDiceRoll(_, rTarget, rRoll)
+	local nTotal = tonumber(rRoll.nTotal) or 0;
+	local bHeal = (rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_HEAL);
+	local bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(nil, rTarget, rRoll.bPrivateResult);
+	RollPresentationManager.present("effect dice", outputEffectDiceMessage, rTarget, rRoll, bHeal, bPrivateResult);
 
 	if bHeal then
 		if rTarget and (nTotal > 0) then

@@ -89,14 +89,14 @@ function onRoll(rSource, _, rRoll)
 		return;
 	end
 
-	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
 	local nMod = tonumber(rRoll.nMod) or 0;
 	local nTotal = ActionInitiative.getInitBonus(ActionsManagerGURPS4e.total(rRoll) - nMod, nMod, rRoll);
 
 	ActionInitiative.notifyApply(rSource, rRoll, nTotal);
 
+	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
 	rMessage.text = string.format("%s [ %+g ]", rMessage.text, nTotal);
-	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
+	RollPresentationManager.presentRoll(rRoll, rMessage);
 end
 
 function notifyApply(rSource, rRoll, nTotal)

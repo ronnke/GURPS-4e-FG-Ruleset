@@ -1,0 +1,87 @@
+local result = ActionsManagerGURPS4e.getRollResult
+local function contest(mode, skill, total, resistance, opposing, outcome, victory, cap)
+	local context = {tOpening=result(total, skill)}
+	ActionsManagerGURPS4e.applyOpeningCap(context, cap)
+	ContestManager.resolve(context, mode, opposing and result(opposing, resistance))
+	assert(context.sOutcome == outcome and context.nMOV == victory)
+	assert(context.tMargins.nMOV == victory and context.tMargins.nMOS == context.tOpening.nMOS
+			and context.tMargins.nMOF == context.tOpening.nMOF)
+	return context
+end
+
+contest("", 15, 11, 13, 11, "success", 2)
+contest("", 15, 11, 13, 15, "success", 6)
+contest("", 10, 12, 10, 15, "success", 3)
+contest("", 10, 15, 10, 12, "failure", 0)
+contest("", 10, 15, 13, 11, "failure", 0)
+contest("", 12, 10, 14, 12, "tie", 0)
+contest("", 12, 14, 14, 16, "tie", 0)
+contest("", 10, 4, 20, 10, "failure", 0)
+contest("", 20, 17, 12, 12, "failure", 0)
+contest("", 12, 12, 20, 18, "success", 0)
+print("PASS Quick Contests compare both successes and both failures, ordinary ties and automatic outcomes")
+
+contest("resist", 10, 12, 10, nil, "failure", 0)
+contest("resist", 12, 10, 14, 12, "failure", 0)
+contest("resist", 20, 10, 15, 9, "success", 4)
+local capped = contest("resist", 20, 10, 15, 9, "failure", 0, 16)
+assert(capped.nUncapped == 20 and capped.tOpening.nTarget == 16 and capped.tMargins.nMOS == 6)
+local high = contest("resist", 20, 10, 18, 12, "failure", 0, 16)
+assert(high.tOpening.nTarget == 16 and high.tOpposing.nTarget == 18 and high.tMargins.nMOS == 6)
+local low = contest("resist", 13, 11, 15, 16, "success", 3, 14)
+assert(low.tOpening.nTarget == 13 and not low.nUncapped)
+assert(not contest("resist", 18, 11, 20, 15, "success", 2, 18).nUncapped)
+assert(contest("resist", 20, 13, 18, nil, "failure", 0, 12).tMargins.nMOF == 1)
+assert(contest("", 20, 13, 14, 18, "success", 3, 12).tMargins.nMOF == 1)
+print("PASS a fixed cap can reduce only the originating score, even against stronger opponents")
+
+local function regular(a, b, x, y, cap)
+	local context = {tOpening=result(x, a)}
+	ActionsManagerGURPS4e.applyOpeningCap(context, cap)
+	ContestManager.resolve(context, "regular", result(y, b))
+	assert(context.nMOV == nil and context.nDifference == nil)
+	assert(context.tMargins.nMOV == nil and context.tMargins.nMOS == context.tActing.nMOS
+		and context.tMargins.nMOF == context.tActing.nMOF)
+	return context
+end
+for _,case in ipairs({{5,3,12,10}, {6,6,10,10}, {6,7,6,7}, {13,14,13,14}, {14,14,10,10},
+		{19,16,13,10}, {21,20,11,10}, {21,22,10,10}, {500,600,10,12}, {37,23,16,10}}) do
+	local a,b,x,y = unpack(case)
+	local left,right = ContestManager.getRegularScores(a,b)
+	assert(left == x and right == y)
+	left,right = ContestManager.getRegularScores(b,a)
+	assert(left == y and right == x)
+end
+assert(regular(20,15,12,9).sOutcome == "tie")
+assert(regular(20,15,12,9,16).sOutcome == "failure")
+local highRegular = regular(37,23,11,9,23)
+assert(highRegular.tOpening.nTarget == 23 and highRegular.tActing.nTarget == 10 and highRegular.nDefense == 10)
+assert(highRegular.sOutcome == "failure" and highRegular.tMargins.nMOF == 1)
+print("PASS the optional opening cap precedes both Regular Contest extreme score adjustments")
+assert(regular(5,3,10,11).sOutcome == "success")
+assert(regular(19,16,14,10).sOutcome == "failure")
+assert(regular(600,500,12,11).sOutcome == "success")
+print("PASS Regular Contest extreme score boundaries, proportional rounding and adjusted results")
+for x=3,18 do
+	for y=3,18 do
+		local context = regular(13,12,x,y)
+		local success, opposing = x <= 13, y <= 12
+		assert(context.sOutcome == (success == opposing and "tie" or success and "success" or "failure"))
+	end
+end
+assert(regular(13,20,11,17).sOutcome == "success")
+assert(regular(2,8,4,6).sOutcome == "tie")
+print("PASS Regular Contest checks every pair of 3d6 totals, tying matched outcomes regardless of margins or criticals")
+
+local margins = {nMOV=5, nMOS=7, nMOF=0}
+assert(EffectAmountManager.resolveRollMargins("MOVE: [MOV]; DX: [MOVE]", margins) == "MOVE: 5; DX: [MOVE]")
+assert(EffectAmountManager.resolveRollMargins("[MOV] [-MOV] [MOV*2] [MOV/2] [MOV^/2] [MOV3] [MOS] [MOF]", margins)
+		== "5 -5 10 2 3 3 7 0")
+for tag,value in pairs({["[MOV]"]=5, ["[MOV*2]"]=10, ["[MOV/2]"]=2, ["[MOV^/2]"]=3, ["[MOV3]"]=3}) do
+	local n, expr = EffectDurationManager.parseActionDuration(tag)
+	assert(n == 0 and expr == tag and EffectDurationManager.resolveActionDuration(expr, margins) == value)
+end
+assert(not EffectDurationManager.resolveActionDuration("[MOV]", capped.tMargins))
+local plain, reason = EffectAmountManager.resolveRollMargins("DR: [MOV]", result(8, 12))
+assert(not plain and reason == "gurps_action_victory_missing")
+print("PASS MOV amounts, rounding, caps and duration arithmetic distinguish zero victory from a missing contest")
