@@ -139,7 +139,7 @@ function finish(sPending, rRoll, bAnswered)
 		return;
 	end
 	tContext.sDefense = rRoll.sType;
-	tContext.tDefense = ActionsManagerGURPS4e.getRollResult(nTotal, nTarget);
+	tContext.tDefense = ActionsManagerGURPS4e.getRollResult(nTotal, nTarget, true);
 	if not tContext.tDefense.bSuccess then
 		publishUndefendedHits(tContext);
 	elseif tContext.nPotentialHits == 1 then

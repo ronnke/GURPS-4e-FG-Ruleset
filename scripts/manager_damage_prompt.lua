@@ -27,6 +27,33 @@ function getHostList(nodeCT)
 	return RequestManager.getHostList(HOST_QUEUE, nodeCT, _tHostPending);
 end
 
+local function combatant(sPath)
+	local rActor = ActorManager.resolveActor(sPath);
+	if rActor and ActorManager.getCTNodeName(rActor) == sPath then
+		return rActor;
+	end
+end
+
+local function sendToOwner(t, rAttacker, sOwner)
+	t.type, t.sUser = PROMPT, sOwner;
+	t.sCharacter = ActorManager.getCreatureNodeName(rAttacker);
+	t.bSecret, t.sShownDamage = nil, nil;
+	Comm.deliverOOBMessage(t, sOwner);
+end
+
+local function returnToOwner(t)
+	local rAttacker, rDefender = combatant(t.sAttacker), combatant(t.sDefender);
+	local sOwner = rAttacker and rDefender and RequestManager.getActiveOwner(rAttacker);
+	if not sOwner then
+		return false;
+	end
+	if AttackResolutionManager.isPublic(rAttacker, rDefender, t.bSecret) then
+		sendToOwner(t, rAttacker, sOwner);
+	end
+	ChatManager.SystemMessage(string.format(Interface.getString("damage_prompt_returned"), sOwner, ActorManager.resolveDisplayName(rAttacker)));
+	return true;
+end
+
 function answerHost(sPath, bRoll)
 	if not Session.IsHost then
 		return;
@@ -34,7 +61,7 @@ function answerHost(sPath, bRoll)
 	local t = RequestManager.take(_tHostPending, sPath);
 	if t then
 		DB.deleteNode(sPath);
-		if bRoll and OptionsManager.isOption("PROMPTDMG", "prompt") then
+		if bRoll and OptionsManager.isOption("PROMPTDMG", "prompt") and not returnToOwner(t) then
 			DamagePromptManager.perform(t);
 		end
 	end
@@ -87,13 +114,6 @@ function onTabletopInit()
 			ContestPromptManager.dismissMatching(function(t) return t.bDamage and t.sCharacter == "charsheet." .. sIdentity; end);
 		end
 	end);
-end
-
-local function combatant(sPath)
-	local rActor = ActorManager.resolveActor(sPath);
-	if rActor and ActorManager.getCTNodeName(rActor) == sPath then
-		return rActor;
-	end
 end
 
 -- Never trust a mode from another actor, or silently substitute a different
@@ -337,9 +357,7 @@ function onResolved(tContext)
 	end
 	if sOwner then
 		if getMode(rAttacker, t) then
-			t.type, t.sUser = PROMPT, sOwner;
-			t.sCharacter = ActorManager.getCreatureNodeName(rAttacker);
-			Comm.deliverOOBMessage(t, sOwner);
+			sendToOwner(t, rAttacker, sOwner);
 		end
 		return;
 	end

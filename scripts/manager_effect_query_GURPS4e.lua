@@ -73,6 +73,28 @@ function buildDescriptorSet(tDescriptors)
 	return tSet;
 end
 
+local function hasDescriptor(tDescriptors, sWord)
+	if sWord:match("^%b()$") and tDescriptors[StringManager.trim(sWord:sub(2, -2))] then
+		return true;
+	end
+	return tDescriptors[sWord] == true;
+end
+
+local function matchCommaName(tDescriptors, tFilters)
+	local sFilters = string.format(", %s,", table.concat(tFilters, ", ")):lower();
+	for sName in pairs(tDescriptors) do
+		if sName:find(",", 1, true) then
+			local sFilter = sName:gsub("%s*,%s*", ", ") .. ",";
+			if sFilters:find(", !" .. sFilter, 1, true) then
+				return true, true;
+			elseif sFilters:find(", " .. sFilter, 1, true) then
+				return true, false;
+			end
+		end
+	end
+	return false, false;
+end
+
 function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
 	local tFilters = tCompData and tCompData.remainder or {};
 	if tCompData and tCompData.sSet then
@@ -83,8 +105,11 @@ function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
 		end
 	end
 
+	local bMatched, bExcluded = matchCommaName(tDescriptors, tFilters);
+	if bExcluded then
+		return false;
+	end
 	local bRequired = false;
-	local bMatched = false;
 	for _,s in ipairs(tFilters) do
 		local sWord = StringManager.trim(s or ""):lower();
 		local bNegated = StringManager.startsWith(sWord, "!");
@@ -97,14 +122,12 @@ function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
 			end
 		elseif sWord ~= "" then
 			if bNegated then
-				if tDescriptors[sWord] then
+				if hasDescriptor(tDescriptors, sWord) then
 					return false;
 				end
 			else
 				bRequired = true;
-				if tDescriptors[sWord] then
-					bMatched = true;
-				end
+				bMatched = bMatched or hasDescriptor(tDescriptors, sWord);
 			end
 		end
 	end
@@ -156,6 +179,43 @@ function getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts,
 		end
 	end
 	return tAmounts;
+end
+
+--
+-- Limited uses
+--
+
+function recordUses(tCheckData, tUses)
+	if tCheckData.bIgnoreExpire or (tCheckData.tTagOptions and tCheckData.tTagOptions.bIgnoreExpire) then
+		return;
+	end
+	for nEffect,tMatch in pairs(tCheckData.tMatch) do
+		local nodeEffect = tCheckData.tEffectsData[nEffect].node;
+		for _,nPart in ipairs(tMatch) do
+			tUses[nodeEffect] = tUses[nodeEffect] or {};
+			tUses[nodeEffect][nPart] = true;
+		end
+	end
+end
+
+function spendUses(tUses)
+	for nodeEffect,tParts in pairs(tUses) do
+		EffectManagerGURPS4e.spendEffectParts(nodeEffect, tParts);
+	end
+end
+
+function spendEffectParts(nodeEffect, tParts)
+	local tOrder = {};
+	for nPart in pairs(tParts) do
+		table.insert(tOrder, nPart);
+	end
+	table.sort(tOrder, function(a, b) return a > b; end);
+
+	local bEachPart = (DB.getValue(nodeEffect, "isactive", 0) == 1) and
+			(EffectVarManager.getEffectVarFromNode(nodeEffect, "sApply", "") == "single");
+	for i = 1, bEachPart and #tOrder or 1 do
+		EffectManager.applyEffectExpiration(nodeEffect, tOrder[i]);
+	end
 end
 
 --
@@ -216,8 +276,22 @@ end
 -- Immunity
 --
 
+local function hasOnlyExclusions(tFilters)
+	for _,s in ipairs(tFilters) do
+		if not StringManager.trim(s):match("^!") then
+			return false;
+		end
+	end
+	return #tFilters > 0;
+end
+
 function hasImmunity(rActor, tDescriptors, rSource)
-	return #EffectManagerGURPS4e.getEffectComps(rActor, EffectManagerGURPS4e.TAG_IMMUNE, tDescriptors, rSource, { bIgnoreExpire = true }) > 0;
+	for _,tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rActor, EffectManagerGURPS4e.TAG_IMMUNE, tDescriptors, rSource, { bIgnoreExpire = true })) do
+		if not hasOnlyExclusions(tComp.remainder or {}) then
+			return true;
+		end
+	end
+	return false;
 end
 
 function getEffectNames(sEffect)

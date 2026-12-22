@@ -265,9 +265,14 @@ print("PASS Main keeps encumbered Move visible and shows adjusted Move in the to
 linked = false
 callbacks[CombatManager.CT_LIST .. "onChildDeleted"]()
 assert(not callbacks[tracker.path .. ".effectsonChildUpdate"])
+assert(row.per.value == "13" and row.per.color == green and row.target.value == "15")
+print("PASS Main previews Global Effects on members outside the tracker")
+local trackerEffects = effects.PER
+effects.PER = nil
+callbacks[CombatManager.CT_EFFECT_PARENT .. "onChildDeleted"]()
 assert(not row.per.color and row.per.value == "13" and row.per.tip == "Perception" and row.target.value == "13")
 assert(not row.move.color and row.move.tip == "5" and not row.dodge.color and row.dodge.value == "9")
-linked = true
+linked, effects.PER = true, trackerEffects
 callbacks[CombatManager.CT_LIST .. ".*.linkonUpdate"]()
 assert(row.per.value == "13" and row.per.color == green and row.dodge.color == red and row.target.value == "15")
 assert(row.move.value == "6/12" and row.move.color == red and row.move.tip == "Move: 5 after effects")
@@ -286,6 +291,13 @@ panel.attributemod.setValue(-2)
 panel.selectGroup(false)
 assert(row.target.value == "16" and labels.query.value == "Per +1" and ModifierStack.getSum() == 3)
 assert(row.per.value == "13" and hover(row.per, "Per") == "PER: 15 after effects")
+local sum = ModifierStack.getSum
+ModifierStack.getSum = function() error("typing was interrupted") end
+ModifierStackManagerGURPS4e.setEditing(true)
+callbacks[CombatManager.CT_EFFECT_PARENT .. "onChildUpdate"]()
+ModifierStackManagerGURPS4e.setEditing(false)
+ModifierStack.getSum = sum
+print("PASS party updates leave the Modifier box alone while the GM is typing in it")
 panel.secret.setValue(1)
 panel.rollGroup(false)
 assert(#rolls == 2 and rolls[1].nMod == 3 and rolls[2].nMod == 1 and rolls[1].bSecret)

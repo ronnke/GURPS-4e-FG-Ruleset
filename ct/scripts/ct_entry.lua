@@ -3,11 +3,12 @@
 -- attribution and copyright information.
 --
 
-local function setHealthHandlers(fn)
+local function setHandlers(fn)
 	local node = getDatabaseNode();
 	CombatManagerGURPS4e.setHealthHandlers(fn, node, self.onHealthChanged, self.onFatigueChanged);
 	fn(DB.getPath(node, "effects"), "onChildUpdate", self.onHealthChanged);
 	fn(DB.getPath(node, "effects"), "onChildDeleted", self.onHealthChanged);
+	fn(DB.getPath(node, "initresult"), "onUpdate", self.onTurnOrderChanged);
 end
 
 function onInit()
@@ -18,11 +19,15 @@ function onInit()
 	self.onHealthChanged();
 	self.onFatigueChanged();
 
-	setHealthHandlers(DB.addHandler);
+	setHandlers(DB.addHandler);
 end
 
 function onClose()
-	setHealthHandlers(DB.removeHandler);
+	setHandlers(DB.removeHandler);
+end
+
+function onTurnOrderChanged()
+	windowlist.applySort();
 end
 
 function onActiveChanged()
@@ -41,6 +46,12 @@ function getSectionToggle(sKey)
 	return (cButton.getValue() == 1);
 end
 
+local function updateDeleteButton(rActor)
+	if not self.isPC() then
+		idelete.setVisible(ActorManagerGURPS4e.isDyingOrDead(rActor));
+	end
+end
+
 function onHealthChanged()
 	local rActor = ActorManager.resolveActor(getDatabaseNode());
 	local _, sStatus, sColor = ActorManagerGURPS4e.getInjuryStatus(rActor);
@@ -48,10 +59,7 @@ function onHealthChanged()
 	hps.setColor(sColor);
 	status.setValue(sStatus);
 	ctstatus.subwindow.hpstatus.setColor(sColor);
-
-	if not self.isPC() then
-		idelete.setVisible(ActorManagerGURPS4e.isDyingOrDead(rActor));
-	end
+	updateDeleteButton(rActor);
 end
 
 function onFatigueChanged()
@@ -60,6 +68,7 @@ function onFatigueChanged()
 
 	fps.setColor(sColor);
 	ctstatus.subwindow.fpstatus.setColor(sColor);
+	updateDeleteButton(rActor);
 end
 
 function linkPCFields()

@@ -194,7 +194,6 @@ Extensions that call these scripts or functions by name need updating.
 
 | v3.19.2 | v3.20.0 |
 |---|---|
-| CharacterListManager2 | CharacterListManagerGURPS4e |
 | LanguageManager2 | LanguageManagerGURPS4e |
 | ModifierStack, replaced as a whole script | ModifierStackManagerGURPS4e, which replaces only `ModifierStack.addSlot` |
 | ActionDamage.handleApplyDamage | ActionDamage.handleApply |

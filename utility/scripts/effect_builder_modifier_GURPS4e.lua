@@ -29,16 +29,6 @@ end
 -- Filter words
 --
 
-local function splitWords(s)
-	local tWords = {};
-	for _,sWord in ipairs(StringManager.split(s or "", ",", true)) do
-		if sWord ~= "" then
-			table.insert(tWords, sWord);
-		end
-	end
-	return tWords;
-end
-
 local function getAppliesMode(tPart)
 	if #(tPart.tOnly or {}) > 0 then
 		return APPLIES_ONLY;
@@ -67,7 +57,7 @@ local function setFilters(tPart, sMode, sWords)
 	if sMode == APPLIES_ALL then
 		return;
 	end
-	for _,sWord in ipairs(splitWords(sWords)) do
+	for _,sWord in ipairs(EffectManagerGURPS4e.splitFilters(sWords)) do
 		local sExcept = sWord:match("^!%s*(.+)$");
 		if sMode == APPLIES_EXCEPT then
 			table.insert(tPart.tExcept, sExcept or sWord);
@@ -143,6 +133,7 @@ function refreshFields()
 	local bValue = bAmount and EffectBuilderManager.hasAmountValue(sAmount);
 	local bRound = bValue and EffectBuilderManager.hasRounding(tag.getValue(), sAmount);
 	local bWords = (applies.getValue() ~= APPLIES_ALL);
+	local bSelf = EffectBuilderManager.hasOtherParticipant(tag.getValue());
 	amount_label.setVisible(bAmount);
 	amount.setVisible(bAmount);
 	value.setVisible(bValue);
@@ -152,6 +143,8 @@ function refreshFields()
 	words.setVisible(bWords);
 	suggestions_label.setVisible(bWords);
 	suggestions.setVisible(bWords);
+	selftarget_label.setVisible(bSelf);
+	selftarget.setVisible(bSelf);
 end
 
 function onTagChanged()
@@ -189,13 +182,14 @@ function addWord(sWord)
 	if _bLoading or (sWord == "") then
 		return;
 	end
-	local tWords = splitWords(words.getValue());
+	local tWords = EffectManagerGURPS4e.splitFilters(words.getValue());
 	if not StringManager.contains(tWords, sWord) then
 		table.insert(tWords, sWord);
 	end
 	words.setValue(table.concat(tWords, ", "));
 	_bLoading = true;
 	suggestions.setValue("");
+	suggestions.refreshDisplay();
 	_bLoading = false;
 end
 
@@ -207,7 +201,7 @@ function onFieldChanged()
 	_tPart.sAmount = amount.getValue();
 	_tPart.sValue = value.isVisible() and value.getValue() or "";
 	_tPart.sRound = round.isVisible() and round.getValue() or "";
-	_tPart.sSelf = selftarget.getValue();
+	_tPart.sSelf = selftarget.isVisible() and selftarget.getValue() or "";
 	setFilters(_tPart, applies.getValue(), words.getValue());
 	parentcontrol.window.onPartChanged();
 end

@@ -3,10 +3,11 @@
 -- attribution and copyright information.
 --
 
-local function setHealthHandlers(fn)
+local function setHandlers(fn)
 	local node = getDatabaseNode();
 	CombatManagerGURPS4e.setHealthHandlers(fn, node, self.onInjuryChanged, self.onFatigueChanged);
 	fn(DB.getPath(node, "status"), "onUpdate", self.onInjuryChanged);
+	fn(DB.getPath(node, "initresult"), "onUpdate", self.onTurnOrderChanged);
 end
 
 function onInit()
@@ -14,14 +15,18 @@ function onInit()
 		super.onInit();
 	end
 
-	setHealthHandlers(DB.addHandler);
+	setHandlers(DB.addHandler);
 	self.onInjuryChanged();
 	self.onFatigueChanged();
 	self.updateInjuryRolls();
 end
 
 function onClose()
-	setHealthHandlers(DB.removeHandler);
+	setHandlers(DB.removeHandler);
+end
+
+function onTurnOrderChanged()
+	windowlist.applySort();
 end
 
 function onLinkChanged()

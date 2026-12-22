@@ -92,7 +92,7 @@ function getRapidFireHits(rRoll, nTotal, nTarget)
 	if not ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget) then
 		return 0;
 	end
-	local nShots = (tonumber(rRoll.nRoF) or 0) * (tonumber(rRoll.nRoFMultiplier) or 1);
+	local nShots = (tonumber(rRoll.nShotsFired) or tonumber(rRoll.nRoF) or 0) * (tonumber(rRoll.nRoFMultiplier) or 1);
 	local nHits = 1 + math.floor(math.max(0, nTarget - nTotal) / (tonumber(rRoll.nRcl) or 1));
 	return math.min(nHits, nShots);
 end
@@ -119,6 +119,9 @@ function onPostRoll(_, rRoll)
 		return;
 	end
 
-	local nAmmo = DB.getValue(nodeWeapon, "ammo", 0) - (tonumber(rRoll.nRoF) or 0);
-	DB.setValue(nodeWeapon, "ammo", "number", math.max(0, nAmmo));
+	local nAmmo = DB.getValue(nodeWeapon, "ammo", 0);
+	if nAmmo > 0 then
+		rRoll.nShotsFired = math.min(nAmmo, tonumber(rRoll.nRoF) or 0);
+		DB.setValue(nodeWeapon, "ammo", "number", nAmmo - rRoll.nShotsFired);
+	end
 end

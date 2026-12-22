@@ -4,6 +4,7 @@
 --
 
 DICE_MARK = "#";
+MIN_EFFECTIVE_SKILL = 3;
 
 function onInit()
 	local fnGetGroups = ActionsManager.getTargetingGroups;
@@ -153,37 +154,56 @@ end
 -- Success rolls (B345, B556)
 --
 
-function isRollSuccess(nTotal, nTarget)
+local _tInvoluntaryRolls = { dodge = true, parry = true, block = true, injuryroll = true, injuryrollmanual = true };
+
+function isInvoluntaryRoll(rRoll)
+	return _tInvoluntaryRolls[rRoll.sType] or (rRoll.sGurpsContest ~= nil);
+end
+
+function canAttemptRoll(nTarget, bInvoluntary)
+	return bInvoluntary or (nTarget >= ActionsManagerGURPS4e.MIN_EFFECTIVE_SKILL);
+end
+
+function isRollSuccess(nTotal, nTarget, bInvoluntary)
+	if not ActionsManagerGURPS4e.canAttemptRoll(nTarget, bInvoluntary) then
+		return false;
+	end
 	return nTotal <= 4 or (nTotal <= 16 and nTotal <= nTarget);
 end
 
-function isRollCriticalSuccess(nTotal, nTarget)
+function isRollCriticalSuccess(nTotal, nTarget, bInvoluntary)
+	if not ActionsManagerGURPS4e.canAttemptRoll(nTarget, bInvoluntary) then
+		return false;
+	end
 	return (nTotal <= 4) or ((nTotal <= 6) and ((nTarget - nTotal) >= 10));
 end
 
-function isRollCriticalFailure(nTotal, nTarget)
-	if ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget) then
+function isRollCriticalFailure(nTotal, nTarget, bInvoluntary)
+	if not ActionsManagerGURPS4e.canAttemptRoll(nTarget, bInvoluntary) or ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget, bInvoluntary) then
 		return false;
 	end
 	return (nTotal == 18) or ((nTotal == 17) and (nTarget <= 15)) or ((nTotal - nTarget) >= 10);
 end
 
-function getRollResult(nTotal, nTarget)
-	local bSuccess = ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget);
+function getRollResult(nTotal, nTarget, bInvoluntary)
+	local bSuccess = ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget, bInvoluntary);
 	-- Automatic success or failure can contradict the arithmetic difference.
 	-- Keep the actual outcome and give it zero margin in that case.
 	local nMOS = bSuccess and math.max(0, nTarget - nTotal) or 0;
 	local nMOF = not bSuccess and math.max(0, nTotal - nTarget) or 0;
 	return {
 		nTotal = nTotal, nTarget = nTarget, bSuccess = bSuccess,
-		bCriticalSuccess = ActionsManagerGURPS4e.isRollCriticalSuccess(nTotal, nTarget),
-		bCriticalFailure = ActionsManagerGURPS4e.isRollCriticalFailure(nTotal, nTarget),
+		bCriticalSuccess = ActionsManagerGURPS4e.isRollCriticalSuccess(nTotal, nTarget, bInvoluntary),
+		bCriticalFailure = ActionsManagerGURPS4e.isRollCriticalFailure(nTotal, nTarget, bInvoluntary),
 		nMOS = nMOS, nMOF = nMOF, nMargin = nMOS - nMOF,
 	};
 end
 
-function getRollResultText(nTotal, nTarget)
-	local tResult = ActionsManagerGURPS4e.getRollResult(nTotal, nTarget);
+function getRollResultText(nTotal, nTarget, bInvoluntary)
+	if not ActionsManagerGURPS4e.canAttemptRoll(nTarget, bInvoluntary) then
+		return string.format(Interface.getString("roll_result_notallowed"), ActionsManagerGURPS4e.MIN_EFFECTIVE_SKILL);
+	end
+	local tResult = ActionsManagerGURPS4e.getRollResult(nTotal, nTarget, bInvoluntary);
 	local sLabel;
 	if tResult.bSuccess then
 		if nTotal <= 4 then
@@ -396,14 +416,19 @@ function getRollQueryOptions(rRoll)
 end
 
 function getRollAmounts(rSource, rTarget, tSourceTags, tDescriptors, tTargetTags, tExtra)
+	local tQuery = { tUses = {} };
+	for k,v in pairs(tExtra or {}) do
+		tQuery[k] = v;
+	end
 	local tAmounts = nil;
 	local function addAmounts(rActor, tTags, rOther)
 		for _,sTag in ipairs(rActor and tTags or {}) do
-			tAmounts = EffectManagerGURPS4e.getEffectAmounts(rActor, sTag, tDescriptors, rOther, tExtra, tAmounts);
+			tAmounts = EffectManagerGURPS4e.getEffectAmounts(rActor, sTag, tDescriptors, rOther, tQuery, tAmounts);
 		end
 	end
 	addAmounts(rSource, tSourceTags, rTarget);
 	addAmounts(rTarget, tTargetTags, rSource);
+	EffectManagerGURPS4e.spendUses(tQuery.tUses);
 	return tAmounts or EffectManagerGURPS4e.getEffectAmounts(nil, "", tDescriptors);
 end
 
@@ -551,7 +576,7 @@ end
 --
 
 function applyPreviewEffects(rActor, rRoll, rTarget)
-	if not rRoll or not rActor or not ActorManager.getCTNode(rActor) then
+	if not rRoll or not rActor then
 		return false;
 	end
 	local fnMod = ActionsManager.getModHandler(rRoll.sType);
@@ -689,7 +714,7 @@ function setSuccessRollText(rMessage, rTarget, rRoll, sLabel, sTargetFlag)
 		sWork,
 		nTarget,
 		sTargetFlag or "",
-		ActionsManagerGURPS4e.getRollResultText(nTotal, nTarget)
+		ActionsManagerGURPS4e.getRollResultText(nTotal, nTarget, ActionsManagerGURPS4e.isInvoluntaryRoll(rRoll))
 	);
 	return nTotal, nTarget;
 end
@@ -750,10 +775,11 @@ function outputInjuryResult(rSource, rTarget, tApplyData)
 	local bIncludesInjury = (tApplyData.sPool ~= "CP") or (tApplyData.tHit and tApplyData.tHit.bIncludesInjury);
 	local bShortOnly = bFullToPlayers and not tApplyData.bHealing and bIncludesInjury and
 		ActionsManagerGURPS4e.hideInjuryDetails(rTarget);
+	local bPrivateNotes = tApplyData.bPrivateNotes or ActionsManagerGURPS4e.hideInjuryDetails(rTarget);
 	local rMessageNotes;
 	if (tApplyData.sNotes or "") ~= "" then
 		local sNotes = string.format("( %s)", tApplyData.sNotes);
-		if tApplyData.bPrivateNotes and bFullToPlayers and not bShortOnly then
+		if bPrivateNotes and bFullToPlayers and not bShortOnly then
 			rMessageNotes = { font = rMessageGM.font, icon = rMessageGM.icon, text = sTarget .. " " .. sNotes, secret = true };
 		else
 			rMessageGM.text = rMessageGM.text .. "\n" .. sNotes;

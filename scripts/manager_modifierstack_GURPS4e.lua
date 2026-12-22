@@ -5,8 +5,18 @@
 
 MAX_SLOTS = 10;
 
+local _bEditing = false;
+
 function onInit()
 	ModifierStack.addSlot = ModifierStackManagerGURPS4e.addSlot;
+end
+
+function isEditing()
+	return _bEditing;
+end
+
+function setEditing(bEditing)
+	_bEditing = bEditing;
 end
 
 -- Replaces ModifierStack.addSlot

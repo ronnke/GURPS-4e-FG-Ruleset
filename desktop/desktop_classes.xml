@@ -30,8 +30,13 @@
 						end
 					end
 				end
+				function onGainFocus()
+					super.onGainFocus();
+					ModifierStackManagerGURPS4e.setEditing(true);
+				end
 				function onLoseFocus()
 					super.onLoseFocus();
+					ModifierStackManagerGURPS4e.setEditing(false);
 					local w = PartyManagerGURPS4e.getMainRolls();
 					if w then
 						w.onStackChanged();
@@ -45,4 +50,9 @@
 			<bounds>9,34,90,12</bounds>
 		</modifierstack_label_step>
 	</template>
+	<windowclass name="modifierstack" merge="join">
+		<sizelimits>
+			<minimum width="110" height="62" />
+		</sizelimits>
+	</windowclass>
 </root>

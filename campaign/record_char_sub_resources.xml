@@ -79,15 +79,26 @@
 
 			<number_listitem_right name="resource_level">
 				<script>
+					local _sResource;
+
 					function onInit()
 						if super and super.onInit then
 							super.onInit();
 						end
-						onValueChanged();
+						_sResource = DB.getPath(window.getDatabaseNode());
+						DB.addHandler(_sResource, "onChildAdded", self.updateColor);
+						DB.addHandler(_sResource, "onChildUpdate", self.updateColor);
+						self.updateColor();
 					end
-					function onValueChanged()
-						local nodeResource = DB.getChild(getDatabaseNode(), "..");
-						setColor(CharManager.getResourceColor(nodeResource));
+					function onClose()
+						if super and super.onClose then
+							super.onClose();
+						end
+						DB.removeHandler(_sResource, "onChildAdded", self.updateColor);
+						DB.removeHandler(_sResource, "onChildUpdate", self.updateColor);
+					end
+					function updateColor()
+						setColor(CharManager.getResourceColor(window.getDatabaseNode()));
 					end
 				</script>
 				<anchored width="40" />

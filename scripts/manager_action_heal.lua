@@ -131,7 +131,7 @@ end
 --
 
 function getHealTotal(rRoll)
-	local nTotal = ActionsManagerGURPS4e.total(rRoll);
+	local nTotal = math.floor(ActionsManagerGURPS4e.total(rRoll));
 	local nMult = tonumber(rRoll.nMultiplier);
 	if nMult then
 		nTotal = EffectManagerGURPS4e.roundValue(nTotal * nMult, rRoll.sMultRound);

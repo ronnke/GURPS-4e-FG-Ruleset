@@ -7,6 +7,7 @@ DEFAULT_BASIS_NAME = "Attribute";
 
 local MIN_ABILITY_NAME_LENGTH = 3;
 local DEFAULT_NEW_ABILITY_POINTS = 1;
+local MIN_WILDCARD_POINTS = 3;
 
 local _tBasisNames = {
 	["st"] = "ST", ["dx"] = "DX", ["iq"] = "IQ", ["ht"] = "HT",
@@ -506,6 +507,11 @@ end
 -- Abilities added from library records
 --
 
+local function getNewAbilityPoints(sName)
+	local tName = CharAbilityManager.parseAbilityExpression(sName);
+	return tName and tName.wild and MIN_WILDCARD_POINTS or DEFAULT_NEW_ABILITY_POINTS;
+end
+
 local function createAbility(nodeChar, sList, nodeAbility)
 	local nodeNew = DB.createChild(DB.createChild(nodeChar, "abilities." .. sList));
 	DB.setValue(nodeNew, "name", "string", DB.getValue(nodeAbility, "name", ""));
@@ -516,7 +522,7 @@ end
 
 local function setNewAbilityLevelData(nodeNew, sType, sDefaults)
 	DB.setValue(nodeNew, "type", "string", CharAbilityManager.normalizeType(sType) or "");
-	DB.setValue(nodeNew, "points", "number", DEFAULT_NEW_ABILITY_POINTS);
+	DB.setValue(nodeNew, "points", "number", getNewAbilityPoints(DB.getValue(nodeNew, "name", "")));
 	if sDefaults then
 		DB.setValue(nodeNew, "defaults", "string", sDefaults);
 	end
@@ -559,7 +565,7 @@ local function addNPCAbility(nodeChar, nodeAbility, sTypeField, sDefaultField)
 	local sName = DB.getValue(nodeAbility, "name", "");
 	local sType = sTypeField and DB.getValue(nodeAbility, sTypeField, "") or "";
 	local sDefaults = sDefaultField and DB.getValue(nodeAbility, sDefaultField, "") or "";
-	local tInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, sType, DEFAULT_NEW_ABILITY_POINTS, sName, sDefaults, 0);
+	local tInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, sType, getNewAbilityPoints(sName), sName, sDefaults, 0);
 	local nLevel = tInfo and tInfo.level
 			or math.max((CharAbilityManager.getBestDefault(nodeChar, sName, sDefaults)), DB.getValue(nodeAbility, "otherlevel", 0));
 

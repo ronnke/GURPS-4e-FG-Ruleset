@@ -10,6 +10,7 @@ local _tEncumbranceLevelNames = { [0] = "None", "Light", "Medium", "Heavy", "X-H
 local _bSettingLevels = false;
 
 function onInit()
+	GameManager.setOption("encloadnoround", true);
 	CharEncumbranceManager.addCustomCalc(CharEncumbranceManagerGURPS4e.calcEncumbrance);
 end
 
@@ -32,7 +33,9 @@ function onTabletopInit()
 		end
 	end
 
-	CharEncumbranceManagerGURPS4e.initDodgeBase();
+	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
+		CharEncumbranceManagerGURPS4e.initCharacter(nodeChar);
+	end
 end
 
 --
@@ -48,7 +51,7 @@ function calcBasicLift(nST)
 end
 
 function formatWeight(nWeight)
-	return string.format("%g", math.floor(nWeight * 10 + 0.5) / 10);
+	return (string.format("%.1f", math.floor(nWeight * 10 + 0.5) / 10):gsub("%.0$", ""));
 end
 
 function parseWeight(sWeight)
@@ -116,6 +119,10 @@ function getDodgeBase(nodeChar)
 	return math.floor(nBasicSpeed) + 3;
 end
 
+local function getLevelDodge(nDodge, nLevel)
+	return math.max((nDodge > 0) and 1 or 0, nDodge - nLevel);
+end
+
 -- Some exports omit the encumbrance table. Rebuild absent values only,
 -- before recalculation can replace current Move and Dodge with zero.
 function restoreMissingLevels(nodeChar)
@@ -146,7 +153,7 @@ function restoreMissingLevels(nodeChar)
 	for i = 0, 4 do
 		local sPrefix = "encumbrance.enc" .. i;
 		fill(sPrefix .. "_move", "string", tMoves[i]);
-		fill(sPrefix .. "_dodge", "number", math.max(0, nDodge - i));
+		fill(sPrefix .. "_dodge", "number", getLevelDodge(nDodge, i));
 		if nLift > 0 then
 			fill(sPrefix .. "_weight", "string", CharEncumbranceManagerGURPS4e.formatWeight(nLift * _tEncumbranceMultipliers[i + 1]));
 		end
@@ -157,14 +164,12 @@ function restoreMissingLevels(nodeChar)
 	end
 end
 
-function initDodgeBase()
-	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
-		CharEncumbranceManagerGURPS4e.restoreMissingLevels(nodeChar);
-		if not DB.getChild(nodeChar, "encumbrance.dodgebase") then
-			local nBase = CharEncumbranceManagerGURPS4e.getDodgeBase(nodeChar);
-			if nBase and (DB.getValue(nodeChar, "encumbrance.enc0_dodge", 0) ~= 0) then
-				DB.setValue(nodeChar, "encumbrance.dodgebase", "number", nBase);
-			end
+function initCharacter(nodeChar)
+	CharEncumbranceManagerGURPS4e.restoreMissingLevels(nodeChar);
+	if not DB.getChild(nodeChar, "encumbrance.dodgebase") then
+		local nBase = CharEncumbranceManagerGURPS4e.getDodgeBase(nodeChar);
+		if nBase and (DB.getValue(nodeChar, "encumbrance.enc0_dodge", 0) ~= 0) then
+			DB.setValue(nodeChar, "encumbrance.dodgebase", "number", nBase);
 		end
 	end
 end
@@ -193,7 +198,7 @@ function onNoEncumbranceDodgeChange(nodeField)
 	local nDodge = DB.getValue(nodeField, "", 0);
 	local tDodges = {};
 	for nLevel = 1, 4 do
-		tDodges[nLevel] = nDodge - nLevel;
+		tDodges[nLevel] = getLevelDodge(nDodge, nLevel);
 	end
 	setLevelFields(DB.getChild(nodeField, "..."), "_dodge", "number", tDodges);
 end
@@ -205,7 +210,7 @@ end
 function calcEncumbrance(nodeChar)
 	local nEncumbrance = CharEncumbranceManager.calcDefaultInventoryEncumbrance(nodeChar);
 	nEncumbrance = nEncumbrance + CharEncumbranceManager.calcDefaultCurrencyEncumbrance(nodeChar);
-	CharEncumbranceManager.setDefaultEncumbranceValue(nodeChar, nEncumbrance);
+	CharEncumbranceManager.setDefaultEncumbranceValue(nodeChar, math.floor(nEncumbrance * 100 + 0.5) / 100);
 
 	CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
 end

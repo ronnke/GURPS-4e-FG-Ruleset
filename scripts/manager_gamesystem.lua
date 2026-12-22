@@ -31,10 +31,22 @@ currencyDefault = "$";
 
 function onInit()
 	CombatListManager.registerStandardInitSupport();
+	ActorDisplayManager.setDisplayCallback("initresult", "combatlist", GameSystem.addActorDisplaySpeed);
+	CombatManager.addAllCombatantFieldChangeHandler("speed", "onUpdate", CombatListManager.onInitResultUpdate);
 
 	GameSystem.registerStandardDeathMarkersGURPS();
 
 	VisionManager.addVisionType(Interface.getString("vision_nightvision"), "nightvision");
+	VisionManager.addVisionType(Interface.getString("vision_infravision"), "infravision");
+end
+
+function addActorDisplaySpeed(cDisplay, rActor)
+	CombatListManager.addActorDisplayDefaultInitResult(cDisplay, rActor);
+
+	local wgt = cDisplay and cDisplay.findWidget("initresult");
+	if wgt then
+		wgt.setText(string.format("%g", DB.getValue(ActorManager.getCTNode(rActor), "speed", 0)));
+	end
 end
 
 function registerStandardDeathMarkersGURPS()

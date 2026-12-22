@@ -327,6 +327,126 @@ do
 	print("PASS library abilities dropped on an NPC use their defaults and the NPC's own abilities")
 end
 
+do
+	local pc = actor("charsheet.id-11", 12)
+	local imported = legacy(pc, "skilllist", { name = "Boating", level = 14 })
+	local typed = legacy(pc, "skilllist", { name = "Karate", type = "DX/H", points = 4, level = 12 })
+	Session.RulesetName = "GURPS"
+	DB.getImportRulesetVersion = function() return nil, nil, { GURPS = 12 } end
+	VersionManagerGURPS4e.onCharImport(pc)
+	assert(DB.getValue(imported, "level_adj") == 14 and DB.getValue(typed, "level_adj", 0) == 0)
+	DB.setValue(imported, "name", "string", "Sailing")
+	expect(imported, 14)
+
+	local alpha = add(pc, "skilllist", { name = "Alpha", points = 1, level_adj = 3 })
+	local beta = add(pc, "skilllist", { name = "Beta", points = 1, level_adj = 3, defaults = "Alpha-2" })
+	DB.setValue(alpha, "defaults", "string", "Beta-2")
+	expect(beta, DB.getValue(alpha, "level") + 1)
+	print("PASS imported untyped skills keep their level and untyped skills that default to each other settle")
+end
+
+do
+	local npc = actor("npc.id-2", 12)
+	assert(CharAbilityManager.addAbility(npc, record(DB.createChild(resolve("ability", nil, true)),
+		{ name = "Sword!", type = "Skill", skilltype = "DX/VH" })))
+	expect(DB.getChildList(npc, "abilities.abilitieslist")[1], 9)
+
+	local tall = actor("npc.id-3", 22)
+	assert(CharCombatManager.getWeaponSkillLevel(tall, "DX-5") == 15)
+	assert(CharCombatManager.getWeaponSkillLevel(tall, "DX") == 22)
+	print("PASS wildcard skills arrive at their lowest bought level and weapon defaults follow the Rule of 20")
+end
+
+do
+	assert(CharCombatManager.getRangeForST(11, "x0.5/x1") == "5/11")
+	assert(CharCombatManager.getRangeForST(10, "x1.1") == "11")
+
+	local pc = actor("charsheet.id-12", 12)
+	CharInventoryManager = { registerFieldUpdateCallback = function() end }
+	RecordDataManager = { getIDState = function() return true end }
+	CharCombatManager.onTabletopInit()
+	local item = record(DB.createChild(resolve(pc, "inventorylist", true)),
+		{ name = "Bow", damage = "thr imp", acc = "2+1", range = "x15/x20", skill = "Bow" })
+	assert(CharCombatManager.addRangedEntry(pc, item, true))
+	local entry = DB.getChildList(pc, "combat.rangedcombatlist")[1]
+	local mode, bonus = DB.getChildList(entry, "rangedmodelist")[1], DB.getChildList(entry, "modifierlist")[1]
+	assert(DB.getValue(mode, "acc") == 2 and DB.getValue(bonus, "name") == "Bonus Acc" and DB.getValue(bonus, "modifier") == 1)
+	assert(DB.getValue(mode, "range") == "150/200")
+	DB.setValue(pc, "attributes.strength", "number", 12)
+	CharCombatManager.updateWeaponRanges(pc)
+	assert(DB.getValue(mode, "range") == "180/240")
+	DB.setValue(mode, "range", "string", "100/200")
+	DB.setValue(pc, "attributes.strength", "number", 14)
+	CharCombatManager.updateWeaponRanges(pc)
+	assert(DB.getValue(mode, "range") == "100/200")
+	print("PASS ST ranges round down, follow ST until edited by hand and plain items keep their Bonus Acc")
+end
+
+do
+	local enc = CharEncumbranceManagerGURPS4e
+	assert(enc.formatWeight(1002530) == "1002530" and enc.formatWeight(20.9) == "20.9" and enc.formatWeight(29) == "29")
+
+	local slow = actor("charsheet.id-13", 10)
+	enc.updateEncumbranceLevel = function() end
+	DB.setValue(slow, "attributes.basicspeed", "string", "0.75")
+	DB.setValue(slow, "attributes.basicmove", "string", "1")
+	enc.restoreMissingLevels(slow)
+	for level,dodge in ipairs({ 2, 1, 1, 1 }) do
+		assert(DB.getValue(slow, "encumbrance.enc" .. level .. "_dodge") == dodge)
+	end
+
+	local load
+	CharEncumbranceManager = {
+		calcDefaultInventoryEncumbrance = function() return 20.9 end,
+		calcDefaultCurrencyEncumbrance = function() return 0 end,
+		setDefaultEncumbranceValue = function(_, value) load = value end,
+	}
+	enc.calcEncumbrance(slow)
+	assert(load == 20.9)
+	print("PASS encumbrance keeps fractions of a pound, large limits and a Dodge of at least 1")
+end
+
+do
+	local actors = ActorManagerGURPS4e
+	local ct, bHalved = resolve("combattracker.list.id-1", nil, true), true
+	local move = resolve(ct, "attributes.move", true)
+	ActorManager.resolveActor = function(node) return node end
+	EffectManagerGURPS4e.getEffectMove = function(_, base) return tostring(math.ceil(base / 2)), bHalved end
+	DB.addHandler("combattracker.list.*.attributes.move", "onUpdate", actors.onCTMoveChanged)
+	DB.setValue(move, "", "string", "5")
+	assert(DB.getValue(ct, "attributes.move") == "3" and DB.getValue(ct, "basemove") == "5")
+	DB.setValue(move, "", "string", "7")
+	assert(DB.getValue(ct, "attributes.move") == "4" and DB.getValue(ct, "basemove") == "7")
+	bHalved = false
+	actors.updateEffectMove(ct)
+	assert(DB.getValue(ct, "attributes.move") == "7")
+	print("PASS a Move edited while an effect changes it becomes the new base")
+
+	local combat = CombatManagerGURPS4e
+	local van = resolve("vehicle.id-1", nil, true)
+	for text,hp in pairs({ ["1,200"] = 1200, ["1,200/1,500"] = 1500, ["50, 70"] = 70, ["12,000,000"] = 12000000, ["75/80"] = 80, ["60"] = 60 }) do
+		DB.setValue(van, "sthp", "string", text)
+		assert(combat.getVehicleHP(van) == hp, text)
+	end
+	for text,size in pairs({ ["+2 (3 yards)"] = 3, ["+2/+3"] = 3, ["-1"] = 1, ["0"] = 1, [""] = 1, ["4"] = 7 }) do
+		assert(combat.getSizeGridUnits(text) == size, text)
+	end
+	print("PASS vehicle HP accepts thousands separators and Size Modifiers accept notes")
+end
+
+do
+	local wgt
+	CombatListManager = { addActorDisplayDefaultInitResult = function() wgt.text = 3 end }
+	local display = { findWidget = function() return wgt end }
+	local ct = resolve("combattracker.list.id-2", nil, true)
+	DB.setValue(ct, "speed", "number", 5.75)
+	ActorManager.getCTNode = function(node) return node end
+	wgt = { setText = function(text) wgt.text = text end }
+	GameSystem.addActorDisplaySpeed(display, ct)
+	assert(wgt.text == "5.75")
+	print("PASS the desktop combat list shows Speed rather than a place in the turn order")
+end
+
 for name,view in pairs(LibraryDataGURPS4e.aListViews.ability) do
 	for _,column in ipairs(view.aColumns) do
 		assert(abilityFields[column.sName], name .. " list has no record field for column " .. column.sName)

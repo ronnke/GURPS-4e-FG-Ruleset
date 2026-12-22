@@ -70,7 +70,7 @@ function onMenuSelection(selection, subselection)
 		end
 	elseif selection == 5 then
 		if subselection == 7 then
-			CombatManager.resetCombatantEffects();
+			ConsciousnessManager.applyForcedPostureChange(CombatManager.resetCombatantEffects);
 		elseif subselection == 5 then
 			CombatManagerGURPS4e.clearExpiringEffects();
 		end

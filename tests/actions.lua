@@ -39,14 +39,14 @@ print("PASS native action handlers, targeting and post-roll bindings")
 assert(DamageManager.limitDamage(0, nil) == 1 and DamageManager.limitDamage(0, "cr") == 0)
 
 do
-	local function check(total, target, success, critical, margin, text)
-		local result = actions.getRollResult(total, target)
+	local function check(total, target, success, critical, margin, text, involuntary)
+		local result = actions.getRollResult(total, target, involuntary)
 		assert(result.nTotal == total and result.nTarget == target)
 		assert(result.bSuccess == success and result.nMargin == margin)
 		assert(result.nMOS == math.max(0, margin) and result.nMOF == math.max(0, -margin))
 		assert(result.bCriticalSuccess == (critical and success))
 		assert(result.bCriticalFailure == (critical and not success))
-		assert(actions.getRollResultText(total, target) == text)
+		assert(actions.getRollResultText(total, target, involuntary) == text)
 	end
 	check(10, 13, true, false, 3, "[ Success! ] by 3")
 	check(13, 13, true, false, 0, "[ Success! ] by 0")
@@ -59,7 +59,17 @@ do
 	check(17, 15, false, true, -2, "[ Critical Failure! ] by 2")
 	check(17, 16, false, false, -1, "[ Failure! ] by 1")
 	-- Automatic outcomes can run counter to the numerical difference.
-	check(4, 2, true, true, 0, "[ Critical Success! ]")
+	check(4, 2, true, true, 0, "[ Critical Success! ]", true)
+	check(4, 3, true, true, 0, "[ Critical Success! ]")
+	-- B345. Only defenses and other involuntary rolls go below effective skill 3.
+	local getString = Interface.getString
+	Interface.getString = function(k) return k == "roll_result_notallowed" and "skill below %d" or getString(k) end
+	check(3, 2, false, false, -1, "skill below 3")
+	check(18, -8, false, false, -26, "skill below 3")
+	check(18, -8, false, true, -26, "[ Critical Failure! ] by 26", true)
+	Interface.getString = getString
+	assert(actions.isInvoluntaryRoll({sType="dodge"}) and actions.isInvoluntaryRoll({sType="ability",sGurpsContest="1"}))
+	assert(not actions.isInvoluntaryRoll({sType="melee"}) and not actions.isInvoluntaryRoll({sType="ability"}))
 	check(17, 20, false, false, 0, "[ Failure! ]")
 	check(18, 20, false, true, 0, "[ Critical Failure! ]")
 	print("PASS success and failure margins, critical thresholds, automatic outcomes and unchanged chat text")

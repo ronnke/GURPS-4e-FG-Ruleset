@@ -4,7 +4,7 @@
 --
 
 function onInit()
-	TokenManager.addDefaultHealthFeatures(nil, { "injury", "fatigue" });
+	TokenManager.addDefaultHealthFeatures(nil, { "injury", "hps", "fatigue", "fps" });
 	TokenManager.addDefaultEffectFeatures();
 end
 

@@ -115,8 +115,12 @@ function selectGroup(bSkill)
 	self.refreshPreviews(true);
 end
 
+local function isPreviewHeld(bReset)
+	return not bReset and ModifierStackManagerGURPS4e.isEditing();
+end
+
 function previewRow(w, bReset)
-	if _bReady and not _bUpdating then
+	if _bReady and not _bUpdating and not isPreviewHeld(bReset) then
 		local sName, nMod = query();
 		w.setPreview(sName, _bSkill, nMod + ModifierStack.getSum(), bReset);
 	end
@@ -127,7 +131,7 @@ function onStackChanged()
 end
 
 function refreshPreviews(bReset)
-	if not _bReady or _bUpdating then
+	if not _bReady or _bUpdating or isPreviewHeld(bReset) then
 		return;
 	end
 	_bUpdating = true;

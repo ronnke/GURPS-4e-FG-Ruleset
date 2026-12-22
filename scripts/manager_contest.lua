@@ -89,7 +89,7 @@ function resolve(tContext, sMode, tDefense)
 	if sMode == "regular" then
 		if not tContext.tActing then
 			ContestManager.prepareRegular(tContext, tDefense.nTarget);
-			tDefense = ActionsManagerGURPS4e.getRollResult(tDefense.nTotal, tContext.nDefense);
+			tDefense = ActionsManagerGURPS4e.getRollResult(tDefense.nTotal, tContext.nDefense, true);
 		end
 		tAttack = tContext.tActing;
 		tContext.tOpposing = tDefense;

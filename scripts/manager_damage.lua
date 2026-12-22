@@ -418,12 +418,19 @@ local function joinDamageAdds(sDamage)
 	return (sDamage:gsub("^(%S+)%s+%(", "%1("));
 end
 
+local function separateDamageType(sDamage)
+	loadTables();
+	local sAdds, sRest = sDamage:match("^(%S*)(.*)$");
+	local sPrefix, sType = splitCompactToken(sAdds);
+	return sType and (sPrefix .. " " .. sType .. sRest) or sDamage;
+end
+
 function addToBasicDamage(sBasic, sDamage)
 	if not sBasic or not sDamage then
 		return "";
 	end
 	sBasic = StringManager.trim(tostring(sBasic));
-	sDamage = joinDamageAdds(StringManager.trim(tostring(sDamage)));
+	sDamage = separateDamageType(joinDamageAdds(StringManager.trim(tostring(sDamage))));
 
 	local nDice = tonumber(sBasic:match("([^d]+)")) or 0;
 	local nBasicAdds = tonumber(sBasic:match("[^d]-$")) or 0;

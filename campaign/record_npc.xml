@@ -41,7 +41,7 @@
 				super.onIDChanged();
 				if not Session.IsHost then
 					local bID = RecordDataManager.getIDState("npc", getDatabaseNode(), true);
-					tabs.setVisibility(bID);
+					tabs.setVisible(bID);
 				end
 			end
 		</script>

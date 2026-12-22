@@ -87,7 +87,7 @@ actor.updateHalfMoveDodge, actor.updateLowFatigue = noop, noop
 ActionInjury.onHitPointsChanged, ActionInjury.isDown = noop, noop
 gm.self, gm.getDatabaseNode = gm, entry.getDatabaseNode
 gm.isPC = function() return isPC end
-gm.idelete = {setVisible = noop}
+gm.idelete = {setVisible = function(b) gm.idelete.visible = b end}
 gm.hps, gm.fps = control(), control()
 gm.status = {setValue = function(s) ct.status = s end}
 local labels = {hpstatus = control(), fpstatus = control()}
@@ -133,8 +133,10 @@ for _,kind in ipairs({"PC", "NPC"}) do
     apply("HP", 6)
     apply("FP", 3)
     checkGM("SERIOUS", "SERIOUS")
-    apply("HP", 12)
+    gm.idelete.visible = nil
     apply("FP", 12)
+    assert(gm.idelete.visible ~= nil or isPC, "losing FP left the delete button alone")
+    apply("HP", 12)
     checkGM("CRITICAL", "UNCONSCIOUS")
     apply("HP", -18)
     apply("FP", -15)

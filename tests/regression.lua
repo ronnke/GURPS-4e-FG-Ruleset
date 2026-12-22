@@ -116,7 +116,7 @@ for id,label in pairs({
 	assert(DataCommon.effectpresets[id].sName == label, id)
 	local name = EffectManager.parseEffect(label)[1]
 	assert(not EffectManagerGURPS4e.hasConditionButton(name), name)
-	assert(EffectManagerGURPS4e.isCondition(name) and DataCommon.condcomps[name], name)
+	assert(DataCommon.condcomps[name], name)
 	if id:match("^cover_") then
 		assert(EffectManagerGURPS4e.getEffectConditionGroups(label).Cover, name)
 	elseif id == "supine" then
@@ -133,7 +133,6 @@ for id,label in pairs({
 end
 print("PASS built-in presets, condition checks, groups and token icons")
 
-assert(EffectManagerGURPS4e.isCondition("Consciousness Roll"))
 assert(not EffectManagerGURPS4e.hasConditionButton("Consciousness Roll"))
 assert(EffectManagerGURPS4e.hasConditionButton("Prone"))
 for _,item in ipairs(presets) do

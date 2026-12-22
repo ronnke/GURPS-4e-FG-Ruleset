@@ -84,6 +84,11 @@ local function handleEffectPreAdd(rActor, rEffect)
 	return vResult;
 end
 
+-- onEffectPreAdd has already refused every effect that an IMMUNE part blocks.
+local function getRemainingConditionImmunities()
+	return {};
+end
+
 local function handleEffectTextEncode(rEffect)
 	local tOutput = {};
 	local sPrevious = _fnEffectTextEncode and _fnEffectTextEncode(rEffect) or "";
@@ -123,6 +128,12 @@ function onInit()
 	_fnGetEffectStringConditions = EffectManager.getEffectStringConditions;
 	EffectManager.getEffectStringConditions = EffectManagerGURPS4e.getEffectStringConditions;
 
+	-- Extends EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger
+	local fnIsNewEffectLonger = EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger;
+	EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger = function(rEffect, nodeEffect)
+		return EffectManagerGURPS4e.isNewEffectLonger(rEffect, nodeEffect, fnIsNewEffectLonger);
+	end;
+
 	local tExpirationVar = EffectVarManager.getEffectVar("sExpiration");
 	if tExpirationVar then
 		tExpirationVar.fDisplay = EffectManagerGURPS4e.getExpirationSummary;
@@ -138,6 +149,7 @@ function onInit()
 	_fnEffectTextDecode = GameManager.getFunction("onEffectTextDecode");
 	GameManager.setFunction("onEffectPostAdd", handleEffectPostAdd);
 	GameManager.setFunction("onEffectPreAdd", handleEffectPreAdd);
+	GameManager.setFunction("onActorEffectConditionImmune", getRemainingConditionImmunities);
 	GameManager.setFunction("onEffectTextEncode", handleEffectTextEncode);
 	GameManager.setFunction("onEffectTextDecode", handleEffectTextDecode);
 end
@@ -359,6 +371,7 @@ TAG_HEAL_ONGOING = "HEALO";
 TAG_FATIGUE_COST = "FPCOST";
 
 local FILTER_KEY = "gurps";
+local USES_KEY = "gurpsuses";
 
 function registerEffectQueries()
 	EffectManager.registerBasicConditionals();
@@ -426,6 +439,20 @@ function registerEffectQueries()
 		return fnConditionParse(s);
 	end;
 
+	-- Extends EffectQueryManager.checkEffectsExpiration
+	local fnEffectsExpiration = EffectQueryManager.checkEffectsExpiration;
+	EffectQueryManager.checkEffectsExpiration = function(tCheckData)
+		local tFilters = tCheckData and tCheckData.tFilters;
+		if not (tFilters and tFilters[FILTER_KEY]) then
+			return fnEffectsExpiration(tCheckData);
+		end
+		local tUses = tFilters[USES_KEY] or {};
+		EffectManagerGURPS4e.recordUses(tCheckData, tUses);
+		if not tFilters[USES_KEY] then
+			EffectManagerGURPS4e.spendUses(tUses);
+		end
+	end;
+
 	local fnPrevCompFilter = GameManager.getFunction("onEffectCheckCompFilter");
 	GameManager.setFunction("onEffectCheckCompFilter", function(tCompData, tCheckData)
 		local tDescriptors = tCheckData and tCheckData.tFilters and tCheckData.tFilters[FILTER_KEY];
@@ -450,10 +477,6 @@ function onConditionCheck(rActor, sCheck, ...)
 		end
 	end
 	return false;
-end
-
-function isCondition(s)
-	return (_tConditionNames[StringManager.trim(s or ""):lower()] ~= nil);
 end
 
 function hasConditionButton(s)
@@ -555,7 +578,10 @@ end
 function buildQueryData(tDescriptors, rTarget, tExtra)
 	local tData = {
 		rTarget = rTarget,
-		tFilter = { [FILTER_KEY] = EffectManagerGURPS4e.buildDescriptorSet(tDescriptors) },
+		tFilter = {
+			[FILTER_KEY] = EffectManagerGURPS4e.buildDescriptorSet(tDescriptors),
+			[USES_KEY] = tExtra and tExtra.tUses,
+		},
 	};
 	for k,v in pairs(tExtra or {}) do
 		tData[k] = v;
@@ -603,6 +629,9 @@ end
 function incrementCounter(nodeEffect)
 	return EffectDurationManager.incrementCounter(nodeEffect);
 end
+function isNewEffectLonger(rEffect, nodeEffect, fnNative)
+	return EffectDurationManager.isNewEffectLonger(rEffect, nodeEffect, fnNative);
+end
 function setupNoTickUnits(rEffect)
 	return EffectDurationManager.setupNoTickUnits(rEffect);
 end
@@ -646,6 +675,9 @@ function getSetActor(sTag, rActor, rTarget)
 end
 function getScoreValues(rActor, sOnly)
 	return EffectAmountManager.getScoreValues(rActor, sOnly);
+end
+function splitFilters(s)
+	return EffectAmountManager.splitFilters(s);
 end
 function evalSetValue(sText, tValues, tNames)
 	return EffectAmountManager.evalSetValue(sText, tValues, tNames);
@@ -711,6 +743,15 @@ function getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra)
 end
 function getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts, fnSkip)
 	return EffectQueryManagerGURPS4e.getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts, fnSkip);
+end
+function recordUses(tCheckData, tUses)
+	return EffectQueryManagerGURPS4e.recordUses(tCheckData, tUses);
+end
+function spendUses(tUses)
+	return EffectQueryManagerGURPS4e.spendUses(tUses);
+end
+function spendEffectParts(nodeEffect, tParts)
+	return EffectQueryManagerGURPS4e.spendEffectParts(nodeEffect, tParts);
 end
 function getEffectMove(rActor, sMove)
 	return EffectQueryManagerGURPS4e.getEffectMove(rActor, sMove);

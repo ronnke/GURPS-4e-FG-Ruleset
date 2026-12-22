@@ -42,6 +42,10 @@
 		</anchored>
 	</panel>
 
+	<panel name="modifierstack" merge="join">
+		<anchored width="110" />
+	</panel>
+
 	<panel name="dicetower" merge="join">
 		<anchored>
 			<left offset="140" />

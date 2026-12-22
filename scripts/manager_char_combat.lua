@@ -14,6 +14,9 @@ local _tWeaponSkillAttributes = { "strength", "dexterity", "intelligence", "heal
 local _tPCAbilityLists = { "skilllist", "spelllist", "powerlist", "otherlist" };
 local _tNPCAbilityLists = { "abilitieslist" };
 
+local ATTRIBUTE_DEFAULT_MAX = 20;
+local ROUNDING_TOLERANCE = 0.000001;
+
 local _bSettingBasicDamage = false;
 local _bBasicDamageChanged = false;
 
@@ -46,6 +49,7 @@ function onTabletopInit()
 			local sModes = sActors .. "." .. tLists.sWeapons .. ".*." .. tLists.sModes .. ".*";
 			DB.addHandler(sModes .. ".skill", "onUpdate", CharCombatManager.onModeSkillChanged);
 			DB.addHandler(sModes .. ".basedamage", "onUpdate", CharCombatManager.onModeBaseDamageChanged);
+			DB.addHandler(sModes .. ".range", "onUpdate", CharCombatManager.onModeRangeChanged);
 		end
 		DB.addHandler(sActors .. ".attributes.thrust", "onUpdate", CharCombatManager.onBasicDamageChanged);
 		DB.addHandler(sActors .. ".attributes.swing", "onUpdate", CharCombatManager.onBasicDamageChanged);
@@ -88,7 +92,8 @@ function getWeaponSkillLevel(nodeActor, sSkill, tStats)
 			end
 		end
 		if tStat and tStat.level then
-			local nLevel = tStat.level + (nMod or 0);
+			local bAttributeDefault = nMod and (tStat.statType == "attribute");
+			local nLevel = (bAttributeDefault and math.min(tStat.level, ATTRIBUTE_DEFAULT_MAX) or tStat.level) + (nMod or 0);
 			if not nBest or (nLevel > nBest) then
 				nBest, sBest = nLevel, sName;
 			end
@@ -261,7 +266,7 @@ local function getRangePartForST(nST, sPart)
 	end
 	local nMultiplier = tonumber(s:match("^[x%*]([%d%.]+)$") or s:match("^st[x%*]([%d%.]+)$"));
 	if nMultiplier then
-		return math.ceil(nST * nMultiplier), nMultiplier ~= 0;
+		return math.floor(nST * nMultiplier + ROUNDING_TOLERANCE), nMultiplier ~= 0;
 	end
 	local sSign, sNumber = s:match("^st([%+%-])(%d+)$");
 	if sSign then
@@ -310,13 +315,28 @@ function getModeWeaponST(nodeMode)
 	return (nST > 0) and nST or nil;
 end
 
-function updateModeRange(nodeMode, nodeActor)
+local function getModeRange(nodeMode, nodeActor)
 	local sBase = DB.getValue(nodeMode, "baserange", "");
 	if (sBase == "") or not CharCombatManager.isSTRange(sBase) then
-		return;
+		return nil;
 	end
 	local nST = CharCombatManager.getModeWeaponST(nodeMode) or DB.getValue(nodeActor, "attributes.strength", 0);
-	CharManager.setValueIfChanged(nodeMode, "range", "string", CharCombatManager.getRangeForST(nST, sBase));
+	return CharCombatManager.getRangeForST(nST, sBase);
+end
+
+function updateModeRange(nodeMode, nodeActor)
+	local sRange = getModeRange(nodeMode, nodeActor);
+	if sRange then
+		CharManager.setValueIfChanged(nodeMode, "range", "string", sRange);
+	end
+end
+
+function onModeRangeChanged(nodeField)
+	local nodeMode = DB.getParent(nodeField);
+	local sRange = getModeRange(nodeMode, CharCombatManager.getModeActor(nodeMode));
+	if sRange and (DB.getValue(nodeField, "", "") ~= sRange) then
+		DB.setValue(nodeMode, "baserange", "string", "");
+	end
 end
 
 function updateWeaponRanges(nodeActor)
@@ -657,8 +677,11 @@ function addRangedEntry(nodeActor, nodeItem, bPC)
 	local tItemSkill = StringManager.split(sItemSkill, "|");
 	local nWeaponST = StringManagerGURPS4e.toNumber(DB.getValue(nodeItem, "weaponst", ""), 0);
 	local nRangeST = (nWeaponST > 0) and nWeaponST or DB.getValue(nodeActor, "attributes.strength", 0);
+	local sBonusAcc;
 
 	local function addMode(tMode)
+		local sBaseAcc, sModeBonusAcc = tMode.sAcc:match("^([^%+]*)%+([^%+]*)");
+		sBonusAcc = sBonusAcc or sModeBonusAcc;
 		local nodeMode = DB.createChild(nodeModeList);
 		DB.setValue(nodeMode, "name", "string", tMode.sName);
 		DB.setValue(nodeMode, "skill", "string", tMode.sSkill);
@@ -669,7 +692,7 @@ function addRangedEntry(nodeActor, nodeItem, bPC)
 		DB.setValue(nodeMode, "basedamage", "string", tMode.sDamage);
 		DB.setValue(nodeMode, "damage", "string", tMode.sDamage);
 		CharCombatManager.updateModeDamage(nodeMode, nodeActor);
-		DB.setValue(nodeMode, "acc", "number", StringManagerGURPS4e.toNumber(tMode.sAcc, 0));
+		DB.setValue(nodeMode, "acc", "number", StringManagerGURPS4e.toNumber(sBaseAcc or tMode.sAcc, 0));
 		DB.setValue(nodeMode, "baserange", "string", tMode.sRange);
 		DB.setValue(nodeMode, "range", "string", CharCombatManager.getRangeForST(nRangeST, tMode.sRange));
 		DB.setValue(nodeMode, "rof", "string", tMode.sRoF);
@@ -703,34 +726,30 @@ function addRangedEntry(nodeActor, nodeItem, bPC)
 			});
 		end
 	else
-		local sBonusAcc;
 		local tNamedModes = getNamedModes(tItemModes);
 		for i,nodeItemMode in ipairs(tNamedModes) do
 			local sDamage = DB.getValue(nodeItemMode, "damage", "");
-			local sAcc = tostring(DB.getValue(nodeItemMode, "acc", "0"));
-			local sBaseAcc, sModeBonusAcc = sAcc:match("^([^%+]*)%+([^%+]*)");
-			sBonusAcc = sBonusAcc or sModeBonusAcc;
 			addMode({
 				sName = DB.getValue(nodeItemMode, "modename", ""),
 				sSkill = getItemModeSkill(nodeItemMode, tItemSkill, sItemSkill, i),
 				nLevel = getItemModeLevel(nodeItemMode),
 				sDamage = sDamage,
-				sAcc = sBaseAcc or sAcc,
+				sAcc = tostring(DB.getValue(nodeItemMode, "acc", "0")),
 				sRange = DB.getValue(nodeItemMode, "range", ""),
 				sRoF = DB.getValue(nodeItemMode, "rof", ""),
 				sShots = DB.getValue(nodeItemMode, "shots", ""),
 				sRcl = DB.getValue(nodeItemMode, "rcl", ""),
 			});
 		end
-		if sBonusAcc then
-			local nodeModifier = DB.createChild(DB.createChild(nodeEntry, "modifierlist"));
-			DB.setValue(nodeModifier, "name", "string", "Bonus Acc");
-			DB.setValue(nodeModifier, "modifier", "number", StringManagerGURPS4e.toNumber(sBonusAcc, 0));
-		end
 
 		local sItemST = DB.getValue(nodeItem, "st", "");
 		local nValues = #StringManager.splitByPattern(sItemST, "|", false, true);
 		DB.setValue(nodeEntry, "st", "string", getModesST(sItemST, nValues - #tNamedModes + 1, nValues));
+	end
+	if sBonusAcc then
+		local nodeModifier = DB.createChild(DB.createChild(nodeEntry, "modifierlist"));
+		DB.setValue(nodeModifier, "name", "string", "Bonus Acc");
+		DB.setValue(nodeModifier, "modifier", "number", StringManagerGURPS4e.toNumber(sBonusAcc, 0));
 	end
 	return true;
 end

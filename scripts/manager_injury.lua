@@ -4,6 +4,7 @@
 --
 
 OPTION_AUTO_CONDITIONS = "AUTOSHOCK";
+OPTION_FATIGUE_INJURY = "FPINJURY";
 
 DEATH_MULTIPLE = 5;
 DESTROYED_MULTIPLE = 10;
@@ -220,10 +221,8 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 
 	local nPenetrating = math.max(0, nDamage - nDR);
 	local nWounding = getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance, tOptions);
-	local nInjury = roundInjury(nPenetrating * nWounding);
-	if tIs.inc then
-		nInjury = nInjury + roundInjury(math.max(0, 1 - nDR) * InjuryManager.getWoundModifier("burn", sHitLocation, sInjuryTolerance, tOptions));
-	end
+	local nIncendiary = tIs.inc and roundInjury(math.max(0, 1 - nDR) * InjuryManager.getWoundModifier("burn", sHitLocation, sInjuryTolerance, tOptions)) or 0;
+	local nInjury = roundInjury(nPenetrating * nWounding) + nIncendiary;
 
 	if tEffects.bImmune then
 		if nInjury > 0 then
@@ -271,6 +270,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 		nEffectiveDR = nDR,
 		nPenetrating = nPenetrating,
 		nWounding = nWounding,
+		nIncendiary = nIncendiary,
 		bCapped = bCapped,
 		nInjury = nInjury,
 		nUncappedInjury = nUncappedInjury,
@@ -312,6 +312,7 @@ function getWoundEffects(tWound)
 		return tResult;
 	end
 
+	local bNoHeadOrVitals = _tToleranceOptions[tWound.sInjuryTolerance] ~= nil;
 	local bEye = (sLocation == "Eye") or (sLocation == "Eye Only");
 	local nCripple = getCrippleThreshold(sLocation, nHP);
 	local nMajorWound = math.floor(nHP / 2) + 1;
@@ -323,14 +324,14 @@ function getWoundEffects(tWound)
 		tResult.nKnockdown = 0;
 	elseif bEyeBlinded or (nInjury >= nMajorWound) then
 		tResult.bMajorWound = true;
-		tResult.nKnockdown = _tKnockdownModifier[sLocation] or 0;
+		tResult.nKnockdown = not bNoHeadOrVitals and _tKnockdownModifier[sLocation] or 0;
 		tResult.bMalesOnly = (sLocation == "Groin");
 		if bEyeBlinded then
 			tResult.sBlinded = "Eye blinded";
 		elseif (sLocation == "Face") and StringManagerGURPS4e.containsAny({ "cor" }, sDamageType) then
 			tResult.sBlinded = (nInjury > nHP) and "Both eyes blinded" or "One eye blinded";
 		end
-	elseif _tHeadAndVitals[sLocation] and (getShockPenalty(nHP, nInjury) > 0) then
+	elseif not bNoHeadOrVitals and _tHeadAndVitals[sLocation] and (getShockPenalty(nHP, nInjury) > 0) then
 		tResult.nKnockdown = 0;
 	end
 	return tResult;
@@ -348,7 +349,7 @@ function getInjuryMessage(tWound, sEffectNotes, bPreview)
 	if sLocation == "Skull" and not bPreview then
 		add("Skull DR +2");
 	end
-	if (tWound.nInjury > 0) and StringManagerGURPS4e.containsAny({ "inc" }, tWound.sDamageType) then
+	if (tWound.nInjury > 0) and ((tWound.nIncendiary or 0) > 0) then
 		add("+1 Incendiary damage");
 	end
 
@@ -401,10 +402,10 @@ end
 --
 
 local _tLocationWords = {
-	Eye = { "eye", "eyes" },
+	Eye = { "eye", "eyes", "head" },
 	Skull = { "skull", "head", "suit", "all" },
 	Face = { "face", "head", "all" },
-	Neck = { "neck", "suit", "fullsuit", "all" },
+	Neck = { "neck", "body", "suit", "fullsuit", "all" },
 	Torso = { "torso", "body", "chest", "suit", "fullsuit", "all" },
 	Vitals = { "vitals", "torso", "body", "chest", "suit", "fullsuit", "all" },
 	Groin = { "groin", "body", "suit", "fullsuit", "all" },
@@ -691,17 +692,8 @@ local function consumeDamageEffects(tUsed)
 		local nodeEffect = DB.findNode(sPath);
 		local sApply = EffectVarManager.getEffectVarFromNode(nodeEffect, "sApply", "");
 		bConsumed = bConsumed or sApply ~= "";
-		if sApply == "single" then
-			local tSorted = {};
-			for nIndex in pairs(tIndices) do
-				table.insert(tSorted, nIndex);
-			end
-			table.sort(tSorted, function(a, b) return a > b; end);
-			for _,nIndex in ipairs(tSorted) do
-				EffectManager.applyEffectExpiration(nodeEffect, nIndex);
-			end
-		elseif sApply ~= "" then
-			EffectManager.applyEffectExpiration(nodeEffect, 0);
+		if sApply ~= "" then
+			EffectManagerGURPS4e.spendEffectParts(nodeEffect, tIndices);
 		end
 	end
 	return bConsumed;
@@ -725,7 +717,6 @@ function queueDamageEntry(rSource, rTarget, rRoll)
 	local nDR = InjuryManager.getLocationDR(rTarget, sHitLocation, rRoll.sDamageType or "");
 	local nodeDamage = DB.createChild(DB.createChild(nodeCT, "damage"));
 	DB.setValue(nodeDamage, "sourcenode", "string", ActorManager.getCreatureNodeName(rSource));
-	DB.setValue(nodeDamage, "targetnode", "string", ActorManager.getCreatureNodeName(rTarget));
 	local bPrivateResult = rRoll.bTower or rRoll.bPrivateResult or (rRoll.bPrivateResult == nil and rRoll.bSecret);
 	bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, bPrivateResult);
 	DB.setValue(nodeDamage, "privatechat", "number", bPrivateResult and 1 or 0);
@@ -810,6 +801,7 @@ function applyDamageEntry(nodeDamage, tEntry)
 	tHit.nInjury = nOverride or tResult.nInjury;
 	tHit.nUncappedInjury = nOverride or tResult.nUncappedInjury;
 	tHit.nKnockback = tResult.nKnockback;
+	tHit.nIncendiary = tResult.nIncendiary;
 	tHit.bPrivateResult = InjuryManager.isDamageEntryPrivate(nodeDamage, rTarget);
 	for _,tComp in ipairs(tUsed or {}) do
 		if EffectManagerGURPS4e.isEffectCompSecret(tComp) then
@@ -845,11 +837,7 @@ function applyToPools(rSource, rTarget, sDamageType, nInjury, sMessage, tWound)
 	end
 end
 
-function applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivateResult)
-	if not rSource and not rTarget then
-		return;
-	end
-
+local function applyPoolLoss(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivateResult)
 	local nBefore, nAfter;
 	if sPool == "CP" then
 		local nodeCT = ActorManager.getCTNode(rTarget);
@@ -880,6 +868,23 @@ function applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivat
 	};
 	RollPresentationManager.present("injury result", ActionsManagerGURPS4e.outputInjuryResult, rSource, rTarget, tApplyData);
 	GameManager.callEventFunctions("onInjuryPostApply", rSource, rTarget, tApplyData);
+end
+
+function applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivateResult)
+	if not rSource and not rTarget then
+		return;
+	end
+	local nLoss, nFatigueInjury = nInjury, 0;
+	if sPool == "FP" then
+		nLoss, nFatigueInjury = InjuryManager.getFatigueLoss(rTarget, nInjury);
+	end
+	if (nLoss ~= 0) or (nFatigueInjury == 0) then
+		applyPoolLoss(rSource, rTarget, sPool, nLoss, sMessage, tWound, bPrivateResult);
+	end
+	if nFatigueInjury > 0 then
+		applyPoolLoss(rSource, rTarget, "HP", nFatigueInjury, Interface.getString("damage_note_fatigueinjury"), nil,
+			bPrivateResult or (tWound and tWound.bPrivateResult));
+	end
 end
 
 function applyShock(rActor, nInjury)
@@ -941,12 +946,29 @@ local function hasPool(rActor, sPool)
 	return ActorManager.isRecordType(rActor, "npc");
 end
 
+function getFatigueLoss(rActor, nLoss)
+	local nMax = hasPool(rActor, "FP") and GameManager.getRecordFieldValue(rActor, _tPools.FP.sMax, 0) or 0;
+	if (nLoss <= 0) or (nMax <= 0) or not OptionsManager.isOption(InjuryManager.OPTION_FATIGUE_INJURY, "on") then
+		return nLoss, 0;
+	end
+	local nLost = math.max(0, GameManager.getRecordFieldValue(rActor, _tPools.FP.sLost, 0));
+	return math.max(0, math.min(nLoss, 2 * nMax - nLost)), math.max(0, math.min(nLoss, nLost + nLoss - nMax));
+end
+
 function getDamagePreview(rActor, sDamageType, nInjury, tPools, nUncappedInjury)
 	tPools = tPools or InjuryManager.getInjuryPools(sDamageType);
+	local tLosses = { HP = tPools.HP and nInjury, FP = tPools.FP and (nUncappedInjury or nInjury), CP = tPools.CP and (nUncappedInjury or nInjury) };
+	if tLosses.FP then
+		local nFatigueInjury;
+		tLosses.FP, nFatigueInjury = InjuryManager.getFatigueLoss(rActor, tLosses.FP);
+		if nFatigueInjury > 0 then
+			tLosses.HP = (tLosses.HP or 0) + nFatigueInjury;
+		end
+	end
 	local tPreview = {};
 	for _,sPool in ipairs(_tPoolOrder) do
-		if tPools[sPool] then
-			local nLoss = (sPool ~= "HP") and nUncappedInjury or nInjury;
+		local nLoss = tLosses[sPool];
+		if nLoss then
 			local nBefore, nAfter, nMax;
 			if sPool == "CP" then
 				nBefore = DB.getValue(ActorManager.getCTNode(rActor), "controlpoints", 0);

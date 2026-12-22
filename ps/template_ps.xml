@@ -25,6 +25,18 @@
 			<center />
 		</label>
 	</template>
+	<template name="progressbar_ps_gurps_pool">
+		<progressbar>
+			<anchored width="10" height="40" />
+			<noautotext />
+			<script>
+				function onFirstLayout()
+					super.onFirstLayout();
+					self.setText(getTooltipText());
+				end
+			</script>
+		</progressbar>
+	</template>
 	<template name="label_ps_gurps_attribute">
 		<label_ps_gurps_small>
 			<script>

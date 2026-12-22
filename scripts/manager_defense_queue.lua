@@ -231,7 +231,11 @@ function onPlayerAttackResult(nodeResult)
 	end
 	local nHits;
 	if sType == "ranged" then
-		nHits = ActionRanged.getRapidFireHits(ActionRanged.getRapidFireStats(nodeMode), nTotal, tResult.nTarget);
+		local tStats = ActionRanged.getRapidFireStats(nodeMode);
+		if type(tResult.nShotsFired) == "number" then
+			tStats.nShotsFired = math.max(0, math.min(math.floor(tResult.nShotsFired), tStats.nRoF));
+		end
+		nHits = ActionRanged.getRapidFireHits(tStats, nTotal, tResult.nTarget);
 	end
 	local tAttack = {
 		sResult = sResult, sAttacker = getAttackerPath(rAttacker),
@@ -259,6 +263,7 @@ local function submitPlayerAttack(sKey, tAttack, sDefender, rSource, rRoll)
 	local sData = Utility.encodeJSON({
 		sType = rRoll.sType, sModePath = rRoll.sNode, sAttacker = tAttack.sAttacker,
 		sDefender = sDefender, nTarget = tAttack.nTarget, tDice = tDice, bSecret = tAttack.bSecret,
+		nShotsFired = rRoll.nShotsFired,
 	});
 	if sData then
 		local sPath = DB.getPath(ActorManager.getCreatureNode(rSource), PLAYER_RESULTS, sKey);

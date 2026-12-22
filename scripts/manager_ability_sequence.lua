@@ -635,7 +635,7 @@ local function beginUse(action, rSource, rRoll, bSkipCheck, rTarget)
 			return;
 		end
 		rRoll.bGurpsContestOpening = true;
-		if rTarget and CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
+		if CombatManager.isCTHidden(tPaths[1]) then
 			rRoll.bSecret = true;
 		end
 	end
@@ -773,11 +773,6 @@ function start(node)
 	else
 		ActionsManagerGURPS4e.performAction(nil, rSource, rRoll);
 	end
-end
-
-function succeeded(rRoll)
-	local nTotal, nTarget = ActionsManagerGURPS4e.getCheckValues(rRoll);
-	return ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget);
 end
 
 function cancelOpening(rSource, rRoll)

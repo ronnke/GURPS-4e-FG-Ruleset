@@ -15,6 +15,7 @@ local POSTURE_GROUP = "Posture";
 local _tWaitingActions = {};
 local _tWaiters = {};
 local _tDeletedWaiters = {};
+local _tDeletingCombatants = {};
 local _tTurnMoves = {};
 local _bForcedPostureChange = false;
 
@@ -22,6 +23,7 @@ local _fnRoll = nil;
 
 function onInit()
 	if Session.IsHost then
+		CombatManager.setCustomPreDeleteCombatantHandler(ConsciousnessManager.onPreCombatantDeleted);
 		CombatManager.setCustomDeleteCombatantHandler(ConsciousnessManager.onCombatantDeleted);
 		CombatManager.setCustomPostDeleteCombatantHandler(ConsciousnessManager.onPostCombatantDeleted);
 	end
@@ -193,7 +195,7 @@ function roll(rSource, vTargets, rRoll, bMultiTarget)
 end
 
 function onStrenuousActionResolved(rSource, _, rRoll)
-	if isRollAfterAction() and isRollDue(rSource, rRoll.sType) then
+	if isRollAfterAction() and not rRoll.sGurpsContest and isRollDue(rSource, rRoll.sType) then
 		notifyAction(rSource, "");
 	end
 end
@@ -226,7 +228,8 @@ local function isPostureEffect(nodeEffect)
 end
 
 local function onPostureChanged(rActor)
-	if _bForcedPostureChange or not rActor or not CombatManager.isActive(ActorManager.getCTNode(rActor)) then
+	if _bForcedPostureChange or not rActor or _tDeletingCombatants[ActorManager.getCTNodeName(rActor)]
+			or not CombatManager.isActive(ActorManager.getCTNode(rActor)) then
 		return;
 	end
 	if hasRollDue(rActor) then
@@ -422,8 +425,13 @@ function dropOrphanedWaiters()
 	end
 end
 
+function onPreCombatantDeleted(nodeCT)
+	_tDeletingCombatants[DB.getPath(nodeCT)] = true;
+end
+
 function onCombatantDeleted(nodeCT)
 	local sPath = DB.getPath(nodeCT);
+	_tDeletingCombatants[sPath] = nil;
 	_tTurnMoves[sPath] = nil;
 	local tWaiter = RequestManager.take(_tWaiters, sPath);
 	if tWaiter then

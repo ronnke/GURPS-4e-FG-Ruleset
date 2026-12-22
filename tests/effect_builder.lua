@@ -97,3 +97,35 @@ expectFactor("VULN: x2", "multiply", "2", "Injury multiplied by 2", false)
 expectFactor("VULN: /2", "multiply", "0.5", "Injury multiplied by 0.5", true)
 assert(builder.describePart(part("ATK: /2")) == builderStrings.effect_builder_tag_atk:gsub("^%l", string.upper) .. " divided by 2")
 print("PASS Damage Reduction divides and Vulnerability multiplies")
+
+local function warns(text, words)
+	return warnings(part(text)):find(words, 1, true) ~= nil
+end
+local function editedWarns(tag, amount, value)
+	local tPart = builder.newPart("modifier")
+	tPart.sTag, tPart.sAmount, tPart.sValue = tag, amount, value
+	return warnings(tPart):find("cannot be read", 1, true) ~= nil
+end
+assert(editedWarns("MOVE", "multiply", "0") and editedWarns("DMG", "add", "1d + 2") and editedWarns("ATK", "add", "two"))
+assert(not editedWarns("MOVE", "multiply", "2") and not editedWarns("DMG", "add", "1d+2") and not editedWarns("DR", "add", "[WILL/5]"))
+assert(not editedWarns("DEF", "set", "Karate/2+3") and not editedWarns("ATK", "disabled", ""))
+assert(warns("def: +2 dodge", "Write DEF in capitals") and not warns("DEF: +2 dodge", "in capitals"))
+assert(warns("HEALO: 1 self", "involves nobody else") and not warns("HEAL: +1 self", "involves nobody else"))
+assert(not builder.hasOtherParticipant("MOVE") and builder.hasOtherParticipant("ATK"))
+print("PASS unreadable amounts, lowercase tags and pointless self filters show warnings")
+
+do
+	local suggestions = builder.getCheckSuggestions("CONDITION")
+	assert(StringManager.contains(suggestions, "Mental Stun") and not StringManager.contains(suggestions, "Mental Stun (Will)"))
+	local weapon = { name = "Auto Pistol, 9mm", modes = { { name = "Shoot" } } }
+	local bearer = { ["combat.rangedcombatlist"] = { weapon }, ["abilities.skilllist"] = { { name = "Guns (Pistol, Rifle)" } } }
+	DB.getChildList = function(node, list) return node[list] or (list == "rangedmodelist" and node.modes) or {} end
+	DB.getValue = function(node, field, default) return node[field] or default end
+	local words = builder.getSuggestions("ATK", bearer)
+	assert(StringManager.contains(words, "(Auto Pistol, 9mm)") and StringManager.contains(words, "Shoot"))
+	assert(StringManager.contains(builder.getSuggestions("SKILL", bearer), "Guns (Pistol, Rifle)"))
+	local excluded = part("SKILL: -2 !Guns (Pistol, Rifle)")
+	excluded.sValue = "-3"
+	assert(rebuild(excluded) == "SKILL: -3 !Guns (Pistol, Rifle)")
+	print("PASS suggestions leave out unusable conditions and keep names with commas together")
+end

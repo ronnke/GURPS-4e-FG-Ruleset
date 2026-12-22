@@ -113,7 +113,10 @@ ActorManager = {
 local targets = {a, b}
 TargetingManager = {getFullTargets = function() return targets end}
 CombatManager.isTrackerCT = no
-CombatManager.isCTHidden = function(v) return v and v.hidden end
+CombatManager.isCTHidden = function(v)
+	v = ActorManager.resolveActor(v) or v
+	return v and v.hidden
+end
 ActionInjury.isCombatant = no
 ActionInjury.getActiveOwner = function(v) return v.owner end
 DiceRollManager.resolveAction = noop
@@ -642,6 +645,14 @@ do
 		assert(hidden.tOpening.nTarget == 16 and hidden.tOpposing.nTarget == 18)
 		contest.contestmode, contest.contestcapenabled, spell.level, contest.contestmod, b.hidden = "", 0, 13, 0, nil
 		print("PASS multiple opponents retain their own modified scores and privacy with one fixed opening cap")
+		targets, a.hidden = {a}, true
+		ActionsManagerGURPS4e.performAction(nil, pc, sheetRoll())
+		assert(thrown[1].roll.bSecret and thrown[1].roll.sGurpsTargets == a.path)
+		step("ability",pc,20)
+		flush()
+		thrown = {}
+		targets, a.hidden = {a,b}, nil
+		print("PASS a sheet contest against one hidden opponent keeps the opening roll with the GM")
 
 		ActionsManager.actionDirect(pc, "ability", {sheetRoll()}, {{a},{b}})
 		checkOpeners()
@@ -1112,15 +1123,15 @@ do
 		Session.IsHost, Session.UserName = false, "Pat"
 		pressRun(solo)
 		local roll = step("ability", pc, 12).roll
-		assert(not seq.succeeded(roll) and not roll.bGurpsContestOpening)
+		assert(not roll.bGurpsContestOpening)
 		Session.IsHost, Session.UserName = true, "GM"
 		flush()
 		assert(#messages == beforeSolo+1)
 		assert(messages[#messages].text == "[SKILL]\nFast Talk (10)\n[ Failure! ] by 2", messages[#messages].text)
 		local ctx = currentContext()
 		assert(ctx.sOutcome == "failure" and ctx.tOpening.nTarget == 10 and ctx.nUncapped == 28)
-		local extra = step("ability", pc, 8).roll
-		assert(seq.succeeded(extra) and messages[#messages].text == "[SKILL]\nSecond check (11)\n[ Success! ] by 3")
+		step("ability", pc, 8)
+		assert(messages[#messages].text == "[SKILL]\nSecond check (11)\n[ Success! ] by 3")
 		flush()
 		assert(currentContext() == ctx and ctx.tOpening.nMOF == 2)
 		local applied = EffectManager.decodeEffect(step("effect", pc).roll)
@@ -1330,10 +1341,15 @@ do
 		assert(shown and queue[shown.path])
 		identities.Jo = {"id-2"}
 		click(contest_tracker_roll,shown)
-		assert(not next(queue))
+		assert(not next(queue) and #thrown == 0)
+		offer = table.remove(outgoing,1).msg
+		assert(offer.type == ContestPromptManager.PROMPT and offer.sUser == "Jo" and offer.sTargetCT == a.path)
+		offer.sDecline = "1"
+		handlers[ContestPromptManager.REPLY](offer)
+		flush()
 		idle()
 		OptionsManager.isOption = oldOption
-		print("PASS a returning player invalidates a stale GM contest row even with GM rolls hidden")
+		print("PASS a returning player receives the waiting contest roll even with GM rolls hidden")
 		userEvents.onLogin("Jo",false)
 		activeUsers, identities.Jo, a.actor, records[defender.path] = {}, nil, nil, nil
 		options.gm = "on"

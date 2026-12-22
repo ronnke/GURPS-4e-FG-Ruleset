@@ -106,7 +106,6 @@
 
 	<!-- Desktop -->
 	<includefile source="desktop/desktop_classes.xml" />
-	<script name="CharacterListManagerGURPS4e" file="desktop/scripts/manager_characterlist_GURPS4e.lua" />
 
 	<!-- Combat tracker -->
 	<includefile source="ct/template_ct.xml" />
@@ -166,6 +165,7 @@
 
 	<!-- Campaign migration, sharing and desktop support -->
 	<script name="VersionManagerGURPS4e" file="scripts/manager_version_GURPS4e.lua" />
+	<script name="CampaignDataManager2" file="scripts/manager_campaigndata2.lua" />
 	<script name="RecordShareManagerGURPS4e" file="scripts/manager_record_share_GURPS4e.lua" />
 	<script name="CharEncumbranceManagerGURPS4e" file="scripts/manager_char_encumbrance_GURPS4e.lua" />
 	<script name="DiceManagerGURPS4e" file="scripts/manager_dice_GURPS4e.lua" />

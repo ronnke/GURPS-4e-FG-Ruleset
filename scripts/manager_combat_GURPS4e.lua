@@ -115,8 +115,12 @@ function onCharSizeFieldChanged(nodeField)
 	end
 end
 
+local function parseSizeModifier(vSizeModifier)
+	return tonumber(tostring(vSizeModifier or ""):match("%-?%d+") or "") or 0;
+end
+
 function getSizeGridUnits(vSizeModifier)
-	local nSizeModifier = tonumber(vSizeModifier) or 0;
+	local nSizeModifier = parseSizeModifier(vSizeModifier);
 	if nSizeModifier <= 0 then
 		return 1;
 	end
@@ -125,8 +129,7 @@ end
 
 function getActorSizeModifier(rActor)
 	local nodeActor = ActorManager.getCreatureNode(rActor);
-	local sSizeModifier = nodeActor and DB.getValue(nodeActor, "traits.sizemodifier", "") or "";
-	return tonumber(tostring(sSizeModifier):match("%-?%d+") or "") or 0;
+	return nodeActor and parseSizeModifier(DB.getValue(nodeActor, "traits.sizemodifier", "")) or 0;
 end
 
 function getAttackSizeModifier(rSource, rTarget, sAttackType)
@@ -195,7 +198,8 @@ function getVehicleHP(nodeVehicle)
 	if not nodeVehicle then
 		return 0;
 	end
-	local sST, sHP = tostring(DB.getValue(nodeVehicle, "sthp", "0/0")):match("^%s*(%d+)[%s\\/|,]*(%d*)");
+	local sSTHP = tostring(DB.getValue(nodeVehicle, "sthp", "0/0")):gsub("%f[%D],(%d%d%d)%f[%D]", "%1");
+	local sST, sHP = sSTHP:match("^%s*(%d+)[%s\\/|,]*(%d*)");
 	return tonumber(sHP) or tonumber(sST) or 0;
 end
 
@@ -474,15 +478,6 @@ function onVehiclePostAdd(tCustom)
 	DB.setValue(tCustom.nodeCT, "combat.dr", "string", tostring(DB.getValue(tCustom.nodeRecord, "dr", "0")));
 
 	InjuryManager.updatePools(tCustom.nodeCT);
-end
-
-function updateMove(nodeActor)
-	if not nodeActor then
-		return;
-	end
-	local sBase = DB.getValue(nodeActor, "basemove", "0");
-	local sMove, bEffects = EffectManagerGURPS4e.getEffectMove(ActorManager.resolveActor(nodeActor), string.match(sBase, "%d+") or "0");
-	DB.setValue(nodeActor, "attributes.move", "string", bEffects and sMove or sBase);
 end
 
 --

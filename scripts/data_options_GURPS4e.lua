@@ -87,6 +87,11 @@ function registerOptions()
 	});
 
 	OptionsManager.registerOptionData({
+		sKey = "FPINJURY", sGroupRes = "option_header_houserule",
+		tCustom = { labelsres = "option_val_on", values = "on", baselabelres = "option_val_off", baseval = "off", default = "off" },
+	});
+
+	OptionsManager.registerOptionData({
 		sKey = "TARGETSM", sGroupRes = "option_header_houserule",
 		tCustom = { labelsres = "option_val_targetsm_standard|option_val_targetsm_relative", values = "standard|relative", baselabelres = "option_val_off", baseval = "off", default = "off" },
 	});

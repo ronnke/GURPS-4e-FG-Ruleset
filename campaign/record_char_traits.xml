@@ -21,7 +21,19 @@
 
 	<windowclass name="charsheet_traits_contents">
 		<script>
+			local _sLists;
+
 			function onInit()
+				_sLists = DB.getPath(getDatabaseNode(), "traits.*");
+				DB.addHandler(_sLists, "onChildAdded", self.onTraitsChanged);
+				DB.addHandler(_sLists, "onChildDeleted", self.onTraitsChanged);
+				self.onTraitsChanged();
+			end
+			function onClose()
+				DB.removeHandler(_sLists, "onChildAdded", self.onTraitsChanged);
+				DB.removeHandler(_sLists, "onChildDeleted", self.onTraitsChanged);
+			end
+			function onTraitsChanged()
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)

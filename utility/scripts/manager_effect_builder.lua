@@ -58,6 +58,7 @@ local _tTagCategories = {
 };
 local _tTypeWordTags = { ["DMGO"] = true, ["FATO"] = true, ["HEALO"] = true };
 local _tUnsignedTags = { ["DR"] = true, ["VULN"] = true, ["DMGRED"] = true, ["DMGO"] = true, ["FATO"] = true, ["HEALO"] = true, ["FPCOST"] = true };
+local _tBearerOnlyTags = { ["INIT"] = true, ["MOVE"] = true, ["DMGO"] = true, ["FATO"] = true, ["HEALO"] = true, ["FPCOST"] = true };
 local _tFlags = { FLAG_SKIPTURN, FLAG_RECOVER_WILL };
 local _tChecks = { CHECK_CONDITION, "CUSTOM", CHECK_STATUS, CHECK_HP, "FACTION", "NAME", "RANGE" };
 local _tDescriptorChecks = { [CHECK_CONDITION] = true, [CHECK_STATUS] = true };
@@ -210,6 +211,10 @@ function hasRounding(sTag, sAmount)
 	return (tRules.bMultiply == true) and EffectBuilderManager.hasAmountValue(sAmount);
 end
 
+function hasOtherParticipant(sTag)
+	return not _tBearerOnlyTags[sTag];
+end
+
 function getFlags()
 	return _tFlags;
 end
@@ -257,11 +262,16 @@ local function getDescriptorName(sCheck, s)
 	return s;
 end
 
+local function isCheckableName(sCheck, sName)
+	local tPreset = (sCheck == CHECK_CONDITION) and (DataCommon.conditionpresets or {})[sName];
+	return not (tPreset and tPreset.sEffectName);
+end
+
 function getCheckSuggestions(sCheck)
 	local tWords = {};
 	for _,s in ipairs(EffectQueryManager.getConditionalCheckDescriptors(sCheck) or {}) do
 		local sWord = getDescriptorName(sCheck, s);
-		if not StringManager.contains(tWords, sWord) then
+		if isCheckableName(sCheck, sWord) and not StringManager.contains(tWords, sWord) then
 			table.insert(tWords, sWord);
 		end
 	end
@@ -304,12 +314,20 @@ function getBearerNode(nodeEffect)
 	return ActorManager.getCreatureNode(ActorManager.resolveActor(nodeCT));
 end
 
+local function addNameFilter(tNames, node)
+	local sName = StringManager.trim(DB.getValue(node, "name", ""));
+	if sName == "" then
+		return;
+	end
+	if #EffectManagerGURPS4e.splitFilters(sName) > 1 then
+		sName = string.format("(%s)", sName);
+	end
+	table.insert(tNames, sName);
+end
+
 local function addChildNames(tNames, node, sList)
 	for _,nodeChild in ipairs(DB.getChildList(node, sList)) do
-		local sName = StringManager.trim(DB.getValue(nodeChild, "name", ""));
-		if sName ~= "" then
-			table.insert(tNames, sName);
-		end
+		addNameFilter(tNames, nodeChild);
 	end
 end
 
@@ -324,10 +342,7 @@ local function getBearerWords(sTag, nodeBearer)
 	if _tBearerWeaponTags[sTag] then
 		for _,tLists in ipairs(_tWeaponLists) do
 			for _,nodeWeapon in ipairs(DB.getChildList(nodeBearer, tLists.sWeapons)) do
-				local sWeapon = StringManager.trim(DB.getValue(nodeWeapon, "name", ""));
-				if sWeapon ~= "" then
-					table.insert(tNames, sWeapon);
-				end
+				addNameFilter(tNames, nodeWeapon);
 				addChildNames(tNames, nodeWeapon, tLists.sModes);
 			end
 		end
@@ -400,7 +415,7 @@ local function splitSetExpression(sSet, sTag)
 	if not nValue then
 		return sSet, {};
 	end
-	return StringManager.trim(sSet:sub(1, #sSet - #sRest)), StringManager.split(sRest, ",", true);
+	return StringManager.trim(sSet:sub(1, #sSet - #sRest)), EffectManagerGURPS4e.splitFilters(sRest);
 end
 
 local function setFilters(tPart, tFilters)
@@ -795,6 +810,18 @@ local function addWarning(tWarnings, sRes, ...)
 	end
 end
 
+local function hasUnreadAmount(tPart)
+	local tCopy = UtilityManager.copyDeep(tPart);
+	tCopy.bEdited = true;
+	local tRead = EffectBuilderManager.parsePart(EffectBuilderManager.buildPart(tCopy));
+	return (#(tRead.tOnly or {}) ~= #(tPart.tOnly or {})) or (#(tRead.tExcept or {}) ~= #(tPart.tExcept or {}));
+end
+
+local function hasLowercaseTag(tPart)
+	local sWritten = not tPart.bEdited and (tPart.sOriginal or ""):match("^%s*(@?%w+):");
+	return sWritten and (sWritten ~= tPart.sTag);
+end
+
 local function addModifierWarnings(tWarnings, tPart, tTags, bApplied)
 	local tRules = EffectManagerGURPS4e.getTagRules(tPart.sTag) or {};
 	local sValue = StringManager.trim(tPart.sValue or "");
@@ -803,6 +830,15 @@ local function addModifierWarnings(tWarnings, tPart, tTags, bApplied)
 	end
 	if EffectBuilderManager.hasAmountValue(tPart.sAmount) and (sValue == "") and tRules.bAdd then
 		addWarning(tWarnings, "effect_builder_warn_noamount", tPart.sTag);
+	end
+	if EffectBuilderManager.hasAmountValue(tPart.sAmount) and (sValue ~= "") and hasUnreadAmount(tPart) then
+		addWarning(tWarnings, "effect_builder_warn_amount", tPart.sTag);
+	end
+	if hasLowercaseTag(tPart) then
+		addWarning(tWarnings, "effect_builder_warn_lowercase", tPart.sTag);
+	end
+	if (tPart.sSelf == SELF_ONLY) and not EffectBuilderManager.hasOtherParticipant(tPart.sTag) then
+		addWarning(tWarnings, "effect_builder_warn_self", tPart.sTag);
 	end
 	if tRules.sFactorOp and ((tonumber(sValue) or math.huge) <= 1) then
 		addWarning(tWarnings, "effect_builder_warn_factor", tPart.sTag);

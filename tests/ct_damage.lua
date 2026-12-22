@@ -95,7 +95,7 @@ ActionsManagerGURPS4e.isInjuryResultPrivate=function(_,_,b) return b end
 ActionsManagerGURPS4e.outputInjuryResult=function(_,_,data) reported=data end
 -- Run the actual injury callback and request routing. Only stub the roll and effect services.
 GameManager.addEventFunction("onInjuryPostApply",ActionInjury.onInjuryPostApply)
-OptionsManager={
+OptionsManager={isOption=function() return false end,
 	getOption=function(key)
 		if key==ActionInjury.OPTION_SCOPE then return scope end
 		assert(key==ActionInjury.OPTION_AUTOMATE_KNOCKDOWN)

@@ -185,14 +185,14 @@ for _,kind in ipairs({"death","knockdown","stun","mentalstun"}) do
 	assert(not injury.request(actor,kind,0))
 end
 injury.handleUserChoices({user="Pat", INJROLLDEATH="on", INJROLLSTUN="prompt", INJROLLKD="off", INJROLLCONSC="prompt"})
-assert(injury.isAutomated(actor, "death"))
+assert(injury.getRollMode(actor, "death") == injury.MODE_ROLL)
 assert(injury.getCombatantMode(actor, "stun")==injury.MODE_MANUAL)
 assert(injury.getCombatantMode(actor, "mentalstun")==injury.MODE_MANUAL)
 assert(injury.getCombatantMode(actor, "consciousness")==injury.MODE_MANUAL)
 assert(not injury.getCombatantMode(actor, "knockdown"))
 User.getActiveUsers = function() return {"Jo"} end
 login("Pat",false)
-assert(injury.isAutomated(actor, "knockdown"), "a disconnected player's choices overrode the GM")
+assert(injury.getRollMode(actor, "knockdown") == injury.MODE_ROLL, "a disconnected player's choices overrode the GM")
 User.getActiveUsers = activeUsers
 assert(not injury.getCombatantMode(actor, "death"), "a reconnect reused the previous session's choices")
 OptionsManager = options
@@ -233,3 +233,45 @@ for i,change in ipairs({"deleted", "replaced"}) do
 	assert(resumed == 0 and cancelled == i)
 end
 print("PASS removing or replacing a combatant before the host receives a held action cancels it once")
+
+Session.IsHost, Session.UserName = true, "GM"
+OptionsManager.getOption = function(key) return key == "CONSCROLL" and "after" or "prompt" end
+OptionsManager.isOption = function(key, value) return OptionsManager.getOption(key) == value end
+injury.getRollMode = function() return injury.MODE_MANUAL end
+appliedAction = false
+consciousness.onStrenuousActionResolved(actor, nil, {sType="ability", sGurpsContest="7"})
+assert(not appliedAction, "a passive contest response asked for a consciousness roll")
+consciousness.onStrenuousActionResolved(actor, nil, {sType="ability"})
+assert(appliedAction)
+print("PASS only the combatant's own actions ask for a consciousness roll afterwards")
+
+CombatManager.isActive = function() return true end
+EffectManagerGURPS4e.getEffectConditionGroups = function() return {Posture=true} end
+local posture = {isactive=1, label="Prone"}
+appliedAction = false
+consciousness.applyForcedPostureChange(function() consciousness.onEffectDelete(posture) end)
+consciousness.onPreCombatantDeleted(actor)
+consciousness.onEffectDelete(posture)
+assert(not appliedAction, "clearing effects or deleting a combatant asked for a consciousness roll")
+consciousness.onCombatantDeleted(actor)
+consciousness.onEffectDelete(posture)
+assert(appliedAction)
+print("PASS bulk effect clearing and combatant deletion never count as standing up")
+
+local stunned = true
+injury.getStunEffect = function(kind) return kind == "stun" and "Physical Stun" or nil end
+injury.hasEffect = function() return stunned end
+injury.getActiveOwner = noop
+thrown = {}
+for _ = 1,3 do
+	queue.enqueue(actor, {sType="injuryroll", sKind="stun", nMod=0})
+end
+queue.startQueue(actor)
+assert(#thrown == 1)
+stunned = false
+queue.onThrownResult(thrown[1].sThrownId, "valid")
+assert(#thrown == 1)
+queue.enqueue(actor, {sType="injuryroll", sKind="stun", nMod=0})
+queue.startQueue(actor)
+assert(#thrown == 1)
+print("PASS queued stun recovery rolls stop once the stun effect is gone")

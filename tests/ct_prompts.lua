@@ -1,8 +1,12 @@
 -- Exercise the tracker callbacks independently of combat resolution and dice.
 local function noop() end
+local watched = {}
+ActorManager = {getCreatureNode = function(v) return v end}
 Session = { IsHost = true }
 DB = {
-	getPath = function(n) return n.path end,
+	getPath = function(n, ...) return table.concat({n.path, ...}, ".") end,
+	addHandler = function(path, event, fn) watched[path .. ":" .. event] = fn end,
+	removeHandler = function(path, event, fn) assert(watched[path .. ":" .. event] == fn) watched[path .. ":" .. event] = nil end,
 	getName = function(n) return n.path end,
 	getValue = function(n,k,d) return n[k] or d end,
 	createNode = noop,
@@ -37,7 +41,7 @@ local function init(q, kind, rows)
 	local actor = {path="ct.actor",windowlist={}}
 	actor.windowlist.scrollToWindow = function(w,c) assert(w==actor and c==q) end
 	q.window, q.self, q.promptkind = actor, q, {kind}
-	q.setDatabaseNode, q.setVisible, actor.getDatabaseNode = noop, noop, noop
+	q.setDatabaseNode, q.setVisible, actor.getDatabaseNode = noop, noop, function() return actor end
 	q.isVisible = function() return true end
 	q.getWindows = function() return rows end
 	q.applyFilter = q.onListChanged -- FG can re-enter when the selected row changes
@@ -165,8 +169,15 @@ assert(not next(refresh))
 Session.IsHost=true
 init(injury,"injury",injuries)
 check(injury,hidden,"Roll 1 of 6")
+local visits = hidden.visits
+watched["ct.actor.effects:onChildUpdate"]()
+watched["ct.actor.effects:onChildDeleted"]()
+watched["ct.actor.attributes:onChildUpdate"]()
+assert(hidden.visits == visits + 3)
 for _,path in ipairs({"late","mental","early","public","conscious"}) do assert(injury.hasPrompt(path)) end
 injury.onClose()
+assert(not next(watched))
+print("PASS effect and attribute changes refresh the visible injury row")
 print("PASS all prompted injury checks stay out of player tracker pages and remain in the GM tracker")
 print("PASS private and incomplete rolls excluded before counting, injury priority and live filtering")
 

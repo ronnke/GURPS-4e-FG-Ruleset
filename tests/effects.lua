@@ -160,6 +160,51 @@ do
 	print("PASS duration syntax, whole-unit arithmetic, counters, expiration overrides and unit conversion")
 end
 
+do
+	local original = EffectManager.applyEffectExpiration
+	local tExpired = {}
+	EffectManager.applyEffectExpiration = function(node, part) table.insert(tExpired, node.label .. "#" .. part) end
+	local function roll(source, other, extra)
+		tExpired = {}
+		local amounts = ActionsManagerGURPS4e.getRollAmounts(source, other, {"CHECK", "ATK"}, {"attack", "melee"}, nil, extra)
+		return amounts.nAdd, table.concat(tExpired, "|")
+	end
+	local label = "Luck; CHECK: +1; ATK: +2; DMG: +3"
+	for apply,expected in pairs({roll=label .. "#3", twiceperround=label .. "#3", single=label .. "#3|" .. label .. "#2"}) do
+		nodes = {{label=label, apply=apply, isactive=1}}
+		local mod, expired = roll(actor)
+		assert(mod == 3 and expired == expected, expired)
+	end
+	nodes = {{label=label, apply="single", isactive=2}}
+	local mod, expired = roll(actor)
+	assert(mod == 0 and expired == label .. "#3", expired)
+	nodes[1].isactive = 1
+	mod, expired = roll(actor, nil, {bIgnoreExpire=true})
+	assert(mod == 3 and expired == "")
+	nodes = {{label="Focus; SKILL: +2; SKILL: +1 stealth", apply="single", isactive=1}}
+	tExpired = {}
+	assert(g.getEffectAmounts(actor, "SKILL", {"stealth"}).nAdd == 3)
+	assert(table.concat(tExpired, "|"):gsub("Focus[^#]*", "") == "#3|#2")
+	EffectManager.applyEffectExpiration = original
+	print("PASS one roll reads every tag, then spends each limited effect once")
+end
+do
+	local function matches(filters, name)
+		nodes = {{label="ATK: +1 " .. filters}}
+		return g.getEffectAmounts(actor, "ATK", {"attack", name}, nil, {bIgnoreExpire=true}).nAdd == 1
+	end
+	for _,filters in ipairs({"Auto Pistol, 9mm", "(Auto Pistol, 9mm)", "Rifle, Auto Pistol, 9mm", "Auto Pistol,9mm"}) do
+		assert(matches(filters, "Auto Pistol, 9mm") and not matches(filters, "Auto Pistol, .45"), filters)
+	end
+	assert(not matches("!Auto Pistol, 9mm", "Auto Pistol, 9mm") and not matches("!(Auto Pistol, 9mm)", "Auto Pistol, 9mm"))
+	assert(matches("!(Auto Pistol, 9mm)", "Broadsword") and not matches("Auto Pistol", "Auto Pistol, 9mm"))
+	nodes = {{label="SKILL: =12 Guns (Pistol, Rifle)"}}
+	assert(g.getEffectAmounts(actor, "SKILL", {"Guns (Pistol, Rifle)"}).nSet == 12)
+	assert(g.getEffectAmounts(actor, "SKILL", {"Rifle)"}).nCount == 0)
+	print("PASS filters match names that contain commas")
+end
+assert(#GameManager.callFunction("onActorEffectConditionImmune", actor, nil, {}) == 0)
+
 local spent = 0
 EffectManager.applyEffectExpiration = function() spent = spent + 1 end
 nodes = {{label="MOVE: /2 [up]"}, {label="MOVE: 1"}, {label="MOVE: 2"}, {label="DEF: 2 dodge"}}
@@ -173,6 +218,11 @@ assert(spent == 2)
 nodes = {{label="IMMUNE: stunned"}}
 assert(g.isImmuneToEffect(actor, {sName="Physical Stun; SKIPTURN"}))
 assert(not g.isImmuneToEffect(actor, {sName="Prone"}))
+nodes = {{label="IMMUNE: !silver"}}
+assert(not g.hasImmunity(actor, {"death", "dead"}) and #g.getEffectComps(actor, "IMMUNE", {"cut"}, nil, {bIgnoreExpire=true}) == 1)
+nodes = {{label="IMMUNE: death, !silver"}}
+assert(g.hasImmunity(actor, {"death", "dead"}))
+nodes = {{label="IMMUNE: stunned"}}
 assert(spent == 2)
 -- IMMUNE uses the source as the opposing actor for targeted effects.
 local targeted, matches = EffectManager.isTargetedEffect, EffectManager.isEffectTarget
@@ -198,7 +248,19 @@ end
 for _,exp in ipairs({"incstart","incend","hour","day","perm"}) do
 	local r = {}
 	g.onEffectTextDecode(g.onEffectTextEncode({sExpiration=exp}), r)
-	assert(r.sExpiration == exp)
+	assert((r.sUnits or r.sExpiration) == exp)
+end
+do
+	local function isLonger(expiry, duration, current, currentDuration)
+		return EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger({sExpiration=expiry, nDuration=duration},
+			{expiration=current, duration=currentDuration})
+	end
+	assert(not isLonger("", 60, "hour", 8) and isLonger("hour", 2, "", 10))
+	assert(not isLonger("hour", 5, "day", 3) and isLonger("day", 1, "hour", 23))
+	assert(not isLonger("", 10, "incend", 4) and isLonger("incstart", 0, "", 10))
+	assert(isLonger("perm", 0, "hour", 2) and not isLonger("hour", 2, "perm", 0))
+	assert(isLonger("", 20, "", 10) and not isLonger("", 5, "", 10))
+	print("PASS reapplied effects compare hours, days, counters and seconds")
 end
 local counter = {duration=2}
 g.incrementCounter(counter)

@@ -33,7 +33,7 @@ function onLockModeChanged(bReadOnly)
 	divider1.setVisible(WindowManager.getAnyControlVisible(self, { "type", "pts" }));
 
 	WindowManager.callSafeControlsSetLockMode(self, { "strength", "dexterity", "intelligence", "health", "hitpoints", "will", "perception", "fatiguepoints" }, bReadOnly);
-	WindowManager.callSafeControlsSetLockMode(self, { "basicspeed", "move", "sizemodifier", "reach", "swing", "thrust", "reactionmodifiers" }, bReadOnly);
+	WindowManager.callSafeControlsSetLockMode(self, { "basicspeed", "move", "sizemodifier", "reach", "swing", "thrust", "reactionmodifiers", "senses" }, bReadOnly);
 
 	WindowManager.callSafeControlsSetLockMode(self, { "traits" }, bReadOnly);
 	updateTraits();

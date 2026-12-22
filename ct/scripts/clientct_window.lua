@@ -27,4 +27,5 @@ function updateShowOrder()
 	for _,w in pairs(list.getWindows()) do
 		w.updateShowOrder();
 	end
+	list.applySort();
 end

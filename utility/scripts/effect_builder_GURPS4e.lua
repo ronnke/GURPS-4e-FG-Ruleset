@@ -117,6 +117,7 @@ function onPresetSelected(sLabel)
 	self.setDirty();
 	_bLoading = true;
 	preset.setValue("");
+	preset.refreshDisplay();
 	_bLoading = false;
 end
 
@@ -142,7 +143,8 @@ end
 function refreshPreview()
 	local wPreview = sub_preview.subwindow;
 	wPreview.preview.setValue(EffectBuilderManager.buildLabel(_tModel));
-	local tWarnings = EffectBuilderManager.getWarnings(_tModel, EffectBuilderManager.isApplied(getDatabaseNode()));
+	local bApplied = not _bAction and EffectBuilderManager.isApplied(getDatabaseNode());
+	local tWarnings = EffectBuilderManager.getWarnings(_tModel, bApplied);
 	if _bChangedElsewhere then
 		table.insert(tWarnings, 1, Interface.getString("effect_builder_warn_changed"));
 	end
@@ -201,6 +203,7 @@ function onAddPartSelected(sKind)
 	self.addPart(sKind);
 	_bLoading = true;
 	sub_parts.subwindow.add_part.setValue("");
+	sub_parts.subwindow.add_part.refreshDisplay();
 	_bLoading = false;
 end
 

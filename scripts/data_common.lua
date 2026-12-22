@@ -183,21 +183,21 @@ aWoundsData = {
 	},
 
 	["cor"] = {
-		Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 1.5 },
-		Face = { ["None"] = 1.5, ["Unliving"] = 1.5, ["Homogeneous"] = 1.5 },
-		Neck = { ["None"] = 1.5, ["Unliving"] = 1.5, ["Homogeneous"] = 1.5 },
+		Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 1 },
+		Face = { ["None"] = 1.5, ["Unliving"] = 1.5, ["Homogeneous"] = 1 },
+		Neck = { ["None"] = 1.5, ["Unliving"] = 1.5, ["Homogeneous"] = 1 },
 		Other = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 1 },
 	},
 
 	["cr"] = {
-		Neck = { ["None"] = 1.5, ["Unliving"] = 1.5, ["Homogeneous"] = 1.5 },
+		Neck = { ["None"] = 1.5, ["Unliving"] = 1.5, ["Homogeneous"] = 1 },
 		Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 1 },
 		Other = { ["None"] = 1, ["Unliving"] = 1, ["Homogeneous"] = 1 },
 	},
 
 	["cut"] = {
 		Skull = { ["None"] = 4, ["Unliving"] = 4, ["Homogeneous"] = 1.5 },
-		Neck = { ["None"] = 2, ["Unliving"] = 2, ["Homogeneous"] = 2 },
+		Neck = { ["None"] = 2, ["Unliving"] = 2, ["Homogeneous"] = 1.5 },
 		Other = { ["None"] = 1.5, ["Unliving"] = 1.5, ["Homogeneous"] = 1.5 },
 	},
 
@@ -254,6 +254,8 @@ aWoundsData = {
 };
 
 tArmorDivisors = {
+	["(1/10)"] = 0.1,
+	["(0.1)"] = 0.1,
 	["(1/5)"] = 0.2,
 	["(0.2)"] = 0.2,
 	["(1/2)"] = 0.5,

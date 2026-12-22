@@ -44,14 +44,49 @@ function onInit()
 end
 
 --
+-- Imported ability levels
+--
+
+local function keepAbilityLevel(nodeAbility)
+	if DB.getChild(nodeAbility, "level_adj") then
+		return;
+	end
+
+	local tInfo = CharAbilityManager.getLevelInfo(nodeAbility, 0);
+	DB.setValue(nodeAbility, "basis", "string", tInfo.basis);
+	local nLevel = DB.getValue(nodeAbility, "level", 0);
+	if (nLevel ~= 0) and (nLevel ~= tInfo.level) then
+		DB.setValue(nodeAbility, "level_adj", "number", nLevel - tInfo.level);
+	end
+end
+
+local function keepAbilityLevels(nodeChar, sList)
+	for _,nodeAbility in ipairs(DB.getChildList(nodeChar, "abilities." .. sList)) do
+		keepAbilityLevel(nodeAbility);
+	end
+end
+
+--
 -- Migration dispatch
 --
 
-function onCharImport(nodePC)
-	VersionManagerGURPS4e.updateChar(nodePC, getImportVersion());
+local function importChar(nodePC, nVersion)
+	VersionManagerGURPS4e.updateChar(nodePC, nVersion);
 	if Session.IsHost then
-		CharEncumbranceManagerGURPS4e.restoreMissingLevels(nodePC);
+		for _,sList in ipairs({ "skilllist", "spelllist", "powerlist" }) do
+			keepAbilityLevels(nodePC, sList);
+		end
+		CharEncumbranceManagerGURPS4e.initCharacter(nodePC);
 	end
+end
+
+function onCharImport(nodePC)
+	importChar(nodePC, getImportVersion());
+end
+
+function onPregenCharAdded(nodePC, sModule)
+	local _, _, tMajorVersions = DB.getRulesetVersion(sModule);
+	importChar(nodePC, getMajorVersion(tMajorVersions));
 end
 
 function onImport(node)
@@ -140,6 +175,24 @@ local function getFirstText(node, tFields)
 	return "";
 end
 
+local function hasContent(node, tFields)
+	for _,tField in ipairs(tFields) do
+		local vValue = DB.getValue(node, tField.sFrom, "");
+		if (vValue ~= "") and (vValue ~= 0) then
+			return true;
+		end
+	end
+	return false;
+end
+
+local function getWeaponName(nodeOld, tWeapon)
+	local sName = getFirstText(nodeOld, tWeapon.tNameFields);
+	if (sName == "") and (hasContent(nodeOld, tWeapon.tFields) or hasContent(nodeOld, tWeapon.tModeFields)) then
+		return Interface.getString("gurps_equipment_unnamed");
+	end
+	return sName;
+end
+
 local function moveWeaponList(nodeChar, sOldList, sNewList, tWeapon)
 	local nodeNewList = DB.createChild(nodeChar, sNewList);
 	local tWeapons = {};
@@ -152,12 +205,14 @@ local function moveWeaponList(nodeChar, sOldList, sNewList, tWeapon)
 	for _,nodeOld in ipairs(DB.getChildList(nodeChar, sOldList)) do
 		local nodeWeapon = tWeapons[DB.getValue(nodeOld, tWeapon.tNameFields[1], "")];
 		if not nodeWeapon then
-			local sName = getFirstText(nodeOld, tWeapon.tNameFields);
+			local sName = getWeaponName(nodeOld, tWeapon);
 			if sName ~= "" then
 				nodeWeapon = DB.createChild(nodeNewList);
 				DB.setValue(nodeWeapon, "name", "string", sName);
 				copyFields(nodeOld, nodeWeapon, tWeapon.tFields);
-				tWeapons[sName] = tWeapons[sName] or nodeWeapon;
+				if DB.getValue(nodeOld, tWeapon.tNameFields[1], "") ~= "" then
+					tWeapons[sName] = tWeapons[sName] or nodeWeapon;
+				end
 			end
 		end
 
@@ -286,14 +341,18 @@ local function migrateTraits3(nodeChar)
 end
 
 local function migrateAbilities3(nodeChar)
+	local tSkillFields = {
+		{ sFrom = "skill_name", sTo = "name", sType = "string" },
+		{ sFrom = "skill_level", sTo = "level", sType = "number" },
+		{ sFrom = "skill_type", sTo = "type", sType = "string" },
+		{ sFrom = "skill_relative_level", sTo = "relativelevel", sType = "string" },
+		{ sFrom = "skill_points", sTo = "points", sType = "number" },
+	};
 	if DB.getChild(nodeChar, "skilllist") then
-		moveList(nodeChar, "skilllist", "abilities.skilllist", {
-			{ sFrom = "skill_name", sTo = "name", sType = "string" },
-			{ sFrom = "skill_level", sTo = "level", sType = "number" },
-			{ sFrom = "skill_type", sTo = "type", sType = "string" },
-			{ sFrom = "skill_relative_level", sTo = "relativelevel", sType = "string" },
-			{ sFrom = "skill_points", sTo = "points", sType = "number" },
-		});
+		moveList(nodeChar, "skilllist", "abilities.skilllist", tSkillFields);
+	end
+	for _,nodeCategory in ipairs(DB.getChildList(nodeChar, "maincategorylist")) do
+		moveList(nodeChar, "maincategorylist." .. DB.getName(nodeCategory) .. ".attributelist", "abilities.skilllist", tSkillFields);
 	end
 	if DB.getChild(nodeChar, "spelllist") then
 		moveList(nodeChar, "spelllist", "abilities.spelllist", {
@@ -413,7 +472,7 @@ local function migratePointTotals3(nodeChar)
 		{ sFrom = "points_cost_totals.total_spells_points", sTo = "pointtotals.spells", sType = "number" },
 		{ sFrom = "points_cost_totals.total_powers_points", sTo = "pointtotals.powers", sType = "number" },
 		{ sFrom = "points_cost_totals.total_points", sTo = "pointtotals.totalpoints", sType = "number" },
-		{ sFrom = "points_cost_totals.unspent_points", sTo = "pointtotals.unspent", sType = "number" },
+		{ sFrom = "points_cost_totals.unspent_points", sTo = "pointtotals.unspentpoints", sType = "number" },
 	});
 	DB.setValue(nodeChar, "pointtotals.others", "number", 0);
 	DB.deleteChild(nodeChar, "points_cost_totals");
@@ -525,31 +584,13 @@ function migrateChar8(nodeChar)
 	end
 end
 
-local function keepAbilityLevel(nodeAbility)
-	if DB.getChild(nodeAbility, "level_adj") then
-		return;
-	end
-
-	local tInfo = CharAbilityManager.getLevelInfo(nodeAbility, 0);
-	DB.setValue(nodeAbility, "basis", "string", tInfo.basis);
-	local nLevel = DB.getValue(nodeAbility, "level", 0);
-	if (nLevel ~= 0) and (nLevel ~= tInfo.level) then
-		DB.setValue(nodeAbility, "level_adj", "number", nLevel - tInfo.level);
-	end
-end
-
 function migrateChar9(nodeChar)
-	for _,nodeSkill in ipairs(DB.getChildList(nodeChar, "abilities.skilllist")) do
-		keepAbilityLevel(nodeSkill);
-	end
-	for _,nodeSpell in ipairs(DB.getChildList(nodeChar, "abilities.spelllist")) do
-		keepAbilityLevel(nodeSpell);
-	end
+	keepAbilityLevels(nodeChar, "skilllist");
+	keepAbilityLevels(nodeChar, "spelllist");
 end
+
 function migrateChar10(nodeChar)
-	for _,nodePower in ipairs(DB.getChildList(nodeChar, "abilities.powerlist")) do
-		keepAbilityLevel(nodePower);
-	end
+	keepAbilityLevels(nodeChar, "powerlist");
 	local tOtherLevels = {};
 	for _,nodeOther in ipairs(DB.getChildList(nodeChar, "abilities.otherlist")) do
 		if not DB.getChild(nodeOther, "otherlevel") then
@@ -653,6 +694,13 @@ function migrateChar12(nodeChar)
 		end
 	end
 
+	if DB.getChild(nodeChar, "pointtotals.unspent") then
+		if DB.getValue(nodeChar, "pointtotals.unspentpoints", 0) == 0 then
+			DB.setValue(nodeChar, "pointtotals.unspentpoints", "number", DB.getValue(nodeChar, "pointtotals.unspent", 0));
+		end
+		DB.deleteChild(nodeChar, "pointtotals.unspent");
+	end
+
 	for _,sList in ipairs({ "abilities.skilllist", "abilities.spelllist", "abilities.powerlist" }) do
 		for _,nodeAbility in ipairs(DB.getChildList(nodeChar, sList)) do
 			local sType = DB.getValue(nodeAbility, "type", "");
@@ -670,7 +718,8 @@ function migrateCombatants12()
 		local bTicked = removeHalfMoveDodgeBox(nodeCT);
 		local nodeDodge = DB.getChild(nodeCT, "basedodge");
 		if bTicked and not ActorManager.isPC(nodeCT) and DB.getChild(nodeCT, "basemove") then
-			CombatManagerGURPS4e.updateMove(nodeCT);
+			DB.setValue(nodeCT, "attributes.move", "string", DB.getValue(nodeCT, "basemove", "0"));
+			ActorManagerGURPS4e.updateEffectMove(nodeCT);
 			if nodeDodge then
 				DB.setValue(nodeCT, "combat.dodge", "number", DB.getValue(nodeCT, "basedodge", 0));
 			end

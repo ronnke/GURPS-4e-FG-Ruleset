@@ -47,6 +47,8 @@ local _tNPCAbilityLists = {
 	{ sList = "abilities.abilitieslist", sStatType = "ability" },
 };
 
+local _bApplyingMove = false;
+
 local _fnIsDyingOrDead;
 
 function onInit()
@@ -92,6 +94,9 @@ function onTabletopInit()
 	end
 	DB.addHandler(CombatManager.CT_LIST .. ".*.dodge", "onAdd", ActorManagerGURPS4e.onCTDefenseChanged);
 	DB.addHandler(CombatManager.CT_LIST .. ".*.dodge", "onUpdate", ActorManagerGURPS4e.onCTDefenseChanged);
+
+	DB.addHandler(CombatManager.CT_LIST .. ".*.attributes.move", "onUpdate", ActorManagerGURPS4e.onCTMoveChanged);
+	DB.addHandler(CombatManager.CT_LIST .. ".*.move", "onUpdate", ActorManagerGURPS4e.onCTMoveChanged);
 
 	VersionManagerGURPS4e.runTabletopMigrations();
 
@@ -166,7 +171,18 @@ local function applyEffectMove(nodeCT, sField, sDefault, fnGetMove)
 		DB.setValue(nodeCT, "basemove", "string", sBase);
 	end
 	DB.setValue(nodeCT, "moveeffects", "number", bEffects and 1 or 0);
+	_bApplyingMove = true;
 	DB.setValue(nodeCT, sField, "string", bEffects and sMove or sBase);
+	_bApplyingMove = false;
+end
+
+function onCTMoveChanged(nodeField)
+	if _bApplyingMove then
+		return;
+	end
+	local nodeCT = DB.getChild(nodeField, (DB.getName(DB.getParent(nodeField)) == "attributes") and "..." or "..");
+	DB.setValue(nodeCT, "basemove", "string", DB.getValue(nodeField, "", ""));
+	ActorManagerGURPS4e.updateEffectMove(nodeCT);
 end
 
 function updateEffectMove(nodeCT)

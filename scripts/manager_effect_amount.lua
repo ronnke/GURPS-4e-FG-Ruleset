@@ -289,6 +289,10 @@ function evalSetValue(sText, tValues, tNames)
 	return nValue, sText:sub(nPos);
 end
 
+function splitFilters(s)
+	return EffectManager.parseEffectCompSimple(((s or ""):gsub("[%s,]+$", ""))).remainder;
+end
+
 function getCompSetValue(tCompData, rActor)
 	if not tCompData or not tCompData.sSet then
 		return nil, nil, nil;
@@ -297,13 +301,7 @@ function getCompSetValue(tCompData, rActor)
 	if not nValue then
 		return nil, nil, nil;
 	end
-	local tFilters = {};
-	for _,sFilter in ipairs(StringManager.split(sRest, ",", true)) do
-		if sFilter ~= "" then
-			table.insert(tFilters, sFilter);
-		end
-	end
-	return nValue, tFilters, StringManager.trim(tCompData.sSet:sub(1, #tCompData.sSet - #sRest));
+	return nValue, EffectManagerGURPS4e.splitFilters(sRest), StringManager.trim(tCompData.sSet:sub(1, #tCompData.sSet - #sRest));
 end
 
 --

@@ -27,7 +27,7 @@ Keep these APIs. Risk and coverage are grouped by lifecycle. Desktop, rendering,
 
 | Managers | Registration and requirement | Risk and check |
 |---|---|---|
-| CharacterListManagerGURPS4e, GameSystem, library and options | Standard drops, init, vision, death marker types, record filters and option buttons | Duplicate markers tested. Verify desktop filters live. |
+| GameSystem, library and options | Init, vision, death marker types, record filters and option buttons | Duplicate markers tested. Verify desktop filters live. |
 | Effects, presets, builder, language | Unit multiplier and expiration display, condition groups, conditional checks, onEffectCheckCompFilter, onActorGetBonus, effectdice result, onEffectPreAdd/PostAdd and onEffectTextEncode/Decode. LanguageManager.CHAR_LANGUAGE_LIST selects traits.languagelist. | Chain prior filter and lifecycle callbacks. Test cancellation, text, aliases, queries and visibility. Check preset and language UI live. |
 | Actions, actor, combat | onActionPostTargeting follows type targeting and precedes group iteration. Leave actionRoll native. Use health colors, status, summary and field maps, CT effect deletion, sort/reset, start/end turn chaining, reach and post-add callbacks. | Test split, disabled and held actions once, death markers and skipped turns. Check vehicle reach live. |
 | Defense queue, version, sharing, encumbrance, dice, tokens | Chat attack drop, host OOB and CT deletion, import events, record and window share callbacks, field updates, dice keys and default token health/effects | Check cleanup in queue tests. Verify imports, item changes, sharing and tokens live. |

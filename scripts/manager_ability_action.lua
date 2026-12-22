@@ -233,6 +233,7 @@ function moveStep(step, nDirection)
 		return;
 	end
 	local tSteps = AbilityActionManager.getOrderedSteps(node);
+	local bWasValid = ContestManager.getStep(node, tSteps) ~= false;
 	for i,v in ipairs(tSteps) do
 		if v == step then
 			local j = i + nDirection;
@@ -240,7 +241,7 @@ function moveStep(step, nDirection)
 				return;
 			end
 			tSteps[i], tSteps[j] = tSteps[j], tSteps[i];
-			if ContestManager.getStep(node, tSteps) == false then
+			if bWasValid and ContestManager.getStep(node, tSteps) == false then
 				ChatManager.SystemMessage(Interface.getString("gurps_sequence_contest_invalid"));
 				return;
 			end

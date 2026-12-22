@@ -144,21 +144,29 @@
 				</anchored>
 				<font>sheetlabel</font>
 				<empty textres="library_recordtype_empty_charsheet" />
+				<script>
+					function onInit()
+						super.onInit();
+						self.onValueChanged();
+					end
+					function onValueChanged()
+						super.onValueChanged();
+						setTooltipText(getValue());
+					end
+				</script>
 			</string_ps>
 			<label name="details">
 				<anchored to="name" position="below" offset="0,1" height="20" />
 				<font>sheetlabelmini</font>
 			</label>
-			<progressbar name="hpbar">
-				<anchored to="columns" position="insidetopleft" offset="1,10" width="10" height="40" />
+			<progressbar_ps_gurps_pool name="hpbar">
+				<anchored to="columns" position="insidetopleft" offset="1,10" />
 				<fillcolor>AE3D43</fillcolor>
-				<noautotext />
-			</progressbar>
-			<progressbar name="fpbar">
-				<anchored to="columns" position="insidetopleft" offset="14,10" width="10" height="40" />
+			</progressbar_ps_gurps_pool>
+			<progressbar_ps_gurps_pool name="fpbar">
+				<anchored to="columns" position="insidetopleft" offset="14,10" />
 				<fillcolor>287F9E</fillcolor>
-				<noautotext />
-			</progressbar>
+			</progressbar_ps_gurps_pool>
 			<label_ps_gurps_small name="hp">
 				<anchored to="columns" position="insidetopleft" offset="25,9" width="26" height="20" />
 			</label_ps_gurps_small>

@@ -20,7 +20,6 @@
 	<string name="tab_resources">Resources</string>
 	<string name="tab_skills">Skills</string>
 	<string name="tab_spells">Spells</string>
-	<string name="tab_systems">Systems</string>
 	<string name="tab_traits">Traits</string>
 
 	<!-- Options -->
@@ -37,6 +36,7 @@
 	<string name="option_label_AUTORANGE">GURPS: Apply Range Penalties</string>
 	<string name="option_label_AUTOSHOCK">GURPS: Apply Automatic Conditions</string>
 	<string name="option_label_CONSCROLL">GURPS: Roll for Consciousness</string>
+	<string name="option_label_FPINJURY">GURPS: Fatigue Below 0 FP Costs HP</string>
 	<string name="option_label_INJROLLCONSC">GURPS: Automate Consciousness Rolls</string>
 	<string name="option_label_INJROLLDEATH">GURPS: Automate Death Rolls</string>
 	<string name="option_label_INJROLLKD">GURPS: Automate Knockdown Rolls</string>
@@ -592,7 +592,6 @@
 	<string name="ct_damage_message_dicepending">[DAMAGE] The effect dice are still rolling.</string>
 	<string name="ct_damage_note_dicepending">Rolling effect dice</string>
 	<string name="ct_injuryroll_button_roll">Roll</string>
-	<string name="ct_defense_label_against">Defenses against: %s</string>
 	<string name="ct_defense_label_critical_burst">%s (defend against %d of %d hits)</string>
 	<string name="ct_defense_button_score">%s %s</string>
 	<string name="ct_defense_undefended">Not Defended</string>
@@ -608,10 +607,9 @@
 	<string name="damage_prompt_skip">Skip</string>
 	<string name="ct_damageroll_tooltip_clear">Clear this prompt without rolling damage</string>
 	<string name="damage_prompt_per_hit">%s per hit</string>
+	<string name="damage_prompt_returned">%s controls %s again and makes this damage roll.</string>
 	<string name="damage_prompt_changed">The attack or weapon has changed. Roll damage manually if needed.</string>
 	<string name="ct_defense_tooltip_clear">Clear this attack without rolling a defense</string>
-	<string name="ct_injuryroll_label_score">HT:</string>
-	<string name="ct_injuryroll_label_target">Roll against:</string>
 	<string name="ct_injuryroll_tooltip_clear">Remove without rolling</string>
 	<string name="ct_injuryroll_tooltip_modifier">The roll's own modifier, before effects</string>
 	<string name="ct_injuryroll_tooltip_roll">Make the roll. The modifier stack is added, and the result is applied.</string>
@@ -627,6 +625,7 @@
 	<string name="damage_message_injury">[INJURY] applied to: %s</string>
 	<string name="damage_message_injury_gm">[INJURY] %d %s applied to: %s</string>
 	<string name="damage_message_nodice">%s: %s has no damage dice to roll.</string>
+	<string name="damage_note_fatigueinjury">lost to fatigue at 0 FP or below</string>
 	<string name="damage_message_notinct">[DAMAGE] %s is not in the combat tracker, so the damage was not applied.</string>
 	<string name="effectdice_message_heal">[EFFECT] %s\nHealing %s</string>
 	<string name="effectdice_message_hit">[EFFECT] %s\nHit on %s</string>
@@ -669,6 +668,7 @@
 	<string name="init_message_randomoff">Random initiative is off, so there is nothing to roll.</string>
 	<string name="roll_tooltip_aftereffects">%s after effects</string>
 	<string name="roll_message_disabled">[ Roll Disabled ]</string>
+	<string name="roll_result_notallowed">[ No Attempt! ] Effective skill below %d</string>
 	<string name="roll_tooltip_disabled">Disabled by effects</string>
 	<string name="roll_tooltip_disabled_part">disabled</string>
 
@@ -916,7 +916,7 @@
 	<string name="effect_builder_tooltip_choice_spell">Spell rolls. Narrow it with a name or an attribute.</string>
 	<string name="effect_builder_tooltip_choice_st">Rolls against ST. ST-based skills do not change.</string>
 	<string name="effect_builder_tooltip_choice_vs_atk">Attack rolls that others make against you.</string>
-	<string name="effect_builder_tooltip_choice_vs_def">Only works if the defender selects you as their only target, or drags the defense onto you.</string>
+	<string name="effect_builder_tooltip_choice_vs_def">Works when you are the only attacker waiting on the defender, when they select you as their only target or drag the defense onto you, and for defense prompts.</string>
 	<string name="effect_builder_tooltip_choice_vs_dmg">Added to each hit on you before DR is subtracted.</string>
 	<string name="effect_builder_tooltip_choice_vs_inj">Added to what gets through your DR on each hit.</string>
 	<string name="effect_builder_tooltip_choice_vuln">Multiplies injury. Only the highest one counts.</string>
@@ -942,6 +942,7 @@
 	<string name="effect_builder_tooltip_round_up">Goes up to the next whole number: 4.1 becomes 5.</string>
 	<string name="effect_builder_tooltip_subject_bearer">Checks the combatant who has this effect.</string>
 	<string name="effect_builder_tooltip_subject_other">Checks the other side of the roll, such as the target of an attack.</string>
+	<string name="effect_builder_warn_amount">%s has an amount that cannot be read, so it does nothing.</string>
 	<string name="effect_builder_warn_attribute">%s changes rolls against %s only. Add CHECK with the filter "%s" to reach skills, spells and powers too.</string>
 	<string name="effect_builder_warn_brackets">%s has a score in brackets. It is only filled in when an effect is applied, and this one already is. Type the number.</string>
 	<string name="effect_builder_warn_changed">The effect was changed elsewhere. Apply replaces that change; Reload shows it.</string>
@@ -950,9 +951,11 @@
 	<string name="effect_builder_warn_emptycondition">A condition has no part after it, so it controls nothing.</string>
 	<string name="effect_builder_warn_factor">%s needs a value above 1 to change injury.</string>
 	<string name="effect_builder_warn_hp">"%s" is not an HP level. Type a multiple of full HP such as -1HP, or -0HP for 0 HP or less.</string>
+	<string name="effect_builder_warn_lowercase">Write %s in capitals. The lowercase tag does nothing.</string>
 	<string name="effect_builder_warn_noamount">%s has no amount, so it does nothing.</string>
 	<string name="effect_builder_warn_noname">The effect has no name.</string>
 	<string name="effect_builder_warn_parentheses">"%s" has brackets, which a check cannot read.</string>
+	<string name="effect_builder_warn_self">%s involves nobody else, so a self filter stops it from working.</string>
 	<string name="effect_builder_warn_phrase">"%s" matches only that whole phrase. Put commas between the words to match any of them.</string>
 
 	<string name="effect_builder_category_healing">Healing</string>
@@ -1024,6 +1027,7 @@
 	<string name="gurps_action_contest_pass">Let GM roll</string>
 	<string name="gurps_action_contest_wait">Waiting for %s to roll %s for %s. Use /contest to roll the oldest pending response.</string>
 	<string name="gurps_action_contest_empty">No contest is waiting for a player.</string>
+	<string name="gurps_action_contest_invaliddice">The opposing roll needs three dice from 1 to 6. Enter it again, or close the entry to stop the contest.</string>
 	<string name="gurps_action_contest_takeover">GM rolling %s for %s.</string>
 	<string name="gurps_action_heal">Heal</string>
 	<string name="gurps_action_damage">Damage</string>

@@ -454,7 +454,7 @@ function onRoll(rSource, rTarget, rRoll)
 		rRoll.sMultRound = nil;
 	end
 
-	rRoll.nTotal = ActionsManagerGURPS4e.total(rRoll);
+	rRoll.nTotal = math.floor(ActionsManagerGURPS4e.total(rRoll));
 	ActionDamage.notifyApply(rSource, rTarget, rRoll);
 	RollPresentationManager.present("damage", outputDamageMessage, rSource, rTarget, rRoll, tAdjusted);
 end
@@ -473,12 +473,7 @@ function queueDamageFromDrop(rTarget, draginfo)
 	end
 	local _, _, sDamage = DamageManager.decodeDamageRoll(draginfo.getDescription());
 	local _, tDamage = DamageManager.parseDamageString(sDamage);
-	local rSource;
-	if draginfo.getType() == "damage" then
-		local tSource = draginfo.getShortcutList()[1];
-		rSource = tSource and ActorManager.resolveActor(tSource.recordname);
-	end
-	InjuryManager.queueDamageEntry(rSource, rTarget, {
+	InjuryManager.queueDamageEntry(nil, rTarget, {
 		nTotal = nTotal,
 		sDamageType = tDamage.sDamageType,
 		nDivisor = tDamage.nDivisor,
@@ -520,6 +515,7 @@ function buildDamageRoll(rActor, sWeapon, sMode, sDamage, bHalfDamage, sAttackTy
 	local nDamage = tonumber((sBase:gsub("%s+", "")));
 	if nDamage then
 		rRoll.nMod = nDamage;
+		rRoll.nDamageMod = nDamage;
 		return rRoll;
 	end
 end
@@ -531,12 +527,6 @@ function getRolls(rActor, sWeapon, sMode, sDamage, bHalfDamage, sNode)
 		sAttackType = "ranged";
 		local nodeMode = DB.findNode(sNode);
 		nWeaponST = nodeMode and CharCombatManager.getModeWeaponST(nodeMode);
-		if nWeaponST then
-			local sBaseDamage = DB.getValue(nodeMode, "basedamage", "");
-			if sBaseDamage ~= "" then
-				sDamage = sBaseDamage;
-			end
-		end
 	elseif (sNode or ""):match("meleemodelist") then
 		sAttackType = "melee";
 	end
@@ -584,6 +574,7 @@ function performOngoingRoll(rActor, sDamage, sLabel, bSecret, bIgnoreDR)
 			rRoll.bDiceFormula = true;
 		else
 			rRoll.nMod = tonumber((sExpr:gsub("%s+", ""))) or 0;
+			rRoll.nDamageMod = rRoll.nMod;
 		end
 	end
 

@@ -26,7 +26,8 @@ end
 --
 
 local function addTitle(node, tOutput, sRecordType)
-	table.insert(tOutput, string.format("%s - %s", sRecordType, DB.getText(node, "name", "")));
+	local sName = DB.getText(node, "name", "");
+	table.insert(tOutput, (sRecordType ~= "") and string.format("%s - %s", sRecordType, sName) or sName);
 	table.insert(tOutput, "");
 end
 
@@ -155,8 +156,11 @@ function handleAbilityOtherShare(node, tOutput)
 	addTitle(node, tOutput, Interface.getString("library_recordtype_single_other"));
 	addLabeledFields(node, tOutput, {
 		{ sField = "otherpoints", sLabel = "ability_otherpoints_label" },
+		{ sField = "points", sLabel = "ability_otherpoints_label" },
 		{ sField = "otherlevel", sLabel = "ability_otherlevel_label" },
 		{ sField = "otherdefault", sLabel = "ability_otherdefault_label" },
+		{ sField = "defaults", sLabel = "ability_otherdefault_label" },
+		{ sField = "page", sLabel = "ability_page_label" },
 	});
 	addParagraph(node, tOutput, "text");
 end
@@ -166,7 +170,7 @@ end
 --
 
 function handleTraitShare(node, tOutput)
-	addTitle(node, tOutput, DB.getText(node, "type", ""));
+	addTitle(node, tOutput, StringManager.trim(DB.getText(node, "type", "")));
 	addLabeledFields(node, tOutput, {
 		{ sField = "subtype", sLabel = "trait_subtype_label" },
 		{ sField = "page", sLabel = "trait_page_label" },

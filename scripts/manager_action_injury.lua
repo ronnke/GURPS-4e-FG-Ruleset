@@ -174,10 +174,6 @@ function getRollMode(rActor, sKind)
 	return ActionInjury.getLocalRollMode(sKind);
 end
 
-function isAutomated(rActor, sKind)
-	return ActionInjury.getRollMode(rActor, sKind) == ActionInjury.MODE_ROLL;
-end
-
 function isCombatant(rActor)
 	return (rActor ~= nil) and (ActorManager.getCTNode(rActor) ~= nil);
 end
@@ -512,12 +508,12 @@ function isGradedKnockdown()
 end
 
 function getOutcome(sKind, nTotal, nTarget)
-	local bSuccess = ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget);
+	local bSuccess = ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget, true);
 	local nMargin = nTotal - nTarget;
 	if sKind == ActionInjury.KIND_KNOCKDOWN then
 		if bSuccess then
 			return "knockdown_success";
-		elseif (nMargin >= 5) or ActionsManagerGURPS4e.isRollCriticalFailure(nTotal, nTarget) then
+		elseif (nMargin >= 5) or ActionsManagerGURPS4e.isRollCriticalFailure(nTotal, nTarget, true) then
 			return "knockdown_unconscious";
 		elseif ActionInjury.isGradedKnockdown() then
 			return string.format("knockdown_fail%d", math.min(4, math.max(1, math.floor(nMargin))));
@@ -645,7 +641,7 @@ local function outputInjurySummary(rActor, sKind, sOutcome, tSummary)
 	local sHeading = _tKinds[sKind].sTag;
 	local nTotal, nTarget = tSummary.nTotal, tSummary.nTarget;
 	if nTotal and nTotal >= 3 and nTotal <= 18 and nTotal % 1 == 0 and nTarget and nTarget % 1 == 0 then
-		local tCheck = ActionsManagerGURPS4e.getRollResult(nTotal, nTarget);
+		local tCheck = ActionsManagerGURPS4e.getRollResult(nTotal, nTarget, true);
 		sHeading = sHeading .. " " .. AttackResultChat.getCheckSummary(tCheck);
 	end
 	local sText = string.format("%s\n[%s]", sHeading, Interface.getString("injuryroll_result_" .. sOutcome));

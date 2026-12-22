@@ -52,6 +52,11 @@ for _,host in ipairs({ true, false }) do
 	text = share(RecordShareManagerGURPS4e.handleItemShare, records.item[1])
 	assert(text:find("Old Sword", 1, true) and text:find("Warm to the touch", 1, true) and not text:find("Burns", 1, true), text)
 end
+assert(share(RecordShareManagerGURPS4e.handleTraitShare, { name = "Luck" }):match("^Luck\n"))
+assert(share(RecordShareManagerGURPS4e.handleTraitShare, { name = "Luck", type = "Advantage" }):match("^Advantage %- Luck\n"))
+local combo = share(RecordShareManagerGURPS4e.handleAbilityOtherShare, { name = "Combo", points = 4, defaults = "Karate-4", page = "MA80" })
+assert(combo:find("points_label: 4", 1, true) and combo:find("Karate-4", 1, true) and combo:find("MA80", 1, true), combo)
+print("PASS shared traits and other abilities show their sheet fields and a clean title")
 print("PASS shared unidentified items and vehicles show only their public details")
 
 local function listed(recordType, view)

@@ -28,6 +28,19 @@ function hasTimedOut(nSince)
 	return (os.time() - nSince) > QUEUE_TIMEOUT;
 end
 
+local function isStillDue(rActor, sKind)
+	if not ActionInjury.isRollNeeded(rActor, sKind) then
+		return false;
+	elseif sKind == ActionInjury.KIND_CONSCIOUSNESS then
+		return ConsciousnessManager.isAtZeroOrBelow(rActor) and (ConsciousnessManager.getActiveEffect(rActor) ~= nil);
+	end
+	local sStun = ActionInjury.getStunEffect(sKind);
+	if sStun then
+		return ActionInjury.hasEffect(rActor, sStun);
+	end
+	return true;
+end
+
 --
 -- Automatic rolls in order
 --
@@ -63,7 +76,7 @@ function rollNextQueued(rActor)
 	end
 	while tQueue.tRolls[1] do
 		local rRoll = table.remove(tQueue.tRolls, 1);
-		if ActionInjury.isRollNeeded(rActor, rRoll.sKind) then
+		if isStillDue(rActor, rRoll.sKind) then
 			tQueue.nRolledAt = os.time();
 			InjuryRollQueueManager.throw(rActor, rRoll);
 			return;
@@ -196,20 +209,6 @@ end
 -- Rolls whose result never comes back
 --
 
-local function isThrownDue(rActor, tThrown)
-	local sKind = tThrown.sKind;
-	if not ActionInjury.isRollNeeded(rActor, sKind) then
-		return false;
-	elseif sKind == ActionInjury.KIND_CONSCIOUSNESS then
-		return ConsciousnessManager.isAtZeroOrBelow(rActor) and (ConsciousnessManager.getActiveEffect(rActor) ~= nil);
-	end
-	local sStun = ActionInjury.getStunEffect(sKind);
-	if sStun then
-		return ActionInjury.hasEffect(rActor, sStun);
-	end
-	return true;
-end
-
 local function letGo(rActor, tThrown)
 	if tThrown.bQueued then
 		InjuryRollQueueManager.rollNextQueued(rActor);
@@ -233,7 +232,7 @@ function rethrow(sId)
 		_tQueues[tThrown.sActor] = nil;
 		return;
 	end
-	if not isThrownDue(rActor, tThrown) then
+	if not isStillDue(rActor, tThrown.sKind) then
 		letGo(rActor, tThrown);
 		return;
 	end
@@ -264,7 +263,7 @@ local function setAside(sId)
 	end
 
 	local nodePending = nil;
-	if isThrownDue(rActor, tThrown) then
+	if isStillDue(rActor, tThrown.sKind) then
 		nodePending = ActionInjury.isOnePending(tThrown.sKind) and InjuryRollPendingManager.getPendingNodes(rActor, tThrown.sKind)[1] or nil;
 		if not nodePending then
 			local rRoll = ActionInjury.getRoll(rActor, tThrown.sKind, tThrown.nMod, tThrown.sLocation, tThrown.bMalesOnly, tThrown.bPrivateResult);

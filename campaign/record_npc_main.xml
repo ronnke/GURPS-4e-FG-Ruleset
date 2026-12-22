@@ -193,12 +193,22 @@
 					<right />
 				</anchored>
 				<labelres>npc_label_reaction</labelres>
-				<tabtarget prev="swing" next="traits" />
+				<tabtarget prev="swing" next="senses" />
+			</string_labeled>
+
+			<string_labeled name="senses">
+				<anchored height="20">
+					<top parent="reactionmodifiers" anchor="bottom" relation="relative" offset="10" />
+					<left />
+					<right />
+				</anchored>
+				<labelres>npc_label_senses</labelres>
+				<tabtarget prev="reactionmodifiers" next="traits" />
 			</string_labeled>
 
 			<label_charsheet name="traits_label">
 				<anchored height="20">
-					<top parent="reactionmodifiers" anchor="bottom" relation="relative" offset="10" />
+					<top parent="senses" anchor="bottom" relation="relative" offset="10" />
 					<left />
 					<right />
 				</anchored>
@@ -211,17 +221,17 @@
 			</button_sheet_actions>
 			<string_content_top name="traits" source="traits.description">
 				<anchored>
-					<top parent="reactionmodifiers" anchor="bottom" relation="relative" />
+					<top parent="senses" anchor="bottom" relation="relative" />
 					<left offset="5" />
 					<right offset="-5" />
 				</anchored>
-				<tabtarget prev="reactionmodifiers" />
+				<tabtarget prev="senses" />
 				<multilinespacing>15</multilinespacing>
 				<empty textres="ft_empty" hidereadonly="true" />
 			</string_content_top>
 			<sub_sheet_actions name="actioneditor">
 				<anchored>
-					<top parent="reactionmodifiers" anchor="bottom" relation="relative" offset="4" />
+					<top parent="senses" anchor="bottom" relation="relative" offset="4" />
 				</anchored>
 			</sub_sheet_actions>
 		</sheetdata>

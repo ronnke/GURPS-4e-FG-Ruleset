@@ -10,6 +10,7 @@ local _wCurrent;
 local _nIndex = 1;
 local _bUpdating = false;
 local _bReady = false;
+local _tWatched = {};
 
 local function eligible(node)
 	if not node then
@@ -116,6 +117,24 @@ function onListChanged()
 	end
 end
 
+function refreshPrompt()
+	if _bReady and not _bUpdating and _wCurrent then
+		_wCurrent.updatePrompt();
+	end
+end
+
+local function watchScores()
+	local nodeCT = window.getDatabaseNode();
+	_tWatched = {
+		{ DB.getPath(nodeCT, "effects"), "onChildUpdate" },
+		{ DB.getPath(nodeCT, "effects"), "onChildDeleted" },
+		{ DB.getPath(ActorManager.getCreatureNode(nodeCT) or nodeCT, "attributes"), "onChildUpdate" },
+	};
+	for _,t in ipairs(_tWatched) do
+		DB.addHandler(t[1], t[2], self.refreshPrompt);
+	end
+end
+
 function updateVisibility()
 	setVisible(OptionsManager.isOption("PROMPTDEF", "prompt"));
 end
@@ -129,8 +148,11 @@ function onInit()
 		setDatabaseNode(DamagePromptManager.getHostList(window.getDatabaseNode()));
 	elseif promptkind[1] == "contest" then
 		setDatabaseNode(ActionContest.getHostList(window.getDatabaseNode()));
-	elseif promptkind[1] == "injury" and not Session.IsHost then
-		ActionInjury.setOptionCallbacks(OptionsManager.registerCallback, self.onListChanged);
+	elseif promptkind[1] == "injury" then
+		watchScores();
+		if not Session.IsHost then
+			ActionInjury.setOptionCallbacks(OptionsManager.registerCallback, self.onListChanged);
+		end
 	end
 	_bReady = true;
 	self.onListChanged();
@@ -142,5 +164,8 @@ function onClose()
 		OptionsManager.unregisterCallback("PROMPTDEF", self.updateVisibility);
 	elseif promptkind[1] == "injury" and not Session.IsHost then
 		ActionInjury.setOptionCallbacks(OptionsManager.unregisterCallback, self.onListChanged);
+	end
+	for _,t in ipairs(_tWatched) do
+		DB.removeHandler(t[1], t[2], self.refreshPrompt);
 	end
 end

@@ -166,7 +166,6 @@ function refreshDetails()
 	end
 	details.setValue(sRace);
 	details.setTooltipText(sRace);
-	name.setTooltipText(DB.getValue(getDatabaseNode(), "name", ""));
 end
 
 local function effectColor(nValue, nBase)
@@ -213,7 +212,7 @@ function refreshMove()
 end
 
 function updateEffectTooltip(c, sAttribute)
-	if not _sCTPath then
+	if not _nodeChar then
 		return;
 	end
 	local rActor = ActorManager.resolveActor(_nodeChar);
@@ -238,7 +237,7 @@ function refreshMember()
 		local c = self[s:lower()];
 		local nBase = _nodeChar and EffectManagerGURPS4e.getAttributeScore(_nodeChar, s);
 		local nValue = nBase;
-		if _sCTPath and nBase > 0 then
+		if nBase and (nBase > 0) then
 			local rRoll = ActionAbility.getRoll("ATTRIBUTE", s:upper(), nBase);
 			nValue = ActionsManagerGURPS4e.getRollPreview(rActor, rRoll) or nBase;
 		end

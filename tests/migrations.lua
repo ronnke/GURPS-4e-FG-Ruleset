@@ -52,6 +52,26 @@ local bag = old.inventorylist[4]
 assert(bag.name == "Bag" and bag.inventory_weight == "unknown" and bag.inventory_quantity == "several" and bag.cost == "40")
 print("PASS legacy imports keep languages, weapon modes, nonnumeric prices and current inventory")
 
+local ancient = {
+	handweaponlist = {{handweapon_damage="2d cut"}, {handweapon_damage="1d cr"}, {handweapon_skilllevel=0}},
+	maincategorylist = {{name="id-1"}},
+	["maincategorylist.id-1.attributelist"] = {{skill_name="Stealth", skill_level=12, skill_type="DX/A", skill_points=2}},
+	points_cost_totals = {}, ["points_cost_totals.unspent_points"] = 7,
+}
+DB.getName = function(node) return node.name end
+Interface = {getString = function(key) return assert(key == "gurps_equipment_unnamed" and "Unnamed item") end}
+version.migrateChar3(ancient)
+weapons = ancient["combat.meleecombatlist"]
+assert(#weapons == 2 and weapons[1].name == "Unnamed item" and weapons[2].name == "Unnamed item")
+assert(weapons[1].meleemodelist[1].damage == "2d cut" and weapons[2].meleemodelist[1].damage == "1d cr")
+local stealth = ancient["abilities.skilllist"][1]
+assert(stealth.name == "Stealth" and stealth.level == 12 and stealth.points == 2)
+assert(ancient["pointtotals.unspentpoints"] == 7)
+local stray = {["pointtotals.unspent"]=5}
+version.migrateChar12(stray)
+assert(stray["pointtotals.unspentpoints"] == 5 and not stray["pointtotals.unspent"])
+print("PASS the oldest characters keep unnamed weapons, recategorised skills and unspent points")
+
 local modern = {
 	attributes={}, ["attributes.hitpoints"]=14, ["attributes.hps"]=8, ["attributes.injury"]=6,
 	["attributes.fatiguepoints"]=11, ["attributes.fps"]=9, ["attributes.fatigue"]=2,
@@ -112,6 +132,16 @@ assert(scout["encumbrance.enc1_move"] == "4/8" and scout["encumbrance.enc1_dodge
 enc.restoreMissingLevels(scout)
 enc.restoreMissingLevels(sparse)
 assert(recalculations == 1)
+local pregen = {
+	attributes={},
+	["attributes.basicmove"]="6", ["attributes.basicspeed"]="6", ["attributes.strength"]=12, ["attributes.hps"]=14,
+}
+CampaignDataManager = {addPregenCharCore = function(node) assert(node == "source") return pregen end}
+DB.getModule = function() return "Old Heroes" end
+DB.getRulesetVersion = function(module) assert(module == "Old Heroes") return nil, nil, {GURPS=3} end
+assert(CampaignDataManager2.addPregenChar("source") == pregen)
+assert(pregen["attributes.hitpoints"] == 14 and pregen["encumbrance.enc0_dodge"] == 9)
+print("PASS pregenerated characters are migrated from the data version of their module")
 print("PASS incomplete encumbrance tables recover once and preserve custom Move and explicit zero Dodge")
 
 local entries = {

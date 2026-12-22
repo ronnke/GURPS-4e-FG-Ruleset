@@ -117,7 +117,7 @@ local function throwAsHost(t, rTarget)
 	t.sOwner = nil;
 	t.rRoll.sGurpsContest = sId;
 	_tPending[sId] = t;
-	ActionsManager.roll(rTarget, {}, t.rRoll, true);
+	ActionsManager.roll(rTarget, {}, UtilityManager.copyDeep(t.rRoll), true);
 end
 
 function getHostList(nodeCT)
@@ -140,6 +140,26 @@ local function queueHost(t, rSource, rTarget)
 	WindowManagerGURPS4e.showPendingAction(t.sHostPath, t.sTargetCT, "sub_contestrolls");
 end
 
+local function showNotice(sKey, ...)
+	ChatManager.SystemMessage(string.format(Interface.getString(sKey), ...));
+end
+
+local function promptOwner(t, rSource, rTarget)
+	t.sTargetID = AbilitySequenceManager.getCombatantId(t.sTargetCT);
+	local sId = RequestManager.nextId();
+	_tPending[sId] = t;
+	Comm.deliverOOBMessage({
+		type = ContestPromptManager.PROMPT, sId = sId, sUser = t.sOwner, sMode = t.sMode,
+		sRollMode = t.sRollMode, sSourceKind = t.sSourceKind,
+		sTarget = t.sTarget, sTargetCT = t.sTargetCT, sTargetID = t.sTargetID,
+		sOpponent = ActorManager.resolveDisplayName(rSource), sCheck = t.rRoll.sTargetDesc, sScore = tostring(t.nTarget),
+	}, t.sOwner);
+	if t.sRollMode == "prompt" then
+		RollPresentationManager.present("contest request", showNotice, "gurps_action_contest_wait",
+			t.sOwner, t.rRoll.sTargetDesc, ActorManager.resolveDisplayName(rTarget));
+	end
+end
+
 function answerHost(sPath, bRoll)
 	if not Session.IsHost then
 		return;
@@ -153,14 +173,18 @@ function answerHost(sPath, bRoll)
 		return;
 	end
 	local actor, _, targets, _, bSecret = t.fnValidate(t.sAbility, t.rRoll.bSecret);
-	if actor and (t.bTransferred or t.tContext.bHostOnly or not RequestManager.getActiveOwner(targets[1])) then
-		t.rRoll.bSecret = bSecret;
+	if not actor then
+		return;
+	end
+	t.rRoll.bSecret = bSecret;
+	local sOwner = not t.bTransferred and not t.tContext.bHostOnly and RequestManager.getActiveOwner(targets[1]);
+	local sOwnerMode = sOwner and _tUserModes[sOwner] or "off";
+	if sOwnerMode ~= "off" then
+		t.sOwner, t.sRollMode = sOwner, sOwnerMode;
+		promptOwner(t, actor, targets[1]);
+	else
 		throwAsHost(t, targets[1]);
 	end
-end
-
-local function showNotice(sKey, ...)
-	ChatManager.SystemMessage(string.format(Interface.getString(sKey), ...));
 end
 
 local function routeHost(t, rSource, rTarget)
@@ -176,21 +200,6 @@ local function routeHost(t, rSource, rTarget)
 	end
 end
 
-local function promptOwner(t, rSource, rTarget)
-	local sId = RequestManager.nextId();
-	_tPending[sId] = t;
-	Comm.deliverOOBMessage({
-		type = ContestPromptManager.PROMPT, sId = sId, sUser = t.sOwner, sMode = t.sMode,
-		sRollMode = t.sRollMode, sSourceKind = t.sSourceKind,
-		sTarget = t.sTarget, sTargetCT = t.sTargetCT, sTargetID = t.sTargetID,
-		sOpponent = ActorManager.resolveDisplayName(rSource), sCheck = t.rRoll.sTargetDesc, sScore = tostring(t.nTarget),
-	}, t.sOwner);
-	if t.sRollMode == "prompt" then
-		RollPresentationManager.present("contest request", showNotice, "gurps_action_contest_wait",
-			t.sOwner, t.rRoll.sTargetDesc, ActorManager.resolveDisplayName(rTarget));
-	end
-end
-
 local function requestRoll(t, rRoller, rOther, rRoll)
 	t.sOtherCT = ActorManager.getCTNodeName(rOther);
 	t.sTargetCT = ActorManager.getCTNodeName(rRoller);
@@ -198,7 +207,6 @@ local function requestRoll(t, rRoller, rOther, rRoll)
 	t.rRoll = rRoll;
 	t.nTarget = ActionsManagerGURPS4e.getRollTargetNumber(rRoll) + rRoll.nMod;
 	if t.sOwner then
-		t.sTargetID = AbilitySequenceManager.getCombatantId(t.sTargetCT);
 		promptOwner(t, rOther, rRoller);
 	else
 		routeHost(t, rOther, rRoller);
@@ -224,7 +232,7 @@ local function finish(t, rRoll, nTotal)
 	if rRoll then
 		RollPresentationManager.present("opposing roll", outputOpposingRoll, targets[1], rRoll, bSecret);
 	end
-	local tCheck = rRoll and ActionsManagerGURPS4e.getRollResult(nTotal, t.nTarget);
+	local tCheck = rRoll and ActionsManagerGURPS4e.getRollResult(nTotal, t.nTarget, true);
 	ContestManager.resolve(context, t.sMode, tCheck);
 	RollPresentationManager.present("contest result", ActionContest.report, actor, targets[1], t, bSecret);
 	t.fnFinish(actor, action, targets);
@@ -296,10 +304,15 @@ function onResult(rActor, rRoll)
 		return;
 	end
 	local nTotal, nTarget = ActionsManagerGURPS4e.getCheckValues(rRoll);
-	if nTotal < 3 or nTotal > 18 or nTotal % 1 ~= 0 or nTarget ~= tRequest.nTarget then
+	if nTarget ~= tRequest.nTarget then
 		return;
 	end
 	_tPending[rRoll.sGurpsContest] = nil;
+	if nTotal < 3 or nTotal > 18 or nTotal % 1 ~= 0 then
+		ChatManager.SystemMessage(Interface.getString("gurps_action_contest_invaliddice"));
+		throwAsHost(tRequest, rActor);
+		return;
+	end
 	finish(tRequest, rRoll, nTotal);
 end
 

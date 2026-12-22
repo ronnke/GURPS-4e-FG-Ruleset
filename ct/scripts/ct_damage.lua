@@ -243,6 +243,7 @@ function updateInjuryMessage(tEntry)
 		tHit.nInjury = nOverride or _tResult.nInjury;
 		tHit.nUncappedInjury = nOverride or _tResult.nUncappedInjury;
 		tHit.nKnockback = _tResult.nKnockback;
+		tHit.nIncendiary = _tResult.nIncendiary;
 		tHit.tPools = tHit.tPools or InjuryManager.getInjuryPools(tHit.sDamageType);
 		sMessage = InjuryManager.getInjuryMessage(tHit, getPreviewNotes(_tResult, tHit.nInjury), true);
 		local sWarning = getDRWarning(rActor, tHit.sHitLocation, tHit.sDamageType);

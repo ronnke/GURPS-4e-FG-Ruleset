@@ -15,11 +15,6 @@
 				<right anchor="left" relation="relative" offset="-10" />
 			</anchored>
 			<tabtarget prev="name" />
-			<script>
-				function update()
-					window.windowlist.applySort();
-				end
-			</script>
 		</number_ct_crosslink>
 	</template>
 	<template name="number_ctentry_hps">
@@ -31,7 +26,7 @@
 			<tabtarget prev="name" />
 			<script>
 				function handleDrop(draginfo)
-					if draginfo.getType() == "number" or draginfo.getType() == "damage" then
+					if draginfo.getType() == "number" then
 						local rActor = ActorManager.resolveActor(window.getDatabaseNode());
 						ActionDamage.queueDamageFromDrop(rActor, draginfo);
 					end

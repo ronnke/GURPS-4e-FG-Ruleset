@@ -70,7 +70,7 @@ for x=3,18 do
 	end
 end
 assert(regular(13,20,11,17).sOutcome == "success")
-assert(regular(2,8,4,6).sOutcome == "tie")
+assert(regular(2,8,4,6).sOutcome == "failure" and regular(8,2,6,4).sOutcome == "tie" and regular(2,3,4,4).sOutcome == "tie")
 print("PASS Regular Contest checks every pair of 3d6 totals, tying matched outcomes regardless of margins or criticals")
 
 local margins = {nMOV=5, nMOS=7, nMOF=0}

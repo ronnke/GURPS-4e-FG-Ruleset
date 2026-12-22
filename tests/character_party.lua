@@ -630,7 +630,7 @@ do
 	for _,unit in ipairs({"hour", "day"}) do
 		timed.unit = unit
 		local roll = aa.getLinkedRolls(timed, a, group.name)[1]
-		assert(EffectManager.decodeEffectFromText(roll.sDesc).sExpiration == unit and roll.nMod == 2)
+		assert(EffectManager.decodeEffectFromText(roll.sDesc).sUnits == unit and roll.nMod == 2)
 	end
 end
 print("PASS global effect timing controls, draft isolation, drag and sequence settings")
@@ -698,6 +698,12 @@ do
 	opening.steporder, current.steporder = 2, 1
 	assert(ContestManager.getStep(action) == false)
 	assert(aa.moveStep(current, 1) and ContestManager.getStep(action) == current)
+	local tOrder = aa.getOrderedSteps(action)
+	assert(#tOrder == 3)
+	local other = tOrder[3]
+	current.steporder, other.steporder, opening.steporder = 1, 2, 3
+	assert(ContestManager.getStep(action) == false and aa.moveStep(opening, -1))
+	assert(aa.moveStep(opening, -1) and ContestManager.getStep(action) == current)
 	draft.save()
 	assert(#action.gurpsactions == 3)
 	fields.updateDisplay()
@@ -1738,7 +1744,7 @@ do
 	local owner = record("npc.id-traits", {npc=true})
 	main.self, main.getDatabaseNode = main, function() return owner end
 	controls(main, "pts type divider1 strength dexterity intelligence health hitpoints will perception fatiguepoints")
-	controls(main, "basicspeed move sizemodifier reach swing thrust reactionmodifiers traits traits_label iactions actioneditor")
+	controls(main, "basicspeed move sizemodifier reach swing thrust reactionmodifiers senses traits traits_label iactions actioneditor")
 	WindowManager.getAnyControlVisible = function(win, keys)
 		for _,key in ipairs(keys) do if win[key].isVisible() then return true end end
 		return false
