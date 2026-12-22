@@ -76,7 +76,7 @@ def strings_for(runtime, *prefixes):
 for suite in (
     "tests/regression.lua", "tests/character_party.lua", "tests/combat_equipment.lua", "tests/party_main.lua", "tests/ability_sequence.lua",
     "tests/effects.lua", "tests/actions.lua", "tests/defense.lua", "tests/contest.lua", "tests/requests.lua", "tests/injury_chat.lua", "tests/ct_damage.lua", "tests/ct_prompts.lua",
-    "tests/ct_health.lua", "tests/migrations.lua",
+    "tests/ct_health.lua", "tests/migrations.lua", "tests/char_abilities.lua",
 ):
     # Each suite replaces different FG services and needs fresh callback lists.
     runtime = LuaRuntime()
@@ -576,5 +576,9 @@ for suite in (
             path = f"campaign/scripts/{name}.lua"
             load_manager(name, files[path], path)
     runtime.execute((ROOT / "tests/presentation.lua").read_bytes(), name="@tests/presentation.lua")
+    if suite == "tests/char_abilities.lua":
+        record = ET.fromstring(files["campaign/record_ability.xml"])
+        runtime.globals().abilityFields = runtime.table_from(
+            {"name": True, **{e.get("name"): True for e in record.iter() if e.get("name")}})
     runtime.execute((ROOT / suite).read_bytes(), name="@" + suite)
     runtime.globals().checkDisplayErrors()

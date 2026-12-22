@@ -254,7 +254,7 @@ aListViews = {
 		["power"] = {
 			aColumns = {
 				{ sName = "name", sType = "string", sHeadingRes = "ability_grouped_label_name", nWidth = 140 },
-				{ sName = "powertype", sType = "string", sHeadingRes = "ability_grouped_label_type", nWidth = 80 },
+				{ sName = "powerskill", sType = "string", sHeadingRes = "ability_grouped_label_type", nWidth = 80 },
 				{ sName = "powerdefault", sType = "string", sHeadingRes = "ability_grouped_label_default", nWidth = 100 },
 				{ sName = "page", sType = "string", sHeadingRes = "ability_grouped_label_page", nWidth = 60, bCentered = true },
 			},

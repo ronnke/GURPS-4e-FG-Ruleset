@@ -10,6 +10,7 @@ local DEFAULT_NEW_ABILITY_POINTS = 1;
 
 local _tBasisNames = {
 	["st"] = "ST", ["dx"] = "DX", ["iq"] = "IQ", ["ht"] = "HT",
+	["strength"] = "ST", ["dexterity"] = "DX", ["intelligence"] = "IQ", ["health"] = "HT",
 	["will"] = "Will", ["per"] = "Per", ["perception"] = "Per",
 	["tech"] = "Tech", ["technique"] = "Tech",
 };
@@ -86,11 +87,18 @@ local function defaultsAffected(sDefaults, sOldName, sNewName)
 	return false;
 end
 
-local function updateDefaults(nodeList, nodeChanged, sOldName, sNewName)
-	for _,nodeSkill in ipairs(DB.getChildList(nodeList)) do
-		local sDefaults = DB.getValue(nodeSkill, "defaults", "");
-		if nodeSkill ~= nodeChanged and sDefaults ~= "" and defaultsAffected(sDefaults, sOldName, sNewName) then
-			CharAbilityManager.reconcileSkill(nodeSkill);
+local function updateDefaults(nodeAbilities, nodeChanged, sOldName, sNewName)
+	local tDefaultedLists = {
+		{ sList = "skilllist", fnReconcile = CharAbilityManager.reconcileSkill },
+		{ sList = "powerlist", fnReconcile = CharAbilityManager.reconcileSkill },
+		{ sList = "otherlist", fnReconcile = CharAbilityManager.reconcileOther },
+	};
+	for _,tDefaulted in ipairs(tDefaultedLists) do
+		for _,nodeAbility in ipairs(DB.getChildList(nodeAbilities, tDefaulted.sList)) do
+			local sDefaults = DB.getValue(nodeAbility, "defaults", "");
+			if nodeAbility ~= nodeChanged and sDefaults ~= "" and defaultsAffected(sDefaults, sOldName, sNewName) then
+				tDefaulted.fnReconcile(nodeAbility);
+			end
 		end
 	end
 end
@@ -99,7 +107,7 @@ function onSkillDeleted(nodeList, sChild)
 	local sPath = DB.getPath(nodeList, sChild);
 	local sOldName = _tSkillNames[sPath];
 	_tSkillNames[sPath] = nil;
-	updateDefaults(nodeList, nil, sOldName);
+	updateDefaults(DB.getParent(nodeList), nil, sOldName);
 end
 
 function onSkillNameChanged(nodeField)
@@ -110,7 +118,7 @@ function onSkillNameChanged(nodeField)
 	_tSkillNames[sPath] = sNewName;
 
 	CharAbilityManager.reconcileSkill(nodeSkill);
-	updateDefaults(DB.getParent(nodeSkill), nodeSkill, sOldName, sNewName);
+	updateDefaults(DB.getChild(nodeSkill, "..."), nodeSkill, sOldName, sNewName);
 end
 
 function onSkillLevelChanged(nodeField)
@@ -184,7 +192,20 @@ function reconcileDependentSkills(nodeChangedSkill)
 		return;
 	end
 
-	updateDefaults(DB.getParent(nodeChangedSkill), nodeChangedSkill, sChangedName);
+	updateDefaults(DB.getChild(nodeChangedSkill, "..."), nodeChangedSkill, sChangedName);
+end
+
+local function dependsOnAttribute(nodeAbility, sBasis)
+	local tType = CharAbilityManager.getBasisAndDiffFromType(DB.getValue(nodeAbility, "type", ""));
+	if tType and (tType.basis == sBasis) then
+		return true;
+	end
+	for _,sName in ipairs(CharAbilityManager.parseAbilityDefaultNames(DB.getValue(nodeAbility, "defaults", ""))) do
+		if _tBasisNames[sName:lower()] == sBasis then
+			return true;
+		end
+	end
+	return false;
 end
 
 function reconcileAbilitiesBasedOn(nodeActor, sBasis)
@@ -199,8 +220,7 @@ function reconcileAbilitiesBasedOn(nodeActor, sBasis)
 	};
 	for _,tTyped in ipairs(tTypedLists) do
 		for _,nodeAbility in ipairs(DB.getChildList(nodeActor, tTyped.sList)) do
-			local tType = CharAbilityManager.getBasisAndDiffFromType(DB.getValue(nodeAbility, "type", ""));
-			if tType and (tType.basis == sBasis) then
+			if dependsOnAttribute(nodeAbility, sBasis) then
 				tTyped.fnReconcile(nodeAbility);
 			end
 		end
@@ -272,6 +292,7 @@ function parseAbilityDefaults(nodeActor, sDefaults)
 		return tStats;
 	end
 
+	local bRequiresPoints = ActorManager.isPC(nodeActor);
 	for _,sDefault in ipairs(StringManager.split(sDefaults, ",", true)) do
 		local tDefault = CharAbilityManager.parseAbilityExpression(sDefault);
 		if tDefault then
@@ -282,7 +303,7 @@ function parseAbilityDefaults(nodeActor, sDefaults)
 			local tStat = ActorManagerGURPS4e.getStat(nodeActor, tDefault.name);
 			if tStat and tStat.level then
 				local bAttribute = (tStat.statType == "attribute");
-				if bAttribute or (tStat.points > 0) or (tStat.points_adj > 0) then
+				if bAttribute or not bRequiresPoints or (tStat.points > 0) or (tStat.points_adj > 0) then
 					local nLevel = bAttribute and math.min(tStat.level, 20) or tStat.level;
 					tDefault.level = nLevel + (tDefault.modifier or 0);
 					tStat.defaultInfo = tDefault;
@@ -529,46 +550,43 @@ local function addOther(nodeChar, nodeAbility)
 	DB.setValue(nodeOther, "defaults", "string", DB.getValue(nodeAbility, "otherdefault", ""));
 end
 
-local function addNPCAbility(nodeChar, nodeAbility, sTypeField)
+local function addNPCAbility(nodeChar, nodeAbility, sTypeField, sDefaultField)
 	local sName = DB.getValue(nodeAbility, "name", "");
+	local sType = sTypeField and DB.getValue(nodeAbility, sTypeField, "") or "";
+	local sDefaults = sDefaultField and DB.getValue(nodeAbility, sDefaultField, "") or "";
+	local tInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, sType, DEFAULT_NEW_ABILITY_POINTS, sName, sDefaults, 0);
+	local nLevel = tInfo and tInfo.level
+			or math.max(CharAbilityManager.getBestDefaultLevel(nodeChar, sDefaults), DB.getValue(nodeAbility, "otherlevel", 0));
+
 	local nodeNew = DB.createChild(DB.createChild(nodeChar, "abilities.abilitieslist"));
 	DB.setValue(nodeNew, "name", "string", sName);
-	DB.setValue(nodeNew, "level", "number", DB.getValue(nodeAbility, "otherlevel", 0));
-	if not sTypeField then
-		return;
-	end
-
-	local tInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, DB.getValue(nodeAbility, sTypeField, ""), DEFAULT_NEW_ABILITY_POINTS,
-			sName, DB.getValue(nodeAbility, "defaults", ""), 0);
-	if tInfo then
-		DB.setValue(nodeNew, "level", "number", tInfo.level);
-	end
+	DB.setValue(nodeNew, "level", "number", nLevel);
 end
 
 local function getAbilityKind(nodeAbility)
 	if LibraryDataGURPS4e.isSkill(nodeAbility) then
-		return addSkill, "skilltype";
+		return addSkill, "skilltype", "skilldefault";
 	elseif LibraryDataGURPS4e.isSpell(nodeAbility) then
-		return addSpell, "spelltype";
+		return addSpell, "spelltype", nil;
 	elseif LibraryDataGURPS4e.isPower(nodeAbility) then
-		return addPower, "powerskill";
+		return addPower, "powerskill", "powerdefault";
 	elseif LibraryDataGURPS4e.isOther(nodeAbility) then
-		return addOther, nil;
+		return addOther, nil, "otherdefault";
 	end
-	return nil, nil;
+	return nil, nil, nil;
 end
 
 function addAbility(nodeChar, nodeAbility)
 	if not nodeChar or not nodeAbility or not ActorManager.getCreatureNode(nodeChar) then
 		return false;
 	end
-	local fnAddToPC, sTypeField = getAbilityKind(nodeAbility);
+	local fnAddToPC, sTypeField, sDefaultField = getAbilityKind(nodeAbility);
 	if not fnAddToPC then
 		return false;
 	end
 
 	if ActorManager.isRecordType(nodeChar, "npc") then
-		addNPCAbility(nodeChar, nodeAbility, sTypeField);
+		addNPCAbility(nodeChar, nodeAbility, sTypeField, sDefaultField);
 		return true;
 	elseif ActorManager.isPC(nodeChar) then
 		fnAddToPC(nodeChar, nodeAbility);

@@ -152,12 +152,15 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Point totals include all disadvantages and refresh on change.
 - Hyphenated skill names (Fast-Talk) are no longer cut short.
 - Will, Per and Tech skills recalculate.
+- Skills, powers and other abilities that default to an attribute or skill recalculate when it changes.
+- Library skills, powers and other abilities dropped on an NPC use their defaults, including the NPC's own abilities. Techniques no longer arrive at level 0.
 - PC wound and Fatigued statuses read correctly, and start below 1/3, not at exactly 1/3 (B419, B426).
 - Resources default to 0, and a maximum of 0 means no maximum.
 
 ### Interface
 - Unidentified NPCs and vehicles without a public name show **Unidentified** in the player tracker. Restored entries use the public name in turn announcements.
 - The item, vehicle and NPC library lists have their tooltips.
+- The Type column in the library's list of powers is filled in.
 - Minimized advantage, disadvantage and feature windows show their type in the tooltip.
 - The "Delete Effect" CT menu entry shows its icon.
 - Sharing a library skill, spell or power to chat no longer repeats the "Type" line.

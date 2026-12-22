@@ -440,35 +440,3 @@ cm.onActorStartTurn({hitpoints=10, injury=10})
 assert(not added and not cm.holdIfRequired(actor, {{sType="ability"}}, noop))
 assert(not pending)
 print("PASS Off skips the turn-start consciousness effect and never holds an action even with an existing effect")
-
-do
-	local list = {path="charsheet.id-1.abilities.skilllist"}
-	local source = {path=list.path..".id-1", name="Wrestling", level=14, points=4}
-	local technique = {path=list.path..".id-2", name="Arm Lock", type="Tech/A", defaults="Wrestling-2", points=1}
-	local other = {path=list.path..".id-3", name="Other", defaults="Karate", level=12}
-	local sheet = {["abilities.skilllist"]=list}
-	list[1], list[2], list[3] = source, technique, other
-	local deleted
-	DB = {
-		addHandler=function(path, event, fn)
-			if path == "charsheet.*.abilities.skilllist" and event == "onChildDeleted" then deleted = fn end
-		end,
-		getPath=function(n,k) return k and n.path.."."..k or n.path end,
-		getChildList=function(n,k)
-			if n == "charsheet" then return {sheet} end
-			return k and n[k] or n
-		end,
-		getChild=function(n,k) return k=="...." and sheet or n[k] end,
-		getValue=function(n,k,d) return n[k] or d end,
-		setValue=function(n,k,_,v) n[k]=v end,
-	}
-	ActorManager.getCreatureNode = function(n) return n end
-	ActorManager.isPC = function() return true end
-	CharAbilityManager.onTabletopInit()
-	CharAbilityManager.reconcileSkill(technique)
-	assert(technique.level == 13)
-	table.remove(list,1)
-	assert(deleted)(list,"id-1")
-	assert(technique.level == 0 and other.level == 12)
-	print("PASS deleting a base skill refreshes its dependent technique and leaves unrelated skills alone")
-end
