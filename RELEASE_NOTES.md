@@ -15,6 +15,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - On a PC, **Melee**, **Ranged** and **Defenses** show linked items only while equipped in **Inventory**. Re-equipping an item restores its entries with your edits intact. Entries without an inventory link stay visible.
 - The Combat Tracker now offers a PC's linked parries only while the item is equipped. Changing equipment updates pending defense choices immediately.
 - Unlock the PC sheet, right-click an existing combat entry and choose **Link Inventory Item**. Select an item and click **OK**. Use the same menu to change the link or choose **Unlink Inventory Item**. Removing an item keeps manually linked entries and removes entries the item created automatically.
+- Changing the DR, DR Types, DB or Locations of an inventory item updates its linked defense entry on the **Combat** tab. Other edits you made to the entry stay.
 - Click **+** on the Actions heading to create a named row. Rows sort alphabetically. Click the details arrow to open its steps, then the **+** inside to add a **Roll**, **Heal**, **Damage** or **Effect**. Give the step a name and use its cog to edit the details later.
 - Unlock a PC or NPC sheet and use the up and down arrows to reorder action steps. The compact icons and the sequence follow the saved order. Linked abilities still start with their normal roll.
 - On a PC, open the arrow beside any trait, skill, spell, power or entry under **Other** to add the same steps. Check **Show in Combat Actions** to use them from Combat. Edits appear in both places. Unchecking hides the row and keeps its steps.
@@ -99,6 +100,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Undo** reopens the last discarded or applied hit when it can be reversed safely. It is unavailable after a turn change, a subsequent change to the affected totals or effects, a spent effect, or an automatic follow-up roll. Undo does not erase chat messages.
 - Damage in parts, such as "1d imp, 2d cut", rolls each part as its own hit instead of one combined roll. A damage type after a comma, as in "6d cr, ex", belongs to the damage before it.
 - The CT damage window works out DR by hit location from equipped defenses. Layered armor adds (B286). A **Suit** covers everything except the face and eyes, and a **Full suit** leaves the whole head bare.
+- Split DR follows the damage type. Items have a **DR Types** field that lists the types for each DR value in order, with `*` for all other types: DR `4/2` with `*/cr` is DR 2 against crushing and DR 4 against everything else. `pi` covers every piercing size, and DR `10` with `burn` stops only burning. Hover over DR on the **Combat** tab to see its types. The damage window names any armor whose DR Types are missing or do not fit its DR, and uses its first DR value.
 - Damage dice use the dice skin for their damage type.
 - Weapon modes have a Skill field with defaults ("Broadsword, DX-5"), and the level follows the character's skills.
 - Melee modes store base damage ("sw+2 cut") and show dice from current thrust or swing.

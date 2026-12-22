@@ -102,7 +102,7 @@ function onHitLocationChanged()
 	local node = getDatabaseNode();
 	local rActor = InjuryManager.getDamageTarget(node);
 	if rActor then
-		local nDR = InjuryManager.getLocationDR(rActor, hitlocation.getValue());
+		local nDR = InjuryManager.getLocationDR(rActor, hitlocation.getValue(), DB.getValue(node, "damagetype", ""));
 		if DB.getValue(node, "dr", 0) ~= nDR then
 			DB.setValue(node, "dr", "number", nDR);
 			return;
@@ -187,6 +187,18 @@ local function getPreviewNotes(tResult, nInjury)
 	return tResult.sNotes == "" and sExtra or (tResult.sNotes .. "; " .. sExtra);
 end
 
+local function getDRWarning(rActor, sHitLocation, sDamageType)
+	local _,tUnmatched = InjuryManager.getLocationDR(rActor, sHitLocation, sDamageType);
+	if not tUnmatched or (#tUnmatched == 0) then
+		return "";
+	end
+	local tNames = {};
+	for _,nodeDefense in ipairs(tUnmatched) do
+		table.insert(tNames, string.format("%s (%s)", DB.getValue(nodeDefense, "name", ""), DB.getValue(nodeDefense, "dr", "")));
+	end
+	return string.format(Interface.getString("ct_damage_check_drtypes"), table.concat(tNames, ", "));
+end
+
 local function getApplyCaption(nInjury, sProjection, sPool)
 	if nInjury == 0 or sProjection == "" then
 		return Interface.getString("ct_damage_resolve");
@@ -232,6 +244,10 @@ function updateInjuryMessage(tEntry)
 		tHit.nKnockback = _tResult.nKnockback;
 		tHit.tPools = tHit.tPools or InjuryManager.getInjuryPools(tHit.sDamageType);
 		sMessage = InjuryManager.getInjuryMessage(tHit, getPreviewNotes(_tResult, tHit.nInjury), true);
+		local sWarning = getDRWarning(rActor, tHit.sHitLocation, tHit.sDamageType);
+		if sWarning ~= "" then
+			sMessage = (sMessage == "") and sWarning or (sWarning .. " · " .. sMessage);
+		end
 		tPreview = InjuryManager.getDamagePreview(rActor, tHit.sDamageType, tHit.nInjury, tHit.tPools);
 		local sPool;
 		sProjection, sPool = showProjection(tPreview);

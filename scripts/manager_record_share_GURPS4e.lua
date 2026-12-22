@@ -196,7 +196,7 @@ function handleItemShare(node, tOutput)
 	addLabeledFields(node, tOutput, { { sField = "page", sLabel = "trait_page_label" } });
 
 	if LibraryDataGURPS4e.isDefense(node) then
-		RecordShareManagerGURPS4e.addItemShareFields(node, tOutput, { "db", "dr", "locations" });
+		RecordShareManagerGURPS4e.addItemShareFields(node, tOutput, { "db", "dr", "drtypes", "locations" });
 	end
 	if LibraryDataGURPS4e.isMeleeWeapon(node) then
 		RecordShareManagerGURPS4e.addItemShareFields(node, tOutput, { "skill", "damage", "reach", "parry", "st" });

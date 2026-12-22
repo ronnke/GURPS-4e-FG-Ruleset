@@ -4,6 +4,7 @@
 --
 
 local _tCombatLists = { "combat.defenseslist", "combat.meleecombatlist", "combat.rangedcombatlist" };
+local _tDefenseFields = { "db", "dr", "drtypes", "locations" };
 local _tWeaponModeLists = {
 	{ sWeapons = "combat.meleecombatlist", sModes = "meleemodelist" },
 	{ sWeapons = "combat.rangedcombatlist", sModes = "rangedmodelist" },
@@ -23,6 +24,9 @@ function onTabletopInit()
 
 	CharInventoryManager.registerFieldUpdateCallback("isidentified", CharCombatManager.onItemIDChanged);
 	CharInventoryManager.registerFieldUpdateCallback("carried", CharCombatManager.onCarriedChanged);
+	for _,sField in ipairs(_tDefenseFields) do
+		CharInventoryManager.registerFieldUpdateCallback(sField, CharCombatManager.onDefenseFieldChanged);
+	end
 
 	local tActorAbilityLists = {
 		["charsheet.*"] = _tPCAbilityLists,
@@ -374,6 +378,19 @@ function isEntryVisible(nodeActor, nodeEntry)
 	return ActorManager.isPC(nodeActor) or DB.getValue(nodeEntry, "isHidden", 0) == 0;
 end
 
+local function isDefenseEntry(nodeEntry)
+	return DB.getName(DB.getParent(nodeEntry)) == "defenseslist";
+end
+
+local function copyDefenseField(nodeEntry, nodeItem, sField)
+	local sValue = DB.getValue(nodeItem, sField, "");
+	if sField == "db" then
+		CharManager.setValueIfChanged(nodeEntry, sField, "number", StringManagerGURPS4e.toNumber(sValue, 0));
+	else
+		CharManager.setValueIfChanged(nodeEntry, sField, "string", sValue);
+	end
+end
+
 local function setInventoryLink(nodeEntry, nodeItem, bManual)
 	if bManual then
 		DB.setValue(nodeEntry, "manualinventorylink", "number", 1);
@@ -417,6 +434,9 @@ function onInventoryLinkSelected(_, tContext, tLinks)
 		return;
 	end
 	setInventoryLink(nodeEntry, nodeItem, true);
+	if isDefenseEntry(nodeEntry) then
+		copyDefenseField(nodeEntry, nodeItem, "drtypes");
+	end
 end
 
 function unlinkInventoryItem(nodeEntry)
@@ -492,6 +512,14 @@ function onCarriedChanged(nodeItem)
 	end);
 end
 
+function onDefenseFieldChanged(nodeItem, sField)
+	CharCombatManager.forEachLinkedEntry(nodeItem, function(nodeEntry)
+		if isDefenseEntry(nodeEntry) then
+			copyDefenseField(nodeEntry, nodeItem, sField);
+		end
+	end);
+end
+
 --
 -- Combat entries built from items
 --
@@ -557,9 +585,9 @@ function addDefenseEntry(nodeActor, nodeItem, bPC)
 	if not nodeEntry then
 		return false;
 	end
-	DB.setValue(nodeEntry, "db", "number", StringManagerGURPS4e.toNumber(DB.getValue(nodeItem, "db", ""), 0));
-	DB.setValue(nodeEntry, "dr", "string", DB.getValue(nodeItem, "dr", ""));
-	DB.setValue(nodeEntry, "locations", "string", DB.getValue(nodeItem, "locations", ""));
+	for _,sField in ipairs(_tDefenseFields) do
+		copyDefenseField(nodeEntry, nodeItem, sField);
+	end
 	return true;
 end
 

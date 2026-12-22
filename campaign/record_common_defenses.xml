@@ -162,6 +162,7 @@
 			function onInit()
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 				self.onDBChanged();
+				self.onDRTypesChanged();
 			end
 			function onLockModeChanged(bReadOnly)
 				WindowManager.callSafeControlsSetLockMode(self, { "name", "locations", "db", "dr", "idelete" }, bReadOnly);
@@ -180,6 +181,10 @@
 				local value = tonumber(db.getValue()) or 0;
 				button_db.setTooltipText("DB: " .. value);
 			end
+			function onDRTypesChanged()
+				local sTypes = StringManager.trim(drtypes.getValue());
+				dr.setTooltipText((sTypes ~= "") and (Interface.getString("item_label_drtypes") .. ": " .. sTypes) or "");
+			end
 		</script>
 		<sheetdata>
 			<anchor_listitem_left_sm />
@@ -196,6 +201,13 @@
 				<center />
 				<tabtarget next="shortcut" prev="db" />
 			</string_listitem_right>
+			<hs name="drtypes">
+				<script>
+					function onValueChanged()
+						window.onDRTypesChanged();
+					end
+				</script>
+			</hs>
 
 			<number_listitem_right name="db">
 				<frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />

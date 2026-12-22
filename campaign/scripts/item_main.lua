@@ -24,7 +24,7 @@ function update()
 	divider3.setVisible(WindowManagerGURPS4e.updateControls(self, { "tl", "cost", "weight", "lc" }, bReadOnly, not bID));
 
 	-- Defense and weapon statistics
-	local bSection4 = WindowManagerGURPS4e.updateControls(self, { "locations", "db", "dr", "don", "holdout" }, bReadOnly, not bID or not bDefense);
+	local bSection4 = WindowManagerGURPS4e.updateControls(self, { "locations", "db", "dr", "drtypes", "don", "holdout" }, bReadOnly, not bID or not bDefense);
 	bSection4 = WindowManagerGURPS4e.updateControls(self, { "skill", "damage", "st" }, bReadOnly, not bID or not (bMeleeWeapon or bRangedWeapon)) or bSection4;
 	bSection4 = WindowManagerGURPS4e.updateControls(self, { "reach", "parry" }, bReadOnly, not bID or not bMeleeWeapon) or bSection4;
 	bSection4 = WindowManagerGURPS4e.updateControls(self, { "acc", "range", "rof", "shots", "bulk", "rcl" }, bReadOnly, not bID or not bRangedWeapon) or bSection4;

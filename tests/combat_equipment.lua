@@ -160,11 +160,13 @@ end
 local function addItem()
 	local item = DB.createChild(inventory)
 	item.name, item.type, item.locations, item.dr = "Test item", "melee ranged defense", "Torso", "3"
+	item.drtypes = "*"
 	CharManager.onCharItemAdd(item)
 	assert(item.carried == 2)
 	return item
 end
 local first, second = addItem(), addItem()
+for _,entry in ipairs(DB.getChildList(pc, "combat.defenseslist")) do assert(entry.drtypes == "*") end
 local melee = DB.getChild(pc, "combat.meleecombatlist")[1]
 assert(DB.getChild({parent = melee}, melee.shortcut) == first and melee.linkclass == "item")
 melee.name = "Edited"
@@ -201,6 +203,34 @@ assert(InjuryManager.getLocationDR(pc, "Torso") == 3)
 carry(first, 0)
 assert(w.meleecombat.shown[1] == manual and w.defenses.visible and #w.defenses.shown == 0)
 carry(first, 2)
+do
+	local callbacks, addHandler = {}, DB.addHandler
+	CharInventoryManager = { registerFieldUpdateCallback = function(field, fn) callbacks[field] = fn end }
+	DB.addHandler = noop
+	CharCombatManager.onTabletopInit()
+	DB.addHandler = addHandler
+	local entry, other = unpack(DB.getChildList(pc, "combat.defenseslist"))
+	local weapon = DB.getChild(pc, "combat.meleecombatlist")[1]
+	local function edit(field, value)
+		first[field] = value
+		callbacks[field](first, field)
+	end
+	entry.name = "Custom"
+	edit("dr", "4/2")
+	edit("drtypes", "*/cr")
+	assert(entry.dr == "4/2" and entry.drtypes == "*/cr")
+	entry.dr = "6/3"
+	edit("db", "2")
+	edit("locations", "Suit")
+	assert(entry.db == 2 and entry.locations == "Suit" and entry.dr == "6/3" and entry.name == "Custom")
+	assert(other.dr == "3" and other.locations == "Torso" and not weapon.dr and not weapon.db)
+	edit("dr", "3")
+	edit("drtypes", "")
+	edit("db", "")
+	edit("locations", "Torso")
+	assert(entry.dr == "3" and entry.drtypes == "" and entry.db == 0 and entry.locations == "Torso")
+end
+print("PASS editing an inventory item's defense values updates only its linked defense entry")
 w.onClose()
 assert(not next(watched))
 locked = true
@@ -241,6 +271,50 @@ do
 	end
 end
 print("PASS armor suits protect every location they cover")
+do
+	local wearer = {path = "npc.id-00003"}
+	local armor = DB.createChild(DB.createChild(wearer, "combat.defenseslist"))
+	armor.locations = "Torso"
+	local function expect(dr, types, damage, value, unmatched)
+		armor.dr, armor.drtypes = dr, types
+		local actual, entries = InjuryManager.getLocationDR(wearer, "Torso", damage)
+		local label = string.format("DR %s with '%s' against '%s'", dr, types, damage or "nothing")
+		assert(actual == value, label .. ": got " .. actual)
+		assert(#entries == (unmatched and 1 or 0) and (not unmatched or entries[1] == armor), label .. ": wrong warning")
+	end
+	expect("4", "", "cr", 4)
+	expect("4/2", "*/cr", "cr", 2)
+	expect("4/2", "*/cr", "cr ex", 2)
+	expect("4/2", "*/cr", "cut", 4)
+	expect("2/4", "cr/*", "cut", 4)
+	expect("4/3", "*/cr, pi", "pi", 3)
+	expect("4/3", "*/CR PI", "pi++", 3)
+	expect("4/3", "*/pi+", "pi", 4)
+	expect("4/3", "*/pi+", "pi+", 3)
+	expect("4/2/3*", "* / cr / imp", "imp", 3)
+	expect("10", "burn", "burn", 10)
+	expect("10", "burn", "cut", 0)
+	expect("4/2", "*/cr", "", 4)
+	expect("4/2", "*/cr", nil, 4)
+	expect("", "*/cr", "cr", 0)
+	for _,types in ipairs({ "", "*", "*/cr/imp", "*/", "*/crush" }) do
+		expect("4/2", types, "cr", 4, true)
+	end
+	wearer["combat.dr"] = "6"
+	expect("4/2", "*/cr", "cr", 4)
+	expect("4/2", "*/cr", "cut", 6)
+
+	local target = {path = "combattracker.list.id-00001"}
+	ActorManager.getCTNode = function() return target end
+	ActorManager.getCreatureNode = function(actor) return actor == target and wearer or actor end
+	ActorManager.getCreatureNodeName = function() return "" end
+	ActionsManagerGURPS4e.isInjuryResultPrivate = function() return false end
+	WindowManagerGURPS4e.showPendingAction = noop
+	assert(InjuryManager.queueDamageEntry(nil, target, { nTotal = 5, sDamageType = "cr" }).dr == 4)
+	assert(InjuryManager.queueDamageEntry(nil, target, { nTotal = 5, sDamageType = "cut" }).dr == 6)
+	ActorManager.getCreatureNode = identity
+end
+print("PASS split and single-type DR follows the damage type and reports DR types that do not fit")
 
 -- Run the row menu scripts and CoreRPG's actual single-selection dialog.
 w.getClass = function() return "charsheet_combat_contents" end
@@ -289,13 +363,24 @@ for key,r in pairs(rows) do
 	r.getDatabaseNode = function() return entry end
 	r.resetMenuItems = function() r.menu = {} end
 	r.registerMenuItem = function(label, _, index) r.menu[index] = label end
-	controls(r, "name st weight cost tl shortcut idelete bulk button_bulk lc db button_db locations dr")
+	controls(r, "name st weight cost tl shortcut idelete bulk button_bulk lc db button_db locations dr drtypes")
+	r.drtypes.value = ""
 	local list = w[key].subwindow.list
 	list.getWindows = function() return { r } end
 	list.updateLinkMenu = filter.updateLinkMenu
 	r.onInit()
 	assert(r.menu[4] == "Link Inventory Item" and not r.menu[5])
 end
+do
+	local r, tooltip = rows.defenses, nil
+	r.dr.setTooltipText = function(text) tooltip = text end
+	for types,expected in pairs({ ["*/cr pi"] = "DR Types: */cr pi", [" "] = "" }) do
+		r.drtypes.value = types
+		r.onDRTypesChanged()
+		assert(tooltip == expected, tooltip)
+	end
+end
+print("PASS DR tooltip on defense rows shows the linked DR types")
 for key,r in pairs(rows) do
 	local entry = r.getDatabaseNode()
 	local refreshes = {}
@@ -303,7 +388,9 @@ for key,r in pairs(rows) do
 	r.onMenuSelection(4)
 	assert(#choices == 2 and choices[1].text.getValue() == "Test item (Belt) [Equipped]")
 	assert(choices[2].text.getValue() == "Test item (Pack) [Not carried]")
+	first.drtypes = "*/cr"
 	choose(first)
+	assert(entry.drtypes == (key == "defenses" and "*/cr" or nil))
 	for section in pairs(rows) do
 		assert(w[section].refreshes == refreshes[section] + (section == key and 1 or 0))
 	end

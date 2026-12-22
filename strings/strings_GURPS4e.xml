@@ -346,6 +346,7 @@
 	<string name="item_label_db">DB</string>
 	<string name="item_label_don">Don</string>
 	<string name="item_label_dr">DR</string>
+	<string name="item_label_drtypes">DR Types</string>
 	<string name="item_label_holdout">Holdout</string>
 	<string name="item_label_lc">Legality Class</string>
 	<string name="item_label_locations">Locations</string>
@@ -361,6 +362,7 @@
 	<string name="item_label_tl">Tech Level</string>
 	<string name="item_label_type">Type</string>
 	<string name="item_label_weight">Weight</string>
+	<string name="item_tooltip_drtypes">Damage types for each DR value, in the same order. Use * for all other types. For example, DR 4/2 with */cr gives DR 2 against crushing and DR 4 against everything else.</string>
 	<string name="item_tooltip_skill">Skills and defaults for the weapon. Separate modes with the | symbol.</string>
 	<string name="item_unidentified">Unidentified</string>
 
@@ -571,6 +573,7 @@
 	<string name="ct_damage_knockdown">Knockdown (HT%s)</string>
 	<string name="ct_damage_calculation">Adjusted damage %g, effective DR %g, penetrating damage %g, wounding modifier ×%g, calculated injury %g</string>
 	<string name="ct_damage_capped">Injury capped at %g</string>
+	<string name="ct_damage_check_drtypes">Check DR types: %s</string>
 	<string name="ct_damage_stopped">No penetration</string>
 	<string name="ct_damage_projection">%s %g &#9658; %g</string>
 	<string name="ct_damage_apply_amount">Apply %g injury</string>

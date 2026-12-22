@@ -88,6 +88,13 @@
 			</label_column>
 			<string_columnh name="dr" />
 
+			<label_column name="drtypes_label">
+				<static textres="item_label_drtypes" />
+			</label_column>
+			<string_columnh name="drtypes">
+				<tooltip textres="item_tooltip_drtypes" />
+			</string_columnh>
+
 			<label_column name="don_label">
 				<static textres="item_label_don" />
 			</label_column>

@@ -417,7 +417,70 @@ local _tLocationWords = {
 	Foot = { "foot", "feet", "extremities", "suit", "fullsuit", "all" },
 };
 
-local function getArmorDR(nodeActor, sHitLocation)
+local function parseDRValues(sDR)
+	local tValues = {};
+	for sValue in sDR:gmatch("[^/]+") do
+		local sNumber = sValue:match("%d+");
+		if sNumber then
+			table.insert(tValues, tonumber(sNumber));
+		end
+	end
+	return tValues;
+end
+
+local function parseDRTypes(sTypes)
+	local tEntries = {};
+	for sEntry in (sTypes:lower() .. "/"):gmatch("([^/]*)/") do
+		local tEntry = {};
+		for sType in sEntry:gmatch("[^%s,]+") do
+			if (sType ~= "*") and not StringManager.contains(DataCommon.aDamageTypeData, sType) then
+				return nil;
+			end
+			tEntry[sType] = true;
+		end
+		if not next(tEntry) then
+			return nil;
+		end
+		table.insert(tEntries, tEntry);
+	end
+	return tEntries;
+end
+
+local function coversDamageType(tEntry, tDamageTypes)
+	for _,sType in ipairs(tDamageTypes) do
+		if tEntry[sType] or (tEntry["pi"] and sType:match("^pi[+-]")) then
+			return true;
+		end
+	end
+	return false;
+end
+
+local function getDefenseDR(nodeDefense, sDamageType)
+	local tValues = parseDRValues(DB.getValue(nodeDefense, "dr", ""));
+	local nFirst = tValues[1] or 0;
+	local sTypes = StringManager.trim(DB.getValue(nodeDefense, "drtypes", ""));
+	if not sDamageType or (#tValues == 0) or ((#tValues == 1) and (sTypes == "")) then
+		return nFirst, true;
+	end
+
+	local tEntries = parseDRTypes(sTypes);
+	if not tEntries or (#tEntries ~= #tValues) then
+		return nFirst, false;
+	end
+
+	local tDamageTypes = StringManagerGURPS4e.splitDamageTypes(sDamageType:lower());
+	local nOther = 0;
+	for i,tEntry in ipairs(tEntries) do
+		if coversDamageType(tEntry, tDamageTypes) then
+			return tValues[i], true;
+		elseif tEntry["*"] then
+			nOther = tValues[i];
+		end
+	end
+	return nOther, true;
+end
+
+local function getArmorDR(nodeActor, sHitLocation, sDamageType)
 	local tWords = {};
 	for _,s in ipairs(_tLocationWords[sHitLocation or ""] or {}) do
 		tWords[s] = true;
@@ -425,31 +488,36 @@ local function getArmorDR(nodeActor, sHitLocation)
 
 	local bHasLocations = false;
 	local nDR = 0;
+	local tUnmatched = {};
 	for _,nodeDefense in ipairs(DB.getChildList(nodeActor, "combat.defenseslist")) do
 		local sLocations = DB.getValue(nodeDefense, "locations", ""):lower():gsub("full%s+suit", "fullsuit");
 		if sLocations:match("%a") and CharCombatManager.isEntryVisible(nodeActor, nodeDefense) then
 			bHasLocations = true;
 			for sWord in sLocations:gmatch("%a+") do
 				if tWords[sWord] then
-					nDR = nDR + (tonumber(string.match(DB.getValue(nodeDefense, "dr", ""), "%d+") or "") or 0);
+					local nDefenseDR, bMatched = getDefenseDR(nodeDefense, sDamageType);
+					nDR = nDR + nDefenseDR;
+					if not bMatched then
+						table.insert(tUnmatched, nodeDefense);
+					end
 					break;
 				end
 			end
 		end
 	end
-	return nDR, bHasLocations;
+	return nDR, bHasLocations, tUnmatched;
 end
 
-function getLocationDR(rActor, sHitLocation)
+function getLocationDR(rActor, sHitLocation, sDamageType)
 	local nodeActor = ActorManager.getCreatureNode(rActor);
 	local nGeneral = StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, "combat.dr", "0"), 0);
 
-	local nArmor, bHasLocations = getArmorDR(nodeActor, sHitLocation);
+	local nArmor, bHasLocations, tUnmatched = getArmorDR(nodeActor, sHitLocation, sDamageType);
 	if not bHasLocations then
-		return nGeneral;
+		return nGeneral, tUnmatched;
 	end
 	local nTorsoArmor = getArmorDR(nodeActor, "Torso");
-	return nArmor + math.max(0, nGeneral - nTorsoArmor);
+	return nArmor + math.max(0, nGeneral - nTorsoArmor), tUnmatched;
 end
 
 function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, bTrackEffects)
@@ -656,7 +724,7 @@ function queueDamageEntry(rSource, rTarget, rRoll)
 	end
 
 	local sHitLocation = "Torso";
-	local nDR = InjuryManager.getLocationDR(rTarget, sHitLocation);
+	local nDR = InjuryManager.getLocationDR(rTarget, sHitLocation, rRoll.sDamageType or "");
 	local nodeDamage = DB.createChild(DB.createChild(nodeCT, "damage"));
 	DB.setValue(nodeDamage, "sourcenode", "string", ActorManager.getCreatureNodeName(rSource));
 	DB.setValue(nodeDamage, "targetnode", "string", ActorManager.getCreatureNodeName(rTarget));

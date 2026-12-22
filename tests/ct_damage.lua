@@ -266,6 +266,20 @@ review.updateInjury()
 assert(hit.dr==3 and hit.injury==8 and review.messagetext.value:find("capped at 8"))
 hit.hitlocation="Torso"
 review.onHitLocationChanged()
+do
+	local original,requested=injury.getLocationDR,nil
+	injury.getLocationDR=function(_,location,damageType)
+		requested=location.." "..damageType
+		return 4,{{name="Mail Shirt",dr="4/2"}}
+	end
+	review.onHitLocationChanged()
+	review.updateInjury()
+	assert(requested=="Torso cut" and review.messagetext.value:find("^Check DR types: Mail Shirt %(4/2%)"),requested.."|"..review.messagetext.value)
+	injury.getLocationDR=original
+	review.updateInjury()
+	assert(not review.messagetext.value:find("DR types",1,true))
+	print("PASS damage window names armor whose DR types do not fit its DR")
+end
 hit.armordivisor=2
 review.updateInjury()
 assert(hit.injury==12 and review.effective_dr.value=="2" and review.type_display.value=="Cutting (2)")
