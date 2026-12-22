@@ -10,6 +10,8 @@ local _tDefense;
 local _tParries = {};
 local _nRows = 0;
 local MAX_ROWS = 6;
+local WIDTH = 580;
+local HEIGHT = 206;
 
 local function updateButtons(rDefender, preview)
 	for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
@@ -31,7 +33,7 @@ local function updateParries(rDefender, preview)
 	if nRows ~= _nRows then
 		_nRows = nRows;
 		-- The panel and list follow the window bottom. Each tracker row adds a 20px icon and 2px margin.
-		setSize(560, 206 + 22 * nRows);
+		setSize(WIDTH, HEIGHT + 22 * nRows);
 	end
 	label_parries.setVisible(nCount > 0);
 	parryscroll.setVisible(nCount > MAX_ROWS);
@@ -100,7 +102,7 @@ local function leaveDefense()
 	label_parries.setVisible(false);
 	if _nRows > 0 then
 		_nRows = 0;
-		setSize(560, 206);
+		setSize(WIDTH, HEIGHT);
 	end
 end
 
@@ -136,11 +138,11 @@ local function setLayout(t)
 	end
 	check.setVisible(bCheck);
 	label_check.setVisible(bCheck);
-	for _,c in ipairs({ dodge, parry, block }) do
+	for _,c in ipairs({ undefended, dodge, parry, block }) do
 		c.setVisible(bDefense);
 	end
 	roll.setVisible(not bDefense);
-	pass.setAnchor("right", bDefense and "dodge" or "roll", "left", "absolute", -8);
+	pass.setAnchor("right", bDefense and "undefended" or "roll", "left", "absolute", -8);
 	pass.setAnchoredWidth(bCheck and 132 or 82);
 	local sIcon = bCheck and "button_action_roll132" or "button_action_discard";
 	pass.setIcons(sIcon, sIcon .. "_down");

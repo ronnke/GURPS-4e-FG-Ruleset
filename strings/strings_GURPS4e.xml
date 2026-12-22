@@ -58,6 +58,7 @@
 	<string name="attack_result_burst_header">%s [%d HITS]</string>
 	<string name="attack_result_defense">[DEFENSE] %s &#8212; %s</string>
 	<string name="attack_result_no_defense">No defense allowed</string>
+	<string name="attack_result_undefended">[DEFENSE] Not defended</string>
 	<string name="attack_result_partial">%d of %d hits! [%d AVOIDED]</string>
 	<string name="attack_result_all_avoided">All %d hits avoided!</string>
 	<string name="attack_result_all_hit">%d hits!</string>
@@ -79,6 +80,7 @@
 	<string name="attack_diag_header">[Attack] %s &#9658; %s</string>
 	<string name="attack_diag_attack">[Attack] %s</string>
 	<string name="attack_diag_defense">[Defense] %s &#8212; %s</string>
+	<string name="attack_diag_undefended">[Defense] Not defended</string>
 	<string name="attack_diag_unavailable">[Defense] Result unavailable to GM</string>
 	<string name="attack_diag_check">%s (%d vs %d)</string>
 	<string name="attack_diag_resolution">[Resolution] %s</string>
@@ -593,6 +595,9 @@
 	<string name="ct_defense_label_against">Defenses against: %s</string>
 	<string name="ct_defense_label_critical_burst">%s (defend against %d of %d hits)</string>
 	<string name="ct_defense_button_score">%s %s</string>
+	<string name="ct_defense_undefended">Not Defended</string>
+	<string name="ct_defense_tooltip_undefended">Make no active defense. The attack hits.</string>
+	<string name="defense_message_undefended">[DEFENSE] %s makes no active defense against %s</string>
 	<string name="defense_prompt_title">Active Defense</string>
 	<string name="defense_prompt_participants">%s attacks %s</string>
 	<string name="defense_prompt_later">Later</string>
@@ -769,6 +774,7 @@
 	<string name="effect_builder_desc_check_status_not">%s health is not %s</string>
 	<string name="effect_builder_desc_disabled">%s disabled</string>
 	<string name="effect_builder_desc_divide">%s divided by %s</string>
+	<string name="effect_builder_desc_divide_dmgred">Injury divided by %s</string>
 	<string name="effect_builder_desc_else">Otherwise</string>
 	<string name="effect_builder_desc_elseif">Otherwise, if %s</string>
 	<string name="effect_builder_desc_except">except %s</string>
@@ -778,6 +784,7 @@
 	<string name="effect_builder_desc_join_and">and</string>
 	<string name="effect_builder_desc_join_or">or</string>
 	<string name="effect_builder_desc_multiply">%s multiplied by %s</string>
+	<string name="effect_builder_desc_multiply_vuln">Injury multiplied by %s</string>
 	<string name="effect_builder_desc_name">Also counts as %s</string>
 	<string name="effect_builder_desc_only">only %s</string>
 	<string name="effect_builder_desc_round">%s, rounded %s</string>
@@ -941,6 +948,8 @@
 	<string name="effect_builder_warn_dice">%s takes no dice. Use a number.</string>
 	<string name="effect_builder_warn_emptycheck">A condition check has no value. Pick or type one.</string>
 	<string name="effect_builder_warn_emptycondition">A condition has no part after it, so it controls nothing.</string>
+	<string name="effect_builder_warn_factor">%s needs a value above 1 to change injury.</string>
+	<string name="effect_builder_warn_hp">"%s" is not an HP level. Type a multiple of full HP such as -1HP, or -0HP for 0 HP or less.</string>
 	<string name="effect_builder_warn_noamount">%s has no amount, so it does nothing.</string>
 	<string name="effect_builder_warn_noname">The effect has no name.</string>
 	<string name="effect_builder_warn_parentheses">"%s" has brackets, which a check cannot read.</string>

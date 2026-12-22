@@ -256,11 +256,13 @@ assert(#disabled == 1 and not pending and #rolls == 0)
 assert(ModifierStack.getSum() == 3 and not ModifierManager.isLocked())
 assert(not EffectManager.isDelayedUpdate() and not blocked.bPreview)
 ActionsManager.performAction(nil, actor, check())
-assert(pending and #rolls == 0 and ModifierStack.getSum() == 3)
+assert(pending and #rolls == 0 and ModifierStack.getSum() == 0, "a held roll must take the modifiers it was rolled with")
+ModifierStack.addSlot("Later roll", -4)
 answer(true)
 assert(targeted == 2, "resuming a held roll repeated targeting")
 assert(#rolls == 1 and rolls[1].roll.nMod == 3 and rolls[1].roll.applied == 1)
-assert(ModifierStack.getSum() == 0 and not ModifierManager.isLocked())
+assert(rolls[1].roll.sDesc:match("%[%+3%]$"))
+assert(ModifierStack.getSum() == -4 and not ModifierManager.isLocked())
 local block = ActionDefense.getRoll("block", 11)
 block.sPendingDefense = "pending.id"
 ActionsManager.actionDirect(actor, "block", {block}, {{actor}})
@@ -391,6 +393,7 @@ cm.onActorStartTurn = noop
 InjuryRollQueueManager.recoverLostRolls = noop
 InjuryRollQueueManager.startQueue = noop
 InjuryRollPendingManager.removePendingKind = noop
+DefenseQueueManager.closeHiddenAttacks = noop
 ActionInjury.hasEffect = function(who, name)
 	return who == stunned and name == "Physical Stun"
 end

@@ -525,46 +525,39 @@ function migrateChar8(nodeChar)
 	end
 end
 
-local function getAbilityInfo9(nodeChar, nodeAbility, sDefaults)
+local function keepAbilityLevel(nodeAbility)
 	if DB.getChild(nodeAbility, "level_adj") then
 		return;
 	end
-	return CharAbilityManager.calculateAbilityInfo(nodeChar, DB.getValue(nodeAbility, "type", ""), DB.getValue(nodeAbility, "points", 0),
-		DB.getValue(nodeAbility, "name", ""), sDefaults, 0);
-end
 
-local function keepLevel9(nodeAbility, nCalculatedLevel)
+	local tInfo = CharAbilityManager.getLevelInfo(nodeAbility, 0);
+	DB.setValue(nodeAbility, "basis", "string", tInfo.basis);
 	local nLevel = DB.getValue(nodeAbility, "level", 0);
-	if nCalculatedLevel ~= nLevel then
-		DB.setValue(nodeAbility, "level_adj", "number", nLevel - nCalculatedLevel);
+	if (nLevel ~= 0) and (nLevel ~= tInfo.level) then
+		DB.setValue(nodeAbility, "level_adj", "number", nLevel - tInfo.level);
 	end
 end
 
 function migrateChar9(nodeChar)
 	for _,nodeSkill in ipairs(DB.getChildList(nodeChar, "abilities.skilllist")) do
-		local tInfo = getAbilityInfo9(nodeChar, nodeSkill, DB.getValue(nodeSkill, "defaults", ""));
-		if tInfo then
-			DB.setValue(nodeSkill, "basis", "string", tInfo.basis);
-			keepLevel9(nodeSkill, tInfo.level);
-		end
+		keepAbilityLevel(nodeSkill);
 	end
 	for _,nodeSpell in ipairs(DB.getChildList(nodeChar, "abilities.spelllist")) do
-		local tInfo = getAbilityInfo9(nodeChar, nodeSpell, "");
-		if tInfo then
-			keepLevel9(nodeSpell, tInfo.level);
-		end
+		keepAbilityLevel(nodeSpell);
 	end
 end
 function migrateChar10(nodeChar)
 	for _,nodePower in ipairs(DB.getChildList(nodeChar, "abilities.powerlist")) do
-		if not DB.getChild(nodePower, "level_adj") then
-			DB.setValue(nodePower, "level_adj", "number", DB.getValue(nodePower, "level", 0));
-		end
+		keepAbilityLevel(nodePower);
 	end
+	local tOtherLevels = {};
 	for _,nodeOther in ipairs(DB.getChildList(nodeChar, "abilities.otherlist")) do
 		if not DB.getChild(nodeOther, "otherlevel") then
-			DB.setValue(nodeOther, "otherlevel", "number", DB.getValue(nodeOther, "level", 0));
+			tOtherLevels[nodeOther] = DB.getValue(nodeOther, "level", 0);
 		end
+	end
+	for nodeOther,nLevel in pairs(tOtherLevels) do
+		DB.setValue(nodeOther, "otherlevel", "number", nLevel);
 	end
 end
 --

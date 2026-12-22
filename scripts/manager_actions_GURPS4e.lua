@@ -64,18 +64,24 @@ function withLockedModifiers(fn, ...)
 	end
 end
 
+function takeModifierStack()
+	local sDesc, nMod = ModifierStack.getStack(true);
+	return { sDesc = sDesc, nMod = nMod };
+end
+
 local function rollResolvedGroups(rSource, tActions, tStack)
 	local bUsed = false;
 	for _,tAction in ipairs(tActions) do
 		for _,tGroup in ipairs(tAction.tGroups) do
 			local tRolls = UtilityManager.copyDeep(tAction.tRolls);
 			if tStack then
-				local rRoll = tRolls[1];
-				ActionsManager.applyModifiers(rSource, #tGroup == 1 and tGroup[1] or nil, rRoll, true);
-				if tStack.sDesc and tStack.sDesc ~= "" then
-					rRoll.sDesc = rRoll.sDesc .. " [" .. tStack.sDesc .. "]";
+				for _,rRoll in ipairs(tRolls) do
+					ActionsManager.applyModifiers(rSource, #tGroup == 1 and tGroup[1] or nil, rRoll, true);
+					if (tStack.sDesc or "") ~= "" then
+						rRoll.sDesc = rRoll.sDesc .. " [" .. tStack.sDesc .. "]";
+					end
+					rRoll.nMod = rRoll.nMod + (tStack.nMod or 0);
 				end
-				rRoll.nMod = rRoll.nMod + (tStack.nMod or 0);
 			elseif ActionsManager.applyModifiersToRolls(rSource, tGroup, tRolls) then
 				bUsed = true;
 			end
@@ -130,7 +136,8 @@ function onPostTargeting(rSource, tGroups, tRolls)
 		return {};
 	end
 	local bHeld = #tActions > 0 and ConsciousnessManager.holdIfRequired(rSource, tRolls, dispatch);
-	if bHeld and tStack then
+	if bHeld then
+		tStack = tStack or ActionsManagerGURPS4e.takeModifierStack();
 		tStack.bHeld = true;
 	end
 	if not bHeld and #tActions == 1 and #tActions[1].tRolls == #tRolls then

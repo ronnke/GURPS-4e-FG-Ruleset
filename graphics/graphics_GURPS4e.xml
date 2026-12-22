@@ -63,6 +63,8 @@
 	<icon name="button_action_apply_down" file="graphics/buttons/button_action_apply_down.png" />
 	<icon name="button_action_discard" file="graphics/buttons/button_action_discard.png" />
 	<icon name="button_action_discard_down" file="graphics/buttons/button_action_discard_down.png" />
+	<icon name="button_action_undefended" file="graphics/buttons/button_action_undefended.png" />
+	<icon name="button_action_undefended_down" file="graphics/buttons/button_action_undefended_down.png" />
 	<icon name="button_action_modifiers" file="graphics/buttons/button_action_modifiers.png" />
 	<icon name="button_action_modifiers_down" file="graphics/buttons/button_action_modifiers_down.png" />
 	<icon name="button_action_modifiers_open" file="graphics/buttons/button_action_modifiers_open.png" />

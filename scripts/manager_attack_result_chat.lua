@@ -52,7 +52,7 @@ local function outcomeText(t)
 	local sDetail;
 	if t.sOutcome == "miss" then
 		sDetail = AttackResultChat.getCheckSummary(t.tAttack);
-	elseif not t.tDefense then
+	elseif not t.tDefense and not t.bUndefended then
 		sDetail = Interface.getString("attack_result_no_defense");
 	elseif t.nPotentialHits > 1 then
 		sDetail = burstText(t);
@@ -72,6 +72,8 @@ local function resultText(t)
 	if t.tDefense then
 		table.insert(tLines, string.format(Interface.getString("attack_result_defense"),
 			Interface.getString("ct_label_" .. t.sDefense), AttackResultChat.getCheckSummary(t.tDefense, true)));
+	elseif t.bUndefended then
+		table.insert(tLines, Interface.getString("attack_result_undefended"));
 	end
 	table.insert(tLines, outcomeText(t));
 	return table.concat(tLines, "\n");

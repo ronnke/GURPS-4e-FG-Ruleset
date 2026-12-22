@@ -100,6 +100,8 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Undo** reopens the last discarded or applied hit when it can be reversed safely. It is unavailable after a turn change, a subsequent change to the affected totals or effects, a spent effect, or an automatic follow-up roll. Undo does not erase chat messages.
 - Damage in parts, such as "1d imp, 2d cut", rolls each part as its own hit instead of one combined roll. A damage type after a comma, as in "6d cr, ex", belongs to the damage before it.
 - The CT damage window works out DR by hit location from equipped defenses. Layered armor adds (B286). A **Suit** covers everything except the face and eyes, and a **Full suit** leaves the whole head bare.
+- **Not Defended** in the Combat Tracker and the player's defense prompt makes no defense. Every potential hit lands. With the GM's defense prompt **Off**, the tracker shows no attacks waiting for a defense. A defense rolled from the sheet answers the latest attack on that PC, and attacks still undefended when a turn ends are closed.
+- `FATO` ignores DR, even Hardened DR, unless its text gives an armor divisor.
 - Split DR follows the damage type. Items have a **DR Types** field that lists the types for each DR value in order, with `*` for all other types: DR `4/2` with `*/cr` is DR 2 against crushing and DR 4 against everything else. `pi` covers every piercing size, and DR `10` with `burn` stops only burning. Hover over DR on the **Combat** tab to see its types. The damage window names any armor whose DR Types are missing or do not fit its DR, and uses its first DR value.
 - Damage dice use the dice skin for their damage type.
 - Weapon modes have a Skill field with defaults ("Broadsword, DX-5"), and the level follows the character's skills.
@@ -135,6 +137,11 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Ongoing damage rolled at 0 or less shows the minimum of 1 in chat, the same as the damage applied. Crushing damage can still be 0.
 - Weapon parry uses 3 + half skill, and "No" can't parry.
 - Ammo is spent once per roll, not per target.
+- An action held for a consciousness roll keeps the modifiers it was made with, and the next roll does not pick them up.
+- **Current Turn** effects still end on the same combatant's turn after the turn order changes.
+- **Reset Combat** restores Basic Speed when random initiative is off.
+- The Combat Tracker's expiration button no longer offers **ENDNEXT**, which had no effect on an applied effect. Choose it before applying the effect.
+- Global Effects update the Move, defenses and Party Sheet **Main** values of every combatant at once.
 - Rapid fire reports hits only on a success.
 - Ranged rolls no longer open the map to measure distance.
 - Damage dropped on the CT applies correctly.
@@ -146,6 +153,9 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Injury is worked out when the window first opens for a target with DR 0.
 - A PC's HP and ST are read from the character sheet.
 - A fractional armor divisor, such as (0.5), treats DR 0 as DR 1 (B378).
+- Damage types are recognised whatever their capitals.
+- A `DR` effect that takes DR below 0 no longer adds damage.
+- Limits on injury from crippling and Injury Tolerance (Diffuse) apply to HP only, not to FP or CP.
 
 ### Characters
 - Character imports preserve current and maximum HP and FP when version information is missing. Missing current values use the maximum less any recorded injury or fatigue. Explicit zero and negative values are kept.
@@ -154,10 +164,12 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Point totals include all disadvantages and refresh on change.
 - Hyphenated skill names (Fast-Talk) are no longer cut short.
 - Will, Per and Tech skills recalculate.
-- Skills, powers and other abilities that default to an attribute or skill recalculate when it changes.
+- Skills, powers and other abilities that default to an attribute or another ability recalculate when it changes, including when it gains or loses its first point.
+- Points spent on a skill count from its best default, whether that comes from an attribute or a skill, and never lower it (B173).
+- Characters from older versions keep their power levels, and the levels of skills and spells without a usable type, when their points change.
 - Library skills, powers and other abilities dropped on an NPC use their defaults, including the NPC's own abilities. Techniques no longer arrive at level 0.
 - PC wound and Fatigued statuses read correctly, and start below 1/3, not at exactly 1/3 (B419, B426).
-- Resources default to 0, and a maximum of 0 means no maximum.
+- Resources default to 0, and a maximum of 0 means no maximum. Typing a new minimum, maximum or level no longer changes the level before you finish.
 
 ### Interface
 - Unidentified NPCs and vehicles without a public name show **Unidentified** in the player tracker. Restored entries use the public name in turn announcements.

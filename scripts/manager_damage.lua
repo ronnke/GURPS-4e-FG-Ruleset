@@ -88,8 +88,9 @@ local function takeArmorDivisor(s)
 end
 
 local function splitCompactToken(sToken)
+	local sLower = sToken:lower();
 	for _,sType in ipairs(_tTypesLongestFirst) do
-		if (#sToken > #sType) and (sToken:sub(-#sType) == sType) then
+		if (#sToken > #sType) and (sLower:sub(-#sType) == sType) then
 			return sToken:sub(1, #sToken - #sType), sType;
 		end
 	end
@@ -99,8 +100,8 @@ local function splitDamageAndTypes(s)
 	local tDamage, tTypes = {}, {};
 	for sToken in s:gmatch("%S+") do
 		local sPrefix, sType;
-		if _tTypeSet[sToken] then
-			sType = sToken;
+		if _tTypeSet[sToken:lower()] then
+			sType = sToken:lower();
 		else
 			sPrefix, sType = splitCompactToken(sToken);
 		end

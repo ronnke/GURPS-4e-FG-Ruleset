@@ -8,6 +8,7 @@ local OOB_MSGTYPE_ATTACKDROP = "gurps_drop_attack_result";
 local QUEUE_ROOT = "gurps_pendingdefenses";
 local PLAYER_RESULTS = "gurps_defense_results";
 local SHEET_ATTACKS = "gurps_defense_attackers";
+local SHEET_NEWEST_FIRST = "gurps_defense_newestfirst";
 local PLAYER_ANSWERS = "gurps_defense_answers";
 local CHAT_ATTACK_DRAG_TYPE = "gurps_attack_result";
 local CHAT_ATTACK_PREFIX = CHAT_ATTACK_DRAG_TYPE .. ":";
@@ -171,6 +172,7 @@ local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 	AttackResolutionManager.begin(tAttack, rAttacker, sDefender, bPrivateDefense, nodePending);
 	-- Keep the queue host-only. A PC only needs the public attacker's tracker path.
 	if bSheet then
+		CharManager.setValueIfChanged(nodeDefender, SHEET_NEWEST_FIRST, "number", bTracker and 0 or 1);
 		DB.setValue(nodeDefender, DB.getPath(SHEET_ATTACKS, sKey), "string", tAttack.sAttacker);
 		DefensePromptManager.offer(rDefender, rAttacker, tAttack, sKey);
 	end
@@ -352,16 +354,18 @@ function getSheetAttack(rDefender, rTarget)
 		return;
 	end
 	local sTarget = rTarget and ActorManager.getCTNodeName(rTarget);
+	local bNewestFirst = (DB.getValue(nodeCT, SHEET_NEWEST_FIRST, 0) == 1);
 	local sAttacker, sKey;
 	for _,nodeAttack in ipairs(DB.getChildList(nodeCT, SHEET_ATTACKS)) do
 		local sPath = DB.getValue(nodeAttack, "");
 		if not sTarget or sTarget == sPath then
-			if sAttacker and sAttacker ~= sPath then
+			if not bNewestFirst and sAttacker and sAttacker ~= sPath then
 				return; -- Different attackers need an explicit target.
 			end
 			-- Attack keys contain the zero-padded queue order.
-			if not sKey or DB.getName(nodeAttack) < sKey then
-				sAttacker, sKey = sPath, DB.getName(nodeAttack);
+			local sName = DB.getName(nodeAttack);
+			if not sKey or ((sName > sKey) == bNewestFirst) then
+				sAttacker, sKey = sPath, sName;
 			end
 		end
 	end
@@ -515,8 +519,22 @@ function cancelPendingRoll(sPending)
 	end
 end
 
+local function reportUndefended(nodePending)
+	local rDefender = DefenseQueueManager.getDefender(nodePending);
+	local rAttacker = ActorManager.resolveActor(DB.getValue(nodePending, "attacker", ""));
+	if rDefender and rAttacker then
+		local sMessage = string.format(Interface.getString("defense_message_undefended"),
+			ActorManager.resolveDisplayName(rDefender), ActorManager.resolveDisplayName(rAttacker));
+		ActionInjury.deliverMessage(rDefender, sMessage,
+			ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender, DB.getValue(nodePending, "privatechat", 0) == 1));
+	end
+end
+
 local function closePending(nodePending, rRoll, bAnswered)
 	if Session.IsHost and nodePending then
+		if rRoll and rRoll.bUndefended then
+			reportUndefended(nodePending);
+		end
 		local sPending = DB.getPath(nodePending);
 		DefensePromptManager.withdraw(DB.getName(nodePending));
 		DefenseQueueManager.cancelPendingRoll(sPending);
@@ -533,6 +551,25 @@ function removePending(nodePending)
 	closePending(nodePending);
 end
 
+function closeHiddenAttacks()
+	if not Session.IsHost or OptionsManager.isOption("PROMPTDEF", "prompt") then
+		return;
+	end
+	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
+		for _,nodePending in ipairs(DB.getChildList(DefenseQueueManager.getQueuePath(nodeCT))) do
+			if not _tRolling[DB.getPath(nodePending)] then
+				closePending(nodePending);
+			end
+		end
+	end
+end
+
+function markUndefended(nodePending)
+	if nodePending and not _tRolling[DB.getPath(nodePending)] then
+		closePending(nodePending, { bUndefended = true }, true);
+	end
+end
+
 local function finishSheetDefense(nodeCT, sKey, rRoll)
 	if not nodeCT or type(sKey) ~= "string" or not sKey:match("^attack%-%d+$") then
 		return;
@@ -544,6 +581,20 @@ local function finishSheetDefense(nodeCT, sKey, rRoll)
 			and DB.getValue(nodePending, "defender", "") == DB.getPath(nodeCT)
 			and sAttacker ~= "" and sAttacker == DB.getValue(nodePending, "attacker", "") then
 		closePending(nodePending, rRoll, true);
+	end
+end
+
+local function sendPlayerAnswer(rSource, sKey, sData)
+	if sData then
+		DB.setValue(ActorManager.getCreatureNode(rSource), DB.getPath(PLAYER_ANSWERS, sKey), "string", sData);
+	end
+end
+
+function submitPlayerUndefended(rSource, sKey)
+	if RequestManager.ownsPC(rSource) then
+		sendPlayerAnswer(rSource, sKey, Utility.encodeJSON({
+			sKey = sKey, sDefender = ActorManager.getCTNodeName(rSource), sUser = Session.UserName, bUndefended = true,
+		}));
 	end
 end
 
@@ -574,10 +625,7 @@ local function submitPlayerDefense(rSource, rRoll)
 			sType = rRoll.sType, nTarget = nTarget, tDice = tDice,
 		});
 	end
-	if sData then
-		local sAnswer = DB.getPath(PLAYER_ANSWERS, rRoll.sDefenseAttack);
-		DB.setValue(ActorManager.getCreatureNode(rSource), sAnswer, "string", sData);
-	end
+	sendPlayerAnswer(rSource, rRoll.sDefenseAttack, sData);
 end
 
 function onPlayerDefenseResult(nodeAnswer)
@@ -604,8 +652,14 @@ function onPlayerDefenseResult(nodeAnswer)
 	end
 	local bOK, tResult = pcall(Utility.decodeJSON, sData);
 	if not bOK or type(tResult) ~= "table" or tResult.sKey ~= sKey
-			or tResult.sUser ~= sOwner or tResult.sDefender ~= sDefender
-			or type(tResult.sType) ~= "string" or not StringManager.contains(ActorManagerGURPS4e.CT_DEFENSES, tResult.sType)
+			or tResult.sUser ~= sOwner or tResult.sDefender ~= sDefender then
+		return;
+	end
+	if tResult.bUndefended == true then
+		finishSheetDefense(ActorManager.getCTNode(rDefender), sKey, { bUndefended = true });
+		return;
+	end
+	if type(tResult.sType) ~= "string" or not StringManager.contains(ActorManagerGURPS4e.CT_DEFENSES, tResult.sType)
 			or type(tResult.nTarget) ~= "number" or tResult.nTarget % 1 ~= 0 then
 		return;
 	end

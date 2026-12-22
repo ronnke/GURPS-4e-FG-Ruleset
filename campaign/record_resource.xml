@@ -22,19 +22,25 @@
 			<label_column name="level_label">
 				<static textres="resource_level_label" />
 			</label_column>
-			<number_columnh name="resource_level" />
+			<number_columnh name="resource_level">
+				<delaykeyupdate />
+			</number_columnh>
 
 			<line_column name="divider1" />
 
 			<label_column name="minlevel_label">
 				<static textres="resource_min_label" />
 			</label_column>
-			<number_column name="min_level" />
+			<number_column name="min_level">
+				<delaykeyupdate />
+			</number_column>
 
 			<label_column name="maxlevel_label">
 				<static textres="resource_max_label" />
 			</label_column>
-			<number_column name="max_level" />
+			<number_column name="max_level">
+				<delaykeyupdate />
+			</number_column>
 
 			<line_column name="divider2" />
 

@@ -186,8 +186,10 @@ function getAmountKinds(sTag)
 	if tRules.bAdd then
 		table.insert(tKinds, AMOUNT_ADD);
 	end
-	if tRules.bMultiply then
+	if tRules.bMultiply and (tRules.sFactorOp ~= "/") then
 		table.insert(tKinds, AMOUNT_MULTIPLY);
+	end
+	if tRules.bMultiply and (tRules.sFactorOp ~= "x") then
 		table.insert(tKinds, AMOUNT_DIVIDE);
 	end
 	if tRules.bSet then
@@ -342,9 +344,53 @@ end
 -- Parsing
 --
 
-local function splitSetExpression(sSet)
+local function startsWithName(s, tNames)
+	for _,sName in ipairs(tNames) do
+		if (s:sub(1, #sName) == sName) and not s:sub(#sName + 1, #sName + 1):match("[%w_]") then
+			return true;
+		end
+	end
+	return false;
+end
+
+local function trimFilterWords(sName, tFilterWords)
+	local sShorter, sLast = sName:match("^(.*%S)%s+(%S+)$");
+	while sLast and StringManager.contains(tFilterWords, sLast) do
+		sName = sShorter;
+		sShorter, sLast = sName:match("^(.*%S)%s+(%S+)$");
+	end
+	return sName;
+end
+
+local function getFormulaNames(sSet, sTag)
+	local tScoreNames = EffectManagerGURPS4e.getScoreNames();
+	local tFilterWords = joinLists(getTagWords(sTag), { SELF_ONLY });
+	local sLower = sSet:lower();
+	local tAbilityNames = {};
+	for sQuoted in sLower:gmatch('"([^"]+)"') do
+		table.insert(tAbilityNames, StringManager.trim(sQuoted));
+	end
+	for sSpecialized in sLower:gmatch("%a[%w%s'!]*%b()") do
+		table.insert(tAbilityNames, sSpecialized);
+	end
+	for sWords,nNext in sLower:gmatch("(%a[%w%s'!]*)()") do
+		local sName = StringManager.trim((sWords:gsub("%s+!.*$", "")));
+		if not startsWithName(sName, tScoreNames) then
+			local sBeforeFactor = sName:match("^(.-)%s+x%s*%d");
+			if sBeforeFactor then
+				sName = sBeforeFactor;
+			elseif not sLower:match("^[%+%-%*/]%s*[%w%(\"]", nNext) then
+				sName = trimFilterWords(sName, tFilterWords);
+			end
+			table.insert(tAbilityNames, sName);
+		end
+	end
+	return joinLists(tScoreNames, tAbilityNames);
+end
+
+local function splitSetExpression(sSet, sTag)
 	local tValues = {};
-	local tNames = EffectManagerGURPS4e.getScoreNames();
+	local tNames = getFormulaNames(sSet, sTag);
 	for _,sName in ipairs(tNames) do
 		tValues[sName] = 1;
 	end
@@ -391,10 +437,15 @@ local function parseModifier(tComp)
 		tPart.sAmount = AMOUNT_DISABLED;
 	elseif tComp.sSet then
 		tPart.sAmount = AMOUNT_SET;
-		tPart.sValue, tFilters = splitSetExpression(tComp.sSet);
+		tPart.sValue, tFilters = splitSetExpression(tComp.sSet, tPart.sTag);
 	elseif tComp.sMultOp then
-		tPart.sAmount = (tComp.sMultOp == "/") and AMOUNT_DIVIDE or AMOUNT_MULTIPLY;
-		tPart.sValue = formatNumber(tComp.nMultValue);
+		local sOp, nValue = tComp.sMultOp, tComp.nMultValue;
+		local sFactorOp = (EffectManagerGURPS4e.getTagRules(tPart.sTag) or {}).sFactorOp;
+		if sFactorOp and (sOp ~= sFactorOp) then
+			sOp, nValue = sFactorOp, 1 / nValue;
+		end
+		tPart.sAmount = (sOp == "/") and AMOUNT_DIVIDE or AMOUNT_MULTIPLY;
+		tPart.sValue = formatNumber(nValue);
 	elseif (#(tComp.dice or {}) > 0) or ((tComp.mod or 0) ~= 0) then
 		tPart.sValue = formatDice(tComp.dice, tComp.mod, not _tUnsignedTags[tPart.sTag]);
 	end
@@ -406,7 +457,7 @@ local function isScoreAmount(s)
 	if s:find("{_", 1, true) then
 		return s:match("{_[^_]+_}") ~= nil;
 	end
-	return EffectManagerGURPS4e.hasBracketScore(s);
+	return EffectManagerGURPS4e.hasBracketScore(s) or EffectAmountManager.isMarginTag(s:match("%[.*"));
 end
 
 local function parseScoreModifier(sPhrase)
@@ -636,17 +687,20 @@ local function describeAmountValue(tPart)
 	local sValue = StringManager.trim(tPart.sValue or "");
 	if tPart.sAmount == AMOUNT_DISABLED then
 		return string.format(Interface.getString("effect_builder_desc_disabled"), sNoun);
-	elseif (tPart.sAmount == AMOUNT_ADD) or ((tPart.sAmount or "") == "") then
-		if sValue == "" then
-			return sNoun;
-		end
-		local sFormat = Interface.getString("effect_builder_desc_add_" .. getStringKey(tPart.sTag));
-		if (sFormat or "") == "" then
-			sFormat = Interface.getString("effect_builder_desc_add");
-		end
-		return string.format(sFormat, buildAddValue(tPart), sNoun);
 	end
-	return string.format(Interface.getString("effect_builder_desc_" .. tPart.sAmount), sNoun, sValue);
+
+	local sAmount = ((tPart.sAmount or "") ~= "") and tPart.sAmount or AMOUNT_ADD;
+	if (sAmount == AMOUNT_ADD) and (sValue == "") then
+		return sNoun;
+	end
+	local sShown = (sAmount == AMOUNT_ADD) and buildAddValue(tPart) or sValue;
+	local sTagFormat = Interface.getString(string.format("effect_builder_desc_%s_%s", sAmount, getStringKey(tPart.sTag)));
+	if (sTagFormat or "") ~= "" then
+		return string.format(sTagFormat, sShown);
+	elseif sAmount == AMOUNT_ADD then
+		return string.format(Interface.getString("effect_builder_desc_add"), sShown, sNoun);
+	end
+	return string.format(Interface.getString("effect_builder_desc_" .. sAmount), sNoun, sShown);
 end
 
 local function describeAmount(tPart)
@@ -750,6 +804,9 @@ local function addModifierWarnings(tWarnings, tPart, tTags, bApplied)
 	if EffectBuilderManager.hasAmountValue(tPart.sAmount) and (sValue == "") and tRules.bAdd then
 		addWarning(tWarnings, "effect_builder_warn_noamount", tPart.sTag);
 	end
+	if tRules.sFactorOp and ((tonumber(sValue) or math.huge) <= 1) then
+		addWarning(tWarnings, "effect_builder_warn_factor", tPart.sTag);
+	end
 	if bApplied and EffectManagerGURPS4e.hasBracketScore(sValue) then
 		addWarning(tWarnings, "effect_builder_warn_brackets", tPart.sTag);
 	end
@@ -774,6 +831,8 @@ local function addCheckWarnings(tWarnings, tPart)
 	for _,tCheck in ipairs(tPart.tChecks) do
 		if StringManager.trim(tCheck.sValue or "") == "" then
 			addWarning(tWarnings, "effect_builder_warn_emptycheck");
+		elseif (tCheck.sCheck == CHECK_HP) and not EffectManagerGURPS4e.getHitPointsMultiple(tCheck.sValue) then
+			addWarning(tWarnings, "effect_builder_warn_hp", tCheck.sValue);
 		elseif hasUnreadableParentheses(tCheck) then
 			addWarning(tWarnings, "effect_builder_warn_parentheses", tCheck.sValue);
 		end

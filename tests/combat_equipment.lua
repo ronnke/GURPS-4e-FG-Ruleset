@@ -312,9 +312,20 @@ do
 	WindowManagerGURPS4e.showPendingAction = noop
 	assert(InjuryManager.queueDamageEntry(nil, target, { nTotal = 5, sDamageType = "cr" }).dr == 4)
 	assert(InjuryManager.queueDamageEntry(nil, target, { nTotal = 5, sDamageType = "cut" }).dr == 6)
+	print("PASS split and single-type DR follows the damage type and reports DR types that do not fit")
+
+	local actionDirect, roll = ActionsManager.actionDirect, nil
+	ActionsManager.actionDirect = function(_, _, rolls) roll = rolls[1] end
+	target.damage_hardened = "2"
+	for _,case in ipairs({ { "1 fat (∞)", true, "None" }, { "1 fat (2)", false, "2" } }) do
+		ActionDamage.performOngoingRoll(target, case[1], "", false, case[2])
+		roll.nTotal = 1
+		assert(InjuryManager.queueDamageEntry(nil, target, roll).hardened == case[3], case[1])
+	end
+	ActionsManager.actionDirect = actionDirect
+	print("PASS Hardened does not restore DR against ongoing fatigue that ignores it")
 	ActorManager.getCreatureNode = identity
 end
-print("PASS split and single-type DR follows the damage type and reports DR types that do not fit")
 
 -- Run the row menu scripts and CoreRPG's actual single-selection dialog.
 w.getClass = function() return "charsheet_combat_contents" end

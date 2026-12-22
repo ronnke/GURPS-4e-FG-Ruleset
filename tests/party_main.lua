@@ -273,6 +273,13 @@ assert(row.per.value == "13" and row.per.color == green and row.dodge.color == r
 assert(row.move.value == "6/12" and row.move.color == red and row.move.tip == "Move: 5 after effects")
 assert(not callbacks[CombatManager.CT_LIST .. ".*.effectsonChildUpdate"])
 print("PASS Main compares Move with encumbered Move and refreshes only the linked tracker row")
+effects.WILL = {{mod = -2}}
+callbacks[CombatManager.CT_EFFECT_PARENT .. "onChildUpdate"]()
+assert(row.will.color == red)
+effects.WILL = nil
+callbacks[CombatManager.CT_EFFECT_PARENT .. "onChildDeleted"]()
+assert(not row.will.color)
+print("PASS Main refreshes when a Global Effect changes")
 previewOnly = false
 ModifierStack.setFreeAdjustment(3)
 panel.attributemod.setValue(-2)

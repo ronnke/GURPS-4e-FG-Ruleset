@@ -216,7 +216,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 
 	local nDivisor = InjuryManager.applyHardened(tHit.nDivisor, tHit.sHardened);
 	local nSkullDR = ((sHitLocation == "Skull") and not tOptions.noBrain) and 2 or 0;
-	local nDR = getEffectiveDR(tHit.nDR + tEffects.nDR + nSkullDR, nDivisor);
+	local nDR = getEffectiveDR(math.max(0, tHit.nDR + tEffects.nDR + nSkullDR), nDivisor);
 
 	local nPenetrating = math.max(0, nDamage - nDR);
 	local nWounding = getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance, tOptions);
@@ -254,7 +254,8 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 		table.insert(tNotes, 1, Interface.getString("ct_damage_note_dicepending"));
 	end
 
-	local nCap = getInjuryCap(tHit, tTypes, tIs);
+	local nUncappedInjury = nInjury;
+	local nCap = tHit.tPools.HP and getInjuryCap(tHit, tTypes, tIs) or 0;
 	local bCapped = nCap > 0 and nInjury > nCap;
 	if (nCap ~= 0) and (nInjury >= nCap) then
 		nInjury = nCap;
@@ -272,6 +273,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 		nWounding = nWounding,
 		bCapped = bCapped,
 		nInjury = nInjury,
+		nUncappedInjury = nUncappedInjury,
 		nKnockback = nKnockback,
 		nDivisor = nDivisor,
 		bDicePending = bDicePending,
@@ -657,6 +659,7 @@ function calculateHit(nodeDamage, rTarget, tChoices, bTrackEffects)
 		nHP = ActorManagerGURPS4e.getHitPoints(rTarget),
 		nST = DB.getValue(ActorManager.getCreatureNode(rTarget), "attributes.strength", 0),
 	};
+	tHit.tPools = InjuryManager.getInjuryPools(tHit.sDamageType);
 	local tAttack = {
 		sWeapon = DB.getValue(nodeDamage, "weapon", ""),
 		sMode = DB.getValue(nodeDamage, "mode", ""),
@@ -740,7 +743,7 @@ function queueDamageEntry(rSource, rTarget, rRoll)
 	DB.setValue(nodeDamage, "attacktype", "string", rRoll.sAttackType or "");
 	DB.setValue(nodeDamage, "rolledeffects", "string", rRoll.sTargetEffects or "");
 	DB.setValue(nodeDamage, "injurytolerance", "string", DB.getValue(nodeCT, "damage_injurytolerance", "None"));
-	DB.setValue(nodeDamage, "hardened", "string", DB.getValue(nodeCT, "damage_hardened", "None"));
+	DB.setValue(nodeDamage, "hardened", "string", rRoll.bIgnoreDR and "None" or DB.getValue(nodeCT, "damage_hardened", "None"));
 	DB.setValue(nodeDamage, "damage", "number", nTotal);
 	if Session.IsHost then
 		WindowManagerGURPS4e.showPendingAction(DB.getPath(nodeDamage), DB.getPath(nodeCT), "sub_damage");
@@ -787,7 +790,6 @@ end
 
 function prepareDamageEntry(nodeDamage, rTarget, tChoices)
 	local tResult, tHit, tUsed, rSource = InjuryManager.calculateHit(nodeDamage, rTarget, tChoices, not tChoices);
-	tHit.tPools = InjuryManager.getInjuryPools(tHit.sDamageType);
 	return {
 		node = nodeDamage, nodeCT = ActorManager.getCTNode(rTarget), rSource = rSource,
 		tResult = tResult, tHit = tHit, tUsed = tUsed,
@@ -809,7 +811,9 @@ function applyDamageEntry(nodeDamage, tEntry)
 		ChatManager.SystemMessage(Interface.getString("ct_damage_message_dicepending"));
 		return;
 	end
-	tHit.nInjury = InjuryManager.getInjuryOverride(nodeDamage) or tResult.nInjury;
+	local nOverride = InjuryManager.getInjuryOverride(nodeDamage);
+	tHit.nInjury = nOverride or tResult.nInjury;
+	tHit.nUncappedInjury = nOverride or tResult.nUncappedInjury;
 	tHit.nKnockback = tResult.nKnockback;
 	tHit.bPrivateResult = InjuryManager.isDamageEntryPrivate(nodeDamage, rTarget);
 	for _,tComp in ipairs(tUsed or {}) do
@@ -840,7 +844,8 @@ function applyToPools(rSource, rTarget, sDamageType, nInjury, sMessage, tWound)
 	end
 	for _,sPool in ipairs(_tPoolOrder) do
 		if tPools[sPool] then
-			InjuryManager.applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound);
+			local nPoolInjury = (sPool ~= "HP") and tWound and tWound.nUncappedInjury or nInjury;
+			InjuryManager.applyInjury(rSource, rTarget, sPool, nPoolInjury, sMessage, tWound);
 		end
 	end
 end
@@ -941,21 +946,22 @@ local function hasPool(rActor, sPool)
 	return ActorManager.isRecordType(rActor, "npc");
 end
 
-function getDamagePreview(rActor, sDamageType, nInjury, tPools)
+function getDamagePreview(rActor, sDamageType, nInjury, tPools, nUncappedInjury)
 	tPools = tPools or InjuryManager.getInjuryPools(sDamageType);
 	local tPreview = {};
 	for _,sPool in ipairs(_tPoolOrder) do
 		if tPools[sPool] then
+			local nLoss = (sPool ~= "HP") and nUncappedInjury or nInjury;
 			local nBefore, nAfter, nMax;
 			if sPool == "CP" then
 				nBefore = DB.getValue(ActorManager.getCTNode(rActor), "controlpoints", 0);
-				nAfter = math.max(0, nBefore + nInjury);
+				nAfter = math.max(0, nBefore + nLoss);
 			elseif hasPool(rActor, sPool) then
 				local tPool = _tPools[sPool];
 				nMax = GameManager.getRecordFieldValue(rActor, tPool.sMax, 0);
 				local nLost = GameManager.getRecordFieldValue(rActor, tPool.sLost, 0);
 				nBefore = nMax - math.max(0, nLost);
-				nAfter = nMax - math.max(0, nLost + nInjury);
+				nAfter = nMax - math.max(0, nLost + nLoss);
 			end
 			if nBefore then
 				table.insert(tPreview, { sPool = sPool, nBefore = nBefore, nAfter = nAfter, nMax = nMax });

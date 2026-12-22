@@ -421,6 +421,46 @@ do
 	assert(take("defended",0).bSecret)
 	print("PASS independent attack contexts, reverse order, sheet parry, player dodge and tower privacy")
 
+	do
+		local notices, deliver = {}, ActionInjury.deliverMessage
+		ActorManager.resolveDisplayName = function(v) return v==pc and "Knight" or "Orc" end
+		ActionInjury.deliverMessage = function(actor, _, secret) assert(actor==pc) table.insert(notices, secret and "secret" or "public") end
+		local function undefended(...)
+			open(...)
+			trackerUndefended.window = {getDatabaseNode=function() return pending()[1] end}
+			trackerUndefended.onButtonPress()
+			assert(#pending()==0 and not queue.getSheetAttack(pc))
+		end
+		undefended(foe,10)
+		local result = take("hit",1)
+		assert(result.bUndefended and not result.tDefense and not result.bSecret)
+		undefended(foe,10,3)
+		assert(take("hit",3).bUndefended)
+		audience="gm"
+		undefended(foe,10,3)
+		assert(take("hit",3).bUndefended and messages[#messages]:find("attack_result_undefended",1,true))
+		assert(not messages[#messages]:find("attack_result_no_defense",1,true) and messages[#messages]:find("attack_result_all_hit",1,true))
+		messages[#messages]=nil
+		audience="off"
+		undefended(foe,4,3)
+		assert(take("criticalhit",3).bUndefended)
+		undefended(foe,10,nil,true)
+		assert(take("hit",1).bSecret)
+		assert(table.concat(notices," ")=="public public public public secret")
+		open(foe,10)
+		queue.performPending(pending()[1],"dodge")
+		trackerUndefended.onButtonPress()
+		assert(#pending()==1 and not next(resolved), "dice in progress must keep the attack")
+		finish()
+		take("hit",1)
+		value="off"; changed()
+		undefended(foe,10)
+		assert(not next(resolved) and #notices==6)
+		value="all"; changed()
+		ActionInjury.deliverMessage = deliver
+	end
+	print("PASS Not Defended lands every hit, says so in chat, respects privacy and works with automatic resolution off")
+
 	for _,kind in ipairs({"dodge","block","parry","weaponparry"}) do
 		local defense = kind == "weaponparry" and "parry" or kind
 		attack(foe)
@@ -1309,12 +1349,63 @@ do
 		assert(#pending()==0 and not window)
 		open(other,10,nil,true)
 		assert(#pending()==0)
+
+		local reported = #messages
+		local function hidden(source, ...)
+			open(source,...)
+			while next(packets) do table.remove(packets) end
+			return string.format("attack-%09d", DB.getValue("gurps_pendingdefenses.nextattack", 0))
+		end
+		local function answers(key)
+			sheet("dodge")
+			assert(thrown.sDefenseAttack==key, "defense answered the wrong attack")
+			finish()
+			Session.IsHost=true
+		end
+		local function endTurn()
+			Session.IsHost=true
+			CombatManagerGURPS4e.onActorEndTurn(foe)
+		end
+		local first, second = hidden(foe,10), hidden(foe,10)
+		assert(first < second)
+		answers(second)
+		answers(first)
+		assert(#pending()==0)
+		first, second = hidden(foe,10), hidden(other,10)
+		assert(queue.getSheetAttack(pc)==other)
+		answers(second)
+		hidden(other,10)
+		selected={foe}
+		answers(first)
+		selected={}
+		assert(#pending()==1)
+		endTurn()
+		assert(#pending()==0 and not queue.getSheetAttack(pc))
+		answers(nil)
+		while next(packets) do table.remove(packets) end
+
+		offer(foe)
+		offer(other)
+		assert(window and window.position.visible and #pending()==2)
+		endTurn()
+		deliver(dismiss)
+		deliver(dismiss)
+		assert(not window and #pending()==0 and #messages==reported)
+		print("PASS hidden attacks answer newest first across attackers and close silently when a turn ends")
+
 		gmDefense="prompt"; callback()
+		WindowManagerGURPS4e.showPendingAction=noop
+		first = hidden(foe,10)
+		second = hidden(foe,10)
+		endTurn()
+		assert(#pending()==2 and select(2,queue.getSheetAttack(pc))==first)
+		clear()
+		clear()
+		while next(packets) do table.remove(packets) end
 		assert(visible)
 		tracker_defenses.onClose()
 		assert(not callback)
 		OptionsManager.registerCallback=register
-		WindowManagerGURPS4e.showPendingAction=noop
 		print("PASS GM defense Off hides the helper without disabling player prompts or leaving hidden private rows")
 	end
 	local before=spent
@@ -1334,6 +1425,27 @@ do
 	finish()
 	deliver(dismiss)
 	assert(not next(resolved) and #pending()==0)
+	do
+		local notices, deliverMessage = 0, ActionInjury.deliverMessage
+		ActionInjury.deliverMessage = function(actor, text, secret)
+			assert(actor==pc and not secret and text=="[DEFENSE] Knight makes no active defense against Orc")
+			notices = notices+1
+		end
+		offer(foe)
+		local first = pending()[1]
+		assert(window.undefended.visible)
+		prompt_undefended.window = window
+		prompt_undefended.onButtonPress()
+		assert(not window and not thrown and #pending()==1)
+		Session.IsHost = true
+		local answers = DB.getChildList(pc,"gurps_defense_answers")
+		assert(#answers==1)
+		handlers["charsheet.*.gurps_defense_answers.*onUpdate"](answers[1])
+		assert(#pending()==0 and notices==1 and not DB.findNode(first.path))
+		deliver(dismiss)
+		ActionInjury.deliverMessage = deliverMessage
+	end
+	print("PASS a player can answer the prompt with Not Defended")
 	print("PASS optional owner prompts, secret/inactive exclusions, public weapon parry and independent automation settings")
 
 	do

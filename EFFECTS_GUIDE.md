@@ -44,7 +44,7 @@ For example, `Cover (Light); @ATK: -2 ranged` goes on the combatant behind cover
 2. Have the fighter attack the opponent. If the opponent is a PC with only that fighter's public attacks pending, the player can roll directly from the character sheet with no target selected. Dodge 11 becomes 9.
 3. Remove the effect after the attack.
 
-**Choosing the attacker.** A single selected target or a direct drop takes priority. If several different attackers are waiting, select the attacker as the defender's only target or drag the defense onto that attacker. A completed sheet defense clears the oldest matching public attack from the GM's helper. For a secret attack or a hidden attacker, the GM can use the helper directly.
+**Choosing the attacker.** A single selected target or a direct drop takes priority. The rest of this paragraph applies while the GM's defense prompt is on. See [Attack resolution](#attack-resolution) for **Off**. If several different attackers are waiting, select the attacker as the defender's only target or drag the defense onto that attacker. A completed sheet defense clears the oldest matching public attack from the GM's helper. For a secret attack or a hidden attacker, the GM can use the helper directly.
 
 ### Write the parts
 
@@ -133,10 +133,12 @@ For **weapon parries**, roll from the weapon to supply its name, mode, skill and
 
 Under **Options → Per User - Settings**, the GM and each player set **GURPS: Automate Active Defense Rolls** independently. The choices are **Prompt** and **Off**. Defense prompts work even when automatic attack resolution is off.
 
-- **GM** — **Prompt** (default) opens the defense helper under the defender in the Combat Tracker. **Off** hides the helper. Resolve GM-only defenses manually while it is off.
+- **GM** — **Prompt** (default) opens the defense helper under the defender in the Combat Tracker. **Off** shows nothing there. A defense rolled from a PC's sheet answers the latest attack on that PC, or the latest from the selected target. Attacks still undefended when a turn ends are closed without a result, along with any prompt a player still has open for them.
 - **Player** — **Prompt** opens the defense chooser for public attacks against a PC you control. **Off** (default) leaves you free to roll from the sheet. Secret attacks and hidden combatants stay with the GM.
 
 Click **Dodge**, **Block** or **Parry** to roll immediately. Unavailable defenses are disabled. Below the buttons, each available melee weapon mode with a valid parry shows its name, adjusted score and parry icon. Click the icon to roll that mode. Weapons linked to inventory appear only while equipped. Manually entered weapons without an inventory link work as they do in the GM's Combat Tracker. Scroll to see more than six modes.
+
+Click **Not Defended** in the player's prompt or the Combat Tracker to make no defense. Every potential hit lands and chat says that no defense was made. With automatic resolution on, a damage prompt follows as for a failed defense. **Discard** in the Combat Tracker removes the entry without an outcome.
 
 The roll applies to the attack shown in the prompt, even if you have another attacker targeted. Choose **Later** or close the window to leave the attack pending without rolling. You can still defend from the sheet, or the GM can use the Combat Tracker. Contests and defenses appear one at a time.
 
@@ -252,13 +254,13 @@ In a **Heal** step, enter an amount such as `2 HP`, `1d+1 HP` or `2 FP`. HP is t
 
 ### Start of turn
 
-`DMGO` deals damage, `FATO` causes fatigue loss and `HEALO` restores HP or FP. All three take a fixed amount or dice and apply at the start of the bearer's turn. `HEALO` defaults to HP.
+`DMGO` deals damage, `FATO` causes fatigue loss and `HEALO` restores HP or FP. All three take a fixed amount or dice and apply at the start of the bearer's turn. `HEALO` defaults to HP. `FATO` ignores DR, even Hardened DR, unless its text gives an armor divisor, as in `FATO: 1d (1)`.
 
 | Effect | Result each turn |
 |---|---|
 | `On Fire; DMGO: 1d-1 burn` | Roll 1d−1 burning damage. |
 | `On Fire (Partial); DMGO: 1d-4 burn` | Roll 1d−4 burning damage. |
-| `Fatigue Drain; FATO: 1` | Apply 1 point of fatigue damage. |
+| `Fatigue Drain; FATO: 1` | Lose 1 FP. |
 | `Regeneration (Very Fast); HEALO: 1` | Restore 1 HP. |
 | `FP Regeneration; HEALO: 1 FP` | Restore 1 FP. |
 
@@ -312,12 +314,12 @@ A condition can also control a plain name. With `Fragile (Unnatural); IF: -1HP; 
 
 Set timing on the effect record. Copying a line of text from a preset only copies its parts.
 
-**Duration** uses one second per GURPS turn. For countdowns, choose whose turn to count. **Self** follows the source, **Target** follows the recipient and **Current Turn** uses the turn on which the effect was applied. Built-in presets use the recipient.
+**Duration** uses one second per GURPS turn. For countdowns, choose whose turn to count. **Self** follows the source, **Target** follows the recipient and **Current Turn** uses the turn on which the effect was applied, even when the turn order changes. Built-in presets use the recipient.
 
 | Expiration | Behavior |
 |---|---|
 | **-STA**, **-END** | Count down at the start or end of the chosen turn. Expire at zero. A countdown added with zero duration becomes permanent. |
-| **ENDNEXT** | Expire at the end of the chosen combatant's next turn. |
+| **ENDNEXT** | Expire at the end of the chosen combatant's next turn. Choose it before applying the effect. The Combat Tracker then shows **-END** with the turns left. |
 | **+STA**, **+END** | Increase the counter at the start or end of the bearer's turn. The counter never expires on its own. |
 | **HR**, **DAY**, **PERM** | Hours, days and permanent effects do not count down in combat. |
 

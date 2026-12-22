@@ -36,6 +36,8 @@ local function report(tContext)
 	if tContext.tDefense then
 		table.insert(tLines, string.format(Interface.getString("attack_diag_defense"),
 			Interface.getString("ct_label_" .. tContext.sDefense), checkText(tContext.tDefense)));
+	elseif tContext.bUndefended then
+		table.insert(tLines, Interface.getString("attack_diag_undefended"));
 	elseif tContext.sOutcome == "unreported" then
 		table.insert(tLines, Interface.getString("attack_diag_unavailable"));
 	end

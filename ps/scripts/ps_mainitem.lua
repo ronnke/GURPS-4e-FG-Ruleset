@@ -98,6 +98,8 @@ function bindMember()
 		watch(CombatManager.CT_LIST, "onChildDeleted", self.onTrackerChanged);
 		watch(CombatManager.CT_LIST .. ".*.link", "onAdd", self.onTrackerChanged);
 		watch(CombatManager.CT_LIST .. ".*.link", "onUpdate", self.onTrackerChanged);
+		watch(CombatManager.CT_EFFECT_PARENT, "onChildUpdate", self.refreshMember);
+		watch(CombatManager.CT_EFFECT_PARENT, "onChildDeleted", self.refreshMember);
 		bindTracker();
 		if Session.IsHost then
 			local sSkills = DB.getPath(_nodeChar, "abilities.skilllist");

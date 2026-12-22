@@ -127,6 +127,11 @@ do
 		end,
 	}
 	OptionsManager.getOption = function() return "" end
+	local effects, global = {}, {}
+	CombatManager.callForEachCombatantEffect = function(fn) for _,e in ipairs(effects) do fn(e) end end
+	CombatManager.callForEachGlobalEffect = function(fn) for _,e in ipairs(global) do fn(e) end end
+	EffectVarManager.getEffectVarFromNode = function(e, k, d) return e[k] or d end
+	EffectVarManager.setEffectVarToNode = function(e, k, v) e[k] = v end
 	CombatManager.getCombatantNodes = function()
 		scans, reads = scans + 1, {}
 		return rows
@@ -141,6 +146,46 @@ do
 	assert(writes == #rows)
 	DB.setValue(rows[3], "speed", "number", 9)
 	assert(rows[3].initresult == 1 and rows[5].initresult == 2)
+
+	effects = {{sInitSource="turn", nInit=3}, {sInitSource="target", nInit=3}, {sInitSource="turn", nInit=0}}
+	global = {{sInitSource="turn", nInit=5}}
+	assert(rows[1].initresult == 3 and rows[2].initresult == 5)
+	table.insert(rows, {path="f", speed=20, base=20, name="Late", friendfoe="foe"})
+	combat.syncTurnOrder(false)
+	assert(rows[1].initresult == 4 and effects[1].nInit == 4 and effects[2].nInit == 3 and effects[3].nInit == 0)
+	assert(rows[2].initresult == 6 and global[1].nInit == 6)
+	table.remove(rows)
+	DB.setValue(rows[3], "speed", "number", 5.5)
+	assert(rows[1].initresult == 2 and effects[1].nInit == 2 and rows[2].initresult == 4 and global[1].nInit == 4)
+	print("PASS effects timed on Current Turn follow their combatant when the turn order changes")
+
+	TargetingManager = {clearCTTargets = noop}
+	rows[1].base, rows[2].base, rows[2].speed = 8, 0, 3
+	local closed = 0
+	DefenseQueueManager.closeHiddenAttacks = function() closed = closed+1 end
+	combat.resetCombat()
+	assert(closed == 1, "hidden attacks must not carry over to the next combat")
+	assert(rows[1].speed == 8 and rows[1].initresult == 1 and rows[2].speed == 3)
+	OptionsManager.getOption = function() return "d4x" end
+	combat.resetCombat()
+	assert(rows[1].speed == 0 and rows[2].speed == 0)
+	OptionsManager.getOption = function() return "" end
+	rows[1].base, rows[2].base = 6, 6
+	combat.resetCombat()
+	DB.setValue(rows[3], "speed", "number", 9)
+	do
+		local actors, moved, defended, cleared = ActorManagerGURPS4e, 0, 0, nil
+		local move, defend, parent = actors.updateEffectMove, actors.updateEffectDefenses, DB.getParent
+		actors.updateEffectMove = function() moved = moved + 1 end
+		actors.updateEffectDefenses = function() defended = defended + 1 end
+		DB.getParent = function(n) return n.parent end
+		EffectIndexManager = {clearEffectData = function(n) cleared = n end}
+		actors.onGlobalEffectFieldChanged({parent = global[1]})
+		assert(cleared == global[1] and moved == #rows and defended == #rows)
+		actors.updateEffectMove, actors.updateEffectDefenses, DB.getParent = move, defend, parent
+	end
+	print("PASS a Global Effect refreshes Move and defenses for every combatant")
+	print("PASS Reset Combat restores Basic Speed unless initiative is random")
 	Session.IsHost = false
 	OptionsManager.getOption = function() return "friend" end
 	reads = {}

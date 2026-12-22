@@ -1,0 +1,99 @@
+-- Parse, rebuild, describe and check effect text the way the Effect Builder does.
+Interface = { getString = function(sKey) return builderStrings[sKey] or "" end }
+Session = { IsHost = true }
+DB = { addHandler = function() end }
+EffectVarManager.type = type
+EffectQueryManager.onInit()
+EffectVarManager.onInit()
+EffectManagerGURPS4e.onInit()
+local builder = EffectBuilderManager
+
+local function part(text)
+	return builder.parsePart(text)
+end
+local function rebuild(tPart)
+	tPart.bEdited = true
+	return builder.buildPart(tPart)
+end
+local function warnings(tPart)
+	return table.concat(builder.getWarnings({ sName = "Test", tParts = { tPart } }), "\n")
+end
+local function expectModifier(text, amount, value, only)
+	local tPart = part(text)
+	assert(tPart.sAmount == amount and tPart.sValue == value and table.concat(tPart.tOnly, "|") == (only or ""),
+		string.format("%s: %s <%s> <%s>", text, tPart.sAmount, tPart.sValue, table.concat(tPart.tOnly, "|")))
+	return tPart
+end
+
+for _,case in ipairs({
+	{ "ATK: [MOS/2] ranged", "add", "[MOS/2]", "ranged" },
+	{ "DR: [MOS]", "add", "[MOS]" },
+	{ "ST: [-MOF2] knockdown", "add", "[-MOF2]", "knockdown" },
+	{ "ATK: x[MOV] melee", "multiply", "[MOV]", "melee" },
+	{ "DR: [ST/2] torso", "add", "[ST/2]", "torso" },
+}) do
+	local tPart = expectModifier(unpack(case))
+	assert(not warnings(tPart):find("no amount", 1, true))
+	assert(rebuild(tPart) == case[1], rebuild(tPart))
+end
+local ward = part("DR: [MOS]")
+ward.tExcept = { "torso" }
+assert(rebuild(ward) == "DR: [MOS] !torso")
+print("PASS roll margins in brackets are amounts, not filter words")
+
+for _,case in ipairs({
+	{ "DEF: =Karate/2+3 parry", "Karate/2+3", "parry" },
+	{ "DEF: =Karate parry", "Karate", "parry" },
+	{ "DEF: =Short Staff parry, block", "Short Staff", "parry|block" },
+	{ "DEF: =Short Staff/2 + 3 parry", "Short Staff/2 + 3", "parry" },
+	{ "DEF: =Fast-Draw parry", "Fast-Draw", "parry" },
+	{ "DEF: =2+Karate parry", "2+Karate", "parry" },
+	{ "DEF: =(Karate+2)/2 parry", "(Karate+2)/2", "parry" },
+	{ "DEF: =Karate x2 parry", "Karate x2", "parry" },
+	{ "ST: =Wrestling+2 knockdown", "Wrestling+2", "knockdown" },
+	{ "ATK: =\"Guns (Pistol)\" ranged", "\"Guns (Pistol)\"", "ranged" },
+	{ "ATK: =Guns (Pistol)+1 ranged", "Guns (Pistol)+1", "ranged" },
+	{ "ATK: =Sword!/2 melee", "Sword!/2", "melee" },
+	{ "ATK: =DX/2+3 ranged", "DX/2+3", "ranged" },
+	{ "ATK: =DX sword", "DX", "sword" },
+	{ "MOVE: =Basic Move/2", "Basic Move/2" },
+	{ "ATK: =10", "10" },
+}) do
+	local tPart = expectModifier(case[1], "set", case[2], case[3])
+	assert(rebuild(tPart) == case[1], rebuild(tPart))
+end
+local karate = part("DEF: =Karate/2+3 !parry, self")
+assert(karate.sValue == "Karate/2+3" and karate.tExcept[1] == "parry" and karate.sSelf == "self")
+local parry = part("DEF: =Karate/2+3 parry")
+table.insert(parry.tOnly, "block")
+assert(rebuild(parry) == "DEF: =Karate/2+3 parry, block")
+print("PASS formulas with ability names keep their filters separate")
+
+local function check(value, invert)
+	return { sKind = "conditional", sKeyword = "IF", tChecks = { { sCheck = "HP", sValue = value, bNot = invert } }, bEdited = true }
+end
+for _,value in ipairs({ "0", "-1", "5" }) do
+	assert(warnings(check(value)):find("not an HP level", 1, true), value)
+	assert(warnings(check(value, true)):find("not an HP level", 1, true), value)
+end
+for _,value in ipairs({ "-1HP", "-0HP", "-2 x HP" }) do
+	assert(not warnings(check(value)):find("not an HP level", 1, true), value)
+end
+print("PASS an HP check without a multiple of HP shows a warning")
+
+assert(table.concat(builder.getAmountKinds("DMGRED"), ",") == "add,divide")
+assert(table.concat(builder.getAmountKinds("VULN"), ",") == "add,multiply")
+assert(table.concat(builder.getAmountKinds("ATK"), ",") == "add,multiply,divide,set,disabled")
+local function expectFactor(text, amount, value, description, inert)
+	local tPart = expectModifier(text, amount, value)
+	assert(builder.describePart(tPart) == description, builder.describePart(tPart))
+	assert((warnings(tPart):find("above 1", 1, true) ~= nil) == inert, text)
+end
+expectFactor("DMGRED: /2", "divide", "2", "Injury divided by 2", false)
+expectFactor("DMGRED: 2", "add", "2", "Injury divided by 2", false)
+expectFactor("DMGRED: x0.5", "divide", "2", "Injury divided by 2", false)
+expectFactor("DMGRED: x2", "divide", "0.5", "Injury divided by 0.5", true)
+expectFactor("VULN: x2", "multiply", "2", "Injury multiplied by 2", false)
+expectFactor("VULN: /2", "multiply", "0.5", "Injury multiplied by 0.5", true)
+assert(builder.describePart(part("ATK: /2")) == builderStrings.effect_builder_tag_atk:gsub("^%l", string.upper) .. " divided by 2")
+print("PASS Damage Reduction divides and Vulnerability multiplies")

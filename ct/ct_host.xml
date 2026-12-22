@@ -8,10 +8,10 @@
 <root>
 	<windowclass name="combattracker_host" merge="join">
 		<placement>
-			<size width="650" height="520" />
+			<size width="670" height="520" />
 		</placement>
 		<sizelimits>
-			<minimum width="650" height="520" />
+			<minimum width="670" height="520" />
 		</sizelimits>
 	</windowclass>
 

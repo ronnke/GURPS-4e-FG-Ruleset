@@ -221,13 +221,15 @@ EffectManager.getSourceActor = function() return {hidden=true} end
 local r = {sSource="hidden"}
 GameManager.callFunction("onEffectPostAdd", actor, hidden, r)
 assert(added == "" and r.sSource == "hidden" and cost == 2)
-local damage, healing
-ActionDamage.performOngoingRoll = function(_, s, _, secret) assert(secret) damage = s end
+local damage, ignoreDR, healing
+ActionDamage.performOngoingRoll = function(_, s, _, secret, ignore) assert(secret) damage, ignoreDR = s, ignore end
 InjuryManager.performOngoingHealing = function(_, k) healing = k end
 g.applyOngoingDamage(actor, {original="DMGO: 1d burn",node=hidden})
-assert(damage == "1d burn")
+assert(damage == "1d burn" and not ignoreDR)
 g.applyOngoingFatigue(actor, {original="FATO: 1",node=hidden})
-assert(damage == "1 fat")
+assert(damage == "1 fat (∞)" and ignoreDR)
+g.applyOngoingFatigue(actor, {original="FATO: 2d (2) fat",node=hidden})
+assert(damage == "2d (2) fat" and not ignoreDR)
 g.applyOngoingHealing(actor, {remainder={"fp"},node=hidden})
 assert(healing == "FP")
 print("PASS time units, counters, secret notices, hidden sources, fatigue costs and ongoing effects")

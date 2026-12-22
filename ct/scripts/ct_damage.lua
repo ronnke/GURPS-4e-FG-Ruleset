@@ -241,6 +241,7 @@ function updateInjuryMessage(tEntry)
 			nHP = ActorManagerGURPS4e.getHitPoints(rActor),
 		};
 		tHit.nInjury = nOverride or _tResult.nInjury;
+		tHit.nUncappedInjury = nOverride or _tResult.nUncappedInjury;
 		tHit.nKnockback = _tResult.nKnockback;
 		tHit.tPools = tHit.tPools or InjuryManager.getInjuryPools(tHit.sDamageType);
 		sMessage = InjuryManager.getInjuryMessage(tHit, getPreviewNotes(_tResult, tHit.nInjury), true);
@@ -248,7 +249,7 @@ function updateInjuryMessage(tEntry)
 		if sWarning ~= "" then
 			sMessage = (sMessage == "") and sWarning or (sWarning .. " · " .. sMessage);
 		end
-		tPreview = InjuryManager.getDamagePreview(rActor, tHit.sDamageType, tHit.nInjury, tHit.tPools);
+		tPreview = InjuryManager.getDamagePreview(rActor, tHit.sDamageType, tHit.nInjury, tHit.tPools, tHit.nUncappedInjury);
 		local sPool;
 		sProjection, sPool = showProjection(tPreview);
 		sApply = getApplyCaption(tHit.nInjury, sProjection, sPool);

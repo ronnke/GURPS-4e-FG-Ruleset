@@ -138,6 +138,175 @@ do
 end
 
 do
+	local pc = actor("charsheet.id-4", 10)
+	add(pc, "skilllist", { name = "Broadsword", type = "DX/A", points = 8 })
+	local force = add(pc, "skilllist", { name = "Force Sword", type = "DX/A", defaults = "Broadsword-1" })
+	local knife = add(pc, "skilllist", { name = "Knife", type = "DX/E", defaults = "DX-4, Force Sword-3" })
+	expect(force, 11)
+	expect(knife, 6)
+	DB.setValue(force, "points", "number", 1)
+	expect(force, 11)
+	expect(knife, 8)
+	DB.setValue(force, "points", "number", 0)
+	expect(knife, 6)
+	DB.setValue(force, "points_adj", "number", 1)
+	expect(knife, 8)
+
+	local first = add(pc, "skilllist", { name = "Axe", type = "DX/A", points = 4, defaults = "Mace-2" })
+	local second = add(pc, "skilllist", { name = "Mace", type = "DX/A", points = 4, defaults = "Axe-2" })
+	for _,node in ipairs({ first, second }) do
+		DB.setValue(node, "points", "number", 1)
+		expect(node, 10)
+		DB.setValue(node, "points", "number", 4)
+	end
+	print("PASS gaining or losing the first point refreshes skills that default to the changed skill")
+end
+
+do
+	local pc = actor("charsheet.id-5", 10)
+	DB.setValue(pc, "attributes.intelligence", "number", 16)
+	local driving = add(pc, "skilllist", { name = "Driving", type = "DX/A", defaults = "DX-5, IQ-5" })
+	for _,case in ipairs({ { 0, 11 }, { 1, 11 }, { 2, 11 }, { 4, 12 }, { 8, 13 } }) do
+		DB.setValue(driving, "points", "number", case[1])
+		expect(driving, case[2])
+	end
+	assert(DB.getValue(driving, "basis") == "Attribute")
+	print("PASS points raise a skill from its best attribute default and never lower it")
+end
+
+do
+	for i,list in ipairs({ "powerlist", "spelllist", "otherlist" }) do
+		local pc = actor("charsheet.id-6" .. i, 10)
+		local source = add(pc, list, { name = "Telekinesis", type = "IQ/H", points = 4, otherlevel = 10 })
+		local technique = add(pc, "skilllist", { name = "Grip", type = "Tech/H", defaults = "Telekinesis-4" })
+		expect(technique, 6)
+		if list == "otherlist" then
+			DB.setValue(source, "otherlevel", "number", 11)
+		else
+			DB.setValue(source, "points", "number", 8)
+		end
+		expect(technique, 7)
+		DB.setValue(source, "name", "string", "Levitation")
+		expect(technique, 0)
+		DB.setValue(source, "name", "string", "Telekinesis")
+		expect(technique, 7)
+		delete(source)
+		expect(technique, 0)
+	end
+	print("PASS abilities that default to a power, spell or other ability follow its level, name and deletion")
+end
+
+do
+	local names = { "Alpha", "Bravo", "Charlie", "Delta" }
+	math.randomseed(4)
+	for i = 1, 60 do
+		local pc = actor("charsheet.id-7" .. i, 10)
+		local skills = {}
+		for _,name in ipairs(names) do
+			local defaults = {}
+			for _,other in ipairs(names) do
+				if other ~= name then table.insert(defaults, other .. "-" .. math.random(1, 4)) end
+			end
+			table.insert(skills, add(pc, "skilllist", { name = name, type = "DX/A", defaults = table.concat(defaults, ", ") }))
+		end
+		for _ = 1, 40 do
+			DB.setValue(skills[math.random(#skills)], "points", "number", math.random(0, 5) * 4)
+		end
+	end
+	print("PASS skills that all default to each other settle after every change")
+end
+
+do
+	local names = { "Alpha", "Bravo", "Charlie", "Delta" }
+	local lists = { "skilllist", "powerlist", "otherlist" }
+	math.randomseed(5)
+	for i = 1, 60 do
+		local pc = actor("charsheet.id-9" .. i, 10)
+		local abilities = {}
+		for _,name in ipairs(names) do
+			local defaults = {}
+			for _,other in ipairs(names) do
+				if other ~= name then table.insert(defaults, other .. "-" .. math.random(1, 4)) end
+			end
+			local fields = { name = name, points = 4, defaults = table.concat(defaults, ", ") }
+			local list = lists[math.random(#lists)]
+			if list == "otherlist" then
+				fields.otherlevel = math.random(5, 15)
+			elseif math.random(2) == 1 then
+				fields.type = "DX/A"
+			end
+			table.insert(abilities, add(pc, list, fields))
+		end
+		for _ = 1, 40 do
+			DB.setValue(abilities[math.random(#abilities)], "points", "number", math.random(0, 5) * 4)
+		end
+	end
+
+	local pc = actor("charsheet.id-90", 12)
+	local skill = add(pc, "skilllist", { name = "Staff", type = "DX/A", points = 20, defaults = "Omega-2" })
+	local other = add(pc, "otherlist", { name = "Omega", points = 1, otherlevel = 10, defaults = "Staff-2" })
+	expect(skill, 17)
+	expect(other, 15)
+	DB.setValue(skill, "points", "number", 24)
+	expect(skill, 18)
+	expect(other, 16)
+	DB.setValue(other, "otherlevel", "number", 18)
+	expect(other, 18)
+	print("PASS skills, powers and other abilities that default to each other settle after every change")
+end
+
+local function legacy(pc, list, fields)
+	local node = add(pc, list, {})
+	for name,value in pairs(fields) do resolve(node, name, true).value = value end
+	return node
+end
+
+do
+	for i,list in ipairs({ "skilllist", "powerlist" }) do
+		for j,type in ipairs({ "DX/A", "" }) do
+			local pc = actor("charsheet.id-8" .. i .. j, 12)
+			local sources = {
+				legacy(pc, list, { name = "Broadsword", type = "DX/A", points = 4, level = 14 }),
+				legacy(pc, list, { name = "Shortsword", type = type, points = 2, level = 14, defaults = "DX-5, Broadsword-2" }),
+				legacy(pc, list, { name = "Knife", type = type, points = 2, level = 13, defaults = "Shortsword-2" }),
+			}
+			local others = {
+				legacy(pc, "otherlist", { name = "Raised", points = 1, level = 8, defaults = "Broadsword-1" }),
+				legacy(pc, "otherlist", { name = "Fixed", points = 1, level = 15, defaults = "Raised-3" }),
+			}
+			VersionManagerGURPS4e.migrateChar9(pc)
+			VersionManagerGURPS4e.migrateChar10(pc)
+			for k,level in ipairs({ 14, 14, 13 }) do expect(sources[k], level) end
+			expect(others[1], 13)
+			expect(others[2], 15)
+		end
+	end
+	print("PASS abilities that default to each other keep their levels through migration")
+end
+
+do
+	local pc = actor("charsheet.id-8", 10)
+	local rows = {
+		[legacy(pc, "powerlist", { name = "Telekinesis", type = "IQ/H", points = 4, level = 10 })] = { 0, 14 },
+		[legacy(pc, "powerlist", { name = "Strong", type = "IQ/H", points = 4, level = 13 })] = { 3, 17 },
+		[legacy(pc, "powerlist", { name = "Defaulted", defaults = "IQ-2", level = 9 })] = { 1, 9 },
+		[legacy(pc, "powerlist", { name = "Untyped", level = 14 })] = { 14, 14 },
+		[legacy(pc, "powerlist", { name = "Unset", type = "IQ/H", points = 4 })] = { 0, 14 },
+		[legacy(pc, "skilllist", { name = "Boating", level = 14 })] = { 14, 14 },
+		[legacy(pc, "skilllist", { name = "Rowing", type = "Unknown", defaults = "DX-4", level = 8 })] = { 2, 8 },
+		[legacy(pc, "spelllist", { name = "Light", type = "Special", level = 13 })] = { 13, 13 },
+	}
+	VersionManagerGURPS4e.migrateChar9(pc)
+	VersionManagerGURPS4e.migrateChar10(pc)
+	for node,expected in pairs(rows) do
+		assert(DB.getValue(node, "level_adj", 0) == expected[1], DB.getValue(node, "name"))
+		DB.setValue(node, "points", "number", 20)
+		expect(node, expected[2])
+	end
+	print("PASS older powers, skills and spells keep their level through migration and later point changes")
+end
+
+do
 	local npc, pc = actor("npc.id-1", 12), actor("charsheet.id-3", 12)
 	local library = resolve("ability", nil, true)
 	local function drop(target, list, fields)

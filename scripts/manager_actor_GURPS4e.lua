@@ -80,8 +80,10 @@ function onTabletopInit()
 	for _,sField in ipairs({ "label", "isactive" }) do
 		CombatManager.addAllCombatantEffectFieldChangeHandler(sField, "onAdd", ActorManagerGURPS4e.onCTEffectFieldChanged);
 		CombatManager.addAllCombatantEffectFieldChangeHandler(sField, "onUpdate", ActorManagerGURPS4e.onCTEffectFieldChanged);
+		CombatManager.addAllEffectFieldChangeHandler(sField, "onAdd", ActorManagerGURPS4e.onGlobalEffectFieldChanged);
+		CombatManager.addAllEffectFieldChangeHandler(sField, "onUpdate", ActorManagerGURPS4e.onGlobalEffectFieldChanged);
 	end
-	CombatManager.setCustomDeleteCombatantEffectHandler(ActorManagerGURPS4e.onCTEffectDeleted);
+	CombatManager.setCustomDeleteCombatantEffectHandler(ActorManagerGURPS4e.refreshEffects);
 
 	for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
 		DB.addHandler("charsheet.*.combat." .. sDefense, "onUpdate", ActorManagerGURPS4e.onCharDefenseChanged);
@@ -130,12 +132,15 @@ end
 
 function onCTEffectFieldChanged(nodeField)
 	EffectIndexManager.clearEffectData(DB.getParent(nodeField));
-	local nodeCT = DB.getChild(nodeField, "....");
-	ActorManagerGURPS4e.updateEffectMove(nodeCT);
-	ActorManagerGURPS4e.updateEffectDefenses(nodeCT);
+	ActorManagerGURPS4e.refreshEffects(DB.getChild(nodeField, "...."));
 end
 
-function onCTEffectDeleted(nodeCT)
+function onGlobalEffectFieldChanged(nodeField)
+	EffectIndexManager.clearEffectData(DB.getParent(nodeField));
+	CombatManager.callForEachCombatant(ActorManagerGURPS4e.refreshEffects);
+end
+
+function refreshEffects(nodeCT)
 	ActorManagerGURPS4e.updateEffectMove(nodeCT);
 	ActorManagerGURPS4e.updateEffectDefenses(nodeCT);
 end

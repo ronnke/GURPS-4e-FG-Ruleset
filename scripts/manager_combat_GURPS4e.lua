@@ -72,6 +72,7 @@ function onActorEndTurn(rActor)
 	end
 	EffectManagerGURPS4e.onActorEndTurn(rActor);
 	ActionInjury.onActorEndTurn(rActor);
+	DefenseQueueManager.closeHiddenAttacks();
 end
 
 -- A change to maximum points and loss can leave the current value unchanged.
@@ -251,6 +252,19 @@ function syncTurnOrder(bForce)
 	end
 end
 
+local function moveCurrentTurnEffects(tMoved)
+	local function moveEffect(nodeEffect)
+		if EffectVarManager.getEffectVarFromNode(nodeEffect, "sInitSource", "") == "turn" then
+			local nPosition = tMoved[EffectVarManager.getEffectVarFromNode(nodeEffect, "nInit", 0)];
+			if nPosition then
+				EffectVarManager.setEffectVarToNode(nodeEffect, "nInit", nPosition);
+			end
+		end
+	end
+	CombatManager.callForEachCombatantEffect(moveEffect);
+	CombatManager.callForEachGlobalEffect(moveEffect);
+end
+
 function syncTurnOrderMain(bForce)
 	-- Keep reads local to this sort. Most comparisons finish at speed,
 	-- so only fetch tie breakers for the entries that need them.
@@ -267,8 +281,18 @@ function syncTurnOrderMain(bForce)
 		return t[sField];
 	end
 	table.sort(tEntries, function(a, b) return CombatManagerGURPS4e.sortfuncGURPS(a, b, getKey); end);
+	local tMoved = {};
 	for nPosition,nodeCT in ipairs(tEntries) do
-		CharManager.setValueIfChanged(nodeCT, "initresult", "number", nPosition);
+		local nPrevious = DB.getValue(nodeCT, "initresult", 0);
+		if nPrevious ~= nPosition then
+			if nPrevious > 0 then
+				tMoved[nPrevious] = nPosition;
+			end
+			DB.setValue(nodeCT, "initresult", "number", nPosition);
+		end
+	end
+	if next(tMoved) then
+		moveCurrentTurnEffects(tMoved);
 	end
 
 	if bForce then
@@ -360,15 +384,21 @@ function isActorToSkipTurn(nodeEntry)
 	return CombatManagerGURPS4e.isCTSkipped(nodeEntry) or _fnIsActorToSkipTurn(nodeEntry);
 end
 
+local function getResetSpeed(nodeCT)
+	if isRandomInit() then
+		return 0;
+	end
+	local nBasicSpeed = ActorManagerGURPS4e.getCombatantBasicSpeed(nodeCT);
+	return (nBasicSpeed > 0) and nBasicSpeed or DB.getValue(nodeCT, "speed", 0);
+end
+
 function resetCombat()
-	local bRandomInit = isRandomInit();
 	withTurnOrderSyncPaused(CombatManager.callForEachCombatant, function(nodeCT)
-		if bRandomInit then
-			DB.setValue(nodeCT, "speed", "number", 0);
-		end
+		CharManager.setValueIfChanged(nodeCT, "speed", "number", getResetSpeed(nodeCT));
 		TargetingManager.clearCTTargets(nodeCT);
 	end);
 	CombatManagerGURPS4e.syncTurnOrder(false);
+	DefenseQueueManager.closeHiddenAttacks();
 end
 
 function clearExpiringEffects()

@@ -120,8 +120,16 @@
 				<anchored to="parry" position="lefthigh" offset="8" />
 				<labelres>ct_label_dodge</labelres>
 			</button_ct_prompt_defense>
-			<discard_ct_prompt name="clear">
+			<undefended_ct_prompt name="undefended">
 				<anchored to="dodge" position="lefthigh" offset="8" />
+				<script>
+					function onButtonPress()
+						DefenseQueueManager.markUndefended(window.getDatabaseNode());
+					end
+				</script>
+			</undefended_ct_prompt>
+			<discard_ct_prompt name="clear">
+				<anchored to="undefended" position="lefthigh" offset="8" />
 				<tooltip textres="ct_defense_tooltip_clear" />
 				<script>
 					function onButtonPress()

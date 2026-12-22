@@ -3,6 +3,8 @@
 -- attribution and copyright information.
 --
 
+UNDEFENDED = "undefended";
+
 local PROMPT = "gurpsdefenseprompt";
 local _tOffered = {};
 
@@ -134,6 +136,10 @@ end
 function perform(t, sChoice)
 	local rDefender, rAttacker = DefensePromptManager.getParticipants(t);
 	if not rDefender or (sChoice or "") == "" then
+		return;
+	end
+	if sChoice == DefensePromptManager.UNDEFENDED then
+		DefenseQueueManager.submitPlayerUndefended(rDefender, t.sId);
 		return;
 	end
 	-- Rebuild at click time so a preview never spends an effect or locks in

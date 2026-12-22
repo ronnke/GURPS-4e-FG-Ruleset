@@ -21,55 +21,49 @@ local _tDifficulties = {
 	["very hard"] = "VH", ["vh"] = "VH",
 };
 
-local _tSkillNames = {};
+local _tAbilityLists = { "skilllist", "spelllist", "powerlist", "otherlist" };
+local _tAbilityNames = {};
 
 function onTabletopInit()
 	if not Session.IsHost then
 		return;
 	end
 
-	local tDataHandlers = {
-		["skilllist"] = { fn = CharAbilityManager.onSkillDataChanged, tFields = { "type", "points", "defaults", "level_adj", "points_adj" } },
-		["spelllist"] = { fn = CharAbilityManager.onSpellDataChanged, tFields = { "type", "points", "level_adj", "points_adj" } },
-		["powerlist"] = { fn = CharAbilityManager.onPowerDataChanged, tFields = { "type", "points", "defaults", "level_adj", "points_adj" } },
-		["otherlist"] = { fn = CharAbilityManager.onOtherDataChanged, tFields = { "otherlevel", "points", "defaults" } },
+	local tDataFields = {
+		["skilllist"] = { "type", "points", "defaults", "level_adj", "points_adj" },
+		["spelllist"] = { "type", "points", "level_adj", "points_adj" },
+		["powerlist"] = { "type", "points", "defaults", "level_adj", "points_adj" },
+		["otherlist"] = { "otherlevel", "points", "defaults" },
 	};
-	for sList,tHandler in pairs(tDataHandlers) do
-		for _,sField in ipairs(tHandler.tFields) do
-			DB.addHandler("charsheet.*.abilities." .. sList .. ".*." .. sField, "onUpdate", tHandler.fn);
+	for sList,tFields in pairs(tDataFields) do
+		local sListPath = "charsheet.*.abilities." .. sList;
+		for _,sField in ipairs(tFields) do
+			DB.addHandler(sListPath .. ".*." .. sField, "onUpdate", CharAbilityManager.onAbilityDataChanged);
 		end
+		for _,sField in ipairs({ "level", "points", "points_adj" }) do
+			DB.addHandler(sListPath .. ".*." .. sField, "onUpdate", CharAbilityManager.onDefaultSourceChanged);
+		end
+		DB.addHandler(sListPath .. ".*.name", "onUpdate", CharAbilityManager.onAbilityNameChanged);
+		DB.addHandler(sListPath, "onChildDeleted", CharAbilityManager.onAbilityDeleted);
 	end
-	DB.addHandler("charsheet.*.abilities.skilllist.*.name", "onUpdate", CharAbilityManager.onSkillNameChanged);
-	DB.addHandler("charsheet.*.abilities.skilllist.*.level", "onUpdate", CharAbilityManager.onSkillLevelChanged);
-	DB.addHandler("charsheet.*.abilities.skilllist", "onChildDeleted", CharAbilityManager.onSkillDeleted);
 
-	CharAbilityManager.initSkillNames();
+	CharAbilityManager.initAbilityNames();
 end
 
 --
 -- Change handlers
 --
 
-function onSkillDataChanged(nodeField)
-	CharAbilityManager.reconcileSkill(DB.getParent(nodeField));
+function onAbilityDataChanged(nodeField)
+	CharAbilityManager.reconcileAbility(DB.getParent(nodeField));
 end
 
-function onSpellDataChanged(nodeField)
-	CharAbilityManager.reconcileSpell(DB.getParent(nodeField));
-end
-
-function onPowerDataChanged(nodeField)
-	CharAbilityManager.reconcileSkill(DB.getParent(nodeField));
-end
-
-function onOtherDataChanged(nodeField)
-	CharAbilityManager.reconcileOther(DB.getParent(nodeField));
-end
-
-function initSkillNames()
+function initAbilityNames()
 	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
-		for _,nodeSkill in ipairs(DB.getChildList(nodeChar, "abilities.skilllist")) do
-			_tSkillNames[DB.getPath(nodeSkill)] = DB.getValue(nodeSkill, "name", "");
+		for _,sList in ipairs(_tAbilityLists) do
+			for _,nodeAbility in ipairs(DB.getChildList(nodeChar, "abilities." .. sList)) do
+				_tAbilityNames[DB.getPath(nodeAbility)] = DB.getValue(nodeAbility, "name", "");
+			end
 		end
 	end
 end
@@ -88,41 +82,36 @@ local function defaultsAffected(sDefaults, sOldName, sNewName)
 end
 
 local function updateDefaults(nodeAbilities, nodeChanged, sOldName, sNewName)
-	local tDefaultedLists = {
-		{ sList = "skilllist", fnReconcile = CharAbilityManager.reconcileSkill },
-		{ sList = "powerlist", fnReconcile = CharAbilityManager.reconcileSkill },
-		{ sList = "otherlist", fnReconcile = CharAbilityManager.reconcileOther },
-	};
-	for _,tDefaulted in ipairs(tDefaultedLists) do
-		for _,nodeAbility in ipairs(DB.getChildList(nodeAbilities, tDefaulted.sList)) do
+	for _,sList in ipairs(_tAbilityLists) do
+		for _,nodeAbility in ipairs(DB.getChildList(nodeAbilities, sList)) do
 			local sDefaults = DB.getValue(nodeAbility, "defaults", "");
 			if nodeAbility ~= nodeChanged and sDefaults ~= "" and defaultsAffected(sDefaults, sOldName, sNewName) then
-				tDefaulted.fnReconcile(nodeAbility);
+				CharAbilityManager.reconcileAbility(nodeAbility);
 			end
 		end
 	end
 end
 
-function onSkillDeleted(nodeList, sChild)
+function onAbilityDeleted(nodeList, sChild)
 	local sPath = DB.getPath(nodeList, sChild);
-	local sOldName = _tSkillNames[sPath];
-	_tSkillNames[sPath] = nil;
+	local sOldName = _tAbilityNames[sPath];
+	_tAbilityNames[sPath] = nil;
 	updateDefaults(DB.getParent(nodeList), nil, sOldName);
 end
 
-function onSkillNameChanged(nodeField)
-	local nodeSkill = DB.getParent(nodeField);
-	local sPath = DB.getPath(nodeSkill);
-	local sOldName = _tSkillNames[sPath];
+function onAbilityNameChanged(nodeField)
+	local nodeAbility = DB.getParent(nodeField);
+	local sPath = DB.getPath(nodeAbility);
+	local sOldName = _tAbilityNames[sPath];
 	local sNewName = DB.getValue(nodeField, "", "");
-	_tSkillNames[sPath] = sNewName;
+	_tAbilityNames[sPath] = sNewName;
 
-	CharAbilityManager.reconcileSkill(nodeSkill);
-	updateDefaults(DB.getChild(nodeSkill, "..."), nodeSkill, sOldName, sNewName);
+	CharAbilityManager.reconcileAbility(nodeAbility);
+	updateDefaults(DB.getChild(nodeAbility, "..."), nodeAbility, sOldName, sNewName);
 end
 
-function onSkillLevelChanged(nodeField)
-	CharAbilityManager.reconcileDependentSkills(DB.getParent(nodeField));
+function onDefaultSourceChanged(nodeField)
+	CharAbilityManager.reconcileDependentAbilities(DB.getParent(nodeField));
 end
 
 --
@@ -130,13 +119,52 @@ end
 --
 
 local function setIfChanged(node, sField, sType, vValue)
-	if DB.getValue(node, sField, (sType == "number") and 0 or "") ~= vValue then
-		DB.setValue(node, sField, sType, vValue);
+	if DB.getValue(node, sField, (sType == "number") and 0 or "") == vValue then
+		return false;
 	end
+	DB.setValue(node, sField, sType, vValue);
+	return true;
 end
 
 local function getTotalPoints(nodeAbility)
 	return math.max(0, DB.getValue(nodeAbility, "points", 0) + DB.getValue(nodeAbility, "points_adj", 0));
+end
+
+function reconcileAbility(nodeAbility)
+	local sList = DB.getName(DB.getParent(nodeAbility));
+	if sList == "spelllist" then
+		CharAbilityManager.reconcileSpell(nodeAbility);
+	elseif sList == "otherlist" then
+		CharAbilityManager.reconcileOther(nodeAbility);
+	else
+		CharAbilityManager.reconcileSkill(nodeAbility);
+	end
+end
+
+local function setBasisAndLevel(nodeAbility, sBasis, nLevel)
+	local bBasisChanged = setIfChanged(nodeAbility, "basis", "string", sBasis);
+	local bLevelChanged = setIfChanged(nodeAbility, "level", "number", nLevel);
+	if bBasisChanged and not bLevelChanged then
+		CharAbilityManager.reconcileDependentAbilities(nodeAbility);
+	end
+end
+
+function getLevelInfo(nodeAbility, nLevelAdj)
+	local nodeChar = DB.getChild(nodeAbility, "....");
+	local sName = DB.getValue(nodeAbility, "name", "");
+	local sDefaults = DB.getValue(nodeAbility, "defaults", "");
+
+	local tInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, DB.getValue(nodeAbility, "type", ""), getTotalPoints(nodeAbility),
+			sName, sDefaults, nLevelAdj);
+	if tInfo then
+		return tInfo;
+	end
+
+	local nBestDefault, sBasis = CharAbilityManager.getBestDefault(nodeChar, sName, sDefaults);
+	if nBestDefault > 0 then
+		return { basis = sBasis or "", level = nBestDefault + nLevelAdj, relativelevel = CharAbilityManager.makeRelativeLevelString("Def", nLevelAdj) };
+	end
+	return { basis = "", level = nLevelAdj, relativelevel = "" };
 end
 
 function reconcileSkill(nodeSkill)
@@ -144,26 +172,9 @@ function reconcileSkill(nodeSkill)
 		return;
 	end
 
-	local nodeChar = DB.getChild(nodeSkill, "....");
-	local sDefaults = DB.getValue(nodeSkill, "defaults", "");
-	local nLevelAdj = DB.getValue(nodeSkill, "level_adj", 0);
-
-	local sBasis, sRelative, nLevel = "", "", nLevelAdj;
-	local tInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, DB.getValue(nodeSkill, "type", ""), getTotalPoints(nodeSkill),
-			DB.getValue(nodeSkill, "name", ""), sDefaults, nLevelAdj);
-	if tInfo then
-		sBasis, sRelative, nLevel = tInfo.basis or "", tInfo.relativelevel or "", tInfo.level;
-	else
-		local nBestDefault = CharAbilityManager.getBestDefaultLevel(nodeChar, sDefaults);
-		if nBestDefault > 0 then
-			sRelative = CharAbilityManager.makeRelativeLevelString("Def", nLevelAdj);
-			nLevel = nBestDefault + nLevelAdj;
-		end
-	end
-
-	setIfChanged(nodeSkill, "basis", "string", sBasis);
-	setIfChanged(nodeSkill, "relativelevel", "string", sRelative);
-	setIfChanged(nodeSkill, "level", "number", nLevel);
+	local tInfo = CharAbilityManager.getLevelInfo(nodeSkill, DB.getValue(nodeSkill, "level_adj", 0));
+	setIfChanged(nodeSkill, "relativelevel", "string", tInfo.relativelevel);
+	setBasisAndLevel(nodeSkill, tInfo.basis, tInfo.level);
 end
 
 function reconcileSpell(nodeSpell)
@@ -182,17 +193,23 @@ function reconcileOther(nodeOther)
 		return;
 	end
 
-	local nBestDefault = CharAbilityManager.getBestDefaultLevel(DB.getChild(nodeOther, "...."), DB.getValue(nodeOther, "defaults", ""));
-	setIfChanged(nodeOther, "level", "number", math.max(nBestDefault, DB.getValue(nodeOther, "otherlevel", 0)));
+	local nLevel = DB.getValue(nodeOther, "otherlevel", 0);
+	local nBestDefault, sBasis = CharAbilityManager.getBestDefault(DB.getChild(nodeOther, "...."),
+			DB.getValue(nodeOther, "name", ""), DB.getValue(nodeOther, "defaults", ""));
+	if nBestDefault > nLevel then
+		setBasisAndLevel(nodeOther, sBasis or "", nBestDefault);
+	else
+		setBasisAndLevel(nodeOther, "", nLevel);
+	end
 end
 
-function reconcileDependentSkills(nodeChangedSkill)
-	local sChangedName = DB.getValue(nodeChangedSkill, "name", "");
+function reconcileDependentAbilities(nodeChanged)
+	local sChangedName = DB.getValue(nodeChanged, "name", "");
 	if #sChangedName < MIN_ABILITY_NAME_LENGTH then
 		return;
 	end
 
-	updateDefaults(DB.getChild(nodeChangedSkill, "..."), nodeChangedSkill, sChangedName);
+	updateDefaults(DB.getChild(nodeChanged, "..."), nodeChanged, sChangedName);
 end
 
 local function dependsOnAttribute(nodeAbility, sBasis)
@@ -213,15 +230,10 @@ function reconcileAbilitiesBasedOn(nodeActor, sBasis)
 		return;
 	end
 
-	local tTypedLists = {
-		{ sList = "abilities.skilllist", fnReconcile = CharAbilityManager.reconcileSkill },
-		{ sList = "abilities.spelllist", fnReconcile = CharAbilityManager.reconcileSpell },
-		{ sList = "abilities.powerlist", fnReconcile = CharAbilityManager.reconcileSkill },
-	};
-	for _,tTyped in ipairs(tTypedLists) do
-		for _,nodeAbility in ipairs(DB.getChildList(nodeActor, tTyped.sList)) do
+	for _,sList in ipairs({ "skilllist", "spelllist", "powerlist" }) do
+		for _,nodeAbility in ipairs(DB.getChildList(nodeActor, "abilities." .. sList)) do
 			if dependsOnAttribute(nodeAbility, sBasis) then
-				tTyped.fnReconcile(nodeAbility);
+				CharAbilityManager.reconcileAbility(nodeAbility);
 			end
 		end
 	end
@@ -315,12 +327,15 @@ function parseAbilityDefaults(nodeActor, sDefaults)
 	return tStats;
 end
 
-function getBestDefaultLevel(nodeChar, sDefaults)
-	local nBest = 0;
+function getBestDefault(nodeChar, sName, sDefaults)
+	local nBest, tBest = 0, nil;
 	for _,tStat in pairs(CharAbilityManager.parseAbilityDefaults(nodeChar, sDefaults)) do
-		nBest = math.max(nBest, tStat.defaultInfo.level);
+		if (tStat.defaultInfo.level > nBest) and not CharAbilityManager.isBasedOnAbility(nodeChar, tStat.name, sName) then
+			nBest, tBest = tStat.defaultInfo.level, tStat;
+		end
 	end
-	return nBest;
+	local sBasis = tBest and (tBest.statType ~= "attribute") and tBest.name or nil;
+	return nBest, sBasis;
 end
 
 function isBasedOnAbility(nodeChar, sName, sNameToFind, tVisited)
@@ -417,25 +432,17 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 		return nil;
 	end
 
-	local nBestDefault, tBestDefault = 0, nil;
-	for _,tStat in pairs(CharAbilityManager.parseAbilityDefaults(nodeChar, sDefaults)) do
-		if (tStat.defaultInfo.level > nBestDefault) and not CharAbilityManager.isBasedOnAbility(nodeChar, tStat.name, tName.name) then
-			nBestDefault = tStat.defaultInfo.level;
-			tBestDefault = tStat;
-		end
-	end
-	local bAbilityDefault = tBestDefault and (tBestDefault.statType ~= "attribute");
+	local nBestDefault, sDefaultBasis = CharAbilityManager.getBestDefault(nodeChar, tName.name, sDefaults);
+	local bHasDefault = (nBestDefault > 0);
 
 	local sBasis = CharAbilityManager.DEFAULT_BASIS_NAME;
 	local nLevel = nLevelAdj;
 	local sRelative = "";
 
 	if tType.basis == "Tech" then
-		if tBestDefault then
+		if bHasDefault then
 			nLevel = nLevel + nBestDefault;
-			if bAbilityDefault then
-				sBasis = tBestDefault.name;
-			end
+			sBasis = sDefaultBasis or sBasis;
 			if nPoints > 0 then
 				if tType.difficulty == "A" then
 					nLevel = nLevel + nPoints;
@@ -459,18 +466,16 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 		local tBaseStat = ActorManagerGURPS4e.getStat(nodeChar, tType.basis);
 		if tBaseStat then
 			if nPoints <= 0 then
-				if tBestDefault then
+				if bHasDefault then
 					nLevel = nLevel + nBestDefault;
-					if bAbilityDefault then
-						sBasis = tBestDefault.name;
-					end
+					sBasis = sDefaultBasis or sBasis;
 				end
 				sRelative = CharAbilityManager.makeRelativeLevelString("Def", nLevel - tBaseStat.level);
 			else
-				if bAbilityDefault then
+				if bHasDefault then
 					local nDefaultPoints = CharAbilityManager.calculatePointsNeededForAbilityLevel(tBaseStat.level, tType.difficulty, nBestDefault);
 					if nDefaultPoints > 0 then
-						sBasis = tBestDefault.name;
+						sBasis = sDefaultBasis or sBasis;
 					end
 					nPoints = nPoints + nDefaultPoints;
 				end
@@ -556,7 +561,7 @@ local function addNPCAbility(nodeChar, nodeAbility, sTypeField, sDefaultField)
 	local sDefaults = sDefaultField and DB.getValue(nodeAbility, sDefaultField, "") or "";
 	local tInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, sType, DEFAULT_NEW_ABILITY_POINTS, sName, sDefaults, 0);
 	local nLevel = tInfo and tInfo.level
-			or math.max(CharAbilityManager.getBestDefaultLevel(nodeChar, sDefaults), DB.getValue(nodeAbility, "otherlevel", 0));
+			or math.max((CharAbilityManager.getBestDefault(nodeChar, sName, sDefaults)), DB.getValue(nodeAbility, "otherlevel", 0));
 
 	local nodeNew = DB.createChild(DB.createChild(nodeChar, "abilities.abilitieslist"));
 	DB.setValue(nodeNew, "name", "string", sName);

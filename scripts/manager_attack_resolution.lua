@@ -97,6 +97,10 @@ local function resolveBurstDefense(tContext)
 	publish(tContext, sOutcome, nRemaining);
 end
 
+local function publishUndefendedHits(tContext)
+	publish(tContext, tContext.tAttack.bCriticalSuccess and "criticalhit" or "hit", tContext.nPotentialHits);
+end
+
 -- Consume before notifying listeners. A cancelled or disabled attempt that
 -- leaves the defense available must never reach this function.
 function finish(sPending, rRoll, bAnswered)
@@ -119,6 +123,11 @@ function finish(sPending, rRoll, bAnswered)
 	end
 	tContext.bSecret = ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender,
 		tContext.bSecret or (rRoll and ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll))) or false;
+	if rRoll and rRoll.bUndefended then
+		tContext.bUndefended = true;
+		publishUndefendedHits(tContext);
+		return;
+	end
 	-- A sheet acknowledgement alone proves neither success nor failure.
 	if not rRoll or not rRoll.nTotal or not StringManager.contains(ActorManagerGURPS4e.CT_DEFENSES, rRoll.sType) then
 		publish(tContext, "unreported");
@@ -132,7 +141,7 @@ function finish(sPending, rRoll, bAnswered)
 	tContext.sDefense = rRoll.sType;
 	tContext.tDefense = ActionsManagerGURPS4e.getRollResult(nTotal, nTarget);
 	if not tContext.tDefense.bSuccess then
-		publish(tContext, tContext.tAttack.bCriticalSuccess and "criticalhit" or "hit", tContext.nPotentialHits);
+		publishUndefendedHits(tContext);
 	elseif tContext.nPotentialHits == 1 then
 		publish(tContext, "defended", 0);
 	else

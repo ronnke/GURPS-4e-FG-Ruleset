@@ -76,10 +76,10 @@ def strings_for(runtime, *prefixes):
 
 
 for suite in (
-    "tests/regression.lua", "tests/character_party.lua", "tests/combat_equipment.lua", "tests/party_main.lua", "tests/ability_sequence.lua",
+    "tests/regression.lua", "tests/effect_builder.lua", "tests/character_party.lua", "tests/combat_equipment.lua", "tests/party_main.lua", "tests/ability_sequence.lua",
     "tests/effects.lua", "tests/actions.lua", "tests/defense.lua", "tests/contest.lua", "tests/requests.lua", "tests/injury_chat.lua", "tests/ct_damage.lua", "tests/ct_prompts.lua",
     "tests/ct_health.lua", "tests/migrations.lua", "tests/char_abilities.lua",
-    "tests/record_visibility.lua",
+    "tests/record_visibility.lua", "tests/injury_rules.lua",
 ):
     # Each suite replaces different FG services and needs fresh callback lists.
     runtime = LuaRuntime()
@@ -99,7 +99,7 @@ for suite in (
         load_manager("OptionsManager", core_options, managers["OptionsManager"])
         runtime.globals().defenseStrings = strings_for(runtime, "attack_diag_", "attack_result_", "ct_label_", "option_label_ATTACKDIAG",
                                                       "option_label_SHOWATTACKRES", "option_val_gm_only",
-                                                      "defense_prompt_", "damage_prompt_", "option_label_PROMPT", "option_label_AUTO",
+                                                      "defense_prompt_", "defense_message_", "damage_prompt_", "option_label_PROMPT", "option_label_AUTO",
                                                       "option_val_gurps_prompt", "injuryroll_",
                                                       "ct_defense_button_score", "ct_damage_", "ct_prompt_", "gurps_action_contest_")
     if suite == "tests/ability_sequence.lua":
@@ -173,9 +173,13 @@ for suite in (
         load_manager("parryButton", row.findtext("sheetdata/buttoncontrol[@name='roll']/script"), "ct/ct_entry_defense.xml")
         load_manager("defenseButton", tracker.findtext("template[@name='button_ct_prompt_defense']/button_ct_damage_action/script"), "ct/ct_entry_defense.xml")
         runtime.globals().contestDialog = files[prompt.find("script").get("file")]
+        load_manager("prompt_undefended", prompt.findtext("sheetdata/undefended_ct_prompt/script"), "utility/utility_contest.xml")
+        load_manager("trackerUndefended", tracker.findtext(".//undefended_ct_prompt[@name='undefended']/script"), "ct/ct_entry_defense.xml")
         for button in ("roll", "pass"):
             code = prompt.findtext(f"sheetdata/button_ct_damage_action[@name='{button}']/script")
             load_manager("prompt_" + button, code, "utility/utility_contest.xml")
+    if suite == "tests/effect_builder.lua":
+        runtime.globals().builderStrings = strings_for(runtime, "effect_builder_")
     if suite == "tests/effects.lua":
         layout = ET.fromstring(files["utility/utility_effects_GURPS4e.xml"])
         panel = layout.find("windowclass[@name='effectlist_preset_content']")
@@ -232,7 +236,7 @@ for suite in (
                 for name in ("weaponparries", "block"):
                     anchor = sheet.find(f"*[@name='{name}']/anchored")
                     assert anchor.get("to") == "anchor_section" and anchor.find("top").get("relation") == "relative"
-                for left, right in (("clear", "dodge"), ("dodge", "parry"), ("parry", "block")):
+                for left, right in (("clear", "undefended"), ("undefended", "dodge"), ("dodge", "parry"), ("parry", "block")):
                     anchor = sheet.find(f"*[@name='{left}']/anchored")
                     assert anchor.get("to") == right and anchor.get("position") == "lefthigh"
             row_path = row.find("script").get("file")
@@ -245,9 +249,9 @@ for suite in (
             code = templates.findtext(f"template[@name='{name}_ct_prompt']/buttoncontrol/script")
             load_manager(name + "Button", code, "ct/template_ct_prompt.xml")
         icons = ET.fromstring(files["graphics/graphics_GURPS4e.xml"])
-        for width in (90, 132):
+        for name, width in (("roll90", 90), ("roll132", 132), ("undefended", 112)):
             for end in ("", "_down"):
-                asset = icons.find(f"icon[@name='button_action_roll{width}{end}']")
+                asset = icons.find(f"icon[@name='button_action_{name}{end}']")
                 image = files[asset.get("file")]
                 assert int.from_bytes(image[16:20], "big") == 2 * width and int.from_bytes(image[20:24], "big") == 40
     if suite == "tests/ct_damage.lua":

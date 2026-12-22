@@ -3,6 +3,8 @@
 -- attribution and copyright information.
 --
 
+local IGNORE_DR = "(∞)";
+
 --
 -- Ongoing damage, fatigue and healing
 --
@@ -45,7 +47,12 @@ function applyOngoingFatigue(rActor, tCompData)
 	if not sDamage:lower():match("%f[%w]fat%f[%W]") then
 		sDamage = sDamage .. " fat";
 	end
-	ActionDamage.performOngoingRoll(rActor, sDamage, sName, EffectManagerGURPS4e.isEffectCompSecret(tCompData));
+	local _, tDamage = DamageManager.parseDamageString(sDamage);
+	local bIgnoreDR = not tDamage.nDivisor;
+	if bIgnoreDR then
+		sDamage = sDamage .. " " .. IGNORE_DR;
+	end
+	ActionDamage.performOngoingRoll(rActor, sDamage, sName, EffectManagerGURPS4e.isEffectCompSecret(tCompData), bIgnoreDR);
 end
 
 function applyOngoingHealing(rActor, tCompData)

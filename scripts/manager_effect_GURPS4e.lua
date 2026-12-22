@@ -485,7 +485,8 @@ local RULES_ROLL = { bAdd = true, bMultiply = true, bSet = true, bDisable = true
 local RULES_VALUE = { bAdd = true, bMultiply = true, bSet = true };
 local RULES_DAMAGE_ROLL = { bAdd = true, bDice = true, bMultiply = true, bDisable = true };
 local RULES_DAMAGE = { bAdd = true, bDice = true, bMultiply = true };
-local RULES_INJURY_FACTOR = { bAdd = true, bMultiply = true };
+local RULES_VULNERABILITY = { bAdd = true, bMultiply = true, sFactorOp = "x" };
+local RULES_DAMAGE_REDUCTION = { bAdd = true, bMultiply = true, sFactorOp = "/" };
 local RULES_ONGOING = { bAdd = true, bDice = true };
 local RULES_ADD = { bAdd = true };
 local RULES_FILTERS = {};
@@ -496,7 +497,7 @@ local _tTagRules = {
 	[TAG_REACTION] = RULES_ROLL, [TAG_INIT] = RULES_VALUE, [TAG_MOVE] = RULES_VALUE,
 	[TAG_DAMAGE] = RULES_DAMAGE_ROLL, [TAG_DAMAGE_AGAINST] = RULES_DAMAGE, [TAG_INJURY] = RULES_DAMAGE, [TAG_INJURY_AGAINST] = RULES_DAMAGE,
 	[TAG_HEAL] = RULES_DAMAGE, [TAG_HEAL_AGAINST] = RULES_DAMAGE,
-	[TAG_VULN] = RULES_INJURY_FACTOR, [TAG_DMGRED] = RULES_INJURY_FACTOR, [TAG_DR] = RULES_ADD, [TAG_IMMUNE] = RULES_FILTERS,
+	[TAG_VULN] = RULES_VULNERABILITY, [TAG_DMGRED] = RULES_DAMAGE_REDUCTION, [TAG_DR] = RULES_ADD, [TAG_IMMUNE] = RULES_FILTERS,
 	[TAG_DAMAGE_ONGOING] = RULES_ONGOING, [TAG_FATIGUE_ONGOING] = RULES_ONGOING, [TAG_HEAL_ONGOING] = RULES_ONGOING,
 	[TAG_FATIGUE_COST] = RULES_ADD,
 };

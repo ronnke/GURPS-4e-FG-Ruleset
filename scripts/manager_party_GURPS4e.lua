@@ -111,8 +111,7 @@ function onCheckResult(rSource, rRoll, nTotal, nTarget)
 end
 
 local function rollMembers(sQuery, bSecret, tOptions)
-	local sDesc, nMod = ModifierStack.getStack(true);
-	local tStack = { sDesc = sDesc, nMod = nMod };
+	local tStack = ActionsManagerGURPS4e.takeModifierStack();
 	for _,rActor in ipairs(PartyManager.getPartyActors()) do
 		local rRoll;
 		if not tOptions.sMember or ActorManager.getCreatureNodeName(rActor) == tOptions.sMember then

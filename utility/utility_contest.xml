@@ -9,12 +9,12 @@
 	<windowclass name="gurps_contest_prompt">
 		<frame>utilitybox</frame>
 		<placement>
-			<size width="560" height="206" />
+			<size width="580" height="206" />
 			<nosave />
 		</placement>
 		<sizelimits>
-			<minimum width="560" height="206" />
-			<maximum width="560" height="338" />
+			<minimum width="580" height="206" />
+			<maximum width="580" height="338" />
 			<dynamic resize="vertical" />
 		</sizelimits>
 		<script file="utility/scripts/contest_prompt.lua" />
@@ -139,6 +139,15 @@
 				<labelres>ct_label_dodge</labelres>
 				<invisible />
 			</button_ct_prompt_defense>
+			<undefended_ct_prompt name="undefended">
+				<anchored to="dodge" position="lefthigh" offset="8" />
+				<script>
+					function onButtonPress()
+						window.performDefense(DefensePromptManager.UNDEFENDED);
+					end
+				</script>
+				<invisible />
+			</undefended_ct_prompt>
 			<button_ct_damage_action name="roll">
 				<anchored position="insidebottomright" offset="39,30" width="132" />
 				<icon normal="button_action_roll132" pressed="button_action_roll132_down" />

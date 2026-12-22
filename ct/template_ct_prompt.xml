@@ -182,6 +182,14 @@
 			<labelres>ct_damage_discard</labelres>
 		</button_ct_damage_action>
 	</template>
+	<template name="undefended_ct_prompt">
+		<button_ct_damage_action>
+			<anchored width="112" />
+			<icon normal="button_action_undefended" pressed="button_action_undefended_down" />
+			<labelres>ct_defense_undefended</labelres>
+			<tooltip textres="ct_defense_tooltip_undefended" />
+		</button_ct_damage_action>
+	</template>
 	<template name="spacer_ct_prompt">
 		<genericcontrol>
 			<anchored to="anchor_section" height="10">
