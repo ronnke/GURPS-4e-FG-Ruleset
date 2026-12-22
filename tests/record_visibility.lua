@@ -1,0 +1,89 @@
+-- Share and list records through the real CoreRPG managers.
+local records = {
+	item = {
+		{ name = "Flametongue", nonid_name = "Old Sword", nonid_notes = "Warm to the touch", notes = "Burns on command", type = "Melee Weapon", isidentified = 0 },
+		{ name = "Mail Shirt", type = "Defense", isidentified = 1 },
+		{ name = "Longbow", type = "Ranged Weapon" },
+		{ name = "Cloak of Shadows", type = "Defense", isidentified = 0 },
+		{ name = "Seeker Bow", type = "Ranged Weapon", isidentified = 0 },
+		{ name = "Broadsword", type = "Melee Weapon", isidentified = 1 },
+	},
+	vehicle = {
+		{ name = "Spy Van", nonid_name = "Plain Van", notes = "Hidden radar", type = "Ground Vehicle", isidentified = 0 },
+		{ name = "Pickup", notes = "Rusty", type = "Ground Vehicle", isidentified = 1 },
+		{ name = "Smuggler", notes = "False hull", type = "Watercraft", isidentified = 0 },
+		{ name = "Stealth Jet", notes = "Radar proof", type = "Aircraft", isidentified = 0 },
+		{ name = "Rowboat", type = "Watercraft" },
+		{ name = "Q-Ship", notes = "Armed", type = "Spacecraft", isidentified = 0 },
+	},
+}
+DB = {
+	getValue = function(node, field, default)
+		if node[field] == nil then return default end
+		return node[field]
+	end,
+	getChildList = function() return {} end,
+	getCategory = function() return "" end,
+}
+DB.getText = DB.getValue
+Interface = { getString = function(name) return name end }
+Utility = { convertStringToLower = string.lower }
+CombatManager.resolveNode = function(node) return node end
+RecordDataManager.setDisplayText("vehicle", "sSingleDisplayText", "Vehicle")
+RecordDataManager.setDisplayText("vehicle", "sEmptyUnidentifiedNameText", "Unidentified Vehicle")
+RecordDataManager.setDisplayText("item", "sSingleDisplayText", "Item")
+RecordDataManager.setDisplayText("item", "sEmptyUnidentifiedNameText", "Unidentified Item")
+LibraryDataGURPS4e.onInit()
+
+local function share(handler, node)
+	local output = {}
+	handler(node, output)
+	return table.concat(output, "\n")
+end
+for _,host in ipairs({ true, false }) do
+	Session = { IsHost = host }
+	local van, pickup, boat = unpack(records.vehicle)
+	local text = share(RecordShareManagerGURPS4e.handleVehicleShare, van)
+	assert(text:find("Plain Van", 1, true) and not text:find("Spy Van", 1, true) and not text:find("Hidden radar", 1, true), text)
+	text = share(RecordShareManagerGURPS4e.handleVehicleShare, boat)
+	assert(text:find("Unidentified Vehicle", 1, true) and not text:find("False hull", 1, true), text)
+	text = share(RecordShareManagerGURPS4e.handleVehicleShare, pickup)
+	assert(text:find("Pickup", 1, true) and text:find("Rusty", 1, true), text)
+	text = share(RecordShareManagerGURPS4e.handleItemShare, records.item[1])
+	assert(text:find("Old Sword", 1, true) and text:find("Warm to the touch", 1, true) and not text:find("Burns", 1, true), text)
+end
+print("PASS shared unidentified items and vehicles show only their public details")
+
+local function listed(recordType, view)
+	local info = { bView = true, tListDef = RecordIndexViewManager.getRecordTypeView(recordType, view), tRecords = {}, tGroups = {} }
+	for _,node in ipairs(records[recordType]) do ListManager.helperAddDataRecord(info, node) end
+	local names = {}
+	for _,record in pairs(info.tRecords) do table.insert(names, record.sDisplayName) end
+	table.sort(names)
+	return table.concat(names, ", ")
+end
+local views = {
+	item = {
+		bytype = { "Broadsword, Cloak of Shadows, Flametongue, Longbow, Mail Shirt, Seeker Bow", "Broadsword, Longbow, Mail Shirt" },
+		defense = { "Cloak of Shadows, Mail Shirt", "Mail Shirt" },
+		meleeweapon = { "Broadsword, Flametongue", "Broadsword" },
+		rangedweapon = { "Longbow, Seeker Bow", "Longbow" },
+	},
+	vehicle = {
+		groundvehicle = { "Pickup, Spy Van", "Pickup" },
+		watercraft = { "Rowboat, Smuggler", "Rowboat" },
+		aircraft = { "Stealth Jet", "" },
+		spacecraft = { "Q-Ship", "" },
+	},
+}
+for recordType,tests in pairs(views) do
+	for view in pairs(LibraryDataGURPS4e.aListViews[recordType]) do
+		local expected = assert(tests[view], recordType .. " " .. view .. " has no visibility check")
+		for i,host in ipairs({ true, false }) do
+			Session = { IsHost = host }
+			local names = listed(recordType, view)
+			assert(names == expected[i], string.format("%s %s for %s: %s", recordType, view, host and "GM" or "player", names))
+		end
+	end
+end
+print("PASS item and vehicle views hide unidentified records from players and keep them for the GM")

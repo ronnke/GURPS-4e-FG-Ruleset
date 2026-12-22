@@ -238,7 +238,9 @@ end
 
 function handleVehicleShare(node, tOutput)
 	RecordShareManager.onShareRecordType("vehicle", node, tOutput);
-	addParagraph(node, tOutput, "notes");
+	if RecordDataManager.getIDState("vehicle", node, true) then
+		addParagraph(node, tOutput, "notes");
+	end
 end
 
 function handleNoteShare(node, tOutput)

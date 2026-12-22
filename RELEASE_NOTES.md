@@ -161,6 +161,8 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 
 ### Interface
 - Unidentified NPCs and vehicles without a public name show **Unidentified** in the player tracker. Restored entries use the public name in turn announcements.
+- Item and vehicle library views no longer show players unidentified records. The GM still sees every record.
+- Sharing an unidentified vehicle to chat shows only its public name.
 - The item, vehicle and NPC library lists have their tooltips.
 - The Type column in the library's list of powers is filled in.
 - Minimized advantage, disadvantage and feature windows show their type in the tooltip.

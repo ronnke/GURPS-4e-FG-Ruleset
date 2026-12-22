@@ -57,6 +57,8 @@ with ZipFile(args.core) as core:
     manual_entry = core.read("utility/scripts/manualroll_entry.lua")
     core_chat = core.read(managers["ChatManager"])
     core_options = core.read(managers["OptionsManager"])
+    core_records = [(name, core.read(managers[name]), managers[name]) for name in (
+        "LibraryData", "RecordDataManager", "RecordIndexViewManager", "RecordShareManager", "ListManager")]
     core_presets = core.read("utility/scripts/effectlist_presets.lua")
     core_preset_item = core.read("utility/scripts/effect_preset.lua")
     select_dialog = core.read("utility/scripts/dialog_select.lua")
@@ -77,6 +79,7 @@ for suite in (
     "tests/regression.lua", "tests/character_party.lua", "tests/combat_equipment.lua", "tests/party_main.lua", "tests/ability_sequence.lua",
     "tests/effects.lua", "tests/actions.lua", "tests/defense.lua", "tests/contest.lua", "tests/requests.lua", "tests/injury_chat.lua", "tests/ct_damage.lua", "tests/ct_prompts.lua",
     "tests/ct_health.lua", "tests/migrations.lua", "tests/char_abilities.lua",
+    "tests/record_visibility.lua",
 ):
     # Each suite replaces different FG services and needs fresh callback lists.
     runtime = LuaRuntime()
@@ -88,6 +91,9 @@ for suite in (
         runtime.execute((ROOT / "tests/prompt_paths.lua").read_bytes(), name="@tests/prompt_paths.lua")
     if suite == "tests/injury_chat.lua":
         runtime.globals().injuryStrings = strings_for(runtime, "injuryroll_", "attack_result_")
+    if suite == "tests/record_visibility.lua":
+        for source in core_records:
+            load_manager(*source)
     if suite == "tests/defense.lua":
         load_manager("ChatManager", core_chat, managers["ChatManager"])
         load_manager("OptionsManager", core_options, managers["OptionsManager"])

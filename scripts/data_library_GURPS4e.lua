@@ -8,7 +8,10 @@
 --
 
 function getItemIsIdentified(vRecord)
-	return RecordDataManager.getIDState("item", vRecord, true);
+	return RecordDataManager.getIDState("item", vRecord);
+end
+function getVehicleIsIdentified(vRecord)
+	return RecordDataManager.getIDState("vehicle", vRecord);
 end
 
 function recordTypeMatches(vRecord, sWord, bExact)
@@ -200,6 +203,7 @@ local function getVehicleListView(sType, tOptions)
 	return {
 		aColumns = tColumns,
 		aFilters = {
+			{ sCustom = "vehicle_isidentified" },
 			{ sDBField = "type", vFilterValue = sType },
 		},
 		aGroups = {
@@ -300,7 +304,9 @@ aListViews = {
 				{ sName = "weight", sType = "number", sHeadingRes = "item_grouped_label_weight", sTooltipRes = "item_grouped_tooltip_weight", nWidth = 30, bCentered = true },
 				{ sName = "lc", sType = "string", sHeadingRes = "item_grouped_label_lc", nWidth = 30, bCentered = true },
 			},
-			aFilters = {},
+			aFilters = {
+				{ sCustom = "item_isidentified" },
+			},
 			aGroups = {
 				{ sDBField = "type" },
 				{ sDBField = "subtype" }
@@ -321,7 +327,8 @@ aListViews = {
 				{ sName = "lc", sType = "string", sHeadingRes = "item_grouped_label_lc", nWidth = 30, bCentered = true },
 			},
 			aFilters = {
-				{ sCustom = "item_isdefense" }
+				{ sCustom = "item_isidentified" },
+				{ sCustom = "item_isdefense" },
 			},
 			aGroups = {
 				{ sDBField = "subtype" }
@@ -341,7 +348,8 @@ aListViews = {
 				{ sName = "lc", sType = "string", sHeadingRes = "item_grouped_label_lc", nWidth = 30, bCentered = true },
 			},
 			aFilters = {
-				{ sCustom = "item_ismeleeweapon" }
+				{ sCustom = "item_isidentified" },
+				{ sCustom = "item_ismeleeweapon" },
 			},
 			aGroups = {
 				{ sDBField = "subtype" }
@@ -365,7 +373,8 @@ aListViews = {
 				{ sName = "lc", sType = "string", sHeadingRes = "item_grouped_label_lc", sTooltipRes = "item_grouped_tooltip_lc", nWidth = 30, bCentered = true },
 			},
 			aFilters = {
-				{ sCustom = "item_israngedweapon" }
+				{ sCustom = "item_isidentified" },
+				{ sCustom = "item_israngedweapon" },
 			},
 			aGroups = {
 				{ sDBField = "subtype" }
@@ -387,6 +396,7 @@ function onInit()
 	RecordIndexViewManager.setCustomFilterHandler("item_isdefense", LibraryDataGURPS4e.isDefense);
 	RecordIndexViewManager.setCustomFilterHandler("item_ismeleeweapon", LibraryDataGURPS4e.isMeleeWeapon);
 	RecordIndexViewManager.setCustomFilterHandler("item_israngedweapon", LibraryDataGURPS4e.isRangedWeapon);
+	RecordIndexViewManager.setCustomFilterHandler("vehicle_isidentified", LibraryDataGURPS4e.getVehicleIsIdentified);
 
 	RecordDataManager.overrideRecordData(aRecordOverrides);
 	RecordIndexViewManager.setRecordViews(aListViews);
