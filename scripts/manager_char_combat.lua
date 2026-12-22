@@ -403,6 +403,9 @@ local function clearInventoryLink(nodeEntry)
 	DB.setValue(nodeEntry, "isHidden", "number", 0);
 	DB.deleteChild(nodeEntry, "manualinventorylink");
 	DB.setValue(nodeEntry, "shortcut", "windowreference", "", "");
+	if isDefenseEntry(nodeEntry) then
+		CharManager.setValueIfChanged(nodeEntry, "drtypes", "string", "");
+	end
 end
 
 local function getEditableCharacter(nodeEntry)

@@ -412,13 +412,16 @@ for key,r in pairs(rows) do
 	assert(filter.onFilter(r))
 	r.onMenuSelection(4)
 	assert(choices[2].selected.getValue() == 1)
+	second.drtypes = "burn"
 	choose(second)
 	carry(first, 0)
 	assert(CharCombatManager.getLinkedItem(pc, entry) == second and filter.onFilter(r))
+	assert(entry.drtypes == (key == "defenses" and "burn" or nil))
 	CharCombatManager.onItemIDChanged(second)
 	assert(entry.name == "Custom " .. key and entry.text == "Keep this")
 	r.onMenuSelection(5)
 	assert(entry.shortcut == "" and not entry.manualinventorylink and not r.menu[5] and filter.onFilter(r))
+	assert(entry.drtypes == (key == "defenses" and "" or nil))
 end
 print("PASS PC equipment menus, single-list refresh, CoreRPG selection, relinking and unlinking")
 
