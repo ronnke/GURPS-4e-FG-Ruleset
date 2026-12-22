@@ -108,6 +108,8 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Melee modes store base damage ("sw+2 cut") and show dice from current thrust or swing.
 - Weapon modes show as cards on the Combat tab. Mode details have their labels beside the fields, and a locked sheet hides the empty ones.
 - Control Points (CP) field in the CT for Technical Grappling.
+- House Rule option "GURPS: Fatigue Below 0 FP Costs HP": Off (the default) or On. When On, each FP lost at 0 FP or below also costs 1 HP, and FP stop at -1xFP (B426).
+- Rolls at an effective skill below 3 are not attempts and count as failures (B345). Active defenses, injury rolls and opposing contest rolls can still be made.
 - House Rule option "GURPS: Target SM on Attacks": Off (the default), Standard or Relative (Melee). Standard adds the target's SM to melee and ranged attack rolls against a target (B19). Relative (Melee) uses the target's SM minus the attacker's for melee attacks, with the bonus capped at +4 (GURPS FAQ 3.4.2.23), and the target's SM for ranged attacks. The modifier shows in the roll as [SM +1].
 
 ### Characters and items
@@ -142,11 +144,13 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Reset Combat** restores Basic Speed when random initiative is off.
 - The Combat Tracker's expiration button no longer offers **ENDNEXT**, which had no effect on an applied effect. Choose it before applying the effect.
 - Global Effects update the Move, defenses and Party Sheet **Main** values of every combatant at once.
-- Rapid fire reports hits only on a success.
+- Rapid fire reports hits only on a success, and never more than the shots left.
 - Ranged rolls no longer open the map to measure distance.
 - Damage dropped on the CT applies correctly.
 - Injury applied to a vehicle lowers its HP in the CT, as it does for characters. Below 1/3 HP a vehicle gets Half Move & Dodge, and `MOVE` effects change a vehicle's Move.
 - Hour and day effects from the library no longer tick down as seconds.
+- Advancing several rounds stops rolling for stun recovery once the combatant has recovered.
+- Several effects with the same name keep the longer one whatever the time units.
 - Rolls against a value written with more than a number, such as a vehicle's ST/HP "50/70" or HT "11c", use the first number instead of 0.
 
 ### Damage window
@@ -155,6 +159,9 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - A fractional armor divisor, such as (0.5), treats DR 0 as DR 1 (B378).
 - Damage types are recognised whatever their capitals.
 - A `DR` effect that takes DR below 0 no longer adds damage.
+- An armor divisor of (0.1) is recognised.
+- Damage written without a space, such as "sw+2cut", keeps its type.
+- Damage and healing totals that come out as fractions are rounded down.
 - Limits on injury from crippling and Injury Tolerance (Diffuse) apply to HP only, not to FP or CP.
 
 ### Characters
@@ -169,12 +176,20 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Characters from older versions keep their power levels, and the levels of skills and spells without a usable type, when their points change.
 - Library skills, powers and other abilities dropped on an NPC use their defaults, including the NPC's own abilities. Techniques no longer arrive at level 0.
 - PC wound and Fatigued statuses read correctly, and start below 1/3, not at exactly 1/3 (B419, B426).
+- Encumbrance compares the exact weight carried, so 20.9 lb is over a 20 lb limit (B17). Limits also hold for very high ST.
+- Ranges based on ST round down, and a range you edit by hand stays as written when ST changes.
+- Weapon defaults follow the Rule of 20 (B173), and bonus Acc such as "2+1" is kept from items.
+- Pregenerated characters from modules made for older versions are updated when they are added.
 - Resources default to 0, and a maximum of 0 means no maximum. Typing a new minimum, maximum or level no longer changes the level before you finish.
 
 ### Interface
 - Unidentified NPCs and vehicles without a public name show **Unidentified** in the player tracker. Restored entries use the public name in turn announcements.
 - Item and vehicle library views no longer show players unidentified records. The GM still sees every record.
 - Sharing an unidentified vehicle to chat shows only its public name.
+- PC and NPC sheets have a **Senses** field for vision, such as "Infravision 12".
+- The desktop combat list shows Basic Speed in place of position numbers, which had gaps where hidden combatants were.
+- Combatants with the same turn position sort again as soon as initiative changes.
+- Token health markers refresh when maximum HP or FP changes.
 - The item, vehicle and NPC library lists have their tooltips.
 - The Type column in the library's list of powers is filled in.
 - Minimized advantage, disadvantage and feature windows show their type in the tooltip.
@@ -199,6 +214,7 @@ Extensions that call these scripts or functions by name need updating.
 | ActionDamage.handleApplyDamage | ActionDamage.handleApply |
 | ActionDamage.applyDamage | InjuryManager.queueDamageEntry, which queues the hit for GM review |
 | ActionInitiative.handleApplyInit | ActionInitiative.handleApply |
+| CharacterListManager2 | None. CoreRPG registers the same handlers. |
 
 - ActionFatigue, CampaignDataManagerGURPS4e, ImageManagerGURPS4e and ManagerGURPS4e are removed.
 - New managers follow CoreRPG naming. Those with no CoreRPG counterpart have plain names, such as InjuryManager and DamageManager. Those that extend a CoreRPG manager end in GURPS4e. `ARCHITECTURE.md` describes what each one owns.

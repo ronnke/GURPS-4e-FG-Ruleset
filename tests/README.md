@@ -17,9 +17,9 @@ The contest, defense, damage and injury prompt tests check database writes for p
 
 The presentation tests inject chat failures, verify that resolution continues, and check that diagnostics omit private details. Unexpected display failures fail the suite. Linked-action tests replay roll results and deferred damage and healing messages to check for duplicate applications.
 
-## Phase 4 test build
+## Release build
 
-Run `python tests/build.py` after committing the reviewed changes. The script archives the runtime files and licences from HEAD into `build/phase-4-test-<commit>/GURPS.pak`. It checks the archive against the commit and runs the suite using the packaged runtime. To retest a package, use `python tests/run.py --package <path>`. The installed ruleset is left in place.
+Run `python tests/build.py` after committing the reviewed changes. The script archives the runtime files and licences from HEAD into `build/release-<commit>/GURPS.pak`. It checks the archive against the commit and runs the suite using the packaged runtime. To retest a package, use `python tests/run.py --package <path>`. The installed ruleset is left in place.
 
 The automated queue tests cover 30 combinations of caster identity, roll completion and self targeting. They check the recipient, effect filter, resource balance and queue state after each use.
 
@@ -179,3 +179,8 @@ Run these checks with a GM and a connected player using the same build and a cop
 - Apply an effect with **Current Turn** and **-END**, then change another combatant's Spd so the turn order moves. Check that the effect still ends on the same combatant's turn. Click the tracker's expiration button through all its choices and check that it returns to the first.
 - Type a two-digit maximum in a resource window whose level is above the first digit. Check that the level stays the same.
 - Reopen `DEF: =Karate/2+3 parry` and `Aim; ATK: [MOS/2] ranged` in the Effect Builder. Check that the formula, the bracket and the filters appear in their own fields.
+- Turn on **GURPS: Fatigue Below 0 FP Costs HP** and apply fatigue to a combatant at 1 FP. Check that the damage window previews the FP and HP losses, that applying the hit matches the preview and that FP stop at −1×FP. Turn the option off and check that only FP change.
+- Enter `Infravision 12` in **Senses** on a PC and an NPC. Check the field's position at minimum sheet width and that a token on a map with line of sight gains the vision.
+- Swap the desktop party list for the combat list as a player with a hidden enemy in the tracker. Check that each portrait shows Basic Speed. Change a combatant's Spd and check that the GM's and the player's trackers both re-sort.
+- Fill all ten modifier stack slots and check that none is cut off. As the GM, type in the Modifier box while a player's PC changes and check that the cursor stays in place.
+- Add a pregenerated character from an older module. Check its HP, FP, languages, weapons and unspent points.

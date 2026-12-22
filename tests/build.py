@@ -1,4 +1,4 @@
-"""Create and verify a separate Phase 4 test package from committed Git files."""
+"""Create and verify a release package from committed Git files."""
 import hashlib
 import io
 from pathlib import Path
@@ -30,7 +30,7 @@ def build():
             if name not in ROOT_FILES and Path(name).suffix not in {".lua", ".xml", ".png", ".ttf"}:
                 raise ValueError(f"Unexpected runtime asset {name}")
 
-    folder = ROOT / "build" / f"phase-4-test-{commit[:12]}"
+    folder = ROOT / "build" / f"release-{commit[:12]}"
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / "GURPS.pak"
     if path.exists():

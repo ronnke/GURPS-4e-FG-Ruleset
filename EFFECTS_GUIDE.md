@@ -56,6 +56,7 @@ Name; TAG: amount filter, filter; TAG: amount
 
 - **No filter** means every roll or hit the tag handles.
 - **Commas mean “or.”** `DEF: +1 parry, block` affects either defense. `parry block` would be one filter. Likewise, `ranged, Bow` matches every ranged attack **or** a weapon named Bow. Use `Bow` alone to single out that weapon.
+- **Commas in names.** A weapon or skill name may contain a comma. `ATK: +1 Auto Pistol, 9mm` matches that weapon. To keep the name together after `!`, put it in parentheses, as in `ATK: -2 !(Auto Pistol, 9mm)`. A name with its comma already in parentheses, such as `Guns (Pistol, Rifle)`, needs nothing extra.
 - **Use `!` to exclude a match.** `ATK: -2 melee, !Kick` affects melee attacks except those named Kick. `CHECK: -2 !defense` affects every success roll except active defenses.
 - **Names ignore case.** A name also matches specializations in parentheses. `SKILL: +1 Guns` matches `Guns (Pistol)`. Use the full name to limit the bonus to that specialization.
 - **`self` requires the same combatant on both sides.** `HEAL: +1 hp, !self` adds 1 to HP healing given to others. The self restriction applies alongside the other filters.
@@ -240,6 +241,7 @@ A sword inflicts 10 cutting damage to the torso. DR 4 stops 4 points. The remain
 - `DMG` can match `melee`, `ranged`, a weapon name, a mode or a damage type. A standalone Damage step has no weapon category. Use its roll name or damage type instead.
 - `@DMG`, `DR`, `VULN`, `DMGRED`, `INJ` and `@INJ` also accept hit locations. Use `Eye`, `Skull`, `Face`, `Neck`, `Torso`, `Vitals`, `Groin`, `Arm`, `Hand`, `Leg` or `Foot`.
 - For damage immunity, specify the type, as in `IMMUNE: tox`. Common types are `cr`, `cut`, `imp`, `burn`, `cor`, `tox` and `fat`. Piercing sizes are distinct. To cover all four, use `IMMUNE: pi-, pi, pi+, pi++`.
+- With only exclusions, `IMMUNE` covers damage alone. `IMMUNE: !silver` stops every damage type except silver, and leaves shock, injury checks and conditions as they are.
 - Avoid an empty `IMMUNE:` unless you intend broad immunity. It matches every damage type and can also suppress shock and injury checks. See [injury rolls](#injury-rolls) for narrower choices.
 
 **Adding dice versus dealing damage.** `DMG: 1d burn` adds a die only to damage already marked `burn`. To deal a separate die of burning damage, enter `1d burn` in a **Damage** step. `DMG: disabled cut` suppresses only the cutting parts of a roll. It leaves ongoing damage alone.
@@ -326,11 +328,11 @@ Set timing on the effect record. Copying a line of text from a preset only copie
 The **Apply** setting controls how often the effect can be used. An effect can run out of uses before its duration ends.
 
 - **All Rolls** applies whenever the effect matches.
-- **One Action** or **One Roll** spends the effect on the next matching action or roll.
+- **One Action** or **One Roll** spends the effect on the next matching action or roll. All matching parts apply to that roll.
 - **Apply Each Once** spends each matching part separately.
 - **Once per turn**, **Once per round** and **Twice per round** limit uses within that interval.
 
-Previewing a roll spends nothing. In the CT damage window, limited-use effects are spent when you click **Apply**. Limited-use `@DMG` dice roll there for each affected hit. Other eligible `@DMG` dice can join the original damage roll.
+Previewing a roll spends nothing, and one roll spends at most one use of each effect. In the CT damage window, limited-use effects are spent when you click **Apply**. Limited-use `@DMG` dice roll there for each affected hit. Other eligible `@DMG` dice can join the original damage roll.
 
 ## Presets
 
@@ -403,6 +405,8 @@ The GM option **GURPS: Apply Automatic Conditions** is on by default. Check the 
 | At or below −5×HP or −10×HP | `Dead; SKIPTURN` or `Destroyed; SKIPTURN` respectively |
 
 Recovery clears the effects tied to those HP and FP thresholds. A Dead effect from a failed death roll remains until removed. The CT also uses death markers and skip options for unconscious and mortally wounded combatants. Further injury can still require death rolls for them.
+
+**Fatigue below 0 FP.** With the house rule **GURPS: Fatigue Below 0 FP Costs HP** on, each FP lost at 0 FP or below also costs 1 HP, and FP stop at −1×FP (B426). It is off by default. The damage window shows both losses before you apply the hit.
 
 ### Follow-up settings and outcomes
 
@@ -571,6 +575,7 @@ Choose **Self** or **Targets** separately for each Effect, Heal or Damage step. 
 
 1. Check that the effect is active on the right CT entry and still has uses left.
 2. Hover over the roll. Previews do not spend effects. Modifiers that need another combatant may appear only when you make the targeted roll.
-3. Check the tag against the roll you actually made. A Broadsword skill check uses `SKILL`, a sword attack uses `ATK`, and a parry uses `DEF`.
-4. Try the modifier without filters or conditions, then restore them one at a time. Check spelling, commas, the roll name and any required target.
-5. If the effect needs to do something when added, such as substituting a score or charging FP, apply a fresh copy from the Effects window.
+3. A roll at an effective skill below 3 shows **[ No Attempt! ]** and counts as a failure. Active defenses, injury rolls and opposing contest rolls are exempt.
+4. Check the tag against the roll you actually made. A Broadsword skill check uses `SKILL`, a sword attack uses `ATK`, and a parry uses `DEF`.
+5. Try the modifier without filters or conditions, then restore them one at a time. Check spelling, commas, the roll name and any required target.
+6. If the effect needs to do something when added, such as substituting a score or charging FP, apply a fresh copy from the Effects window.
