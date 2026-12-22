@@ -25,7 +25,6 @@ function onInit()
 		return;
 	end
 
-	-- Keep CoreRPG's lights and use its populated list as the source of visible conditions.
 	conditions_label.setVisible(false);
 	conditions_list.setVisible(false);
 	local tPresets = {};

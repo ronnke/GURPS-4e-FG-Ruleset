@@ -40,15 +40,12 @@ function onTabletopInit()
 				ContestPromptManager.dismissMatching(function(t) return t.bDefense; end);
 			end
 		end);
-		-- The owner message and the public tracker field can arrive in either order.
 		local sPath = DefenseQueueManager.getSheetAttackPath(CombatManager.CT_COMBATANT_PATH, "*");
 		DB.addHandler(sPath, "onAdd", DefensePromptManager.onAttackAvailable);
 		DB.addHandler(sPath, "onUpdate", DefensePromptManager.onAttackAvailable);
 	end
 end
 
--- Only the active owner receives the public offer. The receiving client
--- decides whether to display it using its own local preference.
 function offer(rDefender, rAttacker, tAttack, sKey)
 	if not Session.IsHost then
 		return;
@@ -65,7 +62,6 @@ function offer(rDefender, rAttacker, tAttack, sKey)
 		sTargetID = AbilitySequenceManager.getCombatantId(sCT),
 		sAttacker = tAttack.sAttacker, sAttackerID = AbilitySequenceManager.getCombatantId(tAttack.sAttacker),
 	};
-	-- The owner can defend even when the GM keeps roll results private.
 	if AttackResolutionManager.isPublic(rAttacker, rDefender, tAttack.bSecret) then
 		t.sHits = tostring(math.max(1, math.floor(tAttack.nRapidFireHits or 0)));
 		if tAttack.nCriticalFollowUpHits then
@@ -142,8 +138,6 @@ function perform(t, sChoice)
 		DefenseQueueManager.submitPlayerUndefended(rDefender, t.sId);
 		return;
 	end
-	-- Rebuild at click time so a preview never spends an effect or locks in
-	-- equipment, scores or modifiers which have since changed.
 	local sMode = not StringManager.contains(ActorManagerGURPS4e.CT_DEFENSES, sChoice) and sChoice or nil;
 	local rRoll = DefenseQueueManager.getDefenseRoll(rDefender, sMode and "parry" or sChoice, sMode);
 	if not rRoll or DisabledRollManager.isRollDisabled(rDefender, rRoll, rAttacker) then

@@ -21,7 +21,6 @@ function updatePrompt()
 	roll_groin_penalty.setVisible(bPenalty);
 	clear.setAnchor("right", "anchor_section", "right", "absolute", bPenalty and -243 or (bRoll and -145 or -5));
 
-	-- Give long instructions and narrow client trackers the entire line.
 	local bInline = Session.IsHost and not bPenalty and #tInfo.sNote <= 32;
 	inline_note.setValue(bInline and tInfo.sNote or "");
 	note.setValue(tInfo.sNote);

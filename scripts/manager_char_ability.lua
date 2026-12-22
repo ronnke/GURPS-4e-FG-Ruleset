@@ -70,7 +70,6 @@ function initAbilityNames()
 end
 
 local function defaultsAffected(sDefaults, sOldName, sNewName)
-	-- A newly imported row may not have a cached name yet.
 	if not sOldName then
 		return true;
 	end

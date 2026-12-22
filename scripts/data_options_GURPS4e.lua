@@ -16,7 +16,6 @@ function onTabletopInit()
 			OptionsManager.setOption("AUTOATTACKRES", "all");
 		end
 	elseif CampaignRegistry.GURPSDamageRollModes ~= "1" then
-		-- The old On meant consent to a prompt, not to an automatic roll.
 		if OptionsManager.isOption("PROMPTDMG", "on") then
 			OptionsManager.setOption("PROMPTDMG", "prompt");
 		end

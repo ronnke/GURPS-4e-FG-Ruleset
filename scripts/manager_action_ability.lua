@@ -100,7 +100,6 @@ local function outputAbilityMessage(rSource, rTarget, rRoll)
 end
 
 function onRoll(rSource, rTarget, rRoll)
-	-- The host prints opposing rolls only after validation.
 	if not rSource or rRoll.sGurpsContest then
 		return;
 	end

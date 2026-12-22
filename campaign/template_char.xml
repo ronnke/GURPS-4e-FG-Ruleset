@@ -36,8 +36,6 @@
 				end
 				function onValueChanged()
 					local bExpanded = getValue() == 0;
-					-- Each sheet has different columns. Their labels, anchors and spacers
-					-- are siblings of the lists, so they need to collapse with them.
 					for _,c in pairs(window.getControls()) do
 						local sName = c.getName() or "";
 						if sName == "list" or sName == "linked" or sName == "list_scrollbar"

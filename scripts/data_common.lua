@@ -320,7 +320,6 @@ conditionnames = {
 	"Unconscious",
 };
 
--- Effects window display order only. Combat replacement rules use conditiongroups.
 conditionbuttongroups = {
 	{ sTitleRes = "effect_group_posture", aConditions = { "Crawling", "Crouched", "Kneeling", "Prone", "Seated", "Mounted" } },
 	{ sTitleRes = "effect_group_injury", aConditions = {
@@ -328,7 +327,6 @@ conditionbuttongroups = {
 		"Shock", "Unconscious", "Mortally Wounded", "Dead", "Destroyed",
 	} },
 	{ sTitleRes = "effect_group_hazards", aConditions = { "Blinded", "Nauseated", "Tipsy", "Drunk", "On Fire", "On Fire (Partial)" } },
-	-- Grappled, Pinned, Spell On and any unassigned buttons share the automatic OTHER group.
 };
 
 conditionpresets = {

@@ -126,8 +126,6 @@ function updateModeLevel(nodeMode, nodeActor, tStats, sChangedSkill)
 end
 
 function updateWeaponLevels(nodeActor, sChangedSkill)
-	-- A lookup can scan every ability list. Share hits and misses across
-	-- this actor's modes only until the current refresh finishes.
 	local tStats = {};
 	CharCombatManager.forEachWeaponMode(nodeActor, function(nodeMode)
 		CharCombatManager.updateModeLevel(nodeMode, nodeActor, tStats, sChangedSkill);

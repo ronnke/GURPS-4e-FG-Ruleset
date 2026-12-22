@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- See license.html for attribution and copyright information. -->
+
+<!--
+	Please see the license.html file included with this distribution for
+	attribution and copyright information.
+-->
+
 <root>
 	<windowclass name="partysheet_host" merge="join">
 		<sizelimits>

@@ -37,7 +37,6 @@ function onTabletopInit()
 		return;
 	end
 	local sPath = CombatManager.CT_COMBATANT_PATH .. "." .. InjuryRollPendingManager.PENDING_LIST .. ".*";
-	-- A client can receive the fields in a different order from the host's writes.
 	local function onFieldChanged(node)
 		InjuryRollPendingManager.tryPrompt(DB.getParent(node));
 	end
@@ -117,8 +116,6 @@ function addPending(rActor, rRoll)
 	return nodePending;
 end
 
--- The notification is a fast path. The public row can also supply the
--- request after a late identity activation, a missed message or a reconnect.
 function handlePendingFocus(msg)
 	if Session.IsHost or msg.sUser ~= Session.UserName or not ActionInjury.isKind(msg.sKind)
 			or type(msg.sId) ~= "string" or not msg.sId:match("^injury%-%d+$")
@@ -138,7 +135,6 @@ function handlePendingFocus(msg)
 			InjuryRollPendingManager.tryPrompt(node);
 		end
 	elseif sMode == ActionInjury.MODE_ROLL and ContestPromptManager.acceptRequest(msg.sId) then
-		-- An automatic throw timed out or could not be made.
 		WindowManagerGURPS4e.showPendingAction(msg.sPendingNode, msg.sTargetCT, "sub_injuryrolls");
 	end
 end
@@ -165,7 +161,6 @@ function tryPrompt(node)
 		sTarget = ActorManager.getCreatureNodeName(rActor), sTargetCT = sCT,
 		sTargetID = AbilitySequenceManager.getCombatantId(sCT),
 	};
-	-- Consume the ID only after the complete row and its owner are available.
 	if t.sTargetID and InjuryRollPendingManager.getPromptNode(t) and ContestPromptManager.acceptRequest(sId) then
 		ContestPromptManager.queuePrompt(t);
 	end

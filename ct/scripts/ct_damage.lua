@@ -124,7 +124,6 @@ function onModifierChanged(sField, sValue)
 end
 
 local function showMeter(v, nTextWidth)
-	-- Keep the bar inside the original 198-pixel allowance at minimum tracker width.
 	local nLeft = nTextWidth + 12;
 	local bVisible = v ~= nil and (v.nMax or 0) > 0 and v.nBefore > 0 and nLeft + 90 <= 198;
 	meter.setVisible(bVisible);
@@ -150,7 +149,6 @@ local function drawProjection(sText, sColor)
 		end
 		return 0;
 	end
-	-- A single label keeps the numbers and solid arrowhead on the same baseline.
 	if not _projectionText then
 		_projectionText = projection.addTextWidget({ font = "sheetlabel", text = sText });
 	else

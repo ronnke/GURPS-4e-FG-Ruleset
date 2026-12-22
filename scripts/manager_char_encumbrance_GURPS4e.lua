@@ -123,16 +123,12 @@ local function getLevelDodge(nDodge, nLevel)
 	return math.max((nDodge > 0) and 1 or 0, nDodge - nLevel);
 end
 
--- Some exports omit the encumbrance table. Rebuild absent values only,
--- before recalculation can replace current Move and Dodge with zero.
 function restoreMissingLevels(nodeChar)
 	local nodeMove = DB.getChild(nodeChar, "encumbrance.enc0_move");
 	local nodeDodge = DB.getChild(nodeChar, "encumbrance.enc0_dodge");
 	if nodeMove and nodeDodge and DB.getChild(nodeChar, "encumbrance.enc0_weight") then
 		return;
 	end
-	-- A character with no base values may have only a hand-entered
-	-- current score. Do not trigger a recalculation that would erase it.
 	local tMoves = getLevelMoves(DB.getValue(nodeChar, "attributes.basicmove", ""));
 	local nDodge = DB.getValue(nodeChar, "encumbrance.enc0_dodge") or CharEncumbranceManagerGURPS4e.getDodgeBase(nodeChar);
 	if not (nodeMove or tMoves[0]) or not nDodge then

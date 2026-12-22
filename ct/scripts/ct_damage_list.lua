@@ -13,7 +13,6 @@ local _tUndo;
 local _bRestoring = false;
 
 function revealDamage()
-	-- Expanded weapons or action steps can make the actor taller than the list.
 	window.windowlist.scrollToWindow(window, _tUndo and window.damage_undo or self);
 end
 
@@ -105,14 +104,14 @@ end
 
 local function snapshot(node)
 	local tSaved = { fields = {}, dice = {} };
-	for _,field in ipairs(DB.getChildList(node)) do
-		local sType = DB.getType(field);
+	for _,nodeField in ipairs(DB.getChildList(node)) do
+		local sType = DB.getType(nodeField);
 		if sType == "string" or sType == "number" then
-			tSaved.fields[DB.getName(field)] = DB.getValue(field);
+			tSaved.fields[DB.getName(nodeField)] = DB.getValue(nodeField);
 		end
 	end
-	for _,die in ipairs(DB.getChildList(node, "effectdice")) do
-		table.insert(tSaved.dice, { key = DB.getValue(die, "key", ""), roll = DB.getValue(die, "roll", 0) });
+	for _,nodeDie in ipairs(DB.getChildList(node, "effectdice")) do
+		table.insert(tSaved.dice, { key = DB.getValue(nodeDie, "key", ""), roll = DB.getValue(nodeDie, "roll", 0) });
 	end
 	return tSaved;
 end
@@ -181,10 +180,10 @@ end
 
 local function restoreEntry(nodeCT, t)
 	local node = DB.createChild(DB.createChild(nodeCT, "damage"));
-	for _,d in ipairs(t.dice) do
-		local die = DB.createChild(DB.createChild(node, "effectdice"));
-		DB.setValue(die, "roll", "number", d.roll);
-		DB.setValue(die, "key", "string", d.key);
+	for _,tDie in ipairs(t.dice) do
+		local nodeDie = DB.createChild(DB.createChild(node, "effectdice"));
+		DB.setValue(nodeDie, "roll", "number", tDie.roll);
+		DB.setValue(nodeDie, "key", "string", tDie.key);
 	end
 	for k,v in pairs(t.fields) do
 		if k ~= "dr" then
@@ -205,8 +204,8 @@ function undoHit()
 	local rActor = ActorManager.resolveActor(nodeCT);
 	local v = t.pool;
 	if v then
-		local now = InjuryManager.getDamagePreview(rActor, t.fields.damagetype, 0)[1];
-		if not now or now.nBefore ~= v.nAfter or now.nMax ~= v.nMax then
+		local tNow = InjuryManager.getDamagePreview(rActor, t.fields.damagetype, 0)[1];
+		if not tNow or tNow.nBefore ~= v.nAfter or tNow.nMax ~= v.nMax then
 			return;
 		end
 		if v.sPool == "HP" then

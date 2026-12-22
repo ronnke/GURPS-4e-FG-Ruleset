@@ -100,7 +100,6 @@ local function filterRolls(rSource, rTarget, tRolls, bSecret)
 	return tEnabled, table.concat(tEnabledIndexes, ",");
 end
 
--- A roll disabled against one target may still run against another.
 local function cancelSkippedOpenings(rSource, tRolls, tActions)
 	local tKept = {};
 	for _,tAction in ipairs(tActions) do

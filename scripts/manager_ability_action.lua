@@ -21,15 +21,15 @@ function normalizeCap(nValue)
 	return math.max(1, math.floor(tonumber(nValue) or DEFAULT_CAP));
 end
 
-function getRollCap(step)
-	if step and DB.getValue(step, "rollcapenabled", 0) == 1 then
-		return AbilityActionManager.normalizeCap(DB.getValue(step, "rollcap", DEFAULT_CAP));
+function getRollCap(nodeStep)
+	if nodeStep and DB.getValue(nodeStep, "rollcapenabled", 0) == 1 then
+		return AbilityActionManager.normalizeCap(DB.getValue(nodeStep, "rollcap", DEFAULT_CAP));
 	end
 end
 
-function saveRollCap(step, bEnabled, nValue)
-	DB.setValue(step, "rollcap", "number", AbilityActionManager.normalizeCap(nValue));
-	DB.setValue(step, "rollcapenabled", "number", bEnabled and 1 or 0);
+function saveRollCap(nodeStep, bEnabled, nValue)
+	DB.setValue(nodeStep, "rollcap", "number", AbilityActionManager.normalizeCap(nValue));
+	DB.setValue(nodeStep, "rollcapenabled", "number", bEnabled and 1 or 0);
 end
 
 function getActionTypes()
@@ -54,30 +54,30 @@ function openSheetEditor(w, bReadOnly)
 	if bReadOnly == nil then
 		bReadOnly = WindowManager.getWindowReadOnlyState(w);
 	end
-	local action = getSheetAction(w, not bReadOnly);
-	if not action or (bReadOnly and not AbilityActionManager.hasConfiguredStep(action)) then
+	local nodeAction = getSheetAction(w, not bReadOnly);
+	if not nodeAction or (bReadOnly and not AbilityActionManager.hasConfiguredStep(nodeAction)) then
 		w.actioneditor.setVisible(false);
 		return false;
 	end
 	local sClass = bReadOnly and "gurps_sheet_action_icons" or "gurps_sheet_action_editor";
-	local panel = w.actioneditor.subwindow;
-	if not panel or panel.getClass() ~= sClass or panel.getDatabaseNode() ~= action then
-		w.actioneditor.setValue(sClass, action);
+	local wPanel = w.actioneditor.subwindow;
+	if not wPanel or wPanel.getClass() ~= sClass or wPanel.getDatabaseNode() ~= nodeAction then
+		w.actioneditor.setValue(sClass, nodeAction);
 	end
 	w.actioneditor.setVisible(true);
 	return true;
 end
 
-function bindSheetActionHandlers(sPath, fn, onChanged)
-	fn(sPath, "onChildUpdate", onChanged);
-	fn(sPath, "onChildDeleted", onChanged);
-	fn(sPath .. ".combataction.gurpsactions", "onChildDeleted", onChanged);
+function bindSheetActionHandlers(sPath, fnBind, fnOnChanged)
+	fnBind(sPath, "onChildUpdate", fnOnChanged);
+	fnBind(sPath, "onChildDeleted", fnOnChanged);
+	fnBind(sPath .. ".combataction.gurpsactions", "onChildDeleted", fnOnChanged);
 end
 
-function bindStepHandlers(sPath, fn, onChanged)
-	fn(sPath, "onChildAdded", onChanged);
-	fn(sPath, "onChildUpdate", onChanged);
-	fn(sPath, "onChildDeleted", onChanged);
+function bindStepHandlers(sPath, fnBind, fnOnChanged)
+	fnBind(sPath, "onChildAdded", fnOnChanged);
+	fnBind(sPath, "onChildUpdate", fnOnChanged);
+	fnBind(sPath, "onChildDeleted", fnOnChanged);
 end
 
 local function hasSheetContent(w)
@@ -89,20 +89,20 @@ local function hasSheetContent(w)
 			end
 		end
 	end
-	local action = getSheetAction(w, false);
-	return action and AbilityActionManager.hasConfiguredStep(action) or false;
+	local nodeAction = getSheetAction(w, false);
+	return nodeAction and AbilityActionManager.hasConfiguredStep(nodeAction) or false;
 end
 
 function updateSheetActions(w, bReadOnly)
-	local arrow = w.iactions or w.idetails;
+	local cArrow = w.iactions or w.idetails;
 	local bShow = not bReadOnly or hasSheetContent(w);
-	arrow.setVisible(bShow);
-	if arrow.getValue() == 1 then
+	cArrow.setVisible(bShow);
+	if cArrow.getValue() == 1 then
 		if not bShow then
-			arrow.setValue(0);
+			cArrow.setValue(0);
 		elseif w.iactions then
 			if not AbilityActionManager.openSheetEditor(w, bReadOnly) then
-				arrow.setValue(0);
+				cArrow.setValue(0);
 			end
 		elseif w.details.subwindow then
 			AbilityActionManager.openSheetEditor(w.details.subwindow, bReadOnly);
@@ -138,15 +138,15 @@ function isTrackerAction(w)
 end
 
 function canEdit(node)
-	local actor = node and ActorManagerGURPS4e.resolveActor(node);
-	local sheet = actor and ActorManager.getCreatureNode(actor);
-	return sheet ~= nil and not WindowManager.getReadOnlyState(sheet) and not DB.isReadOnly(node);
+	local rActor = node and ActorManagerGURPS4e.resolveActor(node);
+	local nodeSheet = rActor and ActorManager.getCreatureNode(rActor);
+	return nodeSheet ~= nil and not WindowManager.getReadOnlyState(nodeSheet) and not DB.isReadOnly(node);
 end
 
 function showFields(w, sType, bOpening, bReadOnly)
 	local bContest = sType == "contest";
-	for _,key in ipairs({ "contestmode", "contestmode_label", "contestmod", "contestmod_label", "contestcapenabled", "contestcap", "contestcap_label" }) do
-		w[key].setVisible(bContest);
+	for _,sKey in ipairs({ "contestmode", "contestmode_label", "contestmod", "contestmod_label", "contestcapenabled", "contestcap", "contestcap_label" }) do
+		w[sKey].setVisible(bContest);
 	end
 	w.expression.setVisible(sType ~= "roll" and not bContest);
 	w.expression_label.setVisible(sType ~= "roll");
@@ -168,17 +168,16 @@ function showFields(w, sType, bOpening, bReadOnly)
 	end
 end
 
-function getStepTarget(step, node)
-	local sType = DB.getValue(step, "type", "");
+function getStepTarget(nodeStep, node)
+	local sType = DB.getValue(nodeStep, "type", "");
 	if sType == "contest" then
 		return "targets";
 	elseif sType == "roll" then
 		return "self";
 	end
-	local sTarget = DB.getValue(step, "seqtarget", "");
+	local sTarget = DB.getValue(nodeStep, "seqtarget", "");
 	if sTarget == "" then
-		-- Earlier actions stored one recipient for the entire sequence.
-		node = node or DB.getChild(step, "...");
+		node = node or DB.getChild(nodeStep, "...");
 		sTarget = node and DB.getValue(node, "seqtarget", "");
 	end
 	return sTarget == "self" and "self" or "targets";
@@ -217,25 +216,25 @@ function getOrderedSteps(node)
 end
 
 local function saveOrder(tSteps)
-	for n,part in ipairs(tSteps) do
-		if DB.getValue(part, "steporder", 0) ~= n then
-			DB.setValue(part, "steporder", "number", n);
+	for n,nodeStep in ipairs(tSteps) do
+		if DB.getValue(nodeStep, "steporder", 0) ~= n then
+			DB.setValue(nodeStep, "steporder", "number", n);
 		end
 	end
 end
 
-function moveStep(step, nDirection)
-	if not step or (nDirection ~= -1 and nDirection ~= 1) or not AbilityActionManager.canEdit(step) then
+function moveStep(nodeStep, nDirection)
+	if not nodeStep or (nDirection ~= -1 and nDirection ~= 1) or not AbilityActionManager.canEdit(nodeStep) then
 		return;
 	end
-	local node = DB.getChild(step, "...");
+	local node = DB.getChild(nodeStep, "...");
 	if not node then
 		return;
 	end
 	local tSteps = AbilityActionManager.getOrderedSteps(node);
 	local bWasValid = ContestManager.getStep(node, tSteps) ~= false;
 	for i,v in ipairs(tSteps) do
-		if v == step then
+		if v == nodeStep then
 			local j = i + nDirection;
 			if not tSteps[j] then
 				return;
@@ -253,9 +252,9 @@ end
 
 function getOpeningAbility(node)
 	if DB.getName(node) == "combataction" then
-		local ability = DB.getParent(node);
-		if AbilityActionManager.getKind(ability) then
-			return ability;
+		local nodeAbility = DB.getParent(node);
+		if AbilityActionManager.getKind(nodeAbility) then
+			return nodeAbility;
 		end
 	end
 end
@@ -264,17 +263,17 @@ function getOpeningStep(node, tSteps)
 	if AbilityActionManager.getOpeningAbility(node) then
 		return;
 	end
-	local first = tSteps and tSteps[1];
+	local nodeFirst = tSteps and tSteps[1];
 	if not tSteps then
-		for _,step in ipairs(DB.getChildList(node, "gurpsactions")) do
-			if not first or AbilityActionManager.isStepBefore(step, first) then
-				first = step;
+		for _,nodeStep in ipairs(DB.getChildList(node, "gurpsactions")) do
+			if not nodeFirst or AbilityActionManager.isStepBefore(nodeStep, nodeFirst) then
+				nodeFirst = nodeStep;
 			end
 		end
 	end
-	if first and DB.getValue(first, "type", "") == "roll" and DB.getValue(first, "condition", "") ~= "manual"
-			and AbilityActionManager.isConfigured(first) then
-		return first;
+	if nodeFirst and DB.getValue(nodeFirst, "type", "") == "roll" and DB.getValue(nodeFirst, "condition", "") ~= "manual"
+			and AbilityActionManager.isConfigured(nodeFirst) then
+		return nodeFirst;
 	end
 end
 
@@ -324,8 +323,8 @@ function addAction(nodeAbility, sType)
 			return;
 		end
 	else
-		for _,step in ipairs(DB.getChildList(nodeAbility, "gurpsactions")) do
-			nOrder = math.max(nOrder, DB.getValue(step, "steporder", 0));
+		for _,nodeStep in ipairs(DB.getChildList(nodeAbility, "gurpsactions")) do
+			nOrder = math.max(nOrder, DB.getValue(nodeStep, "steporder", 0));
 		end
 	end
 	local nodeList = DB.createChild(nodeAbility, "gurpsactions");
@@ -355,21 +354,21 @@ function isStepConfigured(sType, sText)
 	return _tIcons[sType] ~= nil and sText ~= "";
 end
 
-function isConfigured(step)
-	local sType = DB.getValue(step, "type", "");
-	if AbilityActionManager.isStepConfigured(sType, AbilityActionManager.getText(step)) then
+function isConfigured(nodeStep)
+	local sType = DB.getValue(nodeStep, "type", "");
+	if AbilityActionManager.isStepConfigured(sType, AbilityActionManager.getText(nodeStep)) then
 		return true;
 	end
 	if sType == "roll" then
-		local _, _, nFixed = AbilityActionManager.getRollSelection(step);
+		local _, _, nFixed = AbilityActionManager.getRollSelection(nodeStep);
 		return nFixed ~= nil;
 	end
 	return false;
 end
 
 function hasConfiguredStep(node)
-	for _,step in ipairs(DB.getChildList(node, "gurpsactions")) do
-		if AbilityActionManager.isConfigured(step) then
+	for _,nodeStep in ipairs(DB.getChildList(node, "gurpsactions")) do
+		if AbilityActionManager.isConfigured(nodeStep) then
 			return true;
 		end
 	end
@@ -388,13 +387,13 @@ local function findNamedRoll(rActor, sText, bSkillOnly)
 	if sTag then
 		return "attribute", sTag;
 	end
-	local sheet = ActorManager.getCreatureNode(rActor);
+	local nodeSheet = ActorManager.getCreatureNode(rActor);
 	local sQuery = sText:lower();
 	local sMatch, sRef;
-	if sheet then
+	if nodeSheet then
 		local tLists = ActorManager.isPC(rActor) and (bSkillOnly and { skilllist = true } or _tKinds) or _tNPCKinds;
 		for sList in pairs(tLists) do
-			for _,node in ipairs(DB.getChildList(sheet, "abilities." .. sList)) do
+			for _,node in ipairs(DB.getChildList(nodeSheet, "abilities." .. sList)) do
 				if StringManager.trim(DB.getValue(node, "name", "")):lower() == sQuery then
 					if sMatch then
 						return "", "", nil, "duplicate";
@@ -407,16 +406,15 @@ local function findNamedRoll(rActor, sText, bSkillOnly)
 	return sMatch or "", sRef or "", nil, "name";
 end
 
-function getRollSelection(step, rActor)
-	local sList, sRef = DB.getValue(step, "rolllist", ""), DB.getValue(step, "rollref", "");
+function getRollSelection(nodeStep, rActor)
+	local sList, sRef = DB.getValue(nodeStep, "rolllist", ""), DB.getValue(nodeStep, "rollref", "");
 	if sList == "" and sRef == "" then
-		local nLevel = tonumber(DB.getValue(step, "level", 0)) or 0;
+		local nLevel = tonumber(DB.getValue(nodeStep, "level", 0)) or 0;
 		if nLevel > 0 then
 			return "", "", nLevel;
 		end
-		-- Resolve earlier name-only steps without changing their saved data.
-		if rActor and DB.getValue(step, "type", "") == "roll" then
-			local sText = AbilityActionManager.getText(step);
+		if rActor and DB.getValue(nodeStep, "type", "") == "roll" then
+			local sText = AbilityActionManager.getText(nodeStep);
 			if sText ~= "" then
 				return findNamedRoll(rActor, sText);
 			end
@@ -426,29 +424,29 @@ function getRollSelection(step, rActor)
 end
 
 function getSelectedCheck(rActor, sList, sRef)
-	local sheet = ActorManager.getCreatureNode(rActor);
-	if not sheet or sRef == "" then
+	local nodeSheet = ActorManager.getCreatureNode(rActor);
+	if not nodeSheet or sRef == "" then
 		return;
 	end
 	if sList == "attribute" then
 		local sTag = EffectManagerGURPS4e.getAttributeTag(sRef);
 		if sTag then
-			return ActionAbility.getRoll("ATTRIBUTE", sTag, EffectManagerGURPS4e.getAttributeScore(sheet, sTag));
+			return ActionAbility.getRoll("ATTRIBUTE", sTag, EffectManagerGURPS4e.getAttributeScore(nodeSheet, sTag));
 		end
 		return;
 	end
 	local tLists = ActorManager.isPC(rActor) and _tKinds or _tNPCKinds;
 	if tLists[sList] and sRef:match("^[%w_%-]+$") then
-		local node = DB.getChild(sheet, "abilities." .. sList .. "." .. sRef);
+		local node = DB.getChild(nodeSheet, "abilities." .. sList .. "." .. sRef);
 		if node and StringManager.trim(DB.getValue(node, "name", "")) ~= "" then
 			return ActionAbility.getNodeRoll(tLists[sList], node);
 		end
 	end
 end
 
-function getOpposingCheck(rTarget, step)
-	local sName = AbilityActionManager.getText(step);
-	local sKind = DB.getValue(step, "contestkind", "");
+function getOpposingCheck(rTarget, nodeStep)
+	local sName = AbilityActionManager.getText(nodeStep);
+	local sKind = DB.getValue(nodeStep, "contestkind", "");
 	local rRoll;
 	if sKind == "attribute" then
 		rRoll = AbilityActionManager.getSelectedCheck(rTarget, "attribute", sName);
@@ -459,18 +457,18 @@ function getOpposingCheck(rTarget, step)
 		rRoll = AbilityActionManager.getSelectedCheck(rTarget, sList, sRef);
 	end
 	if ActionsManagerGURPS4e.getRollTargetNumber(rRoll) > 0 then
-		rRoll.nMod = DB.getValue(step, "contestmod", 0);
+		rRoll.nMod = DB.getValue(nodeStep, "contestmod", 0);
 		return rRoll;
 	end
 end
 
-function saveRollSelection(step, sList, sRef, sName)
-	DB.setValue(step, "rolllist", "string", sList);
-	DB.setValue(step, "rollref", "string", sRef);
-	if DB.getValue(step, "level", 0) ~= 0 then
-		DB.setValue(step, "level", "number", 0);
+function saveRollSelection(nodeStep, sList, sRef, sName)
+	DB.setValue(nodeStep, "rolllist", "string", sList);
+	DB.setValue(nodeStep, "rollref", "string", sRef);
+	if DB.getValue(nodeStep, "level", 0) ~= 0 then
+		DB.setValue(nodeStep, "level", "number", 0);
 	end
-	DB.setValue(step, "expression", "string", sName);
+	DB.setValue(nodeStep, "expression", "string", sName);
 end
 
 local function resolveCheck(nodeAction, rActor, sName, sText)
@@ -513,10 +511,10 @@ local function getEffect(nodeAction, sText)
 	local sDuration;
 	if rEffect then
 		rEffect.nDuration = math.max(0, DB.getValue(nodeAction, "duration", 0));
-		for field,key in pairs(_tEffectFields) do
-			local sValue = DB.getValue(nodeAction, field, "");
+		for sField,sKey in pairs(_tEffectFields) do
+			local sValue = DB.getValue(nodeAction, sField, "");
 			if sValue ~= "" then
-				rEffect[key] = sValue;
+				rEffect[sKey] = sValue;
 			end
 		end
 		if not EffectDurationManager.usesActionDuration(rEffect.sExpiration) then
@@ -659,7 +657,6 @@ function perform(nodeAction, tData)
 		ChatManager.SystemMessage(Interface.getString("gurps_action_hint_" .. tData.sType));
 		return;
 	elseif tData.sType == "effect" then
-		-- Direct clicks and drags never inherit a previous sequence's result.
 		local sDuration;
 		rEffect, sDuration = getEffect(nodeAction, sText);
 		if sDuration then
@@ -670,9 +667,9 @@ function perform(nodeAction, tData)
 		end
 	end
 	if not tData.draginfo and AbilityActionManager.getStepTarget(nodeAction) == "self" then
-		local rolls = AbilityActionManager.getLinkedRolls(nodeAction, rActor, sName);
-		if rolls[1] and not (rolls[1].bSelfTarget and rolls[1].sTargets) then
-			ActionsManagerGURPS4e.performMultiAction(nil, rActor, tData.sType, rolls, rActor);
+		local tRolls = AbilityActionManager.getLinkedRolls(nodeAction, rActor, sName);
+		if tRolls[1] and not (tRolls[1].bSelfTarget and tRolls[1].sTargets) then
+			ActionsManagerGURPS4e.performMultiAction(nil, rActor, tData.sType, tRolls, rActor);
 			return;
 		end
 	end

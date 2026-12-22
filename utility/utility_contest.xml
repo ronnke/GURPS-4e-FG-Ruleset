@@ -64,7 +64,6 @@
 			</rule_ct_prompt>
 			<band_ct_prompt name="breakdown" />
 
-			<!-- Attacks and damage share four columns. Contests use two wider columns. -->
 			<value_ct_damage name="weapon">
 				<anchored width="142"><left parent="breakdown" /></anchored>
 			</value_ct_damage>

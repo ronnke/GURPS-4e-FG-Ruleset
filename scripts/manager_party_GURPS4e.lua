@@ -134,7 +134,6 @@ function rollParty(sQuery, bSecret, tOptions)
 	if not Session.IsHost then
 		return;
 	end
-	-- Only the stack is shared. Each member flushes its own effect updates.
 	ModifierManager.lock();
 	local bOK, vHeld = pcall(rollMembers, sQuery, bSecret, tOptions or {});
 	ModifierManager.unlock(bOK and vHeld);

@@ -54,8 +54,6 @@ function addPostResolveHandler(sType, fn)
 	end);
 end
 
--- CoreRPG locks both the stack and delayed effect updates. Always release
--- them, even if a roll handler fails. Only a completed use resets the stack.
 function withLockedModifiers(fn, ...)
 	ActionsManager.lockModifiers();
 	local bOK, vUsed = pcall(fn, ...);
@@ -96,8 +94,6 @@ end
 
 function onPostTargeting(rSource, tGroups, tRolls)
 	if tRolls and AbilitySequenceManager.expandSheetContest(rSource, tRolls, tGroups) then
-		-- Each opening already carries its opponent. Avoid rolling the whole
-		-- list again for each pre-targeted group.
 		tGroups = { {} };
 	end
 	local rFirst = tRolls and tRolls[1];
@@ -187,8 +183,6 @@ end
 
 function getRollResult(nTotal, nTarget, bInvoluntary)
 	local bSuccess = ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget, bInvoluntary);
-	-- Automatic success or failure can contradict the arithmetic difference.
-	-- Keep the actual outcome and give it zero margin in that case.
 	local nMOS = bSuccess and math.max(0, nTarget - nTotal) or 0;
 	local nMOF = not bSuccess and math.max(0, nTotal - nTarget) or 0;
 	return {
@@ -289,8 +283,6 @@ function isRollSecret(rRoll)
 	return rRoll.bSecret or rRoll.bTower or (Session.IsHost and OptionsManager.isOption("REVL", "off"));
 end
 
--- CoreRPG marks GM dice secret at launch when REVL is off. Remember which
--- combat rolls were public before that flag was applied to the dice.
 function markHiddenGMDice(rRoll)
 	rRoll.bGurpsHiddenDice = Session.IsHost and not rRoll.bSecret and not rRoll.bTower
 		and OptionsManager.isOption("REVL", "off") or nil;

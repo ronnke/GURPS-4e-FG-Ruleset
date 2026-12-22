@@ -150,7 +150,6 @@ end
 
 function getUserChoices(rActor)
 	local sOwner = ActionInjury.getActiveOwner(rActor);
-	-- An active player who has not synced yet defaults to Off.
 	return sOwner and (_tUserChoices[sOwner] or {});
 end
 
@@ -635,8 +634,6 @@ local function outputInjuryRoll(rSource, rRoll, sOutcome)
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
--- Only the host reports an accepted result. Player totals are display data
--- and never replace the outcome or supply text for the chat message.
 local function outputInjurySummary(rActor, sKind, sOutcome, tSummary)
 	local sHeading = _tKinds[sKind].sTag;
 	local nTotal, nTarget = tSummary.nTotal, tSummary.nTarget;

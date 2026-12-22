@@ -47,7 +47,6 @@ function onFactionChanged()
 	self.updateShowOrder();
 end
 
--- The linked sheet can arrive after the tracker fields on a player client.
 local function getHealthActor()
 	local rActor = ActorManager.resolveActor(getDatabaseNode());
 	if rActor then

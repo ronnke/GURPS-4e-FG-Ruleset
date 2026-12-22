@@ -70,7 +70,6 @@ function getRateOfFire(nodeMode)
 	return tonumber(sRoF) or 0, tonumber(sMultiplier) or 1;
 end
 
--- Read the same weapon fields for a fresh roll and a result received by the GM.
 function getRapidFireStats(nodeMode, tStats)
 	tStats = tStats or {};
 	tStats.nRoF, tStats.nRoFMultiplier = ActionRanged.getRateOfFire(nodeMode);

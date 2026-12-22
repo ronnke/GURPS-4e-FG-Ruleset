@@ -3,7 +3,6 @@
 -- attribution and copyright information.
 --
 
--- Effect steps keep their original numeric duration and an optional margin expression.
 function usesActionDuration(sExpiration)
 	return sExpiration ~= "perm" and sExpiration ~= "endnext";
 end
@@ -37,7 +36,6 @@ function resolveActionDuration(sExpression, tOpening)
 	elseif nDuration > 0 then
 		return nDuration;
 	end
-	-- A fixed zero may mean permanent. Never send a calculated zero to CoreRPG.
 end
 
 --

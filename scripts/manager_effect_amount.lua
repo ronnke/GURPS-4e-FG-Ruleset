@@ -145,11 +145,9 @@ function getScoreValues(rActor, sOnly)
 		return {}, {};
 	end
 
-	-- Bracket tags need one live field. Only expressions need a sorted
-	-- dictionary of ability names and aliases.
-	local sField = _tScoreFields[sOnly];
-	if sField then
-		local nValue = StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, sField, 0), 0);
+	local sOnlyField = _tScoreFields[sOnly];
+	if sOnlyField then
+		local nValue = StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, sOnlyField, 0), 0);
 		return { [sOnly] = nValue }, { sOnly };
 	end
 	local nBasicMove = getBasicMove(nodeActor);
@@ -331,7 +329,6 @@ function getScoreBonus(rActor, sKey)
 	return tValues[sName] or 0;
 end
 
--- Opening margins belong to a single sequence, never to the actor's sheet.
 function isMarginTag(sTag)
 	return (sTag or ""):match("^%[[^%a%]]*MO[SFV]%f[%A]") ~= nil;
 end
@@ -359,7 +356,6 @@ function getMarginValue(tMargin, tOpening)
 	if not nValue then
 		return;
 	end
-	-- Match bracket score arithmetic: cap first, then scale, then apply the sign.
 	nValue = math.min(nValue, tMargin.nCap or nValue);
 	if tMargin.sOp == "/" then
 		nValue = (tMargin.bRoundUp and math.ceil or math.floor)(nValue / tMargin.nAmount);

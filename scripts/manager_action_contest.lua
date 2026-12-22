@@ -3,8 +3,6 @@
 -- attribution and copyright information.
 --
 
--- Only the host keeps the continuation. Each request belongs to one
--- player, a tracker row or a local throw, never more than one at a time.
 local _tPending = {};
 local _tUserModes = {};
 local HOST_QUEUE = "gurps_pendingcontestrolls";
@@ -102,7 +100,6 @@ function onCombatantDeleted(sPath)
 	cancelMatching(function(t) return t.sOtherCT == sPath or t.sTargetCT == sPath; end);
 end
 
--- Manual dice can outlive a scope change, a withdrawal or a removed actor.
 function isRolling(sId)
 	if not Session.IsHost then
 		local t = ContestPromptManager.getPrompt(sId);
@@ -126,7 +123,6 @@ end
 
 local function queueHost(t, rSource, rTarget)
 	local nodeList = DB.createNode(DB.getPath(HOST_QUEUE, t.sTargetCT));
-	-- Use an XML-safe child name and the exact path the tracker buttons read.
 	local node = DB.createChild(nodeList, "contest-" .. RequestManager.nextId());
 	t.sHostPath = DB.getPath(node);
 	_tPending[t.sHostPath] = t;
@@ -172,18 +168,18 @@ function answerHost(sPath, bRoll)
 	if not bRoll or OptionsManager.getOption("PROMPTCONTEST") ~= "prompt" then
 		return;
 	end
-	local actor, _, targets, _, bSecret = t.fnValidate(t.sAbility, t.rRoll.bSecret);
-	if not actor then
+	local rActor, _, tTargets, _, bSecret = t.fnValidate(t.sAbility, t.rRoll.bSecret);
+	if not rActor then
 		return;
 	end
 	t.rRoll.bSecret = bSecret;
-	local sOwner = not t.bTransferred and not t.tContext.bHostOnly and RequestManager.getActiveOwner(targets[1]);
+	local sOwner = not t.bTransferred and not t.tContext.bHostOnly and RequestManager.getActiveOwner(tTargets[1]);
 	local sOwnerMode = sOwner and _tUserModes[sOwner] or "off";
 	if sOwnerMode ~= "off" then
 		t.sOwner, t.sRollMode = sOwner, sOwnerMode;
-		promptOwner(t, actor, targets[1]);
+		promptOwner(t, rActor, tTargets[1]);
 	else
-		throwAsHost(t, targets[1]);
+		throwAsHost(t, tTargets[1]);
 	end
 end
 
@@ -214,28 +210,28 @@ local function requestRoll(t, rRoller, rOther, rRoll)
 end
 
 local function outputOpposingRoll(rTarget, rRoll, bSecret)
-	local message = ActionsManagerGURPS4e.createSuccessMessage(rTarget, nil, rRoll, rRoll.sTargetDesc);
-	message.secret = bSecret or message.secret;
-	ActionsManagerGURPS4e.outputRollMessage(rRoll, message);
+	local rMessage = ActionsManagerGURPS4e.createSuccessMessage(rTarget, nil, rRoll, rRoll.sTargetDesc);
+	rMessage.secret = bSecret or rMessage.secret;
+	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
 local function finish(t, rRoll, nTotal)
-	local actor, action, targets, _, bSecret = t.fnValidate(t.sAbility, rRoll and rRoll.bSecret);
-	if not actor then
+	local rActor, nodeAction, tTargets, _, bSecret = t.fnValidate(t.sAbility, rRoll and rRoll.bSecret);
+	if not rActor then
 		return;
 	end
-	local context = t.tContext;
-	t.sAction = t.sAction or AbilityActionManager.getActionName(action);
+	local tContext = t.tContext;
+	t.sAction = t.sAction or AbilityActionManager.getActionName(nodeAction);
 	if t.sAction == "" then
 		t.sAction = Interface.getString("gurps_action_roll");
 	end
 	if rRoll then
-		RollPresentationManager.present("opposing roll", outputOpposingRoll, targets[1], rRoll, bSecret);
+		RollPresentationManager.present("opposing roll", outputOpposingRoll, tTargets[1], rRoll, bSecret);
 	end
 	local tCheck = rRoll and ActionsManagerGURPS4e.getRollResult(nTotal, t.nTarget, true);
-	ContestManager.resolve(context, t.sMode, tCheck);
-	RollPresentationManager.present("contest result", ActionContest.report, actor, targets[1], t, bSecret);
-	t.fnFinish(actor, action, targets);
+	ContestManager.resolve(tContext, t.sMode, tCheck);
+	RollPresentationManager.present("contest result", ActionContest.report, rActor, tTargets[1], t, bSecret);
+	t.fnFinish(rActor, nodeAction, tTargets);
 end
 
 local function prepareResponse(t, rSource, rTarget, rRoll)
@@ -246,25 +242,22 @@ local function prepareResponse(t, rSource, rTarget, rRoll)
 		local _, nScore = ActionsManagerGURPS4e.getCheckValues(rRoll);
 		ContestManager.prepareRegular(t.tContext, nScore);
 		if t.tContext.nOriginalDefense then
-			-- The summary explains the conversion from the original modified score.
 			rRoll.nTarget, rRoll.nMod, rRoll.sTargetWork = t.tContext.nDefense, 0, nil;
 		end
 	end
 	requestRoll(t, rTarget, rSource, rRoll);
 end
 
-function start(rSource, rTarget, step, tContext, bSecret, fnValidate, fnFinish, opening)
-	local sMode = ContestManager.getOptions(step);
+function start(rSource, rTarget, nodeStep, tContext, bSecret, fnValidate, fnFinish, rOpeningRoll)
+	local sMode = ContestManager.getOptions(nodeStep);
 	local t = { sMode = sMode, tContext = tContext, fnValidate = fnValidate, fnFinish = fnFinish };
-	t.sAction = opening and opening.sTargetDesc;
+	t.sAction = rOpeningRoll and rOpeningRoll.sTargetDesc;
 	if ContestManager.isResistance(sMode) and not tContext.tOpening.bSuccess then
-		local sName = AbilityActionManager.getText(step);
-		t.sCheck = DB.getValue(step, "contestkind", "") == "skill" and sName or EffectManagerGURPS4e.getAttributeTag(sName) or sName;
+		local sName = AbilityActionManager.getText(nodeStep);
+		t.sCheck = DB.getValue(nodeStep, "contestkind", "") == "skill" and sName or EffectManagerGURPS4e.getAttributeTag(sName) or sName;
 		finish(t);
 		return;
 	end
-	-- Decide before applying effects. An active owner's Off must never
-	-- fall back to a GM roll or spend the opponent's temporary modifiers.
 	t.sSourceKind = sourceKind(rSource);
 	t.sOwner = not tContext.bHostOnly and RequestManager.getActiveOwner(rTarget) or nil;
 	if t.sOwner then
@@ -275,7 +268,7 @@ function start(rSource, rTarget, step, tContext, bSecret, fnValidate, fnFinish, 
 	if t.sRollMode == "off" then
 		return;
 	end
-	local rRoll = AbilityActionManager.getOpposingCheck(rTarget, step);
+	local rRoll = AbilityActionManager.getOpposingCheck(rTarget, nodeStep);
 	if not rRoll then
 		RollPresentationManager.present("contest check", showNotice, "gurps_action_contest_missing",
 			ActorManager.resolveDisplayName(rTarget));
@@ -286,8 +279,6 @@ function start(rSource, rTarget, step, tContext, bSecret, fnValidate, fnFinish, 
 		DisabledRollManager.outputNotice(rTarget, rSource, rRoll, bSecret);
 		return;
 	end
-	-- This is the target's passive response, independent of either user's stack
-	-- and any actions attached to the target's skill.
 	rRoll.bSecret = bSecret;
 	ActionsManagerGURPS4e.withLockedModifiers(prepareResponse, t, rSource, rTarget, rRoll);
 end
@@ -321,16 +312,14 @@ local function takeOverRequest(sId, bExplicit)
 	if not t or not t.sOwner then
 		return;
 	end
-	-- Retire the player ID before launching local dice. Reuse the prepared
-	-- roll so a fallback never spends a second use of a temporary effect.
 	ActionContest.cancel(sId);
-	local actor, _, targets, _, bSecret = t.fnValidate(t.sAbility, t.rRoll.bSecret);
-	local rTarget = actor and targets[1];
+	local rActor, _, tTargets, _, bSecret = t.fnValidate(t.sAbility, t.rRoll.bSecret);
+	local rTarget = rActor and tTargets[1];
 	if rTarget and ActorManager.getCreatureNodeName(rTarget) == t.sTarget then
 		t.rRoll.bSecret = bSecret;
 		t.bTransferred = true;
 		t.sRollMode = bExplicit and "on" or rollMode(OptionsManager.getOption("PROMPTCONTEST"));
-		routeHost(t, actor, rTarget);
+		routeHost(t, rActor, rTarget);
 	end
 end
 
@@ -404,16 +393,16 @@ function onIdentityActivation(sIdentity, sUser, bActivated)
 	end
 end
 
-local function getOutcomeText(sMode, context)
-	local sOutcome = context.sOutcome;
-	if not context.tOpposing then
+local function getOutcomeText(sMode, tContext)
+	local sOutcome = tContext.sOutcome;
+	if not tContext.tOpposing then
 		return Interface.getString("gurps_action_contest_no_roll");
 	elseif ContestManager.isResistance(sMode) and sOutcome == "failure" then
 		sOutcome = "resisted";
 	end
 	local sResult = Interface.getString("gurps_action_contest_" .. sOutcome);
-	if context.nDifference and context.nDifference ~= 0 then
-		return string.format(Interface.getString("gurps_action_contest_by"), sResult, math.abs(context.nDifference));
+	if tContext.nDifference and tContext.nDifference ~= 0 then
+		return string.format(Interface.getString("gurps_action_contest_by"), sResult, math.abs(tContext.nDifference));
 	end
 	return sResult;
 end

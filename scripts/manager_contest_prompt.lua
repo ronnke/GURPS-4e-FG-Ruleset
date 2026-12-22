@@ -26,8 +26,6 @@ function getRoller(t)
 	end
 end
 
--- Only the three die faces cross back to the host. It retains the modified
--- score, opening result and continuation for this use.
 local function reply(t, sDice, bDecline)
 	_tPrompts[t.sId] = nil;
 	Comm.deliverOOBMessage({
@@ -38,8 +36,6 @@ local function reply(t, sDice, bDecline)
 	}, "");
 end
 
--- IDs are unique for the session. Remember them after a reply, Later, or
--- withdrawal so delayed offers cannot start a second roll.
 function acceptRequest(sId)
 	if Session.IsHost or type(sId) ~= "string" or sId == "" or _tReceived[sId] then
 		return false;
@@ -80,7 +76,6 @@ function handlePrompt(msg)
 		sCheck = string.format(Interface.getString("gurps_action_contest_check"), msg.sCheck, nScore),
 	};
 	if t.sRollMode == "on" then
-		-- Track dice and withdrawal without ever adding a dialog page.
 		_tPrompts[t.sId] = t;
 		ContestPromptManager.answer(t.sId, true);
 	else
@@ -88,11 +83,9 @@ function handlePrompt(msg)
 	end
 end
 
--- Keep a single CoreRPG dialog for all ready player requests. Offers waiting
--- for their public CT link and contests already rolling are not pages.
 local function removePage(sId)
-	for i,id in ipairs(_tReady) do
-		if id == sId then
+	for i,sReadyId in ipairs(_tReady) do
+		if sReadyId == sId then
 			table.remove(_tReady, i);
 			return;
 		end
@@ -100,8 +93,8 @@ local function removePage(sId)
 end
 
 function getPage(sId, nStep)
-	for i,id in ipairs(_tReady) do
-		if id == sId then
+	for i,sReadyId in ipairs(_tReady) do
+		if sReadyId == sId then
 			local n = 1 + (i - 1 + nStep) % #_tReady;
 			return _tReady[n], n, #_tReady;
 		end
@@ -180,7 +173,6 @@ function answer(sId, bRoll, sChoice)
 		return;
 	end
 	t.bRolling = true;
-	-- The host already applied effects. Bypass modifier stacks and linked actions.
 	local rRoll = ActionsManagerGURPS4e.build3d6Roll("ability", t.sCheck, t.sCheck, t.nScore);
 	rRoll.sGurpsContest = sId;
 	ActionsManager.roll(rActor, {}, rRoll, true);
@@ -212,8 +204,6 @@ local function refreshDialog()
 end
 
 function dismissMatching(fn)
-	-- Closing a dialog advances CoreRPG's queue synchronously. Invalidate
-	-- every matching request before the next dialog can read its data.
 	local bRemoved = false;
 	for sId,t in pairs(_tPrompts) do
 		if fn(t) then
@@ -222,7 +212,6 @@ function dismissMatching(fn)
 		end
 	end
 	if bRemoved then
-		-- Filter once in display order, including when several pages vanish.
 		local tReady = {};
 		for _,sId in ipairs(_tReady) do
 			if _tPrompts[sId] then
@@ -236,7 +225,6 @@ end
 
 function handleDismiss(msg)
 	if not Session.IsHost and type(msg.sId) == "string" and msg.sId ~= "" then
-		-- Withdrawal can arrive before the original offer.
 		_tReceived[msg.sId] = true;
 		if RequestManager.take(_tPrompts, msg.sId) then
 			removePage(msg.sId);

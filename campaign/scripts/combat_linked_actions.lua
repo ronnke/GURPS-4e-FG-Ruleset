@@ -6,15 +6,13 @@
 local _tHandlers = {};
 local _tCreating = {};
 
--- Step controls can write defaults and fire our DB handlers before the
--- new row is visible in getWindows(). Only suppress that same action.
-local function createActionWindow(action)
-	local sPath = DB.getPath(action);
+local function createActionWindow(nodeAction)
+	local sPath = DB.getPath(nodeAction);
 	if _tCreating[sPath] then
 		return;
 	end
 	_tCreating[sPath] = true;
-	local bOK, sError = pcall(createWindow, action);
+	local bOK, sError = pcall(createWindow, nodeAction);
 	_tCreating[sPath] = nil;
 	if not bOK then
 		error(sError, 0);
@@ -33,9 +31,9 @@ local function watchLinkedAction(node, sAction)
 	watch(node, sAction .. ".gurpsactions", "onChildDeleted", self.updateAction);
 end
 
-local function isShown(action, bStandalone)
-	return action and (bStandalone or DB.getValue(action, "showincombat", 0) == 1)
-		and AbilityActionManager.hasConfiguredStep(action);
+local function isShown(nodeAction, bStandalone)
+	return nodeAction and (bStandalone or DB.getValue(nodeAction, "showincombat", 0) == 1)
+		and AbilityActionManager.hasConfiguredStep(nodeAction);
 end
 
 function onInit()
@@ -69,52 +67,52 @@ end
 
 function refresh()
 	local tShown = {};
-	local function include(action, bStandalone)
-		if isShown(action, bStandalone) then
-			tShown[DB.getPath(action)] = action;
+	local function include(nodeAction, bStandalone)
+		if isShown(nodeAction, bStandalone) then
+			tShown[DB.getPath(nodeAction)] = nodeAction;
 		end
 	end
 	local node = window.getDatabaseNode();
 	local bNPC = not ActorManager.isPC(node);
 	if includestandalone then
-		for _,action in ipairs(DB.getChildList(node, "combat.actionlist")) do
-			include(action, true);
+		for _,nodeAction in ipairs(DB.getChildList(node, "combat.actionlist")) do
+			include(nodeAction, true);
 		end
 	end
 	if bNPC then
 		include(DB.getChild(node, "traits.combataction"));
 	end
 	for sList in pairs(AbilityActionManager.getSheetActionLists(bNPC)) do
-		for _,source in ipairs(DB.getChildList(node, sList)) do
-			include(DB.getChild(source, "combataction"));
+		for _,nodeSource in ipairs(DB.getChildList(node, sList)) do
+			include(DB.getChild(nodeSource, "combataction"));
 		end
 	end
 	for _,w in ipairs(getWindows()) do
-		local action = w.getDatabaseNode();
-		local sPath = action and DB.getPath(action);
+		local nodeAction = w.getDatabaseNode();
+		local sPath = nodeAction and DB.getPath(nodeAction);
 		if tShown[sPath] then
 			tShown[sPath] = nil;
 		else
 			w.close();
 		end
 	end
-	for _,action in pairs(tShown) do
-		createActionWindow(action);
+	for _,nodeAction in pairs(tShown) do
+		createActionWindow(nodeAction);
 	end
 end
 
 function updateAction(nodeChanged)
-	local action = DB.getParent(nodeChanged);
-	if not action then
+	local nodeAction = DB.getParent(nodeChanged);
+	if not nodeAction then
 		return;
 	end
-	local bStandalone = includestandalone and DB.getName(DB.getParent(action)) == "actionlist";
-	if not bStandalone and not AbilityActionManager.getSheetActionSource(DB.getPath(action)) then
+	local bStandalone = includestandalone and DB.getName(DB.getParent(nodeAction)) == "actionlist";
+	if not bStandalone and not AbilityActionManager.getSheetActionSource(DB.getPath(nodeAction)) then
 		return;
 	end
-	local bShow = isShown(action, bStandalone);
+	local bShow = isShown(nodeAction, bStandalone);
 	for _,w in ipairs(getWindows()) do
-		if w.getDatabaseNode() == action then
+		if w.getDatabaseNode() == nodeAction then
 			if not bShow then
 				w.close();
 			end
@@ -122,6 +120,6 @@ function updateAction(nodeChanged)
 		end
 	end
 	if bShow then
-		createActionWindow(action);
+		createActionWindow(nodeAction);
 	end
 end

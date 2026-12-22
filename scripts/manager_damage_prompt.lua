@@ -116,8 +116,6 @@ function onTabletopInit()
 	end);
 end
 
--- Never trust a mode from another actor, or silently substitute a different
--- weapon if the equipment list changed while the attack was pending.
 local function getMode(rAttacker, t)
 	local nodeActor = DefenseQueueManager.getCombatNode(rAttacker);
 	local nodeMode, nodeWeapon = DefenseQueueManager.findWeaponMode(nodeActor, t.sAttackType, t.sModePath);
@@ -240,8 +238,6 @@ local function describeDamage(t, rAttacker, rDefender)
 	return sTitle, sActors, sDamage;
 end
 
--- Check again on landing and on the GM before queuing damage. A tracker
--- path can belong to a different combatant after a manual dice delay.
 function matchesRoll(rSource, rTarget, rRoll)
 	return rSource and rTarget and rRoll.sDamageSourceID and rRoll.sDamageTargetID
 		and ActorManager.getCTNodeName(rTarget) == rRoll.sDamageTarget
@@ -249,8 +245,6 @@ function matchesRoll(rSource, rTarget, rRoll)
 		and AbilitySequenceManager.getCombatantId(ActorManager.getCTNodeName(rSource)) == rRoll.sDamageSourceID;
 end
 
--- A burst can produce identical results. Deduplicate by hit component, never
--- by damage value, and only after checking the current combatants.
 function acceptApply(rSource, rTarget, msg)
 	local sId = msg.sDamageRollID;
 	if type(sId) ~= "string" or not (sId:match("^damage%-%d+%-%d+$") or sId:match("^manual%-ct%d+%-%d+$"))
@@ -276,12 +270,10 @@ local function rollDamage(t, rAttacker, rDefender)
 		end
 		return;
 	end
-	-- getRolls builds fresh components for the first hit. Only additional
-	-- hits need independent copies of the dice and modifiers.
 	local nParts = #tParts;
-	for hit = 2, nHits do
-		for part = 1, nParts do
-			table.insert(tParts, UtilityManager.copyDeep(tParts[part]));
+	for _ = 2, nHits do
+		for nPart = 1, nParts do
+			table.insert(tParts, UtilityManager.copyDeep(tParts[nPart]));
 		end
 	end
 	for i,rRoll in ipairs(tParts) do
@@ -296,7 +288,6 @@ local function rollDamage(t, rAttacker, rDefender)
 	ActionsManagerGURPS4e.performMultiAction(nil, rAttacker, "damage", tParts, rDefender);
 end
 
--- Revalidate a request each time it crosses a client or dialog boundary.
 function getDetails(t)
 	return describeDamage(t, getParticipants(t));
 end

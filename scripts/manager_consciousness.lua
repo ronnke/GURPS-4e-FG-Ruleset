@@ -435,8 +435,6 @@ function onCombatantDeleted(nodeCT)
 	_tTurnMoves[sPath] = nil;
 	local tWaiter = RequestManager.take(_tWaiters, sPath);
 	if tWaiter then
-		-- Cancelling a held check can start the next sequence. Wait until
-		-- the tracker and its combatant IDs no longer include this actor.
 		table.insert(_tDeletedWaiters, tWaiter);
 	end
 end

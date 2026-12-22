@@ -6,7 +6,6 @@
 local _bActive, _bLocked, _bUpdating;
 local _nodeDraft;
 
--- Store names only. Each opponent supplies its own ability record and score.
 local function skillItems(sCurrent)
 	local tItems, tSeen = {}, {};
 	local function add(sName)
@@ -20,18 +19,18 @@ local function skillItems(sCurrent)
 		local node = ActorManager.getCreatureNode(rActor);
 		if node then
 			local sList = ActorManager.isPC(rActor) and "abilities.skilllist" or "abilities.abilitieslist";
-			for _,skill in ipairs(DB.getChildList(node, sList)) do
-				add(DB.getValue(skill, "name", ""));
+			for _,nodeSkill in ipairs(DB.getChildList(node, sList)) do
+				add(DB.getValue(nodeSkill, "name", ""));
 			end
 		end
 	end
 	add(sCurrent);
-	local actor = ActorManagerGURPS4e.resolveActor(window.getDatabaseNode());
-	if actor then
-		addSheet(actor);
+	local rActor = ActorManagerGURPS4e.resolveActor(window.getDatabaseNode());
+	if rActor then
+		addSheet(rActor);
 		if Session.IsHost then
-			for _,target in ipairs(TargetingManager.getFullTargets(actor)) do
-				addSheet(target);
+			for _,rTarget in ipairs(TargetingManager.getFullTargets(rActor)) do
+				addSheet(rTarget);
 			end
 		end
 	end
@@ -52,27 +51,26 @@ function getSelection()
 end
 
 local function updateChoice()
-	local choice = window.contestchoice;
-	local item = choice.getItemDataByValue(choice.getValue());
-	choice.setTooltipText(item and item.sText or "");
+	local cChoice = window.contestchoice;
+	local tItem = cChoice.getItemDataByValue(cChoice.getValue());
+	cChoice.setTooltipText(tItem and tItem.sText or "");
 	if window.add then
-		window.add.setEnabled(self.getValue() == "custom" or choice.getValue() ~= "");
+		window.add.setEnabled(self.getValue() == "custom" or cChoice.getValue() ~= "");
 	end
 end
 
 local function populate(sValue, bLoadSkills)
-	local sKind, choice = self.getValue(), window.contestchoice;
-	local custom = window.contestcustom or window.expression;
-	custom.setVisible(sKind == "custom");
-	choice.setVisible(sKind ~= "custom");
-	choice.setReadOnly(_bLocked);
+	local sKind, cChoice = self.getValue(), window.contestchoice;
+	local cCustom = window.contestcustom or window.expression;
+	cCustom.setVisible(sKind == "custom");
+	cChoice.setVisible(sKind ~= "custom");
+	cChoice.setReadOnly(_bLocked);
 	local tItems = {};
 	if sKind == "attribute" then
 		for _,sName in ipairs(PartyManagerGURPS4e.ATTRIBUTES) do
 			table.insert(tItems, { sValue = EffectManagerGURPS4e.getAttributeTag(sName), sText = sName });
 		end
 	elseif sKind == "skill" then
-		-- Only scan loaded modules when opening the list, never on sheet refresh.
 		if bLoadSkills then
 			tItems = skillItems(sValue);
 		elseif sValue ~= "" then
@@ -83,8 +81,8 @@ local function populate(sValue, bLoadSkills)
 		local sPrompt = bLoadSkills and #tItems == 0 and "gurps_action_contest_no_skills" or "gurps_action_select_roll";
 		table.insert(tItems, 1, { sValue = "", sText = Interface.getString(sPrompt) });
 	end
-	choice.setItems(tItems);
-	choice.setValue(sValue);
+	cChoice.setItems(tItems);
+	cChoice.setValue(sValue);
 	updateChoice();
 end
 
@@ -108,22 +106,22 @@ function refreshSelection()
 			sKind, sValue = self.getValue(), window.contestchoice.getValue();
 		else
 			_nodeDraft = node;
-			local ability = AbilityActionManager.getOpeningAbility(node);
-			local tag = ability and EffectManagerGURPS4e.getAttributeTag(DB.getValue(ability, "resist", ""));
-			sKind, sValue = "attribute", tag or "";
-			if tag then
+			local nodeAbility = AbilityActionManager.getOpeningAbility(node);
+			local sTag = nodeAbility and EffectManagerGURPS4e.getAttributeTag(DB.getValue(nodeAbility, "resist", ""));
+			sKind, sValue = "attribute", sTag or "";
+			if sTag then
 				window.contestmode.setValue("resist");
 			end
 		end
 	else
 		sKind = DB.getValue(node, "contestkind", "");
 		sValue = AbilityActionManager.getText(node);
-		local tag = EffectManagerGURPS4e.getAttributeTag(sValue);
+		local sTag = EffectManagerGURPS4e.getAttributeTag(sValue);
 		if sKind == "" then
-			sKind = tag and "attribute" or "custom";
+			sKind = sTag and "attribute" or "custom";
 		end
 		if sKind == "attribute" then
-			sValue = tag or "";
+			sValue = sTag or "";
 		end
 	end
 	self.setValue(sKind);

@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- See license.html for attribution and copyright information. -->
+
+<!--
+	Please see the license.html file included with this distribution for
+	attribution and copyright information.
+-->
+
 <root>
 	<template name="anchor_ps_gurps_columns">
 		<genericcontrol name="columns">
@@ -111,7 +116,6 @@
 				function onSelect()
 					window.selectGroup(self.getName() == "skill");
 				end
-				-- Selecting the current entry should also switch the active group.
 				function onOptionClicked(w)
 					local sOld = self.getValue();
 					super.onOptionClicked(w);

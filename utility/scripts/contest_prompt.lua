@@ -13,9 +13,9 @@ local MAX_ROWS = 6;
 local WIDTH = 580;
 local HEIGHT = 206;
 
-local function updateButtons(rDefender, preview)
+local function updateButtons(rDefender, fnPreview)
 	for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
-		local sScore = preview(DefenseQueueManager.getDefenseRoll(rDefender, sDefense));
+		local sScore = fnPreview(DefenseQueueManager.getDefenseRoll(rDefender, sDefense));
 		local sText = Interface.getString("ct_label_" .. sDefense);
 		if sScore then
 			sText = string.format(Interface.getString("ct_defense_button_score"), sText, sScore);
@@ -27,12 +27,11 @@ local function updateButtons(rDefender, preview)
 	end
 end
 
-local function updateParries(rDefender, preview)
-	local nCount = DefenseQueueManager.updateParryList(ActorManager.getCreatureNode(rDefender), weaponparries, _tParries, preview);
+local function updateParries(rDefender, fnPreview)
+	local nCount = DefenseQueueManager.updateParryList(ActorManager.getCreatureNode(rDefender), weaponparries, _tParries, fnPreview);
 	local nRows = math.min(nCount, MAX_ROWS);
 	if nRows ~= _nRows then
 		_nRows = nRows;
-		-- The panel and list follow the window bottom. Each tracker row adds a 20px icon and 2px margin.
 		setSize(WIDTH, HEIGHT + 22 * nRows);
 	end
 	label_parries.setVisible(nCount > 0);
@@ -47,17 +46,17 @@ local function refresh(fn, rDefender, rAttacker)
 		close();
 		return;
 	end
-	local function preview(rRoll)
+	local function fnPreview(rRoll)
 		local nScore = ActionsManagerGURPS4e.getRollPreview(rDefender, rRoll, rAttacker);
 		if nScore and not DisabledRollManager.isDisabledAfterEffects(rRoll) then
 			return tostring(nScore) .. (rRoll.sParryFlags or "");
 		end
 	end
 	if fn then
-		fn(rDefender, preview);
+		fn(rDefender, fnPreview);
 	else
-		updateButtons(rDefender, preview);
-		updateParries(rDefender, preview);
+		updateButtons(rDefender, fnPreview);
+		updateParries(rDefender, fnPreview);
 	end
 end
 
@@ -93,8 +92,8 @@ local function leaveDefense()
 	end
 	defenseHandlers(DB.removeHandler);
 	_tDefense = nil;
-	for _,row in pairs(_tParries) do
-		row.close();
+	for _,wRow in pairs(_tParries) do
+		wRow.close();
 	end
 	_tParries = {};
 	weaponparries.setVisible(false);
@@ -107,18 +106,17 @@ local function leaveDefense()
 end
 
 function updatePager()
-	local id, n, total = ContestPromptManager.getPage(_sId, 0);
-	if not id then
-		-- A withdrawal must never answer the request that replaced this page.
+	local sId, n, nTotal = ContestPromptManager.getPage(_sId, 0);
+	if not sId then
 		_sId = nil;
 		close();
 		return;
 	end
-	local bMultiple = total > 1;
+	local bMultiple = nTotal > 1;
 	previous.setVisible(bMultiple);
 	position.setVisible(bMultiple);
 	nextprompt.setVisible(bMultiple);
-	position.setValue(string.format(Interface.getString("ct_prompt_roll_position"), n, total));
+	position.setValue(string.format(Interface.getString("ct_prompt_roll_position"), n, nTotal));
 	participants.setAnchor("right", "anchor_section", "right", "absolute", bMultiple and -163 or -5);
 end
 

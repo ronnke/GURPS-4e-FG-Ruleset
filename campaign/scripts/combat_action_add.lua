@@ -80,31 +80,31 @@ function save()
 			return;
 		end
 	end
-	local part = AbilityActionManager.addAction(node, sType);
-	if part then
-		DB.setValue(part, "name", "string", sName);
+	local nodeStep = AbilityActionManager.addAction(node, sType);
+	if nodeStep then
+		DB.setValue(nodeStep, "name", "string", sName);
 		if sType == "roll" then
-			AbilityActionManager.saveRollSelection(part, sList, sRef, sText);
-			DB.setValue(part, "rollmod", "number", rollmod.getValue());
-			AbilityActionManager.saveRollCap(part, rollcapenabled.getValue() == 1, rollcap.getValue());
+			AbilityActionManager.saveRollSelection(nodeStep, sList, sRef, sText);
+			DB.setValue(nodeStep, "rollmod", "number", rollmod.getValue());
+			AbilityActionManager.saveRollCap(nodeStep, rollcapenabled.getValue() == 1, rollcap.getValue());
 		elseif sType == "contest" then
-			DB.setValue(part, "contestkind", "string", contestkind.getValue());
-			DB.setValue(part, "expression", "string", sText);
-			ContestManager.setOptions(part, contestmode.getValue(), contestcapenabled.getValue() == 1, contestcap.getValue());
-			DB.setValue(part, "contestmod", "number", contestmod.getValue());
+			DB.setValue(nodeStep, "contestkind", "string", contestkind.getValue());
+			DB.setValue(nodeStep, "expression", "string", sText);
+			ContestManager.setOptions(nodeStep, contestmode.getValue(), contestcapenabled.getValue() == 1, contestcap.getValue());
+			DB.setValue(nodeStep, "contestmod", "number", contestmod.getValue());
 		else
-			DB.setValue(part, "expression", "string", sText);
-			DB.setValue(part, "seqtarget", "string", seqtarget.getValue() == "self" and "self" or "targets");
+			DB.setValue(nodeStep, "expression", "string", sText);
+			DB.setValue(nodeStep, "seqtarget", "string", seqtarget.getValue() == "self" and "self" or "targets");
 		end
 		local sWhen = condition.getValue() or "";
-		if condition.isVisible() and sWhen ~= "" and AbilityActionManager.getOpeningStep(node) ~= part then
-			DB.setValue(part, "condition", "string", sWhen);
+		if condition.isVisible() and sWhen ~= "" and AbilityActionManager.getOpeningStep(node) ~= nodeStep then
+			DB.setValue(nodeStep, "condition", "string", sWhen);
 		end
 		if sType == "effect" then
-			EffectDurationManager.saveActionDuration(part, nDuration, sDuration);
-			DB.setValue(part, "unit", "string", unit.getValue());
-			DB.setValue(part, "expiration", "string", expiration.getValue());
-			DB.setValue(part, "initsource", "string", initsource.getValue());
+			EffectDurationManager.saveActionDuration(nodeStep, nDuration, sDuration);
+			DB.setValue(nodeStep, "unit", "string", unit.getValue());
+			DB.setValue(nodeStep, "expiration", "string", expiration.getValue());
+			DB.setValue(nodeStep, "initsource", "string", initsource.getValue());
 		end
 		close();
 	end

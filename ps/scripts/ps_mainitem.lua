@@ -1,5 +1,6 @@
 --
--- See license.html for attribution and copyright information.
+-- Please see the license.html file included with this distribution for
+-- attribution and copyright information.
 --
 
 local _bReady = false;

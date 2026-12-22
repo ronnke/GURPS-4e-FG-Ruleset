@@ -528,8 +528,8 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, b
 	local tTypeDescriptors = StringManagerGURPS4e.splitDamageTypes(sDamageType or "");
 	tAttack = tAttack or {};
 	local tDescriptors = { sHitLocation or "", tAttack.sAttackType or "", tAttack.sWeapon or "", tAttack.sMode or "" };
-	for _,dt in ipairs(tTypeDescriptors) do
-		table.insert(tDescriptors, dt);
+	for _,sDescriptor in ipairs(tTypeDescriptors) do
+		table.insert(tDescriptors, sDescriptor);
 	end
 	local tExtra = { bIgnoreExpire = true };
 

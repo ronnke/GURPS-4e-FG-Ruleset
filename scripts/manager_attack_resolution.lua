@@ -3,8 +3,6 @@
 -- attribution and copyright information.
 --
 
--- One host-only context per defender. A chat result can be dropped on more
--- than one combatant, so the result key alone cannot identify a response.
 local _tPending = {};
 
 function isPCEnabled()
@@ -12,7 +10,6 @@ function isPCEnabled()
 	return sScope == "all" or sScope == "pc";
 end
 
--- The attacker determines scope, regardless of who rolls the defense.
 function isEnabled(rAttacker)
 	local sScope = OptionsManager.getOption("AUTOATTACKRES");
 	if sScope == "pc" then
@@ -23,8 +20,6 @@ function isEnabled(rAttacker)
 	return sScope == "all";
 end
 
--- Chat and damage prompts must both respect the original privacy decision
--- and CoreRPG's current visibility and result sharing settings.
 function isPublic(rAttacker, rDefender, bSecret)
 	return not bSecret and ActorManager.isVisible(rAttacker)
 		and ActionsManager.getShowResultToPlayer(rAttacker, rDefender);
@@ -33,7 +28,6 @@ end
 function onTabletopInit()
 	if Session.IsHost then
 		OptionsManager.registerCallback("AUTOATTACKRES", function()
-			-- Keep eligible attacks in flight and leave all CT rows usable manually.
 			for sPending,tContext in pairs(_tPending) do
 				local rAttacker = ActorManager.resolveActor(tContext.sAttacker);
 				if not rAttacker or not AttackResolutionManager.isEnabled(rAttacker) then
@@ -50,8 +44,6 @@ local function publish(tContext, sOutcome, nRemaining)
 	GameManager.callEventFunctions("onGurpsAttackResolved", tContext);
 end
 
--- The queue has validated the target and captured visibility for this attack.
--- Resolve the actors again only when the defense comes back.
 function begin(tAttack, rAttacker, sDefender, bPrivate, nodePending)
 	if not Session.IsHost or not AttackResolutionManager.isEnabled(rAttacker) then
 		return;
@@ -86,8 +78,6 @@ end
 
 local function resolveBurstDefense(tContext)
 	local bCriticalAttack = tContext.tAttack.bCriticalSuccess;
-	-- Apply the B375 Dodge calculation to every accepted active defense.
-	-- A critical defense avoids every defendable hit. The first critical hit stands.
 	local nMinimum = bCriticalAttack and 1 or 0;
 	local nRemaining = nMinimum;
 	if not tContext.tDefense.bCriticalSuccess then
@@ -101,8 +91,6 @@ local function publishUndefendedHits(tContext)
 	publish(tContext, tContext.tAttack.bCriticalSuccess and "criticalhit" or "hit", tContext.nPotentialHits);
 end
 
--- Consume before notifying listeners. A cancelled or disabled attempt that
--- leaves the defense available must never reach this function.
 function finish(sPending, rRoll, bAnswered)
 	local tContext = RequestManager.take(_tPending, sPending);
 	if not tContext or not AttackResolutionManager.isEnabled() then
@@ -128,7 +116,6 @@ function finish(sPending, rRoll, bAnswered)
 		publishUndefendedHits(tContext);
 		return;
 	end
-	-- A sheet acknowledgement alone proves neither success nor failure.
 	if not rRoll or not rRoll.nTotal or not StringManager.contains(ActorManagerGURPS4e.CT_DEFENSES, rRoll.sType) then
 		publish(tContext, "unreported");
 		return;

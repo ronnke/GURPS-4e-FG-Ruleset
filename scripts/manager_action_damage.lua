@@ -22,8 +22,6 @@ local function queueDamage(rSource, rTarget, rRoll)
 	InjuryManager.queueDamageEntry(rSource, rTarget, rRoll);
 end
 
--- Address the GM directly. Only send scalar review fields and the exact
--- tracker entries involved in the roll, independent of current targeting.
 local function submitPlayerDamage(rSource, rTarget, rRoll)
 	if Session.IsHost or rRoll.sGurpsRecipient or not RequestManager.ownsPC(rSource) then
 		return false;
@@ -87,8 +85,6 @@ function notifyApply(rSource, rTarget, rRoll)
 	if not rTarget then
 		return;
 	end
-	-- The GM already has the resolved actors. Linked steps retain their
-	-- deferred recipient validation when the sequence advances.
 	if Session.IsHost and not rRoll.sGurpsRecipient then
 		queueDamage(rSource, rTarget, rRoll);
 		return;
@@ -415,14 +411,12 @@ end
 function onRoll(rSource, rTarget, rRoll)
 	rTarget = ActionsManagerGURPS4e.getTowerTarget(rSource, rTarget, rRoll);
 	if rRoll.sDamageTargetID then
-		-- A tower throw returns without the original targeting group.
 		if rRoll.bTower and not rTarget then
 			rTarget = ActorManager.resolveActor(rRoll.sDamageTarget);
 		end
 		if not DamagePromptManager.matchesRoll(rSource, rTarget, rRoll) then
 			return;
 		end
-		-- Core can hide the GM's dice at launch without making the injury private.
 		local bPrivate = rRoll.bPrivateResult or ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll);
 		if ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, bPrivate) then
 			rRoll.bSecret, rRoll.bPrivateResult = true, true;

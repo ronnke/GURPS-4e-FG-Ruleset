@@ -3,9 +3,6 @@
 -- attribution and copyright information.
 --
 
--- Only pass presentation functions here. A display error must return control
--- to the result handler and CoreRPG's post-resolution callbacks. Never log the
--- exception text: it can contain a secret roll, actor name or message body.
 function present(sContext, fn, ...)
 	local bOK, vResult, nTotal, nTarget = pcall(fn, ...);
 	if bOK then

@@ -11,31 +11,24 @@ local function bindFields(fn, tFields, fnRefresh)
 	end
 end
 
-local function bindOptions(fn)
+local function bindHandlers(fn)
 	bindFields(fn, { "duration", "durationexpr" }, self.refreshDuration);
 	bindFields(fn, { "contestmode", "contestcapenabled", "contestcap", "contestrule16" }, self.refreshContest);
 	bindFields(fn, { "contestkind", "expression" }, contestkind.refreshSelection);
+	bindFields(fn, { "type", "seqtarget" }, self.updateDisplay);
+	fn(DB.getParent(getDatabaseNode()), "onChildDeleted", self.updateDisplay);
 end
 
 function onInit()
-	bindOptions(DB.addHandler);
+	bindHandlers(DB.addHandler);
 	self.refreshDuration();
-	DB.addHandler(DB.getPath(getDatabaseNode(), "type"), "onUpdate", self.updateDisplay);
-	DB.addHandler(DB.getPath(getDatabaseNode(), "seqtarget"), "onAdd", self.updateDisplay);
-	DB.addHandler(DB.getPath(getDatabaseNode(), "seqtarget"), "onUpdate", self.updateDisplay);
-	DB.addHandler(DB.getParent(getDatabaseNode()), "onChildDeleted", self.updateDisplay);
 	self.updateDisplay();
 end
 
 function onClose()
-	bindOptions(DB.removeHandler);
-	DB.removeHandler(DB.getPath(getDatabaseNode(), "type"), "onUpdate", self.updateDisplay);
-	DB.removeHandler(DB.getPath(getDatabaseNode(), "seqtarget"), "onAdd", self.updateDisplay);
-	DB.removeHandler(DB.getPath(getDatabaseNode(), "seqtarget"), "onUpdate", self.updateDisplay);
-	DB.removeHandler(DB.getParent(getDatabaseNode()), "onChildDeleted", self.updateDisplay);
+	bindHandlers(DB.removeHandler);
 end
 
--- Display legacy actions without writing to the sheet on open or refresh.
 local _bContestReady = false;
 function refreshContest()
 	local node = getDatabaseNode();
@@ -111,12 +104,12 @@ function updateDisplay()
 		return;
 	end
 	local node = getDatabaseNode();
-	local group = DB.getChild(node, "...");
+	local nodeAction = DB.getChild(node, "...");
 	local sType = PowerActionManagerCore.getActionType(node);
-	if sType == "" or not group then
+	if sType == "" or not nodeAction then
 		return;
 	end
-	local bOpening = sType == "roll" and AbilityActionManager.getOpeningStep(group) == node;
+	local bOpening = sType == "roll" and AbilityActionManager.getOpeningStep(nodeAction) == node;
 	local bLock = AbilityActionManager.isTrackerAction(self) or WindowManager.getWindowReadOnlyState(self);
 	AbilityActionManager.showFields(self, sType, bOpening, bLock);
 	recipient_label.setVisible(sType ~= "roll" and sType ~= "contest");

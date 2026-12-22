@@ -45,8 +45,6 @@ end
 function onTabletopInit()
 	CombatManagerGURPS4e.syncTurnOrder(true);
 	if Session.IsHost then
-		-- Imported entries can lack the public label normally supplied by
-		-- CoreRPG on add. Turn announcements also read this field.
 		for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
 			local sClass = DB.getValue(nodeCT, "link", "", "");
 			if (sClass == "npc" or sClass == "vehicle") and DB.getValue(nodeCT, "isidentified", 0) == 0
@@ -75,7 +73,6 @@ function onActorEndTurn(rActor)
 	DefenseQueueManager.closeHiddenAttacks();
 end
 
--- A change to maximum points and loss can leave the current value unchanged.
 function setHealthHandlers(fnHandler, nodeCT, fnHP, fnFP)
 	for _,sField in ipairs({ "injury", "hps", "attributes.hitpoints" }) do
 		fnHandler(DB.getPath(nodeCT, sField), "onUpdate", fnHP);
@@ -270,8 +267,6 @@ local function moveCurrentTurnEffects(tMoved)
 end
 
 function syncTurnOrderMain(bForce)
-	-- Keep reads local to this sort. Most comparisons finish at speed,
-	-- so only fetch tie breakers for the entries that need them.
 	local tEntries, tKeys = {}, {};
 	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
 		table.insert(tEntries, nodeCT);
@@ -549,9 +544,6 @@ end
 
 function rollInit(sType)
 	local tNodesToRoll = {};
-	-- Only unselected or already rolled entries can supply a group speed.
-	-- This avoids writing temporary speeds to the tracker and rescanning
-	-- every combatant for each NPC.
 	local tGroups = OptionsManager.getOption("INIT") == "group" and {} or nil;
 	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
 		if isInitType(nodeCT, sType) then
@@ -584,7 +576,6 @@ function rollStandardEntryInit(tInit, tGroups)
 		if tGroups then
 			nodeMatch = tGroups[sGroup];
 		else
-			-- A standalone reroll can match any other entry.
 			local sID = DB.getName(nodeEntry);
 			for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
 				if DB.getName(nodeCT) ~= sID and getInitGroup(nodeCT) == sGroup then

@@ -84,7 +84,6 @@ local function handleEffectPreAdd(rActor, rEffect)
 	return vResult;
 end
 
--- onEffectPreAdd has already refused every effect that an IMMUNE part blocks.
 local function getRemainingConditionImmunities()
 	return {};
 end
@@ -555,7 +554,6 @@ function keepAmountText()
 
 	local fnTagBonus = ActorEffectManager.evalEffectTagsBonus;
 	ActorEffectManager.evalEffectTagsBonus = function(rActor, sTag, ...)
-		-- An unresolved margin from a global effect must not become a zero score.
 		if EffectAmountManager.isMarginTag(sTag) then
 			local rEffect = ...;
 			if type(rEffect) == "table" then

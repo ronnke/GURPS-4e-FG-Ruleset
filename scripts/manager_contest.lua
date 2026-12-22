@@ -3,24 +3,22 @@
 -- attribution and copyright information.
 --
 
--- Existing steps with an empty mode remain ordinary Quick Contests.
 local _tModes = { [""] = "quick", resist = "resist", regular = "regular" };
 
-function getOptions(step)
-	local sMode = DB.getValue(step, "contestmode", "");
-	-- Read both older representations without changing a sheet on open.
-	local nEnabled = DB.getValue(step, "contestrule16", 0);
+function getOptions(nodeStep)
+	local sMode = DB.getValue(nodeStep, "contestmode", "");
+	local nEnabled = DB.getValue(nodeStep, "contestrule16", 0);
 	if sMode == "rule16" then
 		sMode, nEnabled = "resist", 1;
 	end
-	return sMode, DB.getValue(step, "contestcapenabled", nEnabled) == 1,
-		AbilityActionManager.normalizeCap(DB.getValue(step, "contestcap", AbilityActionManager.DEFAULT_CAP));
+	return sMode, DB.getValue(nodeStep, "contestcapenabled", nEnabled) == 1,
+		AbilityActionManager.normalizeCap(DB.getValue(nodeStep, "contestcap", AbilityActionManager.DEFAULT_CAP));
 end
 
-function setOptions(step, sMode, bCap, nCap)
-	DB.setValue(step, "contestcap", "number", AbilityActionManager.normalizeCap(nCap));
-	DB.setValue(step, "contestcapenabled", "number", bCap and 1 or 0);
-	DB.setValue(step, "contestmode", "string", sMode or "");
+function setOptions(nodeStep, sMode, bCap, nCap)
+	DB.setValue(nodeStep, "contestcap", "number", AbilityActionManager.normalizeCap(nCap));
+	DB.setValue(nodeStep, "contestcapenabled", "number", bCap and 1 or 0);
+	DB.setValue(nodeStep, "contestmode", "string", sMode or "");
 end
 
 function getModeLabel(sMode)
@@ -39,30 +37,27 @@ function getPosition(node, tSteps)
 	end
 end
 
--- nil means no contest. A misplaced or incomplete step must never silently
--- turn an opposed action into an unopposed one.
 function getStep(node, tSteps)
-	local contest;
+	local nodeContest;
 	tSteps = tSteps or AbilityActionManager.getOrderedSteps(node);
-	for i,step in ipairs(tSteps) do
-		if DB.getValue(step, "type", "") == "contest" then
-			if contest or i ~= ContestManager.getPosition(node, tSteps) or AbilityActionManager.getText(step) == ""
-					or DB.getValue(step, "condition", "") ~= "" or not _tModes[ContestManager.getOptions(step)] then
+	for i,nodeStep in ipairs(tSteps) do
+		if DB.getValue(nodeStep, "type", "") == "contest" then
+			if nodeContest or i ~= ContestManager.getPosition(node, tSteps) or AbilityActionManager.getText(nodeStep) == ""
+					or DB.getValue(nodeStep, "condition", "") ~= "" or not _tModes[ContestManager.getOptions(nodeStep)] then
 				return false;
 			end
-			contest = step;
+			nodeContest = nodeStep;
 		end
 	end
-	return contest;
+	return nodeContest;
 end
 
-function getSettings(step)
-	local sMode, bCap, nCap = ContestManager.getOptions(step);
-	return string.format("%q %q %q %q %s %d", DB.getName(step), DB.getValue(step, "contestkind", ""), AbilityActionManager.getText(step),
-		sMode, DB.getValue(step, "contestmod", 0), bCap and nCap or 0), bCap and nCap or nil;
+function getSettings(nodeStep)
+	local sMode, bCap, nCap = ContestManager.getOptions(nodeStep);
+	return string.format("%q %q %q %q %s %d", DB.getName(nodeStep), DB.getValue(nodeStep, "contestkind", ""), AbilityActionManager.getText(nodeStep),
+		sMode, DB.getValue(nodeStep, "contestmod", 0), bCap and nCap or 0), bCap and nCap or nil;
 end
 
--- B349. Adjust effective scores once, after both sides' modifiers are known.
 function getRegularScores(nActor, nOpponent)
 	local nLow = math.min(nActor, nOpponent);
 	if nLow > 20 then
@@ -83,7 +78,6 @@ function prepareRegular(tContext, nOpponent)
 	end
 end
 
--- Never turn automatic failures into successes by comparing numbers.
 function resolve(tContext, sMode, tDefense)
 	local tAttack = tContext.tOpening;
 	if sMode == "regular" then
@@ -93,7 +87,6 @@ function resolve(tContext, sMode, tDefense)
 		end
 		tAttack = tContext.tActing;
 		tContext.tOpposing = tDefense;
-		-- Each use resolves one pair of checks. Matching outcomes tie regardless of margin.
 		if tAttack.bSuccess == tDefense.bSuccess then
 			tContext.sOutcome = "tie";
 		else

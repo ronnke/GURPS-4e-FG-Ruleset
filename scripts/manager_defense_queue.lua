@@ -41,8 +41,6 @@ function onCombatantDeleted(nodeCT)
 	local sCombatant = DB.getPath(nodeCT);
 	DefensePromptManager.withdrawCombatant(sCombatant);
 	AttackResolutionManager.onCombatantDeleted(sCombatant);
-	-- Retire only this attacker's chat drops. Defender slots are distinguished
-	-- by their combatant IDs, so other actors' history needs no cleanup.
 	local tResults = RequestManager.take(_tResultsByAttacker, sCombatant);
 	if tResults then
 		for _,sResult in ipairs(tResults) do
@@ -54,8 +52,6 @@ function onCombatantDeleted(nodeCT)
 		_tRolling[DB.getPath(nodePending)] = nil;
 	end
 	DB.deleteNode(sQueue);
-	-- Retire the defender's tracker row as well as its public sheet link.
-	-- Private rows have no sheet link, and the attacker's CT path can be reused.
 	for _,nodeDefender in pairs(CombatManager.getCombatantNodes()) do
 		for _,nodePending in ipairs(DB.getChildList(DefenseQueueManager.getQueuePath(nodeDefender))) do
 			if DB.getValue(nodePending, "attacker", "") == sCombatant then
@@ -104,7 +100,6 @@ local function getDefenseRequirement(tAttack)
 	return false;
 end
 
--- Immediate results and draggable attacks use the same target and privacy checks.
 local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 	if type(sDefender) ~= "string" or not UtilityManager.isPathMatch(sDefender, CombatManager.CT_COMBATANT_PATH) then
 		return;
@@ -121,12 +116,10 @@ local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 	if not rDefender or ActorManager.getCTNodeName(rDefender) ~= sDefender then
 		return;
 	end
-	-- Initial rolls already have the actor. A later chat drop must resolve it anew.
 	rAttacker = rAttacker or ActorManager.resolveActor(tAttack.sAttacker);
 	if not rAttacker then
 		return;
 	end
-	-- Preserve privacy for this target even if it becomes visible before the GM rolls.
 	local bPrivateDefense = ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender, tAttack.bSecret or bPrivate);
 	if not tAttack.tDefenders then
 		AttackResolutionManager.begin(tAttack, rAttacker, sDefender, bPrivateDefense);
@@ -159,7 +152,6 @@ local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 	DB.setValue(nodePending, "defender", "string", sDefender);
 	DB.setValue(nodePending, "privatechat", "number", bPrivateDefense and 1 or 0);
 	DB.setValue(nodePending, "attacklabel", "string", sAttack);
-	-- Keep the individual columns alongside the full tooltip. Order marks the row ready.
 	DB.setValue(nodePending, "attackername", "string", sAttacker);
 	DB.setValue(nodePending, "weapon", "string", tAttack.sWeapon or "");
 	DB.setValue(nodePending, "mode", "string", tAttack.sMode or "");
@@ -170,7 +162,6 @@ local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 	end
 	DB.setValue(nodePending, "order", "number", nOrder);
 	AttackResolutionManager.begin(tAttack, rAttacker, sDefender, bPrivateDefense, nodePending);
-	-- Keep the queue host-only. A PC only needs the public attacker's tracker path.
 	if bSheet then
 		CharManager.setValueIfChanged(nodeDefender, SHEET_NEWEST_FIRST, "number", bTracker and 0 or 1);
 		DB.setValue(nodeDefender, DB.getPath(SHEET_ATTACKS, sKey), "string", tAttack.sAttacker);
@@ -182,7 +173,6 @@ local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 end
 
 local function recordAttack(tAttack, sDefender, rAttacker, bNeedsDefense, nCriticalFollowUpHits)
-	-- Only attacks that allow a defense can be dropped on additional targets.
 	if bNeedsDefense then
 		tAttack.nCriticalFollowUpHits = nCriticalFollowUpHits;
 		tAttack.tDefenders = {};
@@ -247,7 +237,6 @@ function onPlayerAttackResult(nodeResult)
 		nRapidFireHits = nHits,
 		bSecret = tResult.bSecret == true or CombatManager.isCTHidden(ActorManager.getCTNode(rAttacker)),
 	};
-	-- A delayed owner write may arrive after its chat record has been retired.
 	_tReceivedPlayerResults[sResult] = true;
 	recordAttack(tAttack, tResult.sDefender, rAttacker, getDefenseRequirement(tAttack));
 end
@@ -281,7 +270,6 @@ function outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, 
 		nTotal = nTotal,
 		nTarget = nTarget,
 		nRapidFireHits = nRapidFireHits,
-		-- A later chat drop can happen after the attacker has been revealed.
 		bHiddenDice = Session.IsHost and rRoll.bGurpsHiddenDice,
 		bSecret = ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll, rMessage)
 			or CombatManager.isCTHidden(ActorManager.getCTNode(rSource)) or false,
@@ -365,9 +353,8 @@ function getSheetAttack(rDefender, rTarget)
 		local sPath = DB.getValue(nodeAttack, "");
 		if not sTarget or sTarget == sPath then
 			if not bNewestFirst and sAttacker and sAttacker ~= sPath then
-				return; -- Different attackers need an explicit target.
+				return;
 			end
-			-- Attack keys contain the zero-padded queue order.
 			local sName = DB.getName(nodeAttack);
 			if not sKey or ((sName > sKey) == bNewestFirst) then
 				sAttacker, sKey = sPath, sName;
@@ -395,8 +382,6 @@ function canOfferWeaponParry(nodeCombatant, nodeWeapon)
 	return not ActorManager.isPC(nodeCombatant) or CharCombatManager.isEntryVisible(nodeCombatant, nodeWeapon);
 end
 
--- Both the GM tracker and the player's dialog follow equipment changes even
--- when the character sheet is closed.
 function setParryHandlers(fnHandler, sCombatant, fnUpdate)
 	local sWeapons = sCombatant .. ".combat.meleecombatlist";
 	local sModes = sWeapons .. ".*.meleemodelist";
@@ -509,7 +494,6 @@ function performPending(nodePending, sDefense, sModePath)
 		or ActionsManagerGURPS4e.isInjuryResultPrivate(rDefender, rAttacker, DB.getValue(nodePending, "privatechat", 0) == 1);
 	ActionsManagerGURPS4e.prepareRollTarget(rRoll);
 	DefensePromptManager.withdraw(DB.getName(nodePending));
-	-- Manual dice also own this entry until submission or cancellation.
 	_tRolling[sPending] = true;
 	local bOK, sError = pcall(ActionsManager.actionDirect, rDefender, rRoll.sType, { rRoll }, { { rAttacker } });
 	if not bOK then
@@ -611,10 +595,8 @@ local function submitPlayerDefense(rSource, rRoll)
 	local sAttacker = DB.getValue(DefenseQueueManager.getSheetAttackPath(sDefender, rRoll.sDefenseAttack), "");
 	local rAttacker = sAttacker ~= "" and ActorManager.resolveActor(sAttacker);
 	if not rAttacker then
-		return; -- The attack was cleared while the dice were in flight.
+		return;
 	end
-	-- Out-of-scope attacks keep the original acknowledgement. Tower rolls resolve on the host
-	-- and private dice must never be copied to the shared character record.
 	local sData = sDefender;
 	if AttackResolutionManager.isEnabled(rAttacker) then
 		if ActionsManagerGURPS4e.isRollSecret(rRoll) then
@@ -651,7 +633,6 @@ function onPlayerDefenseResult(nodeAnswer)
 		return;
 	end
 	if sData == sDefender then
-		-- A legacy reply can close its own row but cannot establish a hit.
 		finishSheetDefense(ActorManager.getCTNode(rDefender), sKey);
 		return;
 	end
@@ -672,8 +653,6 @@ function onPlayerDefenseResult(nodeAnswer)
 	if not nTotal then
 		return;
 	end
-	-- The player's score already includes effects and the modifier stack.
-	-- Rebuild only the check inputs. The host determines the outcome once.
 	finishSheetDefense(ActorManager.getCTNode(rDefender), sKey, {
 		sType = tResult.sType, nTarget = tResult.nTarget, nMod = 0, nTotal = nTotal,
 	});

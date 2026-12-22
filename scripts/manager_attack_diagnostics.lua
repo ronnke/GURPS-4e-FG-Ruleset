@@ -3,7 +3,6 @@
 -- attribution and copyright information.
 --
 
--- Temporary observer for testing attack resolution. It owns no combat state.
 function onInit()
 	if not Session.IsHost then
 		return;
@@ -52,7 +51,6 @@ local function report(tContext)
 		end
 	end
 	table.insert(tLines, string.format(Interface.getString("attack_diag_hits"), sHits));
-	-- CoreRPG adds SystemMessage to local chat only, including for tower rolls.
 	ChatManager.SystemMessage(table.concat(tLines, "\n"));
 end
 

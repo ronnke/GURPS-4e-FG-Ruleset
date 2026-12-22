@@ -17,10 +17,8 @@ function getTargeting(rSource, tGroups, tRolls)
 	local rTarget = #tGroups == 1 and #tGroups[1] == 1 and tGroups[1][1] or nil;
 	local rRoll = tRolls and tRolls[1];
 	if rRoll and rRoll.bDefensePrompt then
-		-- A later prompt can be answered before an earlier attack from the same opponent.
 		rRoll.bDefensePrompt = nil;
 	elseif rRoll and not rRoll.sPendingDefense then
-		-- Keep the original attack even if another arrives while the roll is held.
 		local rAttacker, sKey = DefenseQueueManager.getSheetAttack(rSource, rTarget);
 		rRoll.sDefenseAttack = sKey;
 		rTarget = rTarget or rAttacker;
@@ -68,7 +66,6 @@ local function getParrySkill(nodeMode)
 	return sSkill;
 end
 
--- The tracker displays the base score without needing a skill or dice.
 function getWeaponParryScore(nodeMode)
 	local nParry, sFlags = ActionDefense.getParryTarget(DB.getValue(nodeMode, "parry", ""), DB.getValue(nodeMode, "level", 0));
 	if nParry then
@@ -110,7 +107,6 @@ end
 function modRoll(rSource, rTarget, rRoll)
 	ActionsManagerGURPS4e.markHiddenGMDice(rRoll);
 	if not rTarget and not rRoll.sPendingDefense then
-		-- Previews and tower rolls can bypass the targeting handler.
 		rTarget, rRoll.sDefenseAttack = DefenseQueueManager.getSheetAttack(rSource);
 	end
 	local tTags, tDescriptors = ActionDefense.getEffectQuery(rRoll.sType, rRoll);

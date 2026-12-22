@@ -3,8 +3,6 @@
 -- attribution and copyright information.
 --
 
--- One cursor per section and combatant. Keep the actual windows so that a
--- page change never recreates a request or moves it between actors.
 local _tRows = {};
 local _wCurrent;
 local _nIndex = 1;
@@ -24,7 +22,6 @@ local function eligible(node)
 		if Session.IsHost then
 			return true;
 		end
-		-- Prompted checks use the player's dialog and the GM's tracker row.
 		return not InjuryRollPendingManager.isPendingPrivate(node)
 			and ActionInjury.getLocalRollMode(sKind) ~= ActionInjury.MODE_MANUAL;
 	end
@@ -45,7 +42,6 @@ local function rebuild()
 	end
 	table.sort(_tRows, function(a, b)
 		if promptkind[1] == "injury" then
-			-- FG's onSortCompare asks whether to swap the two rows.
 			return InjuryRollPendingManager.comparePending(b.node, a.node);
 		end
 		if a.order ~= b.order then
@@ -53,8 +49,8 @@ local function rebuild()
 		end
 		return a.path < b.path;
 	end);
-	for i,row in ipairs(_tRows) do
-		if row.window == _wCurrent then
+	for i,tRow in ipairs(_tRows) do
+		if tRow.window == _wCurrent then
 			_nIndex = i;
 			return;
 		end
@@ -99,11 +95,9 @@ function selectPrompt(nStep)
 	_bUpdating = false;
 end
 
--- A newly arrived prompt may be on a different page. Reveal its section
--- without replacing the selection, and never focus a filtered private roll.
 function hasPrompt(sPath)
-	for _,row in ipairs(_tRows) do
-		if row.path == sPath then
+	for _,tRow in ipairs(_tRows) do
+		if tRow.path == sPath then
 			return true;
 		end
 	end

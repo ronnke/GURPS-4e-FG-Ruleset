@@ -97,8 +97,6 @@ end
 
 function updateChar(nodePC, nVersion)
 	nVersion = nVersion or 0;
-	-- All three fields were introduced in v4. Sparse exports can have
-	-- Move without either pool. Replaying v3 would reset encumbrance.
 	if nVersion == 0 and (DB.getChild(nodePC, "attributes.hitpoints") or DB.getChild(nodePC, "attributes.fatiguepoints")
 			or DB.getChild(nodePC, "attributes.move")) then
 		nVersion = 4;
@@ -423,8 +421,6 @@ local function migrateCombat3(nodeChar)
 end
 
 local function migrateItem3(nodeItem)
-	-- An unversioned import may mix current items with legacy total costs
-	-- and weights. Only replace fields actually present in the old format.
 	for _,sField in ipairs({ "name", "location" }) do
 		local sValue = DB.getValue(nodeItem, "inventory_" .. sField);
 		if sValue then
@@ -441,7 +437,6 @@ local function migrateItem3(nodeItem)
 		DB.setValue(nodeItem, "cost", "string", nCost and tostring(nCost / nDivisor) or sCost);
 		DB.deleteChild(nodeItem, "inventory_cost");
 	end
-	-- Retain unparseable source fields for manual recovery.
 	if nWeight then
 		DB.setValue(nodeItem, "weight", "number", nWeight / nDivisor);
 		DB.deleteChild(nodeItem, "inventory_weight");
@@ -567,7 +562,6 @@ local function migratePool8(nodeChar, sMax, sCurrent, sLoss)
 	local nMax = DB.getValue(nodeChar, sMax);
 	local nCurrent = DB.getValue(nodeChar, sCurrent);
 	local nLoss = DB.getValue(nodeChar, sLoss);
-	-- Missing current points are common in partial exports. Zero is explicit.
 	if nCurrent == nil and nMax ~= nil then
 		nCurrent = nMax - (nLoss or 0);
 		DB.setValue(nodeChar, sCurrent, "number", nCurrent);
@@ -704,7 +698,6 @@ function migrateChar12(nodeChar)
 	for _,sList in ipairs({ "abilities.skilllist", "abilities.spelllist", "abilities.powerlist" }) do
 		for _,nodeAbility in ipairs(DB.getChildList(nodeChar, sList)) do
 			local sType = DB.getValue(nodeAbility, "type", "");
-			-- Only rewrite complete types. The roll parser also accepts prefixes.
 			local sNormal = sType:match("^%a+/[%a%s]+$") and CharAbilityManager.normalizeType(sType);
 			if (sNormal or "") ~= "" and sNormal ~= sType then
 				DB.setValue(nodeAbility, "type", "string", sNormal);

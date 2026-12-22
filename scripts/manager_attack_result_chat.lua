@@ -15,7 +15,6 @@ function getCheckSummary(tCheck, bAlwaysShowMargin)
 		sResult = "critical_" .. sResult;
 	end
 	local sText = Interface.getString("attack_result_" .. sResult);
-	-- The ruleset assigns a zero margin when an automatic result overrides the score.
 	if bAlwaysShowMargin or tCheck.bSuccess == (tCheck.nTotal <= tCheck.nTarget) then
 		sText = string.format(Interface.getString("attack_result_margin"), sText, tCheck.bSuccess and tCheck.nMOS or tCheck.nMOF);
 	end
@@ -93,8 +92,6 @@ local function report(t)
 	if not rAttacker or not rDefender then
 		return;
 	end
-	-- Retain the original privacy decision and recheck both actors at delivery.
-	-- CoreRPG's normal result fallback can still send a short message to players.
 	local bPublic = bAll and AttackResolutionManager.isPublic(rAttacker, rDefender, t.bSecret);
 	local sSender = string.format(Interface.getString("attack_result_sender"), displayName(rAttacker), displayName(rDefender));
 	ActionsManagerGURPS4e.outputResultSummary(sSender, resultText(t), bPublic);

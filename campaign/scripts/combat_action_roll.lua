@@ -10,10 +10,10 @@ local _nFixed;
 local _bWatchNames;
 
 local function watch(sList)
-	local sheet = sList ~= "" and _rActor and ActorManager.getCreatureNode(_rActor);
+	local nodeSheet = sList ~= "" and _rActor and ActorManager.getCreatureNode(_rActor);
 	local sPath;
-	if sheet and sList ~= "" then
-		sPath = DB.getPath(sheet, sList == "attribute" and "attributes" or "abilities." .. sList);
+	if nodeSheet and sList ~= "" then
+		sPath = DB.getPath(nodeSheet, sList == "attribute" and "attributes" or "abilities." .. sList);
 	end
 	if _sWatch == sPath then
 		return;
@@ -61,7 +61,7 @@ local function getKinds(sCurrent)
 end
 
 local function getChoices(sList)
-	local sheet = ActorManager.getCreatureNode(_rActor);
+	local nodeSheet = ActorManager.getCreatureNode(_rActor);
 	local tItems = {};
 	local function add(sRef, sName, vScore)
 		local sText = string.format("%s (%s)", sName, vScore);
@@ -70,10 +70,10 @@ local function getChoices(sList)
 	if sList == "attribute" then
 		for _,sName in ipairs(PartyManagerGURPS4e.ATTRIBUTES) do
 			local sTag = EffectManagerGURPS4e.getAttributeTag(sName);
-			add(sTag, sName, EffectManagerGURPS4e.getAttributeScore(sheet, sTag));
+			add(sTag, sName, EffectManagerGURPS4e.getAttributeScore(nodeSheet, sTag));
 		end
 	elseif sList ~= "" then
-		for _,node in ipairs(DB.getChildList(sheet, "abilities." .. sList)) do
+		for _,node in ipairs(DB.getChildList(nodeSheet, "abilities." .. sList)) do
 			local sName = StringManager.trim(DB.getValue(node, "name", ""));
 			if sName ~= "" then
 				add(DB.getName(node), sName, DB.getValue(node, "level", 0));
@@ -125,23 +125,22 @@ local function updateTarget()
 end
 
 local function populate(sRef, sPrevious)
-	local sList, choice = self.getValue(), window.rollchoice;
-	-- A matching name can appear or become ambiguous in another ability list.
+	local sList, cChoice = self.getValue(), window.rollchoice;
 	watch(_bWatchNames and "*" or sList);
 	local tItems = getChoices(sList);
 	local bEmpty = #tItems == 0;
-	choice.setItems(tItems);
-	if sRef == "" or not choice.hasValue(sRef) then
+	cChoice.setItems(tItems);
+	if sRef == "" or not cChoice.hasValue(sRef) then
 		local sPrompt = Interface.getString(bEmpty and "gurps_action_no_rolls" or "gurps_action_select_roll");
 		if (sPrevious or "") ~= "" then
 			sPrompt = sPrevious .. (_nFixed and (" (" .. _nFixed .. ")") or " (?)");
 		end
-		choice.addItem({ sValue = "", sText = sPrompt });
+		cChoice.addItem({ sValue = "", sText = sPrompt });
 	end
-	choice.setValue(sRef);
-	choice.setVisible(sList ~= "" or (sPrevious or "") ~= "");
-	choice.setReadOnly(_bLocked or bEmpty);
-	choice.setTooltipText(choice.getItemDataByValue(choice.getValue()).sText);
+	cChoice.setValue(sRef);
+	cChoice.setVisible(sList ~= "" or (sPrevious or "") ~= "");
+	cChoice.setReadOnly(_bLocked or bEmpty);
+	cChoice.setTooltipText(cChoice.getItemDataByValue(cChoice.getValue()).sText);
 	updateTarget();
 end
 
@@ -257,8 +256,8 @@ function onChoiceChanged()
 		end
 		self.onStepChanged();
 	else
-		local choice = window.rollchoice;
-		choice.setTooltipText(choice.getItemDataByValue(choice.getValue()).sText);
+		local cChoice = window.rollchoice;
+		cChoice.setTooltipText(cChoice.getItemDataByValue(cChoice.getValue()).sText);
 		updateTarget();
 	end
 end

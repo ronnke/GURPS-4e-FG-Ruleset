@@ -6,7 +6,6 @@
 -->
 
 <root>
-	<!-- Pending rolls belong to the attacker. Damage review below belongs to the defender. -->
 	<template name="sub_ct_section_damagerolls">
 		<list_ct_roll_prompts>
 			<class>ct_section_damageroll</class>
