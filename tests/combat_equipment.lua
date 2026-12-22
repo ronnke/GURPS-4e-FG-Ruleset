@@ -223,6 +223,24 @@ w.onInit()
 assert(not next(watched) and w.meleecombat.visible and not w.defenses.visible)
 w.onClose()
 print("PASS inventory-linked combat lists, equipment changes, manual entries, sheet locks and location DR")
+do
+	local wearer = {path = "npc.id-00002"}
+	local suit = DB.createChild(DB.createChild(wearer, "combat.defenseslist"))
+	suit.dr = "5"
+	local everywhere = { "Skull", "Face", "Eye", "Neck", "Torso", "Vitals", "Groin", "Arm", "Hand", "Leg", "Foot" }
+	for locations,bare in pairs({
+		["Suit"] = { Face = true, Eye = true },
+		["Suit, Full Face"] = { Eye = true },
+		["Full suit"] = { Skull = true, Face = true, Eye = true },
+	}) do
+		suit.locations = locations
+		for _,location in ipairs(everywhere) do
+			local dr = InjuryManager.getLocationDR(wearer, location)
+			assert(dr == (bare[location] and 0 or 5), string.format("%s on %s: got DR %s", locations, location, dr))
+		end
+	end
+end
+print("PASS armor suits protect every location they cover")
 
 -- Run the row menu scripts and CoreRPG's actual single-selection dialog.
 w.getClass = function() return "charsheet_combat_contents" end

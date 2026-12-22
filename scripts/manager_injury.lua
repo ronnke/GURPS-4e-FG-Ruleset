@@ -405,16 +405,16 @@ end
 
 local _tLocationWords = {
 	Eye = { "eye", "eyes" },
-	Skull = { "skull", "head", "all" },
+	Skull = { "skull", "head", "suit", "all" },
 	Face = { "face", "head", "all" },
-	Neck = { "neck", "all" },
-	Torso = { "torso", "body", "chest", "all" },
-	Vitals = { "vitals", "torso", "body", "chest", "all" },
-	Groin = { "groin", "body", "all" },
-	Arm = { "arm", "arms", "limbs", "all" },
-	Leg = { "leg", "legs", "limbs", "all" },
-	Hand = { "hand", "hands", "extremities", "all" },
-	Foot = { "foot", "feet", "extremities", "all" },
+	Neck = { "neck", "suit", "fullsuit", "all" },
+	Torso = { "torso", "body", "chest", "suit", "fullsuit", "all" },
+	Vitals = { "vitals", "torso", "body", "chest", "suit", "fullsuit", "all" },
+	Groin = { "groin", "body", "suit", "fullsuit", "all" },
+	Arm = { "arm", "arms", "limbs", "suit", "fullsuit", "all" },
+	Leg = { "leg", "legs", "limbs", "suit", "fullsuit", "all" },
+	Hand = { "hand", "hands", "extremities", "suit", "fullsuit", "all" },
+	Foot = { "foot", "feet", "extremities", "suit", "fullsuit", "all" },
 };
 
 local function getArmorDR(nodeActor, sHitLocation)
@@ -426,7 +426,7 @@ local function getArmorDR(nodeActor, sHitLocation)
 	local bHasLocations = false;
 	local nDR = 0;
 	for _,nodeDefense in ipairs(DB.getChildList(nodeActor, "combat.defenseslist")) do
-		local sLocations = DB.getValue(nodeDefense, "locations", ""):lower();
+		local sLocations = DB.getValue(nodeDefense, "locations", ""):lower():gsub("full%s+suit", "fullsuit");
 		if sLocations:match("%a") and CharCombatManager.isEntryVisible(nodeActor, nodeDefense) then
 			bHasLocations = true;
 			for sWord in sLocations:gmatch("%a+") do

@@ -98,7 +98,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Expand **Modifiers** for armor divisor, Hardened and Injury Tolerance. Edit **Injury** to override the result or use the calculated value again. **Resolve hit** processes a hit that causes no injury.
 - **Undo** reopens the last discarded or applied hit when it can be reversed safely. It is unavailable after a turn change, a subsequent change to the affected totals or effects, a spent effect, or an automatic follow-up roll. Undo does not erase chat messages.
 - Damage in parts, such as "1d imp, 2d cut", rolls each part as its own hit instead of one combined roll. A damage type after a comma, as in "6d cr, ex", belongs to the damage before it.
-- The CT damage window works out DR by hit location from equipped defenses. Layered armor adds (B286).
+- The CT damage window works out DR by hit location from equipped defenses. Layered armor adds (B286). A **Suit** covers everything except the face and eyes, and a **Full suit** leaves the whole head bare.
 - Damage dice use the dice skin for their damage type.
 - Weapon modes have a Skill field with defaults ("Broadsword, DX-5"), and the level follows the character's skills.
 - Melee modes store base damage ("sw+2 cut") and show dice from current thrust or swing.
