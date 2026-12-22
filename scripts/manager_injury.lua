@@ -315,28 +315,23 @@ function getWoundEffects(tWound)
 	local bEye = (sLocation == "Eye") or (sLocation == "Eye Only");
 	local nCripple = getCrippleThreshold(sLocation, nHP);
 	local nMajorWound = math.floor(nHP / 2) + 1;
-	local nEyeBlinding = math.floor(nHP / 10) + 1;
+	local bEyeBlinded = bEye and (nInjury > math.floor(nHP / 10));
 
 	if nCripple and (nInjury >= nCripple) then
 		tResult.bMajorWound = true;
 		tResult.bCrippled = true;
 		tResult.nKnockdown = 0;
-	elseif nInjury >= nMajorWound then
+	elseif bEyeBlinded or (nInjury >= nMajorWound) then
 		tResult.bMajorWound = true;
 		tResult.nKnockdown = _tKnockdownModifier[sLocation] or 0;
 		tResult.bMalesOnly = (sLocation == "Groin");
-		if bEye then
+		if bEyeBlinded then
 			tResult.sBlinded = "Eye blinded";
 		elseif (sLocation == "Face") and StringManagerGURPS4e.containsAny({ "cor" }, sDamageType) then
 			tResult.sBlinded = (nInjury > nHP) and "Both eyes blinded" or "One eye blinded";
 		end
-	elseif _tHeadAndVitals[sLocation] then
-		if bEye and (nInjury >= nEyeBlinding) then
-			tResult.nKnockdown = _tKnockdownModifier[sLocation];
-			tResult.sBlinded = "Eye blinded";
-		elseif getShockPenalty(nHP, nInjury) > 0 then
-			tResult.nKnockdown = _tKnockdownModifier[sLocation];
-		end
+	elseif _tHeadAndVitals[sLocation] and (getShockPenalty(nHP, nInjury) > 0) then
+		tResult.nKnockdown = 0;
 	end
 	return tResult;
 end

@@ -34,6 +34,18 @@ for _,case in ipairs({
 end
 print("PASS crippling and Diffuse limits only cap HP")
 
+for _,case in ipairs({
+	{"Skull", "cr", 2, 0}, {"Skull", "cr", 6, -10, true}, {"Face", "cut", 5, 0}, {"Face", "cut", 6, -5, true},
+	{"Vitals", "imp", 3, 0}, {"Vitals", "imp", 6, -5, true}, {"Eye", "imp", 1, 0}, {"Eye", "imp", 2, -10, true, "Eye blinded"},
+	{"Torso", "cut", 5}, {"Torso", "cut", 6, 0, true}, {"Groin", "cr", 5}, {"Groin", "cr", 6, -5, true},
+	{"Hand", "cut", 4, 0, true}, {"Skull", "cr", 0},
+}) do
+	local wound = injury.getWoundEffects({sHitLocation=case[1], sDamageType=case[2], sInjuryTolerance="None", nInjury=case[3], nHP=10})
+	local label = string.format("%d %s to the %s", case[3], case[2], case[1])
+	assert(wound.nKnockdown == case[4] and wound.bMajorWound == case[5] and wound.sBlinded == case[6], label)
+end
+print("PASS location knockdown penalties apply only to major wounds")
+
 local actor, chat
 ActorManager = {isPC = function() return true end, getCTNode = function(v) return v end, isRecordType = function() return false end, isEqual = rawequal}
 GameManager.getRecordFieldValue = function(v, k, d) return v[k] or d end
