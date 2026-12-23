@@ -234,6 +234,7 @@ These rules are easy to break and are not obvious from the code.
 **Actions**
 
 - Held and partly blocked rolls already have their final target groups. Resume them directly. Re-entering `actionRoll` would run the targeting callbacks a second time.
+- Register one database handler per path and event in each manager. If a change needs two updates, make both in that handler.
 - Each manager registers its roll handlers in onInit, and CoreRPG keeps the functions it was given. An extension that wraps a handler before then takes part automatically. One that wraps it later must register the handler again.
 - Bind a sequence only when a sheet roll is dispatched. A drag can be cancelled, saved as a hotkey or previewed first.
 - Hotkeys saved before `sKind` existed carry only the description.

@@ -1,5 +1,5 @@
 -- Exercise ability levels, defaults and library drops against a tree of in-memory records.
-local nodes, handlers = {}, {}
+local nodes, handlers, registered = {}, {}, {}
 local function resolve(node, path, create)
 	node = nodes[node] or node
 	if type(node) == "string" then
@@ -50,6 +50,8 @@ DB = {
 	end,
 	addHandler = function(path, event, fn)
 		local key = event .. ":" .. path
+		assert(not registered[key], "a manager registered two handlers for " .. key)
+		registered[key] = true
 		handlers[key] = handlers[key] or {}
 		table.insert(handlers[key], fn)
 	end,
@@ -69,8 +71,12 @@ ActorManager.isRecordType = function(node, kind) return node.path:match("^" .. k
 ActorManager.getCreatureNode = function(node) return node end
 CombatManager.resolveNode = function(node) return node end
 resolve("charsheet", nil, true)
-CharManager.onTabletopInit()
-CharAbilityManager.onTabletopInit()
+local function start(manager)
+	registered = {}
+	manager.onTabletopInit()
+end
+start(CharManager)
+start(CharAbilityManager)
 
 local function actor(path, dx)
 	local node = resolve(path, nil, true)
@@ -364,7 +370,7 @@ do
 	local pc = actor("charsheet.id-12", 12)
 	CharInventoryManager = { registerFieldUpdateCallback = function() end }
 	RecordDataManager = { getIDState = function() return true end }
-	CharCombatManager.onTabletopInit()
+	start(CharCombatManager)
 	local item = record(DB.createChild(resolve(pc, "inventorylist", true)),
 		{ name = "Bow", damage = "thr imp", acc = "2+1", range = "x15/x20", skill = "Bow" })
 	assert(CharCombatManager.addRangedEntry(pc, item, true))

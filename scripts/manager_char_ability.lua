@@ -31,19 +31,20 @@ function onTabletopInit()
 	end
 
 	local tDataFields = {
-		["skilllist"] = { "type", "points", "defaults", "level_adj", "points_adj" },
-		["spelllist"] = { "type", "points", "level_adj", "points_adj" },
-		["powerlist"] = { "type", "points", "defaults", "level_adj", "points_adj" },
-		["otherlist"] = { "otherlevel", "points", "defaults" },
+		["skilllist"] = { "type", "defaults", "level_adj" },
+		["spelllist"] = { "type", "level_adj" },
+		["powerlist"] = { "type", "defaults", "level_adj" },
+		["otherlist"] = { "otherlevel", "defaults" },
 	};
 	for sList,tFields in pairs(tDataFields) do
 		local sListPath = "charsheet.*.abilities." .. sList;
 		for _,sField in ipairs(tFields) do
 			DB.addHandler(sListPath .. ".*." .. sField, "onUpdate", CharAbilityManager.onAbilityDataChanged);
 		end
-		for _,sField in ipairs({ "level", "points", "points_adj" }) do
-			DB.addHandler(sListPath .. ".*." .. sField, "onUpdate", CharAbilityManager.onDefaultSourceChanged);
+		for _,sField in ipairs({ "points", "points_adj" }) do
+			DB.addHandler(sListPath .. ".*." .. sField, "onUpdate", CharAbilityManager.onAbilityPointsChanged);
 		end
+		DB.addHandler(sListPath .. ".*.level", "onUpdate", CharAbilityManager.onAbilityLevelChanged);
 		DB.addHandler(sListPath .. ".*.name", "onUpdate", CharAbilityManager.onAbilityNameChanged);
 		DB.addHandler(sListPath, "onChildDeleted", CharAbilityManager.onAbilityDeleted);
 	end
@@ -57,6 +58,12 @@ end
 
 function onAbilityDataChanged(nodeField)
 	CharAbilityManager.reconcileAbility(DB.getParent(nodeField));
+end
+
+function onAbilityPointsChanged(nodeField)
+	local nodeAbility = DB.getParent(nodeField);
+	CharAbilityManager.reconcileAbility(nodeAbility);
+	CharAbilityManager.reconcileDependentAbilities(nodeAbility);
 end
 
 function initAbilityNames()
@@ -110,7 +117,7 @@ function onAbilityNameChanged(nodeField)
 	updateDefaults(DB.getChild(nodeAbility, "..."), nodeAbility, sOldName, sNewName);
 end
 
-function onDefaultSourceChanged(nodeField)
+function onAbilityLevelChanged(nodeField)
 	CharAbilityManager.reconcileDependentAbilities(DB.getParent(nodeField));
 end
 
