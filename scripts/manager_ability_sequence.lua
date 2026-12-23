@@ -957,7 +957,6 @@ function handleResult(msg, bLocal, rOpening)
 	if not ActionContest.isEnabled(rSource) then
 		return;
 	end
-	tContext.bHostOnly = bPrivate;
 	tContext.bReportCap = not bLocal and tContext.nUncapped ~= nil and tUse.nCap ~= AbilityActionManager.getRollCap(tAction.nodeFirst);
 	local sOpponent = ActorManager.getCreatureNodeName(tTargets[1]);
 	local function validateContest(sAbility, bPrivateRoll)

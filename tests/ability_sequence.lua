@@ -1401,6 +1401,16 @@ do
 		idle()
 		OptionsManager.isOption = oldOption
 		print("PASS a returning player receives the waiting contest roll even with GM rolls hidden")
+		identities.Jo, shown = {}, nil
+		open(8)
+		records[pc.ct].hidden, identities.Jo = true, {"id-2"}
+		click(contest_tracker_roll,shown)
+		assert(#outgoing == 0 and #thrown == 1 and thrown[1].roll.bSecret, "a returning player was asked to roll against a hidden combatant")
+		step("ability",defender,10)
+		flush()
+		finish("success","Won; DX: -3; DR: 5",2,true,defender)
+		records[pc.ct].hidden = nil
+		print("PASS a combatant hidden while the contest waits keeps the roll with the GM")
 		userEvents.onLogin("Jo",false)
 		activeUsers, identities.Jo, a.actor, records[defender.path] = {}, nil, nil, nil
 		options.gm = "on"

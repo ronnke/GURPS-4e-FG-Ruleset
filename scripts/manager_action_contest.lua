@@ -176,7 +176,7 @@ function answerHost(sPath, bRoll)
 		return;
 	end
 	t.rRoll.bSecret = bPrivate;
-	local sOwner = not t.bTransferred and not t.tContext.bHostOnly and RequestManager.getActiveOwner(tTargets[1]);
+	local sOwner = not t.bTransferred and not bPrivate and RequestManager.getActiveOwner(tTargets[1]);
 	local sOwnerMode = sOwner and _tUserModes[sOwner] or "off";
 	if sOwnerMode ~= "off" then
 		t.sOwner, t.sRollMode = sOwner, sOwnerMode;
@@ -263,7 +263,7 @@ function start(rSource, rTarget, nodeStep, tContext, bPrivate, fnValidate, fnFin
 		return;
 	end
 	t.sSourceKind = sourceKind(rSource);
-	t.sOwner = not tContext.bHostOnly and RequestManager.getActiveOwner(rTarget) or nil;
+	t.sOwner = not bPrivate and RequestManager.getActiveOwner(rTarget) or nil;
 	if t.sOwner then
 		t.sRollMode = _tUserModes[t.sOwner] or "off";
 	else
