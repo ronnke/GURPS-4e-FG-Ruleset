@@ -112,8 +112,14 @@ function onListChanged()
 end
 
 function refreshPrompt()
-	if _bReady and not _bUpdating and _wCurrent then
-		_wCurrent.updatePrompt();
+	if not _bReady or _bUpdating then
+		return;
+	end
+	for _,w in ipairs(getWindows()) do
+		if self.onFilter(w) then
+			w.updatePrompt();
+			return;
+		end
 	end
 end
 

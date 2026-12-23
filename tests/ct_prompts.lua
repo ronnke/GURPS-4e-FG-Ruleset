@@ -175,9 +175,23 @@ watched["ct.actor.effects:onChildDeleted"]()
 watched["ct.actor.attributes:onChildUpdate"]()
 assert(hidden.visits == visits + 3)
 for _,path in ipairs({"late","mental","early","public","conscious"}) do assert(injury.hasPrompt(path)) end
+-- Fantasy Grounds closes a resolved row before it reports the list change.
+hidden.updatePrompt = function() error("refreshed a closed row") end
+for i,w in ipairs(injuries) do
+	if w == hidden then table.remove(injuries,i) break end
+end
+watched["ct.actor.attributes:onChildUpdate"]()
+injury.onListChanged()
+local nextRow
+for _,w in ipairs(injuries) do
+	if injury.onFilter(w) then nextRow = w end
+end
+visits = nextRow.visits
+watched["ct.actor.effects:onChildUpdate"]()
+assert(nextRow.visits == visits + 1)
 injury.onClose()
 assert(not next(watched))
-print("PASS effect and attribute changes refresh the visible injury row")
+print("PASS effect and attribute changes refresh the visible injury row and skip a row that has closed")
 print("PASS all prompted injury checks stay out of player tracker pages and remain in the GM tracker")
 print("PASS private and incomplete rolls excluded before counting, injury priority and live filtering")
 
