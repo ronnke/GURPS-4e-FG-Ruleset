@@ -441,11 +441,12 @@ do
 	local original, saved = spellAction.gurpsactions, targets
 	local oldMessage, oldSend, oldDisplay, oldString = ChatManager.createBaseMessage, Comm.deliverChatMessage,
 		ActorManager.resolveDisplayName, Interface.getString
-	local messages = {}
+	local messages, recipients = {}, {}
 	ChatManager.createBaseMessage = function() return {} end
-	Comm.deliverChatMessage = function(msg)
+	Comm.deliverChatMessage = function(msg, recipient)
 		assert(not msg.text:find("[Cap roll]", 1, true), msg.text)
 		table.insert(messages, msg)
+		recipients[msg] = recipient
 	end
 	ActorManager.resolveDisplayName = function(actor) return actor == pc and "Mage" or actor == b and "Scout" or "Guard" end
 	Interface.getString = function(key) return contestStrings[key] or key end
@@ -520,6 +521,7 @@ do
 	assert(messages[2].text == "[ATTRIBUTE]\nWILL (12)\n[ Success! ] by 2" and messages[2].dice == opposed.aDice, messages[2].text)
 	assert(messages[3].text == "[QUICK CONTEST]\nRestore vs WILL.\n[Success! by 3]", messages[3].text)
 	assert(messages[3].sender == "Mage vs Guard" and messages[3].font == "chat_record_share" and not messages[3].dice)
+	assert(not messages[3].secret and recipients[messages[3]] == nil)
 	assert(finish("success", "Won; DX: -3; DR: 5", 2).nMOV == 3)
 	seq.onStepResolved(a, nil, opposed)
 	idle()
@@ -856,6 +858,8 @@ do
 	assert(capped.tOpening.nTarget == 17 and capped.nUncapped == 21)
 	assert(messages[#messages].secret and messages[#messages].text == "[RESISTANCE]\nRestore vs WILL.\n[Success! by 2]")
 	assert(messages[#messages-1].secret and messages[#messages-2].secret)
+	assert(recipients[messages[#messages]] == "")
+	print("PASS private contest summaries go only to the GM and public ones go to everyone")
 	assert(messages[#messages-1].text:find("WILL (12+5)=(17)",1,true))
 	results.ability = nil
 	a.hidden, contest.contestcapenabled, contest.contestmod, spell.level = nil, 0, 0, 13
@@ -1769,7 +1773,7 @@ do
 				handlers[answer.type](answer)
 				handlers[answer.type](answer)
 				flush()
-				assert(#messages == before+3 and messages[#messages].secret, "hidden contest summary leaked")
+				assert(#messages == before+3 and messages[#messages].secret and recipients[messages[#messages]] == "", "hidden contest summary leaked")
 				if mode == "regular" then
 					finish("tie","Draw",0,true,defender)
 				else

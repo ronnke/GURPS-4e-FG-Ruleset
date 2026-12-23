@@ -419,10 +419,6 @@ function report(rSource, rTarget, t, bSecret)
 		table.insert(tLines, string.format(Interface.getString("gurps_action_contest_scores"),
 			tContext.tOpening.nTarget, tContext.nOriginalDefense, tContext.tActing.nTarget, tContext.nDefense));
 	end
-	local rMessage = ChatManager.createBaseMessage(rSource);
-	rMessage.font = "chat_record_share";
-	rMessage.sender = string.format("%s vs %s", ActorManager.resolveDisplayName(rSource), ActorManager.resolveDisplayName(rTarget));
-	rMessage.text = table.concat(tLines, "\n");
-	rMessage.secret = bSecret;
-	Comm.deliverChatMessage(rMessage);
+	local sSender = string.format("%s vs %s", ActorManager.resolveDisplayName(rSource), ActorManager.resolveDisplayName(rTarget));
+	ActionsManagerGURPS4e.outputResultSummary(sSender, table.concat(tLines, "\n"), not bSecret);
 end
