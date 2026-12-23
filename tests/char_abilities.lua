@@ -438,6 +438,23 @@ do
 		assert(combat.getSizeGridUnits(text) == size, text)
 	end
 	print("PASS vehicle HP accepts thousands separators and Size Modifiers accept notes")
+
+	local isRecordType, addFieldHandler = ActorManager.isRecordType, CombatManager.addAllCombatantFieldChangeHandler
+	ActorManager.isRecordType = function(_, kind) return kind == "vehicle" end
+	CombatManager.addAllCombatantFieldChangeHandler = function(field, event, fn)
+		DB.addHandler("combattracker.list.*." .. field, event, fn)
+	end
+	local resized = {}
+	ActorCommonManager = { onSizeChanged = function(node) table.insert(resized, node) end }
+	registered = {}
+	combat.initSizeSync()
+	combat.initVehicleSync()
+	local tank = resolve("combattracker.list.id-3", nil, true)
+	DB.setValue(tank, "sm", "string", "+4")
+	assert(DB.getValue(tank, "traits.sizemodifier") == "+4")
+	assert(#resized == 1 and resized[1] == tank, "expected one size update, got " .. #resized)
+	ActorManager.isRecordType, CombatManager.addAllCombatantFieldChangeHandler = isRecordType, addFieldHandler
+	print("PASS editing a vehicle's Size Modifier updates its size once")
 end
 
 do

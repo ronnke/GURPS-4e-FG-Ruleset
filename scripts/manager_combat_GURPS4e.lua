@@ -90,7 +90,7 @@ function initSizeSync()
 	if not Session.IsHost then
 		return;
 	end
-	for _,sField in ipairs({ "traits.sizemodifier", "traits.reach", "sm" }) do
+	for _,sField in ipairs({ "traits.sizemodifier", "traits.reach" }) do
 		CombatManager.addAllCombatantFieldChangeHandler(sField, "onUpdate", CombatManagerGURPS4e.onCombatantSizeFieldChanged);
 	end
 	DB.addHandler("charsheet.*.traits.sizemodifier", "onUpdate", CombatManagerGURPS4e.onCharSizeFieldChanged);
