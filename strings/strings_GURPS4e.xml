@@ -608,6 +608,7 @@
 	<string name="ct_damageroll_tooltip_clear">Clear this prompt without rolling damage</string>
 	<string name="damage_prompt_per_hit">%s per hit</string>
 	<string name="damage_prompt_returned">%s controls %s again and makes this damage roll.</string>
+	<string name="damage_prompt_returned_private">%s controls %s again. The attack or its result is hidden from players, so roll its damage manually.</string>
 	<string name="damage_prompt_changed">The attack or weapon has changed. Roll damage manually if needed.</string>
 	<string name="ct_defense_tooltip_clear">Clear this attack without rolling a defense</string>
 	<string name="ct_injuryroll_tooltip_clear">Remove without rolling</string>

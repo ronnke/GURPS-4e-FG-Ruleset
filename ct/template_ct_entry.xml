@@ -46,7 +46,7 @@
 				function handleDrop(draginfo)
 					if draginfo.getType() == "number" then
 						local rActor = ActorManager.resolveActor(window.getDatabaseNode());
-						InjuryManager.addToPool(rActor, "FP", draginfo.getNumberData());
+						InjuryManager.addFatigue(rActor, draginfo.getNumberData());
 					end
 				end
 			</script>
@@ -125,7 +125,7 @@
 				function handleDrop(draginfo)
 					if draginfo.getType() == "number" then
 						local rActor = ActorManager.resolveActor(window.getDatabaseNode());
-						InjuryManager.addToPool(rActor, "FP", draginfo.getNumberData());
+						InjuryManager.addFatigue(rActor, draginfo.getNumberData());
 					end
 				end
 			</script>

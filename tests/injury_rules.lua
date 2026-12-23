@@ -105,6 +105,12 @@ for _,case in ipairs({
 	assert(#preview == (case[4] > 0 and 2 or 1) and preview[#preview].nAfter == 10 - case[3])
 	assert(case[4] == 0 or preview[1].nAfter == 20 - case[4])
 end
+for _,case in ipairs({{8, 5, 13, 3}, {20, 3, 20, 3}, {5, -3, 2, 0}}) do
+	actor, chat = {hitpoints=20, injury=0, fatiguepoints=10, fatigue=case[1]}, {}
+	injury.addFatigue(actor, case[2])
+	assert(actor.fatigue == case[3] and actor.injury == case[4], "dropped fatigue follows the house rule")
+	assert(table.concat(chat, " ") == (case[4] > 0 and "HP" .. case[4] or ""))
+end
 actor, chat = {hitpoints=20, injury=0, fatiguepoints=0, fatigue=0}, {}
 injury.applyInjury(nil, actor, "FP", 4, "")
 assert(actor.fatigue == 4 and actor.injury == 0)

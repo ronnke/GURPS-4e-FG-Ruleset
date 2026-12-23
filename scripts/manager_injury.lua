@@ -1023,6 +1023,14 @@ function addToPool(rActor, sPool, nAmount)
 	return true, nBefore, nAfter;
 end
 
+function addFatigue(rActor, nAmount)
+	local nLoss, nFatigueInjury = InjuryManager.getFatigueLoss(rActor, nAmount);
+	InjuryManager.addToPool(rActor, "FP", nLoss);
+	if nFatigueInjury > 0 then
+		InjuryManager.applyInjury(nil, rActor, "HP", nFatigueInjury, Interface.getString("damage_note_fatigueinjury"));
+	end
+end
+
 function updatePool(v, sPool)
 	local rActor = ActorManager.resolveActor(v);
 	if not hasPool(rActor, sPool) then

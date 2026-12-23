@@ -47,10 +47,12 @@ local function returnToOwner(t)
 	if not sOwner then
 		return false;
 	end
+	local sNotice = "damage_prompt_returned_private";
 	if AttackResolutionManager.isPublic(rAttacker, rDefender, t.bSecret) then
+		sNotice = "damage_prompt_returned";
 		sendToOwner(t, rAttacker, sOwner);
 	end
-	ChatManager.SystemMessage(string.format(Interface.getString("damage_prompt_returned"), sOwner, ActorManager.resolveDisplayName(rAttacker)));
+	ChatManager.SystemMessage(string.format(Interface.getString(sNotice), sOwner, ActorManager.resolveDisplayName(rAttacker)));
 	return true;
 end
 

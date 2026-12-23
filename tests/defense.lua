@@ -2335,6 +2335,24 @@ do
 			assert(#rolls==1 and rolls[1].source==pc and rolls[1].target==other and #packets==0)
 			online=true
 			rolls={}
+			-- The player returns while the GM still has the damage row.
+			gmDamage="prompt"
+			local showPending,showSystem,sPending,sNotice=WindowManagerGURPS4e.showPendingAction,ChatManager.SystemMessage
+			WindowManagerGURPS4e.showPendingAction=function(sPath) sPending=sPath end
+			ChatManager.SystemMessage=function(s) sNotice=s end
+			for _,private in ipairs({false,true}) do
+				online=false
+				Session.IsHost=true
+				queue.outputAttackResult({secret=private},pc,other,ActionMelee.getRoll(pc,mode.path),4,13)
+				take("criticalhit",1)
+				online=true
+				DamagePromptManager.answerHost(sPending,true)
+				assert(not DB.findNode(sPending) and #rolls==0 and #packets==(private and 0 or 1))
+				assert(sNotice:find("manually",1,true)~=nil==private,sNotice)
+				packets={}
+			end
+			WindowManagerGURPS4e.showPendingAction,ChatManager.SystemMessage=showPending,showSystem
+			gmDamage="on"
 			playerAttack(1)
 			take("criticalhit",1)
 			deliver("gurpsdamageprompt")
