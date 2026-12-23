@@ -272,11 +272,10 @@ do
 	AttackResultChat.onInit()
 	local messages = {}
 	Comm = {deliverOOBMessage=function(msg) assert(msg.type=="actionrollcomplete") end}
-	Comm.addChatMessage = function(msg)
-		assert(Session.IsHost and msg.secret and not msg.dice)
+	Comm.deliverChatMessage = function(msg,user)
+		assert(Session.IsHost and user=="" and msg.secret and not msg.dice)
 		table.insert(messages, msg.text)
 	end
-	Comm.deliverChatMessage = function() error("attack summaries are off by default") end
 	local option = assert(settings.AUTOATTACKRES)
 	assert(defenseStrings.option_label_AUTOATTACKRES=="GURPS: Automate Attack Resolution")
 	assert(defenseStrings.option_label_AUTOINJROLL=="GURPS: Automate Injury Resolution")
@@ -792,8 +791,15 @@ do
 		local roll = {sType=rangedMode and "ranged" or "melee",sNode=(rangedMode or mode).path,
 			aDice={{result=die},{result=die},{result=die}}}
 		local msg = {secret=secret}
+		local output, shown = ActionsManagerGURPS4e.outputRollMessage, false
+		ActionsManagerGURPS4e.outputRollMessage = function(...)
+			assert(#DB.getChildList(pc,"gurps_defense_results")==0, "the dice must reach chat before the result is submitted")
+			shown = true
+			return output(...)
+		end
 		queue.outputAttackResult(msg,pc,other,roll,die*3,13,rangedMode and 99 or nil)
-		assert(not next(resolved))
+		ActionsManagerGURPS4e.outputRollMessage = output
+		assert(shown and not next(resolved))
 		Session.IsHost = true
 		for _,entry in ipairs(DB.getChildList(pc,"gurps_defense_results")) do
 			handlers["charsheet.*.gurps_defense_results.*onUpdate"](entry)
@@ -945,7 +951,7 @@ do
 	print("PASS resolution results for player defenses, legacy acknowledgements, cleared entries and remaining burst hits")
 
 	do
-		local add, deliver = Comm.addChatMessage, Comm.deliverChatMessage
+		local deliver = Comm.deliverChatMessage
 		local results = {}
 		ActorManager.isFaction = function(v,f) return v==pc and f=="friend" end
 		ActorManager.isVisible = function(v) return not ActorManager.getCTNode(v).hidden end
@@ -955,8 +961,10 @@ do
 			assert(not msg.dice and not msg.type and msg.sender=="Stranger ► Knight")
 			table.insert(results,msg)
 		end
-		Comm.addChatMessage = function(msg) capture(msg,true) end
-		Comm.deliverChatMessage = function(msg,user) assert(user==nil); capture(msg,false) end
+		Comm.deliverChatMessage = function(msg,user)
+			assert(user==nil or user=="")
+			capture(msg,user=="")
+		end
 		local function check(private, text, hits)
 			local msg = assert(table.remove(results,1))
 			local header = "[ATTACK] Test (Strike)" .. (hits and (" ["..hits.." HITS]") or "")
@@ -1141,7 +1149,7 @@ do
 		open(other,17)
 		assert(#results==0 and not next(resolved))
 		audience="off"
-		Comm.addChatMessage,Comm.deliverChatMessage=add,deliver
+		Comm.deliverChatMessage=deliver
 		ActorManager.isFaction,ActorManager.isVisible,ActorManager.resolveDisplayName=nil,nil,nil
 		print("PASS final chat skips cancelled, unreported and disabled results")
 	end

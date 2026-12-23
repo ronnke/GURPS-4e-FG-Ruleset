@@ -241,7 +241,7 @@ function onPlayerAttackResult(nodeResult)
 	recordAttack(tAttack, tResult.sDefender, rAttacker, getDefenseRequirement(tAttack));
 end
 
-local function submitPlayerAttack(sKey, tAttack, sDefender, rSource, rRoll)
+local function getPlayerAttackResult(sKey, tAttack, sDefender, rSource, rRoll)
 	if not RequestManager.ownsPC(rSource) then
 		return;
 	end
@@ -255,9 +255,7 @@ local function submitPlayerAttack(sKey, tAttack, sDefender, rSource, rRoll)
 		nShotsFired = rRoll.nShotsFired,
 	});
 	if sData then
-		local sPath = DB.getPath(ActorManager.getCreatureNode(rSource), PLAYER_RESULTS, sKey);
-		DB.setValue(sPath, "string", sData);
-		return sPath;
+		return DB.getPath(ActorManager.getCreatureNode(rSource), PLAYER_RESULTS, sKey), sData;
 	end
 end
 
@@ -276,19 +274,22 @@ function outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, 
 	};
 	local sDefender = ActorManager.getCTNodeName(rTarget);
 	local bNeedsDefense, nFollowUp = getDefenseRequirement(tAttack);
+	local sPlayerData;
 	if bNeedsDefense or (sDefender ~= "" and AttackResolutionManager.isEnabled(rSource)) then
 		local sKey = string.format("attack-%d-%d-%s", os.time(), math.random(1, 1000000000), RequestManager.nextId());
 		if Session.IsHost then
 			tAttack.sResult = sKey;
 		else
-			tAttack.sResult = submitPlayerAttack(sKey, tAttack, sDefender, rSource, rRoll);
+			tAttack.sResult, sPlayerData = getPlayerAttackResult(sKey, tAttack, sDefender, rSource, rRoll);
 		end
 	end
 	if rMessage then
 		rMessage.type = CHAT_ATTACK_PREFIX .. rRoll.sType .. ":" .. (bNeedsDefense and tAttack.sResult or "-");
 		RollPresentationManager.presentRoll(rRoll, rMessage);
 	end
-	if Session.IsHost and tAttack.sResult then
+	if sPlayerData then
+		DB.setValue(tAttack.sResult, "string", sPlayerData);
+	elseif Session.IsHost and tAttack.sResult then
 		recordAttack(tAttack, sDefender, rSource, bNeedsDefense, nFollowUp);
 	end
 end

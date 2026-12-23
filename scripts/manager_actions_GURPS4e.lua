@@ -736,7 +736,7 @@ function outputResultSummary(sSender, sText, bPublic)
 	if bPublic then
 		Comm.deliverChatMessage(rMessage);
 	else
-		Comm.addChatMessage(rMessage);
+		Comm.deliverChatMessage(rMessage, "");
 	end
 end
 

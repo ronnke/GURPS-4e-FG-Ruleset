@@ -30,7 +30,6 @@ CombatManager.isCTHidden=function(a) return a.hidden end
 Comm = {
 	deliverOOBMessage=function(m) table.insert(wire,m) end,
 	deliverChatMessage=function(m,user) table.insert(chat,{msg=m,user=user}) end,
-	addChatMessage=function(m) table.insert(chat,{msg=m,localOnly=true}) end,
 }
 ActionsManager.createActionMessage=function(_,r) return {text=r.sDesc,dice=r.aDice,secret=r.bSecret} end
 local injury, queue = ActionInjury, InjuryRollQueueManager
@@ -56,7 +55,7 @@ local function check(text,private)
 	local summary=chat[2].msg
 	assert(summary.text==text,summary.text)
 	assert(summary.font=="chat_record_share" and summary.sender=="Knight" and not summary.dice and not summary.type)
-	assert(summary.secret==private and (chat[2].localOnly or false)==private)
+	assert(summary.secret==private and (chat[2].user=="")==private)
 	chat={}
 end
 for _,case in ipairs({
