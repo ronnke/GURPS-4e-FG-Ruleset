@@ -1032,7 +1032,6 @@
 	<string name="gurps_action_margin_missing">Effect skipped. [MOS] and [MOF] require an opening roll. Run the full sequence.</string>
 	<string name="gurps_action_margin_invalid">Effect skipped. Check the margin expression. Use [MOS], [-MOF], [MOV], [MOS3], [MOS*2], [MOS/2] or [MOS^/2].</string>
 
-	<string name="tab_gurps_party">GM</string>
 	<string name="gurps_party_member">Party member</string>
 	<string name="gurps_party_count">Party size  %d</string>
 	<string name="gurps_party_points">%d pts</string>
@@ -1065,12 +1064,6 @@
 	<string name="gurps_party_roll_skill">Roll the selected skill for the party</string>
 	<string name="gurps_party_missing">No match</string>
 	<string name="gurps_party_ambiguous">Multiple matches</string>
-	<string name="gurps_party_notes">Private GM notes</string>
-	<string name="gurps_party_add">Add resource</string>
-	<string name="gurps_party_resource">Resource name</string>
-	<string name="gurps_party_current_label">Current</string>
-	<string name="gurps_party_current">Current value</string>
-	<string name="gurps_party_maximum">Maximum value</string>
 
 	<string name="gurps_sequence_run_hint">Run this sequence in the order shown.</string>
 	<string name="gurps_sequence_empty">Add a roll or set a step to Always to run this sequence.</string>

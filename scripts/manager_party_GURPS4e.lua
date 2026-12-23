@@ -5,29 +5,6 @@
 
 ATTRIBUTES = { "ST", "DX", "IQ", "HT", "Will", "Per" };
 
-local ENABLE_GM_TAB = false;
-
-function onInit()
-	if ENABLE_GM_TAB and Session.IsHost then
-		WindowTabManager.registerTab("partysheet_host", { sName = "gurps", sTabRes = "tab_gurps_party", sClass = "ps_gurps" });
-	end
-end
-
-function getPrivateNode(nodePS)
-	if not Session.IsHost then
-		return;
-	end
-	local nodeChar = PartyManager.mapPStoChar(nodePS);
-	local sID = nodeChar and DB.getPath(nodeChar):match("^charsheet%.([%w_%-]+)$");
-	if sID then
-		local nodeRoot = DB.createNode("gurpsgm");
-		if DB.isPublic(nodeRoot) then
-			DB.setPublic(nodeRoot, false);
-		end
-		return DB.createChild(nodeRoot, sID);
-	end
-end
-
 function getRoll(rActor, sQuery, bSkill)
 	local nodeChar = rActor and ActorManager.getCreatureNode(rActor);
 	local sName = StringManager.trim(sQuery or ""):lower();

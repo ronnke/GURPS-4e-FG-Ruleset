@@ -10,9 +10,8 @@ CombatManager.isCTHidden = function() return false end
 CombatManager.isTrackerCT = function() return false end
 DiceRollManager.resolveAction = noop
 DiceRollManager.getActorDiceSkin = noop
-local handlers, messages, tabs = {}, {}, {}
+local handlers, messages = {}, {}
 OOBManager = { registerOOBMsgHandler = function(key, fn) handlers[key] = fn end }
-WindowTabManager = { registerTab = function(key, data) tabs[key] = data end }
 Comm = { deliverOOBMessage = function(msg) table.insert(messages, msg) end }
 local nodes, roster = {}, {}
 local function record(path, data)
@@ -39,8 +38,6 @@ DB = {
 		return node.parent.parent
 	end,
 	createNode = function(path) return nodes[path] or record(path, {}) end,
-	isPublic = function(node) return node.public end,
-	setPublic = function(node, value) node.public = value end,
 	createChild = function(node, key)
 		key = key or tostring(#node + 1)
 		local path = node.path .. "." .. key
@@ -66,24 +63,12 @@ local a = record("charsheet.id-1", { pc = true, ["attributes.perception"] = 13 }
 local b = record("charsheet.id-2", { pc = true, ["attributes.perception"] = 9 })
 roster = { {link = a.path}, {link = b.path}, {link = "charsheet.missing"} }
 local ps, aa = PartyManagerGURPS4e, AbilityActionManager
-ps.onInit()
 ps.rollParty("Per", true)
-assert(not next(tabs) and not ps.getPrivateNode(roster[1]) and not nodes.gurpsgm)
 EffectQueryManager.onInit()
 EffectVarManager.type = function(n) return type(n) == "table" and "databasenode" or type(n) end
 EffectVarManager.onInit()
 Session.IsHost = true
 EffectManagerGURPS4e.onInit()
-ps.onInit()
-assert(not next(tabs) and not nodes.gurpsgm)
-record("gurpsgm", {public = true})
-local private = ps.getPrivateNode(roster[1])
-assert(private.path == "gurpsgm.id-1" and nodes.gurpsgm.public == false)
-private.notes = "Secret"
-assert(ps.getPrivateNode({link = a.path}).notes == "Secret")
-assert(not a.notes and not roster[1].notes and not ps.getPrivateNode(roster[2]).notes)
-assert(not ps.getPrivateNode(roster[3]))
-print("PASS GM tab disabled for host and clients, private records and relinking")
 
 aa.onInit()
 ActionAbility.onInit()
