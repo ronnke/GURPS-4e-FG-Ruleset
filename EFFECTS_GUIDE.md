@@ -166,8 +166,6 @@ Orc ► Knight
 
 The **[DEFENSE]** line shows the defense type and margin, including success by zero. The last line shows the attack outcome. Misses and single critical hits resolve immediately without a defense line. Other attacks wait for a defense. **Later** leaves the attack open. Clearing it posts no outcome.
 
-For testing, **GURPS: Attack Resolution Diagnostics (GM)** adds a separate private report with both checks and remaining hits. Turn diagnostics off to see just the normal results.
-
 With automation on, a player can roll Dodge, Block, Parry or a weapon parry from their sheet. The GM receives the dice and modified defense score and the ruleset resolves the matching attack. If several opponents have attacked you, target the attacker you are defending against. The oldest pending attack from that opponent is used.
 
 A successful defense against a single hit produces **DEFENDED**. A failed defense produces **HIT** for an ordinary attack. With automatic attack resolution off, sheet defenses simply close their matching entries.

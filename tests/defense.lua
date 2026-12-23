@@ -268,21 +268,15 @@ do
 	assert(defenseStrings.option_label_PROMPTCONTEST=="GURPS: Automate Contest Rolls")
 	print("PASS GM and player Per User settings offer On, Prompt and Off for contest, damage and injury rolls, defaulting to Off")
 	AttackResultChat.onInit()
-	AttackDiagnostics.onInit()
-	assert(not settings.ATTACKDIAG)
 	Session.IsHost = true
 	AttackResultChat.onInit()
-	AttackDiagnostics.onInit()
-	local diag = assert(settings.ATTACKDIAG)
-	assert(diag.bLocal and diag.sGroupRes == "option_header_combat" and diag.tCustom.default == "off")
-	assert(defenseStrings.option_label_ATTACKDIAG)
-	local diagnostics, messages = diag.tCustom.default, {}
+	local messages = {}
 	Comm = {deliverOOBMessage=function(msg) assert(msg.type=="actionrollcomplete") end}
 	Comm.addChatMessage = function(msg)
 		assert(Session.IsHost and msg.secret and not msg.dice)
 		table.insert(messages, msg.text)
 	end
-	Comm.deliverChatMessage = function() error("diagnostics must never broadcast") end
+	Comm.deliverChatMessage = function() error("attack summaries are off by default") end
 	local option = assert(settings.AUTOATTACKRES)
 	assert(defenseStrings.option_label_AUTOATTACKRES=="GURPS: Automate Attack Resolution")
 	assert(defenseStrings.option_label_AUTOINJROLL=="GURPS: Automate Injury Resolution")
@@ -314,7 +308,6 @@ do
 	OptionsManager.isOption = function(k,v)
 		assert(k ~= "AUTORAPIDDEF", "legacy rapid-fire preferences must be ignored")
 		return (k=="REVL" and v==reveal) or (Session.IsHost and k=="PROMPTDEF" and v=="prompt")
-			or (k == "ATTACKDIAG" and diagnostics == v)
 			or (k == "SHOWATTACKRES" and audience == v)
 	end
 	OptionsManager.registerCallback = function(k,f) assert(k == "AUTOATTACKRES"); changed = f end
@@ -893,85 +886,63 @@ do
 	print("PASS player attack resolution uses validated weapon and dice, leaving off-mode chat and transport unchanged")
 
 	assert(#messages == 0)
-	diagnostics = "on"
 	open(foe,17)
 	assert(#messages == 0 and not next(resolved))
 	value = "all"; changed()
-	local originalName = ActorManager.getDisplayName
-	ActorManager.getDisplayName = function(v)
-		local s = path(v)
-		if s == ct.path then return "Knight" end
-		if s == other.path then return "Orc" end
-		return "Goblin"
-	end
 	Interface.getString = function(k) return defenseStrings[k] or k end
-	local function summary(...)
-		local text = table.remove(messages,1)
-		assert(text and #messages == 0 and not text:find("combattracker",1,true))
-		for _,fragment in ipairs({...}) do assert(text:find(fragment,1,true),text) end
+	local function check(t, attackMargin, defense, defenseMargin)
+		assert(#messages == 0 and t.tAttack.nMargin == attackMargin and t.sDefense == defense)
+		assert((t.tDefense and t.tDefense.nMargin) == defenseMargin)
 	end
 	open(other,9)
 	assert(#messages == 0)
 	sheet("weaponparry")
 	local duplicate = thrown
 	finish()
-	t = take("defended",0)
-	summary("[Attack] Orc ► Knight","[Attack] Success by 4 (9 vs 13)",
-		"[Defense] Parry — Success by 1 (10 vs 11)","[Resolution] DEFENDED","[Remaining Hits] 0")
+	check(take("defended",0),4,"parry",1)
 	queue.onDefenseResult(pc,duplicate)
-	Session.IsHost = false
-	AttackDiagnostics.onResolved(t)
-	assert(#messages == 0)
-	Session.IsHost = true
+	assert(not next(resolved))
 	open(foe,10,nil,true)
 	queue.performPending(pending()[1],"dodge")
 	finish()
-	assert(take("hit",1).bSecret)
-	summary("Dodge — Failure by 1 (10 vs 9)","[Resolution] HIT","[Remaining Hits] 1")
+	t = take("hit",1)
+	assert(t.bSecret)
+	check(t,3,"dodge",-1)
 	open(foe,17)
-	take("miss",0)
-	summary("[Attack] Goblin ► Knight","Critical failure by 4","[Resolution] MISS","[Remaining Hits] 0")
+	t = take("miss",0)
+	check(t,-4)
+	assert(t.tAttack.bCriticalFailure)
 	open(foe,4)
-	take("criticalhit",1)
-	summary("Critical success by 9","[Resolution] CRITICAL HIT","[Remaining Hits] 1")
-	print("PASS diagnostics use CoreRPG local secret chat once per resolution, with host-only settings and both switches required")
+	t = take("criticalhit",1)
+	check(t,9)
+	assert(t.tAttack.bCriticalSuccess)
+	print("PASS each GM resolution reports both checks once and stays out of chat while summaries are off")
 
 	open(other,10)
 	Session.IsHost = false
 	sheet("dodge")
 	finish()
-	take("defended",0)
-	summary("[Defense] Dodge — Success by 1 (10 vs 11)","[Resolution] DEFENDED","[Remaining Hits] 0")
+	check(take("defended",0),3,"dodge",1)
 	open(foe,10)
 	Session.IsHost = false
 	sheet("weaponparry")
 	finish()
-	take("hit",1)
-	summary("[Defense] Parry — Failure by 1 (10 vs 9)","[Resolution] HIT","[Remaining Hits] 1")
+	check(take("hit",1),3,"parry",-1)
 	open(other,10)
 	local legacy = create(path(pc,"gurps_defense_answers",DB.getName(pending()[1])))
 	legacy.value = ct.path
 	queue.onPlayerDefenseResult(legacy)
-	take("unreported")
-	summary("[Defense] Result unavailable","[Resolution] UNREPORTED","[Remaining Hits] Unknown")
+	check(take("unreported"),3)
 	open(other,10)
 	queue.removePending(pending()[1])
-	take("cancelled")
-	summary("[Resolution] CANCELLED","[Remaining Hits] N/A")
+	check(take("cancelled"),3)
 	for _,total in ipairs({9,4}) do
 		open(other,total,3)
 		queue.performPending(pending()[1],"dodge")
 		finish()
-		take(total==4 and "criticalhit" or "hit",1)
-		summary("Dodge — Success by 1",total==4 and "[Resolution] CRITICAL HIT" or "[Resolution] HIT","[Remaining Hits] 1")
+		check(take(total==4 and "criticalhit" or "hit",1),13-total,"dodge",1)
 	end
-	open(other,10)
-	diagnostics = "off"
-	sheet("dodge")
-	finish()
-	take("defended",0)
-	assert(#messages == 0)
-	print("PASS GM diagnostics for player defenses, legacy acknowledgements, cleared entries and remaining burst hits")
+	print("PASS resolution results for player defenses, legacy acknowledgements, cleared entries and remaining burst hits")
 
 	do
 		local add, deliver = Comm.addChatMessage, Comm.deliverChatMessage
@@ -1174,7 +1145,6 @@ do
 		ActorManager.isFaction,ActorManager.isVisible,ActorManager.resolveDisplayName=nil,nil,nil
 		print("PASS final chat skips cancelled, unreported and disabled results")
 	end
-	ActorManager.getDisplayName = originalName
 	Interface.getString = identity
 
 	-- Use the actual CoreRPG dialog queue, shared window and button scripts.
@@ -1988,8 +1958,8 @@ do
 			queue.onDefenseResult(other,{sPendingDefense=entry.path,sType=kind or "dodge",nTotal=total,nTarget=11})
 		end
 		do
-			local oldAudience,oldDiagnostics=audience,diagnostics
-			audience,diagnostics="all","off"
+			local oldAudience=audience
+			audience="all"
 			playerAttack(3)
 			withDisplayFailure(Comm,"deliverChatMessage",{"attack summary"},function()
 				defend(12)
@@ -1997,14 +1967,8 @@ do
 			take("hit",1)
 			assert(#packets==1)
 			deliver("gurpsdamageprompt")
-			audience,diagnostics="off","on"
-			playerAttack(3)
-			withDisplayFailure(ChatManager,"SystemMessage",{"attack diagnostics"},function() defend(12) end)
-			take("hit",1)
-			assert(#packets==1)
-			deliver("gurpsdamageprompt")
-			audience,diagnostics=oldAudience,oldDiagnostics
-			print("PASS failed attack summaries and diagnostics still let the damage listener send one prompt")
+			audience=oldAudience
+			print("PASS a failed attack summary still lets the damage listener send one prompt")
 		end
 		playerAttack(1)
 		take("criticalhit",1)

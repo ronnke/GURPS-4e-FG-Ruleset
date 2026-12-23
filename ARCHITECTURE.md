@@ -62,7 +62,7 @@ The host reads the ordered steps once per sequence start and builds all possible
 
 ### Roll presentation
 
-GURPS result handlers call `RollPresentationManager.present` around message construction or delivery when a display error could interrupt resolution. The guard logs only a fixed category, omits the exception and never retries a delivery. Attack handlers use the normal message builder's totals and fall back to `ActionsManagerGURPS4e.getCheckValues` if it fails. The summary and diagnostic listeners guard their own output so the next listener can run.
+GURPS result handlers call `RollPresentationManager.present` around message construction or delivery when a display error could interrupt resolution. The guard logs only a fixed category, omits the exception and never retries a delivery. Attack handlers use the normal message builder's totals and fall back to `ActionsManagerGURPS4e.getCheckValues` if it fails. The summary listener guards its own output so the next listener can run.
 
 Keep rules, database changes, OOB submissions and CoreRPG dispatch outside this guard. Extensions can still wrap the public GURPS message functions. CoreRPG retains its result and post-resolution callbacks.
 
@@ -76,7 +76,7 @@ The host's `AttackResultChat` listener reads `SHOWATTACKRES` at resolution time.
 
 CoreRPG sets the secret flag on GM dice at launch when `REVL` is off. Attack, defense, damage, injury and contest opening modifiers mark ordinary GM rolls with `bGurpsHiddenDice` before launch. This preserves eligibility for player prompts and [public PC injury results](#injury-rolls-and-prompt-visibility). Only the GM can drop a hidden GM chat roll onto another target.
 
-The temporary `AttackDiagnostics` listener registers `ATTACKDIAG` only on the host. The option is local and defaults to Off. With automation and diagnostics enabled, it formats one GM-only `ChatManager.SystemMessage` per completed context independently of `SHOWATTACKRES`. The persistent attack counter stays internal for queue ordering and matching defenses to attacks.
+The persistent attack counter stays internal for queue ordering and matching defenses to attacks.
 
 | `sOutcome` | Meaning |
 |---|---|

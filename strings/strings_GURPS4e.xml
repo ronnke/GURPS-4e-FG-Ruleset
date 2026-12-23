@@ -23,7 +23,6 @@
 	<string name="tab_traits">Traits</string>
 
 	<!-- Options -->
-	<string name="option_label_ATTACKDIAG">GURPS: Attack Resolution Diagnostics (GM)</string>
 	<string name="option_label_PROMPTDEF">GURPS: Automate Active Defense Rolls</string>
 	<string name="option_label_PROMPTDMG">GURPS: Automate Damage Rolls</string>
 	<string name="option_label_PROMPTCONTEST">GURPS: Automate Contest Rolls</string>
@@ -73,20 +72,6 @@
 	<string name="attack_result_outcome_miss">MISS</string>
 	<string name="attack_result_outcome_criticalhit">CRITICAL HIT</string>
 	<string name="attack_result_outcome_defended">DEFENDED</string>
-	<string name="attack_result_outcome_cancelled">CANCELLED</string>
-	<string name="attack_result_outcome_unreported">UNREPORTED</string>
-
-	<!-- Temporary GM diagnostics -->
-	<string name="attack_diag_header">[Attack] %s &#9658; %s</string>
-	<string name="attack_diag_attack">[Attack] %s</string>
-	<string name="attack_diag_defense">[Defense] %s &#8212; %s</string>
-	<string name="attack_diag_undefended">[Defense] Not defended</string>
-	<string name="attack_diag_unavailable">[Defense] Result unavailable to GM</string>
-	<string name="attack_diag_check">%s (%d vs %d)</string>
-	<string name="attack_diag_resolution">[Resolution] %s</string>
-	<string name="attack_diag_hits">[Remaining Hits] %s</string>
-	<string name="attack_diag_na">N/A</string>
-	<string name="attack_diag_unknown">Unknown</string>
 
 	<!-- Library: record types -->
 	<string name="library_recordtype_empty_ability">&#171; New Ability &#187;</string>

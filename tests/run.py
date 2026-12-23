@@ -97,7 +97,7 @@ for suite in (
     if suite == "tests/defense.lua":
         load_manager("ChatManager", core_chat, managers["ChatManager"])
         load_manager("OptionsManager", core_options, managers["OptionsManager"])
-        runtime.globals().defenseStrings = strings_for(runtime, "attack_diag_", "attack_result_", "ct_label_", "option_label_ATTACKDIAG",
+        runtime.globals().defenseStrings = strings_for(runtime, "attack_result_", "ct_label_",
                                                       "option_label_SHOWATTACKRES", "option_val_gm_only",
                                                       "defense_prompt_", "defense_message_", "damage_prompt_", "option_label_PROMPT", "option_label_AUTO",
                                                       "option_val_gurps_prompt", "injuryroll_",

@@ -160,7 +160,6 @@
 	<script name="RequestManager" file="scripts/manager_request.lua" />
 	<script name="AttackResolutionManager" file="scripts/manager_attack_resolution.lua" />
 	<script name="AttackResultChat" file="scripts/manager_attack_result_chat.lua" />
-	<script name="AttackDiagnostics" file="scripts/manager_attack_diagnostics.lua" />
 	<script name="DefenseQueueManager" file="scripts/manager_defense_queue.lua" />
 
 	<!-- Campaign migration, sharing and desktop support -->
