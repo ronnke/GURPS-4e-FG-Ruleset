@@ -2,13 +2,13 @@
 
 ## Integration audit
 
-Reviewed against the installed CoreRPG and 5E archives. No archive is modified. Order follows the original base.xml registrations. Each retained assignment below is a function wrapper except the slot replacement. Hook names refer to the scripts in the installed CoreRPG archive. Recheck these contracts on upgrade.
+Last checked against CoreRPG and 5E dated 2026-10-06, the date in the announcement in each `base.xml`. No archive is modified. Rows are grouped by owner. Each retained assignment below is a function wrapper except the slot replacement. Hook names refer to the scripts in the installed CoreRPG archive. Recheck these contracts on upgrade.
 
 | Owner and assigned function | Native path and reason to retain the assignment | Regression check |
 |---|---|---|
 | Effects · EffectManager.parseEffectCompSimple | No component parse hook. Normalise GURPS dice, then augment the native component with set, scale, disable and rounding data. A query hook would miss edits and text rebuilds. | Effect expressions |
 | Effects · EffectManager.rebuildParsedEffectCompSimple | Native rebuild drops custom amount notation. Return original text for these components only. | Round trips |
-| Effects · ActorEffectManager.evalEffectTagsBonus | onActorGetBonus runs after Core parses H as half. Protect HT, HP and rounding words before lookup. | Bracket scores |
+| Effects · ActorEffectManager.evalEffectTagsBonus | onActorGetBonus runs after Core parses H as half. Protect HT, HP and rounding words before lookup. Margin tags (`[MOS]`, `[MOF]`, `[MOV]`) still unresolved at this point give no value and record an error on the effect. | Bracket scores |
 | Effects · EffectVarManager.onEffectAddSetupDuration | setUnitDurationMult handles minutes. Native setup clears units before onEffectPreAdd, losing hours and days. | Time units and counters |
 | Effects · EffectQueryManager.getConditionalCheckFromDescriptor | setConditionalCheck descriptors match a finite list. Fall back to numeric HP multiples only for unknown descriptors. | HP and inversion |
 | Effects · EffectQueryManager.checkConditionParse | Parentheses are parsed as function calls before descriptor lookup. Match known literal names first, then delegate. | All Out Defense (Dodge), aliases |
@@ -30,21 +30,21 @@ Keep these APIs. Risk and coverage are grouped by lifecycle. Desktop, rendering,
 | Managers | Registration and requirement | Risk and check |
 |---|---|---|
 | GameSystem, library and options | Init, vision, death marker types, record filters and option buttons | Duplicate markers tested. Verify desktop filters live. |
-| Effects, presets, builder, language | Unit multiplier and expiration display, condition groups, conditional checks, onEffectCheckCompFilter, onActorGetBonus, effectdice result, onEffectPreAdd/PostAdd, onEffectTextEncode/Decode and the onActorEffectConditionImmune function. LanguageManager.CHAR_LANGUAGE_LIST selects traits.languagelist. | Chain prior filter and lifecycle callbacks. Test cancellation, text, aliases, queries and visibility. Check preset and language UI live. |
+| Effects, presets, builder, language | Unit multiplier and expiration display, condition groups, conditional checks, onEffectCheckCompFilter, onActorGetBonus, effectdice result, onEffectPreAdd/PostAdd, onEffectTextEncode/Decode and the onActorEffectConditionImmune function. LanguageManager.CHAR_LANGUAGE_LIST selects traits.languagelist. | Chain prior filter and lifecycle callbacks. Functions that return a GURPS value are replaced, as described under [Implementation notes](#implementation-notes). Test cancellation, text, aliases, queries and visibility. Check preset and language UI live. |
 | Actions, actor, combat | onActionPostTargeting follows type targeting and precedes group iteration. Leave actionRoll native. Use health colors, status, summary and field maps, CT effect deletion, sort/reset, start/end turn chaining, reach and post-add callbacks. | Test split, disabled and held actions once, death markers and skipped turns. Check vehicle reach live. |
 | Defense queue, version, sharing, encumbrance, dice, tokens | Chat attack drop, host OOB and CT deletion, import events, CampaignDataManager2.addPregenChar, record and window share callbacks, the encloadnoround option, field updates, dice keys and default token health/effects | Check cleanup in queue tests. Verify imports, pregenerated characters, item changes, sharing and tokens live. |
 | Character and combat records | Item add/remove, carried state and DB attribute, point and resource observers | Drop, pool and equipment tests. Check sheet recalculation live. |
-| Action managers, ability actions and party | Native mod/result, ranged post-roll and defense targeting. Host application OOB for damage, healing and initiative. PowerActionManagerCore action types and host party tab. | Test handler bindings, old metadata, checks and party stack. Verify chat and drags live. |
+| Action managers, ability actions and party | Native mod/result, ranged post-roll and defense targeting. Host application OOB for damage, healing and initiative. PowerActionManagerCore action types. The host party tab is registered only when `ENABLE_GM_TAB` is set, and it is currently off. | Test handler bindings, old metadata, checks and party stack. Verify chat and drags live. |
 | Injury, pending, consciousness | onInjuryPostApply, OOB choices, throws, results, focus, removal, action and release. Login and identity events, onEffectAdd, CT pre-delete effect, token move and keyed onActionPostResolve. | Chain the previous keyed handler. Check stale results and holds. Verify movement live. |
 | Sequences | Chain onActionGetRoll, keyed post-resolve and onEffectDelayedUpdateComplete. OOB use and result. | Test queue order, cancellation and privacy. Verify recipients live. |
 
 ## Manager boundaries
 
-The script order in base.xml preserves all existing relative positions. New helpers have no registration side effects. Keep GameSystem and DataCommon ahead of consumers, the action dispatch manager ahead of action types, and consciousness ahead of sequence post-resolution handlers.
+The script order in base.xml matters. Keep GameSystem and DataCommon ahead of consumers, the action dispatch manager ahead of action types, and consciousness ahead of sequence post-resolution handlers.
 
 - **EffectManagerGURPS4e** owns the public constants, condition registry, CoreRPG registrations, add/remove decisions and message privacy. Its delegates keep signatures and return values intact. Internal cross-module calls go through the public manager so existing extension wrappers still run.
 - **EffectAmountManager** parses component amounts using the previous Core parser, evaluates scores and handles rounding. **EffectQueryManagerGURPS4e** combines filtered components, checks conditions and immunity, and computes effective move and defense. **EffectDurationManager** handles units, counters and text encoding. **EffectOngoingManager** processes turn effects, FPCOST and pending effect dice.
-- **ResourceManager** keeps PC resource levels within their limits and sets their colour. A maximum only applies above the minimum. InjuryManager remains responsible for injury, fatigue, healing and GM damage decisions.
+- **ResourceManager** keeps PC resource levels within their limits and supplies their colour. A maximum only applies above the minimum. InjuryManager remains responsible for injury, fatigue, healing and GM damage decisions.
 - **RequestManager** provides request IDs, owner lookups and safe removal before callbacks. Managers keep their own queue rules. The host registers additional CT delete handlers alongside defense cleanup.
 
 ## Roll flow
@@ -62,13 +62,13 @@ The host reads the ordered steps once per sequence start and builds all possible
 
 ### Roll presentation
 
-A roll must reach chat before anything it causes. Every result handler follows this order:
+A roll must reach chat before anything it causes. Every result handler sends the roll message first. It then submits or applies the result, including OOB messages, database changes, tracker rows and turn order. Notices, summaries and follow-up rolls come after the roll.
 
-1. Send the roll message to chat.
-2. Submit or apply the result, including OOB messages, database changes, tracker rows and turn order.
-3. Send any notice, summary or follow-up roll.
+A summary normally follows the change it reports. Injury summaries are the exception: `ActionInjury.applyOutcome` posts the outcome before applying its effects, so any effect notices appear below it.
 
-This applies on the host and on player clients. A client sends its roll message before it submits the result, because the host may respond immediately. Send result summaries with `Comm.deliverChatMessage`, passing `""` as the recipient for GM-only text. `Comm.addChatMessage` and `ChatManager.SystemMessage` write only to the local chat window and may appear above a delivered roll. New roll types need a test that checks this order.
+Initiative rolled from the combat tracker has no dice throw. It follows CoreRPG's `helperRollEntryInit`, which sets the value and then posts a local GM message.
+
+The roll-first rule applies on the host and on player clients. A client sends its roll message before it submits the result, because the host may respond immediately. Send result summaries with `Comm.deliverChatMessage`, passing `""` as the recipient for GM-only text. `Comm.addChatMessage` and `ChatManager.SystemMessage` write only to the local chat window and may appear above a delivered roll. New roll types need a test that checks this order.
 
 GURPS result handlers call `RollPresentationManager.present` around message construction or delivery when a display error could interrupt resolution. The guard logs only a fixed category, omits the exception and never retries a delivery. Attack handlers use the normal message builder's totals and fall back to `ActionsManagerGURPS4e.getCheckValues` if it fails. The summary listener guards its own output so the next listener can run.
 
@@ -76,9 +76,9 @@ Keep rules, database changes, OOB submissions and CoreRPG dispatch outside this 
 
 ### Active defense resolution
 
-The campaign option `AUTOATTACKRES` defaults to `off`. The host upgrades the former `on` to `all`. The `pc` and `npc` choices filter by attacker, while `AUTOINJROLL` uses the injured character. For eligible attackers, `DefenseQueueManager` also submits targeted player misses and single critical hits through the existing owned attack record. These results retain the empty chat drop key. The host resolves them immediately. A defendable attack starts a separate `AttackResolutionManager` context for each pending CT row, including later drops of the same attack. Untargeted rolls wait for a valid drop.
+The campaign option `AUTOATTACKRES` defaults to `off`. The host upgrades the former `on` to `all`. The `pc` and `npc` choices filter by attacker, while `AUTOINJROLL` uses the injured character. Vehicles are neither, so only `all` covers their attacks, and automatic injury checks never apply to them. For eligible attackers, `DefenseQueueManager` also submits targeted player misses and single critical hits through the owned PC's `gurps_defense_results` record. These results retain the empty chat drop key. The host resolves them immediately. A defendable attack starts a separate `AttackResolutionManager` context for each pending CT row, including later drops of the same attack. Untargeted rolls wait for a valid drop.
 
-The host calls `GameManager.callEventFunctions("onGurpsAttackResolved", tContext)` after consuming the context. The event is local. Listeners can report the outcome or send the eligible owner a damage request. `sUse` identifies the individual defense or immediate result, while `sResult` identifies the original attack. The context includes participant paths, attack type, weapon and mode, privacy, `tAttack`, optional `sDefense` and `tDefense`, and `nPotentialHits`. Both checks use `getRollResult`. Honor `bSecret` and never attach this context to a roll or shared record.
+The host calls `GameManager.callEventFunctions("onGurpsAttackResolved", tContext)` after consuming the context. The event is local. Listeners can report the outcome or send the eligible owner a damage request. `sUse` identifies the individual defense or immediate result, while `sResult` identifies the original attack. The context includes participant paths, attack type, weapon and mode, privacy, `tAttack`, optional `sDefense` and `tDefense`, `nPotentialHits` and `sOutcome`. `sModePath` is the database path of the weapon mode. `nRemainingHits` is the number of hits that got through and is absent for cancelled and unreported results. `bUndefended` is set when the defender chose Not Defended. Both checks use `getRollResult`. Honor `bSecret` and never attach this context to a roll or shared record.
 
 The host's `AttackResultChat` listener reads `SHOWATTACKRES` at resolution time. Off is the default. GM only delivers the summary to the host. All broadcasts one summary only when the context is public, the attacker is visible and CoreRPG's `ActionsManager.getShowResultToPlayer` allows the result for the visible defender. Otherwise the message stays local to the GM. The queue preserves the original attacker's hidden state across later chat drops. The summary uses display names and carries no dice, drop key or context. Cancelled and unreported entries produce no summary.
 
@@ -93,7 +93,7 @@ The persistent attack counter stays internal for queue ordering and matching def
 | `unreported` | A legacy acknowledgement or incomplete local roll supplied no usable result. No outcome is inferred. |
 | `cancelled` | The GM cleared the entry or a participant left the tracker. |
 
-For every successful active defense against multiple hits, the host subtracts one plus the modified defense margin from `nPotentialHits`, with a minimum of zero for ordinary bursts and one for critical bursts. A critical defense sets the count to that minimum. Zero produces `defended`. The chat listener derives the avoided count from the two hit counts. No additional dice, player payloads or damage events are needed.
+For every successful active defense against multiple hits, the host subtracts one plus the modified defense margin from `nPotentialHits`, with a minimum of zero for ordinary bursts and one for critical bursts. A critical defense sets the count to that minimum. Zero produces `defended`. The chat listener derives the avoided count from the two hit counts. No additional dice, player payloads or damage events are needed. Both burst rules [differ from the Basic Set](#intentional-differences-from-the-basic-set) by design.
 
 Cancelling an attempt leaves its defense pending. The GM's manual dice entry reserves its defense until submission or cancellation. Clearing a row retires the context once. Removing an attacker also clears its outstanding rows on other defenders, including private rows without a sheet link. Narrowing `AUTOATTACKRES` drops excluded contexts without removing CT rows. Switching it off or reloading drops all contexts. Turning the option on only affects new requests. Existing rows can still be resolved manually.
 
@@ -144,13 +144,13 @@ The host consumes each linked result once per step and recipient. Before sending
 
 **Off** (default) skips the check. **On** rolls automatically when possible. **Prompt** creates a pending `injuryrolls` row and focuses `sub_injuryrolls` in the GM's combat tracker. The active owner sees eligible public checks only in the shared dialog. **Roll 3d6** resolves the same pending row. **Let GM roll** or closing the dialog leaves it for the GM. A held action continues to wait for its consciousness check.
 
-**Hidden GM dice.** With **Show GM Rolls** (`REVL`) off, `ActionDamage.modRoll` calls `markHiddenGMDice` before CoreRPG sets `bSecret`. When targeted damage lands, `ActionDamage.onRoll` uses `isPrivateCombatRoll` and `isInjuryResultPrivate` to preserve the original privacy decision and check current visibility. Using `bSecret` alone here would suppress both death and knockdown prompts for ordinary GM damage.
+**Hidden GM dice.** With **Show GM Rolls** (`REVL`) off, `ActionDamage.modRoll` calls `markHiddenGMDice` before CoreRPG sets `bSecret`. `modRoll` saves the original privacy decision in `bPrivateResult` for every damage roll. Prompted and automatic damage carries `sDamageTargetID`, and `ActionDamage.onRoll` rechecks its privacy with `isPrivateCombatRoll` and `isInjuryResultPrivate` when it lands. Other damage is rechecked when `queueDamageEntry` stores it. Using `bSecret` alone here would suppress both death and knockdown prompts for ordinary GM damage.
 
 `InjuryManager.queueDamageEntry` stores injury privacy in `privatechat`. Applying the hit rechecks visibility and passes `bPrivateResult` through `onInjuryPostApply`. A public hit can produce both prompts while the GM's damage dice stay hidden. Explicitly secret damage, tower rolls and hidden combatants keep the checks with the GM. The GM also decides whether an optional groin penalty applies.
 
 **Injury chat summaries.** The roller posts the usual dice message. Once the host accepts an automatic or manual result, `ActionInjury.applyOutcome` reports the final outcome after immunity adjustments. Player replies carry `sTotal` and `sTarget` for formatting the check and `sPrivate` for visibility. The host retains any privacy restriction from the original request and rechecks actor visibility and CoreRPG result sharing before broadcasting. Restricted summaries stay local to the GM.
 
-Attack and injury summaries share `AttackResultChat.getCheckSummary` and `ActionsManagerGURPS4e.outputResultSummary`. The latter sends one bold message without dice, always through `Comm.deliverChatMessage` so it follows the roll in chat. `SHOWATTACKRES` controls only attack summaries. `RollPresentationManager` isolates chat failures so the host can still apply effects and resume waiting actions.
+Attack and injury summaries share `AttackResultChat.getCheckSummary`. Attack, injury and contest summaries are sent by `ActionsManagerGURPS4e.outputResultSummary`, which sends one bold message without dice, always through `Comm.deliverChatMessage` so it follows the roll in chat. Private summaries go only to the GM. `SHOWATTACKRES` controls only attack summaries. `RollPresentationManager` isolates chat failures so the host can still apply effects and resume waiting actions.
 
 ## Records and messages
 
@@ -170,9 +170,11 @@ An optional `contest` step immediately follows the opener. Its `expression` stor
 
 The `contestmod` field adjusts the opposing score and `contestmode` selects ordinary Quick Contest (empty), `resist` or `regular`. The numeric flag `contestcapenabled` activates the positive integer `contestcap` (default 16). Legacy `contestrule16` and `rule16` entries supply the initial settings until the first edit. BEGIN captures one other CT combatant, the normalized contest settings and the Success, Failure and Tie branches.
 
-The host and rolling client each compute the lower enabled limit from the opening Roll and optional Contest. The host validates the original modified check and saved settings before calling `ActionsManagerGURPS4e.applyOpeningCap`. This recalculates the opening outcome and margins before branch selection and keeps the original score in `nUncapped` on the host.
+The Contest cap limits the opening score to the higher of `contestcap` and the opponent's resistance, meaning its opposing score after `contestmod` and effects. At BEGIN the host reads that score with `ContestManager.getCapAgainst`, which previews the check without spending effects. If the opening Roll also has a cap, the lower limit applies. A client cannot rely on reading the opponent's sheet, so it applies only the Roll cap and adds a note about the Contest cap to its chat message. The contest summary then gives the final score if the Contest cap lowered it.
 
-`AUTOCONTESTRES` defaults to `all` and checks the initiator after the opening roll. Excluded contests stop without dispatching an unopposed branch. An eligible failed Resistance opener resolves immediately. Otherwise `ActionContest` checks the active PC owner's `PROMPTCONTEST` for public checks and the GM's setting for private, NPC and unowned responses. Off ends the use before opposing effects are consumed. For On or Prompt the host prepares the response with the target's effects and the initiator as opponent, bypassing both modifier stacks and the target's own sequence.
+The host validates the original modified check and saved settings before calling `ActionsManagerGURPS4e.applyOpeningCap`. This recalculates the opening outcome and margins before branch selection and keeps the original score in `nUncapped` on the host.
+
+`AUTOCONTESTRES` defaults to `all` and checks the initiator after the opening roll. The `pc` and `npc` choices leave out vehicles, so only `all` covers contests they start. Excluded contests stop without dispatching an unopposed branch. An eligible failed Resistance opener resolves immediately. Otherwise `ActionContest` checks the active PC owner's `PROMPTCONTEST` for public checks and the GM's setting for private, NPC and unowned responses. Off ends the use before opposing effects are consumed. For On or Prompt the host prepares the response with the target's effects and the initiator as opponent, bypassing both modifier stacks and the target's own sequence.
 
 For contests, `bHostOnly` controls who may respond and `bSecret` protects chat and follow-ups. The host uses `isPrivateCombatRoll` on its own opener and the submitted secrecy flag on a client opener. An explicit secret roll, dice tower roll or hidden participant requires a host response. Hiding ordinary GM dice leaves the active owner's preference in force. The prompt carries only the opposing check and routing and display fields. The host keeps the opening result and the detailed summary private because a margin of victory could reveal the opening margin.
 
@@ -184,7 +186,7 @@ Passing, cancelling player dice, leaving the identity or disconnecting transfers
 
 `ActionContest` keeps the continuation on the host, keyed by a fresh `sGurpsContest` for each throw. Cancellation and CT removal drop pending requests. The post-resolution callback checks the responder and effective score, then revalidates the use before continuing. For Quick Contests, `ContestManager.resolve` compares the checks and treats resistance ties as Failure. `tMargins` contains the actor's adjusted margins and `nMOV`, which is zero unless the actor wins.
 
-Each Regular Contest resolves one pair of checks per opponent. `prepareRegular` applies the optional cap to `tOpening` before B349's extreme-score adjustment. `ContestManager.resolve` compares the success flags of `tActing` and `tOpposing`. Matching flags select Tie regardless of margins. Otherwise the actor's success flag selects Success or Failure. The host dispatches the matching branch, including Always steps, once. All three outcomes supply the actor's adjusted `nMOS` and `nMOF` in `tMargins`. Omitting `nMOV` makes dependent effects skip cleanly.
+Each Regular Contest resolves one pair of checks per opponent. `prepareRegular` applies B349's extreme-score adjustment to the already capped `tOpening`. `ContestManager.resolve` compares the success flags of `tActing` and `tOpposing`. Matching flags select Tie regardless of margins, with no reroll, as described under [Intentional differences from the Basic Set](#intentional-differences-from-the-basic-set). Otherwise the actor's success flag selects Success or Failure. The host dispatches the matching branch, including Always steps, once. All three outcomes supply the actor's adjusted `nMOS` and `nMOF` in `tMargins`. Omitting `nMOV` makes dependent effects skip cleanly.
 
 At dispatch, `getQueuedRoll` resolves `[MOS]`, `[MOF]` and `[MOV]` in the queued effect description and duration using that entry's `tMargins` or `tOpening`. CoreRPG still handles source scores, formulas and duration units. A missing margin or invalid expression skips only the affected step. Direct action clicks and drags check for missing margins before dispatch. The global effect path flags unresolved margins during tag evaluation so the pre-add hook can reject the effect before it reaches the tracker.
 
@@ -196,7 +198,7 @@ Roll steps store the category in `rolllist` and an attribute tag or actor-relati
 
 Older Roll steps can store just a name in `expression`. When both selection fields are empty and there is no positive fixed level, `AbilityActionManager.getRollSelection` checks attribute aliases first, then looks for one exact name on the acting character after trimming and lowercasing. PCs search Skills, Spells, Powers and Other together. NPCs search Abilities. The editor watches the ability lists for changes and leaves the record untouched until the user chooses an entry. The sequence snapshots include the resolved list and row ID, so changing the match while a check is pending cancels that use.
 
-No migration is required. PCs keep abilities under charsheet.*.abilities in skilllist, spelllist, powerlist or otherlist. Existing ability records are left untouched. Character pools use traits.resourcelist. GM party notes and counters stay in gurpsgm, outside both PC and party records. CT injuryrolls retain their privatechat flag. The separate gurps_pendingdefenses tree is host-managed.
+`VersionManagerGURPS4e` migrates characters, combat records and saved effects from earlier data versions when a campaign loads, and characters when they are imported. PCs keep abilities under charsheet.*.abilities in skilllist, spelllist, powerlist or otherlist. Migrations move older ability lists there and preserve saved levels. Character pools use traits.resourcelist. Existing GM party notes and counters stay in gurpsgm, outside both PC and party records, while the GM tab is off. CT injuryrolls retain their privatechat flag. The separate gurps_pendingdefenses tree is host-managed.
 
 | Message or channel | Resolution |
 |---|---|
@@ -209,11 +211,21 @@ No migration is required. PCs keep abilities under charsheet.*.abilities in skil
 | injuryrollthrow / injuryrollresult / injuryrolluser | Per-user choices select automatic rolls (`on`), manual prompts (`prompt`) or no check (`off`, the default). A player echoes request ID, CT path, roll kind and user. The host compares the outstanding request and active identity. Disconnects rethrow on the GM. A timeout can move a still-needed roll to a manual row. Its outstanding result remains valid only while that row exists. |
 | injuryrollfocus / injuryrollremove and manual results | The GM tracker focuses the pending section. The player tracker excludes prompted checks before counting pages. Either the notification or a public CT row update can open the active owner's dialog. The client also checks existing rows at startup and identity activation. It accepts each `promptid` once per session after the row and combatant are ready, then rechecks ownership, combatant ID and row before rolling. The host verifies CT ancestry, visibility flag, kind, actor and claimed owner for player changes. Optional penalties stay with the GM. |
 | injuryrollaction / injuryrollrelease | The host checks ownership, tracker path and `gurpscombatantid` for remote actions. A release consumes its waiting action once. A failed check cancels the held defense or the current linked sequence. On deletion the host waits for the post-delete callback before releasing the hold so queued steps see the updated tracker. |
-| gurps_drop_attack_result | Player results arrive via owned PC records. The host validates them and stores chat keys. Public drops reference an existing result. Deleting the combatant clears defense state. |
+| gurps_drop_attack_result | Player results arrive under `gurps_defense_results` on the owned PC. The host validates them and stores chat keys. Public drops reference an existing result. Deleting the combatant clears defense state. |
 | Sheet defenses | For public attacks between visible combatants, the host copies the attack key and attacker path to the defending PC's CT entry under `gurps_defense_attackers`. A single explicit target wins. Otherwise, all pending public attacks must identify the same attacker. The client binds the oldest matching key before rolling. With the GM helper off the host sets `gurps_defense_newestfirst` on that entry, and the client binds the newest matching key from any attacker instead. It reports the result through the owned PC's `gurps_defense_answers` as described under Active defense resolution. |
 | applydmg / applyheal / applyinit | Linked healing and damage carry both `sGurpsRecipient` and `sGurpsStep`. Linked damage and player rolls outside the owned PC tracker flow use applydmg. Damage awaits GM review. Ordinary messages omit both keys. |
 
 CoreRPG manager_oob.lua calls the handler with msg only. User fields are claims. Request IDs correlate replies and do not establish identity or prove client dice totals. Use matching host and client versions. Extensions constructing injury replies or removals must include sUser, sActor and sKind. Older messages missing these fields are ignored. Private rolls rely on host-side routing and the existing visibility checks.
+
+## Intentional differences from the Basic Set
+
+These are deliberate design choices. Do not change them to match the book.
+
+| Topic | Basic Set | This ruleset |
+|---|---|---|
+| Rapid-fire defense | A successful Dodge avoids one hit plus its margin of success (B375). No equivalent is given for Block or Parry. | Every active defense, including weapon parries, avoids one hit plus its margin of success. The GM decides which defenses are allowed. |
+| Critical bursts | A critical hit allows no active defense (B381). Bursts have no separate rule. | The first hit of a critical burst always lands. The defender can use an active defense against the remaining hits. |
+| Regular Contests | If both sides succeed or both fail, they roll again until one succeeds and the other fails (B349). | Each side rolls once and the outcome is posted. If both succeed or both fail, the outcome is a tie. Continuing the contest takes a new use of the action. |
 
 ## Implementation notes
 
@@ -222,7 +234,7 @@ These rules are easy to break and are not obvious from the code.
 **Actions**
 
 - Held and partly blocked rolls already have their final target groups. Resume them directly. Re-entering `actionRoll` would run the targeting callbacks a second time.
-- Roll handlers are registered at onInit, so extensions that wrap them earlier still take part.
+- Each manager registers its roll handlers in onInit, and CoreRPG keeps the functions it was given. An extension that wraps a handler before then takes part automatically. One that wraps it later must register the handler again.
 - Bind a sequence only when a sheet roll is dispatched. A drag can be cancelled, saved as a hotkey or previewed first.
 - Hotkeys saved before `sKind` existed carry only the description.
 - A saved roll can still carry metadata from an earlier sequence. A fresh manual dispatch must not inherit a previous result's guard.
@@ -251,11 +263,13 @@ These rules are easy to break and are not obvious from the code.
 
 **Party sheet**
 
+- The GM tab is off while `ENABLE_GM_TAB` in `manager_party_GURPS4e.lua` is false. The Main tab's party checks do not depend on it.
 - CoreRPG shares `partysheet` with players. GM notes and counters stay outside that tree, keyed by character so membership changes keep them.
 - The party sheet is a singleton. GM controls and pending results live only in the open window, because `partyinformation` is public.
 - Only CoreRPG's name and link are shared. Never create fields on another player's sheet or copy their stats into `partyinformation`.
 
 **Effects and requests**
 
+- `onActorGetBonus`, `onActorGetHealthStatus`, `onActorGetHealthSummary` and `onActorEffectConditionImmune` replace any earlier function, because GURPS supplies the whole result. The immunity function returns an empty list on purpose. `onEffectPreAdd` has already refused every blocked effect, and CoreRPG's version would remove parts of the effects that were allowed.
 - CoreRPG condition group keys are case-sensitive, and Core searches only group members. Literal legacy effect names are matched as well.
 - Request IDs only correlate events. Automatic injury throw IDs stay numeric so the timeout queue can sort oldest first. Player dialog IDs use the `injury-` prefix. Snapshot the keys before callbacks, which can replace or finish a request synchronously.
