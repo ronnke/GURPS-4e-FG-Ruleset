@@ -61,11 +61,14 @@ The GM can also turn these on. Both are off by default.
 - A weapon parry is 3 plus half the skill, rounded down, plus the weapon's modifier. A fixed positive number in the Parry field replaces it.
 - A single critical hit allows no defense.
 
-### Damage and injury (B378–381, B398–400, B47)
+### Damage and injury (B104, B111, B378–381, B398–400, B47)
 
 - Damage has a minimum of 1, or 0 for crushing.
 - The armor divisor divides DR and rounds down. A divisor below 1 multiplies DR and treats DR 0 as 1. Each level of Hardened reduces the divisor by one step.
 - Damage that penetrates DR is multiplied by the wounding modifier for its type, the hit location and any Injury Tolerance, then rounded down. Any penetrating damage causes at least 1 injury.
+- Armor with `*` after its DR is flexible. When it stops a hit completely, the target takes blunt trauma: 1 HP for each full 5 points of crushing damage stopped, or 10 points of cutting, impaling or piercing. No wounding multiplier or vulnerability applies.
+- Double Blunt Trauma (`dbt`, B104) makes that 5 points for cutting, impaling and piercing, and gives burning and corrosion 1 HP for each full 10 points. No Blunt Trauma (`nbt`, B111) causes none.
+- Rigid armor at the same location is worn over flexible armor, so only the damage that gets past it counts. A hit that gets through the flexible armor causes no blunt trauma, even if natural DR, the skull or a `DR` effect stops the rest.
 - The skull adds DR 2. Injury over HP/10 to an eye blinds it. A limb is crippled by injury over HP/2, and a hand or foot by injury over HP/3. Injury beyond the amount needed to cripple is lost.
 - Injury over HP/2 is a major wound, as is a crippling injury or a blinded eye.
 - Crushing damage, and cutting damage that fails to penetrate, knocks the target back 1 yard for each full multiple of ST − 2, or of HP for a target without ST.
@@ -104,7 +107,8 @@ The GM can also turn these on. Both are off by default.
 The ruleset does not automate the following. Use a modifier, an effect or a manual adjustment.
 
 - To-hit modifiers for hit location, Accuracy, rapid fire, Bulk and insufficient ST.
-- Half damage range, malfunctions, explosions, blunt trauma and the critical hit and miss tables.
+- Half damage range, malfunctions, explosions and the critical hit and miss tables.
+- Falls, where rigid armor also counts as flexible (B431).
 - Repeated parries, weapon breakage and the limits on which attacks can be parried or blocked.
 - Will rolls to act at 0 FP or less, bleeding and natural healing.
 - Dropping held items after a failed knockdown roll. Chat gives a reminder.

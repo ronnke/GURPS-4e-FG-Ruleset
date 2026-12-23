@@ -44,6 +44,8 @@ end
 local _tModifierTypes = { dkb = true, nkb = true, dbt = true, nbt = true, ex = true, exp = true, inc = true, frag = true, sur = true };
 local _tTagOnlyTypes = { dkb = true, nkb = true, dbt = true, nbt = true, sur = true };
 local _tSmallWoundTypes = { imp = true, ["pi-"] = true, pi = true, ["pi+"] = true, ["pi++"] = true };
+local _tBluntTraumaPoints = { cr = 5, cut = 10, imp = 10, ["pi-"] = 10, pi = 10, ["pi+"] = 10, ["pi++"] = 10 };
+local _tDoubleBluntTraumaPoints = { cr = 5, cut = 5, imp = 5, ["pi-"] = 5, pi = 5, ["pi+"] = 5, ["pi++"] = 5, burn = 10, cor = 10 };
 local _tToleranceOptions = {
 	Diffuse = { noBrain = true, noVitals = true, noBlood = true },
 	Homogeneous = { noBrain = true, noVitals = true },
@@ -148,6 +150,27 @@ local function getEffectiveDR(nDR, nDivisor)
 	return math.floor(nDR / nDivisor);
 end
 
+local function getBluntTrauma(tHit, tTypes, tIs, nDamage, nDivisor, nEffectDR)
+	local tLayers = tHit.tFlexibleLayers;
+	if not tLayers or tIs.nbt or (nDivisor == 0) then
+		return 0;
+	end
+	local nArmorDR = getEffectiveDR(tHit.nDR - tLayers.nInnerDR + math.min(0, nEffectDR), nDivisor);
+	if nDamage > nArmorDR then
+		return 0;
+	end
+
+	local nStopped = nDamage - math.floor(tLayers.nOuterDR / nDivisor);
+	local tPoints = tIs.dbt and _tDoubleBluntTraumaPoints or _tBluntTraumaPoints;
+	local nInjury = 0;
+	for _,sType in ipairs(tTypes) do
+		if tPoints[sType] then
+			nInjury = math.max(nInjury, math.floor(nStopped / tPoints[sType]));
+		end
+	end
+	return nInjury;
+end
+
 local function roundInjury(nInjury)
 	return ((nInjury > 0) and (nInjury <= 1)) and 1 or math.floor(nInjury);
 end
@@ -220,9 +243,10 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	local nDR = getEffectiveDR(math.max(0, tHit.nDR + tEffects.nDR + nSkullDR), nDivisor);
 
 	local nPenetrating = math.max(0, nDamage - nDR);
-	local nWounding = getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance, tOptions);
+	local nBluntTrauma = getBluntTrauma(tHit, tTypes, tIs, nDamage, nDivisor, tEffects.nDR);
+	local nWounding = (nBluntTrauma > 0) and 1 or getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance, tOptions);
 	local nIncendiary = tIs.inc and roundInjury(math.max(0, 1 - nDR) * InjuryManager.getWoundModifier("burn", sHitLocation, sInjuryTolerance, tOptions)) or 0;
-	local nInjury = roundInjury(nPenetrating * nWounding) + nIncendiary;
+	local nInjury = roundInjury(nPenetrating * nWounding) + nIncendiary + nBluntTrauma;
 
 	if tEffects.bImmune then
 		if nInjury > 0 then
@@ -230,8 +254,10 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 		end
 		nInjury = 0;
 	elseif nInjury > 0 then
-		recordEffectComponents(tEffects.tUsed, tEffects.tVuln);
-		nInjury = EffectManagerGURPS4e.roundValue(nInjury * tEffects.nVuln, tEffects.sVulnRound);
+		if nBluntTrauma == 0 then
+			recordEffectComponents(tEffects.tUsed, tEffects.tVuln);
+			nInjury = EffectManagerGURPS4e.roundValue(nInjury * tEffects.nVuln, tEffects.sVulnRound);
+		end
 		if tEffects.nReduce > 1 then
 			recordEffectComponents(tEffects.tUsed, tEffects.tReduce);
 			nInjury = math.max(1, EffectManagerGURPS4e.roundValue(nInjury / tEffects.nReduce, tEffects.sReduceRound));
@@ -261,7 +287,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	end
 
 	local nKnockback = 0;
-	if not tIs.nkb and ((tIs.cr and (nDamage > 0)) or (tIs.cut and not bInjured)) then
+	if not tIs.nkb and ((tIs.cr and (nDamage > 0)) or (tIs.cut and (not bInjured or (nBluntTrauma > 0)))) then
 		nKnockback = getKnockback(nDamage, tIs.dkb, tHit.nST, tHit.nHP);
 	end
 
@@ -271,6 +297,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 		nPenetrating = nPenetrating,
 		nWounding = nWounding,
 		nIncendiary = nIncendiary,
+		nBluntTrauma = nBluntTrauma,
 		bCapped = bCapped,
 		nInjury = nInjury,
 		nUncappedInjury = nUncappedInjury,
@@ -352,6 +379,9 @@ function getInjuryMessage(tWound, sEffectNotes, bPreview)
 	if (tWound.nInjury > 0) and ((tWound.nIncendiary or 0) > 0) then
 		add("+1 Incendiary damage");
 	end
+	if (tWound.nInjury > 0) and ((tWound.nBluntTrauma or 0) > 0) then
+		add(Interface.getString("ct_damage_blunttrauma"));
+	end
 
 	if tWoundEffects.bMajorWound then
 		add("Major Wound");
@@ -414,6 +444,10 @@ local _tLocationWords = {
 	Hand = { "hand", "hands", "extremities", "suit", "fullsuit", "all" },
 	Foot = { "foot", "feet", "extremities", "suit", "fullsuit", "all" },
 };
+
+local function isFlexibleDR(sDR)
+	return sDR:find("*", 1, true) ~= nil;
+end
 
 local function parseDRValues(sDR)
 	local tValues = {};
@@ -484,17 +518,18 @@ local function getArmorDR(nodeActor, sHitLocation, sDamageType)
 		tWords[s] = true;
 	end
 
-	local bHasLocations = false;
-	local nDR = 0;
+	local nDR, nFlexibleDR = 0, 0;
 	local tUnmatched = {};
 	for _,nodeDefense in ipairs(DB.getChildList(nodeActor, "combat.defenseslist")) do
 		local sLocations = DB.getValue(nodeDefense, "locations", ""):lower():gsub("full%s+suit", "fullsuit");
 		if sLocations:match("%a") and CharCombatManager.isEntryVisible(nodeActor, nodeDefense) then
-			bHasLocations = true;
 			for sWord in sLocations:gmatch("%a+") do
 				if tWords[sWord] then
 					local nDefenseDR, bMatched = getDefenseDR(nodeDefense, sDamageType);
 					nDR = nDR + nDefenseDR;
+					if isFlexibleDR(DB.getValue(nodeDefense, "dr", "")) then
+						nFlexibleDR = nFlexibleDR + nDefenseDR;
+					end
 					if not bMatched then
 						table.insert(tUnmatched, nodeDefense);
 					end
@@ -503,19 +538,21 @@ local function getArmorDR(nodeActor, sHitLocation, sDamageType)
 			end
 		end
 	end
-	return nDR, bHasLocations, tUnmatched;
+	return nDR, nFlexibleDR, tUnmatched;
 end
 
 function getLocationDR(rActor, sHitLocation, sDamageType)
 	local nodeActor = ActorManager.getCreatureNode(rActor);
-	local nGeneral = StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, "combat.dr", "0"), 0);
+	local sGeneral = DB.getValue(nodeActor, "combat.dr", "0");
 
-	local nArmor, bHasLocations, tUnmatched = getArmorDR(nodeActor, sHitLocation, sDamageType);
-	if not bHasLocations then
-		return nGeneral, tUnmatched;
-	end
+	local nArmor, nFlexible, tUnmatched = getArmorDR(nodeActor, sHitLocation, sDamageType);
 	local nTorsoArmor = getArmorDR(nodeActor, "Torso");
-	return nArmor + math.max(0, nGeneral - nTorsoArmor), tUnmatched;
+	local nUnlisted = math.max(0, StringManagerGURPS4e.toNumber(sGeneral, 0) - nTorsoArmor);
+
+	local nDR = nArmor + nUnlisted;
+	local tFlexibleLayers = { nOuterDR = nArmor - nFlexible, nInnerDR = isFlexibleDR(sGeneral) and 0 or nUnlisted };
+	local bFlexible = nDR > (tFlexibleLayers.nOuterDR + tFlexibleLayers.nInnerDR);
+	return nDR, tUnmatched, bFlexible and tFlexibleLayers or nil;
 end
 
 function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, bTrackEffects)
@@ -656,6 +693,10 @@ function calculateHit(nodeDamage, rTarget, tChoices, bTrackEffects)
 		nST = DB.getValue(ActorManager.getCreatureNode(rTarget), "attributes.strength", 0),
 	};
 	tHit.tPools = InjuryManager.getInjuryPools(tHit.sDamageType);
+	if DB.getValue(nodeDamage, "flexible", 0) == 1 then
+		local _,_,tFlexibleLayers = InjuryManager.getLocationDR(rTarget, tHit.sHitLocation, tHit.sDamageType);
+		tHit.tFlexibleLayers = tFlexibleLayers or { nOuterDR = 0, nInnerDR = 0 };
+	end
 	local tAttack = {
 		sWeapon = DB.getValue(nodeDamage, "weapon", ""),
 		sMode = DB.getValue(nodeDamage, "mode", ""),
@@ -714,7 +755,7 @@ function queueDamageEntry(rSource, rTarget, rRoll)
 	end
 
 	local sHitLocation = "Torso";
-	local nDR = InjuryManager.getLocationDR(rTarget, sHitLocation, rRoll.sDamageType or "");
+	local nDR,_,tFlexibleLayers = InjuryManager.getLocationDR(rTarget, sHitLocation, rRoll.sDamageType or "");
 	local nodeDamage = DB.createChild(DB.createChild(nodeCT, "damage"));
 	DB.setValue(nodeDamage, "sourcenode", "string", ActorManager.getCreatureNodeName(rSource));
 	local bPrivateResult = rRoll.bTower or rRoll.bPrivateResult or (rRoll.bPrivateResult == nil and rRoll.bSecret);
@@ -723,6 +764,7 @@ function queueDamageEntry(rSource, rTarget, rRoll)
 	DB.setValue(nodeDamage, "armordivisor", "number", tonumber(rRoll.nDivisor) or 1);
 	DB.setValue(nodeDamage, "damagetype", "string", rRoll.sDamageType or "");
 	DB.setValue(nodeDamage, "dr", "number", nDR);
+	DB.setValue(nodeDamage, "flexible", "number", tFlexibleLayers and 1 or 0);
 	DB.setValue(nodeDamage, "hitlocation", "string", sHitLocation);
 	DB.setValue(nodeDamage, "weapon", "string", rRoll.sWeapon or "");
 	DB.setValue(nodeDamage, "mode", "string", rRoll.sMode or "");
@@ -802,6 +844,7 @@ function applyDamageEntry(nodeDamage, tEntry)
 	tHit.nUncappedInjury = nOverride or tResult.nUncappedInjury;
 	tHit.nKnockback = tResult.nKnockback;
 	tHit.nIncendiary = tResult.nIncendiary;
+	tHit.nBluntTrauma = tResult.nBluntTrauma;
 	tHit.bPrivateResult = InjuryManager.isDamageEntryPrivate(nodeDamage, rTarget);
 	for _,tComp in ipairs(tUsed or {}) do
 		if EffectManagerGURPS4e.isEffectCompSecret(tComp) then

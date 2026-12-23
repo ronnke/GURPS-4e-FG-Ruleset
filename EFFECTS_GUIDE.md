@@ -222,7 +222,7 @@ Both combatants must be on the tracker and the attack must use an available weap
 | `DMGRED` | Recipient | Divides injury after vulnerability, with a minimum of 1 for positive injury | `/2` or `2` for half |
 | `INJ`, `@INJ` | Attacker, recipient respectively | Adjusts positive injury before location caps | Number, dice, `x` or `/` |
 
-Only the highest matching `VULN` and the highest matching `DMGRED` apply. `INJ` and `@INJ` cannot create injury when DR stops the hit.
+Only the highest matching `VULN` and the highest matching `DMGRED` apply. `INJ` and `@INJ` cannot create injury when DR stops the hit. Blunt trauma through flexible armor counts as injury for `INJ`, `@INJ` and `DMGRED`, but `VULN` does not multiply it.
 
 ### A cutting hit to the torso
 

@@ -529,6 +529,7 @@
 	<string name="ct_damage_label_armordivisor">Armor divisor</string>
 	<string name="ct_damage_label_damage">Damage</string>
 	<string name="ct_damage_label_dr">DR</string>
+	<string name="ct_damage_label_flexible">Flexible armor</string>
 	<string name="ct_damage_label_hardened">Hardened</string>
 	<string name="ct_damage_label_hitlocation">Hit location</string>
 	<string name="ct_damage_label_injury">Injury</string>
@@ -538,7 +539,7 @@
 	<string name="ct_damage_position">Hit %d of %d</string>
 	<string name="ct_damage_modifiers">Modifiers</string>
 	<string name="ct_damage_modifiers_active">Modifiers *</string>
-	<string name="ct_damage_modifiers_tooltip">Show or hide armor divisor, Hardened and Injury Tolerance. Hardened and Injury Tolerance are remembered for future hits.</string>
+	<string name="ct_damage_modifiers_tooltip">Show or hide armor divisor, Hardened, Flexible armor and Injury Tolerance. Hardened and Injury Tolerance are remembered for future hits.</string>
 	<string name="ct_damage_type_imp">Impaling</string>
 	<string name="ct_damage_type_cut">Cutting</string>
 	<string name="ct_damage_type_cr">Crushing</string>
@@ -559,6 +560,8 @@
 	<string name="ct_damage_wounding">Wounding</string>
 	<string name="ct_damage_knockdown">Knockdown (HT%s)</string>
 	<string name="ct_damage_calculation">Adjusted damage %g, effective DR %g, penetrating damage %g, wounding modifier ×%g, calculated injury %g</string>
+	<string name="ct_damage_blunttrauma">Blunt trauma</string>
+	<string name="ct_damage_flexible_tooltip">A hit that fails to penetrate flexible armor can cause blunt trauma. Ticked automatically when the DR at the hit location has a * after it.</string>
 	<string name="ct_damage_capped">Injury capped at %g</string>
 	<string name="ct_damage_check_drtypes">Check DR types: %s</string>
 	<string name="ct_damage_stopped">No penetration</string>

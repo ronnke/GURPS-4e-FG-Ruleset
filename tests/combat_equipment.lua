@@ -345,6 +345,22 @@ do
 	expect("4/2", "*/cr", "cr", 4)
 	expect("4/2", "*/cr", "cut", 6)
 
+	local under = DB.createChild(DB.getChild(wearer, "combat.defenseslist"))
+	under.locations = "Torso"
+	for _,case in ipairs({
+		-- armor DR, second layer DR, sheet DR, total, outer, inner
+		{"4/2*", "", "0", 2, 0, 0}, {"4/2", "", "0", 2}, {"4/2*", "6", "0", 8, 6, 0}, {"4/2*", "", "10", 8, 0, 6},
+		{"0*", "3", "0", 3}, {"", "", "5*", 5, 0, 0}, {"", "", "5", 5}, {"", "6", "8*", 8, 6, 0},
+	}) do
+		armor.dr, armor.drtypes, under.dr, wearer["combat.dr"] = case[1], case[1]:find("/") and "*/cr" or "", case[2], case[3]
+		local dr, _, layers = InjuryManager.getLocationDR(wearer, "Torso", "cr")
+		local label = string.format("DR %s with %s and sheet DR %s", case[1], case[2], case[3])
+		assert(dr == case[4], label .. ": got " .. dr)
+		assert((layers and layers.nOuterDR) == case[5] and (layers and layers.nInnerDR) == case[6], label .. ": wrong layers")
+	end
+	armor.dr, armor.drtypes, under.dr, wearer["combat.dr"] = "4/2", "*/cr", "", "6"
+	print("PASS an asterisk after DR marks flexible armor and separates its layers")
+
 	local target = {path = "combattracker.list.id-00001"}
 	ActorManager.getCTNode = function() return target end
 	ActorManager.getCreatureNode = function(actor) return actor == target and wearer or actor end
@@ -353,6 +369,10 @@ do
 	WindowManagerGURPS4e.showPendingAction = noop
 	assert(InjuryManager.queueDamageEntry(nil, target, { nTotal = 5, sDamageType = "cr" }).dr == 4)
 	assert(InjuryManager.queueDamageEntry(nil, target, { nTotal = 5, sDamageType = "cut" }).dr == 6)
+	for dr,flexible in pairs({ ["4/2"] = 0, ["4/2*"] = 1 }) do
+		armor.dr = dr
+		assert(InjuryManager.queueDamageEntry(nil, target, { nTotal = 5, sDamageType = "cr" }).flexible == flexible)
+	end
 	print("PASS split and single-type DR follows the damage type and reports DR types that do not fit")
 
 	local actionDirect, roll = ActionsManager.actionDirect, nil

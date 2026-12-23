@@ -67,6 +67,40 @@ for _,case in ipairs({{5, 5, 0}, {0, 11, 1}, {1, 9, 0}}) do
 end
 print("PASS incendiary notes only appear when the extra point got through")
 
+for _,case in ipairs({
+	-- damage, types, DR, divisor, outer DR, inner DR, injury
+	{12, "cr", 15, 1, 0, 0, 2}, {4, "cr", 15, 1, 0, 0, 0}, {19, "cut", 20, 1, 0, 0, 1}, {20, "imp", 20, 1, 0, 0, 2}, {10, "pi-", 20, 1, 0, 0, 1},
+	{10, "burn", 20, 1, 0, 0, 0}, {10, "cr", 10, 1, 0, 0, 2}, {11, "cr", 10, 1, 0, 0, 1}, {10, "cr", 20, 0, 0, 0, 10},
+	{10, "cr", 20, 2, 0, 0, 2}, {11, "cr", 20, 2, 0, 0, 1},
+	{12, "cut dbt", 15, 1, 0, 0, 2}, {12, "pi++ dbt", 15, 1, 0, 0, 2}, {12, "burn dbt", 15, 1, 0, 0, 1}, {12, "cor dbt", 15, 1, 0, 0, 1},
+	{12, "cr dbt", 15, 1, 0, 0, 2}, {12, "tox dbt", 15, 1, 0, 0, 0}, {12, "cr nbt", 15, 1, 0, 0, 0}, {12, "cut dbt nbt", 15, 1, 0, 0, 0},
+	{12, "cr", 15, 1, 7, 0, 1}, {7, "cr", 15, 1, 7, 0, 0}, {12, "cr", 30, 2, 10, 0, 1},
+	{5, "cr", 25, 1, 0, 20, 1}, {6, "cr", 25, 1, 0, 20, 0},
+}) do
+	local result = calculate({nDamage=case[1], sDamageType=case[2], nDR=case[3], nDivisor=case[4], tFlexibleLayers={nOuterDR=case[5], nInnerDR=case[6]}})
+	assert(result.nInjury == case[7], string.format("%d %s against DR %d: got %d", case[1], case[2], case[3], result.nInjury))
+end
+do
+	local layers = {nOuterDR=0, nInnerDR=0}
+	assert(calculate({nDamage=12, nDR=15, sDamageType="cr"}).nInjury == 0, "rigid armor stops blunt trauma")
+	assert(calculate({nDamage=12, nDR=12, sHitLocation="Skull", sDamageType="cr", tFlexibleLayers=layers}).nInjury == 2, "no wounding multiplier")
+	assert(calculate({nDamage=12, nDR=11, sHitLocation="Skull", sDamageType="cr", tFlexibleLayers=layers}).nInjury == 0, "the skull stops what the helmet did not")
+	assert(calculate({nDamage=12, nDR=10, sDamageType="cr", tFlexibleLayers=layers}, 5).nInjury == 0, "a DR effect stops what the armor did not")
+	assert(calculate({nDamage=30, nDR=30, sHitLocation="Hand", sDamageType="cr", tFlexibleLayers=layers}).nInjury == 4, "crippling still caps injury")
+	local hit = {nDamage=20, nDR=20, sDamageType="cut", sHitLocation="Torso", sInjuryTolerance="None", nHP=10, tFlexibleLayers=layers}
+	local result = calculate(hit)
+	assert(result.nBluntTrauma == 2 and result.nKnockback == 2 and result.nWounding == 1)
+	hit.nInjury, hit.nKnockback, hit.nBluntTrauma = result.nInjury, result.nKnockback, result.nBluntTrauma
+	assert(injury.getInjuryMessage(hit, "") == "ct_damage_blunttrauma; Knockback 2 yards; ")
+	hit.tPools = injury.getInjuryPools("cut")
+	local function withEffects(effects)
+		effects.nDR, effects.nVuln, effects.nReduce, effects.tNotes = 0, effects.nVuln or 1, effects.nReduce or 1, {}
+		return injury.calculateInjury(hit, effects, function(n) return n end).nInjury
+	end
+	assert(withEffects({nVuln=4}) == 2 and withEffects({nReduce=2}) == 1 and withEffects({bImmune=true}) == 0)
+end
+print("PASS blunt trauma through flexible armor, dbt, nbt, armor layers, divisors and effects")
+
 assert(calculate({nDR=1, nDivisor=select(2, DamageManager.parseDamageString("1d(0.1) cut")).nDivisor, sDamageType="cr"}).nInjury == 0)
 assert(select(2, DamageManager.parseDamageString("1d(1/10) cut")).nDivisor == 0.1)
 for _,case in ipairs({{"sw+2cut","2d+1 cut"}, {"thr-1imp","1d-2 imp"}, {"sw+2pi+","2d+1 pi+"}, {"swcut","2d-1 cut"}, {"sw+2 cut","2d+1 cut"}, {"thr(2)imp","1d-1(2) imp"}, {"thr+2","1d+1"}}) do

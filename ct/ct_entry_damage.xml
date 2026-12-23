@@ -293,10 +293,9 @@
 				<invisible />
 			</label_ct_damage>
 			<combo_ct_damage_modifier name="hardened">
-				<anchored to="hitlocation">
+				<anchored width="80">
 					<top parent="armordivisortext" />
-					<left />
-					<right />
+					<left parent="hitlocation" />
 				</anchored>
 				<choicefield>aHardenedData</choicefield>
 			</combo_ct_damage_modifier>
@@ -305,10 +304,31 @@
 				<static textres="ct_damage_label_hardened" />
 				<invisible />
 			</label_ct_damage>
+			<button_checkbox name="flexible">
+				<anchored width="20" height="20">
+					<top parent="armordivisortext" />
+					<left parent="hardened" anchor="right" offset="54" />
+				</anchored>
+				<tooltip textres="ct_damage_flexible_tooltip" />
+				<invisible />
+				<script>
+					function onValueChanged()
+						window.updateInjury();
+					end
+				</script>
+			</button_checkbox>
+			<label_ct_damage name="label_flexible">
+				<anchored to="flexible">
+					<left offset="-40" />
+					<right offset="40" />
+				</anchored>
+				<static textres="ct_damage_label_flexible" />
+				<invisible />
+			</label_ct_damage>
 			<combo_ct_damage_modifier name="injurytolerance">
 				<anchored>
 					<top parent="armordivisortext" />
-					<left parent="dr" offset="3" />
+					<left parent="flexible" anchor="right" offset="54" />
 					<right parent="modifiers" offset="-3" />
 				</anchored>
 				<choicefield>aInjuryToleranceData</choicefield>

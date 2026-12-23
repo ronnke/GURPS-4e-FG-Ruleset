@@ -302,6 +302,49 @@ assert(review.hardened.visible and review.modifiers.caption=="Modifiers")
 assert(review.modifiers.icon=="button_action_modifiers_open")
 assert(calculations==beforeToggle)
 print("PASS damage modifier controls preserve independent defaults and expand without recalculation")
+do
+	local original,damage,dr,divisor=injury.getLocationDR,hit.damage,hit.dr,hit.armordivisor
+	local outerDR=0
+	injury.getLocationDR=function(_,location)
+		if location=="Torso" then
+			return 15,{},{nOuterDR=outerDR,nInnerDR=0}
+		end
+		return 15,{}
+	end
+	flexible_checkbox.window=review
+	hit.damage,hit.damagetype,hit.armordivisor=12,"cr",1
+	assert(review.flexible.visible and review.label_flexible.visible)
+	review.onHitLocationChanged()
+	review.updateInjury()
+	assert(hit.dr==15 and hit.flexible==1 and hit.injury==2 and review.wounding.value=="×1")
+	assert(review.messagetext.value:find("^Blunt trauma") and review.apply.caption=="Apply 2 injury")
+	outerDR=7
+	review.updateInjury()
+	assert(hit.injury==1)
+	hit.flexible=0
+	flexible_checkbox.onValueChanged()
+	assert(hit.injury==0 and review.messagetext.value:find("No penetration"))
+	hit.hitlocation="Arm"
+	review.onHitLocationChanged()
+	assert(hit.flexible==0)
+	hit.flexible=1
+	flexible_checkbox.onValueChanged()
+	assert(hit.injury==2, "ticking the box treats all DR as flexible when no armor is marked")
+	hit.hardened="None"
+	review.toggleModifiers()
+	assert(not review.flexible.visible and review.modifiers.caption=="Modifiers *")
+	hit.flexible=0
+	flexible_checkbox.onValueChanged()
+	assert(review.modifiers.caption=="Modifiers")
+	review.toggleModifiers()
+	hit.hardened="1"
+	injury.getLocationDR=original
+	hit.damage,hit.damagetype,hit.dr,hit.armordivisor,hit.hitlocation=damage,"cut",dr,divisor,"Torso"
+	review.onHitLocationChanged()
+	review.updateInjury()
+	assert(hit.injury==9)
+	print("PASS the Flexible armor box follows the hit location, can be changed and applies blunt trauma")
+end
 review.injury.setValue(3)
 assert(review.restore.visible and projectionText()=="HP 14 ► 11" and not review.messagetext.visible)
 assert(review.restore.caption=="Use calculated injury (9)" and review.restore.tooltip==review.restore.caption)

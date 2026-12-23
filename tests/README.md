@@ -31,9 +31,10 @@ Run these checks with a GM and a connected player using the same build and a cop
 
 ### Inline damage review
 
-- Check Apply, Discard, Modifiers, Use calculated injury, Undo and both hit navigation arrows in their normal and pressed states. Verify Modifiers shows a plus when collapsed, a minus when expanded and an asterisk when collapsed with Hardened or Injury Tolerance active. Override injury and check the restore button shows the calculated amount while Apply shows the override. Confirm a fully blocked hit displays Resolve hit.
+- Check Apply, Discard, Modifiers, Use calculated injury, Undo and both hit navigation arrows in their normal and pressed states. Verify Modifiers shows a plus when collapsed, a minus when expanded and an asterisk when collapsed with Hardened, Flexible armor or Injury Tolerance active. Override injury and check the restore button shows the calculated amount while Apply shows the override. Confirm a fully blocked hit displays Resolve hit.
 - Queue two hits against one actor at the minimum tracker width. Check the source, long weapon names, type, divisor, navigation and scrolling. Change location, edit DR and override injury. Switch hits and reopen the tracker to check the edits. Expand and collapse **Modifiers** and check that later hits remember Hardened and Injury Tolerance.
 - Try a 10 cut hit against torso DR 4 on an uninjured 14 HP target. Check for 6 penetrating damage, 9 injury, a major wound, a knockdown check and 5 HP remaining. Verify the preview refreshes when another hit changes HP. Check FP, CP, blocked hits and waiting effect dice.
+- Give a target torso armor with DR `15*` and apply 12 cr. Expand **Modifiers** at the minimum tracker width and check that **Flexible armor** is ticked, its label is not clipped and the hit does 2 HP of blunt trauma. Untick it and check for no injury. Change to an unarmored location and check that the box clears.
 - Discard and undo a hit. Apply and undo a simple private hit. Check the restored entry, HP, shock, manual knockdown row and chat visibility on both clients. Check that using a one-shot effect, starting an automatic knockdown roll or changing turns prevents undo.
 
 ### Multiplayer and visibility

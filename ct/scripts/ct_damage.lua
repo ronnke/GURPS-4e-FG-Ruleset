@@ -72,7 +72,7 @@ end
 
 local function updateModifierLabel()
 	local sKey = "ct_damage_modifiers";
-	if not _bModifiers and (hardened.getValue() ~= "None" or injurytolerance.getValue() ~= "None") then
+	if not _bModifiers and (hardened.getValue() ~= "None" or flexible.getValue() == 1 or injurytolerance.getValue() ~= "None") then
 		sKey = "ct_damage_modifiers_active";
 	end
 	modifiers.setCaption(Interface.getString(sKey));
@@ -82,7 +82,7 @@ function toggleModifiers()
 	_bModifiers = not _bModifiers;
 	local sIcon = _bModifiers and "button_action_modifiers_open" or "button_action_modifiers";
 	modifiers.setIcons(sIcon, sIcon .. "_down");
-	for _,c in ipairs({ armordivisortext, label_armordivisor, hardened, label_hardened, injurytolerance, label_injurytolerance }) do
+	for _,c in ipairs({ armordivisortext, label_armordivisor, hardened, label_hardened, flexible, label_flexible, injurytolerance, label_injurytolerance }) do
 		c.setVisible(_bModifiers);
 	end
 	if _tResult and _tResult.bDicePending then
@@ -102,7 +102,8 @@ function onHitLocationChanged()
 	local node = getDatabaseNode();
 	local rActor = InjuryManager.getDamageTarget(node);
 	if rActor then
-		local nDR = InjuryManager.getLocationDR(rActor, hitlocation.getValue(), DB.getValue(node, "damagetype", ""));
+		local nDR,_,tFlexibleLayers = InjuryManager.getLocationDR(rActor, hitlocation.getValue(), DB.getValue(node, "damagetype", ""));
+		DB.setValue(node, "flexible", "number", tFlexibleLayers and 1 or 0);
 		if DB.getValue(node, "dr", 0) ~= nDR then
 			DB.setValue(node, "dr", "number", nDR);
 			return;
@@ -242,6 +243,7 @@ function updateInjuryMessage(tEntry)
 		tHit.nUncappedInjury = nOverride or _tResult.nUncappedInjury;
 		tHit.nKnockback = _tResult.nKnockback;
 		tHit.nIncendiary = _tResult.nIncendiary;
+		tHit.nBluntTrauma = _tResult.nBluntTrauma;
 		tHit.tPools = tHit.tPools or InjuryManager.getInjuryPools(tHit.sDamageType);
 		sMessage = InjuryManager.getInjuryMessage(tHit, getPreviewNotes(_tResult, tHit.nInjury), true);
 		local sWarning = getDRWarning(rActor, tHit.sHitLocation, tHit.sDamageType);

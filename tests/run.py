@@ -270,6 +270,7 @@ for suite in (
             name = control.attrib["name"] + "_combo"
             load_manager(name, modifier, "ct/ct_entry_damage.xml")
             runtime.globals()[name].choicefield = runtime.table_from([control.findtext("choicefield")])
+        load_manager("flexible_checkbox", row.findtext("sheetdata/button_checkbox[@name='flexible']/script"), "ct/ct_entry_damage.xml")
         host = ET.fromstring(files["ct/ct_host_entry.xml"])
         assert host.find(".//sub_ct_section_damage[@name='sub_damage']") is not None
         templates = ET.fromstring(files["ct/template_ct_prompt.xml"])
