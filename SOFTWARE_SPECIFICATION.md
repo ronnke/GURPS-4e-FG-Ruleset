@@ -2,7 +2,7 @@
 
 This document defines what the GURPS 4e ruleset must do. [ARCHITECTURE.md](ARCHITECTURE.md) explains how it does it. [EFFECTS_GUIDE.md](EFFECTS_GUIDE.md) is the reference for effect tags, filters, timing and action setup.
 
-Page references such as B375 are printed page numbers in *GURPS Basic Set, Fourth Edition (Revised)*. The book decides any rule this document does not mention.
+Page references such as B375 are printed page numbers in *GURPS Basic Set, Fourth Edition (Revised)*. The book decides every rule except the [house rules](#house-rules) below. If this document disagrees with the book anywhere else, ask.
 
 ## Scope
 

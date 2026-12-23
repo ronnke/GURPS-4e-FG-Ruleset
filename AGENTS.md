@@ -15,17 +15,20 @@ Read the sections that cover the task before changing code.
 
 - Use the latest `CoreRPG.pak` and `5E.pak` as references for feature implementation and integration only. Never adopt 5E mechanics. Preserve GURPS mechanics. Both are zip files in the parent `rulesets` folder. Never modify them.
 - Use CoreRPG hooks, handlers and helpers in accordance with the Fantasy Grounds API and Ruleset developer documentation, respecting ruleset layering. Wrap a CoreRPG function only when no hook will do, and record the reason in ARCHITECTURE.md.
-- Treat `GURPS_Basic_Set_4e_(Revised).pdf` as the authoritative source for GURPS rules and mechanics. The only exceptions are the [house rules](SOFTWARE_SPECIFICATION.md#house-rules). The PDF is not in this repository. If you can't open it, say which rule you could not check.
+- Treat `GURPS_Basic_Set_4e_(Revised).pdf` as the authoritative source for GURPS rules and mechanics. The only exceptions are the [house rules](SOFTWARE_SPECIFICATION.md#house-rules). The PDF is not in this repository. In project threads, it is in the project's shared files. If you can't open it, say which rule you could not check.
 - Ask for clarification when contradictions arise between the book, the specification and the code.
 
 ## Code quality
 
 - Write clean, concise, idiomatic, production-quality code.
+- Hold the code to the highest practical standard. It should read as the work of an experienced senior engineer who values simplicity, clarity and sound judgement.
 - Prioritise correctness, simplicity, readability and maintainability.
 - Apply SOLID, DRY, KISS, YAGNI and separation of concerns pragmatically.
+- Prefer straightforward, elegant solutions over clever or unnecessarily complex ones.
 - Avoid over-engineering, premature abstractions, unnecessary indirection and design patterns without tangible benefits.
 - Follow established language, framework and project conventions.
 - Use meaningful names and clear, consistent structure to make code self-documenting. Limit comments to logical section and block headings.
+- Improve the structure, naming and consistency of the code you are changing.
 - Make the smallest coherent change that fully addresses the requirement. Avoid unrelated refactoring.
 
 ## Project conventions
