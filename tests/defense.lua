@@ -2457,11 +2457,7 @@ do
 				local slot=throw.slots[1]
 				local output=ActionsManagerGURPS4e.outputRollMessage
 				ActionsManagerGURPS4e.outputRollMessage=function(...)
-					if Session.IsHost then
-						assert(#applies==0 and #queueEntries==1,"GM damage depended on message delivery")
-					else
-						assert(#applies==1 and #queueEntries==0,"player damage was not submitted before chat")
-					end
+					assert(#applies==0 and #queueEntries==0,"damage was sent for review before its roll reached chat")
 					return output(...)
 				end
 				assert(ActionsManager.onDiceLanded({
@@ -2502,7 +2498,7 @@ do
 			DB.setValue(mode,"damage","string",oldDamage)
 			damage="prompt"
 			print("PASS PC Smallsword (Swing) 1d+3(2) imp reaches the original GM tracker row on Prompt, On and manual rolls")
-			print("PASS GM rolls for a connected player's PC queue directly before chat without a network round trip")
+			print("PASS GM rolls for a connected player's PC queue directly after chat without a network round trip")
 		end
 		do
 			Session.IsHost=false

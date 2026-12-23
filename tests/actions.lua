@@ -99,7 +99,17 @@ for _,kind in ipairs({"melee","ranged","dodge","parry","block","ability"}) do
 	ActionsManager.getResultHandler(kind)(actor, hidden, roll)
 end
 assert(table.concat(order,",") == "effects,size,melee,effects,size,range,ranged,chat,defense,chat,defense,chat,defense,chat")
-print("PASS check and attack chat, hidden targets and defense timing")
+do
+	order = {}
+	local output, bonus, apply = actions.outputRollMessage, ActionInitiative.getInitBonus, ActionInitiative.notifyApply
+	actions.outputRollMessage = function() record("chat") end
+	ActionInitiative.getInitBonus = function() return 5 end
+	ActionInitiative.notifyApply = function(_, _, total) record("initiative "..total) end
+	ActionInitiative.onRoll(actor, nil, {nMod=0})
+	assert(table.concat(order,",") == "chat,initiative 5")
+	actions.outputRollMessage, ActionInitiative.getInitBonus, ActionInitiative.notifyApply = output, bonus, apply
+end
+print("PASS check, attack and initiative chat, hidden targets and defense timing")
 
 for _,m in ipairs({ActionDamage, ActionHeal, ActionInitiative}) do
 	assert(m.notifyApply and m.handleApply)

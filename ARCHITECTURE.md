@@ -119,7 +119,7 @@ Each damage component carries the target path, both combatant IDs and a unique r
 
 When a player rolls damage between tracker combatants, the client sends a `gurpsdamageresult` message directly to the GM. The GM resolves both tracker paths and checks the linked character, owner, combatant IDs and roll ID before creating a review row under the defender. Manual weapon rolls use their own IDs. Damage results stay off the character sheet. The GM still applies injury from the review row.
 
-Damage submission runs before chat delivery. The GM queues ordinary damage and tower results directly using the resolved actors, even when another user owns the PC. Direct rolls, validated player results, linked damage and dropped results converge on `InjuryManager.queueDamageEntry`. Extensions observing all damage reviews can hook that function.
+Damage and initiative rolls reach chat before their results are submitted. `RollPresentationManager` keeps a chat failure from stopping the submission. The GM queues ordinary damage and tower results directly using the resolved actors, even when another user owns the PC. Direct rolls, validated player results, linked damage and dropped results converge on `InjuryManager.queueDamageEntry`. Extensions observing all damage reviews can hook that function.
 
 The host consumes each linked result once per step and recipient. Before sending linked damage or healing, it records the expected message type against the step and combatant ID. The apply handler validates and consumes that entry even if the sequence has advanced. Removing a combatant clears its outstanding deliveries.
 

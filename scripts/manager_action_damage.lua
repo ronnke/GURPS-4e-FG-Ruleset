@@ -449,8 +449,8 @@ function onRoll(rSource, rTarget, rRoll)
 	end
 
 	rRoll.nTotal = math.floor(ActionsManagerGURPS4e.total(rRoll));
-	ActionDamage.notifyApply(rSource, rTarget, rRoll);
 	RollPresentationManager.present("damage", outputDamageMessage, rSource, rTarget, rRoll, tAdjusted);
+	ActionDamage.notifyApply(rSource, rTarget, rRoll);
 end
 
 --
