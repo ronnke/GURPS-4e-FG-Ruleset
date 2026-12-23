@@ -95,6 +95,10 @@ local function outputAbilityMessage(rSource, rTarget, rRoll)
 	if rRoll.sGurpsOpponent then
 		rMessage.sender = string.format("%s vs %s", ActorManager.resolveDisplayName(rSource), rRoll.sGurpsOpponent);
 	end
+	local nContestCap = tonumber(rRoll.nGurpsContestCap);
+	if nContestCap and nTarget > nContestCap then
+		rMessage.text = string.format("%s\n%s", rMessage.text, string.format(Interface.getString("gurps_action_contest_cap_note"), nContestCap));
+	end
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 	return nTotal, nTarget;
 end

@@ -356,7 +356,7 @@ local function getRollSettings(nodeStep, rSource)
 	if nCap then
 		sSettings = sSettings .. " cap " .. nCap;
 	end
-	return sLookup and (sSettings .. " " .. sLookup) or sSettings, nCap;
+	return sLookup and (sSettings .. " " .. sLookup) or sSettings;
 end
 
 local function readAction(node)
@@ -371,25 +371,28 @@ end
 local function getSettings(tAction, rSource)
 	local tSettings = { "action" };
 	local nodeFirst = tAction.nodeFirst;
-	local nCap;
 	if nodeFirst then
 		table.insert(tSettings, DB.getName(nodeFirst));
 		table.insert(tSettings, DB.getValue(nodeFirst, "expression", ""));
-		local sSettings;
-		sSettings, nCap = getRollSettings(nodeFirst, rSource);
-		table.insert(tSettings, sSettings);
+		table.insert(tSettings, getRollSettings(nodeFirst, rSource));
 	end
 	local nodeContest = tAction.nodeContest;
 	if nodeContest then
-		local sSettings, nContestCap = ContestManager.getSettings(nodeContest);
-		table.insert(tSettings, sSettings);
-		if nContestCap and (not nCap or nContestCap < nCap) then
-			nCap = nContestCap;
-		end
+		table.insert(tSettings, ContestManager.getSettings(nodeContest));
 	elseif nodeContest == false then
 		return nil;
 	end
-	return table.concat(tSettings, "|"), nCap;
+	return table.concat(tSettings, "|");
+end
+
+local function getOpeningCap(tAction, rSource, sOpponentCT)
+	local nRollCap = AbilityActionManager.getRollCap(tAction.nodeFirst);
+	local nContestCap = tAction.nodeContest
+		and ContestManager.getCapAgainst(tAction.nodeContest, rSource, ActorManager.resolveActor(sOpponentCT));
+	if nRollCap and nContestCap then
+		return math.min(nRollCap, nContestCap);
+	end
+	return nRollCap or nContestCap;
 end
 
 local function getTargeting(rRoll, sRecipient)
@@ -554,9 +557,8 @@ function handleBegin(msg, bLocal)
 			tCombatants[sPath] = tIDs[i];
 		end
 	end
-	local sSettings, nCap = getSettings(tAction, rSource);
 	_tUses[sKey] = { tGurpsCombatants = tCombatants, sTargets = msg.sTargets, sAbility = msg.sAbility, bHasCheck = bHasCheck,
-		sSettings = sSettings, nCap = nCap,
+		sSettings = getSettings(tAction, rSource), nCap = getOpeningCap(tAction, rSource, tPaths[1]),
 		sSourceCT = sSourceCT, sTargetMode = sMode, sOwner = not bLocal and msg.sUser or nil,
 		tBranches = getBranches(tAction, rSource),
 	};
@@ -633,7 +635,13 @@ local function beginUse(tAction, rSource, rRoll, bSkipCheck, rTarget)
 		return;
 	end
 	rRoll = rRoll or { bSecret = Input.isControlPressed() };
-	rRoll.sGurpsSettings, rRoll.nGurpsRollCap = getSettings(tAction, rSource);
+	rRoll.sGurpsSettings = getSettings(tAction, rSource);
+	if Session.IsHost then
+		rRoll.nGurpsRollCap = getOpeningCap(tAction, rSource, tPaths[1]);
+	else
+		rRoll.nGurpsRollCap = AbilityActionManager.getRollCap(tAction.nodeFirst);
+		rRoll.nGurpsContestCap = tAction.nodeContest and ContestManager.getCap(tAction.nodeContest) or nil;
+	end
 	return sendBegin(tAction.node, rSource, rRoll, sMode, tPaths);
 end
 
@@ -946,6 +954,7 @@ function handleResult(msg, bLocal, rOpening)
 		bPrivateRoll = ActionsManagerGURPS4e.isPrivateCombatRoll(rOpening);
 	end
 	tContext.bHostOnly = bPrivateRoll or hasHiddenParticipant(rSource, tTargets);
+	tContext.bReportCap = not bLocal and tContext.nUncapped ~= nil and tUse.nCap ~= AbilityActionManager.getRollCap(tAction.nodeFirst);
 	local bSecret = tContext.bHostOnly or ActionsManagerGURPS4e.isRollSecret({ bSecret = msg.sSecret == "1" });
 	local sOpponent = ActorManager.getCreatureNodeName(tTargets[1]);
 	local function validateContest(sAbility, bRollSecret)

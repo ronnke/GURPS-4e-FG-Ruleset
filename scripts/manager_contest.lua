@@ -52,10 +52,24 @@ function getStep(node, tSteps)
 	return nodeContest;
 end
 
+function getCap(nodeStep)
+	local _, bCap, nCap = ContestManager.getOptions(nodeStep);
+	return bCap and nCap or nil;
+end
+
+function getCapAgainst(nodeStep, rActor, rOpponent)
+	local nCap = ContestManager.getCap(nodeStep);
+	if not nCap then
+		return nil;
+	end
+	local rCheck = AbilityActionManager.getOpposingCheck(rOpponent, nodeStep);
+	return math.max(nCap, ActionsManagerGURPS4e.getRollPreview(rOpponent, rCheck, rActor) or 0);
+end
+
 function getSettings(nodeStep)
-	local sMode, bCap, nCap = ContestManager.getOptions(nodeStep);
+	local sMode = ContestManager.getOptions(nodeStep);
 	return string.format("%q %q %q %q %s %d", DB.getName(nodeStep), DB.getValue(nodeStep, "contestkind", ""), AbilityActionManager.getText(nodeStep),
-		sMode, DB.getValue(nodeStep, "contestmod", 0), bCap and nCap or 0), bCap and nCap or nil;
+		sMode, DB.getValue(nodeStep, "contestmod", 0), ContestManager.getCap(nodeStep) or 0);
 end
 
 function getRegularScores(nActor, nOpponent)

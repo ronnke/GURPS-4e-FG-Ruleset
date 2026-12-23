@@ -448,7 +448,7 @@ In a **Roll** step, check **Cap roll** and enter a positive whole number. New st
 
 For example, with a score of 28 capped at 10, a roll of 12 fails by 2. If this is the opening Roll, the **Failure** steps run and `[MOF]` is 2. A follow-up Roll can have its own cap and leaves the opening margins unchanged.
 
-If both the opening Roll and the Contest have caps, the lower one applies. A score at or below the cap stays unchanged. Chat shows the result without a separate cap notice.
+If both the opening Roll and the Contest have caps, the lower limit applies. A Contest cap first rises to the opponent's score if that is higher. A score at or below the cap stays unchanged. Chat shows the result without a separate cap notice.
 
 ### Let one or more targets oppose a roll
 
@@ -458,7 +458,7 @@ If both the opening Roll and the Contest have caps, the lower one applies. A sco
 2. Add **Contest** immediately after the opening check. Under **Against**, choose **Attributes** or **Skills**, then select the opponent's roll, such as **Will** or **Mind Shield**. Choose **Custom** to type an exact ability name or a fixed level such as `12`. The modifier adjusts the target's score. A spell with a recognised resistance attribute fills in the attribute and selects **Resistance**.
 
    The **Skills** dropdown lists names from the acting sheet and available skill records. The GM also sees names from selected targets. Each opponent rolls against their own current level. The name must match a single skill on a PC or a single ability on an NPC. If the match is missing or ambiguous, that opponent's contest stops.
-3. Choose a **Mode** from the table below. To limit the actor's opening score, check **Cap roll** and enter the maximum score. Add follow-up steps for **Success**, **Failure**, **Tie** or **Always**.
+3. Choose a **Mode** from the table below. To limit the actor's opening score, check **Cap roll** and enter the cap. The opponent's score replaces the cap when it is higher. Add follow-up steps for **Success**, **Failure**, **Tie** or **Always**.
 4. Select one or more opponents in the tracker. Run the sequence with the lightning button or roll the linked ability from its original entry. The actor makes a separate opening roll against each opponent.
 
 When the contest resolves, chat shows each check in its usual roll format, then gives the contest result in bold. The sender line identifies the actor and opponent. For example, if Fast Talk succeeds by 3 and WILL succeeds by 4 in a Resistance roll, the target resists by 1.
@@ -477,7 +477,9 @@ A tied Resistance roll shows **[Resisted!]**. The opening roll shows the score a
 
 **Cap roll** is available in all three modes. It starts unchecked with a value of 16. Enter a positive whole number. Unchecking the box preserves the value for later.
 
-The cap applies only to the actor's opening score after modifiers. For example, with a cap of 16, an actor with skill 20 facing Will 18 rolls against 16 and the opponent rolls against 18. A lower skill stays unchanged. A failed capped Resistance opener skips the target's roll. In a Regular Contest, the usual extreme-score adjustment follows the cap. Older actions with Rule of 16 enabled open with a fixed cap of 16, even against stronger opponents.
+The cap limits the actor's opening score, after modifiers, to the entered value or the opponent's resistance, whichever is higher. The resistance is the opponent's score after the step's modifier and any effects. For example, with a cap of 16, an actor with skill 20 rolls against 16 when facing Will 12 and against 18 when facing Will 18. The opponent's own score is never capped. A lower skill stays unchanged. A failed capped Resistance opener skips the target's roll. In a Regular Contest, the usual extreme-score adjustment follows the cap. Older actions saved with a fixed limit of 16 now use a cap of 16 that works the same way.
+
+When a player makes the opening roll, chat shows the score before the Contest cap and a note giving the cap. If the cap lowers the score, the contest summary shows the final score. When the GM rolls, chat shows the capped score straight away.
 
 **Success** means the actor won. **Always** also runs on ties. The target's own action sequence does not run. A missing or ambiguous opposing check stops only that opponent's contest.
 

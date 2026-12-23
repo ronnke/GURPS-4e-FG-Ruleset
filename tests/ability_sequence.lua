@@ -643,10 +643,10 @@ do
 		assert(step("ability",b,14).roll.bSecret)
 		flush()
 		assert(finish("success", "Won; DX: -1; DR: 6", 1, false, a, true).tOpening.nTarget == 16)
-		local hidden = finish("success", "Won; DX: -1; DR: 5", 1, true, b)
-		assert(hidden.tOpening.nTarget == 16 and hidden.tOpposing.nTarget == 18)
+		local hidden = finish("success", "Won; DX: -3; DR: 7", 2, true, b)
+		assert(hidden.tOpening.nTarget == 18 and hidden.tOpposing.nTarget == 18)
 		contest.contestmode, contest.contestcapenabled, spell.level, contest.contestmod, b.hidden = "", 0, 13, 0, nil
-		print("PASS multiple opponents retain their own modified scores and privacy with one fixed opening cap")
+		print("PASS multiple opponents retain their own modified scores and privacy, and each raises the contest cap separately")
 		targets, a.hidden = {a}, true
 		ActionsManagerGURPS4e.performAction(nil, pc, sheetRoll())
 		assert(thrown[1].roll.bSecret and thrown[1].roll.sGurpsTargets == a.path)
@@ -799,13 +799,14 @@ do
 		print("PASS standalone contests apply distinct native Self to Targets filters and durations per opponent")
 	end
 
-	contest.contestmode, contest.contestcapenabled, contest.contestcap, contest.contestmod, spell.level = "", 1, 14, 3, 20
+	contest.contestmode, contest.contestcapenabled, contest.contestcap, contest.contestmod, spell.level = "", 1, 16, 3, 20
 	open(8)
-	oppose(9)
-	assert(finish("tie", "Draw", 0).tMargins.nMOS == 6)
+	oppose(7)
+	assert(finish("tie", "Draw", 0).tMargins.nMOS == 8)
+	contest.contestcap = 14
 	open(8)
 	oppose(11)
-	assert(finish("success", "Won; DX: -2; DR: 6", 1).nMOV == 2)
+	assert(finish("success", "Won; DX: -3; DR: 7", 2).nMOV == 3)
 	open(10)
 	contest.contestcap = 15
 	oppose(9)
@@ -833,13 +834,36 @@ do
 	oppose(10)
 	finish("failure", "Lost; DX: 0", 0)
 	assert(messages[#messages].text == "[RESISTANCE]\nRestore vs WILL.\n[Resisted!]")
-	contest.contestcapenabled, contest.contestcap, contest.contestmod, spell.level = 1, 12, 5, 21
+	contest.contestcapenabled, contest.contestcap, contest.contestmod, spell.level = 1, 12, -2, 21
 	open(14, true)
 	local failedCap = finish("failure", "Lost; DX: -2", 0)
 	assert(failedCap.tOpening.nTarget == 12 and not failedCap.tOpposing)
+	assert(messages[#messages-1].text:find("Restore (21)\n[ Success! ] by 7\n" .. string.format(contestStrings.gurps_action_contest_cap_note, 12), 1, true))
+	assert(messages[#messages].text == "[RESISTANCE]\nRestore vs WILL.\n[Failure! No resistance roll needed.]\n"
+		.. string.format(contestStrings.gurps_action_contest_capped, 21, 12))
+	open(14)
+	finish("failure", "Lost; DX: -2", 0)
 	assert(messages[#messages-1].text:find("Restore (21) -> (12)\n[ Failure! ] by 2",1,true))
 	assert(messages[#messages].text == "[RESISTANCE]\nRestore vs WILL.\n[Failure! No resistance roll needed.]")
-	print("PASS a capped Resistance failure skips the opposing roll and uses the same score in chat and effects")
+	print("PASS a capped Resistance failure skips the opposing roll, and the summary gives the final score when a player rolled")
+	do
+		local oldEffects, spent = EffectManagerGURPS4e.getEffectComps, 0
+		EffectManagerGURPS4e.getEffectComps = function(actor, tag, _, other, options)
+			if actor ~= a or other ~= pc or tag ~= "WILL" then return {} end
+			if not (options and options.bIgnoreExpire) then spent = spent + 1 end
+			return {{mod=2}}
+		end
+		contest.contestmod = 1
+		open(16)
+		local failed = finish("failure", "Lost; DX: -1", 0)
+		assert(failed.tOpening.nTarget == 15 and not failed.tOpposing and spent == 0)
+		open(14)
+		assert(messages[#messages].text:find("Restore (21) -> (15)\n[ Success! ] by 1", 1, true))
+		oppose(15)
+		assert(finish("success", "Won; DX: -1; DR: 1", 1).tOpening.nTarget == 15 and spent == 1)
+		EffectManagerGURPS4e.getEffectComps = oldEffects
+		print("PASS an opponent's modifier and effects raise the contest cap without spending the effect early")
+	end
 	spell.level, contest.contestmod = 11, 0
 	ModifierStack.setFreeAdjustment(4)
 	open(11)
@@ -849,14 +873,15 @@ do
 	assert(ModifierStack.getSum() == 0)
 	spell.level, contest.contestmod = 21, 5
 	print("PASS the opening cap applies after the actor's modifier stack and does not change the opposing check")
-	contest.contestcap = 17
+	contest.contestcap = 10
 	a.hidden = true
 	open(10, true)
 	assert(thrown[1].roll.bSecret)
 	assert(oppose(12).nMod == 5)
 	local capped = finish("success", "Won; DX: -2; DR: 7", 1, true)
 	assert(capped.tOpening.nTarget == 17 and capped.nUncapped == 21)
-	assert(messages[#messages].secret and messages[#messages].text == "[RESISTANCE]\nRestore vs WILL.\n[Success! by 2]")
+	assert(messages[#messages].secret and messages[#messages].text == "[RESISTANCE]\nRestore vs WILL.\n[Success! by 2]\n"
+		.. string.format(contestStrings.gurps_action_contest_capped, 21, 17))
 	assert(messages[#messages-1].secret and messages[#messages-2].secret)
 	assert(recipients[messages[#messages]] == "")
 	print("PASS private contest summaries go only to the GM and public ones go to everyone")
@@ -1184,7 +1209,8 @@ do
 			flush()
 			assert(not messages[#messages].text:find("[Cap roll]",1,true))
 			assert(oppose(5).nTarget == 12)
-			assert(messages[#messages].text == "[QUICK CONTEST]\nFast Talk vs WILL.\n[Failure! by 9]",messages[#messages].text)
+			local margin = opener.rollcap == 16 and 7 or 9
+			assert(messages[#messages].text == "[QUICK CONTEST]\nFast Talk vs WILL.\n[Failure! by " .. margin .. "]",messages[#messages].text)
 			idle()
 		end
 		results.ability = nil
@@ -1619,16 +1645,19 @@ do
 		end
 
 		do
-			contest.contestcapenabled, contest.contestcap, contest.contestmod = 1, 10, 6
+			contest.contestcapenabled, contest.contestcap, contest.contestmod, spell.level = 1, 10, 6, 20
+			results.ability = abilityResult
 			local prompt = request(8)
+			results.ability = nil
+			assert(messages[#messages].text:find("Restore (20) -> (18)\n[ Success! ] by 10", 1, true))
 			assert(prompt.sScore == "18" and window.check.text == "WILL" and window.result.text == "18" and window.check.tooltip == "Roll WILL against 18")
 			local reply = roll(prompt, 4, 4, 4)
 			handlers[reply.type](reply)
 			flush()
-			local resolved = finish("failure", "Lost; DX: 0", 0)
-			assert(resolved.tOpening.nTarget == 10 and resolved.tOpposing.nTarget == 18)
+			local resolved = finish("success", "Won; DX: -4; DR: 10", 2, nil, defender)
+			assert(resolved.tOpening.nTarget == 18 and resolved.tOpposing.nTarget == 18)
 			contest.contestmod = 0
-			print("PASS player resistance prompts and results retain the target's full modified score above the cap")
+			print("PASS player resistance prompts and results retain the target's full modified score, which raises the cap")
 		end
 		-- Legacy combined Resistance mode still works without a separate flag.
 		contest.contestmode, contest.contestcapenabled, contest.contestcap, spell.level = "rule16", nil, nil, 20

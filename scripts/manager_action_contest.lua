@@ -415,6 +415,9 @@ function report(rSource, rTarget, t, bSecret)
 		string.format("%s vs %s.", t.sAction, t.sCheck),
 		string.format("[%s]", getOutcomeText(t.sMode, tContext)),
 	};
+	if tContext.bReportCap then
+		table.insert(tLines, string.format(Interface.getString("gurps_action_contest_capped"), tContext.nUncapped, tContext.tOpening.nTarget));
+	end
 	if tContext.nOriginalDefense then
 		table.insert(tLines, string.format(Interface.getString("gurps_action_contest_scores"),
 			tContext.tOpening.nTarget, tContext.nOriginalDefense, tContext.tActing.nTarget, tContext.nDefense));

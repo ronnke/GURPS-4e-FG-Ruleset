@@ -979,7 +979,7 @@
 	<string name="gurps_action_target">Target</string>
 	<string name="gurps_action_mod_hint">Add a bonus or penalty to this step only.</string>
 	<string name="gurps_action_target_hint">Sheet score with this step's modifier and cap. At roll time the cap applies after effects and temporary modifiers.</string>
-	<string name="gurps_action_roll_cap_hint">Limit this roll's score after all modifiers. If a Contest also has a cap, the lower limit applies to the opening roll.</string>
+	<string name="gurps_action_roll_cap_hint">Limit this roll's score after all modifiers. If a Contest also has a cap, the lower resulting limit applies to the opening roll.</string>
 	<string name="gurps_action_field_heal">Healing</string>
 	<string name="gurps_action_field_damage">Damage</string>
 	<string name="gurps_action_field_effect">Effect</string>
@@ -990,7 +990,9 @@
 	<string name="gurps_action_contest_quick">Quick Contest</string>
 	<string name="gurps_action_contest_resist">Resistance</string>
 	<string name="gurps_action_contest_cap">Cap roll</string>
-	<string name="gurps_action_contest_cap_hint">Check to limit only the actor's opening score to the entered value after modifiers. In a Regular Contest, the cap applies before extreme-score adjustments.</string>
+	<string name="gurps_action_contest_cap_hint">Check to limit the actor's opening score, after modifiers, to the entered value or the opponent's score, whichever is higher. In a Regular Contest, the cap applies before extreme-score adjustments.</string>
+	<string name="gurps_action_contest_cap_note">Contest cap: %d or the opponent's score, whichever is higher.</string>
+	<string name="gurps_action_contest_capped">Opening score capped from %d to %d.</string>
 	<string name="gurps_action_contest_regular">Regular Contest</string>
 	<string name="gurps_action_contest_success">Success!</string>
 	<string name="gurps_action_contest_failure">Failure!</string>
