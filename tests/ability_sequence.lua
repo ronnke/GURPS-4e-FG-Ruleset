@@ -1659,8 +1659,7 @@ do
 			contest.contestmod = 0
 			print("PASS player resistance prompts and results retain the target's full modified score, which raises the cap")
 		end
-		-- Legacy combined Resistance mode still works without a separate flag.
-		contest.contestmode, contest.contestcapenabled, contest.contestcap, spell.level = "rule16", nil, nil, 20
+		contest.contestmode, contest.contestcapenabled, contest.contestcap, spell.level = "resist", 1, nil, 20
 		local capped = request(10)
 		local answer = roll(capped, 2, 2, 2)
 		handlers[answer.type](answer)
@@ -1670,7 +1669,7 @@ do
 		open(14)
 		assert(not window)
 		finish("failure", "Lost; DX: -1", 0)
-		contest.contestmode = ""
+		contest.contestmode, contest.contestcapenabled = "", 0
 		local one, two = request(), request(11)
 		player()
 		assert(window.position.visible and window.position.text=="Roll 1 of 2")
@@ -1686,7 +1685,7 @@ do
 		handlers[first.type](first)
 		flush()
 		finish("success", "Won; DX: -3; DR: 5", 2, nil, defender)
-		print("PASS legacy capped prompt, failed resistance opener and queued Quick Contests with replies in reverse order")
+		print("PASS default cap of 16, failed resistance opener and queued Quick Contests with replies in reverse order")
 
 		do
 			identities.Pat, contest.contestmode, spell.level, contest.contestmod = {"id-1"}, "regular", 19, 4

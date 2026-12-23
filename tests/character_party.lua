@@ -669,7 +669,7 @@ do
 	draft.save()
 	current = ContestManager.getStep(action)
 	assert(current.contestmod == -2 and current.contestmode == "resist" and current.expression == "WILL" and current.contestkind == "attribute")
-	assert(current.contestcapenabled == 1 and current.contestcap == 14 and current.contestrule16 == nil)
+	assert(current.contestcapenabled == 1 and current.contestcap == 14)
 	assert(aa.getOrderedSteps(action)[2] == current and existing.steporder == 3)
 	assert(not current.condition and not current.seqtarget and AbilitySequenceManager.hasSequence(action))
 	assert(power.getActionTooltip(current):find("WILL -2", 1, true))
@@ -720,13 +720,9 @@ do
 	saved_contestcap.onValueChanged()
 	assert(current.contestcapenabled == 1 and current.contestcap == 19)
 	locked = false
-	current.contestmode, current.contestcapenabled, current.contestcap = "rule16", nil, nil
+	current.contestmode, current.contestcapenabled, current.contestcap = "resist", 1, nil
 	fields.onLockModeChanged()
 	assert(fields.contestmode.getValue() == "resist" and fields.contestcapenabled.getValue() == 1 and fields.contestcap.getValue() == 16)
-	assert(current.contestmode == "rule16" and current.contestcapenabled == nil and current.contestcap == nil)
-	current.contestmode, current.contestrule16 = "resist", 1
-	fields.refreshContest()
-	assert(fields.contestcapenabled.getValue() == 1 and fields.contestcap.getValue() == 16)
 	fields.contestcapenabled.setValue(0)
 	saved_contestcapenabled.onValueChanged()
 	assert(current.contestmode == "resist" and current.contestcapenabled == 0)

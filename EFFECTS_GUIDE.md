@@ -477,7 +477,7 @@ A tied Resistance roll shows **[Resisted!]**. The opening roll shows the score a
 
 **Cap roll** is available in all three modes. It starts unchecked with a value of 16. Enter a positive whole number. Unchecking the box preserves the value for later.
 
-The cap limits the actor's opening score, after modifiers, to the entered value or the opponent's resistance, whichever is higher. The resistance is the opponent's score after the step's modifier and any effects. For example, with a cap of 16, an actor with skill 20 rolls against 16 when facing Will 12 and against 18 when facing Will 18. The opponent's own score is never capped. A lower skill stays unchanged. A failed capped Resistance opener skips the target's roll. In a Regular Contest, the usual extreme-score adjustment follows the cap. Older actions saved with a fixed limit of 16 now use a cap of 16 that works the same way.
+The cap limits the actor's opening score, after modifiers, to the entered value or the opponent's resistance, whichever is higher. The resistance is the opponent's score after the step's modifier and any effects. For example, with a cap of 16, an actor with skill 20 rolls against 16 when facing Will 12 and against 18 when facing Will 18. The opponent's own score is never capped. A lower skill stays unchanged. A failed capped Resistance opener skips the target's roll. In a Regular Contest, the usual extreme-score adjustment follows the cap.
 
 When a player makes the opening roll, chat shows the score before the Contest cap and a note giving the cap. If the cap lowers the score, the contest summary shows the final score. When the GM rolls, chat shows the capped score straight away.
 

@@ -13,7 +13,7 @@ end
 
 local function bindHandlers(fn)
 	bindFields(fn, { "duration", "durationexpr" }, self.refreshDuration);
-	bindFields(fn, { "contestmode", "contestcapenabled", "contestcap", "contestrule16" }, self.refreshContest);
+	bindFields(fn, { "contestmode", "contestcapenabled", "contestcap" }, self.refreshContest);
 	bindFields(fn, { "contestkind", "expression" }, contestkind.refreshSelection);
 	bindFields(fn, { "type", "seqtarget" }, self.updateDisplay);
 	fn(DB.getParent(getDatabaseNode()), "onChildDeleted", self.updateDisplay);

@@ -6,12 +6,7 @@
 local _tModes = { [""] = "quick", resist = "resist", regular = "regular" };
 
 function getOptions(nodeStep)
-	local sMode = DB.getValue(nodeStep, "contestmode", "");
-	local nEnabled = DB.getValue(nodeStep, "contestrule16", 0);
-	if sMode == "rule16" then
-		sMode, nEnabled = "resist", 1;
-	end
-	return sMode, DB.getValue(nodeStep, "contestcapenabled", nEnabled) == 1,
+	return DB.getValue(nodeStep, "contestmode", ""), DB.getValue(nodeStep, "contestcapenabled", 0) == 1,
 		AbilityActionManager.normalizeCap(DB.getValue(nodeStep, "contestcap", AbilityActionManager.DEFAULT_CAP));
 end
 
