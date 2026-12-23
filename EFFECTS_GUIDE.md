@@ -139,7 +139,7 @@ Under **Options → Per User - Settings**, the GM and each player set **GURPS: A
 
 Click **Dodge**, **Block** or **Parry** to roll immediately. Unavailable defenses are disabled. Below the buttons, each available melee weapon mode with a valid parry shows its name, adjusted score and parry icon. Click the icon to roll that mode. Weapons linked to inventory appear only while equipped. Manually entered weapons without an inventory link work as they do in the GM's Combat Tracker. Scroll to see more than six modes.
 
-Click **Not Defended** in the player's prompt or the Combat Tracker to make no defense. Every potential hit lands and chat says that no defense was made. With automatic resolution on, a damage prompt follows as for a failed defense. **Discard** in the Combat Tracker removes the entry without an outcome.
+Click **No Defense** in the player's prompt or the Combat Tracker to make no defense. Every potential hit lands and chat says that no defense was made. With automatic resolution on, a damage prompt follows as for a failed defense. **Discard** in the Combat Tracker removes the entry without an outcome.
 
 The roll applies to the attack shown in the prompt, even if you have another attacker targeted. Choose **Later** or close the window to leave the attack pending without rolling. You can still defend from the sheet, or the GM can use the Combat Tracker. Contests and defenses appear one at a time.
 

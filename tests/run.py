@@ -117,7 +117,7 @@ for suite in (
             code = templates.findtext(f"template[@name='{name}_ct_prompt']/buttoncontrol/script")
             load_manager("prompt_" + name, code, "ct/template_ct_prompt.xml")
         buttons = prompt.findall("sheetdata/button_ct_prompt_defense")
-        assert [b.get("name") for b in buttons] == ["block", "parry", "dodge"]
+        assert [b.get("name") for b in buttons] == ["parry", "dodge", "block"]
         assert all(b.find("invisible") is not None for b in buttons)
         assert prompt.findtext("sheetdata/windowlist[@name='weaponparries']/class") == "ct_listitem_weaponparry"
         assert prompt.findtext("sheetdata/scrollbar/target") == "weaponparries"
@@ -129,16 +129,25 @@ for suite in (
         maximum = int(prompt.find("sizelimits/maximum").get("height"))
         frame = prompt.findtext("sheetdata/genericcontrol[@name='detailsframe']/bounds")
         left, top, right, bottom = map(int, frame.split(","))
-        for button in ("block", "roll"):
+        for button in ("undefended", "roll"):
             anchor = prompt.find(f"sheetdata/*[@name='{button}']/anchored")
             assert anchor.get("position") == "insidebottomright" and anchor.get("offset") == "39,30"
         assert prompt.find("sheetdata/button_ct_damage_action[@name='pass']/anchored/bottom").get("offset") == "-30"
         bounds = prompt.findtext("sheetdata/windowlist[@name='weaponparries']/bounds")
         x, y, end_x, end_y = map(int, bounds.split(","))
         assert x >= left + 16 and end_x <= right - 16 and end_y <= -30 - 20 - 5
-        assert height + end_y >= y and maximum + end_y - y >= 6 * 22
+        defense_height = maximum - 6 * 22
+        assert defense_height + end_y >= y
+        band_bottom = 46 + 28 + 1 + 8 + 44
+        parry = prompt.find("sheetdata/button_ct_prompt_defense[@name='parry']/anchored")
+        label_top = int(prompt.findtext("sheetdata/label[@name='label_parries']/bounds").split(",")[1])
+        assert parry.find("left").get("anchor") == "center" and int(parry.find("left").get("offset")) == -90 // 2
+        assert band_bottom + int(parry.find("top").get("offset")) + 20 < label_top < y
+        for name, side in (("dodge", "lefthigh"), ("block", "righthigh")):
+            anchor = prompt.find(f"sheetdata/button_ct_prompt_defense[@name='{name}']/anchored")
+            assert anchor.get("to") == "parry" and anchor.get("position") == side
         runtime.globals().promptLayout = runtime.table_from(dict(
-            width=width, height=height, maximum=maximum, listTop=y, listBottom=end_y))
+            width=width, height=height, defenseHeight=defense_height, maximum=maximum, listTop=y, listBottom=end_y))
         tracker = ET.fromstring(files["ct/ct_entry_defense.xml"])
         if suite == "tests/defense.lua":
             runtime.globals().gurpsManualEntry = files["utility/scripts/manualroll_entry_GURPS4e.lua"]
@@ -232,13 +241,14 @@ for suite in (
                 sheet = row.find("sheetdata")
                 names = [c.get("name") for c in sheet]
                 assert "parry_toggle" not in names
-                assert names.index("weaponparries") < names.index("block") < names.index("spacer")
-                for name in ("weaponparries", "block"):
+                assert names.index("parry") < names.index("weaponparries") < names.index("undefended") < names.index("spacer")
+                for name in ("parry", "weaponparries", "undefended"):
                     anchor = sheet.find(f"*[@name='{name}']/anchored")
                     assert anchor.get("to") == "anchor_section" and anchor.find("top").get("relation") == "relative"
-                for left, right in (("clear", "undefended"), ("undefended", "dodge"), ("dodge", "parry"), ("parry", "block")):
-                    anchor = sheet.find(f"*[@name='{left}']/anchored")
-                    assert anchor.get("to") == right and anchor.get("position") == "lefthigh"
+                assert int(sheet.find("*[@name='parry']/anchored/left").get("offset")) == -90 // 2
+                for name, target, side in (("dodge", "parry", "lefthigh"), ("block", "parry", "righthigh"), ("clear", "undefended", "lefthigh")):
+                    anchor = sheet.find(f"*[@name='{name}']/anchored")
+                    assert anchor.get("to") == target and anchor.get("position") == side
             row_path = row.find("script").get("file")
             load_manager(kind + "Row", files[row_path], row_path)
             runtime.globals()[kind + "Row"].names = runtime.table_from([e.get("name") for e in row.find("sheetdata")])

@@ -451,7 +451,7 @@ do
 		value="all"; changed()
 		ActionInjury.deliverMessage = deliver
 	end
-	print("PASS Not Defended lands every hit, says so in chat, respects privacy and works with automatic resolution off")
+	print("PASS No Defense lands every hit, says so in chat, respects privacy and works with automatic resolution off")
 
 	for _,kind in ipairs({"dodge","block","parry","weaponparry"}) do
 		local defense = kind == "weaponparry" and "parry" or kind
@@ -1426,7 +1426,7 @@ do
 		deliver(dismiss)
 		ActionInjury.deliverMessage = deliverMessage
 	end
-	print("PASS a player can answer the prompt with Not Defended")
+	print("PASS a player can answer the prompt with No Defense")
 	print("PASS optional owner prompts, secret/inactive exclusions, public weapon parry and independent automation settings")
 
 	do
@@ -1465,7 +1465,7 @@ do
 		assert(not window.parryscroll.visible and not list.rows[valid.path] and list.height>=22 and list.height<44)
 		DB.setValue(mode,"parry","string","-")
 		handlers[refreshed]()
-		assert(not list.visible and not next(list.rows) and window.height==promptLayout.height and window.parry.enabled)
+		assert(not list.visible and not next(list.rows) and window.height==promptLayout.defenseHeight and window.parry.enabled)
 		DB.setValue(mode,"parry","string","11F")
 		DB.setValue(item,"carried","number",2)
 		handlers[carried]()

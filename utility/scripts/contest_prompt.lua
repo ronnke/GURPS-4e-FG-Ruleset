@@ -8,10 +8,18 @@ local _bRoll = false;
 local _sChoice;
 local _tDefense;
 local _tParries = {};
-local _nRows = 0;
 local MAX_ROWS = 6;
 local WIDTH = 580;
 local HEIGHT = 206;
+local DEFENSE_HEIGHT = 241;
+local _nHeight = HEIGHT;
+
+local function setHeight(nHeight)
+	if nHeight ~= _nHeight then
+		_nHeight = nHeight;
+		setSize(WIDTH, nHeight);
+	end
+end
 
 local function updateButtons(rDefender, fnPreview)
 	for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
@@ -29,11 +37,7 @@ end
 
 local function updateParries(rDefender, fnPreview)
 	local nCount = DefenseQueueManager.updateParryList(ActorManager.getCreatureNode(rDefender), weaponparries, _tParries, fnPreview);
-	local nRows = math.min(nCount, MAX_ROWS);
-	if nRows ~= _nRows then
-		_nRows = nRows;
-		setSize(WIDTH, HEIGHT + 22 * nRows);
-	end
+	setHeight(DEFENSE_HEIGHT + 22 * math.min(nCount, MAX_ROWS));
 	label_parries.setVisible(nCount > 0);
 	parryscroll.setVisible(nCount > MAX_ROWS);
 end
@@ -99,10 +103,7 @@ local function leaveDefense()
 	weaponparries.setVisible(false);
 	parryscroll.setVisible(false);
 	label_parries.setVisible(false);
-	if _nRows > 0 then
-		_nRows = 0;
-		setSize(WIDTH, HEIGHT);
-	end
+	setHeight(HEIGHT);
 end
 
 function updatePager()

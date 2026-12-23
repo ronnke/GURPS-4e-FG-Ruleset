@@ -138,7 +138,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - Undo restores a hit until something that cannot be reversed has happened, such as a spent effect, an automatic knockdown roll or a change of turn.
 - A resolved attack reports how many hits remain. Each remaining hit gets its own damage roll for every damage component, against the original defender.
 - A defense rolled from the sheet answers the oldest waiting public attack from the targeted attacker. A target is needed only when several attackers are waiting. With the GM's defense helper off, it answers the latest attack instead.
-- The defender can choose a defense, choose Not Defended or leave the attack waiting. With the GM's defense helper off, attacks still waiting when a turn ends close without a result.
+- The defender can choose a defense, choose No Defense or leave the attack waiting. With the GM's defense helper off, attacks still waiting when a turn ends close without a result.
 - A character with a consciousness roll due either rolls before the action, which is held and cancelled on failure, or after it, depending on the option.
 - Turning an automation option off never blocks manual play.
 

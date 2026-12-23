@@ -14,7 +14,7 @@
 		</placement>
 		<sizelimits>
 			<minimum width="580" height="206" />
-			<maximum width="580" height="338" />
+			<maximum width="580" height="373" />
 			<dynamic resize="vertical" />
 		</sizelimits>
 		<script file="utility/scripts/contest_prompt.lua" />
@@ -104,15 +104,34 @@
 			<divider_ct_prompt name="divider_mode"><anchored to="context" /></divider_ct_prompt>
 			<divider_ct_prompt name="divider_result"><anchored to="result" /></divider_ct_prompt>
 
+			<button_ct_prompt_defense name="parry">
+				<anchored>
+					<top parent="breakdown" anchor="bottom" offset="10" />
+					<left parent="breakdown" anchor="center" offset="-45" />
+				</anchored>
+				<labelres>ct_label_parry</labelres>
+				<invisible />
+			</button_ct_prompt_defense>
+			<button_ct_prompt_defense name="dodge">
+				<anchored to="parry" position="lefthigh" offset="8" />
+				<labelres>ct_label_dodge</labelres>
+				<invisible />
+			</button_ct_prompt_defense>
+			<button_ct_prompt_defense name="block">
+				<anchored to="parry" position="righthigh" offset="8" />
+				<labelres>ct_label_block</labelres>
+				<invisible />
+			</button_ct_prompt_defense>
+
 			<label name="label_parries">
-				<bounds>39,130,-39,16</bounds>
+				<bounds>39,165,-39,16</bounds>
 				<font>sheetlabelsmall</font>
 				<color>#075864</color>
 				<static textres="ct_prompt_parries" />
 				<invisible />
 			</label>
 			<windowlist name="weaponparries">
-				<bounds>39,149,-58,-56</bounds>
+				<bounds>39,184,-58,-56</bounds>
 				<class>ct_listitem_weaponparry</class>
 				<invisible />
 				<sortby><control>weaponmode</control></sortby>
@@ -123,23 +142,8 @@
 				<invisible />
 			</scrollbar>
 
-			<button_ct_prompt_defense name="block">
-				<anchored position="insidebottomright" offset="39,30" />
-				<labelres>ct_label_block</labelres>
-				<invisible />
-			</button_ct_prompt_defense>
-			<button_ct_prompt_defense name="parry">
-				<anchored to="block" position="lefthigh" offset="8" />
-				<labelres>ct_label_parry</labelres>
-				<invisible />
-			</button_ct_prompt_defense>
-			<button_ct_prompt_defense name="dodge">
-				<anchored to="parry" position="lefthigh" offset="8" />
-				<labelres>ct_label_dodge</labelres>
-				<invisible />
-			</button_ct_prompt_defense>
 			<undefended_ct_prompt name="undefended">
-				<anchored to="dodge" position="lefthigh" offset="8" />
+				<anchored position="insidebottomright" offset="39,30" />
 				<script>
 					function onButtonPress()
 						window.performDefense(DefensePromptManager.UNDEFENDED);

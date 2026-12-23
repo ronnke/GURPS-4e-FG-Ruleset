@@ -582,7 +582,7 @@
 	<string name="ct_injuryroll_button_roll">Roll</string>
 	<string name="ct_defense_label_critical_burst">%s (defend against %d of %d hits)</string>
 	<string name="ct_defense_button_score">%s %s</string>
-	<string name="ct_defense_undefended">Not Defended</string>
+	<string name="ct_defense_undefended">No Defense</string>
 	<string name="ct_defense_tooltip_undefended">Make no active defense. The attack hits.</string>
 	<string name="defense_message_undefended">[DEFENSE] %s makes no active defense against %s</string>
 	<string name="defense_prompt_title">Active Defense</string>
