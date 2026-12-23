@@ -62,6 +62,14 @@ The host reads the ordered steps once per sequence start and builds all possible
 
 ### Roll presentation
 
+A roll must reach chat before anything it causes. Every result handler follows this order:
+
+1. Send the roll message to chat.
+2. Submit or apply the result, including OOB messages, database changes, tracker rows and turn order.
+3. Send any notice, summary or follow-up roll.
+
+This applies on the host and on player clients. A client sends its roll message before it submits the result, because the host may respond immediately. Send result summaries with `Comm.deliverChatMessage`, passing `""` as the recipient for GM-only text. `Comm.addChatMessage` and `ChatManager.SystemMessage` write only to the local chat window and may appear above a delivered roll. New roll types need a test that checks this order.
+
 GURPS result handlers call `RollPresentationManager.present` around message construction or delivery when a display error could interrupt resolution. The guard logs only a fixed category, omits the exception and never retries a delivery. Attack handlers use the normal message builder's totals and fall back to `ActionsManagerGURPS4e.getCheckValues` if it fails. The summary listener guards its own output so the next listener can run.
 
 Keep rules, database changes, OOB submissions and CoreRPG dispatch outside this guard. Extensions can still wrap the public GURPS message functions. CoreRPG retains its result and post-resolution callbacks.
@@ -119,7 +127,7 @@ Each damage component carries the target path, both combatant IDs and a unique r
 
 When a player rolls damage between tracker combatants, the client sends a `gurpsdamageresult` message directly to the GM. The GM resolves both tracker paths and checks the linked character, owner, combatant IDs and roll ID before creating a review row under the defender. Manual weapon rolls use their own IDs. Damage results stay off the character sheet. The GM still applies injury from the review row.
 
-Damage and initiative rolls reach chat before their results are submitted. `RollPresentationManager` keeps a chat failure from stopping the submission. The GM queues ordinary damage and tower results directly using the resolved actors, even when another user owns the PC. Direct rolls, validated player results, linked damage and dropped results converge on `InjuryManager.queueDamageEntry`. Extensions observing all damage reviews can hook that function.
+The GM queues ordinary damage and tower results directly using the resolved actors, even when another user owns the PC. Direct rolls, validated player results, linked damage and dropped results converge on `InjuryManager.queueDamageEntry`. Extensions observing all damage reviews can hook that function.
 
 The host consumes each linked result once per step and recipient. Before sending linked damage or healing, it records the expected message type against the step and combatant ID. The apply handler validates and consumes that entry even if the sequence has advanced. Removing a combatant clears its outstanding deliveries.
 
@@ -142,7 +150,7 @@ The host consumes each linked result once per step and recipient. Before sending
 
 **Injury chat summaries.** The roller posts the usual dice message. Once the host accepts an automatic or manual result, `ActionInjury.applyOutcome` reports the final outcome after immunity adjustments. Player replies carry `sTotal` and `sTarget` for formatting the check and `sPrivate` for visibility. The host retains any privacy restriction from the original request and rechecks actor visibility and CoreRPG result sharing before broadcasting. Restricted summaries stay local to the GM.
 
-Attack and injury summaries share `AttackResultChat.getCheckSummary` and `ActionsManagerGURPS4e.outputResultSummary`. The latter sends one bold message without dice, always through `Comm.deliverChatMessage` so it follows the roll in chat. A player's client sends the attack roll to chat before it submits the result to the host. `SHOWATTACKRES` controls only attack summaries. `RollPresentationManager` isolates chat failures so the host can still apply effects and resume waiting actions.
+Attack and injury summaries share `AttackResultChat.getCheckSummary` and `ActionsManagerGURPS4e.outputResultSummary`. The latter sends one bold message without dice, always through `Comm.deliverChatMessage` so it follows the roll in chat. `SHOWATTACKRES` controls only attack summaries. `RollPresentationManager` isolates chat failures so the host can still apply effects and resume waiting actions.
 
 ## Records and messages
 
