@@ -31,11 +31,6 @@ local function watchLinkedAction(node, sAction)
 	watch(node, sAction .. ".gurpsactions", "onChildDeleted", self.updateAction);
 end
 
-local function isShown(nodeAction, bStandalone)
-	return nodeAction and (bStandalone or DB.getValue(nodeAction, "showincombat", 0) == 1)
-		and AbilityActionManager.hasConfiguredStep(nodeAction);
-end
-
 function onInit()
 	if super and super.onInit then
 		super.onInit();
@@ -53,7 +48,7 @@ function onInit()
 	end
 	for _,sGroup in ipairs(bNPC and { "abilities" } or { "traits", "abilities" }) do
 		watchLinkedAction(node, sGroup .. ".*.*.combataction");
-		watch(node, sGroup .. ".*", "onChildDeleted", self.refresh);
+		watch(node, sGroup .. ".*", "onChildDeleted", self.onSourceDeleted);
 	end
 	self.refresh();
 end
@@ -67,25 +62,16 @@ end
 
 function refresh()
 	local tShown = {};
-	local function include(nodeAction, bStandalone)
-		if isShown(nodeAction, bStandalone) then
-			tShown[DB.getPath(nodeAction)] = nodeAction;
-		end
-	end
 	local node = window.getDatabaseNode();
-	local bNPC = not ActorManager.isPC(node);
 	if includestandalone then
 		for _,nodeAction in ipairs(DB.getChildList(node, "combat.actionlist")) do
-			include(nodeAction, true);
+			if AbilityActionManager.hasConfiguredStep(nodeAction) then
+				tShown[DB.getPath(nodeAction)] = nodeAction;
+			end
 		end
 	end
-	if bNPC then
-		include(DB.getChild(node, "traits.combataction"));
-	end
-	for sList in pairs(AbilityActionManager.getSheetActionLists(bNPC)) do
-		for _,nodeSource in ipairs(DB.getChildList(node, sList)) do
-			include(DB.getChild(nodeSource, "combataction"));
-		end
+	for _,nodeAction in ipairs(AbilityActionManager.getLinkedActions(node)) do
+		tShown[DB.getPath(nodeAction)] = nodeAction;
 	end
 	for _,w in ipairs(getWindows()) do
 		local nodeAction = w.getDatabaseNode();
@@ -101,16 +87,12 @@ function refresh()
 	end
 end
 
-function updateAction(nodeChanged)
-	local nodeAction = DB.getParent(nodeChanged);
-	if not nodeAction then
-		return;
-	end
-	local bStandalone = includestandalone and DB.getName(DB.getParent(nodeAction)) == "actionlist";
-	if not bStandalone and not AbilityActionManager.getSheetActionSource(DB.getPath(nodeAction)) then
-		return;
-	end
-	local bShow = isShown(nodeAction, bStandalone);
+function onSourceDeleted()
+	self.refresh();
+	WindowManager.callOuterWindowFunction(window, "onActionsChanged");
+end
+
+local function showAction(nodeAction, bShow)
 	for _,w in ipairs(getWindows()) do
 		if w.getDatabaseNode() == nodeAction then
 			if not bShow then
@@ -122,4 +104,21 @@ function updateAction(nodeChanged)
 	if bShow then
 		createActionWindow(nodeAction);
 	end
+end
+
+function updateAction(nodeChanged)
+	local nodeAction = DB.getParent(nodeChanged);
+	if not nodeAction then
+		return;
+	end
+	local bStandalone = includestandalone and DB.getName(DB.getParent(nodeAction)) == "actionlist";
+	if not bStandalone and not AbilityActionManager.getSheetActionSource(DB.getPath(nodeAction)) then
+		return;
+	end
+	if bStandalone then
+		showAction(nodeAction, AbilityActionManager.hasConfiguredStep(nodeAction));
+	else
+		showAction(nodeAction, AbilityActionManager.isLinkedActionShown(nodeAction));
+	end
+	WindowManager.callOuterWindowFunction(window, "onActionsChanged");
 end

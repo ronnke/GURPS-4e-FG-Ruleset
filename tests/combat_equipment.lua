@@ -157,6 +157,7 @@ for _,key in ipairs(sections) do
 	end } }
 	w[key] = c
 end
+w.actions = control()
 local function addItem()
 	local item = DB.createChild(inventory)
 	item.name, item.type, item.locations, item.dr = "Test item", "melee ranged defense", "Torso", "3"
@@ -188,6 +189,44 @@ for _,key in ipairs(sections) do assert(not w[key].visible and #w[key].shown == 
 locked = false
 w.onLockModeChanged(locked)
 for _,key in ipairs(sections) do assert(w[key].visible and #w[key].shown == 0) end
+do
+	local function locksTo(visible)
+		locked = false
+		w.onLockModeChanged(locked)
+		assert(w.actions.visible)
+		locked = true
+		w.onLockModeChanged(locked)
+		assert(w.actions.visible == visible)
+	end
+	locksTo(false)
+	local action = DB.createChild(pc, "combat.actionlist.id-00001")
+	watched[pc.path .. ".combat.actionlist:onChildAdded"](action.parent)
+	assert(w.actions.visible)
+	locksTo(true)
+	DB.deleteNode(action)
+	watched[pc.path .. ".combat.actionlist:onChildDeleted"](action.parent)
+	assert(not w.actions.visible)
+
+	local npc = {path = "npc.id-00001"}
+	nodes[npc.path] = npc
+	for _,source in ipairs({ { pc, "traits.adslist.id-00001" }, { pc, "traits.perkslist.id-00001" },
+			{ npc, "traits" }, { npc, "abilities.abilitieslist.id-00001" } }) do
+		w.getDatabaseNode = function() return source[1] end
+		local linked = DB.createChild(source[1], source[2] .. ".combataction")
+		local step = DB.createChild(linked, "gurpsactions.id-00001")
+		step.type, step.expression = "heal", "1 HP"
+		locksTo(false)
+		linked.showincombat = 1
+		w.onActionsChanged()
+		assert(w.actions.visible)
+		step.expression = ""
+		locksTo(false)
+	end
+	w.getDatabaseNode = function() return pc end
+	locked = false
+	w.onLockModeChanged(locked)
+	print("PASS locked PC and NPC sheets hide Actions until a standalone or linked action exists")
+end
 local manual = DB.createChild(DB.getChild(pc, "combat.meleecombatlist"))
 manual.isHidden = 1
 for _,shortcut in ipairs({"", ".....inventorylist.id-99999"}) do
@@ -250,8 +289,10 @@ assert(not CharCombatManager.isEntryVisible(npc, DB.getChild(npc, "combat.meleec
 w.getDatabaseNode = function() return npc end
 w.getClass = function() return "npc_combat_contents" end
 w.onInit()
-assert(not next(watched) and w.meleecombat.visible and not w.defenses.visible)
+for key in pairs(watched) do assert(key:find("^npc%.id%-00001%.combat%.actionlist:"), key) end
+assert(w.meleecombat.visible and not w.defenses.visible)
 w.onClose()
+assert(not next(watched))
 print("PASS inventory-linked combat lists, equipment changes, manual entries, sheet locks and location DR")
 do
 	local wearer = {path = "npc.id-00002"}

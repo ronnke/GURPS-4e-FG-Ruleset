@@ -3,34 +3,38 @@
 -- attribution and copyright information.
 --
 
-local _tEquipmentHandlers = {};
+local _tHandlers = {};
 local _tEquipmentSections = {
 	meleecombatlist = "meleecombat",
 	rangedcombatlist = "rangedcombat",
 	defenseslist = "defenses",
 };
 
-local function watchEquipment(node, sField, sEvent)
+local function watch(node, sField, sEvent, fn)
 	local sPath = DB.getPath(node, sField);
-	DB.addHandler(sPath, sEvent, self.updateEquipment);
-	table.insert(_tEquipmentHandlers, { sPath, sEvent });
+	DB.addHandler(sPath, sEvent, fn);
+	table.insert(_tHandlers, { sPath, sEvent, fn });
 end
 
 function onInit()
 	local node = getDatabaseNode();
 	if node and getClass() == "charsheet_combat_contents" then
-		watchEquipment(node, "inventorylist.*.carried", "onUpdate");
-		watchEquipment(node, "combat.*.*.shortcut", "onUpdate");
-		watchEquipment(node, "combat.*", "onChildDeleted");
+		watch(node, "inventorylist.*.carried", "onUpdate", self.updateEquipment);
+		watch(node, "combat.*.*.shortcut", "onUpdate", self.updateEquipment);
+		watch(node, "combat.*", "onChildDeleted", self.updateEquipment);
+	end
+	if node then
+		watch(node, "combat.actionlist", "onChildAdded", self.onActionsChanged);
+		watch(node, "combat.actionlist", "onChildDeleted", self.onActionsChanged);
 	end
 	self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 end
 
 function onClose()
-	for _,tHandler in ipairs(_tEquipmentHandlers) do
-		DB.removeHandler(tHandler[1], tHandler[2], self.updateEquipment);
+	for _,tHandler in ipairs(_tHandlers) do
+		DB.removeHandler(tHandler[1], tHandler[2], tHandler[3]);
 	end
-	_tEquipmentHandlers = {};
+	_tHandlers = {};
 end
 
 local function refreshEntryMenu(list, nodeEntry, bReadOnly)
@@ -68,6 +72,10 @@ function updateEquipment(nodeChanged)
 	self.onLockModeChanged(bReadOnly);
 end
 
+function onActionsChanged()
+	self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+end
+
 function onLockModeChanged(bReadOnly)
 	local node = getDatabaseNode();
 	if not node then
@@ -78,4 +86,5 @@ function onLockModeChanged(bReadOnly)
 	meleecombat.setVisible(bShowAll or CharManager.hasMeleeWeapons(node));
 	rangedcombat.setVisible(bShowAll or CharManager.hasRangedWeapons(node));
 	defenses.setVisible(bShowAll or CharManager.hasDefenses(node));
+	actions.setVisible(bShowAll or AbilityActionManager.hasCombatActions(node));
 end

@@ -1322,6 +1322,11 @@ do
 	editor.onClose()
 	assert(not next(watches))
 
+	local changes = 0
+	WindowManager.callOuterWindowFunction = function(w, name)
+		assert(w == linked.window and name == "onActionsChanged")
+		changes = changes + 1
+	end
 	linked.self = linked
 	linked.window = {getDatabaseNode = function() return a end}
 	linked.getWindows = function() return windows end
@@ -1338,13 +1343,14 @@ do
 	other.showincombat, other.gurpsactions = 1, {{type="effect", expression="Focus"}}
 	linked.onInit()
 	local original = windows[1]
-	assert(#windows == 1 and original.getDatabaseNode() == other)
+	assert(#windows == 1 and original.getDatabaseNode() == other and changes == 0)
 	local key = a.path .. ".traits.*.*.combataction."
 	local toggle = watches[key .. "showincombat:onUpdate"]
 	local field = {parent=source}
 	source.showincombat = 1
 	toggle(field)
 	toggle(field)
+	assert(changes == 2)
 	assert(#windows == 2 and windows[2].getDatabaseNode() == source and windows[1] == original)
 	row.source_name, row.idelete, row.name = control(), nil, nil
 	row.onInit()
@@ -1415,7 +1421,9 @@ do
 	watches[key .. "gurpsactions:onChildUpdate"](steps)
 	assert(#windows == 2)
 	a["traits.adslist"] = {}
+	changes = 0
 	watches[a.path .. ".traits.*:onChildDeleted"](traitList)
+	assert(changes == 1)
 	assert(#windows == 1 and windows[1] == original and #a["combat.actionlist"] == 1)
 	linked.onClose()
 	assert(not next(watches))

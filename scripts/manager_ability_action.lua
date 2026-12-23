@@ -375,6 +375,33 @@ function hasConfiguredStep(node)
 	return false;
 end
 
+function isLinkedActionShown(nodeAction)
+	return nodeAction and (DB.getValue(nodeAction, "showincombat", 0) == 1) and AbilityActionManager.hasConfiguredStep(nodeAction);
+end
+
+function getLinkedActions(node)
+	local bNPC = not ActorManager.isPC(node);
+	local tActions = {};
+	local function include(nodeAction)
+		if AbilityActionManager.isLinkedActionShown(nodeAction) then
+			table.insert(tActions, nodeAction);
+		end
+	end
+	if bNPC then
+		include(DB.getChild(node, "traits.combataction"));
+	end
+	for sList in pairs(AbilityActionManager.getSheetActionLists(bNPC)) do
+		for _,nodeSource in ipairs(DB.getChildList(node, sList)) do
+			include(DB.getChild(nodeSource, "combataction"));
+		end
+	end
+	return tActions;
+end
+
+function hasCombatActions(node)
+	return (DB.getChildCount(node, "combat.actionlist") > 0) or (#AbilityActionManager.getLinkedActions(node) > 0);
+end
+
 local function getContext(nodeAction)
 	local nodeAbility = DB.getChild(nodeAction, "...");
 	local sName = StringManager.trim(DB.getValue(nodeAction, "name", ""));
