@@ -1,0 +1,225 @@
+# Software specification
+
+This document defines what the GURPS 4e ruleset must do. [ARCHITECTURE.md](ARCHITECTURE.md) explains how it does it. [EFFECTS_GUIDE.md](EFFECTS_GUIDE.md) is the reference for effect tags, filters, timing and action setup.
+
+Page references such as B375 are printed page numbers in *GURPS Basic Set, Fourth Edition (Revised)*. The book decides any rule this document does not mention.
+
+## Scope
+
+The ruleset gives a GM and players GURPS 4e character, NPC, item, vehicle, ability and trait records, a combat tracker, and rolls that apply the rules below. Automation speeds up the table. The GM can always review, override or resolve things by hand.
+
+It does not include book text or a library of GURPS content.
+
+## House rules
+
+These differ from the Basic Set on purpose. Do not change them to match the book.
+
+| Topic | Basic Set | This ruleset |
+|---|---|---|
+| Rapid-fire defense | A successful Dodge avoids one hit plus its margin of success (B375). No equivalent is given for Block or Parry. | Every active defense, including a weapon parry, avoids one hit plus its margin of success. The GM decides which defenses are allowed. |
+| Critical bursts | A critical hit allows no active defense (B381). Bursts have no separate rule. | The first hit of a critical burst always lands. The defender can use an active defense against the rest. |
+| Regular Contests | If both sides succeed or both fail, they roll again (B349). | Each side rolls once. If both succeed or both fail, the result is a tie. Continuing takes a new use of the action. |
+| Contest cap | The attacker's effective skill is limited to the higher of 16 and the defender's resistance. This applies only to supernatural attacks resisted by a living or sapient subject (B349). | The cap is off by default, set per action to any positive whole number (16 to start) and available for every contest type. |
+| Minimum score | A success roll below an effective score of 3 cannot be attempted, except for active defenses (B345). | Injury rolls and contest responses can also be attempted, because the character has no choice about making them. |
+| Tied turn order | When PCs are involved, ties that remain after DX are settled at random at the start of combat (B363). | Friendly combatants go first, then the order is by name. It stays the same in every round. |
+
+The GM can also turn these on. Both are off by default.
+
+| Option | Effect |
+|---|---|
+| Graded Knockdown | A knockdown roll failed by 1 stuns, by 2 also brings the character to their knees, by 3 also disarms, and by 4 stuns, disarms and knocks prone. Failure by 5 or more still causes unconsciousness. |
+| Fatigue Below 0 FP Costs HP | Each FP lost at 0 FP or below also costs 1 HP, and FP stop at −1×FP. This is the book rule (B426), so the default differs from the book. |
+
+## GURPS mechanics
+
+### Success rolls (B345–348)
+
+- Roll 3d6 against the effective score. Equal or lower succeeds.
+- 3 or 4 is always a critical success, 5 is at an effective score of 15 or more, and 6 is at 16 or more.
+- 17 and 18 always fail. 18 is a critical failure, as is 17 at an effective score of 15 or less, and any failure by 10 or more.
+- Below an effective score of 3 a roll cannot be attempted and counts as a failure. The [house rules](#house-rules) list the exceptions.
+
+### Characters (B14–17)
+
+- Thrust and swing come from the ST table. Basic Lift is ST²/5, rounded to a whole number at 10 or more.
+- Encumbrance limits are 1, 2, 3, 6 and 10 times Basic Lift. Each level takes a fifth off Move and 1 off Dodge, with a minimum of 1 for both. A character carrying more than 10 times Basic Lift has Move 0.
+- Dodge is Basic Speed without fractions, plus 3, minus the encumbrance level.
+- Point totals cover attributes, TL, traits, languages, cultural familiarities and abilities.
+
+### Abilities (B168–175, B229–230)
+
+- Points buy Easy, Average, Hard and Very Hard skills at the book's costs. Improving from a default costs the difference between the two levels.
+- An attribute above 20 counts as 20 for defaults. A skill default from another skill needs points in that skill.
+- Average techniques rise 1 level per point. Hard techniques need 2 points for the first level.
+- Wildcard skills cost triple a Very Hard skill and have no default.
+
+### Attacks and defenses (B369–381)
+
+- Attacks roll against the weapon skill with the shared modifiers and effects. Range and target size modifiers apply only when their options are on.
+- A ranged attack scores one hit, plus one for each full multiple of Recoil in the margin of success. Hits cannot exceed the shots fired times the projectiles per shot.
+- Ammunition is spent when the dice are rolled. A blank ammunition field is not tracked.
+- A weapon parry is 3 plus half the skill, rounded down, plus the weapon's modifier. A fixed positive number in the Parry field replaces it.
+- A single critical hit allows no defense.
+
+### Damage and injury (B378–381, B398–400, B47)
+
+- Damage has a minimum of 1, or 0 for crushing.
+- The armor divisor divides DR and rounds down. A divisor below 1 multiplies DR and treats DR 0 as 1. Each level of Hardened reduces the divisor by one step.
+- Damage that penetrates DR is multiplied by the wounding modifier for its type, the hit location and any Injury Tolerance, then rounded down. Any penetrating damage causes at least 1 injury.
+- The skull adds DR 2. Injury over HP/10 to an eye blinds it. A limb is crippled by injury over HP/2, and a hand or foot by injury over HP/3. Injury beyond the amount needed to cripple is lost.
+- Injury over HP/2 is a major wound, as is a crippling injury or a blinded eye.
+- Crushing damage, and cutting damage that fails to penetrate, knocks the target back 1 yard for each full multiple of ST − 2, or of HP for a target without ST.
+- FP and Control Points have their own damage pools and never reduce HP directly.
+
+### Injury effects and rolls (B419–423)
+
+- Shock gives −1 to DX, IQ and attacks for each HP lost, up to −4, through the end of the next turn. At 20 HP or more it is −1 for each full HP/10.
+- Below one-third of HP or FP, Move and Dodge are halved, rounding up. Below one-third of FP, ST is also halved.
+- A knockdown roll against HT follows a major wound, or a head or vitals hit that causes shock. After a major wound it takes −10 for the skull or an eye, −5 for the face or vitals, and optionally −5 for the groin. Failure stuns and knocks down. Failure by 5 or more, or a critical failure, causes unconsciousness.
+- At 0 HP or less, acting needs a HT roll at −1 for each full multiple of HP below zero. Attacks, defenses, abilities, posture changes and movement all count as acting. Doing nothing needs no roll.
+- Each full multiple of HP below zero needs a HT roll to survive. Failure by 1 or 2 leaves the character mortally wounded. −5×HP is death and −10×HP is destruction.
+- Stun recovery is rolled at the end of the turn, against HT for physical stun and IQ or Will for mental stun.
+- Vehicles take no shock, and their injury rolls are left to the table.
+
+### Contests (B348–349)
+
+| Mode | Result |
+|---|---|
+| Quick Contest | A success beats a failure. Otherwise the better margin wins, and equal margins tie. |
+| Resistance | The actor must succeed and then beat the target. A failed opening roll ends the contest, and a tie means the target resists. |
+| Regular Contest | The side that succeeds when the other fails wins. Anything else is a tie. |
+
+- Regular Contests adjust extreme scores before comparing. If both are 6 or lower, or both 14 or higher, shift both so the lower becomes 10. If both exceed 20, scale them so the lower becomes 10.
+- The margin of victory exists only in Quick Contests and Resistance.
+- The cap limits the actor's opening score to the higher of the cap and the opponent's modified score. It never raises the actor's score or limits the opponent's.
+
+### Turn order and reactions (B363, B560)
+
+- Combatants act in order of Basic Speed, then DX.
+- An option adds a random bonus to Basic Speed.
+- Reaction rolls use the Reaction Table. Higher is better.
+
+### Left to the table
+
+The ruleset does not automate the following. Use a modifier, an effect or a manual adjustment.
+
+- To-hit modifiers for hit location, Accuracy, rapid fire, Bulk and insufficient ST.
+- Half damage range, malfunctions, explosions, blunt trauma and the critical hit and miss tables.
+- Repeated parries, weapon breakage and the limits on which attacks can be parried or blocked.
+- Will rolls to act at 0 FP or less, bleeding and natural healing.
+- Dropping held items after a failed knockdown roll. Chat gives a reminder.
+
+## Functional requirements
+
+### Records and sheets
+
+- Editing a PC updates every value that depends on the change, including points, damage, Basic Lift, encumbrance, Move, ability levels and weapon ranges. Manual adjustments survive.
+- Items supply weapon modes and defenses. Linked entries appear in combat only while the item is equipped, and keep their edits when it is unequipped.
+- Each NPC or vehicle in the combat tracker is an independent copy of its record.
+- A character resource never drops below its minimum. Its maximum applies only when it is above the minimum.
+- A locked sheet blocks editing but keeps rolls and actions usable.
+- The party sheet shows and rolls checks for the group without copying character values into shared data.
+- Sharing a record leaves out hidden fields and the details of unidentified items.
+
+### Rolls and chat
+
+- A tooltip or preview shows the score the roll will use. Previewing never spends effects, ammunition or modifiers.
+- A roll appears in chat before anything it causes, on the GM's and players' screens.
+- A disabled roll throws no dice and spends nothing.
+- Dropping or replacing a target never redirects a roll already in progress.
+
+### Combat automation
+
+- Rolling damage never changes HP. The GM reviews each hit, with its location, DR and injury, and then applies or discards it.
+- Undo restores a hit until something that cannot be reversed has happened, such as a spent effect, an automatic knockdown roll or a change of turn.
+- A resolved attack reports how many hits remain. Each remaining hit gets its own damage roll for every damage component, against the original defender.
+- A defense rolled from the sheet answers the oldest waiting public attack from the targeted attacker. A target is needed only when several attackers are waiting. With the GM's defense helper off, it answers the latest attack instead.
+- The defender can choose a defense, choose Not Defended or leave the attack waiting. With the GM's defense helper off, attacks still waiting when a turn ends close without a result.
+- A character with a consciousness roll due either rolls before the action, which is held and cancelled on failure, or after it, depending on the option.
+- Turning an automation option off never blocks manual play.
+
+### Actions and sequences
+
+- An action is an ordered list of Roll, Contest, Heal, Damage and Effect steps. It can stand alone or be linked to a trait or ability. NPCs use their Abilities rows and one shared Traits action.
+- Rolling a linked ability from its own entry, or using Run, starts the sequence. The dice button in Combat rolls only the ability.
+- The opening roll or contest selects Success, Failure or Tie steps. Always steps run on every outcome. Manual steps run only when used directly.
+- Each Heal, Damage and Effect step applies to Self or Targets. Self applies once to the actor. Targets are fixed when the sequence starts. An empty target list never means everyone.
+- A Contest directly follows the opening roll. Each opponent gets a separate opening roll, contest and set of follow-up steps. A missing or ambiguous opposing check stops only that opponent's contest.
+- A Roll step can have its own cap on its final score. It is off by default.
+- Effects can use the margins of success, failure and victory for amounts and durations. A step that needs a missing margin is skipped, and the rest continue.
+- Late, repeated or cancelled results never apply, even if the same character has been removed and added again.
+
+### Effects
+
+- EFFECTS_GUIDE.md defines the syntax and results. Existing effects must keep their meaning.
+- Rolls multiply, then add. Damage, injury and healing add, then multiply. Both round down unless the effect says otherwise.
+- Each roll spends at most one use of a limited effect, when the roll or hit resolves.
+- Automatic conditions are added and removed as HP and FP cross their thresholds.
+
+### Multiplayer and privacy
+
+- The GM's computer decides and applies every shared result. Anything a player's computer sends is a request that must be checked.
+- Prompts go to the active owner of the PC who acts: the defender for defenses, the attacker for damage, the responder for contests and the injured PC for injury rolls. The GM handles everyone else.
+- Secret rolls, dice tower rolls and rolls involving hidden combatants stay with the GM.
+- Hiding the GM's dice still allows players their public prompts. The prompt never shows the GM's result, and contest results then go only to the GM.
+- Private names, scores, margins and conditions never appear in public chat, prompts or summaries.
+
+Closing or skipping a prompt has these results.
+
+| Prompt | Closing it or choosing not to roll |
+|---|---|
+| Defense | The attack keeps waiting. The player can use the sheet or the GM can roll. |
+| Damage | The request ends without a roll. |
+| Contest | The roll passes to the GM, as it does if the player disconnects. |
+| Injury | The roll waits in the GM's combat tracker, along with any held action. |
+
+### Saved data and compatibility
+
+- Campaigns from data version 3 onward open without losing data. New formats need a conversion, tested on copies of older campaigns.
+- Database paths, option values, roll types and message fields are used by saved campaigns and extensions. Keep them unless there is a conversion.
+- Extensions that wrap CoreRPG or ruleset functions keep working.
+
+## Options
+
+The GM sets these for the campaign.
+
+| Option | Choices | Default |
+|---|---|---|
+| Automate Attack Resolution | Off, All, PCs Only, NPCs Only (by attacker) | Off |
+| Show Final Attack Results | Off, GM only, All | Off |
+| Automate Contest Resolution | Off, All, PCs Only, NPCs Only (by initiator) | All |
+| Automate Injury Resolution | Off, All, PCs Only, NPCs Only (by injured character) | All |
+| Apply Automatic Conditions | Off, On | On |
+| Roll for Consciousness | Before Action, After Action | Before Action |
+| Target SM on Attacks | Off, Standard, Relative | Off |
+| Randomize Turn/Initiative order | Off or a choice of dice | Off |
+| Graded Knockdown | Off, On | Off |
+| Fatigue Below 0 FP Costs HP | Off, On | Off |
+
+The GM and each player set these for themselves.
+
+| Option | Choices | Default |
+|---|---|---|
+| Apply Range Penalties | Off, On | Off |
+| Automate Active Defense Rolls | Off, Prompt | Prompt for the GM, Off for players |
+| Automate Damage Rolls | Off, On, Prompt | Off |
+| Automate Contest Rolls | Off, On, Prompt | Off |
+| Automate Death, Knockdown, Consciousness and Stun Recovery Rolls (one each) | Off, On, Prompt | Off |
+
+On rolls immediately. Prompt asks first. Off leaves the roll to manual play. PCs Only and NPCs Only leave out vehicles. CoreRPG's own options for showing health, results and GM rolls also apply.
+
+## Worked examples
+
+Use these as acceptance checks.
+
+| Situation | Expected result |
+|---|---|
+| Roll 5 against 14, then 15 | Success, then critical success |
+| Roll 17 against 15, then 16 | Critical failure, then failure |
+| 10 cutting damage to a torso with DR 4, on a target with 14 HP | 6 penetrates, 9 injury, a major wound, 5 HP left |
+| RoF 5, Recoil 2, skill 16, roll 8 | 5 hits |
+| The same burst against Parry 12, roll 10 | 3 hits avoided, 2 land |
+| A critical burst against a critical defense | Exactly 1 hit lands |
+| A 12 HP character drops to 4 HP, then 3 | Half Move and Dodge starts at 3 |
+| Contest cap 16, skill 20, against Will 12, then 18 | Roll against 16, then 18 |
+| Regular Contest where both sides succeed | Tie, with no second roll |
