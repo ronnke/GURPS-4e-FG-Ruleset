@@ -21,6 +21,8 @@ function onInit()
 		local rSource, tRolls, tTargets = ActionsManager.decodeActionFromDrag(draginfo, false);
 		return rSource, ActionsManagerGURPS4e.prepareTowerRolls(rSource, tRolls, tTargets), tTargets;
 	end
+
+	DiceManager.registerCustomPostDecodeRollHandler(ActionsManagerGURPS4e.onPostDecodeRoll);
 end
 
 function registerRollHandlers(sType, fnMod, fnResult, fnPostRoll)
@@ -105,7 +107,7 @@ function onPostTargeting(rSource, tGroups, tRolls)
 	if not bLinked then
 		for _,rRoll in ipairs(tRolls) do
 			rRoll.sGurpsStep, rRoll.sGurpsRecipient = nil, nil;
-			rRoll.sGurpsContest = nil;
+			rRoll.sGurpsContest, rRoll.bGurpsPlayerDice = nil, nil;
 		end
 	end
 	if not bLinked and not DisabledRollManager.hasActionRoll(tRolls) then
@@ -279,13 +281,22 @@ end
 -- Performing rolls
 --
 
+local function hidesGMDice(rRoll)
+	return Session.IsHost and not rRoll.bGurpsPlayerDice and OptionsManager.isOption("REVL", "off");
+end
+
 function isRollSecret(rRoll)
-	return rRoll.bSecret or rRoll.bTower or (Session.IsHost and OptionsManager.isOption("REVL", "off"));
+	return rRoll.bSecret or rRoll.bTower or hidesGMDice(rRoll);
 end
 
 function markHiddenGMDice(rRoll)
-	rRoll.bGurpsHiddenDice = Session.IsHost and not rRoll.bSecret and not rRoll.bTower
-		and OptionsManager.isOption("REVL", "off") or nil;
+	rRoll.bGurpsHiddenDice = not rRoll.bSecret and not rRoll.bTower and hidesGMDice(rRoll) or nil;
+end
+
+function onPostDecodeRoll(rRoll)
+	if rRoll.bGurpsPlayerDice then
+		rRoll.bSecret = false;
+	end
 end
 
 function isPrivateCombatRoll(rRoll, rMessage)
@@ -675,6 +686,9 @@ end
 function createActionMessage(rSource, rRoll)
 	local rMessage = ActionsManager.createActionMessage(rSource, rRoll);
 	rMessage.icon = ActionsManagerGURPS4e.actionIcon(rRoll);
+	if rRoll.bGurpsPlayerDice then
+		rMessage.secret = rRoll.bSecret;
+	end
 	if isModifierExcluded(rRoll) then
 		rMessage.diemodifier = 0;
 	end

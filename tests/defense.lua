@@ -244,7 +244,8 @@ end
 
 do
 	local settings, resolved, changed = {}, {}
-	OptionsManager.registerStandardOption = noop
+	local standard
+	OptionsManager.registerStandardOption = function(k) standard = k end
 	OptionsManager.registerOptionData = function(t) settings[t.sKey] = t end
 	for _,host in ipairs({true,false}) do
 		Session.IsHost = host
@@ -273,9 +274,12 @@ do
 	local messages = {}
 	Comm = {deliverOOBMessage=function(msg) assert(msg.type=="actionrollcomplete") end}
 	Comm.deliverChatMessage = function(msg,user)
-		assert(Session.IsHost and user=="" and msg.secret and not msg.dice)
+		assert(Session.IsHost and msg.secret==(user=="") and not msg.dice)
 		table.insert(messages, msg.text)
 	end
+	ActorManager.resolveDisplayName = function(v) return v==pc and "Knight" or "Orc" end
+	ActorManager.isFaction = function(v,f) return v==pc and f=="friend" end
+	ActorManager.isVisible = function(v) return not ActorManager.getCTNode(v).hidden end
 	local option = assert(settings.AUTOATTACKRES)
 	assert(defenseStrings.option_label_AUTOATTACKRES=="GURPS: Automate Attack Resolution")
 	assert(defenseStrings.option_label_AUTOINJROLL=="GURPS: Automate Injury Resolution")
@@ -289,11 +293,7 @@ do
 	assert(settings.AUTOINJROLL.tCustom.default=="all")
 	assert(not option.bLocal and option.sGroupRes == "option_header_combat" and option.tCustom.default == "off")
 	local value = option.tCustom.default
-	local chatOption = assert(settings.SHOWATTACKRES)
-	local audience = chatOption.tCustom.default
-	assert(not chatOption.bLocal and chatOption.sGroupRes=="option_header_combat" and audience=="off")
-	assert(chatOption.tCustom.baseval=="off" and chatOption.tCustom.values=="gm|all")
-	assert(defenseStrings.option_label_SHOWATTACKRES and defenseStrings.option_val_gm_only=="GM only")
+	assert(standard=="SHRR" and not settings.SHRR and not settings.SHOWATTACKRES)
 	assert(not settings.AUTORAPIDDEF)
 	local reveal="on"
 	local sharing="on"
@@ -307,7 +307,6 @@ do
 	OptionsManager.isOption = function(k,v)
 		assert(k ~= "AUTORAPIDDEF", "legacy rapid-fire preferences must be ignored")
 		return (k=="REVL" and v==reveal) or (Session.IsHost and k=="PROMPTDEF" and v=="prompt")
-			or (k == "SHOWATTACKRES" and audience == v)
 	end
 	OptionsManager.registerCallback = function(k,f) assert(k == "AUTOATTACKRES"); changed = f end
 	AttackResolutionManager.onTabletopInit()
@@ -415,7 +414,6 @@ do
 
 	do
 		local notices, deliver = {}, ActionInjury.deliverMessage
-		ActorManager.resolveDisplayName = function(v) return v==pc and "Knight" or "Orc" end
 		ActionInjury.deliverMessage = function(actor, _, secret) assert(actor==pc) table.insert(notices, secret and "secret" or "public") end
 		local function undefended(...)
 			open(...)
@@ -427,18 +425,13 @@ do
 		local result = take("hit",1)
 		assert(result.bUndefended and not result.tDefense and not result.bSecret)
 		undefended(foe,10,3)
-		assert(take("hit",3).bUndefended)
-		audience="gm"
-		undefended(foe,10,3)
 		assert(take("hit",3).bUndefended and messages[#messages]:find("attack_result_undefended",1,true))
 		assert(not messages[#messages]:find("attack_result_no_defense",1,true) and messages[#messages]:find("attack_result_all_hit",1,true))
-		messages[#messages]=nil
-		audience="off"
 		undefended(foe,4,3)
 		assert(take("criticalhit",3).bUndefended)
 		undefended(foe,10,nil,true)
 		assert(take("hit",1).bSecret)
-		assert(table.concat(notices," ")=="public public public public secret")
+		assert(table.concat(notices," ")=="public public public secret")
 		open(foe,10)
 		queue.performPending(pending()[1],"dodge")
 		trackerUndefended.onButtonPress()
@@ -447,7 +440,7 @@ do
 		take("hit",1)
 		value="off"; changed()
 		undefended(foe,10)
-		assert(not next(resolved) and #notices==6)
+		assert(not next(resolved) and #notices==5)
 		value="all"; changed()
 		ActionInjury.deliverMessage = deliver
 	end
@@ -887,21 +880,20 @@ do
 		print("PASS GM defense against a player burst uses the host's rate of fire cap and recoil")
 	end
 	value = "off"; changed()
+	local reported = #messages
 	playerAttack(6)
 	assert(not next(resolved) and #DB.getChildList(pc,"gurps_defense_results") == 0)
 	print("PASS player attack resolution uses validated weapon and dice, leaving off-mode chat and transport unchanged")
 
-	assert(#messages == 0)
 	open(foe,17)
-	assert(#messages == 0 and not next(resolved))
+	assert(#messages == reported and not next(resolved))
 	value = "all"; changed()
 	Interface.getString = function(k) return defenseStrings[k] or k end
 	local function check(t, attackMargin, defense, defenseMargin)
-		assert(#messages == 0 and t.tAttack.nMargin == attackMargin and t.sDefense == defense)
+		assert(t.tAttack.nMargin == attackMargin and t.sDefense == defense)
 		assert((t.tDefense and t.tDefense.nMargin) == defenseMargin)
 	end
 	open(other,9)
-	assert(#messages == 0)
 	sheet("weaponparry")
 	local duplicate = thrown
 	finish()
@@ -953,12 +945,9 @@ do
 	do
 		local deliver = Comm.deliverChatMessage
 		local results = {}
-		ActorManager.isFaction = function(v,f) return v==pc and f=="friend" end
-		ActorManager.isVisible = function(v) return not ActorManager.getCTNode(v).hidden end
-		ActorManager.resolveDisplayName = function(v) return v==pc and "Knight" or "Stranger" end
 		local function capture(msg, private)
 			assert(Session.IsHost and msg.secret==private and msg.font=="chat_record_share")
-			assert(not msg.dice and not msg.type and msg.sender=="Stranger ► Knight")
+			assert(not msg.dice and not msg.type and msg.sender=="Orc ► Knight")
 			table.insert(results,msg)
 		end
 		Comm.deliverChatMessage = function(msg,user)
@@ -971,11 +960,9 @@ do
 			assert(#results==0 and msg.secret==private and msg.text==header.."\n"..text,msg.text)
 		end
 
-		audience="gm"
 		open(other,14)
 		take("miss",0)
-		check(true,"[MISS] Failure by 1")
-		audience="all"
+		check(false,"[MISS] Failure by 1")
 		open(other,4)
 		take("criticalhit",1)
 		check(false,"[CRITICAL HIT] No defense allowed")
@@ -996,7 +983,7 @@ do
 		finish()
 		take("hit",1)
 		check(false,"[DEFENSE] Dodge — Failure by 1\n[HIT]")
-		print("PASS final attack chat defaults off, GM only is local and All sends one result for GM and player defenses")
+		print("PASS automatic attack resolution always sends one final result for GM and player defenses")
 
 		open(other,9)
 		Session.IsHost=false
@@ -1139,18 +1126,10 @@ do
 		open(other,10)
 		queue.removePending(pending()[1])
 		take("cancelled")
-		open(other,10)
-		audience="off"
-		queue.performPending(pending()[1],"dodge")
-		finish()
-		take("defended",0)
 		value="off"; changed()
-		audience="all"
 		open(other,17)
 		assert(#results==0 and not next(resolved))
-		audience="off"
 		Comm.deliverChatMessage=deliver
-		ActorManager.isFaction,ActorManager.isVisible,ActorManager.resolveDisplayName=nil,nil,nil
 		print("PASS final chat skips cancelled, unreported and disabled results")
 	end
 	Interface.getString = identity
@@ -1172,9 +1151,6 @@ do
 		getActiveIdentities=function(user) assert(user=="Pat" or (not Session.IsHost and not user)); return {"id-1"} end,
 		addEventHandler=function(event,fn) events[event]=fn end,
 	}
-	ActorManager.resolveDisplayName = function(v) return v==pc and "Knight" or "Orc" end
-	ActorManager.isFaction=function(v,f) return v==pc and f=="friend" end
-	ActorManager.isVisible=function(v) return not ActorManager.getCTNode(v).hidden end
 	local ids = {[ct.path]="ct1",[foe.path]="ct2",[other.path]="ct3"}
 	AbilitySequenceManager.getCombatantId = function(s) return ids[s] end
 	local registerOOB=OOBManager.registerOOBMsgHandler
@@ -1965,19 +1941,14 @@ do
 			local entry=assert(DB.getChildList(queue.getQueuePath(other))[1])
 			queue.onDefenseResult(other,{sPendingDefense=entry.path,sType=kind or "dodge",nTotal=total,nTarget=11})
 		end
-		do
-			local oldAudience=audience
-			audience="all"
-			playerAttack(3)
-			withDisplayFailure(Comm,"deliverChatMessage",{"attack summary"},function()
-				defend(12)
-			end)
-			take("hit",1)
-			assert(#packets==1)
-			deliver("gurpsdamageprompt")
-			audience=oldAudience
-			print("PASS a failed attack summary still lets the damage listener send one prompt")
-		end
+		playerAttack(3)
+		withDisplayFailure(Comm,"deliverChatMessage",{"attack summary"},function()
+			defend(12)
+		end)
+		take("hit",1)
+		assert(#packets==1)
+		deliver("gurpsdamageprompt")
+		print("PASS a failed attack summary still lets the damage listener send one prompt")
 		playerAttack(1)
 		take("criticalhit",1)
 		deliver("gurpsdamageprompt")
@@ -2216,15 +2187,30 @@ do
 		ChatManager.SystemMessage=savedSystem
 		print("PASS damage prompts revalidate the formula, owner, visibility and rate of fire before rolling")
 
-		for _,case in ipairs({"hidden","restricted","offline"}) do
+		for _,case in ipairs({"secret","hidden","offline"}) do
 			other.hidden=case=="hidden"
-			sharing=case=="restricted" and "off" or "on"
 			online=case~="offline"
-			playerAttack(1)
+			playerAttack(1,nil,case=="secret")
 			take("criticalhit",1)
 			assert(Session.IsHost and not window and #packets==0)
-			other.hidden,sharing,online=false,"on",true
+			other.hidden,online=false,true
 		end
+		do
+			local deliver,summary=Comm.deliverChatMessage
+			Comm.deliverChatMessage=function(msg,user) summary={msg=msg,user=user} end
+			sharing="off"
+			playerAttack(3,burst)
+			defend(9)
+			take("hit",2)
+			assert(summary.msg.secret and summary.user=="")
+			Comm.deliverChatMessage=deliver
+		end
+		deliver("gurpsdamageprompt")
+		assert(window.title.text=="Roll Damage — 2 hits")
+		answerDamage(true)
+		assert(#rolls==2 and rolls[1].target==other and not rolls[1].roll.bSecret)
+		rolls,sharing,Session.IsHost={},"on",true
+		print("PASS restricting chat results keeps the attack summary with the GM and still offers the player damage")
 		create(path(other,"combat.rangedcombatlist"))
 		local npcGun=create(path(other,"combat.rangedcombatlist.id-1"))
 		create(path(npcGun,"rangedmodelist"))
@@ -2293,6 +2279,10 @@ do
 			hit()
 			assert(#rolls==1 and rolls[1].target==pc and #focused==3 and not window)
 			rolls={}
+			sharing="off"
+			hit()
+			assert(#rolls==1 and not rolls[1].roll.bSecret and not rolls[1].roll.bPrivateResult)
+			rolls,sharing={},"on"
 			-- A GM-controlled burst uses the remaining hits and original target.
 			queue.outputAttackResult({},other,foe,ActionRanged.getRoll(other,npcMode.path),9,13,4)
 			local entry=assert(DB.getChildList(queue.getQueuePath(foe))[1])
@@ -2314,6 +2304,7 @@ do
 			ChatManager.SystemMessage=function(s) sNotice=s end
 			for _,private in ipairs({false,true}) do
 				online=false
+				sharing=private and "on" or "off"
 				Session.IsHost=true
 				queue.outputAttackResult({secret=private},pc,other,ActionMelee.getRoll(pc,mode.path),4,13)
 				take("criticalhit",1)

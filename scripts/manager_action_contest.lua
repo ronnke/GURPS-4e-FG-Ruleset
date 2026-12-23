@@ -113,6 +113,8 @@ local function throwAsHost(t, rTarget)
 	local sId = RequestManager.nextId();
 	t.sOwner = nil;
 	t.rRoll.sGurpsContest = sId;
+	t.rRoll.bGurpsPlayerDice = nil;
+	ActionsManagerGURPS4e.markHiddenGMDice(t.rRoll);
 	_tPending[sId] = t;
 	ActionsManager.roll(rTarget, {}, UtilityManager.copyDeep(t.rRoll), true);
 end
@@ -142,6 +144,7 @@ end
 
 local function promptOwner(t, rSource, rTarget)
 	t.sTargetID = AbilitySequenceManager.getCombatantId(t.sTargetCT);
+	t.rRoll.bGurpsPlayerDice = true;
 	local sId = RequestManager.nextId();
 	_tPending[sId] = t;
 	Comm.deliverOOBMessage({
@@ -168,11 +171,11 @@ function answerHost(sPath, bRoll)
 	if not bRoll or OptionsManager.getOption("PROMPTCONTEST") ~= "prompt" then
 		return;
 	end
-	local rActor, _, tTargets, _, bSecret = t.fnValidate(t.sAbility, t.rRoll.bSecret);
+	local rActor, _, tTargets, _, bPrivate = t.fnValidate(t.sAbility, t.rRoll.bSecret);
 	if not rActor then
 		return;
 	end
-	t.rRoll.bSecret = bSecret;
+	t.rRoll.bSecret = bPrivate;
 	local sOwner = not t.bTransferred and not t.tContext.bHostOnly and RequestManager.getActiveOwner(tTargets[1]);
 	local sOwnerMode = sOwner and _tUserModes[sOwner] or "off";
 	if sOwnerMode ~= "off" then
@@ -209,14 +212,15 @@ local function requestRoll(t, rRoller, rOther, rRoll)
 	end
 end
 
-local function outputOpposingRoll(rTarget, rRoll, bSecret)
+local function outputOpposingRoll(rTarget, rRoll, bPrivate)
 	local rMessage = ActionsManagerGURPS4e.createSuccessMessage(rTarget, nil, rRoll, rRoll.sTargetDesc);
-	rMessage.secret = bSecret or rMessage.secret;
+	rMessage.secret = bPrivate or rMessage.secret;
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
 local function finish(t, rRoll, nTotal)
-	local rActor, nodeAction, tTargets, _, bSecret = t.fnValidate(t.sAbility, rRoll and rRoll.bSecret);
+	local bPrivateRoll = rRoll and ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll);
+	local rActor, nodeAction, tTargets, _, bPrivate = t.fnValidate(t.sAbility, bPrivateRoll);
 	if not rActor then
 		return;
 	end
@@ -226,11 +230,11 @@ local function finish(t, rRoll, nTotal)
 		t.sAction = Interface.getString("gurps_action_roll");
 	end
 	if rRoll then
-		RollPresentationManager.present("opposing roll", outputOpposingRoll, tTargets[1], rRoll, bSecret);
+		RollPresentationManager.present("opposing roll", outputOpposingRoll, tTargets[1], rRoll, bPrivate);
 	end
 	local tCheck = rRoll and ActionsManagerGURPS4e.getRollResult(nTotal, t.nTarget, true);
 	ContestManager.resolve(tContext, t.sMode, tCheck);
-	RollPresentationManager.present("contest result", ActionContest.report, rActor, tTargets[1], t, bSecret);
+	RollPresentationManager.present("contest result", ActionContest.report, rActor, tTargets[1], t, bPrivate);
 	t.fnFinish(rActor, nodeAction, tTargets);
 end
 
@@ -248,7 +252,7 @@ local function prepareResponse(t, rSource, rTarget, rRoll)
 	requestRoll(t, rTarget, rSource, rRoll);
 end
 
-function start(rSource, rTarget, nodeStep, tContext, bSecret, fnValidate, fnFinish, rOpeningRoll)
+function start(rSource, rTarget, nodeStep, tContext, bPrivate, fnValidate, fnFinish, rOpeningRoll)
 	local sMode = ContestManager.getOptions(nodeStep);
 	local t = { sMode = sMode, tContext = tContext, fnValidate = fnValidate, fnFinish = fnFinish };
 	t.sAction = rOpeningRoll and rOpeningRoll.sTargetDesc;
@@ -276,10 +280,11 @@ function start(rSource, rTarget, nodeStep, tContext, bSecret, fnValidate, fnFini
 	end
 	ActionsManagerGURPS4e.prepareRollTarget(rRoll);
 	if DisabledRollManager.isRollDisabled(rTarget, rRoll, rSource) then
-		DisabledRollManager.outputNotice(rTarget, rSource, rRoll, bSecret);
+		DisabledRollManager.outputNotice(rTarget, rSource, rRoll,
+			bPrivate or (not t.sOwner and ActionsManagerGURPS4e.isRollSecret(rRoll)));
 		return;
 	end
-	rRoll.bSecret = bSecret;
+	rRoll.bSecret = bPrivate;
 	ActionsManagerGURPS4e.withLockedModifiers(prepareResponse, t, rSource, rTarget, rRoll);
 end
 
@@ -313,10 +318,10 @@ local function takeOverRequest(sId, bExplicit)
 		return;
 	end
 	ActionContest.cancel(sId);
-	local rActor, _, tTargets, _, bSecret = t.fnValidate(t.sAbility, t.rRoll.bSecret);
+	local rActor, _, tTargets, _, bPrivate = t.fnValidate(t.sAbility, t.rRoll.bSecret);
 	local rTarget = rActor and tTargets[1];
 	if rTarget and ActorManager.getCreatureNodeName(rTarget) == t.sTarget then
-		t.rRoll.bSecret = bSecret;
+		t.rRoll.bSecret = bPrivate;
 		t.bTransferred = true;
 		t.sRollMode = bExplicit and "on" or rollMode(OptionsManager.getOption("PROMPTCONTEST"));
 		routeHost(t, rActor, rTarget);
@@ -407,7 +412,7 @@ local function getOutcomeText(sMode, tContext)
 	return sResult;
 end
 
-function report(rSource, rTarget, t, bSecret)
+function report(rSource, rTarget, t, bPrivate)
 	local tContext = t.tContext;
 	local sMode = ContestManager.getModeLabel(t.sMode):upper();
 	local tLines = {
@@ -423,5 +428,6 @@ function report(rSource, rTarget, t, bSecret)
 			tContext.tOpening.nTarget, tContext.nOriginalDefense, tContext.tActing.nTarget, tContext.nDefense));
 	end
 	local sSender = string.format("%s vs %s", ActorManager.resolveDisplayName(rSource), ActorManager.resolveDisplayName(rTarget));
-	ActionsManagerGURPS4e.outputResultSummary(sSender, table.concat(tLines, "\n"), not bSecret);
+	local bPublic = not bPrivate and ActionsManager.getShowResultToPlayer(rSource, rTarget);
+	ActionsManagerGURPS4e.outputResultSummary(sSender, table.concat(tLines, "\n"), bPublic);
 end

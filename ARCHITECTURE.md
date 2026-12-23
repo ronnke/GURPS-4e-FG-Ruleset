@@ -145,6 +145,8 @@ CoreRPG passes a message to its handler without a verified sender, so every fiel
 
 GM dice are secret when CoreRPG's `REVL` option is off. `bGurpsHiddenDice` marks those rolls before launch, so they can still lead to public prompts. `isPrivateCombatRoll` separates them from rolls the GM made secret. Check privacy again on the host at each delayed step, and never clear an earlier secret decision.
 
+The host also throws dice that belong to a player: the follow-up steps of a sequence the player started. `bGurpsPlayerDice` marks those rolls, and a player's answer to a contest, so `REVL` does not hide them. A roll that must be secret loses the marker.
+
 ## CoreRPG integration
 
 Checked against CoreRPG and 5E dated 2026-10-06. Check this section again after a CoreRPG update.
@@ -194,6 +196,7 @@ Checked against CoreRPG and 5E dated 2026-10-06. Check this section again after 
 | Review all damage before applying it | The GM can correct location, DR and special cases, and undo stays possible. |
 | Send chat before applying a result | The host may respond at once, which would put consequences above the roll that caused them. |
 | Send rolls and summaries with `Comm.deliverChatMessage` | Local messages can appear above a roll that has been sent. |
+| Use `ActionsManager.getShowResultToPlayer` only for chat summaries and result details, and `isInjuryResultPrivate` for prompts and dice | `SHRR` is a chat preference, so restricting it must not stop damage prompts or make rolls secret. |
 | Guard chat output with `RollPresentationManager.present` | A display error must not stop a result. Never put rules or database changes inside the guard. |
 | Store the current ability by row, not by copied score | An action always uses the current level. |
 

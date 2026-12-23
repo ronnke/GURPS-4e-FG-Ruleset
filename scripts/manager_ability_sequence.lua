@@ -230,6 +230,11 @@ function holdLinkedCheck(rSource, tRolls, fnResume)
 	end, cancel);
 end
 
+local function makeSecret(tQueue, rRoll)
+	tQueue.bGurpsSecret = true;
+	rRoll.bSecret, rRoll.bGurpsPlayerDice = true, nil;
+end
+
 function setStepTargets(rSource, rRoll, tGroups)
 	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
 	local tEntry = tQueue.tSet[1];
@@ -252,8 +257,7 @@ function setStepTargets(rSource, rRoll, tGroups)
 				table.insert(tTargets, rTarget);
 			end
 			if CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
-				tQueue.bGurpsSecret = true;
-				rRoll.bSecret = true;
+				makeSecret(tQueue, rRoll);
 			end
 		end
 	end
@@ -836,10 +840,6 @@ local function hasHiddenParticipant(rSource, tTargets)
 	return false;
 end
 
-local function isPrivate(rSource, bSecret, tTargets)
-	return ActionsManagerGURPS4e.isRollSecret({ bSecret = bSecret }) or hasHiddenParticipant(rSource, tTargets);
-end
-
 local function validateUse(tUse, msg, rSource, node)
 	rSource = rSource or ActorManager.resolveActor(msg.sSource);
 	node = node or DB.findNode(tUse.sAbility);
@@ -898,6 +898,8 @@ local function dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bSecre
 		tEntry.tGurpsCombatants = tUse.tGurpsCombatants;
 		if bSecret then
 			tEntry.rGurpsRoll.bSecret = true;
+		elseif tUse.sOwner then
+			tEntry.rGurpsRoll.bGurpsPlayerDice = true;
 		end
 	end
 	ActionsPerformManager.performActionQueue(rSource, tTargets, tEntries);
@@ -942,22 +944,23 @@ function handleResult(msg, bLocal, rOpening)
 		return;
 	end
 	ActionsManagerGURPS4e.applyOpeningCap(tContext, tUse.nCap);
+	local bSecretOpening = msg.sSecret == "1";
+	local bPrivateOpening = bSecretOpening;
+	if rOpening then
+		bPrivateOpening = ActionsManagerGURPS4e.isPrivateCombatRoll(rOpening);
+	end
+	local bPrivate = bPrivateOpening or hasHiddenParticipant(rSource, tTargets);
 	if tUse.sTargetMode ~= "contest" then
-		dispatchBranch(tUse, tContext, rSource, tAction, tTargets, isPrivate(rSource, msg.sSecret == "1", tTargets));
+		dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bPrivate or bSecretOpening);
 		return;
 	end
 	if not ActionContest.isEnabled(rSource) then
 		return;
 	end
-	local bPrivateRoll = msg.sSecret == "1";
-	if bLocal and rOpening then
-		bPrivateRoll = ActionsManagerGURPS4e.isPrivateCombatRoll(rOpening);
-	end
-	tContext.bHostOnly = bPrivateRoll or hasHiddenParticipant(rSource, tTargets);
+	tContext.bHostOnly = bPrivate;
 	tContext.bReportCap = not bLocal and tContext.nUncapped ~= nil and tUse.nCap ~= AbilityActionManager.getRollCap(tAction.nodeFirst);
-	local bSecret = tContext.bHostOnly or ActionsManagerGURPS4e.isRollSecret({ bSecret = msg.sSecret == "1" });
 	local sOpponent = ActorManager.getCreatureNodeName(tTargets[1]);
-	local function validateContest(sAbility, bRollSecret)
+	local function validateContest(sAbility, bPrivateRoll)
 		local rActor, tCurrent, tCurrentTargets = validateUse(tUse, msg);
 		if not rActor or not ActionContest.isEnabled(rActor) then
 			return;
@@ -974,14 +977,14 @@ function handleResult(msg, bLocal, rOpening)
 				return;
 			end
 		end
-		bSecret = isPrivate(rActor, bSecret or bRollSecret, tCurrentTargets);
-		return rActor, tCurrent.node, tCurrentTargets, nodeStep, bSecret;
+		bPrivate = bPrivate or bPrivateRoll or hasHiddenParticipant(rActor, tCurrentTargets);
+		return rActor, tCurrent.node, tCurrentTargets, nodeStep, bPrivate;
 	end
 	local function finishContest(rActor, nodeAction, tCurrentTargets)
-		dispatchBranch(tUse, tContext, rActor, readAction(nodeAction), tCurrentTargets, bSecret);
+		dispatchBranch(tUse, tContext, rActor, readAction(nodeAction), tCurrentTargets, bPrivate or bSecretOpening);
 	end
 	local rOpeningRoll = getOpeningRoll(tAction, rSource);
-	ActionContest.start(rSource, tTargets[1], tAction.nodeContest, tContext, bSecret, validateContest, finishContest, rOpeningRoll);
+	ActionContest.start(rSource, tTargets[1], tAction.nodeContest, tContext, bPrivate, validateContest, finishContest, rOpeningRoll);
 end
 
 function getQueuedRoll(rSource, tTargets, rRoll, sTargeting)
@@ -998,9 +1001,8 @@ function getQueuedRoll(rSource, tTargets, rRoll, sTargeting)
 	if (bSelf or sTargeting == "none") and not AbilitySequenceManager.matchesRecipient(rSource, tEntry.sGurpsCaster) then
 		return;
 	end
-	tQueue.bGurpsSecret = isPrivate(rSource, tQueue.bGurpsSecret or rRoll.bSecret, tQueue.tTargets);
-	if tQueue.bGurpsSecret then
-		rRoll.bSecret = true;
+	if tQueue.bGurpsSecret or ActionsManagerGURPS4e.isRollSecret(rRoll) or hasHiddenParticipant(rSource, tQueue.tTargets) then
+		makeSecret(tQueue, rRoll);
 	end
 	if sTargeting == "none" then
 		ActionsManagerGURPS4e.prepareRollTarget(rRoll);

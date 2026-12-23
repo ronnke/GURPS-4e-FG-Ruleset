@@ -52,11 +52,6 @@ function registerOptions()
 	registerResolutionOption("AUTOCONTESTRES", "all");
 
 	OptionsManager.registerOptionData({
-		sKey = "SHOWATTACKRES", sGroupRes = "option_header_combat",
-		tCustom = { labelsres = "option_val_gm_only|option_val_all", values = "gm|all", baselabelres = "option_val_off", baseval = "off", default = "off" },
-	});
-
-	OptionsManager.registerOptionData({
 		sKey = "AUTOSHOCK", sGroupRes = "option_header_combat",
 		tCustom = { labelsres = "option_val_on", values = "on", baselabelres = "option_val_off", baseval = "off", default = "on" },
 	});

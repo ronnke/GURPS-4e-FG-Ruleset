@@ -83,16 +83,12 @@ local function report(t)
 			or t.sOutcome == "cancelled" or t.sOutcome == "unreported" then
 		return;
 	end
-	local bAll = OptionsManager.isOption("SHOWATTACKRES", "all");
-	if not bAll and not OptionsManager.isOption("SHOWATTACKRES", "gm") then
-		return;
-	end
 	local rAttacker = ActorManager.resolveActor(t.sAttacker);
 	local rDefender = ActorManager.resolveActor(t.sDefender);
 	if not rAttacker or not rDefender then
 		return;
 	end
-	local bPublic = bAll and AttackResolutionManager.isPublic(rAttacker, rDefender, t.bSecret);
+	local bPublic = AttackResolutionManager.isPublic(rAttacker, rDefender, t.bSecret);
 	local sSender = string.format(Interface.getString("attack_result_sender"), displayName(rAttacker), displayName(rDefender));
 	ActionsManagerGURPS4e.outputResultSummary(sSender, resultText(t), bPublic);
 end

@@ -48,7 +48,7 @@ local function returnToOwner(t)
 		return false;
 	end
 	local sNotice = "damage_prompt_returned_private";
-	if AttackResolutionManager.isPublic(rAttacker, rDefender, t.bSecret) then
+	if not ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender, t.bSecret) then
 		sNotice = "damage_prompt_returned";
 		sendToOwner(t, rAttacker, sOwner);
 	end
@@ -171,7 +171,7 @@ local function getParticipants(t)
 			or not RequestManager.matchesOwner(rAttacker, Session.UserName)
 			or ActorManager.getCreatureNodeName(rAttacker) ~= t.sCharacter
 			or not StringManager.contains(User.getActiveIdentities(), DB.getName(ActorManager.getCreatureNode(rAttacker)))
-			or not AttackResolutionManager.isPublic(rAttacker, rDefender) then
+			or ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender) then
 		return;
 	end
 	return rAttacker, rDefender;
@@ -182,7 +182,7 @@ local function prepareRolls(t, rAttacker, rDefender)
 		return;
 	end
 	if Session.IsHost then
-		t.bSecret = not AttackResolutionManager.isPublic(rAttacker, rDefender, t.bSecret);
+		t.bSecret = ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender, t.bSecret);
 	end
 	local nodeMode = getMode(rAttacker, t);
 	local nHits = tonumber(t.sHits);
@@ -335,7 +335,7 @@ function onResolved(tContext)
 		return;
 	end
 	local rDefender = combatant(tContext.sDefender);
-	if not rDefender or (sOwner and not AttackResolutionManager.isPublic(rAttacker, rDefender, tContext.bSecret)) then
+	if not rDefender or (sOwner and ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender, tContext.bSecret)) then
 		return;
 	end
 	local t = {

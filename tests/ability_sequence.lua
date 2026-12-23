@@ -12,12 +12,13 @@ User = {
 }
 Interface = {getString = identity}
 Input = {isControlPressed = no, isShiftPressed = no}
-local contestOptions = {scope="all", gm="on", player="prompt", callbacks={}}
+local contestOptions = {scope="all", gm="on", player="prompt", sharing="on", callbacks={}}
 OptionsManager = {
 	isOption = no,
 	getOption = function(k)
 		if k == "AUTOCONTESTRES" then return contestOptions.scope end
 		if k == "PROMPTCONTEST" then return Session.IsHost and contestOptions.gm or contestOptions.player end
+		if k == "SHRR" then return contestOptions.sharing end
 	end,
 	registerCallback = function(k,fn) contestOptions.callbacks[k] = fn end,
 }
@@ -117,6 +118,8 @@ CombatManager.isCTHidden = function(v)
 	v = ActorManager.resolveActor(v) or v
 	return v and v.hidden
 end
+ActorManager.isFaction = function(v, f) return v == pc and f == "friend" end
+ActorManager.isVisible = function(v) return not CombatManager.isCTHidden(v) end
 ActionInjury.isCombatant = no
 ActionInjury.getActiveOwner = function(v) return v.owner end
 DiceRollManager.resolveAction = noop
@@ -527,6 +530,17 @@ do
 	idle()
 	assert(#messages == 3)
 	print("PASS contest chat shows two ordinary checks and a separate bold summary without repeating the dice")
+	for _,sharing in ipairs({"off","pconly","pc","on"}) do
+		contestOptions.sharing = sharing
+		open(8)
+		oppose(10)
+		local restricted = sharing == "off" or sharing == "pconly"
+		local summary, opposing = messages[#messages], messages[#messages-1]
+		assert(summary.secret == restricted and (recipients[summary] == "") == restricted, sharing)
+		assert(not opposing.secret and recipients[opposing] == nil)
+		assert(finish("success", "Won; DX: -3; DR: 5", 2).nMOV == 3)
+	end
+	print("PASS contest summaries follow CoreRPG result sharing while the rolls and follow-up steps stay the same")
 	open(8,true)
 	withDisplayFailure(Comm,"deliverChatMessage",{"opposing roll","contest result"},function()
 		oppose(10)
@@ -1228,9 +1242,16 @@ do
 		if actor == a and tag == "WILL" then return {{bDisabled=true}} end
 		return {}
 	end
-	open(8)
-	assert(messages[#messages].text:find("roll_message_disabled", 1, true))
-	idle()
+	local oldAdd = Comm.addChatMessage
+	Comm.addChatMessage = function(msg) table.insert(messages, msg) end
+	for _,hidden in ipairs({false, true}) do
+		OptionsManager.isOption = function(k, v) return hidden and k == "REVL" and v == "off" end
+		open(8)
+		assert(messages[#messages].text:find("roll_message_disabled", 1, true))
+		assert((messages[#messages].secret or false) == hidden, "disabled GM response ignored GM dice visibility")
+		idle()
+	end
+	OptionsManager.isOption, Comm.addChatMessage = no, oldAdd
 	EffectManagerGURPS4e.getEffectComps = oldEffects
 	print("PASS original sheet drops capture the opponent and disabled opposing checks stop the sequence")
 	do
@@ -1478,8 +1499,13 @@ do
 			gm()
 			return msg.sId
 		end
-		local function hostRoll(secret)
-			assert(#thrown == 1 and (not not thrown[1].roll.bSecret) == (not not secret))
+		local function hostRoll(secret, hiddenDice)
+			local roll = thrown[1].roll
+			assert(#thrown == 1 and (not not roll.bSecret) == (not not (secret and not hiddenDice)))
+			assert((not not roll.bGurpsHiddenDice) == (not not hiddenDice) and not roll.bGurpsPlayerDice)
+			if hiddenDice then
+				thrown[1].roll = hiddenThrow(defender, nil, roll, 10)
+			end
 			step("ability", defender, 10)
 			flush()
 			finish("success", "Won; DX: -3; DR: 5", 2, secret, defender)
@@ -1533,6 +1559,8 @@ do
 				handlers[answer.type](answer)
 				flush()
 				finish("success","Won; DX: -3; DR: 5",2,hidden,defender)
+				local response, summary = messages[#messages-1], messages[#messages]
+				assert(not response.secret and not summary.secret and not recipients[summary], "hidden GM dice hid the player's response")
 			end
 			OptionsManager.isOption = oldOption
 			print("PASS player On and Off control opposing rolls independently of GM dice visibility")
@@ -1791,6 +1819,7 @@ do
 			for _,mode in ipairs({"resist", "", "regular"}) do
 				contest.contestmode = mode
 				local before = #messages
+				contestOptions.sharing = mode == "regular" and "off" or "on"
 				launch(false, mode == "regular")
 				local prompt = receivePrompt()
 				assert(prompt.sSourceKind == "npc" and prompt.sScore == "12" and prompt.sCheck == "WILL")
@@ -1801,7 +1830,11 @@ do
 				handlers[answer.type](answer)
 				handlers[answer.type](answer)
 				flush()
-				assert(#messages == before+3 and messages[#messages].secret and recipients[messages[#messages]] == "", "hidden contest summary leaked")
+				assert(#messages == before+3 and messages[before+1].secret, "hidden opener leaked")
+				assert(not messages[before+2].secret, "GM dice hid the player's response")
+				local summary = messages[before+3]
+				local restricted = mode == "regular"
+				assert(summary.secret == restricted and (recipients[summary] == "") == restricted, "contest summary ignored result sharing")
 				if mode == "regular" then
 					finish("tie","Draw",0,true,defender)
 				else
@@ -1809,16 +1842,19 @@ do
 				end
 				hideDice = true
 			end
+			contestOptions.sharing = "on"
 			contest.contestmode = "resist"
 			launch(true)
 			flush()
 			hostRoll(true)
+			assert(messages[#messages].secret and recipients[messages[#messages]] == "", "secret contest summary leaked")
 			records[pc.ct].hidden = true
 			open(8)
 			hostRoll(true)
+			assert(messages[#messages].secret and recipients[messages[#messages]] == "", "hidden combatant's summary leaked")
 			records[pc.ct].hidden = nil
 			ActorManager.isPC, ActorManager.isRecordType = oldPC, oldType
-			print("PASS hidden GM dice allow all three player contest prompts while the opener, summary and follow-ups stay private")
+			print("PASS hidden GM dice allow all three player contest prompts, keep the opener and follow-ups private and leave the summary to result sharing")
 
 			-- A public PC opener is resolved by the host under its own REVL setting.
 			player("Pat")
@@ -1831,16 +1867,17 @@ do
 			local reply = roll(offer,3,3,4)
 			handlers[reply.type](reply)
 			flush()
-			finish("success","Won; DX: -3; DR: 5",2,true,defender)
-			print("PASS hidden GM dice preserve player-to-player contest prompts")
+			finish("success","Won; DX: -3; DR: 5",2,nil,defender)
+			print("PASS a player's contest keeps its public follow-ups while GM dice are hidden")
 
 			local passed = request()
 			player()
 			window.close()
 			gm()
 			assert(deliver().sPass == "1" and dismiss() == passed.sId)
-			hostRoll(true)
-			print("PASS passing a hidden GM contest returns the response to the GM without revealing the roll")
+			hostRoll(true, true)
+			assert(messages[#messages-1].secret and not messages[#messages].secret)
+			print("PASS passing a hidden GM contest hides the GM's response dice but not the contest summary")
 			results.ability = nil
 			OptionsManager.isOption = oldOption
 		end
@@ -2862,13 +2899,13 @@ do
 	deliver()
 	deliver()
 	assert(#outgoing == 0)
-	OptionsManager.isOption = no
 	flush()
-	assert(step("heal", pc).roll.bSecret)
+	assert(not step("heal", pc).roll.bSecret)
 	flush()
-	assert(step("effect", pc).roll.bSecret)
+	assert(not step("effect", pc).roll.bSecret)
 	flush()
 	idle()
+	OptionsManager.isOption = no
 
 	a.owner = nil
 	local casterCT = records[pc.ct]
@@ -2888,7 +2925,71 @@ do
 	end
 	spellAction.gurpsactions = {heal}
 end
-print("PASS host reveal policy and caster visibility across player casts, waits and queued effects")
+print("PASS caster visibility across player casts, waits and queued effects")
+
+-- Follow-up dice belong to whoever started the sequence, though the host throws them all.
+do
+	local original, savedTargets = spellAction.gurpsactions, targets
+	local oldHeal, oldDamage, oldDead = InjuryManager.applyHealing, InjuryManager.queueDamageEntry, ActionInjury.isDead
+	local oldBase, oldSend, oldName = ChatManager.createBaseMessage, Comm.deliverChatMessage, ActorManager.resolveDisplayName
+	local oldAdd, oldCT = EffectManager.addEffectByTable, ActorManager.hasCT
+	local oldTotal = Utility.getDiceTotal
+	local messages, private = {}, {}
+	ChatManager.createBaseMessage = function() return {text=""} end
+	Comm.deliverChatMessage = function(msg) table.insert(messages, msg) end
+	ActorManager.resolveDisplayName, ActorManager.hasCT, ActionInjury.isDead = function() return "actor" end, yes, no
+	Utility.getDiceTotal = function(dice) return dice.total or 0 end
+	InjuryManager.applyHealing = function(_, _, _, _, bPrivate) private.heal = bPrivate end
+	InjuryManager.queueDamageEntry = function(_, _, roll) private.damage = roll.bPrivateResult end
+	EffectManager.addEffectByTable = function(_, data) private.effect = data.nGMOnly == 1 end
+	results.ability, results.heal, results.damage, results.effect =
+		abilityResult, ActionHeal.onRoll, ActionDamage.onRoll, ActionEffect.onEffect
+	spellAction.gurpsactions = {
+		{path="id-1", type="roll", level=11},
+		{path="id-2", type="heal", expression="1d HP", seqtarget="self"},
+		{path="id-3", type="damage", expression="1d burn", seqtarget="targets"},
+		{path="id-4", type="effect", expression="Light", duration=3, seqtarget="self"},
+	}
+	targets = {a}
+	OptionsManager.isOption = function(k, v) return k == "REVL" and v == "off" end
+	local function run(player, hideTargetFrom)
+		private = {}
+		if player then Session.IsHost, Session.UserName = false, "Pat" end
+		seq.start(spellAction)
+		step("ability", pc, 8)
+		Session.IsHost, Session.UserName = true, "GM"
+		a.hidden = hideTargetFrom == "opening"
+		flush()
+		for _,kind in ipairs({"ability", "heal", "damage", "effect"}) do
+			local before = #messages
+			local target = thrown[1].targets and thrown[1].targets[1]
+			thrown[1].roll = hiddenThrow(pc, target, thrown[1].roll, 4)
+			a.hidden = hideTargetFrom ~= nil
+			step(kind, pc, 4)
+			if kind ~= "effect" then
+				assert(#messages == before + 1, kind)
+				local revealed = player and (not hideTargetFrom or hideTargetFrom == "second" and kind == "ability")
+				assert((messages[#messages].secret or false) == not revealed, kind)
+			end
+			flush()
+		end
+		a.hidden = nil
+		idle()
+		return private
+	end
+	local shown = run(true)
+	assert(shown.heal == false and shown.damage == false and shown.effect == false, "GM dice hid a player's follow-up")
+	for _,hidden in ipairs({run(false), run(true, "opening"), run(true, "second")}) do
+		assert(hidden.heal == true and hidden.damage == true and hidden.effect == true, "private follow-up leaked")
+	end
+	OptionsManager.isOption = no
+	results.ability, results.heal, results.damage, results.effect = nil, nil, nil, nil
+	EffectManager.addEffectByTable, ActorManager.hasCT, Utility.getDiceTotal = oldAdd, oldCT, oldTotal
+	ChatManager.createBaseMessage, Comm.deliverChatMessage, ActorManager.resolveDisplayName = oldBase, oldSend, oldName
+	InjuryManager.applyHealing, InjuryManager.queueDamageEntry, ActionInjury.isDead = oldHeal, oldDamage, oldDead
+	spellAction.gurpsactions, targets = original, savedTargets
+	print("PASS checks, healing, damage and effects follow the player who started the sequence while GM dice are hidden")
+end
 
 
 -- A previous queue token on a copied roll must not bypass normal modifiers.
@@ -2896,11 +2997,12 @@ OptionsManager.isOption = no
 local copied = ActionHeal.getRoll("Restore", "", "2 HP")
 local manualResults = 0
 results.heal = function(_, target, roll)
-	assert(target == a and not roll.sGurpsStep and not roll.sGurpsRecipient)
+	assert(target == a and not roll.sGurpsStep and not roll.sGurpsRecipient and not roll.bGurpsPlayerDice)
 	manualResults = manualResults + 1
 end
 copied.sGurpsStep = "gurpslinked1"
 copied.sGurpsRecipient = "old"
+copied.bGurpsPlayerDice = true
 ModifierStack.setFreeAdjustment(3)
 ActionsManager.actionDirect(pc, "heal", {copied}, {{a}})
 assert(step("heal", pc).roll.nMod == 5)

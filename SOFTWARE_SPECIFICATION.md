@@ -136,6 +136,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 
 - Rolling damage never changes HP. The GM reviews each hit, with its location, DR and injury, and then applies or discards it.
 - Undo restores a hit until something that cannot be reversed has happened, such as a spent effect, an automatic knockdown roll or a change of turn.
+- An attack resolved automatically adds one summary to chat.
 - A resolved attack reports how many hits remain. Each remaining hit gets its own damage roll for every damage component, against the original defender.
 - A defense rolled from the sheet answers the oldest waiting public attack from the targeted attacker. A target is needed only when several attackers are waiting. With the GM's defense helper off, it answers the latest attack instead.
 - The defender can choose a defense, choose No Defense or leave the attack waiting. With the GM's defense helper off, attacks still waiting when a turn ends close without a result.
@@ -165,7 +166,9 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - The GM's computer decides and applies every shared result. Anything a player's computer sends is a request that must be checked.
 - Prompts go to the active owner of the PC who acts: the defender for defenses, the attacker for damage, the responder for contests and the injured PC for injury rolls. The GM handles everyone else.
 - Secret rolls, dice tower rolls and rolls involving hidden combatants stay with the GM.
-- Hiding the GM's dice still allows players their public prompts. The prompt never shows the GM's result, and contest results then go only to the GM.
+- Follow-up rolls, damage, healing and effects in a sequence belong to whoever started it. A contest's opposing roll belongs to whoever answers for the opponent.
+- Hiding the GM's dice never hides a player's rolls, and players still get their public prompts. The prompt never shows the GM's result. Attack and contest summaries are still sent.
+- CoreRPG's **Chat: Show results to players** option decides who sees a public attack, contest or injury summary. It never reveals a private result. It also never starts, stops or hides a roll, prompt or follow-up step. A defense prompt leaves out the hit count when the attack's result is restricted.
 - Private names, scores, margins and conditions never appear in public chat, prompts or summaries.
 
 Closing or skipping a prompt has these results.
@@ -190,7 +193,6 @@ The GM sets these for the campaign.
 | Option | Choices | Default |
 |---|---|---|
 | Automate Attack Resolution | Off, All, PCs Only, NPCs Only (by attacker) | Off |
-| Show Final Attack Results | Off, GM only, All | Off |
 | Automate Contest Resolution | Off, All, PCs Only, NPCs Only (by initiator) | All |
 | Automate Injury Resolution | Off, All, PCs Only, NPCs Only (by injured character) | All |
 | Apply Automatic Conditions | Off, On | On |

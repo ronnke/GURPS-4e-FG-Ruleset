@@ -98,7 +98,6 @@ for suite in (
         load_manager("ChatManager", core_chat, managers["ChatManager"])
         load_manager("OptionsManager", core_options, managers["OptionsManager"])
         runtime.globals().defenseStrings = strings_for(runtime, "attack_result_", "ct_label_",
-                                                      "option_label_SHOWATTACKRES", "option_val_gm_only",
                                                       "defense_prompt_", "defense_message_", "damage_prompt_", "option_label_PROMPT", "option_label_AUTO",
                                                       "option_val_gurps_prompt", "injuryroll_",
                                                       "ct_defense_button_score", "ct_damage_", "ct_prompt_", "gurps_action_contest_")

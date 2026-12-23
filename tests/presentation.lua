@@ -13,6 +13,7 @@ function hiddenThrow(source,target,roll,total)
 	local throw=ActionsManager.buildThrow(source,target,roll)
 	local slot=throw.slots[1]
 	local drag={
+		setSlot=function() end,
 		getDescription=function() return throw.description end,
 		setSecret=function(v) throw.secret=v end, getSecret=function() return throw.secret end,
 		getMetaDataList=function() return slot.metadata end, getSlotType=function() return throw.type end,
@@ -20,9 +21,10 @@ function hiddenThrow(source,target,roll,total)
 		getDiceData=function() return {total=total} end,
 	}
 	DiceManager.onDiceLaunched(drag)
-	local landed=ActionsManager.helperDecodeRollFromDrag(drag,true)
-	local msg=ActionsManager.createActionMessage(source,landed)
-	assert(landed.bSecret and msg.secret)
+	local landed=ActionsManager.decodeRollFromDrag(drag,1,true)
+	local msg=ActionsManagerGURPS4e.createActionMessage(source,landed)
+	local hidden=not roll.bGurpsPlayerDice
+	assert(landed.bSecret==hidden and (msg.secret or false)==hidden)
 	return landed,msg
 end
 

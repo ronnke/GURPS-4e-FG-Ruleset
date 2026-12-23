@@ -29,8 +29,6 @@
 	<string name="option_val_gurps_prompt">Prompt</string>
 	<string name="option_label_AUTOATTACKRES">GURPS: Automate Attack Resolution</string>
 	<string name="option_label_AUTOCONTESTRES">GURPS: Automate Contest Resolution</string>
-	<string name="option_label_SHOWATTACKRES">GURPS: Show Final Attack Results</string>
-	<string name="option_val_gm_only">GM only</string>
 	<string name="option_label_AUTOINJROLL">GURPS: Automate Injury Resolution</string>
 	<string name="option_label_AUTORANGE">GURPS: Apply Range Penalties</string>
 	<string name="option_label_AUTOSHOCK">GURPS: Apply Automatic Conditions</string>
@@ -596,7 +594,7 @@
 	<string name="ct_damageroll_tooltip_clear">Clear this prompt without rolling damage</string>
 	<string name="damage_prompt_per_hit">%s per hit</string>
 	<string name="damage_prompt_returned">%s controls %s again and makes this damage roll.</string>
-	<string name="damage_prompt_returned_private">%s controls %s again. The attack or its result is hidden from players, so roll its damage manually.</string>
+	<string name="damage_prompt_returned_private">%s controls %s again. The attack is hidden from players, so roll its damage manually.</string>
 	<string name="damage_prompt_changed">The attack or weapon has changed. Roll damage manually if needed.</string>
 	<string name="ct_defense_tooltip_clear">Clear this attack without rolling a defense</string>
 	<string name="ct_injuryroll_tooltip_clear">Remove without rolling</string>

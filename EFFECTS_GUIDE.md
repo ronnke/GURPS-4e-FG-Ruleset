@@ -145,15 +145,18 @@ The roll applies to the attack shown in the prompt, even if you have another att
 
 Under **Options → Combat**, the GM sets **GURPS: Automate Attack Resolution** to **All**, **PCs Only**, **NPCs Only** or **Off** (default). The choice applies to the attacker. For example, **PCs Only** resolves attacks made by PCs against any defender. The host matches each eligible attack to its defense result. Narrowing the setting leaves excluded defenses available for manual resolution in the Combat Tracker.
 
-With automatic resolution enabled, **GURPS: Show Final Attack Results** controls who sees the additional chat summary. It works with defenses from the prompt, character sheet or GM helper.
+Each attack resolved automatically adds a summary to chat. It works with defenses from the prompt, character sheet or GM helper. **Chat: Show results to players** decides who sees the summary. The same option covers contest and injury roll summaries.
 
-| Setting | Final attack summary |
+| Setting | Who sees the summary |
 |---|---|
-| **Off** (default) | No additional message. Ordinary rolls still appear as usual. |
-| **GM only** | Only the GM sees the summary. |
-| **All** | Everyone sees public results allowed by **Chat: Show results to players**. Secret rolls, dice tower rolls and attacks involving hidden combatants stay with the GM. |
+| **On** (default) | Everyone. |
+| **Friendly** | Everyone if at least one combatant is friendly. Otherwise only the GM. |
+| **Friendly (Only)** | Everyone if all the combatants are friendly. Otherwise only the GM. |
+| **Off** | Only the GM. |
 
-Turning **Show GM Rolls** off hides the GM's dice. Ordinary attacks still trigger eligible defense and damage prompts. When the GM applies the injury, the player can still receive death and knockdown prompts. Shared final summaries can still show the defense margin. Choose **GM only** for final results if you want to keep those margins private.
+Secret rolls, dice tower rolls and results involving hidden combatants stay with the GM under every setting. With **Chat: Show GM rolls** off, so do NPC injury roll summaries. **Chat: Show results to players** changes chat only. Players still get their defense and damage prompts, but a restricted defense prompt leaves out the hit count.
+
+Turning **Show GM Rolls** off hides the GM's dice. Ordinary attacks still trigger eligible defense and damage prompts. When the GM applies the injury, the player can still receive death and knockdown prompts. Shared attack and contest summaries can still show the margin. Restrict **Chat: Show results to players** if you want to keep those margins private.
 
 For example, if the Knight parries the Orc's attack by 2, chat shows
 
@@ -176,7 +179,7 @@ With **GURPS: Automate Attack Resolution** enabled under **Options → Combat**,
 
 A success avoids one hit plus the margin of success. A critical defense avoids every hit eligible for defense. On a critical burst, the first hit always lands. A failed defense leaves all hits in place.
 
-For example, with five potential hits, a roll of 9 against Dodge 11 avoids three hits. With final attack results enabled, chat shows
+For example, with five potential hits, a roll of 9 against Dodge 11 avoids three hits. Chat shows
 
 ```text
 Orc ► Knight
@@ -198,7 +201,7 @@ The GM and each player set **GURPS: Automate Damage Rolls** independently under 
 | **Off** (default) | Roll damage manually. |
 
 - **GM** — NPCs and PCs without an active player use the GM's preference. **Prompt** adds a row under the attacker in the Combat Tracker. Choose **Roll damage** or use the top-right clear button to dismiss that hit without rolling. Private attacks keep their damage rolls private.
-- **Player** — A public attack by a PC you control uses your preference. **Prompt** opens a dialog. Secret attacks, hidden combatants and restricted results require manual damage for player-controlled attackers.
+- **Player** — A public attack by a PC you control uses your preference. **Prompt** opens a dialog. Secret attacks and hidden combatants require manual damage for player-controlled attackers.
 
 Existing player defense and damage prompts carry over as **Prompt**. Switching away from **Prompt** closes pending dialogs without rolling. **On** applies to new results.
 
@@ -420,7 +423,7 @@ Under **Per User – Settings**, choose a mode separately for death, knockdown, 
 
 Choose **Roll 3d6** to roll now. Choosing **Let GM roll** or closing the dialog leaves the check pending in the GM's tracker. An action waiting for a consciousness check stays on hold until the check is resolved or removed.
 
-Each completed check adds a **bold summary** after the dice message. For example, a death roll of 7 against HT 11 shows **[DEATH ROLL] Success by 4** with **[Survives]** on the next line. Private summaries stay with the GM. **Show Final Attack Results** has no effect on these summaries.
+Each completed check adds a **bold summary** after the dice message. For example, a death roll of 7 against HT 11 shows **[DEATH ROLL] Success by 4** with **[Survives]** on the next line. Private summaries stay with the GM. **Chat: Show results to players** decides who sees the rest.
 
 - **Consciousness.** At 0 HP or less, eligible combatants get `Consciousness Roll` at turn start. An ability, attack or defense roll, a voluntary posture change or token movement can trigger it. Doing nothing needs no roll. **GURPS: Roll for Consciousness** defaults to **Before Action**. Failure cancels the waiting action. **After Action** lets the action finish first.
 - **Knockdown.** A failure normally causes Physical Stun and a fall. A critical failure or failure by 5 or more causes unconsciousness and a fall. A failed consciousness roll has the same result.
@@ -509,7 +512,9 @@ Under **Options → Combat**, the GM sets **GURPS: Automate Contest Resolution**
 
 Under **Options → Per User - Settings**, the GM and each player choose **GURPS: Automate Contest Rolls** independently. The active owner handles ordinary responses for their PC. The GM handles NPCs, inactive or unowned PCs, explicitly secret rolls, dice tower rolls and contests with a hidden participant.
 
-With **Chat: Show GM rolls** set to **Off**, a visible NPC can still prompt a player to roll for a visible PC. The player sees the participants, contest type, their own check and the score to roll against. The GM's opening roll, the detailed contest result and linked follow-up rolls stay private. Hold **Ctrl** when rolling as GM to keep the entire contest on the host.
+With **Chat: Show GM rolls** set to **Off**, a visible NPC can still prompt a player to roll for a visible PC. The player sees the participants, contest type, their own check and the score to roll against. The GM's opening roll and its linked follow-up rolls stay private. The contest summary follows **Chat: Show results to players**, as attack summaries do. Hold **Ctrl** when rolling as GM to keep the entire contest on the host.
+
+Every follow-up roll, heal, damage roll and effect belongs to whoever started the sequence. When a player starts it, everyone sees those rolls even with **Chat: Show GM rolls** off. The opposing roll belongs to the opponent, so a player's answer is public and an NPC's answer is a GM roll.
 
 | Setting | What happens when you owe a roll |
 | --- | --- |
