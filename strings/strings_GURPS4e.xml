@@ -1018,6 +1018,8 @@
 	<string name="gurps_action_contest_empty">No contest is waiting for a player.</string>
 	<string name="gurps_action_contest_invaliddice">The opposing roll needs three dice from 1 to 6. Enter it again, or close the entry to stop the contest.</string>
 	<string name="gurps_action_contest_takeover">GM rolling %s for %s.</string>
+	<string name="gurps_followup_empty">No follow-up roll is waiting for a player.</string>
+	<string name="gurps_followup_takeover">GM rolling a follow-up for %s.</string>
 	<string name="gurps_action_heal">Heal</string>
 	<string name="gurps_action_damage">Damage</string>
 	<string name="gurps_action_effect">Effect</string>

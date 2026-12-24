@@ -10,6 +10,7 @@ local actions = ActionsManagerGURPS4e
 EffectQueryManager.onInit()
 EffectManagerGURPS4e.onInit()
 ActionEffect.onTabletopInit()
+SequenceThrowManager.onInit()
 for _,manager in ipairs({ActionGeneral, ActionAbility, ActionMelee, ActionRanged, ActionDefense,
 	ActionDamage, ActionHeal, ActionReaction, ActionInitiative, ActionInjury}) do
 	manager.onInit()
@@ -25,6 +26,8 @@ for kind in pairs(GameSystem.actions) do
 	-- Core owns table and effect. Effect dice only register a result callback.
 	if kind == "effectdice" then
 		assert(ActionsManager.getResultHandler(kind) == EffectManagerGURPS4e.onEffectDiceRoll)
+	elseif kind == "followup" then
+		assert(ActionsManager.getResultHandler(kind) == SequenceThrowManager.onThrown)
 	elseif kind == "effect" then
 		assert(ActionsManager.getResultHandler(kind) == ActionEffect.onEffect)
 	elseif kind ~= "table" then

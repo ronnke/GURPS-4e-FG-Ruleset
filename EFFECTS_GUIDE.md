@@ -516,6 +516,8 @@ With **Chat: Show GM rolls** set to **Off**, a visible NPC can still prompt a pl
 
 Every follow-up roll, heal, damage roll and effect belongs to whoever started the sequence. When a player starts it, everyone sees those rolls even with **Chat: Show GM rolls** off. The opposing roll belongs to the opponent, so a player's answer is public and an NPC's answer is a GM roll.
 
+When a connected player starts the sequence, their computer throws the follow-up dice as each step comes up. **Automate Damage Rolls** and **Automate Contest Rolls** don't affect these. The GM's computer throws them if the player disconnects or releases the character, or if the roll is secret or involves a hidden combatant. If a player leaves a manual dice window open, the GM can type `/followup` to throw the oldest waiting roll.
+
 | Setting | What happens when you owe a roll |
 | --- | --- |
 | **On** | Your dice roll immediately without a contest prompt. Fantasy Grounds manual dice entry still works. |

@@ -87,7 +87,9 @@ local function rollResolvedGroups(rSource, tActions, tStack)
 				bUsed = true;
 			end
 			for _,rRoll in ipairs(tRolls) do
-				ActionsManager.roll(rSource, tGroup, rRoll, true);
+				if not SequenceThrowManager.request(rSource, tGroup, rRoll) then
+					ActionsManager.roll(rSource, tGroup, rRoll, true);
+				end
 			end
 		end
 	end

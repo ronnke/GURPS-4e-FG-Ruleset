@@ -8,7 +8,13 @@ local userEvents, activeUsers, identities = {}, {}, {}
 User = {
 	getActiveUsers = function() return activeUsers end,
 	getActiveIdentities = function(user) return identities[user] or {} end,
-	addEventHandler = function(event, fn) userEvents[event] = fn end,
+	addEventHandler = function(event, fn)
+		local previous = userEvents[event]
+		userEvents[event] = function(...)
+			if previous then previous(...) end
+			fn(...)
+		end
+	end,
 }
 Interface = {getString = identity}
 Input = {isControlPressed = no, isShiftPressed = no}
@@ -149,6 +155,8 @@ seq.onInit()
 ActionContest.onInit()
 ActionContest.onTabletopInit()
 ContestPromptManager.onInit()
+SequenceThrowManager.onInit()
+SequenceThrowManager.onTabletopInit()
 assert(not handlers.gurpsresist and not handlers.gurpsresistresult)
 assert(GameManager.callFunction("onActionGetRoll", pc, {}, {other = 7}) == 7)
 local nativeRoll = ActionsManager.roll
@@ -3001,6 +3009,313 @@ do
 	print("PASS checks, healing, damage and effects follow the player who started the sequence while GM dice are hidden")
 end
 
+
+-- A connected player throws the follow-up dice. The host prepares each roll and applies the result.
+do
+	local original, savedTargets, savedUsers, savedIdentities = spellAction.gurpsactions, targets, activeUsers, identities.Pat
+	local oldHeal, oldDamage, oldDead = InjuryManager.applyHealing, InjuryManager.queueDamageEntry, ActionInjury.isDead
+	local oldBase, oldSend, oldName = ChatManager.createBaseMessage, Comm.deliverChatMessage, ActorManager.resolveDisplayName
+	local oldTotal, oldMods = Utility.getDiceTotal, ActionHeal.modRoll
+	local log, mods = {}, 0
+	ChatManager.createBaseMessage = function() return {text=""} end
+	Comm.deliverChatMessage = function(msg) table.insert(log, {"chat", msg}) end
+	ActorManager.resolveDisplayName, ActionInjury.isDead = function() return "actor" end, no
+	Utility.getDiceTotal = function(dice)
+		local total = 0
+		for _,die in ipairs(dice) do total = total + (type(die) == "table" and die.value or 0) end
+		return total
+	end
+	InjuryManager.applyHealing = function(actor, pool, amount, _, bPrivate) table.insert(log, {"heal", actor, amount, bPrivate}) end
+	InjuryManager.queueDamageEntry = function(_, actor, roll) table.insert(log, {"damage", actor, roll.nTotal, roll.bPrivateResult}) end
+	ActionsManager.registerModHandler("heal", function(...) mods = mods + 1 return oldMods(...) end)
+	results.ability, results.heal, results.damage = abilityResult, ActionHeal.onRoll, ActionDamage.onRoll
+	local check = {type="roll", level=11}
+	local restore = {type="heal", expression="1d+1 HP", seqtarget="self"}
+	local burn = {type="damage", expression="2d burn", seqtarget="targets"}
+	local flat = {type="heal", expression="3 HP", seqtarget="self"}
+
+	local function player(fn, ...)
+		Session.IsHost, Session.UserName = false, "Pat"
+		local result = fn(...)
+		Session.IsHost, Session.UserName = true, "GM"
+		return result
+	end
+	local function begin(steps, selected, bSecret)
+		log, mods, targets, spellAction.gurpsactions = {}, 0, selected or {a}, {}
+		for i,v in ipairs(steps) do
+			spellAction.gurpsactions[i] = UtilityManager.copyDeep(v)
+			spellAction.gurpsactions[i].path = "id-" .. i
+		end
+		player(function()
+			seq.start(spellAction)
+			thrown[1].roll.bSecret = bSecret
+			step("ability", pc, 8)
+		end)
+		log = {}
+		flush = function()
+			local held = {}
+			while #outgoing > 0 do
+				if outgoing[1].msg.type:match("^gurpssequence[tdw]") then
+					table.insert(held, table.remove(outgoing, 1))
+				else
+					deliver()
+				end
+			end
+			for _,sent in ipairs(held) do table.insert(outgoing, sent) end
+		end
+		flush()
+	end
+	local function take(kind, recipient)
+		local sent = table.remove(outgoing, 1)
+		assert(sent and sent.msg.type == "gurpssequence" .. kind and sent.recipient == recipient,
+			"expected " .. kind .. ", got " .. (sent and sent.msg.type or "nothing"))
+		return sent.msg
+	end
+	local function request()
+		local msg = take("throw", "Pat")
+		assert(#thrown == 0, "the host also threw the dice")
+		return msg
+	end
+	local function throw(msg)
+		return player(function()
+			handlers[msg.type](msg)
+			local t = table.remove(thrown, 1)
+			assert(t and not t.actor and t.roll.sType == "followup" and t.roll.nMod == 0)
+			return t.roll
+		end)
+	end
+	local function land(roll, ...)
+		for i,value in ipairs({...}) do
+			local die = roll.aDice[i]
+			roll.aDice[i] = {type = type(die) == "table" and die.type or die or "d6", result = value, value = value}
+		end
+		player(function() ActionsManager.handleResolution(roll, nil, {}) end)
+		local reply = take("dice", "")
+		assert(table.remove(outgoing, 1).msg.type == core.OOB_MSGTYPE_ACTION_ROLL_COMPLETE)
+		return reply
+	end
+	local function answer(reply)
+		handlers[reply.type](reply)
+		flush()
+	end
+	local function play(...)
+		answer(land(throw(request()), ...))
+	end
+	local function hostStep(kind, total)
+		local t = table.remove(thrown, 1)
+		assert(t and t.actor == pc and t.roll.sType == kind, "the GM did not take over")
+		local roll = t.roll
+		roll.aDice = {{type="d6", result=total, value=total}}
+		ActionsManager.handleResolution(roll, t.actor, t.targets)
+		flush()
+		return roll
+	end
+	local function kinds()
+		local s = {}
+		for _,v in ipairs(log) do table.insert(s, v[1]) end
+		return table.concat(s, " ")
+	end
+	local function settled()
+		assert(#outgoing == 0, outgoing[1] and outgoing[1].msg.type)
+		idle()
+	end
+	local fullFlush = flush
+
+	activeUsers, identities.Pat = {"Pat"}, {"id-1"}
+	for _,reveal in ipairs({"on", "off"}) do
+		OptionsManager.isOption = function(k, v) return k == "REVL" and v == reveal end
+		begin({check, restore, burn, flat})
+		local msg = request()
+		assert(msg.sKind == "ability" and msg.sDice == "d6,d6,d6" and not msg.sDamageType)
+		for field in pairs(msg) do
+			assert(("type sId sUser sKind sLabel sDice sFormula sDamageType"):find(field, 1, true), "request leaks " .. field)
+		end
+		answer(land(throw(msg), 3, 3, 3))
+		assert(log[1][2].dice[1].value == 3 and not log[1][2].secret)
+		msg = request()
+		assert(msg.sKind == "heal" and msg.sDice == "d6")
+		answer(land(throw(msg), 5))
+		msg = request()
+		assert(msg.sKind == "damage" and msg.sDice == "d6,d6" and msg.sDamageType == "burn")
+		answer(land(throw(msg), 4, 6))
+		assert(#outgoing == 0, "a fixed amount was sent to the player")
+		step("heal", pc)
+		flush()
+		settled()
+		assert(kinds() == "chat chat heal chat damage chat heal", kinds())
+		assert(log[3][2] == pc and log[3][3] == 6 and log[5][2] == a and log[5][3] == 10 and log[7][3] == 3)
+		assert(not log[3][4] and not log[5][4])
+	end
+	OptionsManager.isOption = no
+	print("PASS the player throws each check, heal and damage roll and the GM applies them in chat order")
+
+	begin({burn, restore}, {a, b})
+	local first, second = request(), request()
+	assert(first.sId ~= second.sId)
+	local early, late = land(throw(first), 1, 2), land(throw(second), 5, 5)
+	answer(late)
+	assert(#outgoing == 0 and #thrown == 0, "one target finished the step")
+	answer(late)
+	for field,bad in pairs({sUser="Jo", sId="stale"}) do
+		local wrong = UtilityManager.copyDeep(early)
+		wrong[field] = bad
+		answer(wrong)
+	end
+	assert(kinds() == "chat damage" and log[2][2] == b and log[2][3] == 10)
+	answer(early)
+	assert(log[4][2] == a and log[4][3] == 3)
+	play(2)
+	settled()
+	print("PASS several targets answer in any order and wrong or repeated replies are ignored")
+
+	for _,bad in ipairs({"", "3", "3,7", "0,3", "3,-2", "2.5,3", "3,x", "1,2,3"}) do
+		begin({burn})
+		local reply = land(throw(request()), 1, 1)
+		reply.sDice = bad
+		answer(reply)
+		take("withdraw", "Pat")
+		hostStep("damage", 7)
+		assert(kinds() == "chat damage" and log[2][3] == 7)
+		settled()
+	end
+	begin({{type="damage", expression="2dx2 burn", seqtarget="targets"}})
+	local formula = request()
+	assert(formula.sFormula and not formula.sDice)
+	answer(land(throw(formula), 2, 3))
+	assert(kinds() == "chat damage")
+	settled()
+	begin({burn})
+	local typed = throw(request())
+	typed.sDesc = typed.sDesc .. " [message_manualroll]"
+	answer(land(typed, 6, 6))
+	assert(log[1][2].text:find("[message_manualroll]", 1, true), "typed dice were not flagged")
+	settled()
+	print("PASS invalid dice go to the GM, formulas are accepted and typed dice stay flagged")
+
+	local leave = {
+		login = function() activeUsers = {} userEvents.onLogin("Pat", false) end,
+		identity = function() identities.Pat = {} userEvents.onIdentityActivation("id-1", "Pat", false) end,
+		command = function() slash.followup() end,
+	}
+	for name,fn in pairs(leave) do
+		begin({restore, restore})
+		assert(mods == 1)
+		local roll = throw(request())
+		userEvents.onLogin("Jo", false)
+		userEvents.onIdentityActivation("id-2", "Pat", false)
+		assert(#outgoing == 0 and #thrown == 0)
+		fn()
+		local withdrawn = take("withdraw", "Pat")
+		player(handlers[withdrawn.type], withdrawn)
+		assert(not SequenceThrowManager.isRolling(withdrawn.sId) and mods == 1, "takeover applied modifiers again")
+		player(function() ActionsManager.handleResolution(roll, nil, {}) end)
+		assert(table.remove(outgoing, 1).msg.type == core.OOB_MSGTYPE_ACTION_ROLL_COMPLETE and #outgoing == 0)
+		activeUsers, identities.Pat = {"Pat"}, {"id-1"}
+		hostStep("heal", 4)
+		play(2)
+		assert(kinds() == "chat heal chat heal" and log[2][3] == 5 and log[4][3] == 3, name)
+		settled()
+	end
+	warnings = {}
+	slash.followup()
+	assert(warnings[1] == "gurps_followup_empty")
+	print("PASS disconnect, identity loss and /followup reuse the prepared roll, then the player resumes")
+
+	local function manualEntry(roll)
+		local entry = setmetatable({submitted=0, super={setData=noop, onClose=noop}}, {__index=_G})
+		entry.super.processOK = function() entry.submitted = entry.submitted + 1 entry.closeEntry() end
+		entry.self = entry
+		setfenv(assert(loadstring(gurpsManualEntry)), entry)()
+		entry.closeEntry = function() entry.closed = true entry.onClose() end
+		entry.setData(roll, nil, {})
+		return entry
+	end
+	begin({restore, burn})
+	player(manualEntry(throw(request())).closeEntry)
+	answer(take("dice", ""))
+	assert(#log == 0)
+	settled()
+	begin({restore})
+	local submitted = manualEntry(throw(request()))
+	player(submitted.processOK)
+	assert(submitted.submitted == 1 and #outgoing == 0, "submitting the dice stopped the sequence")
+	leave.command()
+	take("withdraw", "Pat")
+	hostStep("heal", 2)
+	begin({restore})
+	submitted = manualEntry(throw(request()))
+	leave.command()
+	local taken = take("withdraw", "Pat")
+	player(handlers[taken.type], taken)
+	player(submitted.processOK)
+	assert(submitted.closed and submitted.submitted == 0 and #outgoing == 0, "a withdrawn roll was submitted")
+	hostStep("heal", 2)
+	settled()
+	begin({restore, burn})
+	local cleared = land(throw(request()), 3)
+	core.clearAllActionQueues()
+	answer(cleared)
+	assert(#log == 0)
+	settled()
+	begin({burn, restore}, {a, b})
+	local kept, gone = request(), request()
+	removeCT(b)
+	answer(land(throw(gone), 1, 1))
+	assert(#log == 0)
+	node(b.path, b)
+	answer(land(throw(kept), 2, 2))
+	assert(kinds() == "chat damage" and log[2][2] == a)
+	play(1)
+	settled()
+	print("PASS closing the dice window, /cq and a removed target leave no stray results")
+
+	begin({burn, restore})
+	local flying = land(throw(request()), 3, 3)
+	a.hidden = true
+	answer(flying)
+	assert(log[1][2].secret and log[2][4] == true, "a hidden target's result was public")
+	assert(hostStep("heal", 2).bSecret and log[4][4] == true)
+	a.hidden = nil
+	settled()
+	begin({burn})
+	local pending = request()
+	a.hidden = true
+	leave.command()
+	assert(take("withdraw", "Pat").sId == pending.sId and hostStep("damage", 5).bSecret)
+	a.hidden = nil
+	settled()
+	local oldHold, resume = ConsciousnessManager.holdIfRequired, nil
+	ConsciousnessManager.holdIfRequired = function(_, tRolls, fn)
+		if tRolls[1].sGurpsStep then resume = fn return true end
+	end
+	begin({check, burn})
+	assert(resume and #outgoing == 0 and #thrown == 0)
+	ConsciousnessManager.holdIfRequired = oldHold
+	a.hidden = true
+	resume()
+	assert(#outgoing == 0 and hostStep("ability", 9).bSecret, "a target hidden during a held check reached the player")
+	assert(hostStep("damage", 5).bSecret)
+	a.hidden = nil
+	settled()
+	begin({restore}, nil, true)
+	assert(hostStep("heal", 2).bSecret)
+	settled()
+	restore.path, spellAction.gurpsactions = "id-1", {restore}
+	seq.start(spellAction)
+	step("ability", pc, 8)
+	flush()
+	hostStep("heal", 2)
+	settled()
+	print("PASS secret rolls, hidden combatants and sequences the GM starts stay with the GM")
+
+	flush = fullFlush
+	ActionsManager.registerModHandler("heal", oldMods)
+	results.ability, results.heal, results.damage = nil, nil, nil
+	Utility.getDiceTotal, ChatManager.createBaseMessage, Comm.deliverChatMessage = oldTotal, oldBase, oldSend
+	ActorManager.resolveDisplayName, ActionInjury.isDead = oldName, oldDead
+	InjuryManager.applyHealing, InjuryManager.queueDamageEntry = oldHeal, oldDamage
+	spellAction.gurpsactions, targets, activeUsers, identities.Pat = original, savedTargets, savedUsers, savedIdentities
+end
 
 -- A previous queue token on a copied roll must not bypass normal modifiers.
 OptionsManager.isOption = no

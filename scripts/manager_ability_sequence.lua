@@ -127,6 +127,11 @@ function getCurrentStep(rSource, sStep)
 	end
 end
 
+function getStepOwner(rSource, rRoll)
+	local tEntry = rRoll.sGurpsStep and AbilitySequenceManager.getCurrentStep(rSource, rRoll.sGurpsStep);
+	return tEntry and tEntry.sGurpsOwner;
+end
+
 function acceptResult(rSource, rTarget, rRoll)
 	if not rRoll.sGurpsStep then
 		return true;
@@ -201,6 +206,7 @@ local function advanceQueue(rSource, bCancel)
 	else
 		ActionsPerformManager.finalizeQueueAction(rCurrent);
 	end
+	SequenceThrowManager.withdrawStale();
 end
 
 local function cancelUse(rSource, sStep)
@@ -232,7 +238,7 @@ end
 
 local function makeSecret(tQueue, rRoll)
 	tQueue.bGurpsSecret = true;
-	rRoll.bSecret, rRoll.bGurpsPlayerDice = true, nil;
+	rRoll.bSecret, rRoll.bPrivateResult, rRoll.bGurpsPlayerDice = true, true, nil;
 end
 
 function setStepTargets(rSource, rRoll, tGroups)
@@ -840,6 +846,13 @@ local function hasHiddenParticipant(rSource, tTargets)
 	return false;
 end
 
+function updateStepSecrecy(rSource, rRoll)
+	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
+	if tQueue.bGurpsSecret or ActionsManagerGURPS4e.isRollSecret(rRoll) or hasHiddenParticipant(rSource, tQueue.tTargets) then
+		makeSecret(tQueue, rRoll);
+	end
+end
+
 local function validateUse(tUse, msg, rSource, node)
 	rSource = rSource or ActorManager.resolveActor(msg.sSource);
 	node = node or DB.findNode(tUse.sAbility);
@@ -900,6 +913,7 @@ local function dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bSecre
 			tEntry.rGurpsRoll.bSecret = true;
 		elseif tUse.sOwner then
 			tEntry.rGurpsRoll.bGurpsPlayerDice = true;
+			tEntry.sGurpsOwner = tUse.sOwner;
 		end
 	end
 	ActionsPerformManager.performActionQueue(rSource, tTargets, tEntries);
@@ -1000,9 +1014,7 @@ function getQueuedRoll(rSource, tTargets, rRoll, sTargeting)
 	if (bSelf or sTargeting == "none") and not AbilitySequenceManager.matchesRecipient(rSource, tEntry.sGurpsCaster) then
 		return;
 	end
-	if tQueue.bGurpsSecret or ActionsManagerGURPS4e.isRollSecret(rRoll) or hasHiddenParticipant(rSource, tQueue.tTargets) then
-		makeSecret(tQueue, rRoll);
-	end
+	AbilitySequenceManager.updateStepSecrecy(rSource, rRoll);
 	if sTargeting == "none" then
 		ActionsManagerGURPS4e.prepareRollTarget(rRoll);
 		if DisabledRollManager.isRollDisabled(rSource, rRoll) then

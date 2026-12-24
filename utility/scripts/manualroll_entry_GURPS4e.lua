@@ -3,11 +3,12 @@
 -- attribution and copyright information.
 --
 
-local _rSource, _rOpening, _sStep, _sContest, _sPendingDefense, _sSheetAttack;
+local _rSource, _rOpening, _sStep, _sContest, _sThrow, _sPendingDefense, _sSheetAttack;
 local _bSubmitted = false;
 
 function setData(rRoll, rSource, aTargets)
 	_sContest = rRoll.sGurpsContest;
+	_sThrow = rRoll.sGurpsThrow;
 	_sPendingDefense = Session.IsHost and rRoll.sPendingDefense;
 	_sSheetAttack = rRoll.sDefenseAttack and DefenseQueueManager.getSheetAttackPath(
 		ActorManager.getCTNodeName(rSource), rRoll.sDefenseAttack);
@@ -26,7 +27,8 @@ local function submit(fn)
 	if (_sPendingDefense and not DB.findNode(_sPendingDefense))
 			or (_sSheetAttack and not DB.findNode(_sSheetAttack))
 			or (_sStep and not AbilitySequenceManager.getCurrentStep(_rSource, _sStep))
-			or (_sContest and not ActionContest.isRolling(_sContest)) then
+			or (_sContest and not ActionContest.isRolling(_sContest))
+			or (_sThrow and not SequenceThrowManager.isRolling(_sThrow)) then
 		self.closeEntry();
 		return;
 	end
@@ -59,6 +61,8 @@ function onClose()
 		AbilitySequenceManager.cancelManualStep(_rSource, _sStep);
 	elseif _sContest then
 		ActionContest.cancel(_sContest);
+	elseif _sThrow then
+		SequenceThrowManager.stop(_sThrow);
 	elseif _rOpening then
 		AbilitySequenceManager.cancelOpening(_rSource, _rOpening);
 	end

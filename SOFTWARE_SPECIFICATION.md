@@ -167,6 +167,8 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - Prompts go to the active owner of the PC who acts: the defender for defenses, the attacker for damage, the responder for contests and the injured PC for injury rolls. The GM handles everyone else.
 - Secret rolls, dice tower rolls and rolls involving hidden combatants stay with the GM.
 - Follow-up rolls, damage, healing and effects in a sequence belong to whoever started it. A contest's opposing roll belongs to whoever answers for the opponent.
+- When a player starts a sequence, their computer throws the dice for its follow-up rolls, damage and healing as soon as each step is due. Their roll automation options do not apply. The GM's computer prepares each roll, checks the dice and applies the result. It throws the same prepared roll itself if the player disconnects or releases the PC, or if the roll is secret.
+- Closing the manual dice window for a follow-up roll stops the remaining steps.
 - Hiding the GM's dice never hides a player's rolls, and players still get their public prompts. The prompt never shows the GM's result. Attack and contest summaries are still sent.
 - CoreRPG's **Chat: Show results to players** option decides who sees a public attack, contest or injury summary. It never reveals a private result. It also never starts, stops or hides a roll, prompt or follow-up step. A defense prompt leaves out the hit count when the attack's result is restricted.
 - Private names, scores, margins and conditions never appear in public chat, prompts or summaries.

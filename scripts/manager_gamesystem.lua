@@ -17,6 +17,7 @@ actions = {
 	["heal"] = { sIcon = "action_heal", bUseModStack = true, bAddMod = true, sTargeting = "each" },
 	["reaction"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = true },
 	["initiative"] = { bUseModStack = true, bAddMod = true },
+	["followup"] = { sIcon = "action_roll", bAddMod = true },
 	["effectdice"] = { sIcon = "action_effect", bAddMod = true },
 	["injuryroll"] = { sIcon = "action_roll", bAddMod = false },
 	["injuryrollmanual"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = false },

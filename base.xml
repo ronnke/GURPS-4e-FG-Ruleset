@@ -205,6 +205,7 @@
 
 	<!-- Opt-in sequences and disabled action checks -->
 	<script name="AbilitySequenceManager" file="scripts/manager_ability_sequence.lua" />
+	<script name="SequenceThrowManager" file="scripts/manager_sequence_throw.lua" />
 
 	<script name="DisabledRollManager" file="scripts/manager_disabled_roll.lua" />
 </root>

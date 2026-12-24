@@ -34,7 +34,7 @@ Managers that extend a CoreRPG manager end in `GURPS4e`. Others have plain names
 | Attacks | DefenseQueueManager, AttackResolutionManager, AttackResultChat, DefensePromptManager, DamagePromptManager | Pending attacks, outcomes, summary, prompts |
 | Injury | DamageManager, InjuryManager | Damage text and types, DR, wounding, damage review, HP and FP changes |
 | | ActionInjury, InjuryRollQueueManager, InjuryRollPendingManager, ConsciousnessManager | Follow-up rolls, their routing, and actions held for consciousness |
-| Actions | AbilityActionManager, AbilitySequenceManager | Steps and their editor, running sequences |
+| Actions | AbilityActionManager, AbilitySequenceManager, SequenceThrowManager | Steps and their editor, running sequences, and follow-up dice thrown by players |
 | Contests | ContestManager, ActionContest, ContestPromptManager | Contest rules, contest rolls, and the shared player prompt dialog |
 | Support | RequestManager, VersionManagerGURPS4e, RecordShareManagerGURPS4e, PartyManagerGURPS4e and small helpers | Request IDs and ownership, migrations, sharing, party sheet |
 
@@ -116,7 +116,8 @@ A held roll keeps its targets and modifiers, and resumes without running the tar
 2. The result returns with its dice total and target. The host checks both against the snapshot and picks the branch.
 3. CoreRPG's action queue runs the steps in order. Each use has its own queue, and `onActionGetRoll` supplies GURPS steps one at a time.
 4. Combatant IDs are checked when a step starts, when its dice land and when its result applies. Damage and healing carry a step key that the host accepts once.
-5. Cancelling, failing a held consciousness roll or disabling the opening roll ends that use. Its ID is remembered so late results are ignored.
+5. `SequenceThrowManager` sends a prepared roll to the player who started the sequence when they are active and nothing is secret. Only the dice and a label are sent. The host puts the returned dice into its own copy of the roll and resolves it. If the player leaves or the dice do not fit the request, the host throws that copy, so effects are never spent twice. The GM can take over the oldest waiting roll with `/followup`.
+6. Cancelling, failing a held consciousness roll or disabling the opening roll ends that use. Its ID is remembered so late results are ignored.
 
 A Contest makes one copy of the opening roll per opponent, each a separate use. The host prepares the opposing roll with its effects, sends it to whoever must roll and compares the results in `ContestManager.resolve`. If a player passes, the GM rolls the same prepared roll, so effects are never spent twice. The host also applies the Contest cap, because a player's client may not be able to read the opponent's score.
 
@@ -133,6 +134,7 @@ CoreRPG passes a message to its handler without a verified sender, so every fiel
 | Message | Direction and purpose |
 |---|---|
 | `gurpssequencebegin`, `gurpssequence` | Player to host. Starts a sequence and reports the opening result. |
+| `gurpssequencethrow`, `gurpssequencedice`, `gurpssequencewithdraw` | Follow-up dice request, answer and withdrawal. The answer can also stop the sequence. |
 | `gurpscontestuser`, `injuryrolluser` | Player to host. The player's roll preferences. |
 | `gurpscontestprompt`, `gurpscontestreply`, `gurpscontestdismiss` | Contest offer, answer and withdrawal. Dismiss also withdraws other shared prompts. |
 | `gurpsdefenseprompt`, `gurpsdamageprompt` | Host to player. Offers a defense or damage roll. |
@@ -145,7 +147,7 @@ CoreRPG passes a message to its handler without a verified sender, so every fiel
 
 GM dice are secret when CoreRPG's `REVL` option is off. `bGurpsHiddenDice` marks those rolls before launch, so they can still lead to public prompts. `isPrivateCombatRoll` separates them from rolls the GM made secret. Check privacy again on the host at each delayed step, and never clear an earlier secret decision.
 
-The host also throws dice that belong to a player: the follow-up steps of a sequence the player started. `bGurpsPlayerDice` marks those rolls, and a player's answer to a contest, so `REVL` does not hide them. A roll that must be secret loses the marker.
+The host resolves the follow-up steps of a sequence a player started, and throws them when the player cannot. `bGurpsPlayerDice` marks those rolls, and a player's answer to a contest, so `REVL` does not hide them. A roll that must be secret loses the marker.
 
 ## CoreRPG integration
 
@@ -222,6 +224,7 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 - A step whose filter targets have gone must be skipped. An empty filter applies to everyone.
 - An effect without dice can finish while database changes are still waiting. Delay the next step until they land.
 - CoreRPG closes the manual dice window on both cancel and submit. A submitted throw keeps its step.
+- A player's follow-up throw uses its own `followup` roll type and has no source actor. Its completion must not match a queued step.
 - Comparing snapshots must not build a roll or read the current targets.
 
 **Damage, effects and prompts**
