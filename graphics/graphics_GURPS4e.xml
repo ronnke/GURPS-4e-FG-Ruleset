@@ -114,6 +114,7 @@
 	<icon name="action_blank" file="graphics/icons/action_blank.png" />
 	<icon name="action_dice" file="graphics/icons/action_dice.png" />
 	<icon name="action_heal" file="graphics/icons/action_heal.png" />
+	<icon name="action_sequence" file="graphics/icons/action_sequence.png" />
 
 	<icon name="field_rollable" file="graphics/icons/field_rollable.png" />
 	<icon name="field_modifier" file="graphics/icons/field_modifier.png" />

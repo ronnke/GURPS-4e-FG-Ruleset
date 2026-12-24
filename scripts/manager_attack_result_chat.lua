@@ -9,16 +9,13 @@ function onInit()
 	end
 end
 
-function getCheckSummary(tCheck, bAlwaysShowMargin)
+local function getCheckSummary(tCheck)
 	local sResult = tCheck.bSuccess and "success" or "failure";
 	if tCheck.bCriticalSuccess or tCheck.bCriticalFailure then
 		sResult = "critical_" .. sResult;
 	end
-	local sText = Interface.getString("attack_result_" .. sResult);
-	if bAlwaysShowMargin or tCheck.bSuccess == (tCheck.nTotal <= tCheck.nTarget) then
-		sText = string.format(Interface.getString("attack_result_margin"), sText, tCheck.bSuccess and tCheck.nMOS or tCheck.nMOF);
-	end
-	return sText;
+	return string.format(Interface.getString("attack_result_margin"), Interface.getString("attack_result_" .. sResult),
+		tCheck.bSuccess and tCheck.nMOS or tCheck.nMOF);
 end
 
 local function displayName(rActor)
@@ -26,8 +23,8 @@ local function displayName(rActor)
 	return (sName or "") ~= "" and sName or Interface.getString("attack_result_unknown_actor");
 end
 
-local function outcomeLabel(sOutcome)
-	return string.format("[%s]", Interface.getString("attack_result_outcome_" .. sOutcome));
+function getSender(rSource, rTarget)
+	return string.format(Interface.getString("attack_result_sender"), displayName(rSource), displayName(rTarget));
 end
 
 local function burstText(t)
@@ -37,21 +34,16 @@ local function burstText(t)
 	elseif nHits == t.nPotentialHits then
 		return string.format(Interface.getString("attack_result_all_hit"), nHits);
 	end
-
-	local nAvoided = t.nPotentialHits - nHits;
-	if t.sOutcome == "criticalhit" then
-		local sKey = nHits == 1 and "attack_result_critical_one" or "attack_result_critical_multiple";
-		return string.format(Interface.getString(sKey), nHits, nAvoided);
-	end
-	return string.format(Interface.getString("attack_result_partial"), nHits, t.nPotentialHits, nAvoided);
+	return string.format(Interface.getString("attack_result_partial"), nHits, t.nPotentialHits, t.nPotentialHits - nHits);
 end
 
 local function outcomeText(t)
-	local sLabel = outcomeLabel(t.sOutcome);
-	local sDetail;
 	if t.sOutcome == "miss" then
-		sDetail = AttackResultChat.getCheckSummary(t.tAttack);
-	elseif not t.tDefense and not t.bUndefended then
+		return ActionsManagerGURPS4e.getRollResultText(t.tAttack.nTotal, t.tAttack.nTarget);
+	end
+	local sLabel = Interface.getString("attack_result_outcome_" .. t.sOutcome);
+	local sDetail;
+	if not t.tDefense and not t.bUndefended then
 		sDetail = Interface.getString("attack_result_no_defense");
 	elseif t.nPotentialHits > 1 then
 		sDetail = burstText(t);
@@ -70,7 +62,7 @@ local function resultText(t)
 	local tLines = { sAttack };
 	if t.tDefense then
 		table.insert(tLines, string.format(Interface.getString("attack_result_defense"),
-			Interface.getString("ct_label_" .. t.sDefense), AttackResultChat.getCheckSummary(t.tDefense, true)));
+			Interface.getString("ct_label_" .. t.sDefense), getCheckSummary(t.tDefense)));
 	elseif t.bUndefended then
 		table.insert(tLines, Interface.getString("attack_result_undefended"));
 	end
@@ -89,8 +81,7 @@ local function report(t)
 		return;
 	end
 	local bPublic = AttackResolutionManager.isPublic(rAttacker, rDefender, t.bSecret);
-	local sSender = string.format(Interface.getString("attack_result_sender"), displayName(rAttacker), displayName(rDefender));
-	ActionsManagerGURPS4e.outputResultSummary(sSender, resultText(t), bPublic);
+	ActionsManagerGURPS4e.outputResultSummary(AttackResultChat.getSender(rAttacker, rDefender), resultText(t), bPublic);
 end
 
 function onResolved(t)

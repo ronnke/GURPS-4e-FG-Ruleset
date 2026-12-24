@@ -40,8 +40,7 @@ function showPendingAction(sActionPath, sCombatantPath, sSection)
 	end
 	local tPending = { sActionPath = sActionPath, sCombatantPath = sCombatantPath, sSection = sSection };
 	_tPendingActionScroll = tPending;
-	local sClass = Session.IsHost and "combattracker_host" or "combattracker_client";
-	local wTracker = Interface.openWindow(sClass, CombatManager.CT_MAIN_PATH);
+	local wTracker = Interface.openWindow("combattracker_host", CombatManager.CT_MAIN_PATH);
 	if not wTracker or _tPendingActionScroll ~= tPending then
 		return;
 	end

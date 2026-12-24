@@ -24,6 +24,7 @@
 				<anchored position="insidetopleft" />
 			</anchor_attribute>
 			<number_attribute name="dodge" source="combat.dodge">
+				<rollable />
 				<rollable_dodge />
 				<anchored to="anchor_dodge" position="insidetopleft" />
 				<tabtarget prev="fatigue" next="parry" />
@@ -44,6 +45,7 @@
 				<anchored to="anchor_dodge" position="righthigh" offset="15,0" />
 			</anchor_attribute>
 			<number_attribute name="parry" source="combat.parry">
+				<rollable />
 				<rollable_parry />
 				<anchored to="anchor_parry" position="insidetopleft" />
 				<tabtarget prev="dodge" next="block" />
@@ -63,6 +65,7 @@
 				<anchored to="anchor_parry" position="righthigh" offset="15,0" />
 			</anchor_attribute>
 			<number_attribute name="block" source="combat.block">
+				<rollable />
 				<rollable_block />
 				<anchored to="anchor_block" position="insidetopleft" />
 				<tabtarget prev="parry" next="dr" />

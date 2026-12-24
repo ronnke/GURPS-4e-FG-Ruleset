@@ -258,7 +258,7 @@ assert(projectionText()=="HP 15 ► -5" and widgets[1].color=="FF990F22")
 assert(review.lost.visible and review.lost.width==90 and not review.remaining.visible)
 assert(review.messagetext.value=="Major Wound · Knockdown (HT-10) · Skull DR +2")
 local wound={sHitLocation="Skull",sDamageType="imp",nHP=15,nInjury=20,nKnockback=0}
-assert(injury.getInjuryMessage(wound,"")=="Skull DR +2; Major Wound; -10 Knockdown; ")
+assert(injury.getInjuryMessage(wound,"")=="Skull DR +2; Major Wound; -10 Knockdown")
 actor.hitpoints,hit.damagetype,hit.damage=14,"cut",10
 hit.hitlocation="Arm"
 review.onHitLocationChanged()

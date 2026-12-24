@@ -3,6 +3,8 @@
 -- attribution and copyright information.
 --
 
+MODE_HOLD = "hold";
+
 local _tPending = {};
 local _tUserModes = {};
 local HOST_QUEUE = "gurps_pendingcontestrolls";
@@ -36,19 +38,33 @@ local function cancelMatching(fn)
 	end
 end
 
+local function closeHostRow(t)
+	DB.deleteNode(t.sHostPath);
+	t.sHostPath = nil;
+end
+
 function handleUserMode(msg)
 	if not Session.IsHost or (msg.sUser or "") == "" then
 		return;
 	end
 	local sMode = rollMode(msg.sRollMode);
 	_tUserModes[msg.sUser] = sMode;
-	cancelMatching(function(t) return t.sOwner == msg.sUser and t.sRollMode ~= sMode; end);
+	local function isOutdated(t)
+		return t.sOwner == msg.sUser and t.sRollMode ~= sMode;
+	end
+	if sMode == "off" then
+		ActionContest.holdMatching(isOutdated);
+	else
+		cancelMatching(isOutdated);
+	end
 end
 
 function sendUserMode()
 	local sMode = rollMode(OptionsManager.getOption("PROMPTCONTEST"));
 	Comm.deliverOOBMessage({ type = USER_MODE, sUser = Session.UserName, sRollMode = sMode }, "");
-	ContestPromptManager.dismissMatching(function(t) return t.sRollMode and t.sRollMode ~= sMode; end);
+	ContestPromptManager.dismissMatching(function(t)
+		return t.sRollMode and t.sRollMode ~= ActionContest.MODE_HOLD and t.sRollMode ~= sMode;
+	end);
 end
 
 function onInit()
@@ -68,7 +84,7 @@ function onTabletopInit()
 		end);
 		OptionsManager.registerCallback("PROMPTCONTEST", function()
 			if OptionsManager.getOption("PROMPTCONTEST") ~= "prompt" then
-				cancelMatching(function(t) return t.sHostPath; end);
+				cancelMatching(function(t) return t.sHostPath and t.sRollMode ~= ActionContest.MODE_HOLD; end);
 			end
 		end);
 	else
@@ -88,11 +104,15 @@ function cancel(sId)
 		return;
 	end
 	local t = RequestManager.take(_tPending, sId);
-	if t and t.sOwner then
-		Comm.deliverOOBMessage({ type = ContestPromptManager.DISMISS, sId = sId }, t.sOwner);
-	elseif t and t.sHostPath then
-		DB.deleteNode(t.sHostPath);
-		t.sHostPath = nil;
+	if not t then
+		return;
+	end
+	local sUser = t.sOwner or t.sSheetUser;
+	if sUser then
+		Comm.deliverOOBMessage({ type = ContestPromptManager.DISMISS, sId = sId }, sUser);
+	end
+	if t.sHostPath then
+		closeHostRow(t);
 	end
 end
 
@@ -123,7 +143,27 @@ function getHostList(nodeCT)
 	return RequestManager.getHostList(HOST_QUEUE, nodeCT, _tPending);
 end
 
-local function queueHost(t, rSource, rTarget)
+local function getModeTag(t)
+	return string.format("[%s]", ContestManager.getModeLabel(t.sMode):upper());
+end
+
+local function getCheckText(t)
+	if ContestPromptManager.isFixedNumber(t.sAbility, t.sCheck) then
+		return string.format(Interface.getString("gurps_action_contest_request_fixed"), t.nTarget);
+	end
+	return t.sCheck;
+end
+
+local function remind(t, rSource, rTarget, sUser)
+	local sFormat = Interface.getString("gurps_action_contest_request_" .. (ContestManager.isResistance(t.sMode) and "resist" or "oppose"));
+	local sRoll = getCheckText(t);
+	local sSource = ActorManager.resolveDisplayName(rSource);
+	local sAction = t.sAction ~= "" and string.format("%s: %s", sSource, t.sAction) or sSource;
+	ActionInjury.deliverRequest(rTarget, AttackResultChat.getSender(rSource, rTarget), getModeTag(t),
+		string.format(sFormat, sRoll, sAction), t.rRoll.bSecret or not sUser, sUser, string.format(sFormat, sRoll, sSource));
+end
+
+local function queueHost(t, rSource, rTarget, sUser)
 	local nodeList = DB.createNode(DB.getPath(HOST_QUEUE, t.sTargetCT));
 	local node = DB.createChild(nodeList, "contest-" .. RequestManager.nextId());
 	t.sHostPath = DB.getPath(node);
@@ -136,30 +176,46 @@ local function queueHost(t, rSource, rTarget)
 	DB.setValue(node, "score", "number", t.nTarget);
 	DB.setValue(node, "order", "number", _nOrder);
 	WindowManagerGURPS4e.showPendingAction(t.sHostPath, t.sTargetCT, "sub_contestrolls");
+	RollPresentationManager.present("contest request", remind, t, rSource, rTarget, sUser);
 end
 
 local function showNotice(sKey, ...)
 	ChatManager.SystemMessage(string.format(Interface.getString(sKey), ...));
 end
 
-local function promptOwner(t, rSource, rTarget)
+local function offerRoll(sId, t, rSource, sUser)
 	t.sTargetID = AbilitySequenceManager.getCombatantId(t.sTargetCT);
 	t.rRoll.bGurpsPlayerDice = true;
-	local sId = RequestManager.nextId();
-	_tPending[sId] = t;
 	Comm.deliverOOBMessage({
-		type = ContestPromptManager.PROMPT, sId = sId, sUser = t.sOwner, sMode = t.sMode,
+		type = ContestPromptManager.PROMPT, sId = sId, sUser = sUser, sMode = t.sMode,
 		sRollMode = t.sRollMode, sSourceKind = t.sSourceKind,
 		sTarget = t.sTarget, sTargetCT = t.sTargetCT, sTargetID = t.sTargetID,
 		sOpponent = ActorManager.resolveDisplayName(rSource), sCheck = t.rRoll.sTargetDesc, sScore = tostring(t.nTarget),
-	}, t.sOwner);
+		sAbility = t.sAbility,
+	}, sUser);
+end
+
+local function promptOwner(t, rSource, rTarget)
+	local sId = RequestManager.nextId();
+	_tPending[sId] = t;
+	offerRoll(sId, t, rSource, t.sOwner);
 	if t.sRollMode == "prompt" then
 		RollPresentationManager.present("contest request", showNotice, "gurps_action_contest_wait",
 			t.sOwner, t.rRoll.sTargetDesc, ActorManager.resolveDisplayName(rTarget));
 	end
 end
 
-function answerHost(sPath, bRoll)
+local function holdForGM(t, rSource, rTarget)
+	local sUser = t.sOwner;
+	t.sOwner, t.bTransferred = nil, true;
+	queueHost(t, rSource, rTarget, sUser);
+	if not t.rRoll.bSecret then
+		t.sSheetUser = sUser;
+		offerRoll(t.sHostPath, t, rSource, sUser);
+	end
+end
+
+function answerHost(sPath, bRoll, bSecret)
 	if not Session.IsHost then
 		return;
 	end
@@ -168,9 +224,11 @@ function answerHost(sPath, bRoll)
 		return;
 	end
 	ActionContest.cancel(sPath);
-	if not bRoll or OptionsManager.getOption("PROMPTCONTEST") ~= "prompt" then
+	t.rRoll.bSecret = t.rRoll.bSecret or bSecret or Input.isControlPressed();
+	if not bRoll or (t.sRollMode ~= ActionContest.MODE_HOLD and OptionsManager.getOption("PROMPTCONTEST") ~= "prompt") then
 		return;
 	end
+	t.sSheetUser = nil;
 	local rActor, _, tTargets, _, bPrivate = t.fnValidate(t.sAbility, t.rRoll.bSecret);
 	if not rActor then
 		return;
@@ -186,7 +244,41 @@ function answerHost(sPath, bRoll)
 	end
 end
 
+function answerFromSheet(rActor, rRoll)
+	if not Session.IsHost then
+		return ContestPromptManager.answerFromSheet(rActor, rRoll);
+	end
+	local sCreature = ActorManager.getCreatureNodeName(rActor);
+	local tPaths = RequestManager.matchingKeys(_tPending, function(t)
+		return t.sHostPath and t.sTarget == sCreature and ContestPromptManager.matchesCheck(t.sAbility, t.sCheck, rRoll);
+	end);
+	table.sort(tPaths);
+	if not tPaths[1] then
+		return false;
+	end
+	ActionContest.answerHost(tPaths[1], true, rRoll.bSecret);
+	return true;
+end
+
+function handleDrop(sPath, draginfo)
+	local t = Session.IsHost and _tPending[sPath];
+	local rSource, rDropped = ActionsManagerGURPS4e.getDroppedCheck(draginfo);
+	if not t or not rSource or ActorManager.getCreatureNodeName(rSource) ~= t.sTarget then
+		return;
+	end
+	if ContestPromptManager.matchesCheck(t.sAbility, t.sCheck, rDropped) then
+		ActionContest.answerHost(sPath, true, rDropped.bSecret);
+	else
+		showNotice("ct_prompt_wrong_check", t.sCheck, rDropped.sTargetDesc);
+	end
+	return true;
+end
+
 local function routeHost(t, rSource, rTarget)
+	if t.sRollMode == ActionContest.MODE_HOLD then
+		holdForGM(t, rSource, rTarget);
+		return;
+	end
 	t.sOwner = nil;
 	if t.sRollMode == "on" then
 		if t.bTransferred then
@@ -205,7 +297,7 @@ local function requestRoll(t, rRoller, rOther, rRoll)
 	t.sTarget = ActorManager.getCreatureNodeName(rRoller);
 	t.rRoll = rRoll;
 	t.nTarget = ActionsManagerGURPS4e.getRollTargetNumber(rRoll) + rRoll.nMod;
-	if t.sOwner then
+	if t.sOwner and t.sRollMode ~= ActionContest.MODE_HOLD then
 		promptOwner(t, rOther, rRoller);
 	else
 		routeHost(t, rOther, rRoller);
@@ -225,7 +317,6 @@ local function finish(t, rRoll, nTotal)
 		return;
 	end
 	local tContext = t.tContext;
-	t.sAction = t.sAction or AbilityActionManager.getActionName(nodeAction);
 	if t.sAction == "" then
 		t.sAction = Interface.getString("gurps_action_roll");
 	end
@@ -238,24 +329,46 @@ local function finish(t, rRoll, nTotal)
 	t.fnFinish(rActor, nodeAction, tTargets);
 end
 
+local function setRegularScores(t, rRoll)
+	local tContext = t.tContext;
+	local _, nScore = ActionsManagerGURPS4e.getCheckValues(rRoll);
+	tContext.nOriginalDefense = nil;
+	ContestManager.prepareRegular(tContext, nScore);
+	if tContext.nOriginalDefense then
+		rRoll.nTarget, rRoll.nMod, rRoll.sTargetWork = tContext.nDefense, 0, nil;
+	end
+end
+
+local function addReplyModifier(t, nMod)
+	local rRoll = t.rRoll;
+	if t.tContext.nOriginalDefense then
+		rRoll.nTarget = t.tContext.nOriginalDefense;
+	end
+	rRoll.nMod = rRoll.nMod + nMod;
+	if t.nCap then
+		local _, nScore = ActionsManagerGURPS4e.getCheckValues(rRoll);
+		ActionsManagerGURPS4e.replaceOpeningCap(t.tContext, math.max(t.nCap, nScore));
+	end
+	if t.sMode == "regular" then
+		setRegularScores(t, rRoll);
+	end
+	t.nTarget = ActionsManagerGURPS4e.getRollTargetNumber(rRoll) + rRoll.nMod;
+end
+
 local function prepareResponse(t, rSource, rTarget, rRoll)
 	ActionsManager.applyModifiers(rTarget, rSource, rRoll, true);
 	t.sAbility = rRoll.sAbilityNode;
 	t.sCheck = rRoll.sTargetDesc;
 	if t.sMode == "regular" then
-		local _, nScore = ActionsManagerGURPS4e.getCheckValues(rRoll);
-		ContestManager.prepareRegular(t.tContext, nScore);
-		if t.tContext.nOriginalDefense then
-			rRoll.nTarget, rRoll.nMod, rRoll.sTargetWork = t.tContext.nDefense, 0, nil;
-		end
+		setRegularScores(t, rRoll);
 	end
 	requestRoll(t, rTarget, rSource, rRoll);
 end
 
-function start(rSource, rTarget, nodeStep, tContext, bPrivate, fnValidate, fnFinish, rOpeningRoll)
+function start(rSource, rTarget, nodeStep, tContext, bPrivate, fnValidate, fnFinish, sAction)
 	local sMode = ContestManager.getOptions(nodeStep);
-	local t = { sMode = sMode, tContext = tContext, fnValidate = fnValidate, fnFinish = fnFinish };
-	t.sAction = rOpeningRoll and rOpeningRoll.sTargetDesc;
+	local t = { sMode = sMode, tContext = tContext, fnValidate = fnValidate, fnFinish = fnFinish, sAction = sAction,
+		nCap = ContestManager.getCap(nodeStep) };
 	if ContestManager.isResistance(sMode) and not tContext.tOpening.bSuccess then
 		local sName = AbilityActionManager.getText(nodeStep);
 		t.sCheck = DB.getValue(nodeStep, "contestkind", "") == "skill" and sName or EffectManagerGURPS4e.getAttributeTag(sName) or sName;
@@ -266,6 +379,9 @@ function start(rSource, rTarget, nodeStep, tContext, bPrivate, fnValidate, fnFin
 	t.sOwner = not bPrivate and RequestManager.getActiveOwner(rTarget) or nil;
 	if t.sOwner then
 		t.sRollMode = _tUserModes[t.sOwner] or "off";
+		if t.sRollMode == "off" then
+			t.sRollMode = ActionContest.MODE_HOLD;
+		end
 	else
 		t.sRollMode = rollMode(OptionsManager.getOption("PROMPTCONTEST"));
 	end
@@ -312,7 +428,7 @@ function onResult(rActor, rRoll)
 	finish(tRequest, rRoll, nTotal);
 end
 
-local function takeOverRequest(sId, bExplicit)
+local function takeOverRequest(sId, sMode)
 	local t = _tPending[sId];
 	if not t or not t.sOwner then
 		return;
@@ -323,14 +439,23 @@ local function takeOverRequest(sId, bExplicit)
 	if rTarget and ActorManager.getCreatureNodeName(rTarget) == t.sTarget then
 		t.rRoll.bSecret = bPrivate;
 		t.bTransferred = true;
-		t.sRollMode = bExplicit and "on" or rollMode(OptionsManager.getOption("PROMPTCONTEST"));
+		t.sRollMode = sMode or rollMode(OptionsManager.getOption("PROMPTCONTEST"));
 		routeHost(t, rActor, rTarget);
+	end
+end
+
+function holdMatching(fn)
+	local tIds = RequestManager.matchingKeys(_tPending, fn);
+	table.sort(tIds);
+	for _,sId in ipairs(tIds) do
+		takeOverRequest(sId, ActionContest.MODE_HOLD);
 	end
 end
 
 function handleReply(msg)
 	local t = Session.IsHost and _tPending[msg.sId or ""];
-	if not t or not t.sOwner or msg.sUser ~= t.sOwner or msg.sTarget ~= t.sTarget
+	local sUser = t and (t.sOwner or t.sSheetUser);
+	if not sUser or msg.sUser ~= sUser or msg.sTarget ~= t.sTarget
 			or msg.sTargetCT ~= t.sTargetCT or msg.sTargetID ~= t.sTargetID then
 		return;
 	end
@@ -344,19 +469,29 @@ function handleReply(msg)
 		ActionContest.cancel(msg.sId);
 		return;
 	end
-	if RequestManager.getActiveOwner(rTarget) ~= t.sOwner or msg.sPass == "1" then
+	if RequestManager.getActiveOwner(rTarget) ~= sUser or msg.sPass == "1" then
 		takeOverRequest(msg.sId);
 		return;
 	end
 	if type(msg.sDice) ~= "string" or not msg.sDice:match("^[1-6][1-6][1-6]$") then
 		return;
 	end
+	local nMod = ContestPromptManager.isFixedNumber(t.sAbility, t.sCheck) and tonumber(msg.sMod) or 0;
+	if nMod % 1 ~= 0 then
+		return;
+	end
 	_tPending[msg.sId] = nil;
+	if t.sHostPath then
+		closeHostRow(t);
+	end
 	local nTotal = 0;
 	for i = 1, 3 do
 		local n = tonumber(msg.sDice:sub(i, i));
 		t.rRoll.aDice[i] = { type = "d6", result = n, value = n };
 		nTotal = nTotal + n;
+	end
+	if nMod ~= 0 then
+		addReplyModifier(t, nMod);
 	end
 	t.rRoll.nTotal = nTotal + t.rRoll.nMod;
 	finish(t, t.rRoll, nTotal);
@@ -373,7 +508,7 @@ function takeOver()
 		end
 	end
 	if sOldest then
-		takeOverRequest(sOldest, true);
+		takeOverRequest(sOldest, "on");
 	else
 		ChatManager.SystemMessage(Interface.getString("gurps_action_contest_empty"));
 	end
@@ -399,26 +534,44 @@ function onIdentityActivation(sIdentity, sUser, bActivated)
 end
 
 local function getOutcomeText(sMode, tContext)
-	local sOutcome = tContext.sOutcome;
+	local bResisted = tContext.tOpposing and ContestManager.isResistance(sMode) and tContext.sOutcome == "failure";
+	local sResult = Interface.getString("gurps_action_contest_" .. (bResisted and "resisted" or tContext.sOutcome));
 	if not tContext.tOpposing then
-		return Interface.getString("gurps_action_contest_no_roll");
-	elseif ContestManager.isResistance(sMode) and sOutcome == "failure" then
-		sOutcome = "resisted";
-	end
-	local sResult = Interface.getString("gurps_action_contest_" .. sOutcome);
-	if tContext.nDifference and tContext.nDifference ~= 0 then
+		return string.format(Interface.getString("gurps_action_contest_no_roll"), sResult);
+	elseif tContext.nDifference and tContext.nDifference ~= 0 then
 		return string.format(Interface.getString("gurps_action_contest_by"), sResult, math.abs(tContext.nDifference));
+	elseif bResisted then
+		return string.format(Interface.getString("gurps_action_contest_tied"), sResult);
 	end
 	return sResult;
 end
 
+local function getFriendlySummary(rSource, rTarget, t)
+	local sOutcome, bOpposed, bResistance = t.tContext.sOutcome, t.tContext.tOpposing ~= nil, ContestManager.isResistance(t.sMode);
+	local rOpponent, sRoll = rTarget, t.sAction;
+	if ActorManager.isFaction(rTarget, "friend") then
+		if not bOpposed then
+			return;
+		end
+		rOpponent, sRoll = rSource, getCheckText(t);
+		if sOutcome == "failure" then
+			sOutcome = bResistance and "resisted" or "success";
+		elseif sOutcome == "success" then
+			sOutcome = "failure";
+		end
+	elseif bOpposed and bResistance and sOutcome == "failure" then
+		sOutcome = "resisted";
+	end
+	return string.format("%s\n%s vs %s\n%s", getModeTag(t), sRoll, ActorManager.resolveDisplayName(rOpponent),
+		Interface.getString("gurps_action_contest_" .. sOutcome));
+end
+
 function report(rSource, rTarget, t, bPrivate)
 	local tContext = t.tContext;
-	local sMode = ContestManager.getModeLabel(t.sMode):upper();
 	local tLines = {
-		string.format("[%s]", sMode),
-		string.format("%s vs %s.", t.sAction, t.sCheck),
-		string.format("[%s]", getOutcomeText(t.sMode, tContext)),
+		getModeTag(t),
+		string.format("%s vs %s", t.sAction, t.sCheck),
+		getOutcomeText(t.sMode, tContext),
 	};
 	if tContext.bReportCap then
 		table.insert(tLines, string.format(Interface.getString("gurps_action_contest_capped"), tContext.nUncapped, tContext.tOpening.nTarget));
@@ -427,7 +580,8 @@ function report(rSource, rTarget, t, bPrivate)
 		table.insert(tLines, string.format(Interface.getString("gurps_action_contest_scores"),
 			tContext.tOpening.nTarget, tContext.nOriginalDefense, tContext.tActing.nTarget, tContext.nDefense));
 	end
-	local sSender = string.format("%s vs %s", ActorManager.resolveDisplayName(rSource), ActorManager.resolveDisplayName(rTarget));
 	local bPublic = not bPrivate and ActionsManager.getShowResultToPlayer(rSource, rTarget);
-	ActionsManagerGURPS4e.outputResultSummary(sSender, table.concat(tLines, "\n"), bPublic);
+	local sPlayerText = not bPrivate and ActionsManagerGURPS4e.isMixedFriendlyResult(rSource, rTarget)
+		and getFriendlySummary(rSource, rTarget, t);
+	ActionsManagerGURPS4e.outputResultSummary(AttackResultChat.getSender(rSource, rTarget), table.concat(tLines, "\n"), bPublic, sPlayerText);
 end

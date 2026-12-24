@@ -147,8 +147,9 @@ local function isRollDue(rSource, sType)
 	return (_tStrenuousActions[sType or ""] == true) and hasRollDue(rSource);
 end
 
-local function isRollAfterAction()
-	return OptionsManager.isOption(ConsciousnessManager.OPTION_ORDER, ConsciousnessManager.ORDER_AFTER);
+local function isRollAfterAction(rActor)
+	return OptionsManager.isOption(ConsciousnessManager.OPTION_ORDER, ConsciousnessManager.ORDER_AFTER)
+		or (ActionInjury.getRollMode(rActor, ActionInjury.KIND_CONSCIOUSNESS) == ActionInjury.MODE_HOLD);
 end
 
 local function notifyAction(rSource, sId)
@@ -173,7 +174,7 @@ local function holdAction(rSource, fnResume, fnCancel)
 end
 
 function holdIfRequired(rSource, rRolls, fnResume, fnCancel)
-	if rRolls and not isRollAfterAction() and isRollDue(rSource, rRolls.sDragType or (rRolls[1] and rRolls[1].sType)) then
+	if rRolls and isRollDue(rSource, rRolls.sDragType or (rRolls[1] and rRolls[1].sType)) and not isRollAfterAction(rSource) then
 		holdAction(rSource, fnResume, fnCancel or function()
 			for _,rRoll in ipairs(rRolls) do
 				DefenseQueueManager.cancelPendingRoll(rRoll.sPendingDefense);
@@ -186,7 +187,7 @@ function holdIfRequired(rSource, rRolls, fnResume, fnCancel)
 end
 
 function roll(rSource, vTargets, rRoll, bMultiTarget)
-	if Session.IsHost and rRoll and rRoll.bTower and not isRollAfterAction() and isRollDue(rSource, rRoll.sType) then
+	if Session.IsHost and rRoll and rRoll.bTower and isRollDue(rSource, rRoll.sType) and not isRollAfterAction(rSource) then
 		holdAction(rSource, function() _fnRoll(rSource, vTargets, rRoll, bMultiTarget); end,
 			function() AbilitySequenceManager.cancelOpening(rSource, rRoll); end);
 		return;
@@ -195,7 +196,7 @@ function roll(rSource, vTargets, rRoll, bMultiTarget)
 end
 
 function onStrenuousActionResolved(rSource, _, rRoll)
-	if isRollAfterAction() and not rRoll.sGurpsContest and isRollDue(rSource, rRoll.sType) then
+	if not rRoll.sGurpsContest and isRollDue(rSource, rRoll.sType) and isRollAfterAction(rSource) then
 		notifyAction(rSource, "");
 	end
 end
@@ -214,7 +215,7 @@ function onTokenMove(tokenMap)
 	end
 	tTurn.bRolled = true;
 	local fnDropped = nil;
-	if tTurn.sMap and not isRollAfterAction() then
+	if tTurn.sMap and not isRollAfterAction(rActor) then
 		fnDropped = function()
 			returnToken(nodeCT, tTurn);
 		end;

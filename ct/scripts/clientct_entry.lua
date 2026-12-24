@@ -18,7 +18,6 @@ function onInit()
 	setHandlers(DB.addHandler);
 	self.onInjuryChanged();
 	self.onFatigueChanged();
-	self.updateInjuryRolls();
 end
 
 function onClose()
@@ -27,18 +26,6 @@ end
 
 function onTurnOrderChanged()
 	windowlist.applySort();
-end
-
-function onLinkChanged()
-	if super and super.onLinkChanged then
-		super.onLinkChanged();
-	end
-	self.updateInjuryRolls();
-end
-
-function updateInjuryRolls()
-	local sClass, sRecord = link.getValue();
-	sub_injuryrolls.setVisible((sClass == "charsheet") and ((sRecord or "") ~= "") and DB.isOwner(sRecord));
 end
 
 function onFactionChanged()

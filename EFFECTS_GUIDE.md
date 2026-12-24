@@ -137,9 +137,11 @@ Under **Options → Per User - Settings**, the GM and each player set **GURPS: A
 - **GM** — **Prompt** (default) opens the defense helper under the defender in the Combat Tracker. **Off** shows nothing there. A defense rolled from a PC's sheet answers the latest attack on that PC, or the latest from the selected target. Attacks still undefended when a turn ends are closed without a result, along with any prompt a player still has open for them.
 - **Player** — **Prompt** opens the defense chooser for public attacks against a PC you control. **Off** (default) leaves you free to roll from the sheet. Secret attacks and hidden combatants stay with the GM.
 
+While **GURPS: Automate Attack Resolution** covers the attacker and an attack allows a defense, chat says who can respond and to what. The sender line reads **Orc ► Knight**, followed by "[DEFENSE]" and "May defend against Orc: Sword (Swung)". The GM and the PC's player see it. Only the GM sees it for NPCs, secret attacks and hidden combatants. With the GM's setting **Off**, NPC defenses and private attacks get no message.
+
 Click **Dodge**, **Block** or **Parry** to roll immediately. Unavailable defenses are disabled. Below the buttons, each available melee weapon mode with a valid parry shows its name, adjusted score and parry icon. Click the icon to roll that mode. Weapons linked to inventory appear only while equipped. Manually entered weapons without an inventory link work as they do in the GM's Combat Tracker. Scroll to see more than six modes.
 
-Click **No Defense** in the player's prompt or the Combat Tracker to make no defense. Every potential hit lands and chat says that no defense was made. With automatic resolution on, a damage prompt follows as for a failed defense. **Discard** in the Combat Tracker removes the entry without an outcome.
+Click **No Defense** in the player's prompt or the Combat Tracker to make no defense. Every potential hit lands. With automatic resolution on, the attack summary says "Not defended" and a damage prompt follows as for a failed defense. **Discard** in the Combat Tracker removes the entry without an outcome.
 
 The roll applies to the attack shown in the prompt, even if you have another attacker targeted. Choose **Later** or close the window to leave the attack pending without rolling. You can still defend from the sheet, or the GM can use the Combat Tracker. Contests and defenses appear one at a time.
 
@@ -151,8 +153,18 @@ Each attack resolved automatically adds a summary to chat. It works with defense
 |---|---|
 | **On** (default) | Everyone. |
 | **Friendly** | Everyone if at least one combatant is friendly. Otherwise only the GM. |
-| **Friendly (Only)** | Everyone if all the combatants are friendly. Otherwise only the GM. |
+| **Friendly (Only)** | Attacks: the same as **Friendly**. Contests: everyone if both sides are friendly. If only one side is, the GM sees the full summary and players see the outcome. Injury rolls: everyone if the injured combatant is friendly. Otherwise only the GM. |
 | **Off** | Only the GM. |
+
+For such a contest, players see the friendly side's roll and outcome. If an enemy Mage uses Mind Control on the Knight, the sender line reads **Mage ► Knight** and chat shows
+
+```text
+[RESISTANCE]
+WILL vs Mage
+[ Resisted! ]
+```
+
+The last line is **[ Success! ]**, **[ Failure! ]**, **[ Tie! ]** or **[ Resisted! ]**. It never names the enemy's ability or gives a margin. When the friendly side starts the contest, the second line names what they used, and **[ Resisted! ]** means the enemy resisted. If an enemy fails the opening roll of a Resistance contest, players see nothing, because there was nothing to resist.
 
 Secret rolls, dice tower rolls and results involving hidden combatants stay with the GM under every setting. With **Chat: Show GM rolls** off, so do NPC injury roll summaries. **Chat: Show results to players** changes chat only. Players still get their defense and damage prompts, but a restricted defense prompt leaves out the hit count.
 
@@ -164,14 +176,14 @@ For example, if the Knight parries the Orc's attack by 2, chat shows
 Orc ► Knight
 [ATTACK] Broadsword
 [DEFENSE] Parry — Success by 2
-[DEFENDED]
+[ Defended! ]
 ```
 
-The **[DEFENSE]** line shows the defense type and margin, including success by zero. The last line shows the attack outcome. Misses and single critical hits resolve immediately without a defense line. Other attacks wait for a defense. **Later** leaves the attack open. Clearing it posts no outcome.
+The **[DEFENSE]** line shows the defense type and margin, including success by zero. The last line shows the attack outcome. A miss shows its margin, such as `[ Failure! ] by 3`. Misses and single critical hits resolve immediately without a defense line. Other attacks wait for a defense. **Later** leaves the attack open. Clearing it posts no outcome.
 
 With automation on, a player can roll Dodge, Block, Parry or a weapon parry from their sheet. The GM receives the dice and modified defense score and the ruleset resolves the matching attack. If several opponents have attacked you, target the attacker you are defending against. The oldest pending attack from that opponent is used.
 
-A successful defense against a single hit produces **DEFENDED**. A failed defense produces **HIT** for an ordinary attack. With automatic attack resolution off, sheet defenses simply close their matching entries.
+A successful defense against a single hit produces **[ Defended! ]**. A failed defense produces **[ Hit! ]** for an ordinary attack. With automatic attack resolution off, sheet defenses simply close their matching entries.
 
 ### Rapid-fire defenses
 
@@ -183,12 +195,12 @@ For example, with five potential hits, a roll of 9 against Dodge 11 avoids three
 
 ```text
 Orc ► Knight
-[ATTACK] Assault Rifle (Burst) [5 HITS]
+[ATTACK] Assault Rifle (Burst) [5 hits]
 [DEFENSE] Dodge — Success by 2
-[HIT] 2 of 5 hits! [3 AVOIDED]
+[ Hit! ] 2 of 5 hit, 3 avoided
 ```
 
-A roll of 7 against Dodge 11 avoids all five ordinary hits and produces `[DEFENDED] All 5 hits avoided!`.
+A roll of 7 against Dodge 11 avoids all five ordinary hits and produces `[ Defended! ] All 5 hits avoided`.
 
 ### Damage rolls
 
@@ -417,13 +429,27 @@ Under **Per User – Settings**, choose a mode separately for death, knockdown, 
 
 | Mode | What happens |
 |---|---|
-| **On** | Rolls automatically. The GM still chooses **Roll** or **Roll -5** for major groin wounds. |
-| **Prompt** | The GM's combat tracker focuses the injury section. The active player sees eligible public checks only in the roll dialog. Private rolls and optional groin penalties stay with the GM. |
-| **Off** (default) | Skips the check entirely. Actions proceed without waiting for a consciousness roll. |
+| **On** | Rolls automatically. Major groin wounds still wait for someone to roll, because the -5 applies only to males. |
+| **Prompt** | The GM's combat tracker focuses the injury section. The active player sees eligible public checks only in the roll dialog. Private rolls stay with the GM. Groin checks get no dialog, but the player can roll them from the sheet. |
+| **Off** (default) | For a connected player's PC, the check waits in the GM's combat tracker with no dialog, even if the GM's own setting is Off. For everyone else, it skips the check entirely. |
 
-Choose **Roll 3d6** to roll now. Choosing **Let GM roll** or closing the dialog leaves the check pending in the GM's tracker. An action waiting for a consciousness check stays on hold until the check is resolved or removed.
+**When a player's setting is Off.** A chat message tells the GM and the player which check is waiting. The GM can roll it or discard it. The player rolls the named attribute from the sheet, which settles the check and clears it from the GM's tracker. Nothing appears in the player's own combat tracker.
 
-Each completed check adds a **bold summary** after the dice message. For example, a death roll of 7 against HT 11 shows **[DEATH ROLL] Success by 4** with **[Survives]** on the next line. Private summaries stay with the GM. **Chat: Show results to players** decides who sees the rest.
+Death checks are listed first. If the PC dies, their other checks are cleared. A stun recovery check that nobody has rolled waits until that PC's own next turn starts. It is then cleared, and the PC stays stunned until their next recovery roll. Other checks wait until someone rolls or discards them.
+
+An action never waits for the consciousness check, which follows the action as it does with **After Action**.
+
+**Rolling from the sheet.** While an injury check is waiting, clicking the matching attribute on the PC's or NPC's sheet makes that check, with its own modifier. So does an action's **Roll** step or a sequence that opens with that attribute. The sequence doesn't start, and chat asks you to run it again. This works for the GM and the player, with **Off** or **Prompt**. If several checks are waiting, a death check goes first, then knockdown, then the oldest of the rest. A waiting contest comes after them. With nothing waiting for that attribute, it's an ordinary roll.
+
+To roll HT for something else while a check is waiting, such as resisting poison, resolve the check first or have the GM roll from the party sheet.
+
+**Groin wounds.** Chat shows "Must roll HT (-5 if male) to avoid knockdown and stunning." Rolling HT from the sheet makes the check without the -5, so enter -5 in the modifier box first if it applies. The GM can also use **Roll** or **Roll -5** in the Combat Tracker.
+
+**Dropping an attribute.** To choose a particular check, the GM can drag the attribute from the PC's sheet onto any waiting injury check in the tracker. This makes the same roll as **Roll**, with the check's own modifier. Dropping the wrong attribute only shows a reminder.
+
+With **Prompt**, choose **Roll 3d6** to roll now. Choosing **Let GM roll** or closing the dialog leaves the check pending in the GM's tracker. An action waiting for a consciousness check stays on hold until the check is resolved or removed.
+
+Each completed check adds a **bold summary** after the dice message. For example, a death roll of 7 against HT 11 shows **[DEATH ROLL]**, **[ Success! ] by 4** and **Survives!** on separate lines. Private summaries stay with the GM. **Chat: Show results to players** decides who sees the rest.
 
 - **Consciousness.** At 0 HP or less, eligible combatants get `Consciousness Roll` at turn start. An ability, attack or defense roll, a voluntary posture change or token movement can trigger it. Doing nothing needs no roll. **GURPS: Roll for Consciousness** defaults to **Before Action**. Failure cancels the waiting action. **After Action** lets the action finish first.
 - **Knockdown.** A failure normally causes Physical Stun and a fall. A critical failure or failure by 5 or more causes unconsciousness and a fall. A failed consciousness roll has the same result.
@@ -464,13 +490,13 @@ If both the opening Roll and the Contest have caps, the lower limit applies. A C
 3. Choose a **Mode** from the table below. To limit the actor's opening score, check **Cap roll** and enter the cap. The opponent's score replaces the cap when it is higher. Add follow-up steps for **Success**, **Failure**, **Tie** or **Always**.
 4. Select one or more opponents in the tracker. Run the sequence with the lightning button or roll the linked ability from its original entry. The actor makes a separate opening roll against each opponent.
 
-When the contest resolves, chat shows each check in its usual roll format, then gives the contest result in bold. The sender line identifies the actor and opponent. For example, if Fast Talk succeeds by 3 and WILL succeeds by 4 in a Resistance roll, the target resists by 1.
+When the contest resolves, chat shows each check in its usual roll format, then gives the contest result in bold. The sender line identifies the actor and opponent, such as **Mage ► Knight**. For example, if Fast Talk succeeds by 3 and WILL succeeds by 4 in a Resistance roll, the target resists by 1.
 
 > **[RESISTANCE]**<br>
-> **Fast Talk vs WILL.**<br>
-> **[Resisted! by 1]**
+> **Fast Talk vs WILL**<br>
+> **[ Resisted! ] by 1**
 
-A tied Resistance roll shows **[Resisted!]**. The opening roll shows the score after any cap and the corresponding margin. Regular Contest summaries list any extreme-score adjustments below the result.
+A tied Resistance roll shows **[ Resisted! ] Tied**. The opening roll shows the score after any cap and the corresponding margin. Regular Contest summaries list any extreme-score adjustments below the result.
 
 | Mode | How the sequence decides the outcome |
 |---|---|
@@ -500,7 +526,7 @@ For example, add a **Success** effect of `Shaken; DX: [-MOV]` with **Duration** 
 
 ### Run a Regular Contest
 
-Each use of **Regular Contest** resolves one exchange. If both checks succeed or both fail, chat shows **Tie**. The sequence runs **Tie** and **Always** steps once for that opponent and stops. To continue a competition such as arm wrestling, run the action again when ready.
+Each use of **Regular Contest** resolves one exchange. If both checks succeed or both fail, chat shows **[ Tie! ]**. The sequence runs **Tie** and **Always** steps once for that opponent and stops. To continue a competition such as arm wrestling, run the action again when ready.
 
 The ruleset applies the extreme-score adjustments from the *Basic Set*, p. 349, before comparing the checks. If both scores are 6 or lower, or both are 14 or higher, shift both by the same amount to bring the lower score to 10. If both exceed 20, scale them proportionally instead, rounding down.
 
@@ -522,9 +548,11 @@ When a connected player starts the sequence, their computer throws the follow-up
 | --- | --- |
 | **On** | Your dice roll immediately without a contest prompt. Fantasy Grounds manual dice entry still works. |
 | **Prompt** | The GM sees **Contest Rolls** under the responding combatant in the Combat Tracker. Players see the shared roll dialog. Check the participants, mode, check and adjusted score, then choose **Roll 3d6**. |
-| **Off** (default) | You get no prompt or automated roll. Resolve the contest and its effects manually. A separate sheet roll will not resume the sequence. |
+| **Off** (default) | For a player, the contest waits under **Contest Rolls** in the GM's Combat Tracker, even if the GM's own setting is Off. Chat tells the GM and the player which check to roll and who it's against. The player's copy never names the ability used against them. For the GM, there is no prompt or automated roll. |
 
-If a response is required, **Off** ends automation for that opponent without a summary or follow-up steps, including **Always**. A player's Off never passes a public roll to the GM. An eligible failed Resistance opener already decides the outcome, so Failure and Always steps still run without an opposing roll.
+**When a player's setting is Off.** Roll the attribute or skill named in chat from your sheet to answer the oldest contest waiting for it. A waiting injury check for the same attribute goes first. A sheet roll also answers a contest shown in a **Prompt** dialog, and the GM can roll from the responder's sheet. The roll uses the contest's score and ignores your modifier stack. A sequence that opens with the matching check answers the contest instead of starting, and chat asks you to run it again. A relative skill roll or a different check doesn't answer it. The GM can choose **Roll 3d6** or **Discard** at any time, or drag the matching attribute or skill from the PC's sheet onto the contest. A contest against a fixed level has no matching sheet roll. Chat says "Must roll 12 or less", and the player answers by throwing a plain 3d6 from the dice tray or typing `/die 3d6`. The oldest fixed level goes first. A whole-number modifier, from the box or typed as `/die 3d6+2`, changes the number to roll under, so +2 turns 12 or less into 14 or less. Any other formula, such as `/die 3d6*2`, is an ordinary roll. If the GM holds Ctrl while answering a contest, the roll and its result stay secret. The GM's loose dice never answer a contest. If you disconnect, the contest stays with the GM. Changing from **On** or **Prompt** to **Off** moves your waiting contests to the GM's tracker.
+
+If a response is required from someone the GM rolls for, the GM's **Off** ends automation for that opponent without a summary or follow-up steps, including **Always**. An eligible failed Resistance opener already decides the outcome, so Failure and Always steps still run without an opposing roll.
 
 Players can choose **Let GM roll** or close the prompt. Cancelling player dice, releasing the character or disconnecting also passes the request to the GM. The GM's setting then applies. The GM can type `/contest` to roll the oldest waiting player request directly. Discarding a tracker row or cancelling GM dice stops only that contest.
 
@@ -570,7 +598,7 @@ Account for casting costs separately. An explicit `FPCOST` still charges the bea
 - **Standalone action.** Open **Combat → Actions**, click **+**, name the action and expand it. Add a **Roll** step first if a check should control the sequence. Choose the roll type and sheet entry. **Target** includes the step's modifier and any enabled cap. At roll time, effects and temporary modifiers apply before the cap.
 - **Linked action.** Open a PC trait, skill, spell, power or Other entry, or an NPC's Abilities row or shared Traits field. After saving a step, check **Show in Combat Actions** to use it there too. Both views share the same steps. Unchecking hides the row and keeps the setup.
 - **Edit or run.** Use the cog to edit a step and the arrows to reorder steps. On a locked sheet, hover over compact icons for details. Click or drag a step to use it alone, bypassing the opening check. Dragging to a combatant chooses that recipient for this use.
-- **Run the sequence.** In Combat, the dice icon rolls only the linked ability. The lightning button runs the sequence. It appears for at least two configured automatic steps, counting a linked ability's opening roll as one. Blank and **Manual** steps do not count.
+- **Run the sequence.** In Combat, the dice icon rolls only the linked ability. The lightning button runs the sequence. It appears for at least two configured automatic steps, counting a linked ability's opening roll as one. Blank and **Manual** steps do not count. Drag the lightning button onto a combatant in the tracker or on the map to run the sequence against that target instead of your selected ones. **Self** steps still apply to the actor. Dropping it in chat or using it from the hotkey bar works like a click.
 
 Without a Contest, the opening check selects **Success** or **Failure**. Without an opening check, the sequence follows the success branch. **Always** runs on every outcome. **Manual** runs only when you use the step directly. The acting character makes every Roll. A Contest requires the full sequence.
 

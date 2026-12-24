@@ -30,6 +30,7 @@
 			<line_content_top name="divider1" />
 
 			<number_attribute name="strength" source="attributes.strength">
+				<rollable />
 				<rollable_attribute />
 				<stat>ST</stat>
 				<anchored>
@@ -44,6 +45,7 @@
 			</label_attribute>
 
 			<number_attribute name="dexterity" source="attributes.dexterity">
+				<rollable />
 				<rollable_attribute />
 				<stat>DX</stat>
 				<anchored to="strength">
@@ -58,6 +60,7 @@
 			</label_attribute>
 
 			<number_attribute name="intelligence" source="attributes.intelligence">
+				<rollable />
 				<rollable_attribute />
 				<stat>IQ</stat>
 				<anchored to="dexterity">
@@ -72,6 +75,7 @@
 			</label_attribute>
 
 			<number_attribute name="health" source="attributes.health">
+				<rollable />
 				<rollable_attribute />
 				<stat>HT</stat>
 				<anchored to="intelligence">
@@ -86,6 +90,7 @@
 			</label_attribute>
 
 			<number_attribute name="will" source="attributes.will">
+				<rollable />
 				<rollable_attribute />
 				<stat>WILL</stat>
 				<anchored to="health">
@@ -100,6 +105,7 @@
 			</label_attribute>
 
 			<number_attribute name="perception" source="attributes.perception">
+				<rollable />
 				<rollable_attribute />
 				<stat>PER</stat>
 				<anchored to="will">

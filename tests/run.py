@@ -72,7 +72,7 @@ strings = {e.attrib["name"]: e.text for e in ET.fromstring(files["strings/string
 
 
 def strings_for(runtime, *prefixes):
-    return runtime.table_from({name: text for name, text in strings.items() if name.startswith(prefixes)})
+    return runtime.table_from({name: text.replace("\\n", "\n") for name, text in strings.items() if name.startswith(prefixes)})
 
 
 for suite in (
@@ -90,7 +90,7 @@ for suite in (
     if suite in ("tests/ability_sequence.lua", "tests/defense.lua", "tests/ct_damage.lua"):
         runtime.execute((ROOT / "tests/prompt_paths.lua").read_bytes(), name="@tests/prompt_paths.lua")
     if suite == "tests/injury_chat.lua":
-        runtime.globals().injuryStrings = strings_for(runtime, "injuryroll_", "attack_result_")
+        runtime.globals().injuryStrings = strings_for(runtime, "injuryroll_", "attack_result_", "damage_message_")
     if suite == "tests/record_visibility.lua":
         for source in core_records:
             load_manager(*source)
@@ -102,7 +102,7 @@ for suite in (
                                                       "option_val_gurps_prompt", "injuryroll_",
                                                       "ct_defense_button_score", "ct_damage_", "ct_prompt_", "gurps_action_contest_")
     if suite == "tests/ability_sequence.lua":
-        runtime.globals().contestStrings = strings_for(runtime, "gurps_action_contest_", "ct_prompt_")
+        runtime.globals().contestStrings = strings_for(runtime, "gurps_action_contest_", "ct_prompt_", "attack_result_sender")
         path = "ct/ct_entry_contest.xml"
         row = ET.fromstring(files[path]).find("windowclass[@name='ct_section_contestroll']/sheetdata")
         for button in ("clear", "roll"):
@@ -206,6 +206,8 @@ for suite in (
     if suite == "tests/ct_prompts.lua":
         runtime.globals().promptStrings = runtime.table_from(strings)
         templates = ET.fromstring(files["ct/template_ct_prompt.xml"])
+        assert b"sub_injuryrolls" in files["ct/ct_host_entry.xml"]
+        assert b"sub_injuryrolls" not in files["ct/ct_client_entry.xml"], "a player's tracker shows waiting injury checks"
         # Fantasy Grounds calculates controls in declaration order, including
         # anchor targets inherited from the shared prompt templates.
         shared = {t.get("name"): t[0] for t in templates.findall("template")}

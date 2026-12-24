@@ -25,8 +25,8 @@ ActorManager = {
 	isFaction=function(_,f) return f=="friend" end, isVisible=function() return not actor.hidden end,
 }
 User = {getActiveUsers=function() return {"Pat"} end,getActiveIdentities=function() return {actor.name} end}
-Interface = {getString=function(key) return assert(injuryStrings[key],key) end}
-CombatManager.isCTHidden=function(a) return a.hidden end
+Interface = {getString=function(key) return (assert(injuryStrings[key],key)) end}
+CombatManager.isCTHidden=function(a) return a ~= nil and a.hidden end
 Comm = {
 	deliverOOBMessage=function(m) table.insert(wire,m) end,
 	deliverChatMessage=function(m,user) table.insert(chat,{msg=m,user=user}) end,
@@ -36,6 +36,7 @@ local injury, queue = ActionInjury, InjuryRollQueueManager
 injury.onInit()
 queue.onInit()
 InjuryRollPendingManager.findPendingNode=function(path) return rows[path] end
+InjuryRollPendingManager.getPendingNodes=function() return {} end
 EffectManagerGURPS4e.getEffectNodesByName=function() return {} end
 EffectManagerGURPS4e.isImmuneToEffect=function() return immune end
 EffectManagerGURPS4e.addAutoCondition=noop
@@ -59,25 +60,25 @@ local function check(text,private)
 	chat={}
 end
 for _,case in ipairs({
-	{"death",7,"[DEATH ROLL] Success by 4\n[Survives]"},
-	{"knockdown",12,"[KNOCKDOWN] Failure by 1\n[Physically stunned and knocked down; drops anything held]"},
-	{"stun",4,"[PHYSICAL STUN RECOVERY] Critical success by 7\n[Recovers from physical stun]"},
-	{"mentalstun",18,"[MENTAL STUN RECOVERY] Critical failure by 6\n[Still mentally stunned]"},
-	{"consciousness",11,"[CONSCIOUSNESS] Success by 0\n[Stays conscious]"},
+	{"death",7,"[DEATH ROLL]\n[ Success! ] by 4\nSurvives!"},
+	{"knockdown",12,"[KNOCKDOWN]\n[ Failure! ] by 1\nPhysically Stunned and knocked down; drops anything held!"},
+	{"stun",4,"[PHYSICAL STUN RECOVERY]\n[ Critical Success! ] by 7\nRecovers from Physical Stun!"},
+	{"mentalstun",18,"[MENTAL STUN RECOVERY]\n[ Critical Failure! ] by 6\nRemains Mentally Stunned!"},
+	{"consciousness",11,"[CONSCIOUSNESS]\n[ Success! ] by 0\nStays conscious!"},
 }) do
 	injury.onRoll(actor,nil,roll(case[1],case[2]))
 	check(case[3],false)
 end
 immune=true
 injury.onRoll(actor,nil,roll("death",15))
-check("[DEATH ROLL] Failure by 4\n[Survives]",false)
+check("[DEATH ROLL]\n[ Failure! ] by 4\nSurvives!",false)
 immune=false
 due=false
 injury.onRoll(actor,nil,roll("consciousness",12))
 assert(#chat==0)
 print("PASS bold injury summaries use the final outcome, check margin and critical results for all five roll kinds")
 
-local success="[DEATH ROLL] Success by 4\n[Survives]"
+local success="[DEATH ROLL]\n[ Success! ] by 4\nSurvives!"
 reveal="off"
 local gmRoll=roll("death",7)
 ActionsManagerGURPS4e.markHiddenGMDice(gmRoll)
@@ -132,3 +133,63 @@ withDisplayFailure(ActionsManagerGURPS4e,"outputResultSummary",{"injury summary"
 end)
 assert(recovered and #chat==1 and chat[1].msg.dice)
 print("PASS a failed injury summary preserves the original roll and applies recovery")
+
+chat={}
+injury.hasEffect=function() return false end
+injury.isImmune=function() return false end
+InjuryManager.hasAutoConditions=function() return true end
+ActorManagerGURPS4e.getHitPoints=function() return 10 end
+EffectManagerGURPS4e.getConditionEffect=function(name) return {sName=name} end
+EffectManager={addEffectByTable=noop,isGMEffect=function() return false end,hasCondition=function() return false end}
+for lost,text in pairs({[60]="[DEATH]\n[ At -5xHP or worse! ] Dies",[110]="[DESTROYED]\n[ At -10xHP or worse! ] Destroyed"}) do
+	for _,private in ipairs({false,true}) do
+		injury.applyDeathByInjury(actor,lost,private)
+		local entry=table.remove(chat)
+		assert(#chat==0 and entry.msg.text==text and entry.msg.sender=="Knight",entry.msg.text)
+		assert((entry.msg.secret==true)==private and (entry.user=="")==private)
+	end
+end
+print("PASS automatic death and destruction name the combatant once and respect privacy")
+
+local foe={path="combattracker.list.id-2",name="id-2",foe=true}
+ActorManager.isFaction=function(a) return not a.foe end
+ActorManager.resolveDisplayName=function(a) return a.foe and "Orc" or "Knight" end
+ActorManager.getCreatureNodeName=function(a) return a and a.path end
+ActionsManager.getShowResultToPlayer=function() return sharing=="on" end
+local function applied(source,target,data)
+	ActionsManagerGURPS4e.outputInjuryResult(source,target,data)
+	local sent=chat
+	chat={}
+	return sent
+end
+for _,case in ipairs({
+	{foe,actor,{sPool="HP",nDelta=12,sNotes="Major Wound; -5 Knockdown"},"Orc ► Knight","[INJURY]\n[ 12 HP Lost! ]\nMajor Wound; -5 Knockdown"},
+	{foe,actor,{sPool="FP",nDelta=3},"Orc ► Knight","[INJURY]\n[ 3 FP Lost! ]"},
+	{nil,actor,{sPool="HP",nDelta=2},"Knight","[INJURY]\n[ 2 HP Lost! ]"},
+	{actor,actor,{sPool="HP",nDelta=2},"Knight","[INJURY]\n[ 2 HP Lost! ]"},
+	{nil,actor,{sPool="HP",nDelta=-5,bHealing=true,rHealer=foe,sNotes="Heal"},"Orc ► Knight","[HEALING]\n[ 5 HP Restored! ]\nHeal"},
+	{foe,actor,{sPool="CP",nDelta=4},"Orc ► Knight","[CONTROL POINTS]\n[ 4 CP Gained! ]"},
+}) do
+	local sent=applied(case[1],case[2],case[3])
+	assert(#sent==1 and not sent[1].user and sent[1].msg.sender==case[4],sent[1].msg.sender)
+	assert(sent[1].msg.text==case[5],sent[1].msg.text)
+end
+for _,case in ipairs({
+	{{sPool="HP",nDelta=0},"[INJURY]\n[ No Injury! ]","[INJURY]\n[ No Injury! ]"},
+	{{sPool="CP",nDelta=0},"[CONTROL POINTS]\n[ No Control Points! ]","[CONTROL POINTS]\n[ No Control Points! ]",true},
+	{{sPool="HP",nDelta=7},"[INJURY]\n[ 7 HP Lost! ]","[INJURY]\n[ Injured! ]"},
+	{{sPool="CP",nDelta=4},"[CONTROL POINTS]\n[ 4 CP Gained! ]","[CONTROL POINTS]\n[ Controlled! ]",true},
+	{{sPool="HP",nDelta=-5,bHealing=true},"[HEALING]\n[ 5 HP Restored! ]","[HEALING]\n[ Healed! ]",true},
+}) do
+	sharing=case[4] and "off" or "on"
+	local sent=applied(actor,foe,case[1])
+	assert(#sent==2 and sent[1].user=="" and sent[1].msg.secret and sent[1].msg.text==case[2],sent[1].msg.text)
+	assert(type(sent[2].user)=="table" and sent[2].msg.text==case[3] and sent[2].msg.sender=="Knight ► Orc",sent[2].msg.text)
+end
+sharing,foe.hidden="on",true
+local sent=applied(nil,actor,{sPool="HP",nDelta=-5,bHealing=true,rHealer=foe})
+assert(#sent==1 and not sent[1].user and sent[1].msg.sender=="Knight","a hidden healer was named in public")
+sent=applied(foe,actor,{sPool="HP",nDelta=5})
+assert(#sent==1 and sent[1].user=="" and sent[1].msg.sender=="Orc ► Knight")
+foe.hidden=nil
+print("PASS applied injury, healing and control points name both sides and keep amounts and hidden sources private")

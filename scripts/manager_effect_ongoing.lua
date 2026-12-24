@@ -110,15 +110,14 @@ end
 
 local function outputEffectDiceMessage(rTarget, rRoll, bHeal, bPrivateResult)
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(nil, rRoll);
-	rMessage.sender = nil;
+	rMessage.sender = rTarget and ActorManager.resolveDisplayName(rTarget);
 	if bPrivateResult then
 		rMessage.secret = true;
 	end
 	if bHeal then
 		rMessage.icon = "action_heal";
 	end
-	rMessage.text = string.format(Interface.getString(bHeal and "effectdice_message_heal" or "effectdice_message_hit"),
-		rRoll.sEffect or "", rTarget and ActorManager.resolveDisplayName(rTarget) or "");
+	rMessage.text = string.format(Interface.getString("effectdice_message"), rRoll.sEffect or "");
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 

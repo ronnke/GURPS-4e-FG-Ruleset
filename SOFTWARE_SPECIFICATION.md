@@ -136,17 +136,18 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 
 - Rolling damage never changes HP. The GM reviews each hit, with its location, DR and injury, and then applies or discards it.
 - Undo restores a hit until something that cannot be reversed has happened, such as a spent effect, an automatic knockdown roll or a change of turn.
-- An attack resolved automatically adds one summary to chat.
+- An attack resolved automatically adds one summary to chat. An undefended attack is reported only there.
 - A resolved attack reports how many hits remain. Each remaining hit gets its own damage roll for every damage component, against the original defender.
 - A defense rolled from the sheet answers the oldest waiting public attack from the targeted attacker. A target is needed only when several attackers are waiting. With the GM's defense helper off, it answers the latest attack instead.
 - The defender can choose a defense, choose No Defense or leave the attack waiting. With the GM's defense helper off, attacks still waiting when a turn ends close without a result.
-- A character with a consciousness roll due either rolls before the action, which is held and cancelled on failure, or after it, depending on the option.
+- A character with a consciousness roll due either rolls before the action, which is held and cancelled on failure, or after it, depending on the option. It is always after for a player whose consciousness option is Off.
 - Turning an automation option off never blocks manual play.
 
 ### Actions and sequences
 
 - An action is an ordered list of Roll, Contest, Heal, Damage and Effect steps. It can stand alone or be linked to a trait or ability. NPCs use their Abilities rows and one shared Traits action.
 - Rolling a linked ability from its own entry, or using Run, starts the sequence. The dice button in Combat rolls only the ability.
+- Dragging Run onto a combatant's tracker entry or token starts the sequence with that combatant as its only target, including for the opening roll. Nothing starts until the drop.
 - The opening roll or contest selects Success, Failure or Tie steps. Always steps run on every outcome. Manual steps run only when used directly.
 - Each Heal, Damage and Effect step applies to Self or Targets. Self applies once to the actor. Targets are fixed when the sequence starts. An empty target list never means everyone.
 - A Contest directly follows the opening roll. Each opponent gets a separate opening roll, contest and set of follow-up steps. A missing or ambiguous opposing check stops only that opponent's contest.
@@ -170,8 +171,21 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - When a player starts a sequence, their computer throws the dice for its follow-up rolls, damage and healing as soon as each step is due. Their roll automation options do not apply. The GM's computer prepares each roll, checks the dice and applies the result. It throws the same prepared roll itself if the player disconnects or releases the PC, or if the roll is secret.
 - Closing the manual dice window for a follow-up roll stops the remaining steps.
 - Hiding the GM's dice never hides a player's rolls, and players still get their public prompts. The prompt never shows the GM's result. Attack and contest summaries are still sent.
-- CoreRPG's **Chat: Show results to players** option decides who sees a public attack, contest or injury summary. It never reveals a private result. It also never starts, stops or hides a roll, prompt or follow-up step. A defense prompt leaves out the hit count when the attack's result is restricted.
+- CoreRPG's **Chat: Show results to players** option decides who sees a public attack, contest or injury summary. On **Friendly (Only)**, an attack involving one friendly combatant still shows its full summary, and such a contest shows players only the friendly side's roll and outcome, without the enemy's ability or any margin. An enemy's failed Resistance opener then shows players nothing. It never reveals a private result. It also never starts, stops or hides a roll, prompt or follow-up step. A defense prompt leaves out the hit count when the attack's result is restricted.
 - Private names, scores, margins and conditions never appear in public chat, prompts or summaries.
+
+- When a connected player's option is **Off**, their injury checks and contest responses wait in the GM's combat tracker, whatever the GM's own option. The player gets no prompt. The GM can roll or discard them. The player's tracker shows nothing. The player settles a check by rolling the matching attribute or skill from the sheet. A consciousness check held this way never delays the action.
+- A chat request tells the GM and that player when a roll starts waiting this way. A contest waiting for the GM's own answer is announced to the GM only.
+- Every chat request and result has a sender line. Attacks and contests name both sides, with whoever began it first. Injury checks name only the injured combatant.
+- A request then gives its type and what to roll. A contest request names the ability used only in the GM's copy.
+- A result then gives its type and its outcome, written like a skill roll: `[ Success! ] by 3`.
+- Applied injury, healing and control points use the same layout: `[ 12 HP Lost! ]`. A hit that causes none says so to the GM and players alike. The sender line names the source when it is known. A hidden source is never named to players.
+- While Automate Attack Resolution covers the attacker, a chat request announces each attack waiting for an active defense. Otherwise there is no defense request or result in chat. It goes to the GM and the defending PC's active player. The GM alone sees it for other defenders, secret attacks and hidden combatants. It never gives the hit count. Within that scope, a public attack on a PC is announced whatever the defense options say. Other attacks are announced only while the GM's option is **Prompt**.
+- Stun recovery is cleared, with a chat line, if it is still waiting when that PC's next turn starts, even if the player has changed the option since. If nobody acts between two of the PC's turns, it waits until the end of the second one. Dice already thrown when it is cleared still count. Nothing else is cleared by a turn, because a dropped death, knockdown or consciousness check would count as a success.
+- A matching attribute rolled from a combatant's sheet answers a waiting injury check, by the player or the GM and with **Off** or **Prompt**. Only the GM can answer one for a hidden combatant. Closing the manual dice window leaves the check waiting. Death goes first, then knockdown, then the oldest of the rest, then the oldest waiting contest. A second roll skips checks whose dice are already thrown, unless nothing else matches. The check keeps its own modifier. An action's Roll step does the same. An opening check that answers a waiting check does not start its sequence, and chat says to run it again. Later rolls in a running sequence and party sheet rolls never answer a waiting check. A groin check is rolled without its -5 this way, so the roller adds it on the modifier stack if it applies.
+- A player's plain 3d6 answers their oldest waiting contest against a fixed number, with **Off** or **Prompt**. The dice thrown are the ones used. A whole-number modifier on them adds to the number to roll under, as on any other check, and to an opponent-based contest cap. Any other formula is an ordinary roll. Contests are answered in the order they arrived. Other loose dice, dice tower rolls and the GM's loose dice never answer a contest.
+- When the GM drops an attribute from the PC's sheet onto a waiting injury check, it makes that check, with its own modifier. The GM can also drop the matching attribute or skill onto a waiting contest. A roll the GM makes secretly keeps the check or contest secret. Any other check from that PC is refused with a reminder.
+- Death checks come first in a combatant's list. Dying clears that combatant's other injury checks.
 
 Closing or skipping a prompt has these results.
 
@@ -214,7 +228,7 @@ The GM and each player set these for themselves.
 | Automate Contest Rolls | Off, On, Prompt | Off |
 | Automate Death, Knockdown, Consciousness and Stun Recovery Rolls (one each) | Off, On, Prompt | Off |
 
-On rolls immediately. Prompt asks first. Off leaves the roll to manual play. PCs Only and NPCs Only leave out vehicles. CoreRPG's own options for showing health, results and GM rolls also apply.
+On rolls immediately. Prompt asks first. Off leaves the roll to manual play. A player's injury checks and contest responses then [wait in the GM's combat tracker](#multiplayer-and-privacy). PCs Only and NPCs Only leave out vehicles. CoreRPG's own options for showing health, results and GM rolls also apply.
 
 ## Worked examples
 

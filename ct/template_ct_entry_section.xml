@@ -38,6 +38,7 @@
 	</template>
 	<template name="number_ct_defense_aftereffects">
 		<number_ct_ability>
+			<rollable />
 			<readonly />
 			<invisible />
 			<script file="ct/scripts/ct_defense_aftereffects.lua" />

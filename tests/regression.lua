@@ -232,6 +232,7 @@ local function mod(_, target, roll)
 end
 ActionsManager.registerModHandler("ability", mod)
 ActionsManager.registerModHandler("block", mod)
+InjuryRollPendingManager.answerFromSheet, ActionContest.answerFromSheet = noop, noop
 local function check()
 	return ActionAbility.getRoll("ATTRIBUTE", "HT", 12)
 end
@@ -392,6 +393,8 @@ cm.onActorStartTurn = noop
 InjuryRollQueueManager.recoverLostRolls = noop
 InjuryRollQueueManager.startQueue = noop
 InjuryRollPendingManager.removePendingKind = noop
+InjuryRollPendingManager.getPendingNodes = function() return {} end
+ActorManager.getCTNodeName = function() return "" end
 DefenseQueueManager.closeHiddenAttacks = noop
 ActionInjury.hasEffect = function(who, name)
 	return who == stunned and name == "Physical Stun"

@@ -273,7 +273,11 @@ do
 	AttackResultChat.onInit()
 	local messages = {}
 	Comm = {deliverOOBMessage=function(msg) assert(msg.type=="actionrollcomplete") end}
+	local function isDefenseRequest(text)
+		return text:find("defense_message_request",1,true) or text:find("May defend against",1,true)
+	end
 	Comm.deliverChatMessage = function(msg,user)
+		if isDefenseRequest(msg.text) then return end
 		assert(Session.IsHost and msg.secret==(user=="") and not msg.dice)
 		table.insert(messages, msg.text)
 	end
@@ -414,7 +418,10 @@ do
 
 	do
 		local notices, deliver = {}, ActionInjury.deliverMessage
-		ActionInjury.deliverMessage = function(actor, _, secret) assert(actor==pc) table.insert(notices, secret and "secret" or "public") end
+		ActionInjury.deliverMessage = function(actor, text, secret)
+			assert(actor==pc)
+			if not isDefenseRequest(text) then table.insert(notices, text) end
+		end
 		local function undefended(...)
 			open(...)
 			trackerUndefended.window = {getDatabaseNode=function() return pending()[1] end}
@@ -431,7 +438,6 @@ do
 		assert(take("criticalhit",3).bUndefended)
 		undefended(foe,10,nil,true)
 		assert(take("hit",1).bSecret)
-		assert(table.concat(notices," ")=="public public public secret")
 		open(foe,10)
 		queue.performPending(pending()[1],"dodge")
 		trackerUndefended.onButtonPress()
@@ -439,12 +445,14 @@ do
 		finish()
 		take("hit",1)
 		value="off"; changed()
+		local reported = #messages
 		undefended(foe,10)
-		assert(not next(resolved) and #notices==5)
+		assert(not next(resolved) and #messages==reported)
+		assert(#notices==0, "an undefended attack was reported outside its summary")
 		value="all"; changed()
 		ActionInjury.deliverMessage = deliver
 	end
-	print("PASS No Defense lands every hit, says so in chat, respects privacy and works with automatic resolution off")
+	print("PASS No Defense lands every hit, says so in its summary, respects privacy and stays silent with automatic resolution off")
 
 	for _,kind in ipairs({"dodge","block","parry","weaponparry"}) do
 		local defense = kind == "weaponparry" and "parry" or kind
@@ -951,21 +959,22 @@ do
 			table.insert(results,msg)
 		end
 		Comm.deliverChatMessage = function(msg,user)
+			if isDefenseRequest(msg.text) then return end
 			assert(user==nil or user=="")
 			capture(msg,user=="")
 		end
 		local function check(private, text, hits)
 			local msg = assert(table.remove(results,1))
-			local header = "[ATTACK] Test (Strike)" .. (hits and (" ["..hits.." HITS]") or "")
+			local header = "[ATTACK] Test (Strike)" .. (hits and (" ["..hits.." hits]") or "")
 			assert(#results==0 and msg.secret==private and msg.text==header.."\n"..text,msg.text)
 		end
 
 		open(other,14)
 		take("miss",0)
-		check(false,"[MISS] Failure by 1")
+		check(false,"[ Failure! ] by 1")
 		open(other,4)
 		take("criticalhit",1)
-		check(false,"[CRITICAL HIT] No defense allowed")
+		check(false,"[ Critical Hit! ] No defense allowed")
 		open(other,9)
 		assert(#results==0)
 		Session.IsHost=false
@@ -973,7 +982,7 @@ do
 		local roll=thrown
 		finish()
 		local outcome=take("defended",0)
-		check(false,"[DEFENSE] Parry — Success by 1\n[DEFENDED]")
+		check(false,"[DEFENSE] Parry — Success by 1\n[ Defended! ]")
 		AttackResultChat.onResolved(outcome)
 		Session.IsHost=true
 		queue.onDefenseResult(pc,roll)
@@ -982,7 +991,7 @@ do
 		queue.performPending(pending()[1],"dodge")
 		finish()
 		take("hit",1)
-		check(false,"[DEFENSE] Dodge — Failure by 1\n[HIT]")
+		check(false,"[DEFENSE] Dodge — Failure by 1\n[ Hit! ]")
 		print("PASS automatic attack resolution always sends one final result for GM and player defenses")
 
 		open(other,9)
@@ -990,27 +999,27 @@ do
 		sheet("parry")
 		finish({1,1,2})
 		take("defended",0)
-		check(false,"[DEFENSE] Parry — Critical success by 7\n[DEFENDED]")
+		check(false,"[DEFENSE] Parry — Critical success by 7\n[ Defended! ]")
 		open(other,9)
 		Session.IsHost=false
 		sheet("block")
 		finish({4,4,5})
 		take("hit",1)
-		check(false,"[DEFENSE] Block — Failure by 2\n[HIT]")
+		check(false,"[DEFENSE] Block — Failure by 2\n[ Hit! ]")
 		open(other,9,1)
 		queue.performPending(pending()[1],"dodge")
 		finish({3,4,4})
 		take("defended",0)
-		check(false,"[DEFENSE] Dodge — Success by 0\n[DEFENDED]")
+		check(false,"[DEFENSE] Dodge — Success by 0\n[ Defended! ]")
 		open(other,9,1)
 		queue.performPending(pending()[1],"dodge")
 		finish({6,6,6})
 		take("hit",1)
-		check(false,"[DEFENSE] Dodge — Critical failure by 7\n[HIT]")
+		check(false,"[DEFENSE] Dodge — Critical failure by 7\n[ Hit! ]")
 		open(other,9)
 		queue.onDefenseResult(pc,{sPendingDefense=pending()[1].path,sType="parry",nTotal=17,nTarget=18})
 		take("hit",1)
-		check(false,"[DEFENSE] Parry — Failure by 0\n[HIT]")
+		check(false,"[DEFENSE] Parry — Failure by 0\n[ Hit! ]")
 		print("PASS melee and single-shot ranged outcomes preserve defense margins for critical, exact and automatic results")
 		reveal="off"
 		open(other,9)
@@ -1018,7 +1027,7 @@ do
 		thrown=hiddenThrow(pc,other,thrown,10)
 		finish()
 		assert(not take("defended",0).bSecret)
-		check(false,"[DEFENSE] Dodge — Success by 1\n[DEFENDED]")
+		check(false,"[DEFENSE] Dodge — Success by 1\n[ Defended! ]")
 		reveal="on"
 
 		for _,actor in ipairs({other,ct}) do
@@ -1029,31 +1038,40 @@ do
 			assert(thrown.bSecret,"revealing a participant exposed the pending defense roll")
 			finish()
 			take("defended",0)
-			check(true,"[DEFENSE] Dodge — Success by 1\n[DEFENDED]")
+			check(true,"[DEFENSE] Dodge — Success by 1\n[ Defended! ]")
 			open(other,9)
 			queue.performPending(pending()[1],"dodge")
 			actor.hidden=true
 			finish()
 			actor.hidden=false
 			take("defended",0)
-			check(true,"[DEFENSE] Dodge — Success by 1\n[DEFENDED]")
+			check(true,"[DEFENSE] Dodge — Success by 1\n[ Defended! ]")
 		end
 		open(other,4,nil,true)
 		take("criticalhit",1)
-		check(true,"[CRITICAL HIT] No defense allowed")
+		check(true,"[ Critical Hit! ] No defense allowed")
 		for _,flag in ipairs({"bTower","bSecret"}) do
 			open(other,9)
 			queue.performPending(pending()[1],"dodge")
 			thrown[flag]=true
 			finish()
 			take("defended",0)
-			check(true,"[DEFENSE] Dodge — Success by 1\n[DEFENDED]")
+			check(true,"[DEFENSE] Dodge — Success by 1\n[ Defended! ]")
 		end
 		for _,setting in ipairs({"off","pconly","pc","on"}) do
 			sharing=setting
 			open(other,17)
 			take("miss",0)
-			check(setting=="off" or setting=="pconly","[MISS] Critical failure by 4")
+			check(setting=="off","[ Critical Failure! ] by 4")
+			local friendly = setting~="off"
+			assert(AttackResolutionManager.isPublic(pc,foe)==friendly and AttackResolutionManager.isPublic(foe,pc)==friendly)
+			assert(AttackResolutionManager.isPublic(foe,other)==(setting=="on"), "players saw an enemy fight on "..setting)
+			assert(not AttackResolutionManager.isPublic(foe,pc,true))
+			for _,actor in ipairs({foe,ct}) do
+				actor.hidden=true
+				assert(not AttackResolutionManager.isPublic(foe,pc))
+				actor.hidden=false
+			end
 		end
 		print("PASS final chat keeps secret and tower rolls, hidden participants and CoreRPG restricted results local")
 
@@ -1067,7 +1085,7 @@ do
 		queue.performPending(pending()[1],"dodge")
 		finish()
 		assert(take("defended",0).bSecret)
-		check(true,"[DEFENSE] Dodge — Success by 1\n[DEFENDED]")
+		check(true,"[DEFENSE] Dodge — Success by 1\n[ Defended! ]")
 		print("PASS a delayed GM chat drop preserves hidden attacker privacy after reveal")
 
 		for _,total in ipairs({9,4}) do
@@ -1077,48 +1095,48 @@ do
 			finish()
 			take(total==4 and "criticalhit" or "hit",1)
 			check(false,"[DEFENSE] Parry — Success by 1\n"..
-				(total==4 and "[CRITICAL HIT] 1 hit!" or "[HIT] 1 of 3 hits!").." [2 AVOIDED]",3)
+				(total==4 and "[ Critical Hit! ]" or "[ Hit! ]").." 1 of 3 hit, 2 avoided",3)
 		end
 		open(foe,10,3)
 		queue.performPending(pending()[1],"dodge")
 		finish()
 		take("hit",3)
-		check(false,"[DEFENSE] Dodge — Failure by 1\n[HIT] 3 hits!",3)
+		check(false,"[DEFENSE] Dodge — Failure by 1\n[ Hit! ] All 3 hit",3)
 		open(other,9,3)
 		queue.performPending(pending()[1],"dodge")
 		finish({3,4,4})
 		take("hit",2)
-		check(false,"[DEFENSE] Dodge — Success by 0\n[HIT] 2 of 3 hits! [1 AVOIDED]",3)
+		check(false,"[DEFENSE] Dodge — Success by 0\n[ Hit! ] 2 of 3 hit, 1 avoided",3)
 		open(other,9,5)
 		queue.performPending(pending()[1],"dodge")
 		finish({3,3,3})
 		take("hit",2)
-		check(false,"[DEFENSE] Dodge — Success by 2\n[HIT] 2 of 5 hits! [3 AVOIDED]",5)
+		check(false,"[DEFENSE] Dodge — Success by 2\n[ Hit! ] 2 of 5 hit, 3 avoided",5)
 		open(other,9,3)
 		Session.IsHost=false
 		sheet("dodge")
 		finish()
 		take("hit",1)
-		check(false,"[DEFENSE] Dodge — Success by 1\n[HIT] 1 of 3 hits! [2 AVOIDED]",3)
+		check(false,"[DEFENSE] Dodge — Success by 1\n[ Hit! ] 1 of 3 hit, 2 avoided",3)
 		open(other,9,3)
 		queue.performPending(pending()[1],"dodge")
 		finish({3,3,3})
 		take("defended",0)
-		check(false,"[DEFENSE] Dodge — Success by 2\n[DEFENDED] All 3 hits avoided!",3)
+		check(false,"[DEFENSE] Dodge — Success by 2\n[ Defended! ] All 3 hits avoided",3)
 		queue.outputAttackResult({secret=true},other,pc,{sType="ranged",sWeapon="Ranged",sMode="Swing"},4,13,3)
 		queue.performPending(pending()[1],"dodge")
 		finish({1,2,2})
 		take("criticalhit",1)
 		local criticalMsg=assert(table.remove(results,1))
 		assert(#results==0 and criticalMsg.secret and criticalMsg.text==[=[
-[ATTACK] Ranged (Swing) [3 HITS]
+[ATTACK] Ranged (Swing) [3 hits]
 [DEFENSE] Dodge — Success by 6
-[CRITICAL HIT] 1 hit! [2 AVOIDED]]=],criticalMsg.text)
+[ Critical Hit! ] 1 of 3 hit, 2 avoided]=],criticalMsg.text)
 		open(other,4,4)
 		queue.performPending(pending()[1],"dodge")
 		finish()
 		take("criticalhit",2)
-		check(false,"[DEFENSE] Dodge — Success by 1\n[CRITICAL HIT] 2 hits! [2 AVOIDED]",4)
+		check(false,"[DEFENSE] Dodge — Success by 1\n[ Critical Hit! ] 2 of 4 hit, 2 avoided",4)
 		print("PASS burst chat reports avoided and remaining hits for partial, complete and private critical results")
 		open(other,10)
 		reply(DB.getName(pending()[1]),ct.path)
@@ -1265,24 +1283,66 @@ do
 	local dismiss=ContestPromptManager.DISMISS
 	DB.setValue(pc,"combat.block","number",10)
 	DB.setValue(pc,"combat.parry","number",12)
+	local requests, deliverChat = {}, Comm.deliverChatMessage
+	Comm.deliverChatMessage = function(msg,user)
+		if isDefenseRequest(msg.text) then
+			table.insert(requests,{text=msg.text,user=user,secret=msg.secret})
+		else
+			deliverChat(msg,user)
+		end
+	end
+	local function announced(...)
+		local expected = {...}
+		assert(#requests==#expected, #requests)
+		for i,user in ipairs(expected) do
+			assert(requests[i].user==user and (not not requests[i].secret)==(#expected==1))
+			assert(requests[i].text=="[DEFENSE]\nMay defend against Orc: Test (Strike)", requests[i].text)
+		end
+		requests = {}
+	end
+	value="all"; changed()
 	offer(foe)
+	announced("Pat","")
 	assert(not window and #pending()==1)
 	clear()
 	deliver(dismiss)
+	gmDefense="off"
+	offer(foe)
+	announced("Pat","")
+	clear()
+	deliver(dismiss)
+	gmDefense="prompt"
+	for _,scope in ipairs({"off","pc"}) do
+		value=scope; changed()
+		offer(foe)
+		announced()
+		assert(#pending()==1, "a silent attack lost its tracker entry")
+		clear()
+		deliver(dismiss)
+	end
+	value="all"; changed()
 	prompts="prompt"
 	online=false
 	open(foe,10)
+	announced("")
 	clear()
 	online=true
 	open(foe,10,nil,true)
+	announced("")
 	clear()
 	foe.hidden=true
 	open(foe,10)
+	announced("")
 	clear()
 	foe.hidden=false
 	open(foe,17)
 	open(foe,4)
+	announced()
 	assert(#packets==0 and #pending()==0)
+	value="off"; changed()
+	while next(resolved) do table.remove(resolved) end
+	Comm.deliverChatMessage = deliverChat
+	print("PASS one chat line announces each active defense to the GM and the PC's player, and private attacks only to the GM")
 	do
 		local visible,callback
 		local register=OptionsManager.registerCallback
@@ -1383,11 +1443,6 @@ do
 	deliver(dismiss)
 	assert(not next(resolved) and #pending()==0)
 	do
-		local notices, deliverMessage = 0, ActionInjury.deliverMessage
-		ActionInjury.deliverMessage = function(actor, text, secret)
-			assert(actor==pc and not secret and text=="[DEFENSE] Knight makes no active defense against Orc")
-			notices = notices+1
-		end
 		offer(foe)
 		local first = pending()[1]
 		assert(window.undefended.visible)
@@ -1398,9 +1453,8 @@ do
 		local answers = DB.getChildList(pc,"gurps_defense_answers")
 		assert(#answers==1)
 		handlers["charsheet.*.gurps_defense_answers.*onUpdate"](answers[1])
-		assert(#pending()==0 and notices==1 and not DB.findNode(first.path))
+		assert(#pending()==0 and not DB.findNode(first.path))
 		deliver(dismiss)
-		ActionInjury.deliverMessage = deliverMessage
 	end
 	print("PASS a player can answer the prompt with No Defense")
 	print("PASS optional owner prompts, secret/inactive exclusions, public weapon parry and independent automation settings")
@@ -1775,6 +1829,249 @@ do
 		DB.deleteNode(physical)
 		DB.deleteNode(mental)
 		print("PASS stun recovery dialogs let the player roll or leave the pending check with the GM")
+		do
+			local option=OptionsManager.getOption
+			OptionsManager.getOption=function() return "off" end
+			rolled=nil
+			for _,kind in ipairs({"death","knockdown","consciousness","stun","mentalstun"}) do
+				local held=add(false,kind)
+				deliver(injury.OOB_MSGTYPE_FOCUS)
+				changed(DB.getChild(held,"promptid"))
+				assert(not window and not rolled, "Off prompted the player")
+				assert(injury.isHeldForGM(held))
+				injury.performPendingRoll(held)
+				assert(rolled.sKind==kind and rolled.sPendingNode==held.path)
+				rolled=nil
+				DB.deleteNode(held)
+			end
+			OptionsManager.getOption=option
+			print("PASS Off never prompts, and each waiting injury check still makes its own roll")
+
+			local system,roll,notice=ChatManager.SystemMessage,ActionsManagerGURPS4e.performAction
+			ActorManager.getRecordType=function() return "charsheet" end
+			ChatManager.SystemMessage=function(s) assert(not notice) notice=s end
+			ActionsManagerGURPS4e.performAction=function(draginfo,actor,check)
+				if draginfo then return ActionsManager.performAction(draginfo,actor,check) end
+				assert(actor==pc and not rolled)
+				rolled=check
+			end
+			local function drop(row,actor,kind,name)
+				rolled,notice=nil,nil
+				local drag=newDragData()
+				ActionsManagerGURPS4e.performAction(drag,actor,ActionAbility.getRoll(kind,name,12))
+				return injury.handleDrop(row,drag)
+			end
+			for kind,name in pairs({death="HT",knockdown="HT",consciousness="HT",stun="HT",mentalstun="IQ"}) do
+				local held=add(false,kind)
+				local later=add(false,"knockdown")
+				assert(drop(held,pc,"ATTRIBUTE",name) and not notice)
+				assert(rolled.sType=="injuryrollmanual" and rolled.sKind==kind and rolled.sPendingNode==held.path)
+				assert(drop(held,pc,"ATTRIBUTE","WILL") and not rolled)
+				assert(notice=="This roll needs "..name..", not WILL.")
+				assert(not drop(held,foe,"ATTRIBUTE",name) and not rolled and not notice, "another combatant's attribute rolled the check")
+				assert(not drop(held,pc,"SKILL",name) and not rolled and not notice)
+				DB.deleteNode(held)
+				DB.deleteNode(later)
+			end
+			local groin=add(false,"knockdown")
+			DB.setValue(groin,"malesonly","number",1)
+			DB.setValue(groin,"modifier","number",-5)
+			assert(drop(groin,pc,"ATTRIBUTE","HT") and not notice and rolled.sPendingNode==groin.path and rolled.nMod==0)
+			rolled=nil
+			DB.deleteNode(groin)
+			local quiet,control=add(false,"death"),Input.isControlPressed
+			local drag=newDragData()
+			Input.isControlPressed=function() return true end
+			ActionsManagerGURPS4e.performAction(drag,pc,ActionAbility.getRoll("ATTRIBUTE","HT",12))
+			Input.isControlPressed=control
+			drag.setSecret(true)
+			assert(injury.handleDrop(quiet,drag) and rolled.sHidden=="1", "a secret drag made a public injury roll")
+			rolled=nil
+			DB.deleteNode(quiet)
+			local secret=add(true,"death")
+			assert(drop(secret,pc,"ATTRIBUTE","HT") and rolled.sHidden=="1")
+			DB.deleteNode(secret)
+			local attack=newDragData()
+			attack.setType("attack")
+			assert(not injury.handleDrop(add(false,"death"),attack))
+			for _,row in ipairs(injury.getPendingNodes(pc)) do DB.deleteNode(row) end
+			rolled=nil
+			ChatManager.SystemMessage,ActionsManagerGURPS4e.performAction,ActorManager.getRecordType=system,roll,nil
+			print("PASS the GM can drop the right attribute on any waiting injury check, and other drops never roll it")
+			do
+				local control={rollable_attribute=true,stat={"HT"},getValue=function() return 12 end}
+				local roll=ActionsManagerGURPS4e.performAction
+				ActionsManagerGURPS4e.performAction=function(_,actor,check)
+					if check.sType=="ability" then
+						if #ActionsManager.getTargetingGroups(actor,nil,{check})>0 then rolled="ordinary" end
+						return
+					end
+					assert(actor==pc and check.sType=="injuryrollmanual")
+					rolled=check
+				end
+				local function click(stat)
+					rolled,control.stat[1]=nil,stat
+					local kind=RollableManager.getKind(control)
+					kind.roll(nil,control,pc,pc)
+					return rolled=="ordinary" and rolled or rolled.sPendingNode
+				end
+				injury.onTabletopInit()
+				local forget=handlers[CombatManager.CT_COMBATANT_PATH..".injuryrolls.*onDelete"]
+				local function answered(row) DB.deleteNode(row) forget(row) end
+				for _,host in ipairs({false,true}) do
+					local stun,mind=add(false,"stun"),add(false,"mentalstun")
+					local groin,knock=add(false,"knockdown"),add(false,"knockdown")
+					DB.setValue(groin,"malesonly","number",1)
+					DB.setValue(groin,"modifier","number",-5)
+					local secret,first,second=add(true,"death"),add(false,"death"),add(false,"death")
+					Session.IsHost=host
+					assert(click("DX")=="ordinary" and click("WILL")=="ordinary")
+					assert(click("IQ")==mind.path)
+					if host then
+						assert(click("HT")==secret.path and rolled.sHidden=="1")
+						answered(secret)
+					end
+					assert(click("HT")==first.path and rolled.sKind=="death")
+					local entry=setmetatable({super={setData=noop,onClose=noop}},{__index=_G})
+					entry.self=entry
+					setfenv(assert(loadstring(gurpsManualEntry)),entry)()
+					entry.setData(rolled,pc,{})
+					entry.onClose()
+					assert(click("HT")==first.path, "closing the manual dice window skipped to a later check")
+					local hidden=CombatManager.isCTHidden
+					CombatManager.isCTHidden=function() return true end
+					assert(host and click("HT")==second.path or not host and click("HT")=="ordinary", "a hidden PC's check reached the player")
+					CombatManager.isCTHidden=hidden
+					injury.cancelRoll(second.path)
+					assert(click("HT")==second.path, "a second quick roll answered the same death check")
+					answered(first)
+					answered(second)
+					assert(click("HT")==groin.path and rolled.nMod==0, "a sheet roll applied or skipped the groin check")
+					answered(groin)
+					assert(click("HT")==knock.path)
+					answered(knock)
+					assert(click("HT")==stun.path)
+					assert(click("HT")==stun.path, "a check whose dice were abandoned could not be rolled again")
+					local contest,tookContest=ActionContest.answerFromSheet
+					ActionContest.answerFromSheet=function() tookContest=true return true end
+					ActionsManagerGURPS4e.performAction(nil,pc,ActionAbility.getRoll("ATTRIBUTE","HT",12))
+					assert(tookContest, "a second quick roll repeated an injury check instead of answering the contest")
+					ActionContest.answerFromSheet=contest
+					local party=ActionAbility.getRoll("ATTRIBUTE","HT",12)
+					party.tGurpsPartyStack={}
+					ActionsManagerGURPS4e.performAction(nil,pc,party)
+					assert(rolled=="ordinary", "a party roll answered an injury check")
+					for _,row in ipairs({stun,mind,secret}) do answered(row) end
+					assert(click("HT")=="ordinary")
+				end
+				Session.IsHost=true
+				ActionsManagerGURPS4e.performAction=roll
+				rolled=nil
+				print("PASS a sheet roll answers the matching waiting check, death first, then knockdown, then the oldest")
+			end
+
+			local deliverChat,owner,mode=Comm.deliverChatMessage,ActionInjury.getActiveOwner,ActionInjury.getRollMode
+			local chat={}
+			Comm.deliverChatMessage=function(msg,user) table.insert(chat,{text=msg.text,user=user}) end
+			ActionInjury.getActiveOwner=function() return "Pat" end
+			local rows={}
+			ActionInjury.getRollMode=function() return ActionInjury.MODE_MANUAL end
+			for _,kind in ipairs({"death","knockdown","consciousness","stun","mentalstun"}) do rows[kind]=add(false,kind) end
+			ActionInjury.onTurnStart(ct)
+			assert(DB.findNode(rows.stun.path) and #chat==0, "a turn cleared a check that was not held")
+			ActionInjury.getRollMode=function() return ActionInjury.MODE_HOLD end
+			ActionInjury.onTurnStart(foe)
+			assert(DB.findNode(rows.stun.path) and DB.findNode(rows.mentalstun.path) and #chat==0, "another combatant's turn cleared a stun check")
+			ActionInjury.onTurnStart(ct)
+			for kind,row in pairs(rows) do
+				assert((DB.findNode(row.path)==nil)==(kind=="stun" or kind=="mentalstun"), "the turn handled a waiting check wrongly: "..kind)
+				DB.deleteNode(row)
+			end
+			assert(#chat==4 and chat[1].user=="Pat" and chat[2].user=="" and chat[1].text==chat[2].text)
+			assert(chat[1].text=="[PHYSICAL STUN RECOVERY]\nRemains Physically Stunned! No recovery roll made")
+			assert(chat[3].text=="[MENTAL STUN RECOVERY]\nRemains Mentally Stunned! No recovery roll made", chat[3].text)
+			chat={}
+			ActionInjury.remind(pc,ActionInjury.getRoll(pc,"knockdown",-5))
+			assert(#chat==2 and chat[1].user=="Pat" and chat[2].user=="" and chat[1].text==chat[2].text)
+			assert(chat[1].text=="[KNOCKDOWN]\nMust roll HT-5 to avoid Knockdown and Stunning", chat[1].text)
+			ActionInjury.remind(pc,ActionInjury.getRoll(pc,"death",0,"",false,true))
+			assert(#chat==3 and chat[3].user=="", "a private check was announced to the player")
+			ActionInjury.getRollMode=function() return ActionInjury.MODE_MANUAL end
+			ActionInjury.remind(pc,ActionInjury.getRoll(pc,"death",0))
+			assert(#chat==4 and not chat[4].user and chat[4].text=="[DEATH ROLL]\nMust roll HT or die")
+			ActionInjury.remind(pc,ActionInjury.getRoll(pc,"knockdown",-5,"Groin",true))
+			assert(chat[5].text=="[KNOCKDOWN]\nMust roll HT (-5 if male) to avoid Knockdown and Stunning", chat[5].text)
+			Comm.deliverChatMessage,ActionInjury.getActiveOwner,ActionInjury.getRollMode=deliverChat,owner,mode
+			do
+				local scope,has,down,apply,share=ActionInjury.isCombatantInScope,ActionInjury.hasEffect,ActionInjury.isDown,EffectManagerGURPS4e.removeEffectsByName,ActionsManager.getShowResultToPlayer
+				local say,recovered=Comm.deliverChatMessage,0
+				local held,combatant=ActionInjury.MODE_HOLD,ActionInjury.isCombatant
+				Comm.deliverChatMessage=noop
+				ActionInjury.getActiveOwner=function() return "Pat" end
+				ActionInjury.getRollMode=function() return held end
+				ActionInjury.isCombatantInScope=function() return true end
+				ActionInjury.isCombatant=function(actor) return actor==pc end
+				ActionInjury.hasEffect=function(_,name) return name=="Physical Stun" end
+				ActionInjury.isDown=function() return false end
+				EffectManagerGURPS4e.removeEffectsByName=function(_,name) assert(name=="Physical Stun") recovered=recovered+1 end
+				ActionsManager.getShowResultToPlayer=function() return true end
+				local function waiting() return injury.getPendingNodes(pc,"stun") end
+				local function endTurn()
+					ActionInjury.onTurnEnd(ct)
+					ActionInjury.onActorEndTurn(pc)
+				end
+				-- Nobody else acts: each check lasts through the PC's own turn.
+				endTurn()
+				local first=waiting()[1]
+				ActionInjury.onTurnStart(ct)
+				assert(waiting()[1]==first, "a check created by the turn that just ended was cleared at once")
+				endTurn()
+				ActionInjury.onTurnStart(ct)
+				assert(#waiting()==1 and waiting()[1]~=first, "a check outlived the turn it belonged to")
+				-- Changing the option does not keep the old check.
+				ActionInjury.onTurnEnd(foe)
+				held=ActionInjury.MODE_ROLL
+				ActionInjury.onTurnStart(ct)
+				assert(#waiting()==0, "changing the option kept a held check")
+				held=ActionInjury.MODE_HOLD
+				-- Dice already on the table when the check is cleared still count, once.
+				local function lapse()
+					endTurn()
+					local row=waiting()[1]
+					ActionInjury.onTurnEnd(foe)
+					ActionInjury.onTurnStart(ct)
+					assert(#waiting()==0)
+					return {type=ActionInjury.OOB_MSGTYPE_RESULT,sUser="Pat",sActor=ct.path,sKind="stun",
+						sOutcome="stun_recovered",sTotal="9",sTarget="12",sPrivate="0",sPendingNode=row.path}
+				end
+				local late=lapse()
+				late.sUser="Jo"
+				ActionInjury.handleResult(late)
+				assert(recovered==0, "another player settled a cleared check")
+				late.sUser="Pat"
+				ActionInjury.handleResult(late)
+				ActionInjury.handleResult(late)
+				assert(recovered==1, "a late recovery roll was lost or counted twice: "..recovered)
+				-- Advancing the round early ends the turn at once, and may add the next check.
+				late=lapse()
+				endTurn()
+				assert(#waiting()==1)
+				ActionInjury.handleResult(late)
+				assert(recovered==2 and #waiting()==0, "a late recovery was lost or left another check waiting")
+				late=lapse()
+				local clock=os.time
+				os.time=function() return clock()+60 end
+				ActionInjury.handleResult(late)
+				os.time=clock
+				assert(recovered==2, "a cleared check could still be settled a minute later")
+				ActionInjury.isCombatant=combatant
+				ActionInjury.isCombatantInScope,ActionInjury.hasEffect,ActionInjury.isDown,EffectManagerGURPS4e.removeEffectsByName,ActionsManager.getShowResultToPlayer=scope,has,down,apply,share
+				Comm.deliverChatMessage,ActionInjury.getActiveOwner,ActionInjury.getRollMode=say,owner,mode
+				print("PASS a held stun check lasts until the PC's next turn, even with nobody between, and late dice count once")
+			end
+			while next(packets) do table.remove(packets) end
+			print("PASS one chat line tells the GM and the player about a waiting check, and the PC's own turn clears only their stun recovery")
+		end
 		WindowManagerGURPS4e.showPendingAction=noop
 		OptionsManager.getOption,events.onIdentityActivation=getOption,onIdentity
 		ActionsManagerGURPS4e.performAction,ActionsManagerGURPS4e.getRollPreview=perform,preview

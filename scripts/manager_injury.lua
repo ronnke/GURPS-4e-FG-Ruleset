@@ -373,6 +373,9 @@ function getInjuryMessage(tWound, sEffectNotes, bPreview)
 		table.insert(tMessage, s);
 	end
 
+	if (sEffectNotes or "") ~= "" and not bPreview then
+		add(sEffectNotes);
+	end
 	if sLocation == "Skull" and not bPreview then
 		add("Skull DR +2");
 	end
@@ -419,12 +422,7 @@ function getInjuryMessage(tWound, sEffectNotes, bPreview)
 		end
 		return table.concat(tMessage, " · ");
 	end
-
-	local sMessage = (#tMessage > 0) and (table.concat(tMessage, "; ") .. "; ") or "";
-	if (sEffectNotes or "") ~= "" then
-		return sEffectNotes .. "; " .. sMessage;
-	end
-	return sMessage;
+	return table.concat(tMessage, "; ");
 end
 
 --
@@ -880,7 +878,7 @@ function applyToPools(rSource, rTarget, sDamageType, nInjury, sMessage, tWound)
 	end
 end
 
-local function applyPoolLoss(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivateResult)
+local function applyPoolLoss(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivateResult, rHealer)
 	local nBefore, nAfter;
 	if sPool == "CP" then
 		local nodeCT = ActorManager.getCTNode(rTarget);
@@ -906,6 +904,7 @@ local function applyPoolLoss(rSource, rTarget, sPool, nInjury, sMessage, tWound,
 		nDelta = nAfter - nBefore,
 		tHit = tWound,
 		sNotes = sMessage,
+		rHealer = rHealer,
 		bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, bPrivateResult or (tWound and tWound.bPrivateResult)),
 		bPrivateNotes = tWound and tWound.bPrivateNotes,
 	};
@@ -913,7 +912,7 @@ local function applyPoolLoss(rSource, rTarget, sPool, nInjury, sMessage, tWound,
 	GameManager.callEventFunctions("onInjuryPostApply", rSource, rTarget, tApplyData);
 end
 
-function applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivateResult)
+function applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivateResult, rHealer)
 	if not rSource and not rTarget then
 		return;
 	end
@@ -922,7 +921,7 @@ function applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivat
 		nLoss, nFatigueInjury = InjuryManager.getFatigueLoss(rTarget, nInjury);
 	end
 	if (nLoss ~= 0) or (nFatigueInjury == 0) then
-		applyPoolLoss(rSource, rTarget, sPool, nLoss, sMessage, tWound, bPrivateResult);
+		applyPoolLoss(rSource, rTarget, sPool, nLoss, sMessage, tWound, bPrivateResult, rHealer);
 	end
 	if nFatigueInjury > 0 then
 		applyPoolLoss(rSource, rTarget, "HP", nFatigueInjury, Interface.getString("damage_note_fatigueinjury"), nil,
@@ -1118,13 +1117,13 @@ function getCurrentInjury(rActor, sPool)
 	return ActorManagerGURPS4e.getInjury(rActor);
 end
 
-function applyHealing(rActor, sPool, nHeal, sLabel, bPrivateResult)
+function applyHealing(rActor, sPool, nHeal, sLabel, bPrivateResult, rHealer)
 	local nCurrent = InjuryManager.getCurrentInjury(rActor, sPool);
 	local nApply = math.min(nHeal or 0, nCurrent);
 	if nApply <= 0 then
 		return;
 	end
-	InjuryManager.applyInjury(nil, rActor, sPool, -nApply, sLabel, nil, bPrivateResult);
+	InjuryManager.applyInjury(nil, rActor, sPool, -nApply, sLabel, nil, bPrivateResult, rHealer);
 end
 
 function performOngoingHealing(rActor, sPool, tCompData, sLabel)

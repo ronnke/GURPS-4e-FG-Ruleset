@@ -225,8 +225,7 @@ function undoHit()
 		else
 			InjuryManager.addToPool(rActor, v.sPool, v.nAfter - v.nBefore);
 		end
-		ActionInjury.deliverMessage(rActor,
-			string.format(Interface.getString("ct_damage_undone"), ActorManager.resolveDisplayName(rActor)), t.private);
+		ActionInjury.deliverMessage(rActor, Interface.getString("ct_damage_undone"), t.private, nil, nil, ActorManager.resolveDisplayName(rActor));
 	end
 	_bRestoring = true;
 	local bOK, sPath = pcall(restoreEntry, nodeCT, t);

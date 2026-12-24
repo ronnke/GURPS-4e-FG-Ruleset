@@ -118,6 +118,7 @@
 	</template>
 	<template name="number_attribute_aftereffects">
 		<number_charcontrol>
+			<rollable />
 			<anchored width="40" height="30" />
 			<font>sheetnumberlarge</font>
 			<readonly />
@@ -219,6 +220,7 @@
 
 	<template name="button_charroll">
 		<button_roll>
+			<cursor hover="hand" />
 			<script file="campaign/scripts/campaign_rollable.lua" />
 		</button_roll>
 	</template>

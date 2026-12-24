@@ -15,15 +15,7 @@ local function eligible(node)
 		return false;
 	end
 	if promptkind[1] == "injury" then
-		local sKind = DB.getValue(node, "kind", "");
-		if not ActionInjury.isKind(sKind) then
-			return false;
-		end
-		if Session.IsHost then
-			return true;
-		end
-		return not InjuryRollPendingManager.isPendingPrivate(node)
-			and ActionInjury.getLocalRollMode(sKind) ~= ActionInjury.MODE_MANUAL;
+		return ActionInjury.isKind(DB.getValue(node, "kind", ""));
 	end
 	return DB.getValue(node, "order", 0) > 0;
 end
@@ -123,6 +115,18 @@ function refreshPrompt()
 	end
 end
 
+function onDrop(_, _, draginfo)
+	local node = _wCurrent and _wCurrent.getDatabaseNode();
+	if not node then
+		return;
+	end
+	if promptkind[1] == "injury" then
+		return InjuryRollPendingManager.handleDrop(node, draginfo);
+	elseif promptkind[1] == "contest" then
+		return ActionContest.handleDrop(DB.getPath(node), draginfo);
+	end
+end
+
 local function watchScores()
 	local nodeCT = window.getDatabaseNode();
 	_tWatched = {
@@ -150,9 +154,6 @@ function onInit()
 		setDatabaseNode(ActionContest.getHostList(window.getDatabaseNode()));
 	elseif promptkind[1] == "injury" then
 		watchScores();
-		if not Session.IsHost then
-			ActionInjury.setOptionCallbacks(OptionsManager.registerCallback, self.onListChanged);
-		end
 	end
 	_bReady = true;
 	self.onListChanged();
@@ -162,8 +163,6 @@ function onClose()
 	_bReady = false;
 	if promptkind[1] == "defense" then
 		OptionsManager.unregisterCallback("PROMPTDEF", self.updateVisibility);
-	elseif promptkind[1] == "injury" and not Session.IsHost then
-		ActionInjury.setOptionCallbacks(OptionsManager.unregisterCallback, self.onListChanged);
 	end
 	for _,t in ipairs(_tWatched) do
 		DB.removeHandler(t[1], t[2], self.refreshPrompt);

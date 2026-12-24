@@ -10,6 +10,7 @@ local DIALOG = "gurps_contest_prompt";
 local _tPrompts = {};
 local _tReceived = {};
 local _tReady = {};
+local _nOrder = 0;
 
 function onInit()
 	OOBManager.registerOOBMsgHandler(ContestPromptManager.PROMPT, ContestPromptManager.handlePrompt);
@@ -26,13 +27,24 @@ function getRoller(t)
 	end
 end
 
-local function reply(t, sDice, bDecline)
+local function addPrompt(t)
+	_nOrder = _nOrder + 1;
+	t.nOrder = _nOrder;
+	_tPrompts[t.sId] = t;
+end
+
+local function reply(t, sDice, bDecline, nMod)
+	if t.sRollMode == ActionContest.MODE_HOLD and not sDice and not bDecline then
+		t.bRolling = nil;
+		return;
+	end
 	_tPrompts[t.sId] = nil;
 	Comm.deliverOOBMessage({
 		type = ContestPromptManager.REPLY, sId = t.sId, sUser = Session.UserName,
 		sTargetCT = t.sTargetCT, sTargetID = t.sTargetID, sTarget = t.sTarget,
 		sDice = sDice, sPass = not sDice and not bDecline and "1" or nil,
 		sDecline = bDecline and "1" or nil,
+		sMod = nMod and string.format("%d", nMod) or nil,
 	}, "");
 end
 
@@ -45,9 +57,9 @@ function acceptRequest(sId)
 end
 
 local function acceptsMode(t)
-	return (t.sRollMode == "on" or t.sRollMode == "prompt")
-		and OptionsManager.getOption("PROMPTCONTEST") == t.sRollMode
-		and ActionContest.inScope(t.sSourceKind);
+	local bAccepted = t.sRollMode == ActionContest.MODE_HOLD
+		or ((t.sRollMode == "on" or t.sRollMode == "prompt") and OptionsManager.getOption("PROMPTCONTEST") == t.sRollMode);
+	return bAccepted and ActionContest.inScope(t.sSourceKind);
 end
 
 function handlePrompt(msg)
@@ -70,16 +82,25 @@ function handlePrompt(msg)
 	local t = {
 		sId = msg.sId, sTargetCT = msg.sTargetCT, sTargetID = msg.sTargetID, sTarget = msg.sTarget,
 		sMode = msg.sMode, nScore = nScore, sCheckLabel = msg.sCheck,
-		sRollMode = msg.sRollMode, sSourceKind = msg.sSourceKind,
+		sRollMode = msg.sRollMode, sSourceKind = msg.sSourceKind, sAbility = msg.sAbility,
 		sParticipants = string.format(Interface.getString("gurps_action_contest_prompt"),
 			ActorManager.resolveDisplayName(rActor), msg.sOpponent),
 		sCheck = string.format(Interface.getString("gurps_action_contest_check"), msg.sCheck, nScore),
 	};
 	if t.sRollMode == "on" then
-		_tPrompts[t.sId] = t;
+		addPrompt(t);
 		ContestPromptManager.answer(t.sId, true);
+	elseif t.sRollMode == ActionContest.MODE_HOLD then
+		addPrompt(t);
 	else
 		ContestPromptManager.queuePrompt(t);
+	end
+end
+
+local function refreshDialog()
+	local w = Interface.findWindow(DIALOG, "");
+	if w then
+		w.updatePager();
 	end
 end
 
@@ -122,7 +143,7 @@ function queuePrompt(t)
 	if Session.IsHost or _tPrompts[t.sId] then
 		return;
 	end
-	_tPrompts[t.sId] = t;
+	addPrompt(t);
 	if not t.bWaiting then
 		addPage(t.sId);
 	end
@@ -178,6 +199,71 @@ function answer(sId, bRoll, sChoice)
 	ActionsManager.roll(rActor, {}, rRoll, true);
 end
 
+function matchesCheck(sAbility, sCheckLabel, rRoll)
+	if sAbility then
+		return rRoll.sAbilityNode == sAbility and rRoll.sKind ~= "RELATIVE SKILL";
+	end
+	return rRoll.sKind == "ATTRIBUTE" and EffectManagerGURPS4e.getAttributeTag(rRoll.sTargetDesc) == sCheckLabel;
+end
+
+function isFixedNumber(sAbility, sCheckLabel)
+	return not sAbility and sCheckLabel:match("^%d+$") ~= nil;
+end
+
+local function findOldest(rActor, fnMatch)
+	local sCreature = rActor and ActorManager.getCreatureNodeName(rActor);
+	local tOldest;
+	for _,t in pairs(_tPrompts) do
+		if t.sRollMode and not t.bRolling and (not sCreature or t.sTarget == sCreature)
+				and fnMatch(t) and ContestPromptManager.getRoller(t) and (not tOldest or t.nOrder < tOldest.nOrder) then
+			tOldest = t;
+		end
+	end
+	return tOldest;
+end
+
+function answerFromSheet(rActor, rRoll)
+	local tOldest = findOldest(rActor, function(t)
+		return ContestPromptManager.matchesCheck(t.sAbility, t.sCheckLabel, rRoll);
+	end);
+	if not tOldest then
+		return false;
+	end
+	ContestPromptManager.answer(tOldest.sId, true);
+	refreshDialog();
+	return true;
+end
+
+local function getPlainModifier(rRoll)
+	local sExpr = (rRoll.aDice.expr or ""):gsub("%s", "");
+	local sMod = sExpr == "" and "" or sExpr:match("^3[dD]6$") and "" or sExpr:match("^3[dD]6([+-]%d+)$");
+	local nMod = sMod and (rRoll.nMod or 0) + (tonumber(sMod) or 0);
+	return nMod and nMod % 1 == 0 and nMod or nil;
+end
+
+function answerFromDice(rActor, rRoll)
+	local tDice = not Session.IsHost and not rRoll.bTower and DiceManagerGURPS4e.get3d6Faces(rRoll);
+	local nMod = tDice and getPlainModifier(rRoll);
+	if not nMod then
+		return false;
+	end
+	for _,vDie in ipairs(rRoll.aDice) do
+		if not tostring(vDie.type):match("^%a6$") then
+			return false;
+		end
+	end
+	local tOldest = findOldest(rActor, function(t)
+		return ContestPromptManager.isFixedNumber(t.sAbility, t.sCheckLabel) and acceptsMode(t);
+	end);
+	if not tOldest then
+		return false;
+	end
+	removePage(tOldest.sId);
+	reply(tOldest, table.concat(tDice), false, nMod);
+	refreshDialog();
+	return true;
+end
+
 function onResult(rActor, rRoll)
 	local t = _tPrompts[rRoll.sGurpsContest];
 	if Session.IsHost or not t or not t.bRolling or rRoll.bPreview or not rActor
@@ -193,13 +279,6 @@ function cancel(sId)
 	if t and not t.bDefense and not t.bDamage and not t.bInjury then
 		removePage(sId);
 		reply(t);
-	end
-end
-
-local function refreshDialog()
-	local w = Interface.findWindow(DIALOG, "");
-	if w then
-		w.updatePager();
 	end
 end
 

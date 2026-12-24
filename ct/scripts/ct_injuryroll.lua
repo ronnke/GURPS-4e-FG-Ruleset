@@ -15,13 +15,11 @@ function updatePrompt()
 	effects.setValue(tInfo.sEffects);
 	target.setValue(tInfo.sTarget);
 
-	local bRoll = Session.IsHost or not tInfo.bChooseGroinPenalty;
-	local bPenalty = Session.IsHost and tInfo.bChooseGroinPenalty;
-	roll.setVisible(bRoll);
+	local bPenalty = tInfo.bChooseGroinPenalty;
 	roll_groin_penalty.setVisible(bPenalty);
-	clear.setAnchor("right", "anchor_section", "right", "absolute", bPenalty and -243 or (bRoll and -145 or -5));
+	clear.setAnchor("right", "anchor_section", "right", "absolute", bPenalty and -243 or -145);
 
-	local bInline = Session.IsHost and not bPenalty and #tInfo.sNote <= 32;
+	local bInline = not bPenalty and #tInfo.sNote <= 32;
 	inline_note.setValue(bInline and tInfo.sNote or "");
 	note.setValue(tInfo.sNote);
 	note.setVisible(not bInline and tInfo.sNote ~= "");

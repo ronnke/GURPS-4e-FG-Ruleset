@@ -231,6 +231,7 @@
 
 			<!-- Dodge -->
 			<number_charfield name="enc_dodge_xhvy" source="encumbrance.enc4_dodge">
+				<rollable />
 				<rollable_dodge />
 				<anchored to="contentanchor" width="25" height="20">
 					<top relation="relative" offset="2" postoffset="2" />
@@ -240,6 +241,7 @@
 				<tabtarget next="list" prev="enc_dodge_hvy" />
 			</number_charfield>
 			<number_charfield name="enc_dodge_hvy" source="encumbrance.enc3_dodge">
+				<rollable />
 				<rollable_dodge />
 				<anchored to="enc_dodge_xhvy" width="25" height="20">
 					<top />
@@ -249,6 +251,7 @@
 				<tabtarget next="enc_dodge_xhvy" prev="enc_dodge_medium" />
 			</number_charfield>
 			<number_charfield name="enc_dodge_medium" source="encumbrance.enc2_dodge">
+				<rollable />
 				<rollable_dodge />
 				<anchored to="enc_dodge_xhvy" width="25" height="20">
 					<top />
@@ -258,6 +261,7 @@
 				<tabtarget next="enc_dodge_hvy" prev="enc_dodge_light" />
 			</number_charfield>
 			<number_charfield name="enc_dodge_light" source="encumbrance.enc1_dodge">
+				<rollable />
 				<rollable_dodge />
 				<anchored to="enc_dodge_xhvy" width="25" height="20">
 					<top />
@@ -267,6 +271,7 @@
 				<tabtarget next="enc_dodge_medium" prev="enc_dodge_none" />
 			</number_charfield>
 			<number_charfield name="enc_dodge_none" source="encumbrance.enc0_dodge">
+				<rollable />
 				<rollable_dodge />
 				<anchored to="enc_dodge_xhvy" width="25" height="20">
 					<top />

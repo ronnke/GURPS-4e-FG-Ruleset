@@ -31,7 +31,6 @@ local function row(path, order, kind, private)
 	local w = {getDatabaseNode=function() return node end, previous=control(), nextprompt=control(),
 		position=control(), type_display=control(), visits=0}
 	w.updatePrompt = function()
-		assert(Session.IsHost or not InjuryRollPendingManager.isPendingPrivate(node))
 		w.visits = w.visits + 1
 	end
 	return w
@@ -80,6 +79,24 @@ init(contest,"contest",{quick,resist})
 check(contest,quick,"Roll 1 of 2")
 click(contest,nextButton)
 check(contest,resist,"Roll 2 of 2")
+do
+	local contestDrop, injuryDrop, dropped = ActionContest.handleDrop, InjuryRollPendingManager.handleDrop
+	ActionContest.handleDrop = function(path, drag) dropped = path return drag end
+	assert(contest.onDrop(0,0,"drag")=="drag" and dropped=="resist", "a drop missed the visible contest")
+	assert(contest.onDrop(0,0)==nil and defense.onDrop(0,0,"drag")==nil and damage.onDrop(0,0,"drag")==nil)
+	local death,stun = row("death",1,"death"),row("stun",2,"stun")
+	init(injury,"injury",{stun,death})
+	InjuryRollPendingManager.handleDrop = function(node, drag) dropped = node return drag end
+	assert(injury.onDrop(0,0,"drag")=="drag" and dropped==death.getDatabaseNode())
+	click(injury,nextButton)
+	assert(injury.onDrop(0,0,"drag")=="drag" and dropped==stun.getDatabaseNode())
+	injury.onClose()
+	init(injury,"injury",{})
+	assert(injury.onDrop(0,0,"drag")==nil)
+	injury.onClose()
+	ActionContest.handleDrop, InjuryRollPendingManager.handleDrop = contestDrop, injuryDrop
+	print("PASS drops reach the visible injury or contest row and pass through other prompts")
+end
 check(defense,b,"Attack 1 of 3")
 check(damage,second,"Roll 1 of 2")
 click(defense,previousButton)
@@ -120,53 +137,10 @@ assert(revealed==1)
 check(defense,pending,"Attack 1 of 2")
 print("PASS independent prompt pages, wraparound, removal, deferred creation and focus")
 
-Session.IsHost = false
-local modes, refresh = {}, {}
-OptionsManager.getOption = function(k) return modes[k] or "on" end
-OptionsManager.registerCallback = function(k,fn) assert(not refresh[k]) refresh[k]=fn end
-OptionsManager.unregisterCallback = function(k,fn) assert(fn==refresh[k]) refresh[k]=nil end
-local function setMode(key,mode)
-	modes[key]=mode
-	refresh[key]()
-end
 local hidden = row("secret",1,"death",1)
 local late,early = row("late",2,"stun"),row("early",3,"knockdown")
-local incomplete = row("incomplete",4)
-local injuries = {late,hidden,early,incomplete}
-init(injury,"injury",injuries)
-check(injury,early,"Roll 1 of 2")
-assert(not injury.hasPrompt("secret") and not injury.hasPrompt("incomplete"))
-click(injury,previousButton)
-check(injury,late,"Roll 2 of 2")
-late.getDatabaseNode().privatechat=1
-injury.onListChanged()
-check(injury,early)
-late.getDatabaseNode().privatechat=0
-local mental = row("mental",5,"mentalstun")
-injuries[5]=mental
-setMode("INJROLLSTUN","prompt")
-check(injury,early)
-assert(not injury.hasPrompt("late") and not injury.hasPrompt("mental") and mental.visits==0)
-injuries[6]=row("public",6,"death")
-injuries[7]=row("conscious",7,"consciousness")
-injury.onListChanged()
-check(injury,early,"Roll 2 of 3")
-setMode("INJROLLDEATH","prompt")
-check(injury,early,"Roll 1 of 2")
-assert(not injury.hasPrompt("public"))
-setMode("INJROLLKD","prompt")
-check(injury,injuries[7])
-assert(not injury.hasPrompt("early"))
-setMode("INJROLLCONSC","prompt")
-check(injury)
-assert(not injury.hasPrompt("conscious") and hidden.visits==0)
-setMode("INJROLLKD","on")
-check(injury,early)
-setMode("INJROLLKD","prompt")
-check(injury)
-injury.onClose()
-assert(not next(refresh))
-Session.IsHost=true
+local injuries = {late,hidden,early,row("incomplete",4),row("mental",5,"mentalstun"),row("public",6,"death"),
+	row("conscious",7,"consciousness")}
 init(injury,"injury",injuries)
 check(injury,hidden,"Roll 1 of 6")
 local visits = hidden.visits
@@ -175,6 +149,7 @@ watched["ct.actor.effects:onChildDeleted"]()
 watched["ct.actor.attributes:onChildUpdate"]()
 assert(hidden.visits == visits + 3)
 for _,path in ipairs({"late","mental","early","public","conscious"}) do assert(injury.hasPrompt(path)) end
+assert(not injury.hasPrompt("incomplete"))
 -- Fantasy Grounds closes a resolved row before it reports the list change.
 hidden.updatePrompt = function() error("refreshed a closed row") end
 for i,w in ipairs(injuries) do
@@ -192,8 +167,7 @@ assert(nextRow.visits == visits + 1)
 injury.onClose()
 assert(not next(watched))
 print("PASS effect and attribute changes refresh the visible injury row and skip a row that has closed")
-print("PASS all prompted injury checks stay out of player tracker pages and remain in the GM tracker")
-print("PASS private and incomplete rolls excluded before counting, injury priority and live filtering")
+print("PASS every injury check is in the GM tracker by priority, without incomplete rows")
 
 local function bind(w,node)
 	for _,name in ipairs(w.names) do w[name] = control() end
@@ -224,8 +198,5 @@ assert(injuryRow.target.value=="9" and injuryRow.modifier.value=="-5" and injury
 assert(injuryRow.inline_note.value:find("Face") and not injuryRow.note.visible)
 node.choice=true
 injuryRow.updatePrompt()
-assert(injuryRow.roll.visible and injuryRow.roll_groin_penalty.visible and injuryRow.note.visible)
-Session.IsHost=false
-injuryRow.updatePrompt()
-assert(not injuryRow.roll.visible and not injuryRow.roll_groin_penalty.visible and injuryRow.note.visible)
-print("PASS multi-hit formula, injury effect breakdown and host-only penalty choice")
+assert(injuryRow.roll_groin_penalty.visible and injuryRow.note.visible)
+print("PASS multi-hit formula, injury effect breakdown and penalty choice")

@@ -5,11 +5,12 @@
 
 PENDING_LIST = "injuryrolls";
 
-OOB_MSGTYPE_REMOVE = "injuryrollremove";
 OOB_MSGTYPE_FOCUS = "injuryrollfocus";
 
+local _tRolled = {};
+local _tLapsed = {};
+
 function onInit()
-	OOBManager.registerOOBMsgHandler(InjuryRollPendingManager.OOB_MSGTYPE_REMOVE, InjuryRollPendingManager.handleRemove);
 	OOBManager.registerOOBMsgHandler(InjuryRollPendingManager.OOB_MSGTYPE_FOCUS, InjuryRollPendingManager.handlePendingFocus);
 end
 
@@ -18,6 +19,10 @@ local function dismissPrompts(node)
 	ContestPromptManager.dismissMatching(function(t)
 		return t.bInjury and (t.sPendingNode == sPath or t.sTargetCT == sPath);
 	end);
+end
+
+local function forgetRoll(node)
+	_tRolled[DB.getPath(node)] = nil;
 end
 
 local function checkCombatant(nodeCT)
@@ -33,10 +38,11 @@ local function checkExistingPrompts()
 end
 
 function onTabletopInit()
+	local sPath = CombatManager.CT_COMBATANT_PATH .. "." .. InjuryRollPendingManager.PENDING_LIST .. ".*";
 	if Session.IsHost then
+		DB.addHandler(sPath, "onDelete", forgetRoll);
 		return;
 	end
-	local sPath = CombatManager.CT_COMBATANT_PATH .. "." .. InjuryRollPendingManager.PENDING_LIST .. ".*";
 	local function onFieldChanged(node)
 		InjuryRollPendingManager.tryPrompt(DB.getParent(node));
 	end
@@ -50,7 +56,10 @@ function onTabletopInit()
 		DB.addHandler(sFieldPath, "onAdd", onCombatantChanged);
 		DB.addHandler(sFieldPath, "onUpdate", onCombatantChanged);
 	end
-	DB.addHandler(sPath, "onDelete", dismissPrompts);
+	DB.addHandler(sPath, "onDelete", function(node)
+		forgetRoll(node);
+		dismissPrompts(node);
+	end);
 	DB.addHandler(CombatManager.CT_COMBATANT_PATH, "onDelete", dismissPrompts);
 	User.addEventHandler("onIdentityActivation", function(sIdentity, sUser, bActive)
 		if sUser ~= Session.UserName then
@@ -98,6 +107,9 @@ function addPending(rActor, rRoll)
 	DB.setValue(nodePending, "malesonly", "number", bMalesOnly and 1 or 0);
 	DB.setValue(nodePending, "kind", "string", rRoll.sKind);
 	if Session.IsHost then
+		if InjuryRollPendingManager.isHeldForGM(nodePending) then
+			DB.setValue(nodePending, "held", "number", 1);
+		end
 		local sPendingNode = DB.getPath(nodePending);
 		local sCombatant = DB.getPath(nodeCT);
 		WindowManagerGURPS4e.showPendingAction(sPendingNode, sCombatant, "sub_injuryrolls");
@@ -128,14 +140,11 @@ function handlePendingFocus(msg)
 	if not rActor then
 		return;
 	end
-	local sMode = ActionInjury.getRollMode(rActor, msg.sKind);
-	if sMode == ActionInjury.MODE_MANUAL then
+	if ActionInjury.getRollMode(rActor, msg.sKind) == ActionInjury.MODE_MANUAL then
 		local node = DB.findNode(msg.sPendingNode);
 		if node and DB.getValue(node, "promptid", "") == msg.sId and DB.getValue(node, "kind", "") == msg.sKind then
 			InjuryRollPendingManager.tryPrompt(node);
 		end
-	elseif sMode == ActionInjury.MODE_ROLL and ContestPromptManager.acceptRequest(msg.sId) then
-		WindowManagerGURPS4e.showPendingAction(msg.sPendingNode, msg.sTargetCT, "sub_injuryrolls");
 	end
 end
 
@@ -180,6 +189,14 @@ end
 
 function isPendingPrivate(nodePending)
 	return DB.getValue(nodePending, "privatechat", 0) == 1;
+end
+
+function isHeldForGM(nodePending)
+	if DB.getValue(nodePending, "held", 0) == 1 then
+		return true;
+	end
+	local rActor = ActorManager.resolveActor(DB.getChild(nodePending, "..."));
+	return ActionInjury.getRollMode(rActor, DB.getValue(nodePending, "kind", "")) == ActionInjury.MODE_HOLD;
 end
 
 function comparePending(nodePending1, nodePending2)
@@ -260,19 +277,72 @@ function getPendingInfo(nodePending)
 	};
 end
 
-function performPendingRoll(nodePending, bApplyGroinPenalty)
+function performPendingRoll(nodePending, bApplyGroinPenalty, bSecret)
 	local rActor, rRoll, bChooseGroinPenalty = InjuryRollPendingManager.getPendingRoll(nodePending, bApplyGroinPenalty);
-	if bChooseGroinPenalty and (not Session.IsHost or bApplyGroinPenalty == nil) then
+	if bChooseGroinPenalty and bApplyGroinPenalty == nil then
 		return;
 	end
 	if rRoll then
-		if Session.IsHost and Input.isControlPressed() then
+		if Session.IsHost and (bSecret or Input.isControlPressed()) then
 			rRoll.sHidden = "1";
 		elseif not Session.IsHost then
 			dismissPrompts(nodePending);
 		end
+		_tRolled[rRoll.sPendingNode] = true;
 		ActionsManagerGURPS4e.performAction(nil, rActor, rRoll);
 	end
+end
+
+function cancelRoll(sPath)
+	_tRolled[sPath] = nil;
+end
+
+local function matchesAttribute(rRoll, rCheck)
+	return EffectManagerGURPS4e.getAttributeTag(rRoll.sTargetDesc) == EffectManagerGURPS4e.getAttributeTag(rCheck.sTargetDesc);
+end
+
+function answerFromSheet(rActor, rRoll, bAgain)
+	local nodeCT = ActorManager.getCTNode(rActor);
+	if rRoll.sKind ~= "ATTRIBUTE" or not nodeCT then
+		return false;
+	end
+	if not Session.IsHost and (not RequestManager.ownsPC(rActor) or CombatManager.isCTHidden(nodeCT)) then
+		return false;
+	end
+	local tPending = InjuryRollPendingManager.getPendingNodes(rActor);
+	table.sort(tPending, function(a, b) return InjuryRollPendingManager.comparePending(b, a); end);
+	local nodeNext;
+	for _,nodePending in ipairs(tPending) do
+		local _, rCheck = InjuryRollPendingManager.getPendingRoll(nodePending);
+		if rCheck and matchesAttribute(rRoll, rCheck) then
+			if bAgain or not _tRolled[rCheck.sPendingNode] then
+				nodeNext = nodePending;
+				break;
+			end
+		end
+	end
+	if not nodeNext then
+		return false;
+	end
+	InjuryRollPendingManager.performPendingRoll(nodeNext, false, rRoll.bSecret);
+	return true;
+end
+
+function handleDrop(nodePending, draginfo)
+	local rSource, rDropped = ActionsManagerGURPS4e.getDroppedCheck(draginfo);
+	if not rSource or rDropped.sKind ~= "ATTRIBUTE" then
+		return;
+	end
+	local rActor, rRoll = InjuryRollPendingManager.getPendingRoll(nodePending);
+	if not rRoll or ActorManager.getCreatureNodeName(rSource) ~= ActorManager.getCreatureNodeName(rActor) then
+		return;
+	end
+	if not matchesAttribute(rDropped, rRoll) then
+		ChatManager.SystemMessage(string.format(Interface.getString("ct_prompt_wrong_check"), rRoll.sTargetDesc, rDropped.sTargetDesc));
+	else
+		InjuryRollPendingManager.performPendingRoll(nodePending, false, rDropped.bSecret);
+	end
+	return true;
 end
 
 --
@@ -292,30 +362,47 @@ function findPendingNode(sPath)
 	end
 end
 
-function findPlayerPendingNode(sPath)
+local function findPendingOfKind(sPath, sKind)
 	local nodePending = InjuryRollPendingManager.findPendingNode(sPath);
-	if not nodePending or InjuryRollPendingManager.isPendingPrivate(nodePending) then
-		return;
+	return nodePending and DB.getValue(nodePending, "kind", "") == sKind and nodePending or nil;
+end
+
+function findRolledCheck(sPath, sKind)
+	local nodePending = findPendingOfKind(sPath, sKind);
+	if nodePending then
+		return ActorManager.resolveActor(DB.getChild(nodePending, "...")), InjuryRollPendingManager.isPendingPrivate(nodePending);
 	end
-	local rActor = ActorManager.resolveActor(DB.getChild(nodePending, "..."));
-	local nodeChar = ActorManager.isPC(rActor) and ActorManager.getCreatureNode(rActor);
-	if nodeChar and (DB.getOwner(nodeChar) or "") ~= "" then
-		return nodePending;
+	local tLapsed = _tLapsed[sPath or ""];
+	if tLapsed and tLapsed.sKind == sKind and not InjuryRollQueueManager.hasTimedOut(tLapsed.nAt) then
+		return ActorManager.resolveActor(tLapsed.sCT), tLapsed.bPrivate;
+	end
+end
+
+function closeRolledCheck(sPath, sKind)
+	local nodePending = findPendingOfKind(sPath, sKind);
+	if nodePending then
+		DB.deleteNode(nodePending);
+	else
+		_tLapsed[sPath] = nil;
 	end
 end
 
 function resolvePlayerRequest(msg)
-	local node = InjuryRollPendingManager.findPlayerPendingNode(msg.sPendingNode);
-	if not node or DB.getValue(node, "kind", "") ~= msg.sKind then
-		return;
-	end
-	local rActor = ActorManager.resolveActor(DB.getChild(node, "..."));
-	if RequestManager.matchesOwner(rActor, msg.sUser) and ActorManager.getCTNodeName(rActor) == msg.sActor then
-		return node;
-	end
+	local rActor, bPrivate = InjuryRollPendingManager.findRolledCheck(msg.sPendingNode, msg.sKind);
+	return rActor and not bPrivate and ActorManager.isPC(rActor) and RequestManager.matchesOwner(rActor, msg.sUser)
+		and ActorManager.getCTNodeName(rActor) == msg.sActor;
 end
 
-local function removePendingNode(nodePending)
+function lapsePending(nodePending)
+	_tLapsed[DB.getPath(nodePending)] = {
+		sKind = DB.getValue(nodePending, "kind", ""), sCT = DB.getPath(DB.getChild(nodePending, "...")),
+		bPrivate = InjuryRollPendingManager.isPendingPrivate(nodePending), nAt = os.time(),
+	};
+	DB.deleteNode(nodePending);
+end
+
+function removePending(nodePending)
+	nodePending = Session.IsHost and nodePending and InjuryRollPendingManager.findPendingNode(DB.getPath(nodePending));
 	if not nodePending then
 		return;
 	end
@@ -323,24 +410,4 @@ local function removePendingNode(nodePending)
 	local sCT = DB.getPath(DB.getChild(nodePending, "..."));
 	DB.deleteNode(nodePending);
 	ConsciousnessManager.onPendingRemoved(sCT, sPath);
-end
-
-function removePending(nodePending)
-	if not nodePending then
-		return;
-	end
-	local sPath = DB.getPath(nodePending);
-	if Session.IsHost then
-		removePendingNode(InjuryRollPendingManager.findPendingNode(sPath));
-	else
-		Comm.deliverOOBMessage({ type = InjuryRollPendingManager.OOB_MSGTYPE_REMOVE, sPendingNode = sPath,
-			sActor = DB.getPath(DB.getChild(nodePending, "...")), sKind = DB.getValue(nodePending, "kind", ""),
-			sUser = Session.UserName }, "");
-	end
-end
-
-function handleRemove(msgOOB)
-	if Session.IsHost then
-		removePendingNode(InjuryRollPendingManager.resolvePlayerRequest(msgOOB));
-	end
 end

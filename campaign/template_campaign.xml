@@ -263,6 +263,7 @@
 	</template>
 	<template name="button_listitem_rollable_right">
 		<button_listitem_roll_right name="button_roll">
+			<cursor hover="hand" />
 			<script file="campaign/scripts/campaign_rollable.lua" />
 			<icon normal="button_roll" pressed="button_roll_down" />
 		</button_listitem_roll_right>

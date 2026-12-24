@@ -94,7 +94,7 @@ Request details and running sequences live in host memory. Reloading drops them,
 
 ### Rolls
 
-1. `RollableManager` connects a sheet control to its roll builder and preview.
+1. `RollableManager` connects a sheet control to its roll builder and preview. The XML sets the hand pointer. Rollable numbers use CoreRPG's `<rollable />`, and other controls use `<cursor hover="hand" />`.
 2. CoreRPG picks targets and calls `onActionPostTargeting`. The ruleset then drops disabled targets and holds actions that need a consciousness roll first. Everything else continues through CoreRPG's `actionRoll`.
 3. The roll type's modifier handler applies effects and modifiers. Previews call the same handler with `bPreview`, which spends nothing.
 4. The result handler sends the chat message, applies or submits the result, and then sends notices and follow-up rolls.
@@ -127,6 +127,15 @@ The GM answers in the combat tracker, and players answer in one shared dialog ru
 
 Every request has an ID that is used once. Clients remember answered and withdrawn IDs, so a repeated or late offer cannot reopen a prompt. The host withdraws requests when a combatant leaves, an owner disconnects or an option changes.
 
+When a connected player's option is Off, the roll mode is `hold`, and the host adds the tracker row without a prompt.
+
+- **Injury.** The row's data is shared, so the player's sheet roll and dialog can find it. Only the GM's tracker shows it, and only the host can remove it.
+- **Contest.** Rows are host-only, so the host also sends `gurpscontestprompt` with `sRollMode` set to `hold`, using the row's path as the ID.
+- **Sheet rolls.** `ActionsManagerGURPS4e.answerWaitingCheck` offers a single ability roll to `InjuryRollPendingManager.answerFromSheet`, then `ActionContest.answerFromSheet`. It skips party rolls and rolls that already belong to a sequence or contest. `onPostTargeting` calls it for every roll, and `AbilitySequenceManager.start` calls it before a sequence begins. A match replaces the roll with the waiting check's own roll before modifiers apply, so effects are never spent twice.
+- **Loose dice.** `ActionGeneral.onRoll` offers every `dice` roll to `ContestPromptManager.answerFromDice`, which sends a player's 3d6 and its modifier as the reply to a contest against a fixed number. The host adds the modifier to the score, recalculates the opening cap and the Regular Contest adjustment, then shows the check, so the loose roll is not shown as well.
+- **Drops.** The prompt list handles `onDrop` and passes the drop to the visible row. A handler returns nothing for a drop it does not want, so the tracker still receives attacks, damage and effects.
+- **Turns.** Held stun recovery is cleared from CoreRPG's turn-start event, for the combatant whose turn is starting. The recovery check is created when that combatant's turn ends, so it waits for a full round. The turn-end event forgets which checks are new, so a check created by the same advance survives the turn start. The row stores `held`, so a later option change does not keep it. `InjuryRollPendingManager` remembers a cleared check for 30 seconds, so dice already in flight still settle it.
+
 ## Messages and trust
 
 CoreRPG passes a message to its handler without a verified sender, so every field is a claim. The host checks ownership, combatant IDs, visibility, option scope and values before acting. It cannot prove that player dice are genuine. The host and players need the same ruleset version.
@@ -141,7 +150,7 @@ CoreRPG passes a message to its handler without a verified sender, so every fiel
 | `gurpsdamageresult` | Player to host. Damage for one component of one hit. |
 | `gurps_drop_attack_result` | Player to host. An attack result dropped on a defender. |
 | `injuryrollthrow`, `injuryrollresult` | Injury roll offer and answer |
-| `injuryrollfocus`, `injuryrollremove` | Shows or removes a pending injury roll |
+| `injuryrollfocus` | Offers a pending injury roll to the player's dialog |
 | `injuryrollaction`, `injuryrollrelease` | Holds a player's action for consciousness, then releases or cancels it |
 | `applydmg`, `applyheal`, `applyinit` | Player to host. Ordinary damage, healing and initiative. |
 
@@ -198,7 +207,7 @@ Checked against CoreRPG and 5E dated 2026-10-06. Check this section again after 
 | Review all damage before applying it | The GM can correct location, DR and special cases, and undo stays possible. |
 | Send chat before applying a result | The host may respond at once, which would put consequences above the roll that caused them. |
 | Send rolls and summaries with `Comm.deliverChatMessage` | Local messages can appear above a roll that has been sent. |
-| Use `ActionsManager.getShowResultToPlayer` only for chat summaries and result details, and `isInjuryResultPrivate` for prompts and dice | `SHRR` is a chat preference, so restricting it must not stop damage prompts or make rolls secret. |
+| Use `ActionsManager.getShowResultToPlayer`, and `isMixedFriendlyResult` for its Friendly (Only) exception, only for chat summaries and result details, and `isInjuryResultPrivate` for prompts and dice | `SHRR` is a chat preference, so restricting it must not stop damage prompts or make rolls secret. |
 | Guard chat output with `RollPresentationManager.present` | A display error must not stop a result. Never put rules or database changes inside the guard. |
 | Store the current ability by row, not by copied score | An action always uses the current level. |
 
@@ -215,7 +224,7 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 
 **Rolls and sequences**
 
-- Start a sequence only when a sheet roll is dispatched. A drag can be cancelled, previewed or saved as a hotkey.
+- Start a sequence only when a sheet roll is dispatched. A drag can be cancelled, previewed or saved as a hotkey. The Run button's drag carries only the action's path in `sGurpsRun`, and the drop calls `AbilitySequenceManager.start`.
 - Only simple values survive a dice throw or a trip through the dice tower. The tower also drops targets.
 - A saved roll can carry data from an earlier sequence. A new manual roll must ignore it.
 - A suppressed roll never reports completion. Remove it from the step's targets first.
@@ -229,6 +238,7 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 
 **Damage, effects and prompts**
 
+- `nil` from `ActionInjury.getRollMode` means the GM's Off, which drops the check. A player's Off is `hold`. The two must stay distinct.
 - Condition group names are case-sensitive.
 - Never move or renumber damage rows. Waiting effect dice refer to their paths.
 - Apply uses the values from that click, never an earlier preview.

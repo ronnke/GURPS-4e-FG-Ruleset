@@ -152,14 +152,14 @@ resolveHeal(a, nil, roll)
 assert(#messages == 0)
 resolveHeal(a, b, roll)
 local msg = messages[1]
-assert(msg.nHeal == "4" and msg.sTargetNode == b.path and msg.sPrivateResult == "1")
+assert(msg.nHeal == "4" and msg.sSourceNode == a.path and msg.sTargetNode == b.path and msg.sPrivateResult == "1")
 local apply = handlers[msg.type]
 local applied, dead = 0, false
 ActionInjury.isDead = function() return dead end
 ActionInjury.deliverMessage = function(_, _, secret) assert(secret) end
 InjuryManager.getCurrentInjury = function() return 2 end
-InjuryManager.applyInjury = function(_, actor, pool, delta, label, _, secret)
-	assert(actor == b and pool == "FP" and delta == -2 and label == "Restore" and secret)
+InjuryManager.applyInjury = function(_, actor, pool, delta, label, _, secret, healer)
+	assert(healer == a and actor == b and pool == "FP" and delta == -2 and label == "Restore" and secret)
 	applied = applied + 1
 end
 Session.IsHost = false
@@ -176,7 +176,7 @@ msg.sPool, msg.nHeal = "FP", "-1"
 apply(msg)
 assert(applied == 1)
 OptionsManager.isOption = function(key, value) return key == "REVL" and value == "off" end
-ActionHeal.notifyApply(b, flat, 3)
+ActionHeal.notifyApply(a, b, flat, 3)
 assert(messages[2].sPrivateResult == "1", "GM-only roll disclosed the applied amount")
 OptionsManager.isOption = function() return false end
 print("PASS healing previews, recipient modifiers, caps, privacy and host validation")

@@ -166,7 +166,7 @@ function onRoll(rSource, rTarget, rRoll)
 	local nHeal = ActionHeal.getHealTotal(rRoll);
 	RollPresentationManager.present("healing", outputHealMessage, rSource, rTarget, rRoll, nHeal);
 	if nHeal > 0 then
-		ActionHeal.notifyApply(rTarget, rRoll, nHeal);
+		ActionHeal.notifyApply(rSource, rTarget, rRoll, nHeal);
 	end
 end
 
@@ -174,12 +174,13 @@ end
 -- Applying healing
 --
 
-function notifyApply(rTarget, rRoll, nHeal)
+function notifyApply(rSource, rTarget, rRoll, nHeal)
 	if not rTarget then
 		return;
 	end
 	AbilitySequenceManager.deliverApply({
 		type = ActionHeal.OOB_MSGTYPE_APPLYHEAL,
+		sSourceNode = ActorManager.getCreatureNodeName(rSource),
 		sTargetNode = ActorManager.getCreatureNodeName(rTarget),
 		sGurpsRecipient = rRoll.sGurpsRecipient,
 		sGurpsStep = rRoll.sGurpsStep,
@@ -193,20 +194,22 @@ end
 function handleApply(msgOOB)
 	local rTarget = ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sTargetNode);
 	if rTarget and AbilitySequenceManager.acceptApply(rTarget, msgOOB) then
-		ActionHeal.applyHeal(rTarget, msgOOB.sPool, msgOOB.nHeal, msgOOB.sLabel, msgOOB.sPrivateResult == "1");
+		ActionHeal.applyHeal(rTarget, msgOOB.sPool, msgOOB.nHeal, msgOOB.sLabel, msgOOB.sPrivateResult == "1",
+			ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sSourceNode));
 	end
 end
 
-function applyHeal(rTarget, sPool, nHeal, sLabel, bPrivateResult)
+function applyHeal(rTarget, sPool, nHeal, sLabel, bPrivateResult, rHealer)
 	nHeal = tonumber(nHeal) or 0;
 	if (sPool ~= ActionHeal.POOL_HP and sPool ~= ActionHeal.POOL_FP) or not (nHeal > 0 and nHeal < math.huge) then
 		return;
 	end
 	if ActionInjury.isDead(rTarget) then
-		ActionInjury.deliverMessage(rTarget, string.format(Interface.getString("heal_message_dead"), ActorManager.resolveDisplayName(rTarget)), bPrivateResult);
+		ActionInjury.deliverMessage(rTarget, Interface.getString("heal_message_dead"), bPrivateResult, nil, nil,
+			ActionsManagerGURPS4e.getInjurySender(rHealer, rTarget, bPrivateResult));
 		return;
 	end
-	InjuryManager.applyHealing(rTarget, sPool, nHeal, sLabel, bPrivateResult);
+	InjuryManager.applyHealing(rTarget, sPool, nHeal, sLabel, bPrivateResult, rHealer);
 end
 
 --

@@ -12,6 +12,9 @@ function modRoll()
 end
 
 function onRoll(rSource, _, rRoll)
+	if ContestPromptManager.answerFromDice(rSource, rRoll) then
+		return;
+	end
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
 	RollPresentationManager.presentRoll(rRoll, rMessage);
 end

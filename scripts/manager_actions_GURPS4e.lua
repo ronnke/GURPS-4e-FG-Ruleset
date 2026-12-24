@@ -9,6 +9,10 @@ MIN_EFFECTIVE_SKILL = 3;
 function onInit()
 	local fnGetGroups = ActionsManager.getTargetingGroups;
 	ActionsManager.getTargetingGroups = function(rSource, vPreTargeted, tRolls)
+		if tRolls and tRolls[1] and tRolls[1].sGurpsRun then
+			AbilitySequenceManager.start(DB.findNode(tRolls[1].sGurpsRun), vPreTargeted);
+			return {};
+		end
 		local tGroups = fnGetGroups(rSource, vPreTargeted, tRolls);
 		return ActionsManagerGURPS4e.onPostTargeting(rSource, tGroups, tRolls) or tGroups;
 	end
@@ -65,6 +69,16 @@ function withLockedModifiers(fn, ...)
 	end
 end
 
+function getDroppedCheck(draginfo)
+	if draginfo.getType() ~= "ability" then
+		return;
+	end
+	local rSource, tRolls = ActionsManager.decodeActionFromDrag(draginfo, false);
+	if rSource and #tRolls == 1 and not tRolls[1].sGurpsRun then
+		return rSource, tRolls[1];
+	end
+end
+
 function takeModifierStack()
 	local sDesc, nMod = ModifierStack.getStack(true);
 	return { sDesc = sDesc, nMod = nMod };
@@ -96,7 +110,26 @@ local function rollResolvedGroups(rSource, tActions, tStack)
 	return bUsed;
 end
 
+function answerWaitingCheck(rSource, tRolls, bSequence)
+	local rRoll = tRolls and #tRolls == 1 and tRolls[1];
+	if not rSource or not rRoll or rRoll.sType ~= "ability" or rRoll.bPreview or rRoll.sGurpsUse or rRoll.sGurpsStep
+			or rRoll.sGurpsContest or rRoll.tGurpsPartyStack then
+		return false;
+	end
+	if not InjuryRollPendingManager.answerFromSheet(rSource, rRoll) and not ActionContest.answerFromSheet(rSource, rRoll)
+			and not InjuryRollPendingManager.answerFromSheet(rSource, rRoll, true) then
+		return false;
+	end
+	if bSequence or AbilitySequenceManager.startsSequence(rSource, rRoll) then
+		RollPresentationManager.present("sequence notice", ChatManager.SystemMessage, Interface.getString("gurps_sequence_answered"));
+	end
+	return true;
+end
+
 function onPostTargeting(rSource, tGroups, tRolls)
+	if ActionsManagerGURPS4e.answerWaitingCheck(rSource, tRolls) then
+		return {};
+	end
 	if tRolls and AbilitySequenceManager.expandSheetContest(rSource, tRolls, tGroups) then
 		tGroups = { {} };
 	end
@@ -269,6 +302,19 @@ function applyOpeningCap(tContext, nLimit)
 	end
 end
 
+function replaceOpeningCap(tContext, nContestCap)
+	local nPrevious = tContext.tOpening.nTarget;
+	if tContext.nUncapped then
+		tContext.tOpening = ActionsManagerGURPS4e.getRollResult(tContext.tOpening.nTotal, tContext.nUncapped);
+		tContext.sOutcome = tContext.tOpening.bSuccess and "success" or "failure";
+		tContext.nUncapped = nil;
+	end
+	ActionsManagerGURPS4e.applyOpeningCap(tContext, math.min(nContestCap, tContext.nRollCap or nContestCap));
+	if tContext.tOpening.nTarget ~= nPrevious then
+		tContext.bReportCap = tContext.nUncapped ~= nil and nContestCap < (tContext.nRollCap or math.huge);
+	end
+end
+
 function prepareRollTarget(rRoll)
 	if not rRoll or (type(rRoll.nTarget) ~= "string") then
 		return;
@@ -312,6 +358,10 @@ local function setRollsSecret(tRolls)
 	end
 end
 
+function isTowerRequested()
+	return not Session.IsHost and Input.isControlPressed() and OptionsManager.isOption("TBOX", "on");
+end
+
 local function handleSecretRolls(draginfo, rActor, tRolls, rTarget)
 	if not Input.isControlPressed() then
 		return false;
@@ -320,7 +370,7 @@ local function handleSecretRolls(draginfo, rActor, tRolls, rTarget)
 		setRollsSecret(tRolls);
 		return false;
 	end
-	if draginfo or not OptionsManager.isOption("TBOX", "on") then
+	if draginfo or not ActionsManagerGURPS4e.isTowerRequested() then
 		return false;
 	end
 	ActionsManagerGURPS4e.sendRollsToTower(rActor, tRolls, rTarget);
@@ -387,6 +437,9 @@ function getAttackRoll(sType, sNode)
 end
 
 function prepareTowerRolls(rActor, tRolls, tTargets)
+	if tRolls[1] and tRolls[1].sGurpsRun then
+		return {};
+	end
 	if AbilitySequenceManager.expandSheetContest(rActor, tRolls, { tTargets or {} }) then
 		tTargets = nil;
 	end
@@ -747,12 +800,21 @@ function outputRollMessage(rRoll, rMessage)
 	end
 end
 
-function outputResultSummary(sSender, sText, bPublic)
+function isMixedFriendlyResult(rSource, rTarget)
+	return OptionsManager.getOption("SHRR") == "pconly" and ActorManager.isVisible(rTarget)
+		and ActorManager.isFaction(rSource, "friend") ~= ActorManager.isFaction(rTarget, "friend");
+end
+
+function outputResultSummary(sSender, sText, bPublic, sPlayerText)
 	local rMessage = { font = "chat_record_share", sender = sSender, text = sText, secret = not bPublic };
 	if bPublic then
 		Comm.deliverChatMessage(rMessage);
-	else
-		Comm.deliverChatMessage(rMessage, "");
+		return;
+	end
+	Comm.deliverChatMessage(rMessage, "");
+	local tUsers = sPlayerText and User.getActiveUsers() or {};
+	if #tUsers > 0 then
+		Comm.deliverChatMessage({ font = rMessage.font, sender = sSender, text = sPlayerText }, tUsers);
 	end
 end
 
@@ -764,21 +826,28 @@ function hideInjuryDetails(rTarget)
 	return rTarget ~= nil and not ActorManager.isFaction(rTarget, "friend");
 end
 
-function outputInjuryResult(rSource, rTarget, tApplyData)
-	local sTarget = ActorManager.resolveDisplayName(rTarget);
-	local rMessageGM = { font = "sheetlabel", icon = "action_damage" };
-	local rMessagePlayer = { font = "sheetlabel", icon = "action_damage" };
-	if tApplyData.sPool == "CP" then
-		rMessageGM.text = string.format(Interface.getString("damage_message_cp_gm"), tApplyData.nDelta, sTarget);
-		rMessagePlayer.text = string.format(Interface.getString("damage_message_cp"), sTarget);
-	elseif tApplyData.bHealing then
-		rMessageGM.text = string.format(Interface.getString("damage_message_healing_gm"), -tApplyData.nDelta, tApplyData.sPool, sTarget);
-		rMessagePlayer.text = string.format(Interface.getString("damage_message_healing"), sTarget);
-	else
-		rMessageGM.text = string.format(Interface.getString("damage_message_injury_gm"), tApplyData.nDelta, tApplyData.sPool, sTarget);
-		rMessagePlayer.text = string.format(Interface.getString("damage_message_injury"), sTarget);
+function getInjurySender(rSource, rTarget, bPrivateResult)
+	if not rSource or ActorManager.getCreatureNodeName(rSource) == ActorManager.getCreatureNodeName(rTarget)
+			or (not bPrivateResult and CombatManager.isCTHidden(ActorManager.getCTNode(rSource))) then
+		return ActorManager.resolveDisplayName(rTarget);
 	end
+	return AttackResultChat.getSender(rSource, rTarget);
+end
+
+function outputInjuryResult(rSource, rTarget, tApplyData)
 	local bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, tApplyData.bPrivateResult);
+	local sSender = ActionsManagerGURPS4e.getInjurySender(rSource or tApplyData.rHealer, rTarget, bPrivateResult);
+	local sKind = (tApplyData.sPool == "CP" and "cp") or (tApplyData.bHealing and "healing") or "injury";
+	local nAmount = (sKind == "healing") and -tApplyData.nDelta or tApplyData.nDelta;
+	local sHeader = Interface.getString("damage_message_" .. sKind .. "_tag") .. "\n";
+	local sFull = string.format(Interface.getString("damage_message_" .. sKind .. "_gm"), nAmount, tApplyData.sPool);
+	local sShort = Interface.getString("damage_message_" .. sKind);
+	if nAmount == 0 and sKind ~= "healing" then
+		sFull = Interface.getString("damage_message_" .. sKind .. "_none");
+		sShort = sFull;
+	end
+	local rMessageGM = { font = "sheetlabel", icon = "action_damage", sender = sSender, text = sHeader .. sFull };
+	local rMessagePlayer = { font = "sheetlabel", icon = "action_damage", sender = sSender, text = sHeader .. sShort };
 	local bFullToPlayers = not bPrivateResult and ActionsManager.getShowResultToPlayer(rSource, rTarget);
 	local bIncludesInjury = (tApplyData.sPool ~= "CP") or (tApplyData.tHit and tApplyData.tHit.bIncludesInjury);
 	local bShortOnly = bFullToPlayers and not tApplyData.bHealing and bIncludesInjury and
@@ -786,11 +855,10 @@ function outputInjuryResult(rSource, rTarget, tApplyData)
 	local bPrivateNotes = tApplyData.bPrivateNotes or ActionsManagerGURPS4e.hideInjuryDetails(rTarget);
 	local rMessageNotes;
 	if (tApplyData.sNotes or "") ~= "" then
-		local sNotes = string.format("( %s)", tApplyData.sNotes);
 		if bPrivateNotes and bFullToPlayers and not bShortOnly then
-			rMessageNotes = { font = rMessageGM.font, icon = rMessageGM.icon, text = sTarget .. " " .. sNotes, secret = true };
+			rMessageNotes = { font = rMessageGM.font, icon = rMessageGM.icon, sender = sSender, text = sHeader .. tApplyData.sNotes, secret = true };
 		else
-			rMessageGM.text = rMessageGM.text .. "\n" .. sNotes;
+			rMessageGM.text = rMessageGM.text .. "\n" .. tApplyData.sNotes;
 		end
 	end
 	ActionsManager.outputResult(bPrivateResult or bShortOnly, rSource, rTarget, rMessageGM, rMessagePlayer);

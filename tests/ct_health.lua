@@ -41,7 +41,6 @@ end
 entry.self = entry
 entry.getDatabaseNode = function() return ct end
 entry.link = {getValue = function() return "charsheet", "sheet" end}
-entry.sub_injuryrolls = {setVisible = function() end}
 entry.hps, entry.fps, entry.status = control(), control(), control()
 local function update(field, value)
     ct[field] = value

@@ -43,6 +43,7 @@
 			</label_charframetop>
 
 			<number_attribute name="strength" source="attributes.strength">
+				<rollable />
 				<rollable_attribute />
 				<stat>ST</stat>
 				<anchored to="contentanchor" position="insidetopleft" offset="20,0" width="40">
@@ -78,6 +79,7 @@
 			</number_charpointfield>
 
 			<number_attribute name="dexterity" source="attributes.dexterity">
+				<rollable />
 				<rollable_attribute />
 				<stat>DX</stat>
 				<anchored to="contentanchor" position="insidetopleft" offset="20,0" width="40">
@@ -96,6 +98,7 @@
 			</number_charpointfield>
 
 			<number_attribute name="will" source="attributes.will">
+				<rollable />
 				<rollable_attribute />
 				<stat>WILL</stat>
 				<anchored to="dexterity" offset="0,0" width="40">
@@ -115,6 +118,7 @@
 			</number_charpointfield>
 
 			<number_attribute name="intelligence" source="attributes.intelligence">
+				<rollable />
 				<rollable_attribute />
 				<stat>IQ</stat>
 				<anchored to="contentanchor" position="insidetopleft" offset="20,0" width="40">
@@ -133,6 +137,7 @@
 			</number_charpointfield>
 
 			<number_attribute name="perception" source="attributes.perception">
+				<rollable />
 				<rollable_attribute />
 				<stat>PER</stat>
 				<anchored to="intelligence" offset="0,0" width="40">
@@ -152,6 +157,7 @@
 			</number_charpointfield>
 
 			<number_attribute name="health" source="attributes.health">
+				<rollable />
 				<rollable_attribute />
 				<stat>HT</stat>
 				<anchored to="contentanchor" position="insidetopleft" offset="20,0" width="40">

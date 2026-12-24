@@ -29,6 +29,24 @@ queue.onInit()
 manual.onInit()
 injury.isRollNeeded = function() return true end
 injury.resolveCombatant = ActorManager.resolveActor
+do
+	local clear, remove, has = 0, injury.removeUnneededPending, EffectManager.hasCondition
+	manual.getPendingNodes = function() clear = clear + 1 return {} end
+	CombatManager.onTurnEndEvent(actor)
+	assert(clear == 0, "ending a turn cleared unanswered stun recovery")
+	CombatManager.onTurnStartEvent(actor)
+	assert(clear == 2, "starting a turn never checked for unanswered stun recovery")
+	local condition, cleared
+	EffectManager.hasCondition = function(_, name) return name == condition end
+	injury.removeUnneededPending = function(target) assert(target == actor) cleared = true end
+	GameManager.callEventFunctions("onEffectAdd", actor, {})
+	assert(not cleared)
+	condition = "Dead"
+	GameManager.callEventFunctions("onEffectAdd", actor, {})
+	assert(cleared)
+	injury.removeUnneededPending, EffectManager.hasCondition = remove, has
+	print("PASS turns look for unanswered stun recovery and marking a combatant dead clears its waiting checks")
+end
 injury.isOutcomeOfKind = function(s,k) return s=="valid" and k=="death" end
 injury.applyOutcome = function(a,s,path) table.insert(applied,{actor=a,outcome=s,path=path}) end
 local function send(m) assert(OOBManager.processOOBMessage(m)) end
@@ -112,14 +130,15 @@ pending.privatechat=1
 send(m)
 assert(#applied==3)
 pending.privatechat=0
+pending.malesonly=1
 send(m)
 assert(#applied==4 and applied[4].path==pending.path)
-m.type, m.sUser = manual.OOB_MSGTYPE_REMOVE, "Jo"
-send(m)
-assert(deleted==0)
-m.sUser="Pat"
-send(m)
-send(m)
+Session.IsHost=false
+manual.removePending(pending)
+assert(deleted==0 and #messages==0, "a player discarded a waiting check")
+Session.IsHost=true
+manual.removePending(pending)
+manual.removePending(pending)
 assert(deleted==1)
 local appliedAction
 local combatantID = "ct-original"
@@ -178,23 +197,43 @@ OptionsManager = {getOption = function(key) return key=="AUTOINJROLL" and "all" 
 local login
 User.addEventHandler = function(event,fn) assert(event=="onLogin") login=fn end
 injury.onTabletopInit()
-assert(not injury.getCombatantMode(actor, "death"), "unsynced player inherited GM automation")
+login("Pat",false)
+assert(injury.getCombatantMode(actor, "death")==injury.MODE_HOLD, "unsynced player inherited GM automation")
 injury.handleUserChoices({user="Pat"})
-assert(not injury.getCombatantMode(actor, "death"))
-for _,kind in ipairs({"death","knockdown","stun","mentalstun"}) do
-	assert(not injury.request(actor,kind,0))
+assert(injury.getCombatantMode(actor, "death")==injury.MODE_HOLD)
+do
+	local add, remind = manual.addPending, injury.remind
+	local held, reminded, before = {}, 0, #thrown
+	DB.getChildList = function() return {} end
+	manual.addPending = function(target,roll) assert(target==actor) table.insert(held,roll.sKind) end
+	injury.remind = function() reminded = reminded + 1 end
+	for i,kind in ipairs({"death","knockdown","stun","mentalstun"}) do
+		assert(injury.request(actor,kind,0)==injury.MODE_MANUAL and held[i]==kind and reminded==i)
+	end
+	assert(#thrown==before)
+	actor.owner = ""
+	OptionsManager.getOption = function(key) return key=="AUTOINJROLL" and "all" or "off" end
+	assert(not injury.request(actor,"death",0) and #held==4, "the GM's own Off queued a check")
+	actor.owner = "Pat"
+	OptionsManager.getOption = function() return "off" end
+	assert(not injury.request(actor,"death",0) and #held==4, "a check was held with injury resolution off")
+	OptionsManager.getOption = function(key) return key=="AUTOINJROLL" and "all" or "off" end
+	assert(injury.request(actor,"death",0) and #held==5, "the GM's Off dropped a player's check")
+	OptionsManager.getOption = function(key) return key=="AUTOINJROLL" and "all" or "on" end
+	manual.addPending, injury.remind, DB.getChildList = add, remind, nil
 end
+print("PASS a player's Off leaves each injury check waiting in the GM's tracker without dice, whatever the GM's own option")
 injury.handleUserChoices({user="Pat", INJROLLDEATH="on", INJROLLSTUN="prompt", INJROLLKD="off", INJROLLCONSC="prompt"})
 assert(injury.getRollMode(actor, "death") == injury.MODE_ROLL)
 assert(injury.getCombatantMode(actor, "stun")==injury.MODE_MANUAL)
 assert(injury.getCombatantMode(actor, "mentalstun")==injury.MODE_MANUAL)
 assert(injury.getCombatantMode(actor, "consciousness")==injury.MODE_MANUAL)
-assert(not injury.getCombatantMode(actor, "knockdown"))
+assert(injury.getCombatantMode(actor, "knockdown")==injury.MODE_HOLD)
 User.getActiveUsers = function() return {"Jo"} end
 login("Pat",false)
 assert(injury.getRollMode(actor, "knockdown") == injury.MODE_ROLL, "a disconnected player's choices overrode the GM")
 User.getActiveUsers = activeUsers
-assert(not injury.getCombatantMode(actor, "death"), "a reconnect reused the previous session's choices")
+assert(injury.getCombatantMode(actor, "death")==injury.MODE_HOLD, "a reconnect reused the previous session's choices")
 OptionsManager = options
 print("PASS player automation choices apply only while the owner is connected")
 
@@ -244,6 +283,28 @@ assert(not appliedAction, "a passive contest response asked for a consciousness 
 consciousness.onStrenuousActionResolved(actor, nil, {sType="ability"})
 assert(appliedAction)
 print("PASS only the combatant's own actions ask for a consciousness roll afterwards")
+OptionsManager.getOption = function(key) return key == "CONSCROLL" and "before" or "prompt" end
+for _,host in ipairs({true, false}) do
+	Session.IsHost = host
+	for _,mode in ipairs({injury.MODE_MANUAL, injury.MODE_HOLD}) do
+		injury.getRollMode = function() return mode end
+		appliedAction = false
+		local count = #messages
+		local held = consciousness.holdIfRequired(actor, {{sType="ability"}}, noop)
+		assert(held == (mode == injury.MODE_MANUAL), "Off held the player's action")
+		if not held then
+			assert(not appliedAction and #messages == count)
+			consciousness.onStrenuousActionResolved(actor, nil, {sType="ability"})
+		end
+		if host then
+			assert(appliedAction)
+		else
+			assert(table.remove(messages).sActor == actor.path and #messages == count)
+		end
+	end
+end
+Session.IsHost, injury.getRollMode = true, function() return injury.MODE_MANUAL end
+print("PASS a player's Off lets the action go ahead and asks for the consciousness check afterwards")
 
 CombatManager.isActive = function() return true end
 EffectManagerGURPS4e.getEffectConditionGroups = function() return {Posture=true} end

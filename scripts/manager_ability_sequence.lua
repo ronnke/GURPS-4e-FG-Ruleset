@@ -670,6 +670,10 @@ local function getSheetSequence(rSource, rRoll)
 	end
 end
 
+function startsSequence(rSource, rRoll)
+	return rRoll.bGurpsSheetRoll and getSheetSequence(rSource, rRoll) ~= nil;
+end
+
 function prepareSheetRoll(rSource, rTarget, rRoll)
 	local node = getSheetSequence(rSource, rRoll);
 	if node then
@@ -743,12 +747,26 @@ local function getOpeningRoll(tAction, rSource)
 	return nil, true;
 end
 
-function start(node)
-	if not node or not isCustom(node) then
-		return;
+local function getRunner(node)
+	local rSource = node and isCustom(node) and ActorManagerGURPS4e.resolveActor(node);
+	if rSource and (Session.IsHost or RequestManager.ownsPC(rSource)) then
+		return rSource;
 	end
-	local rSource = ActorManagerGURPS4e.resolveActor(node);
-	if not RequestManager.ownsPC(rSource) and not (Session.IsHost and rSource) then
+end
+
+function encodeDrag(node, draginfo)
+	local rSource = getRunner(node);
+	if rSource then
+		local rRoll = { sType = "ability", sDesc = AbilityActionManager.getActionName(node), aDice = {}, nMod = 0, sGurpsRun = DB.getPath(node) };
+		ActionsManager.encodeActionForDrag(draginfo, rSource, rRoll.sType, { rRoll });
+		draginfo.setIcon("action_sequence");
+		return true;
+	end
+end
+
+function start(node, rTarget)
+	local rSource = getRunner(node);
+	if not rSource then
 		return;
 	end
 	local tAction = readAction(node);
@@ -760,20 +778,23 @@ function start(node)
 			return;
 		end
 	end
+	if rRoll and not ActionsManagerGURPS4e.isTowerRequested() and ActionsManagerGURPS4e.answerWaitingCheck(rSource, { rRoll }, true) then
+		return;
+	end
 	if rRoll and not bSkipCheck and tAction.nodeContest then
-		local tTargets = ModifierStack.getTargeting() and TargetingManager.getFullTargets(rSource) or {};
+		local tTargets = rTarget and { rTarget } or (ModifierStack.getTargeting() and TargetingManager.getFullTargets(rSource)) or {};
 		local tRolls = contestOpeners(tAction, rSource, rRoll, tTargets);
 		ActionsManagerGURPS4e.performMultiAction(nil, rSource, "ability", tRolls);
 		return;
 	end
-	rRoll = beginUse(tAction, rSource, rRoll, bSkipCheck);
+	rRoll = beginUse(tAction, rSource, rRoll, bSkipCheck, rTarget);
 	if not rRoll then
 		return;
 	end
 	if bSkipCheck then
 		AbilitySequenceManager.onCheck(rSource, rRoll, "success");
 	else
-		ActionsManagerGURPS4e.performAction(nil, rSource, rRoll);
+		ActionsManagerGURPS4e.performMultiAction(nil, rSource, rRoll.sType, { rRoll }, rTarget);
 	end
 end
 
@@ -971,7 +992,8 @@ function handleResult(msg, bLocal, rOpening)
 	if not ActionContest.isEnabled(rSource) then
 		return;
 	end
-	tContext.bReportCap = not bLocal and tContext.nUncapped ~= nil and tUse.nCap ~= AbilityActionManager.getRollCap(tAction.nodeFirst);
+	tContext.nRollCap = AbilityActionManager.getRollCap(tAction.nodeFirst);
+	tContext.bReportCap = not bLocal and tContext.nUncapped ~= nil and tUse.nCap ~= tContext.nRollCap;
 	local sOpponent = ActorManager.getCreatureNodeName(tTargets[1]);
 	local function validateContest(sAbility, bPrivateRoll)
 		local rActor, tCurrent, tCurrentTargets = validateUse(tUse, msg);
@@ -997,7 +1019,8 @@ function handleResult(msg, bLocal, rOpening)
 		dispatchBranch(tUse, tContext, rActor, readAction(nodeAction), tCurrentTargets, bPrivate or bSecretOpening);
 	end
 	local rOpeningRoll = getOpeningRoll(tAction, rSource);
-	ActionContest.start(rSource, tTargets[1], tAction.nodeContest, tContext, bPrivate, validateContest, finishContest, rOpeningRoll);
+	local sAction = rOpeningRoll and rOpeningRoll.sTargetDesc or AbilityActionManager.getActionName(tAction.node);
+	ActionContest.start(rSource, tTargets[1], tAction.nodeContest, tContext, bPrivate, validateContest, finishContest, sAction);
 end
 
 function getQueuedRoll(rSource, tTargets, rRoll, sTargeting)

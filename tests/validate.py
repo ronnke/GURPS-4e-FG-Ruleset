@@ -69,11 +69,16 @@ def validate(files, core, compile_lua):
                 if key in ("textres", "nameres", "tooltipres", "tabres", "labelres", "labelsres",
                            "tooltipsres", "defaultlabelres", "defaulttooltipres"):
                     used_strings.update(part for part in value.split("|") if part)
-                if key in ("icon", "normal", "pressed", "hover", "disabled") and value and value not in icons:
+                if e.tag == "cursor":
+                    if value and value not in ("hand", "arrow"):
+                        raise AssertionError(f"{path}: unknown cursor {value}")
+                elif key in ("icon", "normal", "pressed", "hover", "disabled") and value and value not in icons:
                     raise AssertionError(f"{path}: unknown icon {value}")
             if e.tag == "script" and e.text and e.text.strip():
                 compile_lua(e.text, path)
                 used_strings.update(literal_strings(e.text))
+
+    check_rollable_cursors(layers, docs)
 
     for path in files:
         if path.endswith(".lua"):
@@ -87,6 +92,24 @@ def validate(files, core, compile_lua):
     if used_strings - strings:
         raise AssertionError(f"Missing strings {sorted(used_strings - strings)}")
     return f"{len(managers)} managers, {len(docs)} XML files, {len(used_strings)} string resources"
+
+
+def check_rollable_cursors(layers, docs):
+    """A rollable number uses CoreRPG's rollable tag. Any other rollable control sets the hand itself."""
+    templates = {e.get("name"): e[0] for root in layers for e in root.findall("template") if len(e)}
+    for path, root in docs.items():
+        for control in (e for sheet in root.iter("sheetdata") for e in sheet):
+            settings, base = list(control), control
+            while base.tag in templates:
+                base = templates[base.tag]
+                settings.extend(base)
+            tags = {e.tag for e in settings}
+            if "button_run_action" != control.tag and not any(tag.startswith("rollable_") for tag in tags):
+                continue
+            hand = any(e.tag == "cursor" and e.get("hover") == "hand" for e in settings)
+            number = base.tag in ("numberfield", "numbercontrol")
+            if hand == number or ("rollable" in tags) != number:
+                raise AssertionError(f"{path}: {control.get('name')} has no hand pointer or sets it twice")
 
 
 def literal_strings(source):

@@ -28,6 +28,7 @@
 			<anchor_ct_section name="anchor_section" />
 
 			<number_ct_ability name="strength" source="attributes.strength">
+				<rollable />
 				<rollable_attribute />
 				<stat>ST</stat>
 				<anchored to="anchor_section">
@@ -44,6 +45,7 @@
 			</label_ct_ability>
 
 			<number_ct_ability name="dexterity" source="attributes.dexterity">
+				<rollable />
 				<rollable_attribute />
 				<stat>DX</stat>
 				<anchored to="strength" position="righthigh" offset="15,0" />
@@ -57,6 +59,7 @@
 			</label_ct_ability>
 
 			<number_ct_ability name="intelligence" source="attributes.intelligence">
+				<rollable />
 				<rollable_attribute />
 				<stat>IQ</stat>
 				<anchored to="dexterity" position="righthigh" offset="15,0" />
@@ -70,6 +73,7 @@
 			</label_ct_ability>
 
 			<number_ct_ability name="health" source="attributes.health">
+				<rollable />
 				<rollable_attribute />
 				<stat>HT</stat>
 				<anchored to="intelligence" position="righthigh" offset="15,0" />
@@ -83,6 +87,7 @@
 			</label_ct_ability>
 
 			<number_ct_ability name="will" source="attributes.will">
+				<rollable />
 				<rollable_attribute />
 				<stat>WILL</stat>
 				<anchored to="health" position="righthigh" offset="15,0" />
@@ -96,6 +101,7 @@
 			</label_ct_ability>
 
 			<number_ct_ability name="perception" source="attributes.perception">
+				<rollable />
 				<rollable_attribute />
 				<stat>PER</stat>
 				<anchored to="will" position="righthigh" offset="15,0" />
@@ -174,6 +180,7 @@
 
 			<string_ct_ability name="sthp" source="sthp">
 				<rollable_attribute />
+				<cursor hover="hand" />
 				<stat>ST</stat>
 				<anchored to="anchor_section" width="50">
 					<top anchor="bottom" relation="relative" offset="15" />
@@ -199,6 +206,7 @@
 
 			<string_ct_ability name="ht" source="ht">
 				<rollable_attribute />
+				<cursor hover="hand" />
 				<stat>HT</stat>
 				<anchored to="hndsr" position="righthigh" offset="15,0" />
 				<description textres="ct_label_health" />
@@ -295,6 +303,7 @@
 				</anchored>
 			</anchor_ct_defense>
 			<number_ct_ability name="dodge" source="combat.dodge">
+				<rollable />
 				<rollable_dodge />
 				<anchored to="anchor_dodge" position="insidetopleft" />
 				<description textres="ct_label_dodge" />
@@ -317,6 +326,7 @@
 				<anchored to="anchor_dodge" position="righthigh" offset="15,0" />
 			</anchor_ct_defense>
 			<number_ct_ability name="parry" source="combat.parry">
+				<rollable />
 				<rollable_parry />
 				<anchored to="anchor_parry" position="insidetopleft" />
 				<description textres="ct_label_parry" />
@@ -339,6 +349,7 @@
 				<anchored to="anchor_parry" position="righthigh" offset="15,0" />
 			</anchor_ct_defense>
 			<number_ct_ability name="block" source="combat.block">
+				<rollable />
 				<rollable_block />
 				<anchored to="anchor_block" position="insidetopleft" />
 				<description textres="ct_label_block" />
@@ -470,6 +481,7 @@
 				<anchored to="isteps" position="righthigh" offset="4,0" width="20" height="20" />
 				<invisible />
 				<icon normal="button_roll" pressed="button_roll_down" />
+				<cursor hover="hand" />
 				<rollable_button_linkedability />
 				<tooltip textres="gurps_action_roll_only" />
 				<script file="campaign/scripts/campaign_rollable.lua" />
@@ -557,6 +569,7 @@
 				</anchored>
 			</anchor_ct_defense>
 			<number_ct_ability name="dodge" source="dodge">
+				<rollable />
 				<rollable_dodge />
 				<anchored to="anchor_dodge" position="insidetopleft" />
 				<description textres="ct_label_dodge" />

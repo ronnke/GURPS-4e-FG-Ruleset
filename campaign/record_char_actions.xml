@@ -45,9 +45,13 @@
 			<invisible />
 			<icon normal="button_action_execute" pressed="button_action_execute_down" />
 			<tooltip textres="gurps_sequence_run_hint" />
+			<cursor hover="hand" />
 			<script>
 				function onButtonPress()
 					AbilitySequenceManager.start(window.getDatabaseNode());
+				end
+				function onDragStart(_, _, _, draginfo)
+					return AbilitySequenceManager.encodeDrag(window.getDatabaseNode(), draginfo);
 				end
 			</script>
 		</buttoncontrol>
@@ -141,6 +145,7 @@
 	<template name="button_gurps_action">
 		<buttoncontrol>
 			<icon normal="button_roll" pressed="button_roll_down" />
+			<cursor hover="hand" />
 			<rollable_button_abilityaction />
 			<script file="campaign/scripts/campaign_rollable.lua" />
 		</buttoncontrol>
@@ -260,6 +265,7 @@
 				<anchored to="isteps" position="righthigh" offset="4,0" width="20" height="20" />
 				<invisible />
 				<icon normal="button_roll" pressed="button_roll_down" />
+				<cursor hover="hand" />
 				<rollable_button_linkedability />
 				<tooltip textres="gurps_action_roll_only" />
 				<script file="campaign/scripts/campaign_rollable.lua" />

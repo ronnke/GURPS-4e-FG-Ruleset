@@ -21,11 +21,9 @@ function onInit()
 		super.onInit();
 	end
 
-	local tKind, bButton = getKind();
-	if tKind and not bButton then
+	if isRollable() and not rollable then
 		addBitmapWidget("field_rollable").setPosition("bottomleft", -1, -4);
 	end
-	setHoverCursor(tKind and "hand" or "arrow");
 end
 
 function update(bReadOnly)

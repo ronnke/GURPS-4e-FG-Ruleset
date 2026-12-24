@@ -22,7 +22,7 @@ end
 
 function isPublic(rAttacker, rDefender, bSecret)
 	return not bSecret and ActorManager.isVisible(rAttacker)
-		and ActionsManager.getShowResultToPlayer(rAttacker, rDefender);
+		and (ActionsManager.getShowResultToPlayer(rAttacker, rDefender) or ActionsManagerGURPS4e.isMixedFriendlyResult(rAttacker, rDefender));
 end
 
 function onTabletopInit()

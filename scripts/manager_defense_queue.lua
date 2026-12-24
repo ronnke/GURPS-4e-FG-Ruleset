@@ -100,6 +100,16 @@ local function getDefenseRequirement(tAttack)
 	return false;
 end
 
+local function remind(rDefender, rAttacker, sWeapon, bPrivate)
+	local sAttack = ActorManager.resolveDisplayName(rAttacker);
+	if sWeapon ~= "" then
+		sAttack = string.format("%s: %s", sAttack, sWeapon);
+	end
+	local sUser = RequestManager.getActiveOwner(rDefender);
+	ActionInjury.deliverRequest(rDefender, AttackResultChat.getSender(rAttacker, rDefender), Interface.getString("defense_message_tag"),
+		string.format(Interface.getString("defense_message_request"), sAttack), bPrivate or not sUser, sUser);
+end
+
 local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 	if type(sDefender) ~= "string" or not UtilityManager.isPathMatch(sDefender, CombatManager.CT_COMBATANT_PATH) then
 		return;
@@ -169,6 +179,9 @@ local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 	end
 	if bTracker then
 		WindowManagerGURPS4e.showPendingAction(DB.getPath(nodePending), sDefender, "sub_defenses");
+	end
+	if AttackResolutionManager.isEnabled(rAttacker) then
+		RollPresentationManager.present("defense request", remind, rDefender, rAttacker, sWeapon, bPrivateDefense);
 	end
 end
 
@@ -509,22 +522,8 @@ function cancelPendingRoll(sPending)
 	end
 end
 
-local function reportUndefended(nodePending)
-	local rDefender = DefenseQueueManager.getDefender(nodePending);
-	local rAttacker = ActorManager.resolveActor(DB.getValue(nodePending, "attacker", ""));
-	if rDefender and rAttacker then
-		local sMessage = string.format(Interface.getString("defense_message_undefended"),
-			ActorManager.resolveDisplayName(rDefender), ActorManager.resolveDisplayName(rAttacker));
-		ActionInjury.deliverMessage(rDefender, sMessage,
-			ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender, DB.getValue(nodePending, "privatechat", 0) == 1));
-	end
-end
-
 local function closePending(nodePending, rRoll, bAnswered)
 	if Session.IsHost and nodePending then
-		if rRoll and rRoll.bUndefended then
-			reportUndefended(nodePending);
-		end
 		local sPending = DB.getPath(nodePending);
 		DefensePromptManager.withdraw(DB.getName(nodePending));
 		DefenseQueueManager.cancelPendingRoll(sPending);

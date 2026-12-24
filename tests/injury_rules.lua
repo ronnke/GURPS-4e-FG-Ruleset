@@ -91,7 +91,7 @@ do
 	local result = calculate(hit)
 	assert(result.nBluntTrauma == 2 and result.nKnockback == 2 and result.nWounding == 1)
 	hit.nInjury, hit.nKnockback, hit.nBluntTrauma = result.nInjury, result.nKnockback, result.nBluntTrauma
-	assert(injury.getInjuryMessage(hit, "") == "ct_damage_blunttrauma; Knockback 2 yards; ")
+	assert(injury.getInjuryMessage(hit, "") == "ct_damage_blunttrauma; Knockback 2 yards")
 	hit.tPools = injury.getInjuryPools("cut")
 	local function withEffects(effects)
 		effects.nDR, effects.nVuln, effects.nReduce, effects.tNotes = 0, effects.nVuln or 1, effects.nReduce or 1, {}
