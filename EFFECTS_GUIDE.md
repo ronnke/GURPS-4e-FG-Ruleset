@@ -77,7 +77,7 @@ Name; TAG(filter)(filter): amount; TAG: amount IF condition
 |---|---|
 | `ATK(mele): +2` | Unknown keyword. Quote it if it is a name. |
 | `ATK(melee: +2`, `ATK(melee,): +2` | A bracket is missing, or a filter is empty. |
-| `ATK(melee): +2 torso` | Nothing may follow the amount except rounding or a condition. |
+| `ATK(melee): +2 torso`, `DR: 4/2` | Nothing may follow the amount except rounding or a condition. |
 | `COST: 5 Power Stone` | The name of a resource needs quotes. |
 
 ### Amounts and order

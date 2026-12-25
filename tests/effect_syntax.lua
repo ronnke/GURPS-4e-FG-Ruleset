@@ -425,7 +425,7 @@ local mistakes = {
 	{"ATK(meele): +2", "filter"}, {"MOVE(self): 1", "filter"}, {"ATK(cut): 1", "filter"}, {"ATK(melee: +2", "bracket"}, {'ATK("Kick): -2', "quote"},
 	{"ATK(): +2", "empty"}, {"ATK(melee,): +2", "empty"}, {"IMMUNE()", "empty"}, {'ATK(""): 1', "empty"}, {"ATK(!): 1", "empty"},
 	{"ATK: 1 per die", "text"}, {"DMG: 2 or 3", "text"}, {"DMG: 1 per 0 dice", "text"}, {"DMG: 1d or 1 per die", "text"}, {"@DMG: 1 per die", "text"},
-	{"ATK(melee)", "noamount"}, {"ATK(melee):", "noamount"}, {"ATK(melee) IF Prone", "noamount"}, {"ATK(melee): +2 torso", "text"}, {"ATK: +2 melee", "text"}, {"DR: 4 torso, cut", "text"}, {"ATK: disabled ranged", "text"}, {"ATK: melee", "amount"}, {"IMMUNE(tox) skull", "text"}, {"IMMUNE: tox", "text"}, {"DR(cut): =5", "amount"},
+	{"ATK(melee)", "noamount"}, {"ATK(melee):", "noamount"}, {"ATK(melee) IF Prone", "noamount"}, {"ATK(melee): +2 torso", "text"}, {"ATK: +2 melee", "text"}, {"DR: 4 torso, cut", "text"}, {"ATK: disabled ranged", "text"}, {"ATK: melee", "amount"}, {"IMMUNE(tox) skull", "text"}, {"IMMUNE: tox", "text"}, {"DR(cut): =5", "amount"}, {"DR: 4/2", "amount"}, {"DR(torso): 4 / 2 IF Prone", "amount"}, {"DMG: 1d/2", "amount"},
 	{"DR(torso (cut)): 1", "nested"}, {"ATK: +1 IF Prone IFT Prone", "condition"},
 	{"COST: 1", "nopool"}, {"COST: 5 Power Stone", "pool"}, {"COST: 5 fp Power", "then"}, {"COST: 5 fp then", "then"}, {"COST(fp): 1", "afteramount"}, {"TAKEDMG(burn): 1d", "afteramount"},
 	{"COST(attack): 1 fp", "needsuse"}, {"COST(attack): 1 fp on turn", "needsuse"}, {"COST(death): 1 hp on use", "hurtroll"}, {"COST: 1 fp on end", "timing"}, {"COST: -1 fp", "amount"}, {"COST: x2 fp", "amount"},
@@ -464,3 +464,26 @@ local scored = {sName='dr: [will/5]; Atk("Kick [Low]"): [dx]; Note: [will/5]; CO
 ActorEffectManager.evalEffectTags(bearer, scored)
 assert(scored.sName == 'DR: 2; ATK("Kick [Low]"): 13; Note: [will/5]; COST: 13 fp on turn', scored.sName)
 print("PASS bracket values are worked out in any case and save the tag in capitals")
+
+case("conditions are checked once each, and only in effects with a part the roll asks for", function()
+	-- Fantasy Grounds nodes are not tables, so a deep copy keeps them.
+	local copyDeep, onConditionCheck, checks = UtilityManager.copyDeep, EffectQueryManager.onConditionCheck, 0
+	UtilityManager.copyDeep = function(v)
+		return (type(v) == "table") and not v.path and copyDeep(v) or v
+	end
+	EffectQueryManager.onConditionCheck = function(...)
+		checks = checks + 1
+		return onConditionCheck(...)
+	end
+	local melee = attack("sword", "melee")
+	local function expect(count, result, ...)
+		nodes[bearer], checks = {}, 0
+		for i,label in ipairs({...}) do nodes[bearer][i] = effect(label, {path="condition" .. i}) end
+		local text = melee(bearer, other)
+		assert(text == result and checks == count, text .. " after " .. checks .. " condition checks")
+	end
+	expect(4, "12+4", "A; ATK: +1 IF !Drunk", "B; ATK: +1 IF !Drunk", "C; ATK: +1 IF !Drunk", "D; ATK: +1 IF !Drunk")
+	expect(4, "12+4", "A; IF: !Drunk; ATK: +1", "B; IF: !Drunk; ATK: +1", "C; IF: !Drunk; ATK: +1", "D; IF: !Drunk; ATK: +1")
+	expect(1, "12+1", "A; ATK: +1 IF Drunk", "Drunk; DEF: -1 IF !Tipsy", "B; DR: 1 IF Drunk")
+	expect(0, "12", "A; DEF: +1 IF !Drunk", "Drunk; DEF: -1 IF !Tipsy", "B; DR: 1 IF Drunk")
+end)

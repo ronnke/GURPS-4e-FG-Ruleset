@@ -153,7 +153,7 @@ end
 
 function handleApply(msgOOB)
 	local rTarget = ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sTargetNode);
-	if rTarget and ((msgOOB.sKind == ActionPool.TYPE_COST) or (msgOOB.sKind == ActionPool.TYPE_GAIN)) then
+	if rTarget and ActionPool.isPoolType(msgOOB.sKind) then
 		ActionPool.apply(ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sSourceNode), rTarget, msgOOB.sKind, msgOOB.nTotal,
 			msgOOB.sPools, msgOOB.sLabel, msgOOB.sPrivateResult == "1");
 	end

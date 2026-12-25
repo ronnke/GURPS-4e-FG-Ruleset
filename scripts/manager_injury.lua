@@ -46,10 +46,7 @@ local _tTagOnlyTypes = { dkb = true, nkb = true, dbt = true, nbt = true, sur = t
 local _tSmallWoundTypes = { imp = true, ["pi-"] = true, pi = true, ["pi+"] = true, ["pi++"] = true };
 local _tBluntTraumaPoints = { cr = 5, cut = 10, imp = 10, ["pi-"] = 10, pi = 10, ["pi+"] = 10, ["pi++"] = 10 };
 local _tDoubleBluntTraumaPoints = { cr = 5, cut = 5, imp = 5, ["pi-"] = 5, pi = 5, ["pi+"] = 5, ["pi++"] = 5, burn = 10, cor = 10 };
-local _tToleranceOptions = {
-	Diffuse = { noBrain = true, noVitals = true, noBlood = true },
-	Homogeneous = { noBrain = true, noVitals = true },
-};
+local _tNoHeadOrVitals = { Homogeneous = true, Diffuse = true };
 local _tHardenedStep = { [0] = 100, [100] = 10, [10] = 5, [5] = 3, [3] = 2, [2] = 1 };
 local _tCrippleDivisor = { Arm = 2, Leg = 2, Hand = 3, Foot = 3 };
 local _tHeadAndVitals = { Skull = true, Face = true, Eye = true, ["Eye Only"] = true, Vitals = true };
@@ -79,20 +76,7 @@ function getInjuryPools(sDamageType)
 	return tPools;
 end
 
-function getWoundModifier(sDamageType, sHitLocation, sInjuryTolerance, tOptions)
-	tOptions = tOptions or {};
-	if tOptions.noBrain and (sHitLocation == "Skull") then
-		sHitLocation = "Other";
-	elseif tOptions.noBrain and (sHitLocation == "Eye") then
-		sHitLocation = "Face";
-	end
-	if (tOptions.noHead and ((sHitLocation == "Skull") or (sHitLocation == "Face")))
-		or (tOptions.noEyes and (sHitLocation == "Eye"))
-		or (tOptions.noNeck and (sHitLocation == "Neck"))
-		or (tOptions.noVitals and (sHitLocation == "Vitals")) then
-		sHitLocation = "Other";
-	end
-
+function getWoundModifier(sDamageType, sHitLocation, sInjuryTolerance)
 	local tByLocation = DataCommon.aWoundsData[sDamageType];
 	local tByTolerance = tByLocation and (tByLocation[sHitLocation] or tByLocation["Other"] or tByLocation["All"]);
 	return tByTolerance and tByTolerance[sInjuryTolerance] or 1;
@@ -128,11 +112,11 @@ local function getInjuryCap(tHit, tTypes, tIs)
 	return bSmallWound and 1 or 2;
 end
 
-local function getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance, tOptions)
+local function getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance)
 	local nHighest = nil;
 	for _,sType in ipairs(tTypes) do
 		if DataCommon.aWoundsData[sType] then
-			local nModifier = InjuryManager.getWoundModifier(sType, sHitLocation, sInjuryTolerance, tOptions);
+			local nModifier = InjuryManager.getWoundModifier(sType, sHitLocation, sInjuryTolerance);
 			if not nHighest or (nModifier > nHighest) then
 				nHighest = nModifier;
 			end
@@ -218,7 +202,6 @@ end
 
 function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	local sHitLocation, sInjuryTolerance = tHit.sHitLocation, tHit.sInjuryTolerance;
-	local tOptions = _tToleranceOptions[sInjuryTolerance] or {};
 	local tTypes = StringManagerGURPS4e.splitDamageTypes(tHit.sDamageType);
 	local tIs = {};
 	for _,sType in ipairs(tTypes) do
@@ -239,13 +222,13 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	end
 
 	local nDivisor = InjuryManager.applyHardened(tHit.nDivisor, tHit.sHardened);
-	local nSkullDR = ((sHitLocation == "Skull") and not tOptions.noBrain) and 2 or 0;
+	local nSkullDR = ((sHitLocation == "Skull") and not _tNoHeadOrVitals[sInjuryTolerance]) and 2 or 0;
 	local nDR = getEffectiveDR(math.max(0, tHit.nDR + tEffects.nDR + nSkullDR), nDivisor);
 
 	local nPenetrating = math.max(0, nDamage - nDR);
 	local nBluntTrauma = getBluntTrauma(tHit, tTypes, tIs, nDamage, nDivisor, tEffects.nDR);
-	local nWounding = (nBluntTrauma > 0) and 1 or getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance, tOptions);
-	local nIncendiary = tIs.inc and roundInjury(math.max(0, 1 - nDR) * InjuryManager.getWoundModifier("burn", sHitLocation, sInjuryTolerance, tOptions)) or 0;
+	local nWounding = (nBluntTrauma > 0) and 1 or getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance);
+	local nIncendiary = tIs.inc and roundInjury(math.max(0, 1 - nDR) * InjuryManager.getWoundModifier("burn", sHitLocation, sInjuryTolerance)) or 0;
 	local nVuln = (nBluntTrauma == 0) and tEffects.nVuln or 1;
 	local nInjury = roundInjury(nPenetrating * nVuln * nWounding, tEffects.sVulnRound) + roundInjury(nIncendiary * nVuln, tEffects.sVulnRound) + nBluntTrauma;
 
@@ -339,7 +322,7 @@ function getWoundEffects(tWound)
 		return tResult;
 	end
 
-	local bNoHeadOrVitals = _tToleranceOptions[tWound.sInjuryTolerance] ~= nil;
+	local bNoHeadOrVitals = _tNoHeadOrVitals[tWound.sInjuryTolerance];
 	local bEye = (sLocation == "Eye") or (sLocation == "Eye Only");
 	local nCripple = getCrippleThreshold(sLocation, nHP);
 	local nMajorWound = math.floor(nHP / 2) + 1;

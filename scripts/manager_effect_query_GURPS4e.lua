@@ -58,9 +58,27 @@ function getAttributeTag(sAttribute)
 	return _tAttributeTags[StringManager.trim(sAttribute or ""):lower()];
 end
 
+local function isQueriedPart(tCompData, tCheckData)
+	if not tCheckData.tEffectsData then
+		return true;
+	elseif tCheckData.bFullText then
+		return tCompData.original:lower() == tCheckData.sEffectTag:lower();
+	end
+	return tCompData.type == tCheckData.sEffectTag;
+end
+
+function hasQueriedPart(tEffectData, tCheckData)
+	for _,tCompData in ipairs(EffectManager.parseEffectComps(tEffectData)) do
+		if isQueriedPart(tCompData, tCheckData) then
+			return true;
+		end
+	end
+	return false;
+end
+
 function checkPartCondition(tCompData, tEffectData, tCheckData)
 	local tCondition = tCompData and tCompData.tCondition;
-	if not tCondition then
+	if not tCondition or not isQueriedPart(tCompData, tCheckData) then
 		return true;
 	elseif tCheckData.bSkipConditionals then
 		return false;

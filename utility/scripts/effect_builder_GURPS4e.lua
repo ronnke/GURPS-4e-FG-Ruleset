@@ -80,6 +80,7 @@ function loadEffect()
 	_bChangedElsewhere = false;
 	self.setModelName();
 	self.rebuildParts(1);
+	self.refreshPreview();
 end
 
 function onLabelChanged()
@@ -162,7 +163,6 @@ function rebuildParts(nSelect)
 		cList.createWindow().setPart(nIndex, tPart);
 	end
 	cList.applySort();
-	self.refreshPartRows();
 	self.selectPart(math.min(nSelect or _nSelected, #_tModel.tParts));
 end
 
@@ -171,7 +171,6 @@ function refreshPartRows()
 		local nIndex = w.getIndex();
 		w.refresh(EffectBuilderManager.isGated(_tModel, nIndex), nIndex == _nSelected);
 	end
-	self.refreshPreview();
 end
 
 function selectPart(nIndex)

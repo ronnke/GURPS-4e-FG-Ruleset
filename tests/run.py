@@ -514,7 +514,7 @@ def load_suite(suite, repeat=False):
         assert controls.find("*[@name='run']/anchored").get("to") == "isteps"
         assert controls.find("*[@name='abilityroll']/anchored").get("to") == "isteps"
         assert controls.find("*[@name='abilityroll']/rollable_button_linkedability") is not None
-        icons = controls.find("list_ct_action_parts[@name='icons']")
+        icons = controls.find("list_gurps_configured_steps[@name='icons']")
         assert icons.find("anchored/left").get("parent") == "isteps"
         icon = actions.find(f"windowclass[@name='{icons.findtext('class')}']")
         assert icon.get("copy") == "gurps_action_icon"
@@ -531,12 +531,11 @@ def load_suite(suite, repeat=False):
         panel = controls.find("sub_content_section_top[@name='editor']")
         assert panel.find("invisible") is not None
         steps = tracker.find(f"windowclass[@name='{panel.findtext('class')}']/sheetdata")
-        assert steps.findtext("list_ct_action_parts[@name='list']/class") == "gurps_ability_action"
+        assert steps.findtext("list_gurps_configured_steps[@name='list']/class") == "gurps_ability_action"
         assert steps.find("*[@name='label_steps']/static").get("textres") == "gurps_action_steps"
         assert steps.find("*[@name='list_iadd']") is None
         load_manager("ct_arrow", ET.fromstring(files["campaign/template_campaign.xml"]).findtext(
             "template[@name='button_listitem_isection_right']//script"), "campaign/template_campaign.xml")
-        assert tracker.find("template[@name='list_ct_action_parts']/list_gurps_configured_steps") is not None
         runtime.globals().ct_arrow.target = runtime.table_from([arrow.findtext("target")])
         section = actions.find("windowclass[@name='common_list_actions']/sheetdata")
         assert section.find("*[@name='add_ability']") is None and section.find("*[@name='list_iadd']") is not None

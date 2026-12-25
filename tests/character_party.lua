@@ -1146,10 +1146,12 @@ child.name = cardName
 print("PASS compact click, drag, PC and NPC lookup, fixed targets and invalid rolls")
 
 -- Exercise the real builder model, replacing only the child windows.
+local rebuildParts, refreshPreview
 do
 	local w = action_builder
 	local sourceNode, class, draftWindow, watched
 	controls(w, "name button_apply")
+	rebuildParts, refreshPreview = w.rebuildParts, w.refreshPreview
 	w.self, w.initPresets, w.rebuildParts, w.refreshPreview = w, noop, noop, noop
 	w.getClass = function() return class end
 	w.getDatabaseNode = function() return sourceNode end
@@ -1187,6 +1189,46 @@ do
 	assert(not watched and sourceNode.label == "Edited" and not sourceNode.expression)
 	print("PASS effect builder edits local drafts, saved steps and global labels independently")
 end
+
+case("the effect builder rebuilds its preview once for each change", function()
+	local w = action_builder
+	w.rebuildParts, w.refreshPreview = rebuildParts, refreshPreview
+	local preview, warnings, rows = control(), control(), {}
+	controls(w, "name preset sub_editor")
+	w.preset.refreshDisplay = noop
+	w.sub_editor.subwindow = { header = control(), setPart = noop }
+	w.sub_preview = { subwindow = { preview = preview, warnings = warnings } }
+	w.sub_parts = { subwindow = { add_part = control(), list = {
+		closeAll = function() rows = {} end, applySort = noop, getWindows = function() return rows end,
+		createWindow = function()
+			local row = {}
+			row.setPart = function(index) row.index = index end
+			row.getIndex = function() return row.index end
+			row.refresh = function(_, selected) row.selected = selected end
+			table.insert(rows, row)
+			return row
+		end,
+	} } }
+	w.sub_parts.subwindow.add_part.refreshDisplay = noop
+	DB.addHandler, DB.removeHandler = noop, noop
+	local builds, buildLabel = 0, EffectBuilderManager.buildLabel
+	EffectBuilderManager.buildLabel = function(...) builds = builds + 1 return buildLabel(...) end
+	local source = record("effects.id-2", { label = "Test; ATK: +2; DR: 1" })
+	w.getClass, w.getDatabaseNode = function() return "effect_builder" end, function() return source end
+	local function check(label, act, text, selected, expected)
+		builds = 0
+		act()
+		assert(builds == expected and preview.getValue() == text, label .. ": " .. builds .. " " .. preview.getValue())
+		for index,row in ipairs(rows) do assert(row.selected == (index == selected), label) end
+	end
+	check("open", w.onInit, "Test; ATK: +2; DR: 1", 1, 1)
+	check("select", function() w.selectPart(2) end, "Test; ATK: +2; DR: 1", 2, 0)
+	check("edit", w.onPartChanged, "Test; ATK: +2; DR: 1", 2, 1)
+	check("move", function() w.moveSelectedPart(-1) end, "Test; DR: 1; ATK: +2", 1, 1)
+	check("delete", w.deleteSelectedPart, "Test; ATK: +2", 1, 1)
+	check("add", function() w.addPart(EffectBuilderManager.PART_TEXT) end, preview.getValue(), 2, 1)
+	check("preset", function() w.onPresetSelected("Prone; ATK: -4") end, "Prone; ATK: -4", 1, 1)
+end)
 
 do
 	local arrow, linked = sheet_actions, combat_linked_actions

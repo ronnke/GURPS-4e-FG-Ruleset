@@ -159,7 +159,6 @@
 	<icon name="cond_GURPS4e_cover_medium" file="graphics/token/gurps-cond-cover-medium.png" />
 	<icon name="cond_GURPS4e_cover_light" file="graphics/token/gurps-cond-cover-light.png" />
 	<icon name="cond_GURPS4e_cover_vlight" file="graphics/token/gurps-cond-cover-vlight.png" />
-	<icon name="cond_GURPS4e_cover" file="graphics/token/gurps-cond-cover.png" />
 	<icon name="cond_GURPS4e_grappled" file="graphics/token/gurps-cond-grappled.png" />
 	<icon name="cond_GURPS4e_pinned" file="graphics/token/gurps-cond-pinned.png" />
 	<icon name="cond_GURPS4e_disarmed" file="graphics/token/gurps-cond-disarmed.png" />

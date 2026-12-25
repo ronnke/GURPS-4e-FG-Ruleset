@@ -467,7 +467,8 @@ function registerEffectQueries()
 	-- Extends EffectQueryManager.checkConditional
 	local fnConditional = EffectQueryManager.checkConditional;
 	EffectQueryManager.checkConditional = function(tCompData, tEffectData, tCheckData)
-		return fnConditional(tCompData, tEffectData, tCheckData) and
+		return EffectQueryManagerGURPS4e.hasQueriedPart(tEffectData, tCheckData) and
+				fnConditional(tCompData, tEffectData, tCheckData) and
 				EffectManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData);
 	end;
 

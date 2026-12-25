@@ -109,7 +109,7 @@
 			end
 			function onBulkChanged()
 				local value = tonumber(bulk.getValue()) or 0;
-				button_bulk.setTooltipText("Bulk: " .. value);
+				button_bulk.setTooltipText(Interface.getString("char_tooltip_apply_bulk") .. ": " .. value);
 			end
 		</script>
 		<sheetdata>
@@ -238,7 +238,7 @@
 			end
 			function onAccChanged()
 				local value = tonumber(acc.getValue()) or 0;
-				button_acc.setTooltipText("Acc: " .. value);
+				button_acc.setTooltipText(Interface.getString("char_tooltip_apply_acc") .. ": " .. value);
 			end
 		</script>
 		<sheetdata>

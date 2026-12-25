@@ -254,7 +254,7 @@ print("PASS every built-in effect opens and saves unchanged without warnings")
 for text,words in pairs({
 	["ATK(mele): +2"] = "does nothing", ["ATK: +2 melee"] = "does nothing", ["IMMUNE: tox"] = "does nothing", ["ATK[melee]: +2"] = "only a note", ["ATT(melee): +2"] = "only a note", ["HEALO: 1 fp"] = "only a note",
 	["DR(torso,cut): 3"] = "DR(torso)(cut)", ["COST: 1 fp on use"] = "never happens", ["COST: 1 fp IFT Prone"] = "only \"on use\"",
-	["ATK: +2 IF Sleepy"] = "not a known condition",
+	["ATK: +2 IF Sleepy"] = "not a known condition", ["ATK: +2 IF Sleepy (deep)"] = "has brackets",
 }) do
 	assert(warns(text, words), text .. ": " .. warnings(part(text)))
 end

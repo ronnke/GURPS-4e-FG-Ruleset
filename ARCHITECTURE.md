@@ -191,7 +191,7 @@ Checked against CoreRPG dated 2026-12-01 and 5E dated 2026-10-06. Check this sec
 | EffectVarManager.onEffectAddSetupDuration | It clears hours and days before `onEffectPreAdd`. |
 | EffectQueryManager.getConditionalCheckFromDescriptor | Descriptors come from a fixed list, which cannot match HP multiples. |
 | EffectQueryManager.checkConditionParse | Names with parentheses are read as function calls. |
-| EffectQueryManager.checkConditional | Every effect lookup passes through it, and there is no hook to test a part's own `IF` or `IFT`. |
+| EffectQueryManager.checkConditional | Every effect lookup passes through it, and there is no hook to test a part's own `IF` or `IFT`. It also skips effects without a part the lookup asks for. Checking a name reads the conditions of every other effect, so without the skip the time for one roll multiplies with each effect that has a condition. |
 | EffectManager.handleEffectAfter | It changes an effect over at `AFTER` without calling `onEffectExpire`. |
 | EffectQueryManager.checkEffectsExpiration | It spends an effect on each tag instead of once per roll. |
 | ActorHealthManager.isDyingOrDead | Health hooks cannot show a combatant as down apart from HP. |

@@ -448,10 +448,6 @@
 		</sheetdata>
 	</windowclass>
 
-	<template name="list_ct_action_parts">
-		<list_gurps_configured_steps />
-	</template>
-
 	<windowclass name="ct_listitem_action">
 		<script file="campaign/scripts/combat_action.lua" />
 		<sheetdata>
@@ -486,7 +482,7 @@
 				<tooltip textres="gurps_action_roll_only" />
 				<script file="campaign/scripts/campaign_rollable.lua" />
 			</buttoncontrol>
-			<list_ct_action_parts name="icons">
+			<list_gurps_configured_steps name="icons">
 				<anchored to="contentanchor">
 					<top relation="relative" />
 					<left parent="isteps" anchor="right" offset="4" />
@@ -495,7 +491,7 @@
 				</anchored>
 				<class>gurps_combat_action_icon</class>
 				<columns width="25" fillwidth="true" />
-			</list_ct_action_parts>
+			</list_gurps_configured_steps>
 			<sub_content_section_top name="editor">
 				<class>ct_action_steps</class>
 				<invisible />
@@ -513,14 +509,14 @@
 			<frame_char name="frame">
 				<anchored position="over" />
 			</frame_char>
-			<list_ct_action_parts name="list">
+			<list_gurps_configured_steps name="list">
 				<anchored to="contentanchor">
 					<top relation="relative" offset="18" />
 					<left />
 					<right />
 				</anchored>
 				<class>gurps_ability_action</class>
-			</list_ct_action_parts>
+			</list_gurps_configured_steps>
 			<anchor_list_content_label_left_sm />
 			<anchor_list_content_label_right_sm />
 			<label_listitem_string_narrow_noframe_sm name="label_steps">

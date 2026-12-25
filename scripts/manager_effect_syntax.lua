@@ -507,7 +507,11 @@ local function getFilterList(tGroups)
 end
 
 local function checkAmount(tPart, tCompData)
-	if not tPart.sTag or tCompData.sSet or (#tCompData.remainder == 0) then
+	if not tPart.sTag or tCompData.sSet then
+		return nil;
+	elseif tCompData.dice2 then
+		return getError("amount", tPart.sTag);
+	elseif #tCompData.remainder == 0 then
 		return nil;
 	end
 	if (#tCompData.dice == 0) and (tCompData.mod == 0) and not tCompData.nMult and not tCompData.bDisabled then

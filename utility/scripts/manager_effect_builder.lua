@@ -912,14 +912,6 @@ local function addModifierWarnings(tWarnings, tPart, tModel, tTags, bApplied, sA
 	end
 end
 
-local function hasUnreadableParentheses(tCheck)
-	if not tCheck.sValue:find("[()]") then
-		return false;
-	end
-	local sCheck = EffectQueryManager.checkConditionParse(buildCheck(tCheck));
-	return not EffectQueryManager.hasConditionalCheck(sCheck);
-end
-
 local function isUnknownCheck(tCheck)
 	return not EffectQueryManager.hasConditionalCheck((EffectQueryManager.checkConditionParse(buildCheck(tCheck))));
 end
@@ -930,10 +922,12 @@ local function addCheckWarnings(tWarnings, tPart)
 			addWarning(tWarnings, "effect_builder_warn_emptycheck");
 		elseif (tCheck.sCheck == CHECK_HP) and not EffectManagerGURPS4e.getHitPointsMultiple(tCheck.sValue) then
 			addWarning(tWarnings, "effect_builder_warn_hp", tCheck.sValue);
-		elseif hasUnreadableParentheses(tCheck) then
-			addWarning(tWarnings, "effect_builder_warn_parentheses", tCheck.sValue);
 		elseif isUnknownCheck(tCheck) then
-			addWarning(tWarnings, "effect_builder_warn_unknowncheck", tCheck.sValue, tCheck.sValue);
+			if tCheck.sValue:find("[()]") then
+				addWarning(tWarnings, "effect_builder_warn_parentheses", tCheck.sValue);
+			else
+				addWarning(tWarnings, "effect_builder_warn_unknowncheck", tCheck.sValue, tCheck.sValue);
+			end
 		end
 	end
 end

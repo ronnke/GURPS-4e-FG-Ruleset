@@ -182,7 +182,7 @@
 			end
 			function onDBChanged()
 				local value = tonumber(db.getValue()) or 0;
-				button_db.setTooltipText("DB: " .. value);
+				button_db.setTooltipText(Interface.getString("char_tooltip_apply_db") .. ": " .. value);
 			end
 			function onDRTypesChanged()
 				local sTypes = StringManager.trim(drtypes.getValue());

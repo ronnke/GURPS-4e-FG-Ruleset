@@ -441,7 +441,15 @@ do
 		assert(tooltip == expected, tooltip)
 	end
 end
-print("PASS DR tooltip on defense rows shows the linked DR types")
+for field,case in pairs({ db = { rows.defenses, "onDBChanged" }, bulk = { rows.rangedcombat, "onBulkChanged" } }) do
+	local r, tooltip = case[1], nil
+	r["button_" .. field].setTooltipText = function(text) tooltip = text end
+	r[field].value = 2
+	equipmentStrings["char_tooltip_apply_" .. field] = "Translated"
+	r[case[2]]()
+	assert(tooltip == "Translated: 2", tooltip)
+end
+print("PASS DR, DB and Bulk tooltips on combat rows take their labels from the strings file")
 for key,r in pairs(rows) do
 	local entry = r.getDatabaseNode()
 	local refreshes = {}
