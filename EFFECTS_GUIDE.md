@@ -138,8 +138,8 @@ All tags in this table accept a number, `x`, `/` or `=`. All except `INIT` and `
 |---|---|
 | Direct DX rolls only | `DX: -2` |
 | DX-based skills only | `SKILL(dx): -2` |
-| Direct DX rolls, and abilities and attacks based on DX | `CHECK(dx): -2` |
-| The same, plus every other attack, at −4, as in the Grappled preset | `CHECK(dx,attack): -4` |
+| Direct DX rolls, and abilities and attacks based on DX, as in the Grappled preset | `CHECK(dx): -4` |
+| The same, plus every other attack | `CHECK(dx,attack): -2` |
 | Everything that depends on DX or IQ, as in the Shock preset | `CHECK(dx,iq,will,per,ability,!resistance,!recovery): -1` |
 
 Combining `DX: -2` and `CHECK(dx): -2` would give −4 on a direct DX roll.

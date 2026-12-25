@@ -347,7 +347,7 @@ conditionpresets = {
 	["Seated"] = { sTags = "ATK(melee): -2; DEF: -2; @ATK(ranged): -2; MOVE: =0" },
 	["Crawling"] = { sTags = "ATK(melee): -4; DEF: -3; @ATK(ranged): -2; MOVE: /3" },
 	["Prone"] = { sTags = "ATK(melee): -4; DEF: -3; @ATK(ranged): -2; MOVE: =1" },
-	["Grappled"] = { sTags = "CHECK(dx,attack): -4; MOVE: =0", sOldTags = "CHECK: -4 dx; ATK: -4; MOVE: =0" },
+	["Grappled"] = { sTags = "CHECK(dx): -4; MOVE: =0", sOldTags = "CHECK: -4 dx; ATK: -4; MOVE: =0" },
 	["Pinned"] = { sTags = "MOVE: =0; DEF: disabled" },
 	["Blinded"] = { sTags = "ATK: -10; DEF: -4" },
 	["Tipsy"] = { sTags = DX_IQ_PENALTY .. "-1", sOldTags = "CHECK: -1 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -1" },
