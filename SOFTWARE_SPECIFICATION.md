@@ -23,6 +23,7 @@ These differ from the Basic Set on purpose. Do not change them to match the book
 | Minimum score | A success roll below an effective score of 3 cannot be attempted, except for active defenses (B345). | Injury rolls and contest responses can also be attempted, because the character has no choice about making them. |
 | Tied turn order | When PCs are involved, ties that remain after DX are settled at random at the start of combat (B363). | Friendly combatants go first, then the order is by name. It stays the same in every round. |
 | Cover | Cover protects hit locations. Aiming at a half-exposed location or shooting through light cover takes −2, and rolling randomly for location takes no penalty. A target completely concealed by cover is attacked blind, typically at −10 (B407–408, B548). | Cover has five levels on the target. Very Light, Light, Medium and Heavy give ranged attacks −1, −2, −3 and −4 whatever the location. Full stops every attack against the target. |
+| Defenses after stun | A stunned character has −4 to active defenses until their next turn, even if they recover at the end of this one (B364). | The −4 ends with the stun, as soon as the recovery roll succeeds. |
 
 The GM can also turn these on. Both are off by default.
 
