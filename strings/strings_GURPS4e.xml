@@ -639,6 +639,9 @@
 	<string name="damage_message_notinct">[DAMAGE] %s is not in the combat tracker, so the damage was not applied.</string>
 	<string name="damage_result_minimum">[MINIMUM 1 DAMAGE]</string>
 	<string name="damage_result_none">[NO DAMAGE]</string>
+	<string name="effect_action_message_nopool">%s: %s is not a pool here, or there is more than one.</string>
+	<string name="effect_action_message_resource">%s: %s went from %d to %d.</string>
+	<string name="effect_action_message_unpaid">%s: %s cannot be paid. Nothing was taken or gained.</string>
 	<string name="effect_syntax_error_afteramount">"%s" goes after the amount, as in COST: 1 fp.</string>
 	<string name="effect_syntax_error_amount">The amount after %s cannot be read, or the tag does not take it.</string>
 	<string name="effect_syntax_error_bracket">A bracket is missing.</string>

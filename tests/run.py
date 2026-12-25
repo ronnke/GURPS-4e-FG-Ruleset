@@ -13,7 +13,7 @@ from validate import ROOT_FILES, RUNTIME_DIRS, validate
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = (
     "tests/regression.lua", "tests/effect_builder.lua", "tests/character_party.lua", "tests/combat_equipment.lua", "tests/party_main.lua", "tests/ability_sequence.lua",
-    "tests/effects.lua", "tests/effect_syntax.lua", "tests/actions.lua", "tests/defense.lua", "tests/attack_result.lua", "tests/contest.lua", "tests/requests.lua", "tests/injury_chat.lua",
+    "tests/effects.lua", "tests/effect_syntax.lua", "tests/effect_actions.lua", "tests/actions.lua", "tests/defense.lua", "tests/attack_result.lua", "tests/contest.lua", "tests/requests.lua", "tests/injury_chat.lua",
     "tests/ct_damage.lua", "tests/ct_prompts.lua", "tests/ct_health.lua", "tests/migrations.lua", "tests/char_abilities.lua",
     "tests/record_visibility.lua", "tests/injury_rules.lua", "tests/rule_values.lua", "tests/campaigns.lua",
 )
@@ -103,6 +103,8 @@ def load_suite(suite, repeat=False):
     if suite == "tests/record_visibility.lua":
         for source in core_records:
             load_manager(*source)
+    if suite in ("tests/effects.lua", "tests/effect_actions.lua"):
+        load_manager(*core_tracker[-1])
     if suite == "tests/campaigns.lua":
         for source in core_tracker:
             load_manager(*source)

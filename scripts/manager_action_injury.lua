@@ -331,7 +331,9 @@ function onInjuryPostApply(_, rTarget, tApplyData)
 	if (tApplyData.sPool ~= "HP") or (tApplyData.nDelta <= 0) or ActorManager.isRecordType(rTarget, "vehicle") then
 		return;
 	end
-	InjuryManager.applyShock(rTarget, tApplyData.nDelta);
+	if not tApplyData.bPayment then
+		InjuryManager.applyShock(rTarget, tApplyData.nDelta);
+	end
 	ActionInjury.onInjury(rTarget, tApplyData.nBefore, tApplyData.nDelta, tApplyData.tHit, tApplyData.bPrivateResult);
 end
 

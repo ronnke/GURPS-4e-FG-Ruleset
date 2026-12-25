@@ -879,7 +879,7 @@ function applyToPools(rSource, rTarget, sDamageType, nInjury, sMessage, tWound)
 	end
 end
 
-local function applyPoolLoss(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivateResult, rHealer)
+local function applyPoolLoss(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivateResult, rHealer, bPayment)
 	local nBefore, nAfter;
 	if sPool == "CP" then
 		local nodeCT = ActorManager.getCTNode(rTarget);
@@ -908,6 +908,7 @@ local function applyPoolLoss(rSource, rTarget, sPool, nInjury, sMessage, tWound,
 		rHealer = rHealer,
 		bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, bPrivateResult or (tWound and tWound.bPrivateResult)),
 		bPrivateNotes = tWound and tWound.bPrivateNotes,
+		bPayment = bPayment,
 	};
 	RollPresentationManager.present("injury result", ActionsManagerGURPS4e.outputInjuryResult, rSource, rTarget, tApplyData);
 	GameManager.callEventFunctions("onInjuryPostApply", rSource, rTarget, tApplyData);
@@ -927,6 +928,14 @@ function applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivat
 	if nFatigueInjury > 0 then
 		applyPoolLoss(rSource, rTarget, "HP", nFatigueInjury, Interface.getString("damage_note_fatigueinjury"), nil,
 			bPrivateResult or (tWound and tWound.bPrivateResult));
+	end
+end
+
+function applyPayment(rActor, sPool, nCost, sMessage, bPrivateResult)
+	if sPool == "HP" then
+		applyPoolLoss(nil, rActor, sPool, nCost, sMessage, nil, bPrivateResult, nil, true);
+	else
+		InjuryManager.applyInjury(nil, rActor, sPool, nCost, sMessage, nil, bPrivateResult);
 	end
 end
 
@@ -1050,6 +1059,14 @@ end
 
 function isApplyingHPInjury(rActor)
 	return _tPoolWrite ~= nil and _tPoolWrite.bHPInjury and ActorManager.isEqual(_tPoolWrite.rActor, rActor);
+end
+
+function getPoolLevels(rActor, sPool)
+	if not hasPool(rActor, sPool) then
+		return nil;
+	end
+	local nMax = GameManager.getRecordFieldValue(rActor, _tPools[sPool].sMax, 0);
+	return nMax - math.max(0, GameManager.getRecordFieldValue(rActor, _tPools[sPool].sLost, 0)), nMax;
 end
 
 function addToPool(rActor, sPool, nAmount)

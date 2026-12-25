@@ -65,6 +65,7 @@ local function handleEffectPostAdd(rActor, nodeEffect, rEffect)
 		_fnEffectPostAdd(rActor, nodeEffect, rEffect);
 	end
 	EffectManagerGURPS4e.applyFatigueCost(rActor, nodeEffect);
+	EffectOngoingManager.applyTiming(rActor, nodeEffect, EffectSyntaxManager.TIMING_ADD);
 end
 
 local function handleEffectPreAdd(rActor, rEffect)
@@ -120,6 +121,7 @@ function onInit()
 
 	EffectManagerGURPS4e.registerEffectQueries();
 	EffectManagerGURPS4e.registerConditionGroups();
+	EffectOngoingManager.registerTimings();
 	GameManager.setFunction("onActorGetBonus", EffectManagerGURPS4e.getScoreBonus);
 	ActionsManager.registerResultHandler("effectdice", EffectManagerGURPS4e.onEffectDiceRoll);
 
@@ -614,6 +616,7 @@ end
 
 EFFECTDICE_HEAL = "heal";
 EFFECTDICE_HIT = "hit";
+EFFECTDICE_PART = "part";
 
 -- Duration
 function isCounterExpiration(sExpiration)

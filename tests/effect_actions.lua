@@ -1,0 +1,301 @@
+-- COST, GAIN and TAKEDMG with the real effect index, queries, expiry and pool code on a small tracker.
+Session = { IsHost = true, UserName = "" }
+local function identity(x) return x end
+local records, sent, thrown, chat, hits, posted = {}, {}, {}, {}, {}, {}
+
+local function record(path, fields, parent)
+	local node = fields or {}
+	node.path, node.parent = path, parent
+	records[path] = node
+	return node
+end
+local hero = record("hero", {pc=true, effects={}, hitpoints=12, injury=0, fatiguepoints=10, fatigue=0})
+local foe = record("foe", {effects={}, hitpoints=12, injury=0, fatiguepoints=10, fatigue=0})
+local other = record("other", {effects={}, hitpoints=12, injury=0, fatiguepoints=10, fatigue=0})
+local stone = record("hero.stone", {name="Power Stone", resource_level=5, min_level=0, max_level=10}, hero)
+local focus = record("hero.focus", {name="Focus", resource_level=2, min_level=1, max_level=0}, hero)
+hero["traits.resourcelist"] = {stone, focus, record("hero.a", {name="Ki"}, hero), record("hero.b", {name="ki"}, hero)}
+
+DB = {
+	getValue = function(n, k, d) if n and n[k] ~= nil then return n[k] end return d end,
+	setValue = function(n, k, _, v)
+		n[k] = v
+		if k == "label" or k == "isactive" then EffectIndexManager.clearEffectData(n) end
+	end,
+	getPath = function(n) return type(n) == "table" and n.path or n or "" end, getName = function() return "" end,
+	getParent = function(n) return n and n.parent end, getChild = function(n) return n and n.parent end,
+	getChildList = function(n, k) return n and n[k] or {} end, getChildCount = function(n, k) return #(n and n[k] or {}) end,
+	findNode = function(s) return records[s] end, addHandler = function() end,
+	deleteNode = function(n)
+		records[n.path] = nil
+		for i,v in ipairs(n.parent.effects) do
+			if v == n then table.remove(n.parent.effects, i) end
+		end
+	end,
+}
+ActorManager = {resolveActor=identity, getCreatureNode=identity, getCTNode=identity, isPC=function(a) return a.pc == true end,
+	isEqual=function(a, b) return a ~= nil and a == b end, getCTNodeName=function(a) return a and a.path or "" end,
+	getCreatureNodeName=function(a) return a and a.path or "" end, resolveDisplayName=function(a) return a.path end,
+	getDisplayName=function(a) return a.path end, isRecordType=function(_, kind) return kind == "npc" end, isFaction=function() return false end}
+ActorCommonManager = {getBonus=function() return 0 end, getEffectsBonus=function() return 0 end}
+local fatigueOption = false
+OptionsManager = {isOption=function(key) return fatigueOption and key == InjuryManager.OPTION_FATIGUE_INJURY end, registerOptionData=function() end, registerCallback=function() end}
+Interface = {getString=function(s) return ({effect_action_message_nopool="nopool %s: %s", effect_action_message_resource="resource %s: %s %d %d",
+	effect_action_message_unpaid="unpaid %s: %s"})[s] or s end}
+CombatManager.isCTHidden = function() return false end
+CombatManagerGURPS4e.getAttackSizeModifier = function() return 0 end
+GameManager.getRecordFieldValue = function(v, k, d) return v[k] or d end
+GameManager.setRecordFieldValue = function(v, k, _, n) v[k] = n end
+ActorEffectManager.getCombatantEffectNodes = function(a) return {unpack(a.effects)} end
+ActorEffectManager.getEffectsData = function(a)
+	local data = {}
+	for _,n in ipairs(a.effects) do
+		if n.isactive ~= 0 then
+			table.insert(data, {node=n, sLabel=n.label, nActive=n.isactive})
+		end
+	end
+	return data
+end
+ActionsManagerGURPS4e.isInjuryResultPrivate = function(_, _, private) return private == true end
+ActionsManagerGURPS4e.outputInjuryResult = function() end
+ActionsManagerGURPS4e.outputRollMessage = function() end
+ActionsManagerGURPS4e.createActionMessage = function() return {} end
+GameManager.addEventFunction("onInjuryPostApply", function(_, _, data) table.insert(posted, data) end)
+DiceRollManager.addRollEffectDice = function() end
+ActionsManager.actionDirect = function(_, kind, rolls, target)
+	if kind == "effectdice" then
+		table.insert(thrown, {rolls[1], target})
+	else
+		table.insert(hits, {rolls[1], target})
+	end
+end
+Comm = {deliverOOBMessage=function(msg) table.insert(sent, msg) end}
+local copyDeep = UtilityManager.copyDeep
+UtilityManager.copyDeep = function(v) return type(v) == "table" and v.path and v or copyDeep(v) end
+EffectVarManager.type = function(n) return type(n) == "table" and "databasenode" or type(n) end
+EffectManager.type = EffectVarManager.type
+EffectManager.isDelayedUpdate = function() return false end
+EffectManager.message = function(text, _, private) table.insert(chat, (private and "private " or "") .. text) end
+EffectQueryManager.onInit()
+EffectVarManager.onInit()
+local g = EffectManagerGURPS4e
+g.onInit()
+ActionAbility.onInit()
+
+local count = 0
+local function put(actor, label, fields)
+	count = count + 1
+	local node = record(actor.path .. ".effects.id-" .. count, fields, actor)
+	node.label, node.isactive = label, node.isactive or 1
+	table.insert(actor.effects, node)
+	return node
+end
+local function add(actor, label, fields)
+	local node = put(actor, label, fields)
+	GameManager.callFunction("onEffectPostAdd", actor, node, {sName=label})
+	return node
+end
+local function land(...)
+	local dice = thrown
+	thrown = {}
+	for i,total in ipairs({...}) do
+		dice[i][1].nTotal = total
+		g.onEffectDiceRoll(nil, dice[i][2], dice[i][1])
+	end
+end
+local function pools(actor)
+	return string.format("HP %d FP %d", actor.hitpoints - actor.injury, actor.fatiguepoints - actor.fatigue)
+end
+local function reset()
+	for _,actor in ipairs({hero, foe, other}) do
+		actor.effects, actor.injury, actor.fatigue = {}, 0, 0
+	end
+	stone.resource_level, focus.resource_level, fatigueOption, Session.IsHost = 5, 2, false, true
+	sent, thrown, chat, hits, posted = {}, {}, {}, {}, {}
+end
+local function check(expected, stoneLevel, focusLevel)
+	assert(pools(hero) == expected, pools(hero) .. ", expected " .. expected)
+	assert(stone.resource_level == (stoneLevel or 5) and focus.resource_level == (focusLevel or 2), stone.resource_level .. " " .. focus.resource_level)
+end
+
+--
+-- Added, expired and each turn
+--
+
+for _,case in ipairs({
+	{"Shield; COST: 2 fp", "HP 12 FP 8"}, {"Shield; cost(self): 2 fp; COST: 1 hp on ADD", "HP 11 FP 10"}, {"COST: 2 fp on turn", "HP 12 FP 10"},
+	{'Shield; COST: 5 "power stone"', "HP 12 FP 10", 0}, {'COST: 7 "Power Stone" then fp', "HP 12 FP 8", 0}, {"COST: 15 fp then hp", "HP 7 FP 0"},
+	{"COST: 15 fp", "HP 12 FP -5"}, {'COST: 6 "Power Stone"', "HP 12 FP 10"}, {'COST: 1 "Focus"', "HP 12 FP 10", 5, 1}, {'COST: 2 "Focus"', "HP 12 FP 10"},
+	{'COST: 2 fp; COST: 6 "Power Stone"', "HP 12 FP 10"}, {'GAIN: 20 "Power Stone"', "HP 12 FP 10", 10}, {'GAIN: 20 "Focus"', "HP 12 FP 10", 5, 22},
+	{'GAIN: 5 "Power Stone"; COST: 5 "Power Stone"', "HP 12 FP 10"}, {'COST: 1 "Ki"', "HP 12 FP 10"}, {'COST: 1 "Mana" then fp', "HP 12 FP 9"}, {'GAIN: 1 "Mana"', "HP 12 FP 10"},
+	{"COST: 0 fp", "HP 12 FP 10"}, {"COST: 2 fp IF Prone", "HP 12 FP 10"}, {"COST: 2 fp IF !Prone", "HP 12 FP 8"}, {"IF: Prone; COST: 2 fp", "HP 12 FP 10"}, {"COST: [IQ/2] fp", "HP 12 FP 10"},
+	{"COST: 2 fp on end", "HP 12 FP 10"}, {"DEF: +2; AFTER; COST: 2 fp", "HP 12 FP 10"},
+}) do
+	reset()
+	add(hero, case[1])
+	check(case[2], case[3], case[4])
+end
+reset()
+hero.injury, hero.fatigue = 5, 8
+add(hero, 'GAIN: 3 hp; GAIN: 9 fp then "Power Stone"')
+check("HP 10 FP 10", 6)
+add(hero, "GAIN: 5 hp")
+check("HP 12 FP 10", 6)
+print("PASS costs and gains on adding use pools in order, stop at their limits and pay all or nothing")
+
+reset()
+add(hero, 'COST: 6 "Power Stone"; GAIN: 5 hp; ATK: +2')
+add(hero, 'Private; COST: 1 "Ki"', {isgmonly=1})
+assert(chat[1] == 'unpaid COST: 6 "Power Stone": COST: 6 "Power Stone"', chat[1])
+assert(chat[2] == "private nopool Private: Ki" and chat[3] == 'private unpaid Private: COST: 1 "Ki"')
+reset()
+add(foe, "COST: 1 fp; COST: 1 hp; COST: 1 fp")
+assert(pools(foe) == "HP 11 FP 8" and #posted == 2)
+for _,data in ipairs(posted) do
+	assert(data.sPool ~= "HP" or (data.bPayment and not data.tHit), "an HP cost must not cause Shock or knockdown")
+end
+reset()
+fatigueOption = true
+add(hero, "COST: 12 fp")
+check("HP 10 FP -2")
+print("PASS unpaid costs, missing pools and the fatigue option, with the effect's own privacy")
+
+reset()
+local dice = add(hero, 'COST: 1d fp; COST: 2d "Power Stone"; GAIN: 1d hp')
+hero.injury = 6
+assert(#thrown == 2 and hero.fatigue == 0)
+DB.deleteNode(dice)
+land(3, 5)
+assert(#thrown == 1 and hero.fatigue == 3 and stone.resource_level == 0 and hero.injury == 6)
+land(4)
+check("HP 10 FP 7", 0)
+reset()
+add(hero, 'COST: 1d fp; COST: 2d "Power Stone"; GAIN: 1 hp')
+land(3, 6)
+assert(#thrown == 0)
+check("HP 12 FP 10")
+print("PASS nothing is taken until every cost die has landed, even after the effect is gone")
+
+reset()
+add(hero, "Fire; TAKEDMG: 1d-1 burn on turn; TAKEDMG: 6d cr ex on expire; COST: 1 fp on turn; COST: 3 fp on expire", {targets={{noderef="foe"}}})
+assert(#hits == 0)
+g.applyOngoingEffects(hero)
+assert(#hits == 1 and hits[1][2] == hero and hits[1][1].sDamageType == "burn" and hits[1][1].sWeapon == "Fire" and not hits[1][1].bIgnoreDR)
+check("HP 12 FP 9")
+hero.effects[1].isactive = 2
+g.applyOngoingEffects(hero)
+assert(#hits == 1 and hero.effects[1].isactive == 1)
+DB.setValue(hero.effects[1], "isactive", "number", 0)
+g.applyOngoingEffects(hero)
+EffectManager.expireEffectByNode(hero, hero.effects[1])
+check("HP 12 FP 9")
+assert(#hits == 1 and #hero.effects == 0, "a switched-off effect does nothing")
+add(hero, "Fire; TAKEDMG: 1d-1 burn on turn; TAKEDMG: 6d cr ex on expire; COST: 3 fp on expire")
+EffectManager.expireEffectByNode(hero, hero.effects[1])
+check("HP 12 FP 6")
+assert(#hits == 2 and hits[2][1].sDamageType == "cr ex")
+reset()
+add(hero, "Fire; COST: 3 fp on expire")
+EffectManager.removeEffectByNode(hero, hero.effects[1])
+check("HP 12 FP 10")
+print("PASS turn starts and expiry act once, and skipped, switched-off and deleted effects do not")
+
+reset()
+local haste = add(hero, "Haste; COST: 1 fp; COST: 2 fp on expire; AFTER; Tired; COST: 4 fp; COST: 1 hp on expire")
+check("HP 12 FP 9")
+EffectManager.expireEffectByNode(hero, haste)
+check("HP 12 FP 3")
+assert(haste.label == "Tired; COST: 4 fp; COST: 1 hp on expire")
+EffectManager.expireEffectByNode(hero, haste)
+check("HP 11 FP 3")
+print("PASS AFTER ends the parts before it and adds the parts after it")
+
+--
+-- Each use
+--
+
+record("hero.kick.mode", {name="Brawling"}, record("hero.kick", {name="Kick"}, hero))
+record("hero.sword.mode", {name="Swung"}, record("hero.sword", {name="Broadsword"}, hero))
+local function defend(a, b, preview)
+	local roll = {sType="dodge", nTarget=9, nMod=0, bPreview=preview}
+	ActionDefense.modRoll(a, b, roll)
+	return roll
+end
+local function attack(a, b, weapon, preview)
+	ActionsManagerGURPS4e.applyAttackEffects(a, b, {sNode="hero." .. (weapon or "sword") .. ".mode", nTarget=12, nMod=0, bPreview=preview}, "melee")
+end
+local function test(kind, name, attribute)
+	return function(a, b)
+		ActionAbility.applyEffects(a, b, ActionAbility.getRoll(kind, name, 12, nil, attribute))
+	end
+end
+local function injury(kind)
+	return function(a) ActionInjury.modRoll(a, nil, {sKind=kind, sTargetDesc="HT", sLocation="", nTarget=12, nMod=0}) end
+end
+local function damage(a, b)
+	ActionDamage.applyDamageEffects(a, b, {aDice={}, nMod=1, sAttackType="melee", sWeapon="Broadsword", sMode="Swung", sDamageType="cut"})
+end
+local function kick(a, b) attack(a, b, "kick") end
+
+for _,case in ipairs({
+	-- effect on the hero, rolls, FP left
+	{"DEF: +2; COST: 1 fp on use", {defend}, 9}, {"DEF: +2; DEF(dodge): +1; COST: 1 fp on use", {defend, defend}, 8}, {"DEF: +2; COST: 1 fp on use", {attack}, 10},
+	{"DEF(parry): +2; COST: 1 fp on use", {defend}, 10}, {"DEF: disabled; COST: 1 fp on use", {defend}, 10}, {"DEF: +2 IF Prone; COST: 1 fp on use", {defend}, 10},
+	{"DEF: +2; COST: 1 fp on use IF Prone", {defend}, 10}, {"DEF: +2; COST: 1 fp on use IFT !Prone", {defend}, 9}, {"DR: +2; COST: 1 fp on use", {defend, attack}, 10},
+	{"COST(defense): 1 fp on use", {defend, attack}, 9}, {"COST(attack)(melee): 1 fp on use", {defend, attack, kick}, 8}, {'COST(attack,!"Kick"): 1 fp on use', {attack, kick}, 9},
+	{'COST(attack)("Broadsword"): 1 fp on use', {attack, kick, damage}, 9}, {"COST(dx*): 1 fp on use", {attack, defend, test("SKILL", "Stealth", "DX"), test("SKILL", "Traps", "IQ")}, 8},
+	{"DMG: +1; COST: 1 fp on use", {damage, attack}, 9}, {"CHECK: +1; COST(attribute): 1 fp on use; COST: 1 fp on use", {test("ATTRIBUTE", "ST")}, 8},
+	{"HT: +1; COST: 1 fp on use", {injury("knockdown"), injury("death"), injury("consciousness")}, 10}, {"COST(ht,!stun): 1 fp on use", {injury("knockdown"), injury("stun"), test("ATTRIBUTE", "HT")}, 9},
+	{"HT: +1; COST: 1 fp on use", {injury("stun")}, 9}, {"COST(!self): 1 fp on use", {attack}, 9}, {"COST(self): 1 fp on use", {attack}, 10},
+}) do
+	reset()
+	put(hero, case[1])
+	for _,roll in ipairs(case[2]) do
+		roll(hero, foe)
+	end
+	assert(hero.fatigue == 10 - case[3], string.format("%s: %d FP", case[1], 10 - hero.fatigue))
+	attack(foe, hero)
+	assert(hero.fatigue == 10 - case[3], case[1] .. ": another combatant's roll must not count")
+end
+reset()
+put(hero, "@ATK: -2; COST: 1 fp on use; COST(attack): 5 fp on use")
+attack(foe, hero)
+check("HP 12 FP 9")
+attack(hero, hero)
+check("HP 12 FP 3")
+put(foe, "Curse; @DEF: -1; TAKEDMG: 1 burn on use")
+defend(hero, foe)
+assert(#hits == 1 and hits[1][2] == foe)
+reset()
+local listed = put(hero, "ATK: +2; COST: 1 fp on use; COST(attack): 1 fp on use", {targets={{noderef="other"}}})
+attack(hero, foe)
+check("HP 12 FP 10")
+attack(hero, other)
+check("HP 12 FP 8")
+print("PASS on use charges each counted roll once, for the bearer, and never for injury or disabled rolls")
+
+reset()
+put(hero, "DEF: +2; COST(defense): 1 fp on use; COST: 1 fp on use")
+defend(hero, foe, true)
+hero.effects[1].isactive = 2
+defend(hero, foe)
+check("HP 12 FP 10")
+local once = put(hero, "Feverish; DEF: +2; COST: 1d fp on use", {apply="roll"})
+defend(hero, foe)
+assert(records[once.path] == nil and #thrown == 1 and hero.fatigue == 0, "the use is spent before the dice land")
+land(4)
+check("HP 12 FP 6")
+print("PASS previews and used-up effects are free, and a one-roll effect is charged before it is removed")
+
+reset()
+Session.IsHost = false
+put(hero, "Shield; DEF: +2; COST: 1 fp on use IFT !Prone; GAIN: 1 hp on use IF Prone")
+defend(hero, foe)
+check("HP 12 FP 10")
+assert(#sent == 1 and sent[1].sParts == "COST: 1 fp on use IFT !Prone")
+Session.IsHost = true
+OOBManager.processOOBMessage(sent[1])
+check("HP 12 FP 9")
+OOBManager.processOOBMessage({type=sent[1].type, sEffect="gone", sParts=sent[1].sParts})
+check("HP 12 FP 9")
+print("PASS a player's roll sends the GM one message, which charges once")

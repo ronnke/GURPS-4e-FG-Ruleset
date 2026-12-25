@@ -82,7 +82,7 @@ function newDefenseWorld()
 		end,
 		isPC=function(v) return v == pc end, isOwner=function(v) return v == pc end,
 		isRecordType=function(v,k) return k=="npc" and (v==foe or v==other) end,
-		getCreatureNode=identity, getDisplayName=path,
+		getCreatureNode=identity, getDisplayName=path, isEqual=rawequal,
 		getCreatureNodeName=function(v) return v and v.path or "" end,
 		getCTNode=function(v) return v == pc and ct or v end,
 		getCTNodeName=function(v) return v and path(ActorManager.getCTNode(v)) or "" end,

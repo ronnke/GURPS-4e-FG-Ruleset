@@ -57,6 +57,7 @@ ActorManager = {
 	getCreatureNode = identity,
 	getCreatureNodeName = DB.getPath,
 	getCTNode = identity,
+	isEqual = rawequal,
 	resolveDisplayName = DB.getName,
 }
 local a = record("charsheet.id-1", { pc = true, ["attributes.perception"] = 13 })

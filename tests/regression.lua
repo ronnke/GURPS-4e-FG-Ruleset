@@ -77,7 +77,7 @@ EffectManagerGURPS4e.registerEffectQueries()
 EffectManagerGURPS4e.registerConditionGroups()
 local active
 DB.getChildCount = function() return 0 end
-ActorEffectManager = { getEffectsData = function()
+ActorEffectManager = { getCombatantEffectNodes = function() return {} end, getEffectsData = function()
 	return { { sLabel = active, nActive = 1, node = {} } }
 end }
 local expire = EffectManager.applyEffectExpiration

@@ -486,6 +486,9 @@ function getRollAmounts(rSource, rTarget, tSourceTags, tDescriptors, tTargetTags
 	end
 	addAmounts(rSource, tSourceTags, rTarget);
 	addAmounts(rTarget, tTargetTags, rSource);
+	if not tQuery.bIgnoreExpire and not (tAmounts and tAmounts.bDisabled) then
+		EffectOngoingManager.applyRollUses(rSource, rTarget, tQuery.tUses, tDescriptors, StringManager.contains(tSourceTags, EffectManagerGURPS4e.TAG_CHECK));
+	end
 	EffectManagerGURPS4e.spendUses(tQuery.tUses);
 	return tAmounts or EffectManagerGURPS4e.getEffectAmounts(nil, "", tDescriptors);
 end

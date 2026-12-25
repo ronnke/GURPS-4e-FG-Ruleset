@@ -64,6 +64,7 @@ ActorManager = {
 	end,
 	getRecordType = function() return "charsheet" end,
 	getCreatureNodeName = DB.getPath,
+	isEqual = rawequal,
 	resolveActor = function(v) return type(v) == "table" and v or nodes[v] end,
 }
 CombatManager.isCTHidden = function() return false end
