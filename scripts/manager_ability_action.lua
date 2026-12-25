@@ -485,6 +485,7 @@ function getOpposingCheck(rTarget, nodeStep)
 	end
 	if ActionsManagerGURPS4e.getRollTargetNumber(rRoll) > 0 then
 		rRoll.nMod = DB.getValue(nodeStep, "contestmod", 0);
+		rRoll.bResistance = ContestManager.isResistance(ContestManager.getOptions(nodeStep));
 		return rRoll;
 	end
 end
@@ -496,6 +497,11 @@ function saveRollSelection(nodeStep, sList, sRef, sName)
 		DB.setValue(nodeStep, "level", "number", 0);
 	end
 	DB.setValue(nodeStep, "expression", "string", sName);
+end
+
+local function isContestOpening(nodeStep)
+	local node = DB.getChild(nodeStep, "...");
+	return node and ContestManager.getStep(node) and (AbilityActionManager.getOpeningStep(node) == nodeStep);
 end
 
 local function resolveCheck(nodeAction, rActor, sName, sText)
@@ -512,6 +518,9 @@ local function resolveCheck(nodeAction, rActor, sName, sText)
 	if ActionsManagerGURPS4e.getRollTargetNumber(rRoll) > 0 then
 		rRoll.nMod = (rRoll.nMod or 0) + DB.getValue(nodeAction, "rollmod", 0);
 		rRoll.nGurpsRollCap = AbilityActionManager.getRollCap(nodeAction);
+		if isContestOpening(nodeAction) then
+			rRoll.bResistance = false;
+		end
 		return rRoll;
 	end
 	if sLookup or sList ~= "" or sRef ~= "" then

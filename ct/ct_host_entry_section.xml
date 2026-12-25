@@ -630,14 +630,14 @@
 					<top />
 					<right relation="relative" offset="10" postoffset="0" />
 				</anchored>
-				<static>Weight:</static>
+				<static textres="ct_label_weapon_weight" />
 			</label>
 			<label name="st_label" insertbefore="imodifier">
 				<anchored to="rightanchor" width="20" height="20">
 					<top />
 					<right relation="relative" offset="5" postoffset="-5" />
 				</anchored>
-				<static>ST:</static>
+				<static textres="ct_label_weapon_st" />
 			</label>
 
 			<!-- Modes Section -->
@@ -710,21 +710,21 @@
 					<top />
 					<right relation="relative" offset="5" postoffset="0" />
 				</anchored>
-				<static>Ammo:</static>
+				<static textres="ct_label_weapon_ammo" />
 			</label>
 			<label name="bulk_label" insertbefore="st">
 				<anchored to="rightanchor" width="30" height="20">
 					<top />
 					<right relation="relative" offset="10" postoffset="0" />
 				</anchored>
-				<static>Bulk:</static>
+				<static textres="ct_label_weapon_bulk" />
 			</label>
 			<label name="st_label" insertbefore="imodifier">
 				<anchored to="rightanchor" width="20" height="20">
 					<top />
 					<right relation="relative" offset="5" postoffset="-5" />
 				</anchored>
-				<static>ST:</static>
+				<static textres="ct_label_weapon_st" />
 			</label>
 
 			<!-- Modes Section -->

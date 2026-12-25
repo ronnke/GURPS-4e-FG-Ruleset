@@ -61,11 +61,11 @@ The GM can also turn these on. Both are off by default.
 - A weapon parry is 3 plus half the skill, rounded down, plus the weapon's modifier. A fixed positive number in the Parry field replaces it.
 - A single critical hit allows no defense.
 
-### Damage and injury (B104, B111, B378–381, B398–400, B47)
+### Damage and injury (B104, B111, B161, B325, B378–381, B398–400, B47)
 
 - Damage has a minimum of 1, or 0 for crushing.
 - The armor divisor divides DR and rounds down. A divisor below 1 multiplies DR and treats DR 0 as 1. Each level of Hardened reduces the divisor by one step.
-- Damage that penetrates DR is multiplied by the wounding modifier for its type, the hit location and any Injury Tolerance, then rounded down. Any penetrating damage causes at least 1 injury.
+- Damage that penetrates DR is multiplied by any Vulnerability, then by the wounding modifier for its type, the hit location and any Injury Tolerance, and rounded once at the end, down by default. Any penetrating damage causes at least 1 injury. Damage Reduction then divides the injury, rounding up (B325).
 - Armor with `*` after its DR is flexible. When it stops a hit completely, the target takes blunt trauma: 1 HP for each full 5 points of crushing damage stopped, or 10 points of cutting, impaling or piercing. No wounding multiplier or vulnerability applies.
 - Double Blunt Trauma (`dbt`, B104) makes that 5 points for cutting, impaling and piercing, and gives burning and corrosion 1 HP for each full 10 points. No Blunt Trauma (`nbt`, B111) causes none.
 - Rigid armor at the same location is worn over flexible armor, so only the damage that gets past it counts. A hit that gets through the flexible armor causes no blunt trauma, even if natural DR, the skull or a `DR` effect stops the rest.
@@ -77,10 +77,11 @@ The GM can also turn these on. Both are off by default.
 ### Injury effects and rolls (B419–423)
 
 - Shock gives −1 to DX, IQ and attacks for each HP lost, up to −4, through the end of the next turn. At 20 HP or more it is −1 for each full HP/10.
+- The DX and IQ penalties of Shock, Tipsy and Drunk also lower Per, every skill based on DX, IQ, Will or Per, all techniques, both sides of a Quick or Regular Contest of Will and a Will roll that opens a Resistance contest. They lower all NPC Abilities, which record no attribute. Active defenses and the opposing roll in a Resistance contest are exempt, as defensive reactions (B421). Any other plain Will roll is exempt too, because most are defensive reactions. So is stun recovery, which uses basic IQ or unmodified Will (B360, B393).
 - Below one-third of HP or FP, Move and Dodge are halved, rounding up. Below one-third of FP, ST is also halved.
 - A knockdown roll against HT follows a major wound, or a head or vitals hit that causes shock. After a major wound it takes −10 for the skull or an eye, −5 for the face or vitals, and optionally −5 for the groin. Failure stuns and knocks down. Failure by 5 or more, or a critical failure, causes unconsciousness.
 - At 0 HP or less, acting needs a HT roll at −1 for each full multiple of HP below zero. Attacks, defenses, abilities, posture changes and movement all count as acting. Doing nothing needs no roll.
-- Each full multiple of HP below zero needs a HT roll to survive. Failure by 1 or 2 leaves the character mortally wounded. −5×HP is death and −10×HP is destruction.
+- Each full multiple of HP below zero needs a HT roll to survive. Failure by 1 or 2 leaves the character mortally wounded. Once mortally wounded, any failure kills, including on the next of several rolls from the same injury. −5×HP is death and −10×HP is destruction.
 - Stun recovery is rolled at the end of the turn, against HT for physical stun and IQ or Will for mental stun.
 - Vehicles take no shock, and their injury rolls are left to the table.
 
@@ -111,6 +112,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - Falls, where rigid armor also counts as flexible (B431).
 - Repeated parries, weapon breakage and the limits on which attacks can be parried or blocked.
 - Will rolls to act at 0 FP or less, bleeding and natural healing.
+- The penalty of Shock, Tipsy or Drunk on active uses of plain Will, such as extra effort (B356), and its removal from NPC Abilities based on ST or HT.
 - Dropping held items after a failed knockdown roll. Chat gives a reminder.
 
 ## Functional requirements
@@ -158,7 +160,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 ### Effects
 
 - EFFECTS_GUIDE.md defines the syntax and results. Existing effects must keep their meaning.
-- Rolls multiply, then add. Damage, injury and healing add, then multiply. Both round down unless the effect says otherwise.
+- Rolls multiply, then add. Damage, injury and healing add, then multiply. Both round down unless the effect says otherwise. Damage Reduction rounds up.
 - Each roll spends at most one use of a limited effect, when the roll or hit resolves.
 - Automatic conditions are added and removed as HP and FP cross their thresholds.
 

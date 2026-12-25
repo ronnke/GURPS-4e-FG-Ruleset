@@ -1,19 +1,30 @@
 """Run with Python 3 and lupa (pip install lupa). Pass the CoreRPG.pak path if needed."""
 import argparse
+import sys
+import traceback
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from zipfile import ZipFile
 
-from lupa.lua51 import LuaRuntime
+from lupa.lua51 import LuaError, LuaRuntime
 
 from validate import ROOT_FILES, RUNTIME_DIRS, validate
 
 ROOT = Path(__file__).resolve().parents[1]
+SUITES = (
+    "tests/regression.lua", "tests/effect_builder.lua", "tests/character_party.lua", "tests/combat_equipment.lua", "tests/party_main.lua", "tests/ability_sequence.lua",
+    "tests/effects.lua", "tests/actions.lua", "tests/defense.lua", "tests/attack_result.lua", "tests/contest.lua", "tests/requests.lua", "tests/injury_chat.lua",
+    "tests/ct_damage.lua", "tests/ct_prompts.lua", "tests/ct_health.lua", "tests/migrations.lua", "tests/char_abilities.lua",
+    "tests/record_visibility.lua", "tests/injury_rules.lua", "tests/rule_values.lua", "tests/campaigns.lua",
+)
 parser = argparse.ArgumentParser()
 parser.add_argument("core", type=Path, nargs="?", default=ROOT.parent / "CoreRPG.pak")
 parser.add_argument("--package", type=Path, help="Test runtime code directly from a GURPS.pak")
 parser.add_argument("--stress", action="store_true", help="Repeat queue, request, and undo checks in the same Lua sessions")
+parser.add_argument("--suite", action="append", choices=[Path(suite).stem for suite in SUITES], metavar="NAME",
+                    help="Run one suite, such as defense. Repeat it to run several")
 args = parser.parse_args()
+sys.stdout.reconfigure(errors="backslashreplace")
 if args.package:
     with ZipFile(args.package) as pak:
         files = {p: pak.read(p) for p in pak.namelist() if not p.endswith("/")}
@@ -25,6 +36,7 @@ else:
                 files[path.relative_to(ROOT).as_posix()] = path.read_bytes()
 
 lua = LuaRuntime()
+lua.execute("io.stdout:setvbuf('no')")
 compile_lua = lua.eval("function(s, name) return assert(loadstring(s, '@' .. name)) end")
 loader = """
 function(name, code, file)
@@ -59,6 +71,8 @@ with ZipFile(args.core) as core:
     core_options = core.read(managers["OptionsManager"])
     core_records = [(name, core.read(managers[name]), managers[name]) for name in (
         "LibraryData", "RecordDataManager", "RecordIndexViewManager", "RecordShareManager", "ListManager")]
+    core_tracker = [(name, core.read(managers[name]), managers[name]) for name in (
+        "ActorCommonManager", "CharEncumbranceManager", "CombatRecordManager", "EffectIndexManager")]
     core_presets = core.read("utility/scripts/effectlist_presets.lua")
     core_preset_item = core.read("utility/scripts/effect_preset.lua")
     select_dialog = core.read("utility/scripts/dialog_select.lua")
@@ -75,34 +89,34 @@ def strings_for(runtime, *prefixes):
     return runtime.table_from({name: text.replace("\\n", "\n") for name, text in strings.items() if name.startswith(prefixes)})
 
 
-for suite in (
-    "tests/regression.lua", "tests/effect_builder.lua", "tests/character_party.lua", "tests/combat_equipment.lua", "tests/party_main.lua", "tests/ability_sequence.lua",
-    "tests/effects.lua", "tests/actions.lua", "tests/defense.lua", "tests/contest.lua", "tests/requests.lua", "tests/injury_chat.lua", "tests/ct_damage.lua", "tests/ct_prompts.lua",
-    "tests/ct_health.lua", "tests/migrations.lua", "tests/char_abilities.lua",
-    "tests/record_visibility.lua", "tests/injury_rules.lua",
-):
+def load_suite(suite, repeat=False):
     # Each suite replaces different FG services and needs fresh callback lists.
     runtime = LuaRuntime()
     runtime.globals().stressTest = args.stress
     load_manager = runtime.eval(loader)
     for source in sources:
         load_manager(*source)
-    if suite in ("tests/ability_sequence.lua", "tests/defense.lua", "tests/ct_damage.lua"):
+    if suite in ("tests/ability_sequence.lua", "tests/defense.lua", "tests/attack_result.lua", "tests/ct_damage.lua"):
         runtime.execute((ROOT / "tests/prompt_paths.lua").read_bytes(), name="@tests/prompt_paths.lua")
     if suite == "tests/injury_chat.lua":
-        runtime.globals().injuryStrings = strings_for(runtime, "injuryroll_", "attack_result_", "damage_message_")
+        runtime.globals().injuryStrings = strings_for(runtime, "injuryroll_", "attack_result_", "damage_message_", "roll_result_")
     if suite == "tests/record_visibility.lua":
         for source in core_records:
             load_manager(*source)
-    if suite == "tests/defense.lua":
+    if suite == "tests/campaigns.lua":
+        for source in core_tracker:
+            load_manager(*source)
+        runtime.globals().dataVersion = int(ET.fromstring(files["base.xml"]).get("release"))
+    if suite in ("tests/defense.lua", "tests/attack_result.lua"):
         load_manager("ChatManager", core_chat, managers["ChatManager"])
         load_manager("OptionsManager", core_options, managers["OptionsManager"])
-        runtime.globals().defenseStrings = strings_for(runtime, "attack_result_", "ct_label_",
+        runtime.globals().defenseStrings = strings_for(runtime, "attack_result_", "roll_result_", "ct_label_",
                                                       "defense_prompt_", "defense_message_", "damage_prompt_", "option_label_PROMPT", "option_label_AUTO",
                                                       "option_val_gurps_prompt", "injuryroll_",
                                                       "ct_defense_button_score", "ct_damage_", "ct_prompt_", "gurps_action_contest_")
+        runtime.execute((ROOT / "tests/defense_world.lua").read_bytes(), name="@tests/defense_world.lua")
     if suite == "tests/ability_sequence.lua":
-        runtime.globals().contestStrings = strings_for(runtime, "gurps_action_contest_", "ct_prompt_", "attack_result_sender")
+        runtime.globals().contestStrings = strings_for(runtime, "gurps_action_contest_", "ct_prompt_", "attack_result_sender", "attack_result_margin", "roll_result_")
         path = "ct/ct_entry_contest.xml"
         row = ET.fromstring(files[path]).find("windowclass[@name='ct_section_contestroll']/sheetdata")
         for button in ("clear", "roll"):
@@ -186,7 +200,14 @@ for suite in (
         for button in ("roll", "pass"):
             code = prompt.findtext(f"sheetdata/button_ct_damage_action[@name='{button}']/script")
             load_manager("prompt_" + button, code, "utility/utility_contest.xml")
+    if suite == "tests/actions.lua":
+        runtime.globals().rollStrings = strings_for(
+            runtime, "roll_result_", "attack_result_margin", "reaction_", "ranged_result_", "damage_result_", "init_label", "char_select_")
+    if suite == "tests/injury_rules.lua":
+        runtime.globals().injuryStrings = strings_for(runtime, "injury_note_", "ct_damage_", "damage_note_")
     if suite == "tests/effect_builder.lua":
+        path = "utility/scripts/effect_builder_modifier_GURPS4e.lua"
+        load_manager("modifierPanel", files[path], path)
         runtime.globals().builderStrings = strings_for(runtime, "effect_builder_")
     if suite == "tests/effects.lua":
         layout = ET.fromstring(files["utility/utility_effects_GURPS4e.xml"])
@@ -269,7 +290,7 @@ for suite in (
         tracker = ET.fromstring(files["ct/ct_host.xml"]).find("windowclass[@name='combattracker_host']")
         for size in ("placement/size", "sizelimits/minimum"):
             assert int(tracker.find(size).get("height")) >= 520, "Allow room for modifiers, injury override and undo"
-        runtime.globals().damageStrings = strings_for(runtime, "ct_damage_", "button_apply")
+        runtime.globals().damageStrings = strings_for(runtime, "ct_damage_", "injury_note_", "button_apply")
         damage = ET.fromstring(files["ct/ct_entry_damage.xml"])
         row = damage.find("windowclass[@name='ct_section_damage']")
         for name, element in (("review", row), ("queue", damage.find("template[@name='sub_ct_section_damage']/list_ct_pending_actions"))):
@@ -310,7 +331,7 @@ for suite in (
             load_manager(key + "_button", caption, "ct/ct_entry_damage.xml")
             runtime.globals()[key + "_button"].labelres = runtime.table_from([button.findtext("labelres")])
     if suite == "tests/party_main.lua":
-        runtime.globals().partyStrings = strings_for(runtime, "gurps_party_", "roll_tooltip_")
+        runtime.globals().partyStrings = strings_for(runtime, "gurps_party_", "roll_tooltip_", "roll_result_", "attack_result_margin")
         templates = ET.fromstring(files["ps/template_ps.xml"])
         for name in ("score_ps_gurps", "defense_ps_gurps"):
             script = templates.find(f"template[@name='{name}']//script")
@@ -602,5 +623,38 @@ for suite in (
         record = ET.fromstring(files["campaign/record_ability.xml"])
         runtime.globals().abilityFields = runtime.table_from(
             {"name": True, **{e.get("name"): True for e in record.iter() if e.get("name")}})
+    if repeat:
+        # The first load has already reported the checks outside cases.
+        runtime.execute("print = function() end")
     runtime.execute((ROOT / suite).read_bytes(), name="@" + suite)
     runtime.globals().checkDisplayErrors()
+    return runtime.globals()
+
+
+failures = []
+
+
+def attempt(label, action, *values):
+    try:
+        return action(*values)
+    except Exception as error:
+        failures.append(label)
+        detail = error if isinstance(error, LuaError) else traceback.format_exc()
+        print(f"FAIL {label}\n{detail}", flush=True)
+
+
+def run_case(suite, index):
+    # A new runtime for each case, so nothing carries over from the one before.
+    lua_globals = load_suite(suite, repeat=True)
+    lua_globals.cases[index].run()
+    lua_globals.checkDisplayErrors()
+    print("PASS", lua_globals.cases[index].name, flush=True)
+
+
+selected = [suite for suite in SUITES if not args.suite or Path(suite).stem in args.suite]
+for suite in selected:
+    loaded = attempt(suite, load_suite, suite)
+    for index, case in loaded.cases.items() if loaded else ():
+        attempt(f"{suite}: {case.name}", run_case, suite, index)
+if failures:
+    sys.exit("\n".join([f"{len(failures)} failed:", *failures]))

@@ -360,7 +360,8 @@ do
 	local tall = actor("npc.id-3", 22)
 	assert(CharCombatManager.getWeaponSkillLevel(tall, "DX-5") == 15)
 	assert(CharCombatManager.getWeaponSkillLevel(tall, "DX") == 22)
-	print("PASS wildcard skills arrive at their lowest bought level and weapon defaults follow the Rule of 20")
+	expect(add(actor("charsheet.id-12", 22), "skilllist", { name = "Stealth", type = "DX/A", points = 0, defaults = "DX-5" }), 15)
+	print("PASS wildcard skills arrive at their lowest bought level, and weapon and skill defaults follow the Rule of 20")
 end
 
 do

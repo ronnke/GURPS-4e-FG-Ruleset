@@ -134,9 +134,9 @@ end
 
 function limitDamage(nTotal, sDamageType)
 	if (nTotal <= 0) and StringManagerGURPS4e.containsAny({ "cr" }, sDamageType or "") then
-		return 0, "[NO DAMAGE]";
+		return 0, Interface.getString("damage_result_none");
 	elseif nTotal < 1 then
-		return 1, "[MINIMUM 1 DAMAGE]";
+		return 1, Interface.getString("damage_result_minimum");
 	end
 	return nTotal, nil;
 end

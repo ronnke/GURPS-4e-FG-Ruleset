@@ -69,7 +69,7 @@ Name; TAG: amount filter, filter; TAG: amount
 | `1d`, `2d+1` | Roll six-sided dice. `1d` means `1d6`. | `DMGO: 1d-1 burn` |
 | `x2`, `/2` | Multiply or divide by a positive number. Decimals work. | `MOVE: /1.5` |
 | `=1`, `=DX-5` | Replace the starting value with a number or expression. | `MOVE: =1` |
-| `[up]`, `[down]`, `[nearest]` | Choose how to round. The default is down. | `DEF: /2 [up] dodge` |
+| `[up]`, `[down]`, `[nearest]` | Choose how to round. The default is down, or up for `DMGRED`. | `DEF: /2 [up] dodge` |
 | `disabled` | Stop a matching roll before dice are thrown. | `DEF: disabled` |
 
 Use a separate part for each operation. Matching bonuses and penalties add together. Multipliers and divisors combine.
@@ -104,7 +104,7 @@ All tags in this table accept a number, `x`, `/` or `=`. All except `INIT` and `
 | Tag | What it changes | Useful filters |
 |---|---|---|
 | `ST`, `DX`, `IQ`, `HT`, `WILL`, `PER` | Rolls against that attribute | [Injury roll](#injury-rolls) or relevant hit location |
-| `CHECK` | Attribute and ability checks, attacks, active defenses and injury rolls | `attribute`, `skill`, `spell`, `power`, `other`, `attack`, `defense` or a filter supplied by the roll, such as `dx` or `parry` |
+| `CHECK` | Attribute and ability checks, attacks, active defenses and injury rolls | `attribute`, `skill`, `spell`, `power`, `other`, `attack`, `defense`, `resistance` for the opposing roll in a **Resistance** contest and plain Will rolls, or a filter supplied by the roll, such as `dx` or `parry` |
 | `SKILL` | Skills, relative skill rolls and NPC Abilities | Name, governing attribute, `ability` for the NPC list |
 | `SPELL`, `POWER`, `OTHER` | The corresponding PC ability rolls | Name or governing attribute |
 | `ATK`, `@ATK` | Attacks | `melee`, `ranged`, weapon name or attack mode |
@@ -121,6 +121,7 @@ All tags in this table accept a number, `x`, `/` or `=`. All except `INIT` and `
 | DX-based skills only | `SKILL: -2 dx` |
 | Direct DX rolls and all ability rolls that identify DX as their governing attribute | `CHECK: -2 dx` |
 | DX rolls, DX-based abilities and attacks at −4, as in the Grappled preset | `CHECK: -4 dx; ATK: -4` |
+| DX and IQ, with Per, skills based on any of these or Will, techniques (`tech`) and NPC Abilities, as in the Shock preset | `CHECK: -1 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -1` |
 
 Combining `DX: -2` and `CHECK: -2 dx` would give −4 on a direct DX roll. Attacks need a separate modifier because they supply weapon and mode information instead of a governing attribute.
 
@@ -233,11 +234,11 @@ Both combatants must be on the tracker and the attack must use an available weap
 | `@DMG` | Recipient | Changes incoming damage before DR | Number, dice, `x` or `/` |
 | `DR` | Recipient | Adds to or subtracts from DR | Number |
 | `IMMUNE` | Recipient | Prevents injury from matching damage types | Filters only |
-| `VULN` | Recipient | Multiplies injury after wounding | `x2` or `2` for double |
-| `DMGRED` | Recipient | Divides injury after vulnerability, with a minimum of 1 for positive injury | `/2` or `2` for half |
+| `VULN` | Recipient | Multiplies the damage that penetrates DR, before wounding | `x2` or `2` for double |
+| `DMGRED` | Recipient | Divides injury after vulnerability and wounding, rounding up, with a minimum of 1 for positive injury | `/2` or `2` for half |
 | `INJ`, `@INJ` | Attacker, recipient respectively | Adjusts positive injury before location caps | Number, dice, `x` or `/` |
 
-Only the highest matching `VULN` and the highest matching `DMGRED` apply. `INJ` and `@INJ` cannot create injury when DR stops the hit. Blunt trauma through flexible armor counts as injury for `INJ`, `@INJ` and `DMGRED`, but `VULN` does not multiply it.
+Only the highest matching `VULN` and the highest matching `DMGRED` apply. `INJ` and `@INJ` cannot create injury when DR stops the hit. Blunt trauma through flexible armor counts as injury for `INJ`, `@INJ` and `DMGRED`, but `VULN` does not multiply it. Vulnerability and wounding are rounded once, together. `[up]` or `[nearest]` on `VULN` changes that rounding.
 
 ### A cutting hit to the torso
 
@@ -246,8 +247,8 @@ A sword inflicts 10 cutting damage to the torso. DR 4 stops 4 points. The remain
 | Effect on the defender | Result |
 |---|---|
 | `Armor; DR: 2 torso` | DR rises to 6. The remaining 4 become 6 injury. |
-| `Injury Tolerance (Damage Reduction); DMGRED: /2` | The original 9 injury halves to 4 after rounding down. |
-| `Vulnerability (Cutting); VULN: x2 cut` | The original 9 injury doubles to 18. |
+| `Injury Tolerance (Damage Reduction); DMGRED: /2` | The original 9 injury halves to 5 after rounding up. |
+| `Vulnerability (Cutting); VULN: x2 cut` | The remaining 6 double to 12 and become 18 injury. |
 
 ### Damage filters
 
@@ -393,8 +394,8 @@ Use a filter to change just one follow-up roll. `HT: +1` affects every HT roll, 
 | Knockdown and stunning | `HT` | `knockdown` or the wound location | `IMMUNE: knockdown` |
 | Stay conscious | `HT` | `consciousness` | `IMMUNE: consciousness` or `IMMUNE: unconscious` |
 | Death | `HT` | `death` | `IMMUNE: death` or `IMMUNE: dead` |
-| Recover from Physical Stun | `HT` | `stun` | Prevent the condition with `IMMUNE: physical stun` |
-| Recover from Mental Stun | `IQ`, or `WILL` with `RECOVER: Will` | `stun` | Prevent the condition with `IMMUNE: mental stun` |
+| Recover from Physical Stun | `HT` | `stun` or `recovery` | Prevent the condition with `IMMUNE: physical stun` |
+| Recover from Mental Stun | `IQ`, or `WILL` with `RECOVER: Will` | `stun` or `recovery` | Prevent the condition with `IMMUNE: mental stun` |
 
 `IMMUNE` can block a named effect as it is added. `IMMUNE: stunned` blocks both kinds of stun. `IMMUNE: unconscious` also blocks Unconscious after a failed knockdown roll. Death immunity prevents the automatic Dead condition at −5×HP. Destruction at −10×HP requires separate `IMMUNE: destroyed` protection.
 
@@ -412,10 +413,15 @@ The GM option **GURPS: Apply Automatic Conditions** is on by default. Check the 
 
 | When | What the ruleset adds |
 |---|---|
-| HP injury | Shock through the end of the next turn. For a −2 penalty the text is `Shock; CHECK: -2 dx, iq; ATK: -2`. Automatic shock combines with existing shock up to −4. Manual copies have no cap. |
+| HP injury | Shock through the end of the next turn. For a −2 penalty the text is `Shock; CHECK: -2 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -2`. Automatic shock combines with existing shock up to −4. Manual copies have no cap. |
 | Below one-third FP | `Fatigued; ST: /2 [up]` |
 | Below one-third HP or FP | `Half Move & Dodge; MOVE: /2 [up]; DEF: /2 [up] dodge`. Crossing both thresholds gives one effect. |
 | At or below −5×HP or −10×HP | `Dead; SKIPTURN` or `Destroyed; SKIPTURN` respectively |
+
+**What Shock, Tipsy and Drunk affect.** They lower DX, IQ and Per rolls, skills based on DX, IQ, Will or Per, techniques and attacks. Active defenses, resistance rolls and stun recovery take no penalty. The ruleset treats the rest of the plain Will rolls the same way, because most of them are Fright Checks, resistance or keeping your concentration (B421). Two cases need the modifier box:
+
+- Subtract the penalty yourself when a character uses plain Will actively, such as for extra effort (B356). When the ruleset resolves a **Quick Contest** or **Regular Contest** of Will, both sides take it automatically. So does a Will roll that opens a **Resistance** contest.
+- NPC Abilities do not record an attribute, so all of them take the penalty. Add it back for the few based on HT, such as Running.
 
 Recovery clears the effects tied to those HP and FP thresholds. A Dead effect from a failed death roll remains until removed. The CT also uses death markers and skip options for unconscious and mortally wounded combatants. Further injury can still require death rolls for them.
 
@@ -454,7 +460,7 @@ Each completed check adds a **bold summary** after the dice message. For example
 - **Consciousness.** At 0 HP or less, eligible combatants get `Consciousness Roll` at turn start. An ability, attack or defense roll, a voluntary posture change or token movement can trigger it. Doing nothing needs no roll. **GURPS: Roll for Consciousness** defaults to **Before Action**. Failure cancels the waiting action. **After Action** lets the action finish first.
 - **Knockdown.** A failure normally causes Physical Stun and a fall. A critical failure or failure by 5 or more causes unconsciousness and a fall. A failed consciousness roll has the same result.
 - **Graded Knockdown.** This optional house rule is off by default. Failure by 1 stuns, by 2 also brings the combatant to their knees, by 3 also disarms them, and by 4 stuns, disarms and knocks them prone. The knockout rule still applies.
-- **Death.** Death checks precede knockdown from the same injury. Failure by 1 or 2 gives Mortally Wounded. A larger failure gives Dead.
+- **Death.** Death checks precede knockdown from the same injury. Failure by 1 or 2 gives Mortally Wounded. A larger failure gives Dead. While Mortally Wounded is on, any failure gives Dead, so remove it when the combatant recovers.
 
 **Visibility.** Automatic conditions follow the bearer's visibility. Shock, Fatigued, Half Move & Dodge and Consciousness Roll are GM-only on non-friendly combatants. Refreshing an effect preserves its GM-only setting. Hidden sources remain unnamed. **Chat: Show results to players** controls detail, but non-friendly injury and fatigue amounts, secret applications and dice-tower results stay private.
 

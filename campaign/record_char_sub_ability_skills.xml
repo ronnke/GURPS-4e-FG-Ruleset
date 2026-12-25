@@ -39,7 +39,7 @@
 			</number_attribute>
 			<label_attribute>
 				<anchored to="strength" />
-				<static>ST</static>
+				<static textres="char_label_strength" />
 			</label_attribute>
 
 			<number_attribute name="dexterity" source="attributes.dexterity">
@@ -55,7 +55,7 @@
 			</number_attribute>
 			<label_attribute>
 				<anchored to="dexterity" />
-				<static>DX</static>
+				<static textres="char_label_dexterity" />
 			</label_attribute>
 
 			<number_attribute name="intelligence" source="attributes.intelligence">
@@ -71,7 +71,7 @@
 			</number_attribute>
 			<label_attribute>
 				<anchored to="intelligence" />
-				<static>IQ</static>
+				<static textres="char_label_intelligence" />
 			</label_attribute>
 
 			<number_attribute name="health" source="attributes.health">
@@ -87,7 +87,7 @@
 			</number_attribute>
 			<label_attribute>
 				<anchored to="health" />
-				<static>HT</static>
+				<static textres="char_label_health" />
 			</label_attribute>
 
 			<number_attribute name="will" source="attributes.will">
@@ -103,7 +103,7 @@
 			</number_attribute>
 			<label_attribute>
 				<anchored to="will" />
-				<static>WILL</static>
+				<static textres="char_label_will" />
 			</label_attribute>
 
 			<number_attribute name="perception" source="attributes.perception">
@@ -119,7 +119,7 @@
 			</number_attribute>
 			<label_attribute>
 				<anchored to="perception" />
-				<static>PER</static>
+				<static textres="char_label_perception" />
 			</label_attribute>
 
 			<label_charframetop name="header">

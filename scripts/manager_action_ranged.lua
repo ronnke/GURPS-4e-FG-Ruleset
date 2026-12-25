@@ -105,7 +105,7 @@ function onRoll(rSource, rTarget, rRoll)
 
 	local nHits = ActionRanged.getRapidFireHits(rRoll, nTotal, nTarget);
 	if rMessage and nHits > 0 then
-		rMessage.text = rMessage.text .. string.format(" [Maximum %d hit%s]", nHits, nHits > 1 and "s" or "");
+		rMessage.text = rMessage.text .. " " .. string.format(Interface.getString(nHits > 1 and "ranged_result_maximum_multiple" or "ranged_result_maximum"), nHits);
 	end
 
 	DefenseQueueManager.outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, nHits);

@@ -62,7 +62,7 @@ function getCreatureTypeGURPS()
 end
 
 function getCharSelectDetailHost(nodeChar)
-	return "Points: " .. DB.getValue(nodeChar, "pointtotals.totalpoints", 0);
+	return string.format(Interface.getString("char_select_points"), DB.getValue(nodeChar, "pointtotals.totalpoints", 0));
 end
 
 function requestCharSelectDetailClient()
@@ -70,7 +70,8 @@ function requestCharSelectDetailClient()
 end
 
 function receiveCharSelectDetailClient(vDetails)
-	return vDetails[1], "Points: " .. vDetails[2] .. "\n" .. "Unspent Points: " .. vDetails[3];
+	return vDetails[1], string.format("%s\n%s", string.format(Interface.getString("char_select_points"), vDetails[2]),
+		string.format(Interface.getString("char_select_unspentpoints"), vDetails[3]));
 end
 
 function getDistanceUnitsPerGrid()

@@ -14,7 +14,6 @@ local _tWeaponSkillAttributes = { "strength", "dexterity", "intelligence", "heal
 local _tPCAbilityLists = { "skilllist", "spelllist", "powerlist", "otherlist" };
 local _tNPCAbilityLists = { "abilitieslist" };
 
-local ATTRIBUTE_DEFAULT_MAX = 20;
 local ROUNDING_TOLERANCE = 0.000001;
 
 local _bSettingBasicDamage = false;
@@ -93,7 +92,7 @@ function getWeaponSkillLevel(nodeActor, sSkill, tStats)
 		end
 		if tStat and tStat.level then
 			local bAttributeDefault = nMod and (tStat.statType == "attribute");
-			local nLevel = (bAttributeDefault and math.min(tStat.level, ATTRIBUTE_DEFAULT_MAX) or tStat.level) + (nMod or 0);
+			local nLevel = (bAttributeDefault and math.min(tStat.level, CharAbilityManager.ATTRIBUTE_DEFAULT_MAX) or tStat.level) + (nMod or 0);
 			if not nBest or (nLevel > nBest) then
 				nBest, sBest = nLevel, sName;
 			end

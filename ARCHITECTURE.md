@@ -88,7 +88,7 @@ Request details and running sequences live in host memory. Reloading drops them,
 
 ### Migrations
 
-`VersionManagerGURPS4e` holds one step per data version, currently 3 to 12, and runs them when a campaign loads or a character is imported. The current version is `release` on the root of `base.xml`. A format change needs a new step, a new release number and a test in `tests/migrations.lua`.
+`VersionManagerGURPS4e` holds one step per data version, currently 3 to 12, and runs them when a campaign loads or a character is imported. The current version is `release` on the root of `base.xml`. A format change needs a new step, a new release number and a new column in the `history` table of `tests/campaigns.lua`, which converts a campaign from every older version and opens it twice.
 
 ## Main flows
 
@@ -119,7 +119,7 @@ A held roll keeps its targets and modifiers, and resumes without running the tar
 5. `SequenceThrowManager` sends a prepared roll to the player who started the sequence when they are active and nothing is secret. Only the dice and a label are sent. The host puts the returned dice into its own copy of the roll and resolves it. If the player leaves or the dice do not fit the request, the host throws that copy, so effects are never spent twice. The GM can take over the oldest waiting roll with `/followup`.
 6. Cancelling, failing a held consciousness roll or disabling the opening roll ends that use. Its ID is remembered so late results are ignored.
 
-A Contest makes one copy of the opening roll per opponent, each a separate use. The host prepares the opposing roll with its effects, sends it to whoever must roll and compares the results in `ContestManager.resolve`. If a player passes, the GM rolls the same prepared roll, so effects are never spent twice. The host also applies the Contest cap, because a player's client may not be able to read the opponent's score.
+A Contest makes one copy of the opening roll per opponent, each a separate use. The host prepares the opposing roll with its effects, sends it to whoever must roll and compares the results in `ContestManager.resolve`. If a player passes, the GM rolls the same prepared roll, so effects are never spent twice. `AbilityActionManager.getOpposingCheck` sets `bResistance`, which adds the `resistance` filter word in a Resistance contest. A plain Will roll outside a contest gets the same word. The host also applies the Contest cap, because a player's client may not be able to read the opponent's score.
 
 ### Prompts
 
@@ -160,7 +160,7 @@ The host resolves the follow-up steps of a sequence a player started, and throws
 
 ## CoreRPG integration
 
-Checked against CoreRPG and 5E dated 2026-10-06. Check this section again after a CoreRPG update.
+Checked against CoreRPG dated 2026-12-01 and 5E dated 2026-10-06. Check this section again after a CoreRPG update.
 
 ### Registered hooks
 

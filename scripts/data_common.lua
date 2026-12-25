@@ -329,6 +329,8 @@ conditionbuttongroups = {
 	{ sTitleRes = "effect_group_hazards", aConditions = { "Blinded", "Nauseated", "Tipsy", "Drunk", "On Fire", "On Fire (Partial)" } },
 };
 
+DX_IQ_PENALTY_FILTER = "dx, iq, will, per, tech, ability, !resistance, !recovery";
+
 conditionpresets = {
 	["Physical Stun"] = { nDuration = 0, sExpiration = "incend", sTags = "SKIPTURN; DEF: -4" },
 	["Mental Stun"] = { nDuration = 0, sExpiration = "incend", sTags = "SKIPTURN; IF: !Physical Stun; DEF: -4" },
@@ -346,12 +348,12 @@ conditionpresets = {
 	["Grappled"] = { sTags = "CHECK: -4 dx; ATK: -4; MOVE: =0" },
 	["Pinned"] = { sTags = "MOVE: =0; DEF: disabled" },
 	["Blinded"] = { sTags = "ATK: -10; DEF: -4" },
-	["Tipsy"] = { sTags = "CHECK: -1 dx, iq; ATK: -1" },
-	["Drunk"] = { sTags = "CHECK: -2 dx, iq; ATK: -2" },
+	["Tipsy"] = { sTags = "CHECK: -1 " .. DX_IQ_PENALTY_FILTER .. "; ATK: -1" },
+	["Drunk"] = { sTags = "CHECK: -2 " .. DX_IQ_PENALTY_FILTER .. "; ATK: -2" },
 	["Nauseated"] = { sTags = "CHECK: -2 !defense; DEF: -1" },
 	["On Fire"] = { nDuration = 0, sExpiration = "incend", sTags = "DMGO: 1d-1 burn" },
 	["On Fire (Partial)"] = { nDuration = 0, sExpiration = "incend", sTags = "DMGO: 1d-4 burn" },
-	["Shock"] = { nDuration = 0, sExpiration = "endnext", sTags = "CHECK: -1 dx, iq; ATK: -1; STACK" },
+	["Shock"] = { nDuration = 0, sExpiration = "endnext", sTags = "CHECK: -1 " .. DX_IQ_PENALTY_FILTER .. "; ATK: -1; STACK" },
 	["Spell On"] = { nDuration = 0, sExpiration = "incend", sTags = "SPELL: -1; STACK" },
 	["Surprised"] = { nDuration = 0, sExpiration = "incend" },
 };

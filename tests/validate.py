@@ -53,6 +53,8 @@ def validate(files, core, compile_lua):
                 referenced.add(e.text.strip())
             if e.tag == "class" and e.text and e.text.strip() not in classes:
                 raise AssertionError(f"{path}: unknown window class {e.text}")
+            if e.tag == "static" and re.search("[A-Za-z]", e.text or ""):
+                raise AssertionError(f"{path}: label text {e.text} belongs in the strings file")
             if e.tag == "windowclass" and e.get("copy") and e.get("copy") not in classes:
                 raise AssertionError(f"{path}: unknown base window class {e.get('copy')}")
             if e.tag in ("sheetdata", "template"):

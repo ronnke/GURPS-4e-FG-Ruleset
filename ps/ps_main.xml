@@ -47,7 +47,7 @@
 			</label_ps_gurps_group>
 			<label_ps_gurps_small name="pools">
 				<anchored to="columns" position="insidetopleft" offset="25,20" width="60" height="20" />
-				<static>HP / FP</static>
+				<static textres="gurps_party_pools" />
 			</label_ps_gurps_small>
 			<label_ps_gurps_group name="attributeslabel">
 				<anchored to="columns" position="insidetopleft" offset="88,0" width="180" height="20" />
@@ -55,32 +55,32 @@
 			</label_ps_gurps_group>
 			<label_ps_gurps_attribute name="st">
 				<anchored to="columns" position="insidetopleft" offset="85,20" width="31" height="20" />
-				<static>ST</static>
+				<static textres="char_label_strength" />
 				<tooltip textres="gurps_party_st" />
 			</label_ps_gurps_attribute>
 			<label_ps_gurps_attribute name="dx">
 				<anchored to="columns" position="insidetopleft" offset="116,20" width="31" height="20" />
-				<static>DX</static>
+				<static textres="char_label_dexterity" />
 				<tooltip textres="gurps_party_dx" />
 			</label_ps_gurps_attribute>
 			<label_ps_gurps_attribute name="iq">
 				<anchored to="columns" position="insidetopleft" offset="147,20" width="31" height="20" />
-				<static>IQ</static>
+				<static textres="char_label_intelligence" />
 				<tooltip textres="gurps_party_iq" />
 			</label_ps_gurps_attribute>
 			<label_ps_gurps_attribute name="ht">
 				<anchored to="columns" position="insidetopleft" offset="178,20" width="31" height="20" />
-				<static>HT</static>
+				<static textres="char_label_health" />
 				<tooltip textres="gurps_party_ht" />
 			</label_ps_gurps_attribute>
 			<label_ps_gurps_attribute name="will">
 				<anchored to="columns" position="insidetopleft" offset="209,20" width="31" height="20" />
-				<static>Will</static>
+				<static textres="gurps_party_will" />
 				<tooltip textres="gurps_party_will" />
 			</label_ps_gurps_attribute>
 			<label_ps_gurps_attribute name="per">
 				<anchored to="columns" position="insidetopleft" offset="240,20" width="31" height="20" />
-				<static>Per</static>
+				<static textres="gurps_party_per_short" />
 				<tooltip textres="gurps_party_per" />
 			</label_ps_gurps_attribute>
 			<label_ps_gurps_group name="defenseslabel">

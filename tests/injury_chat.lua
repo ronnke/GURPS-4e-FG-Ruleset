@@ -121,6 +121,51 @@ check(success,false)
 assert(not rows[manual.sPendingNode])
 print("PASS automatic and manual player replies produce one host summary despite duplicate delivery")
 
+do
+	local mortal="[DEATH ROLL]\n[ Failure! ] by 1\nMortally Wounded: incapacitated and dying!"
+	local dead="[DEATH ROLL]\n[ Failure! ] by 1\nDies!"
+	local has,add,isDead=EffectManager.hasCondition,EffectManagerGURPS4e.addAutoCondition,injury.isDead
+	local conditions,stale={},false
+	EffectManager.hasCondition=function(_,name) return conditions[name]==true and (Session.IsHost or not stale) end
+	EffectManagerGURPS4e.addAutoCondition=function(_,name) conditions[name]=true end
+	injury.isDead=function() return conditions["Dead"]==true end
+
+	for _,case in ipairs({
+		-- mortally wounded already, immune to Dead, roll, summary, dies
+		{false,false,12,mortal,false}, {true,false,12,dead,true}, {true,false,13,(dead:gsub("by 1","by 2")),true},
+		{true,false,7,success,false}, {true,true,12,"[DEATH ROLL]\n[ Failure! ] by 1\nSurvives!",false},
+	}) do
+		conditions={["Mortally Wounded"]=case[1]}
+		immune=case[2]
+		injury.onRoll(actor,nil,roll("death",case[3]))
+		assert(chat[1].msg.text:find(case[4]:match("[^\n]+$"),1,true),chat[1].msg.text)
+		check(case[4],false)
+		assert(injury.isDead()==case[5],case[4])
+	end
+	immune=false
+	print("PASS any failed death roll kills a mortally wounded combatant unless they are immune")
+
+	for _,late in ipairs({false,true}) do
+		conditions,stale={},late
+		queue.enqueue(actor,roll("death",12))
+		queue.enqueue(actor,roll("death",12))
+		queue.startQueue(actor)
+		for i,summary in ipairs({mortal,dead}) do
+			assert(#wire==1,"death rolls from one hit are thrown one at a time")
+			local thrown=roll("death",12)
+			thrown.sThrownId=table.remove(wire).sId
+			reply(thrown)
+			local own=chat[1].msg.text
+			assert((own:find("Dies!",1,true)~=nil)==(i==2 and not late),own)
+			check(summary,false)
+			assert(conditions["Mortally Wounded"] and injury.isDead()==(i==2),"a repeated answer counted as a second failure")
+		end
+		assert(#wire==0)
+	end
+	EffectManager.hasCondition,EffectManagerGURPS4e.addAutoCondition,injury.isDead=has,add,isDead
+	print("PASS two death rolls from one hit resolve in order and the host decides when a player's effects lag")
+end
+
 withDisplayFailure(ActionsManagerGURPS4e,"outputRollMessage",{"injury roll"},function()
 	injury.onRoll(actor,nil,roll("death",7))
 end)

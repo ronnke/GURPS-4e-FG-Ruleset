@@ -58,6 +58,8 @@ for _,case in ipairs({
 	{ "ATK: =DX sword", "DX", "sword" },
 	{ "MOVE: =Basic Move/2", "Basic Move/2" },
 	{ "ATK: =10", "10" },
+	{ "HT: =Magic Resistance", "Magic Resistance" },
+	{ "HT: =HT+3 recovery", "HT+3", "recovery" },
 }) do
 	local tPart = expectModifier(case[1], "set", case[2], case[3])
 	assert(rebuild(tPart) == case[1], rebuild(tPart))
@@ -93,10 +95,69 @@ expectFactor("DMGRED: /2", "divide", "2", "Injury divided by 2", false)
 expectFactor("DMGRED: 2", "add", "2", "Injury divided by 2", false)
 expectFactor("DMGRED: x0.5", "divide", "2", "Injury divided by 2", false)
 expectFactor("DMGRED: x2", "divide", "0.5", "Injury divided by 0.5", true)
-expectFactor("VULN: x2", "multiply", "2", "Injury multiplied by 2", false)
-expectFactor("VULN: /2", "multiply", "0.5", "Injury multiplied by 0.5", true)
+expectFactor("VULN: x2", "multiply", "2", "Penetrating damage multiplied by 2", false)
+expectFactor("VULN: /2", "multiply", "0.5", "Penetrating damage multiplied by 0.5", true)
 assert(builder.describePart(part("ATK: /2")) == builderStrings.effect_builder_tag_atk:gsub("^%l", string.upper) .. " divided by 2")
-print("PASS Damage Reduction divides and Vulnerability multiplies")
+assert(builder.describePart(part("DMGRED: /2 [down]")) == "Injury divided by 2, rounded down" and rebuild(part("DMGRED: /2 [down]")) == "DMGRED: /2 [down]")
+local function roundings(tag)
+	local tValues = {}
+	for _,tChoice in ipairs(builder.getRoundingChoices(tag)) do
+		assert(tChoice.sText ~= "" and tChoice.sTooltip ~= "")
+		table.insert(tValues, tChoice.sText .. "=" .. tChoice.sValue)
+	end
+	return table.concat(tValues, "|")
+end
+assert(roundings("VULN") == "Down=|Up=up|To nearest=nearest" and roundings("DMGRED") == "Up=|Down=down|To nearest=nearest")
+print("PASS Damage Reduction divides and rounds up, and Vulnerability multiplies and rounds down")
+
+do
+	local panel = modifierPanel
+	-- Like CoreRPG's combo box, a value that is not in the list becomes empty.
+	local function control(sHandler)
+		local sValue, tItems = "", nil
+		local c = { setVisible = function() end, isVisible = function() return true end, refreshDisplay = function() end }
+		c.setItems = function(t) tItems = t end
+		c.getValues = function()
+			local tValues = {}
+			for i,tItem in ipairs(tItems or {}) do tValues[i] = tItem.sValue end
+			return tValues
+		end
+		c.getValueCount = function() return #(tItems or {}) end
+		c.getValue = function() return sValue end
+		c.setValue = function(s)
+			s = (not tItems or StringManager.contains(c.getValues(), s)) and s or ""
+			if s ~= sValue then
+				sValue = s
+				if sHandler then panel[sHandler]() end
+			end
+		end
+		return c
+	end
+	for sName,sHandler in pairs({ category = "onCategoryChanged", tag = "onTagChanged", amount = "onAmountChanged", applies = "onAppliesChanged",
+			value = "onFieldChanged", round = "onFieldChanged", words = "onFieldChanged", selftarget = "onFieldChanged" }) do
+		panel[sName] = control(sHandler)
+	end
+	for _,sName in ipairs({ "suggestions", "tag_label", "amount_label", "round_label", "words_label", "suggestions_label", "selftarget_label" }) do
+		panel[sName] = control()
+	end
+	panel.self, panel.parentcontrol = panel, { window = { getBearerNode = function() end, onPartChanged = function() end } }
+	panel.onInit()
+	local tPart = part("DMGRED: /2 [down]")
+	panel.setPart(tPart)
+	assert(panel.round.getValue() == "down" and table.concat(panel.round.getValues(), "|") == "|down|nearest")
+	panel.tag.setValue("VULN")
+	assert(tPart.sTag == "VULN" and tPart.sRound == "" and table.concat(panel.round.getValues(), "|") == "|up|nearest")
+	panel.round.setValue("nearest")
+	panel.tag.setValue("DMGRED")
+	assert(tPart.sTag == "DMGRED" and tPart.sRound == "nearest")
+	print("PASS the modifier editor offers the rounding choices of the selected tag")
+end
+
+for _,word in ipairs({ "ability", "tech", "resistance", "recovery" }) do
+	assert(StringManager.contains(builder.getSuggestions("CHECK"), word), word)
+end
+assert(StringManager.contains(builder.getSuggestions("WILL"), "resistance") and StringManager.contains(builder.getSuggestions("HT"), "recovery"))
+print("PASS checks suggest the words for NPC abilities, techniques, resistance and stun recovery")
 
 local function warns(text, words)
 	return warnings(part(text)):find(words, 1, true) ~= nil

@@ -4,6 +4,7 @@
 --
 
 DEFAULT_BASIS_NAME = "Attribute";
+ATTRIBUTE_DEFAULT_MAX = 20;
 
 local MIN_ABILITY_NAME_LENGTH = 3;
 local DEFAULT_NEW_ABILITY_POINTS = 1;
@@ -323,7 +324,7 @@ function parseAbilityDefaults(nodeActor, sDefaults)
 			if tStat and tStat.level then
 				local bAttribute = (tStat.statType == "attribute");
 				if bAttribute or not bRequiresPoints or (tStat.points > 0) or (tStat.points_adj > 0) then
-					local nLevel = bAttribute and math.min(tStat.level, 20) or tStat.level;
+					local nLevel = bAttribute and math.min(tStat.level, CharAbilityManager.ATTRIBUTE_DEFAULT_MAX) or tStat.level;
 					tDefault.level = nLevel + (tDefault.modifier or 0);
 					tStat.defaultInfo = tDefault;
 					tStats[sDefault] = tStat;

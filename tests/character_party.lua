@@ -1043,6 +1043,17 @@ do
 	fields.rollkind.onClose()
 	locked = true
 	print("PASS fixed roll hover, click and editor keep the level until a replacement is selected")
+	do
+		local action = record(a.path .. ".combat.actionlist.id-opening", {parent=a})
+		action.gurpsactions = DB.createChild(action, "gurpsactions")
+		local opener = aa.addAction(action, "roll")
+		opener.expression = "PER"
+		assert(aa.getLinkedRolls(opener, a, "Test")[1].bResistance == nil)
+		local contest = aa.addAction(action, "contest")
+		contest.expression = "WILL"
+		assert(ContestManager.getStep(action) == contest and aa.getLinkedRolls(opener, a, "Test")[1].bResistance == false)
+		print("PASS a roll that opens a contest is never a resistance roll, in its preview or when rolled")
+	end
 end
 local npc = record("npc.id-1", {npc = true})
 local trick = ability(npc, "abilitieslist", "Trick", 11)

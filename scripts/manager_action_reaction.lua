@@ -4,15 +4,15 @@
 --
 
 local _tReactionLevels = {
-	{ nMax = 0, sLabel = "Disastrous" },
-	{ nMax = 3, sLabel = "Very Bad" },
-	{ nMax = 6, sLabel = "Bad" },
-	{ nMax = 9, sLabel = "Poor" },
-	{ nMax = 12, sLabel = "Neutral" },
-	{ nMax = 15, sLabel = "Good" },
-	{ nMax = 18, sLabel = "Very Good" },
+	{ nMax = 0, sLabelRes = "reaction_level_disastrous" },
+	{ nMax = 3, sLabelRes = "reaction_level_verybad" },
+	{ nMax = 6, sLabelRes = "reaction_level_bad" },
+	{ nMax = 9, sLabelRes = "reaction_level_poor" },
+	{ nMax = 12, sLabelRes = "reaction_level_neutral" },
+	{ nMax = 15, sLabelRes = "reaction_level_good" },
+	{ nMax = 18, sLabelRes = "reaction_level_verygood" },
 };
-local REACTION_LEVEL_BEST = "Excellent";
+local REACTION_LEVEL_BEST = "reaction_level_excellent";
 
 function onInit()
 	ActionsManagerGURPS4e.registerRollHandlers("reaction", ActionReaction.modRoll, ActionReaction.onRoll);
@@ -27,7 +27,7 @@ function performRoll(draginfo, rActor)
 end
 
 function getPreviewText(rActor)
-	return ActionsManagerGURPS4e.getDiceRollPreview(rActor, ActionReaction.getRoll(), "Reaction", "3d", nil, true);
+	return ActionsManagerGURPS4e.getDiceRollPreview(rActor, ActionReaction.getRoll(), Interface.getString("reaction_label"), "3d", nil, true);
 end
 
 function modRoll(rSource, rTarget, rRoll)
@@ -37,10 +37,10 @@ end
 function getReactionLevel(nTotal)
 	for _,tLevel in ipairs(_tReactionLevels) do
 		if nTotal <= tLevel.nMax then
-			return tLevel.sLabel;
+			return Interface.getString(tLevel.sLabelRes);
 		end
 	end
-	return REACTION_LEVEL_BEST;
+	return Interface.getString(REACTION_LEVEL_BEST);
 end
 
 function onRoll(rSource, rTarget, rRoll)
@@ -59,9 +59,10 @@ function onRoll(rSource, rTarget, rRoll)
 		sDiceWork = ActionsManagerGURPS4e.getDiceWorkText(rRoll, nDice, nTotal);
 	end
 
-	rMessage.text = string.format("%s%s\n[ %s! ]", ActionsManagerGURPS4e.getTargetPrefix(rTarget, rMessage.secret), rMessage.text, ActionReaction.getReactionLevel(nTotal));
+	local sResult = string.format(Interface.getString("reaction_result"), ActionReaction.getReactionLevel(nTotal));
+	rMessage.text = string.format("%s%s\n%s", ActionsManagerGURPS4e.getTargetPrefix(rTarget, rMessage.secret), rMessage.text, sResult);
 	if sDiceWork ~= "" then
-		rMessage.text = rMessage.text .. string.format("\nReaction %s", sDiceWork);
+		rMessage.text = string.format("%s\n%s %s", rMessage.text, Interface.getString("reaction_label"), sDiceWork);
 	end
 
 	RollPresentationManager.presentRoll(rRoll, rMessage);

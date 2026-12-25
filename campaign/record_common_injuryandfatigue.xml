@@ -35,7 +35,7 @@
 			</number_combat_attribute>
 			<label_attribute>
 				<anchored to="hps" />
-				<static>HP</static>
+				<static textres="char_label_hitpoints" />
 			</label_attribute>
 
 			<number_dropadd name="injury" source="attributes.injury">
@@ -67,7 +67,7 @@
 			</number_combat_attribute>
 			<label_attribute>
 				<anchored to="fps" />
-				<static>FP</static>
+				<static textres="char_label_fatiguepoints" />
 			</label_attribute>
 
 			<number_dropadd name="fatigue" source="attributes.fatigue">

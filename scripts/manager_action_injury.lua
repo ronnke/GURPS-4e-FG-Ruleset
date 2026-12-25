@@ -537,7 +537,7 @@ function modRoll(rSource, rTarget, rRoll)
 	local tKind = _tKinds[rRoll.sKind or ""] or {};
 	local sAttribute = rRoll.sTargetDesc or tKind.sAttribute or "HT";
 	local tTags = { EffectManagerGURPS4e.TAG_CHECK, EffectManagerGURPS4e.getAttributeTag(sAttribute) };
-	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, tTags, { "attribute", sAttribute, tKind.sFilter or rRoll.sKind, rRoll.sLocation });
+	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, tTags, { "attribute", sAttribute, tKind.sFilter or rRoll.sKind, rRoll.sLocation, tKind.sStun and "recovery" });
 end
 
 --
@@ -658,6 +658,9 @@ function isOutcomeOfKind(sOutcome, sKind)
 end
 
 function getActorOutcome(rActor, sOutcome)
+	if (sOutcome == "death_mortalwound") and hasConditionEffect(rActor, ActionInjury.EFFECT_MORTAL_WOUND) then
+		sOutcome = "death_dead";
+	end
 	local tOutcome = _tOutcomes[sOutcome or ""];
 	if not tOutcome or not tOutcome.sImmunity or not isImmuneToCondition(rActor, tOutcome.sImmunity) then
 		return sOutcome;

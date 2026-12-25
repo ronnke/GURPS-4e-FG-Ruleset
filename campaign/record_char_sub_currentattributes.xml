@@ -41,7 +41,7 @@
 			</number_combat_attribute>
 			<label_attribute>
 				<anchored to="hps" />
-				<static>cHP</static>
+				<static textres="char_label_current_hitpoints" />
 			</label_attribute>
 
 			<number_combat_attribute name="fps" source="attributes.fps">
@@ -53,7 +53,7 @@
 			</number_combat_attribute>
 			<label_attribute>
 				<anchored to="fps" />
-				<static>cFP</static>
+				<static textres="char_label_current_fatiguepoints" />
 			</label_attribute>
 
 			<string_attribute name="move" source="attributes.move">
@@ -65,7 +65,7 @@
 			</string_attribute>
 			<label_attribute>
 				<anchored to="move" />
-				<static>Move</static>
+				<static textres="char_label_current_move" />
 			</label_attribute>
 		</sheetdata>
 	</windowclass>

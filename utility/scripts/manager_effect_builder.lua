@@ -65,6 +65,7 @@ local _tDescriptorChecks = { [CHECK_CONDITION] = true, [CHECK_STATUS] = true };
 
 local ATTRIBUTE_WORDS = { "st", "dx", "iq", "ht", "will", "per" };
 local INJURY_ROLL_WORDS = { "knockdown", "consciousness", "death", "stun" };
+local RESIST_WORDS = { "resistance", "recovery" };
 local ATTACK_WORDS = { "attack", "melee", "ranged" };
 local DEFENSE_WORDS = { "defense", "dodge", "parry", "block", "fencing", "unbalanced" };
 
@@ -93,7 +94,7 @@ local function getTagWords(sTag)
 	local tDamageTypes = DataCommon.aDamageTypeData or {};
 	local tLocations = lowerList(DataCommon.aHitLocationData);
 	local tTagWords = {
-		["CHECK"] = joinLists(ATTRIBUTE_WORDS, { "skill", "spell", "power", "other" }, ATTACK_WORDS, DEFENSE_WORDS, INJURY_ROLL_WORDS),
+		["CHECK"] = joinLists(ATTRIBUTE_WORDS, { "skill", "ability", "tech", "spell", "power", "other" }, ATTACK_WORDS, DEFENSE_WORDS, INJURY_ROLL_WORDS, RESIST_WORDS),
 		["SKILL"] = joinLists({ "skill", "ability" }, ATTRIBUTE_WORDS),
 		["SPELL"] = joinLists({ "spell" }, ATTRIBUTE_WORDS),
 		["POWER"] = joinLists({ "power" }, ATTRIBUTE_WORDS),
@@ -113,7 +114,7 @@ local function getTagWords(sTag)
 		["@HEAL"] = { "hp", "fp" },
 	};
 	for _,s in ipairs(ATTRIBUTE_WORDS) do
-		tTagWords[s:upper()] = joinLists(INJURY_ROLL_WORDS, tLocations);
+		tTagWords[s:upper()] = joinLists(INJURY_ROLL_WORDS, RESIST_WORDS, tLocations);
 	end
 	for _,s in ipairs({ "@DMG", "DR", "VULN", "DMGRED", "INJ", "@INJ" }) do
 		tTagWords[s] = joinLists(tLocations, { "melee", "ranged" }, tDamageTypes);
@@ -209,6 +210,20 @@ end
 function hasRounding(sTag, sAmount)
 	local tRules = EffectManagerGURPS4e.getTagRules(sTag) or {};
 	return (tRules.bMultiply == true) and EffectBuilderManager.hasAmountValue(sAmount);
+end
+
+function getRoundingChoices(sTag)
+	local sDefault = EffectManagerGURPS4e.getDefaultRounding(sTag);
+	local tChoices = {};
+	for _,sRound in ipairs({ "down", "up", "nearest" }) do
+		local bDefault = (sRound == sDefault);
+		table.insert(tChoices, bDefault and 1 or (#tChoices + 1), {
+			sValue = bDefault and "" or sRound,
+			sText = Interface.getString("effect_builder_round_" .. sRound),
+			sTooltip = Interface.getString("effect_builder_tooltip_round_" .. sRound),
+		});
+	end
+	return tChoices;
 end
 
 function hasOtherParticipant(sTag)
@@ -370,7 +385,7 @@ end
 
 local function trimFilterWords(sName, tFilterWords)
 	local sShorter, sLast = sName:match("^(.*%S)%s+(%S+)$");
-	while sLast and StringManager.contains(tFilterWords, sLast) do
+	while sLast and StringManager.contains(tFilterWords, sLast) and not StringManager.contains(RESIST_WORDS, sLast) do
 		sName = sShorter;
 		sShorter, sLast = sName:match("^(.*%S)%s+(%S+)$");
 	end

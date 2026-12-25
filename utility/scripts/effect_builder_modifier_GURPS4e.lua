@@ -18,11 +18,6 @@ function onInit()
 		_tCategoryTags[tCategory.sKey] = tCategory.tTags;
 	end
 	category.setItems(tItems);
-	round.setItems({
-		{ sValue = "", sText = Interface.getString("effect_builder_round_default"), sTooltip = Interface.getString("effect_builder_tooltip_round_default") },
-		{ sValue = "up", sText = Interface.getString("effect_builder_round_up"), sTooltip = Interface.getString("effect_builder_tooltip_round_up") },
-		{ sValue = "nearest", sText = Interface.getString("effect_builder_round_nearest"), sTooltip = Interface.getString("effect_builder_tooltip_round_nearest") },
-	});
 end
 
 --
@@ -119,6 +114,7 @@ function refreshTagOptions()
 		table.insert(tKinds, { sValue = sKind, sText = Interface.getString("effect_builder_amount_" .. sKind), sTooltip = Interface.getString("effect_builder_tooltip_amount_" .. sKind) });
 	end
 	amount.setItems(tKinds);
+	round.setItems(EffectBuilderManager.getRoundingChoices(tag.getValue()));
 
 	local tWords = {};
 	for _,sWord in ipairs(EffectBuilderManager.getSuggestions(tag.getValue(), parentcontrol.window.getBearerNode())) do
@@ -151,10 +147,11 @@ function onTagChanged()
 	if _bLoading then
 		return;
 	end
-	local sAmount = amount.getValue();
+	local sAmount, sRound = amount.getValue(), round.getValue();
 	_bLoading = true;
 	self.refreshTagOptions();
 	amount.setValue(sAmount);
+	round.setValue(sRound);
 	if (amount.getValue() == "") and (amount.getValueCount() > 0) then
 		amount.setValue(amount.getValues()[1]);
 	end

@@ -1,7 +1,7 @@
 local function noop() end
 Session = {IsHost=true}
 OptionsManager = {isOption=function() return false end}
-Interface = {addKeyedEventHandler=noop, getString=function(k) return k end}
+Interface = {addKeyedEventHandler=noop, getString=function(k) return rollStrings[k] or k end}
 OOBManager = {registerOOBMsgHandler=noop}
 Comm = {registerSlashHandler=noop}
 CombatManager.isCTHidden = function(a) return a and a.hidden end
@@ -40,6 +40,35 @@ end
 assert(ActionsManager.getPostRollHandler("ranged") == ActionRanged.onPostRoll)
 print("PASS native action handlers, targeting and post-roll bindings")
 assert(DamageManager.limitDamage(0, nil) == 1 and DamageManager.limitDamage(0, "cr") == 0)
+do
+	local levels = {}
+	for total = 0, 21, 3 do table.insert(levels, ActionReaction.getReactionLevel(total)) end
+	assert(table.concat(levels, "|") == "Disastrous|Very Bad|Bad|Poor|Neutral|Good|Very Good|Excellent")
+
+	local create, total, present = actions.createActionMessage, actions.total, RollPresentationManager.presentRoll
+	local result, text = RollPresentationManager.getAttackResult, nil
+	local output = DefenseQueueManager.outputAttackResult
+	actions.createActionMessage = function() return {text="[REACTION]"} end
+	actions.total = function() return 11 end
+	RollPresentationManager.presentRoll = function(_, msg) text = msg.text end
+	ActionReaction.onRoll({}, nil, {nMod=2})
+	assert(text == "[REACTION]\n[ Neutral! ]", text)
+
+	DefenseQueueManager.outputAttackResult = function(msg) text = msg.text end
+	for hits, expected in ipairs({"[RANGED] [Maximum 1 hit]", "[RANGED] [Maximum 2 hits]"}) do
+		RollPresentationManager.getAttackResult = function() return {text="[RANGED]"}, 11 - hits, 10 end
+		ActionRanged.onRoll({}, {}, {nRoF=3, nRcl=1})
+		assert(text == expected, text)
+	end
+	assert(select(2, DamageManager.limitDamage(0, "cr")) == "[NO DAMAGE]")
+	assert(select(2, DamageManager.limitDamage(0, "cut")) == "[MINIMUM 1 DAMAGE]")
+	actions.createActionMessage, actions.total, RollPresentationManager.presentRoll = create, total, present
+	RollPresentationManager.getAttackResult, DefenseQueueManager.outputAttackResult = result, output
+
+	local name, points = GameSystem.receiveCharSelectDetailClient({"Knight", "150", "5"})
+	assert(name == "Knight" and points == "Points: 150\nUnspent Points: 5")
+	print("PASS reaction, rapid fire, minimum damage and character selection text")
+end
 
 do
 	local function check(total, target, success, critical, margin, text, involuntary)
@@ -65,12 +94,9 @@ do
 	check(4, 2, true, true, 0, "[ Critical Success! ]", true)
 	check(4, 3, true, true, 0, "[ Critical Success! ]")
 	-- B345. Only defenses and other involuntary rolls go below effective skill 3.
-	local getString = Interface.getString
-	Interface.getString = function(k) return k == "roll_result_notallowed" and "skill below %d" or getString(k) end
-	check(3, 2, false, false, -1, "skill below 3")
-	check(18, -8, false, false, -26, "skill below 3")
+	check(3, 2, false, false, -1, "[ No Attempt! ] Effective skill below 3")
+	check(18, -8, false, false, -26, "[ No Attempt! ] Effective skill below 3")
 	check(18, -8, false, true, -26, "[ Critical Failure! ] by 26", true)
-	Interface.getString = getString
 	assert(actions.isInvoluntaryRoll({sType="dodge"}) and actions.isInvoluntaryRoll({sType="ability",sGurpsContest="1"}))
 	assert(not actions.isInvoluntaryRoll({sType="melee"}) and not actions.isInvoluntaryRoll({sType="ability"}))
 	check(17, 20, false, false, 0, "[ Failure! ]")

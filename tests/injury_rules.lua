@@ -1,6 +1,6 @@
 -- Exercise the damage notation and injury caps without the review window.
 local injury = InjuryManager
-Interface = {getString = function(s) return s end}
+Interface = {getString = function(s) return (assert(injuryStrings[s], s)) end}
 Session = {IsHost = true}
 OptionsManager = {isOption = function() return false end}
 
@@ -27,7 +27,7 @@ print("PASS negative DR effects never add damage")
 
 for _,case in ipairs({
 	{"burn", "Arm", "None", 6}, {"con", "Arm", "None", 9}, {"fat", "Hand", "None", 9}, {"fat", "Torso", "Diffuse", 9},
-	{"burn", "Torso", "Diffuse", 2}, {"burn fat", "Arm", "None", 6, 9},
+	{"burn", "Torso", "Diffuse", 2}, {"burn fat", "Arm", "None", 6, 9}, {"", "Arm", "None", 6},
 }) do
 	local result = calculate({sDamageType=case[1], sHitLocation=case[2], sInjuryTolerance=case[3]})
 	assert(result.nInjury == case[4] and result.nUncappedInjury == (case[5] or 9), case[1] .. " " .. case[2])
@@ -91,7 +91,7 @@ do
 	local result = calculate(hit)
 	assert(result.nBluntTrauma == 2 and result.nKnockback == 2 and result.nWounding == 1)
 	hit.nInjury, hit.nKnockback, hit.nBluntTrauma = result.nInjury, result.nKnockback, result.nBluntTrauma
-	assert(injury.getInjuryMessage(hit, "") == "ct_damage_blunttrauma; Knockback 2 yards")
+	assert(injury.getInjuryMessage(hit, "") == "Blunt trauma; Knockback 2 yards")
 	hit.tPools = injury.getInjuryPools("cut")
 	local function withEffects(effects)
 		effects.nDR, effects.nVuln, effects.nReduce, effects.tNotes = 0, effects.nVuln or 1, effects.nReduce or 1, {}
@@ -100,6 +100,29 @@ do
 	assert(withEffects({nVuln=4}) == 2 and withEffects({nReduce=2}) == 1 and withEffects({bImmune=true}) == 0)
 end
 print("PASS blunt trauma through flexible armor, dbt, nbt, armor layers, divisors and effects")
+
+for _,case in ipairs({
+	-- damage, types, DR, vulnerability, rounding, damage reduction, injury, effect used
+	{1, "cut", 0, 4, nil, 1, 6, true}, -- B161: a werewolf nicked with a silver knife
+	{3, "cut", 0, 2, nil, 1, 9, true}, {5, "cut", 2, 2, nil, 1, 9, true}, {6, "cut", 0, 2, nil, 1, 18, true},
+	{1, "pi-", 0, 4, nil, 1, 2, true}, {3, "pi-", 0, 4, nil, 1, 6, true}, {1, "pi-", 0, 1.5, "down", 1, 1, true},
+	{1, "cut", 0, 1.5, nil, 1, 2, true}, {3, "cut", 0, 1.5, "down", 1, 6, true}, {3, "cut", 0, 1.5, "nearest", 1, 7, true},
+	{1, "cut", 0, 1.5, "nearest", 1, 2, true}, {1, "cut", 0, 1.5, "up", 1, 3, true}, {10, "cr", 0, 1.1, "up", 1, 11, true},
+	{5, "pi inc", 0, 2, nil, 1, 12, true}, {0, "cr inc", 0, 2, nil, 1, 2, true}, {2, "cut", 2, 4, nil, 1, 0, false},
+	{1, "cut", 0, 4, nil, 2, 3, true}, {1, "cr", 0, 2, nil, 4, 1, true},
+}) do
+	local used, vulnerability = {}, {}
+	local result = injury.calculateInjury({
+		nDamage=case[1], sDamageType=case[2], nDR=case[3], nDivisor=1, sHitLocation="Torso", sHardened="None", sInjuryTolerance="None",
+		nHP=30, nST=10, tPools=injury.getInjuryPools(case[2]),
+	}, {nDR=0, nVuln=case[4], sVulnRound=case[5], tVuln={vulnerability}, nReduce=case[6], tNotes={}, tUsed=used}, function(n) return n end)
+	local label = string.format("%d %s at x%g %s", case[1], case[2], case[4], case[5] or "")
+	assert(result.nInjury == case[7], label .. ": got " .. result.nInjury)
+	assert(result.nWounding == injury.getWoundModifier(case[2]:match("%S+"), "Torso", "None"), label)
+	assert(result.nPenetrating == case[1] - case[3] and result.nIncendiary == (case[2]:find("inc") and 1 or 0), label)
+	assert(#used == (case[8] and 1 or 0) and used[1] == (case[8] and vulnerability or nil), label)
+end
+print("PASS Vulnerability multiplies penetrating damage before the wounding modifier, with one rounding")
 
 assert(calculate({nDR=1, nDivisor=select(2, DamageManager.parseDamageString("1d(0.1) cut")).nDivisor, sDamageType="cr"}).nInjury == 0)
 assert(select(2, DamageManager.parseDamageString("1d(1/10) cut")).nDivisor == 0.1)
@@ -110,6 +133,60 @@ end
 print("PASS 0.1 armor divisors and compact thrust and swing damage")
 
 print("PASS location knockdown penalties apply only to major wounds")
+
+do
+	local effects = EffectManagerGURPS4e
+	local comps, modifier, amounts = effects.getEffectComps, effects.getEffectModifier, effects.getEffectAmounts
+	local tags = {}
+	effects.getEffectComps = function(_, tag) return tags[tag] or {} end
+	effects.getEffectModifier = function() return 3 end
+	effects.getEffectAmounts = function() return {} end
+	local function notes()
+		return table.concat(injury.getTakenEffects({}, nil, "cut", "Torso", nil, false).tNotes, "; ")
+	end
+	tags = {[effects.TAG_VULN] = {{mod = 2}}, [effects.TAG_DMGRED] = {{sMultOp = "/", nMultValue = 2.5}}}
+	assert(notes() == "DR +3 (effect); Vulnerable x2 (effect); Damage Reduction /2.5 (effect)", notes())
+	tags[effects.TAG_VULN][1].sRound, tags[effects.TAG_DMGRED][1].sRound = "up", "down"
+	assert(notes() == "DR +3 (effect); Vulnerable x2 up (effect); Damage Reduction /2.5 down (effect)", notes())
+	effects.getEffectModifier = function() return 0 end
+	for _,case in ipairs({
+		-- B325: damage, divisor, rounding of each effect, injury
+		{9, 2, {}, 5}, {8, 2, {}, 4}, {1, 5, {}, 1}, {9, 2, {"down"}, 4}, {1, 5, {"down"}, 1}, {10, 3, {"nearest"}, 3}, {9, 2, {"down", false}, 5},
+	}) do
+		local reductions = {}
+		for i = 1, math.max(1, #case[3]) do
+			reductions[i] = {sMultOp = "/", nMultValue = case[2], sRound = case[3][i] or nil}
+		end
+		tags = {[effects.TAG_DMGRED] = reductions}
+		local result = injury.calculateInjury({
+			nDamage=case[1], nDR=0, nDivisor=1, sHitLocation="Torso", sDamageType="cr", sHardened="None", sInjuryTolerance="None",
+			nHP=30, nST=10, tPools=injury.getInjuryPools("cr"),
+		}, injury.getTakenEffects({}, nil, "cr", "Torso", nil, false), function(n) return n end)
+		assert(result.nInjury == case[4], string.format("%d / %d %s: got %s", case[1], case[2], tostring(case[3][1]), result.nInjury))
+	end
+	print("PASS Damage Reduction rounds up unless the effect says otherwise")
+	tags = {[effects.TAG_IMMUNE] = {{}}}
+	assert(notes() == "Immune (effect)")
+	effects.getEffectComps, effects.getEffectModifier, effects.getEffectAmounts = comps, modifier, amounts
+
+	local amount = {nDR = 0, nVuln = 1, nReduce = 1, tNotes = {}}
+	local result = injury.calculateInjury({
+		nDamage=9, nDR=0, nDivisor=1, sHitLocation="Torso", sDamageType="cut", sHardened="None", sInjuryTolerance="None",
+		nHP=10, nST=10, tPools=injury.getInjuryPools("cut"),
+	}, amount, function(n) return n, 2, "x1.5" end)
+	assert(result.sNotes == "Damage +2 (effect); Damage x1.5 (effect); Injury +2 (effect); Injury x1.5 (effect)", result.sNotes)
+
+	for _,case in ipairs({
+		{"Groin", "cr", 6, "Major Wound; -5 Knockdown (Males only)"}, {"Hand", "cut", 4, "Major Wound; Crippled (Hand); Knockdown"},
+		{"Face", "cor", 6, "Major Wound; -5 Knockdown; One eye blinded"}, {"Face", "cor", 11, "Major Wound; -5 Knockdown; Both eyes blinded"},
+		{"Torso", "burn", 1, "+1 Incendiary damage", 1},
+	}) do
+		local message = injury.getInjuryMessage({sHitLocation=case[1], sDamageType=case[2], sInjuryTolerance="None", nInjury=case[3],
+			nHP=10, nKnockback=0, nIncendiary=case[5]}, "")
+		assert(message == case[4], message)
+	end
+end
+print("PASS wound, effect and rounding notes in the damage message")
 
 local actor, chat
 ActorManager = {isPC = function() return true end, getCTNode = function(v) return v end, isRecordType = function() return false end, isEqual = rawequal}

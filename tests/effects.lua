@@ -239,6 +239,72 @@ g.replaceGroupedEffects(actor, nodes[2])
 assert(removed == "old")
 print("PASS stacking, safe previews, filters, expiration, immunity and posture replacement")
 
+do
+	ActionAbility.onInit()
+	local oldAuto, oldHP, oldAdd, oldFaction = InjuryManager.hasAutoConditions, ActorManagerGURPS4e.getHitPoints, EffectManager.addEffectByTable, ActorManager.isFaction
+	local text
+	DB.findNode = function() end
+	InjuryManager.hasAutoConditions = function() return true end
+	ActorManagerGURPS4e.getHitPoints = function() return 10 end
+	ActorManager.isFaction = function() return true end
+	EffectManager.addEffectByTable = function(_, r) text = r.sName end
+	nodes = {}
+	InjuryManager.applyShock(actor, 3)
+	assert(text == "Shock; CHECK: -3 " .. DataCommon.DX_IQ_PENALTY_FILTER .. "; ATK: -3")
+	for old,total in pairs({["Shock; CHECK: -1 dx, iq; ATK: -1"]=3, ["Shock; CHECK: -3 dx, iq; ATK: -3"]=4, [text]=4}) do
+		nodes, removed = {{label=old, path=old}}, nil
+		InjuryManager.applyShock(actor, 2)
+		assert(removed == old and text:match("CHECK: (%-%d)") == tostring(-total) and text:match("ATK: (%-%d)") == tostring(-total), old)
+	end
+	print("PASS automatic shock merges with both its old and new text and stops at -4")
+
+	local function check(kind, name, attribute, resistance)
+		local roll = ActionAbility.getRoll(kind, name, 12, nil, attribute)
+		roll.bResistance = resistance
+		ActionAbility.applyEffects(actor, target, roll)
+		return roll.nMod
+	end
+	local function oppose(mode, name)
+		local roll = AbilityActionManager.getOpposingCheck(actor, {contestkind="attribute", contestmode=mode, expression=name})
+		ActionAbility.applyEffects(actor, target, roll)
+		return roll.nMod
+	end
+	local function injury(kind, attribute)
+		local roll = {sKind=kind, sTargetDesc=attribute, nTarget=12, nMod=0}
+		ActionInjury.modRoll(actor, nil, roll)
+		return roll.nMod
+	end
+	for _,s in ipairs({"dexterity", "intelligence", "will", "perception"}) do actor["attributes." .. s] = 12 end
+	for effect,n in pairs({[text]=-4, [g.getConditionEffect("Shock").sName]=-1, [g.getConditionEffect("Tipsy").sName]=-1, [g.getConditionEffect("Drunk").sName]=-2}) do
+		nodes = {{label=effect}}
+		for _,s in ipairs({"DX", "IQ", "Will", "Per"}) do
+			assert(check("ATTRIBUTE", s) == (s == "Will" and 0 or n) and check("SKILL", "Any", s) == n and check("SPELL", "Stun", s) == n, effect .. " " .. s)
+			assert(oppose("resist", s) == 0 and oppose("", s) == n and oppose("regular", s) == n, effect .. " " .. s)
+		end
+		assert(check("ATTRIBUTE", "Will", nil, false) == n and check("ABILITY", "Stealth") == n and check("SKILL", "Disarming", "Tech") == n)
+		for _,s in ipairs({"ST", "HT"}) do
+			assert(check("ATTRIBUTE", s) == 0 and check("SKILL", "Any", s) == 0, effect .. " " .. s)
+		end
+		assert(check("SKILL", "12") == 0 and check("OTHER", "Any") == 0)
+		assert(injury("mentalstun", "IQ") == 0 and injury("mentalstun", "Will") == 0 and injury("stun", "HT") == 0 and injury("death", "HT") == 0)
+		local attack, defense = {nTarget=12, nMod=0}, ActionDefense.getRoll("dodge", 9)
+		ActionsManagerGURPS4e.applyAttackEffects(actor, target, attack, "melee")
+		ActionDefense.modRoll(actor, target, defense)
+		assert(attack.nMod == n and defense.nMod == 0, effect)
+	end
+	nodes = {{label="Custom; HT: +3 recovery; CHECK: +2 resistance"}}
+	assert(injury("stun", "HT") == 3 and injury("death", "HT") == 0 and injury("knockdown", "HT") == 0 and injury("consciousness", "HT") == 0)
+	local skill = ActionAbility.getRoll("SKILL", "Mind Shield", 12, nil, "Will")
+	skill.bResistance = true
+	ActionAbility.applyEffects(actor, target, skill)
+	assert(skill.nMod == 2 and check("SKILL", "Mind Shield", "Will") == 0 and check("ATTRIBUTE", "Will") == 2 and check("ATTRIBUTE", "IQ") == 0)
+	nodes = {{label="Custom; CHECK: -2 dx, iq"}}
+	assert(check("ATTRIBUTE", "IQ") == -2 and check("ATTRIBUTE", "Will") == 0 and check("ABILITY", "Stealth") == 0 and oppose("resist", "IQ") == -2 and injury("mentalstun", "IQ") == -2)
+	print("PASS Shock, Tipsy and Drunk lower DX, IQ, Per, contests of Will and all their skills, but not plain Will, resistance, stun recovery, defenses, ST or HT")
+	DB.findNode = nil
+	InjuryManager.hasAutoConditions, ActorManagerGURPS4e.getHitPoints, EffectManager.addEffectByTable, ActorManager.isFaction = oldAuto, oldHP, oldAdd, oldFaction
+end
+
 for _,unit in ipairs({"hour","day","minute"}) do
 	local r = {nDuration=2,sUnits=unit}
 	EffectVarManager.onEffectAddSetupDuration(actor, r)

@@ -508,7 +508,7 @@ local RULES_VALUE = { bAdd = true, bMultiply = true, bSet = true };
 local RULES_DAMAGE_ROLL = { bAdd = true, bDice = true, bMultiply = true, bDisable = true };
 local RULES_DAMAGE = { bAdd = true, bDice = true, bMultiply = true };
 local RULES_VULNERABILITY = { bAdd = true, bMultiply = true, sFactorOp = "x" };
-local RULES_DAMAGE_REDUCTION = { bAdd = true, bMultiply = true, sFactorOp = "/" };
+local RULES_DAMAGE_REDUCTION = { bAdd = true, bMultiply = true, sFactorOp = "/", sRound = "up" };
 local RULES_ONGOING = { bAdd = true, bDice = true };
 local RULES_ADD = { bAdd = true };
 local RULES_FILTERS = {};
@@ -526,6 +526,11 @@ local _tTagRules = {
 
 function getTagRules(sTag)
 	return _tTagRules[(sTag or ""):upper()];
+end
+
+function getDefaultRounding(sTag)
+	local tRules = EffectManagerGURPS4e.getTagRules(sTag);
+	return tRules and tRules.sRound or "down";
 end
 
 function getTags()

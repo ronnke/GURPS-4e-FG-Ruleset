@@ -52,7 +52,7 @@
 			</number_attribute>
 			<label_attribute>
 				<anchored to="strength" />
-				<static>ST</static>
+				<static textres="char_label_strength" />
 			</label_attribute>
 			<number_charpointfield name="strength_points" source="attributes.strength_points">
 				<anchored to="strength" width="20">
@@ -69,7 +69,7 @@
 			</number_attribute>
 			<label_attribute>
 				<anchored to="hitpoints" />
-				<static>HP</static>
+				<static textres="char_label_hitpoints" />
 			</label_attribute>
 			<number_charpointfield name="hitpoints_points" source="attributes.hitpoints_points">
 				<anchored to="hitpoints" width="20">
@@ -88,7 +88,7 @@
 			</number_attribute>
 			<label_attribute>
 				<anchored to="dexterity" />
-				<static>DX</static>
+				<static textres="char_label_dexterity" />
 			</label_attribute>
 			<number_charpointfield name="dexterity_points" source="attributes.dexterity_points">
 				<anchored to="dexterity" width="20">
@@ -108,7 +108,7 @@
 			</number_attribute>
 			<label_attribute>
 				<anchored to="will" />
-				<static>WILL</static>
+				<static textres="char_label_will" />
 			</label_attribute>
 			<number_charpointfield name="will_points" source="attributes.will_points">
 				<anchored to="will" width="20">
@@ -127,7 +127,7 @@
 			</number_attribute>
 			<label_attribute>
 				<anchored to="intelligence" />
-				<static>IQ</static>
+				<static textres="char_label_intelligence" />
 			</label_attribute>
 			<number_charpointfield name="intelligence_points" source="attributes.intelligence_points">
 				<anchored to="intelligence" width="20">
@@ -147,7 +147,7 @@
 			</number_attribute>
 			<label_attribute>
 				<anchored to="perception" />
-				<static>PER</static>
+				<static textres="char_label_perception" />
 			</label_attribute>
 			<number_charpointfield name="perception_points" source="attributes.perception_points">
 				<anchored to="perception" width="20">
@@ -166,7 +166,7 @@
 			</number_attribute>
 			<label_attribute>
 				<anchored to="health" />
-				<static>HT</static>
+				<static textres="char_label_health" />
 			</label_attribute>
 			<number_charpointfield name="health_points" source="attributes.health_points">
 				<anchored to="health" width="20">
@@ -183,7 +183,7 @@
 			</number_attribute>
 			<label_attribute>
 				<anchored to="fatiguepoints" />
-				<static>FP</static>
+				<static textres="char_label_fatiguepoints" />
 			</label_attribute>
 			<number_charpointfield name="fatiguepoints_points" source="attributes.fatiguepoints_points">
 				<anchored to="fatiguepoints" width="20">

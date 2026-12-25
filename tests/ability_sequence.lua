@@ -980,8 +980,8 @@ do
 	print("PASS a capped Resistance failure skips the opposing roll, and the summary gives the final score when a player rolled")
 	do
 		local oldEffects, spent = EffectManagerGURPS4e.getEffectComps, 0
-		EffectManagerGURPS4e.getEffectComps = function(actor, tag, _, other, options)
-			if actor ~= a or other ~= pc or tag ~= "WILL" then return {} end
+		EffectManagerGURPS4e.getEffectComps = function(actor, tag, descriptors, other, options)
+			if actor ~= a or other ~= pc or tag ~= "WILL" or not StringManager.contains(descriptors, "resistance") then return {} end
 			if not (options and options.bIgnoreExpire) then spent = spent + 1 end
 			return {{mod=2}}
 		end
@@ -1166,6 +1166,12 @@ do
 		b["abilities.skilllist"] = {second}
 		local check = AbilityActionManager.getOpposingCheck(b, contest)
 		assert(check.sAbilityNode == second.path and ActionsManagerGURPS4e.getRollTargetNumber(check) == 10)
+		local oldMode = contest.contestmode
+		for _,mode in ipairs({"resist", "regular", ""}) do
+			contest.contestmode = mode
+			assert(AbilityActionManager.getOpposingCheck(b, contest).bResistance == (mode == "resist"), mode)
+		end
+		contest.contestmode = oldMode
 		open(10)
 		assert(oppose(13).sAbilityNode == skill.path)
 		finish("success", "Won; DX: -2; DR: 3", 1)

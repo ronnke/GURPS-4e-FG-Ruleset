@@ -102,12 +102,23 @@
 	<string name="char_label_basiclift">Basic Lift</string>
 	<string name="char_label_basicmove">Basic Move</string>
 	<string name="char_label_basicspeed">Basic Speed</string>
+	<string name="char_label_current_fatiguepoints">cFP</string>
+	<string name="char_label_current_hitpoints">cHP</string>
+	<string name="char_label_current_move">Move</string>
 	<string name="char_label_currentattributes">CURRENT ATTRIBUTES</string>
+	<string name="char_label_dexterity">DX</string>
+	<string name="char_label_fatiguepoints">FP</string>
+	<string name="char_label_health">HT</string>
+	<string name="char_label_hitpoints">HP</string>
 	<string name="char_label_init">INIT</string>
+	<string name="char_label_intelligence">IQ</string>
+	<string name="char_label_perception">PER</string>
 	<string name="char_label_secondarycharacteristics">SECONDARY CHARACTERISTICS</string>
 	<string name="char_label_sizemodifier">SM</string>
+	<string name="char_label_strength">ST</string>
 	<string name="char_label_swing">Swing</string>
 	<string name="char_label_thrust">Thrust</string>
+	<string name="char_label_will">WILL</string>
 	<string name="char_tooltip_initiative">Roll Initiative</string>
 	<string name="char_tooltip_swing">Roll Swing</string>
 	<string name="char_tooltip_thrust">Roll Thrust</string>
@@ -126,6 +137,8 @@
 	<string name="char_label_reactionmodifiers">REACTION MODIFIERS</string>
 	<string name="char_label_resources">RESOURCES</string>
 	<string name="char_label_roll">ROLL</string>
+	<string name="char_label_techlevel">Tech Level:</string>
+	<string name="char_label_techlevel_points">Pts:</string>
 	<string name="char_tooltip_reaction">Roll Reaction</string>
 
 	<!-- Character sheet: languages and cultural familiarities -->
@@ -234,6 +247,8 @@
 	<string name="char_pointtotal_spells">Spells</string>
 	<string name="char_pointtotal_total">Total</string>
 	<string name="char_pointtotal_unspent">Unspent</string>
+	<string name="char_select_points">Points: %s</string>
+	<string name="char_select_unspentpoints">Unspent Points: %s</string>
 
 	<!-- NPCs -->
 	<string name="npc_label_abilities">ABILITIES</string>
@@ -489,6 +504,10 @@
 	<string name="ct_label_status">Status</string>
 	<string name="ct_label_sthp">ST/HP</string>
 	<string name="ct_label_strength">ST</string>
+	<string name="ct_label_weapon_ammo">Ammo:</string>
+	<string name="ct_label_weapon_bulk">Bulk:</string>
+	<string name="ct_label_weapon_st">ST:</string>
+	<string name="ct_label_weapon_weight">Weight:</string>
 	<string name="ct_label_will">WILL</string>
 
 	<!-- Combat tracker: tooltips -->
@@ -618,10 +637,29 @@
 	<string name="damage_message_nodice">%s: %s has no damage dice to roll.</string>
 	<string name="damage_note_fatigueinjury">lost to fatigue at 0 FP or below</string>
 	<string name="damage_message_notinct">[DAMAGE] %s is not in the combat tracker, so the damage was not applied.</string>
+	<string name="damage_result_minimum">[MINIMUM 1 DAMAGE]</string>
+	<string name="damage_result_none">[NO DAMAGE]</string>
 	<string name="effectdice_message">[EFFECT]\n%s</string>
 	<string name="heal_message_dead">[HEALING]\n[ Not Healed! ] Already dead</string>
 	<string name="heal_message_nodice">%s: %s has no healing to roll.</string>
 	<string name="heal_message_none">[ No Healing! ]</string>
+	<string name="injury_note_crippled">Crippled (%s)</string>
+	<string name="injury_note_damage">Damage %s (effect)</string>
+	<string name="injury_note_dr">DR %s (effect)</string>
+	<string name="injury_note_eye">Eye blinded</string>
+	<string name="injury_note_eye_both">Both eyes blinded</string>
+	<string name="injury_note_eye_one">One eye blinded</string>
+	<string name="injury_note_immune">Immune (effect)</string>
+	<string name="injury_note_incendiary">+1 Incendiary damage</string>
+	<string name="injury_note_injury">Injury %s (effect)</string>
+	<string name="injury_note_knockback">Knockback %s yards</string>
+	<string name="injury_note_knockdown">Knockdown</string>
+	<string name="injury_note_knockdown_modifier">%d Knockdown</string>
+	<string name="injury_note_majorwound">Major Wound</string>
+	<string name="injury_note_malesonly">%s (Males only)</string>
+	<string name="injury_note_reduction">Damage Reduction %s (effect)</string>
+	<string name="injury_note_skulldr">Skull DR +2</string>
+	<string name="injury_note_vulnerable">Vulnerable %s (effect)</string>
 	<string name="injuryroll_message_dead">[DEATH]\n[ At -5xHP or worse! ] Dies</string>
 	<string name="injuryroll_message_destroyed">[DESTROYED]\n[ At -10xHP or worse! ] Destroyed</string>
 	<string name="injuryroll_message_lapsed">%s No recovery roll made</string>
@@ -657,10 +695,28 @@
 	<string name="injuryroll_title_knockdown">Knockdown and Stunning</string>
 	<string name="injuryroll_title_mentalstun">Recover from Mental Stun</string>
 	<string name="injuryroll_title_stun">Recover from Physical Stun</string>
+	<string name="init_label">Initiative</string>
 	<string name="init_message_randomoff">Random initiative is off, so there is nothing to roll.</string>
+	<string name="ranged_result_maximum">[Maximum %d hit]</string>
+	<string name="ranged_result_maximum_multiple">[Maximum %d hits]</string>
+	<string name="reaction_label">Reaction</string>
+	<string name="reaction_level_disastrous">Disastrous</string>
+	<string name="reaction_level_verybad">Very Bad</string>
+	<string name="reaction_level_bad">Bad</string>
+	<string name="reaction_level_poor">Poor</string>
+	<string name="reaction_level_neutral">Neutral</string>
+	<string name="reaction_level_good">Good</string>
+	<string name="reaction_level_verygood">Very Good</string>
+	<string name="reaction_level_excellent">Excellent</string>
+	<string name="reaction_result">[ %s! ]</string>
 	<string name="roll_tooltip_aftereffects">%s after effects</string>
 	<string name="roll_message_disabled">[ Roll Disabled ]</string>
+	<string name="roll_result_critical_failure">[ Critical Failure! ]</string>
+	<string name="roll_result_critical_success">[ Critical Success! ]</string>
+	<string name="roll_result_failure">[ Failure! ]</string>
+	<string name="roll_result_margin_critical">[ Margin Critical! ]</string>
 	<string name="roll_result_notallowed">[ No Attempt! ] Effective skill below %d</string>
+	<string name="roll_result_success">[ Success! ]</string>
 	<string name="roll_tooltip_disabled">Disabled by effects</string>
 	<string name="roll_tooltip_disabled_part">disabled</string>
 
@@ -747,7 +803,7 @@
 	<string name="effect_builder_desc_add_fato">%s fatigue each turn</string>
 	<string name="effect_builder_desc_add_fpcost">Costs %s FP when added</string>
 	<string name="effect_builder_desc_add_healo">Heal %s each turn</string>
-	<string name="effect_builder_desc_add_vuln">Injury multiplied by %s</string>
+	<string name="effect_builder_desc_add_vuln">Penetrating damage multiplied by %s</string>
 	<string name="effect_builder_desc_check_condition">%s conditions include %s</string>
 	<string name="effect_builder_desc_check_condition_not">%s conditions do not include %s</string>
 	<string name="effect_builder_desc_check_custom">%s effects include %s</string>
@@ -776,7 +832,7 @@
 	<string name="effect_builder_desc_join_and">and</string>
 	<string name="effect_builder_desc_join_or">or</string>
 	<string name="effect_builder_desc_multiply">%s multiplied by %s</string>
-	<string name="effect_builder_desc_multiply_vuln">Injury multiplied by %s</string>
+	<string name="effect_builder_desc_multiply_vuln">Penetrating damage multiplied by %s</string>
 	<string name="effect_builder_desc_name">Also counts as %s</string>
 	<string name="effect_builder_desc_only">only %s</string>
 	<string name="effect_builder_desc_round">%s, rounded %s</string>
@@ -818,7 +874,6 @@
 	<string name="effect_builder_negate_is">is</string>
 	<string name="effect_builder_negate_not">not</string>
 	<string name="effect_builder_preset_choose">Choose a condition or effect</string>
-	<string name="effect_builder_round_default">Down</string>
 	<string name="effect_builder_round_down">Down</string>
 	<string name="effect_builder_round_nearest">To nearest</string>
 	<string name="effect_builder_round_up">Up</string>
@@ -911,7 +966,7 @@
 	<string name="effect_builder_tooltip_choice_vs_def">Works when you are the only attacker waiting on the defender, when they select you as their only target or drag the defense onto you, and for defense prompts.</string>
 	<string name="effect_builder_tooltip_choice_vs_dmg">Added to each hit on you before DR is subtracted.</string>
 	<string name="effect_builder_tooltip_choice_vs_inj">Added to what gets through your DR on each hit.</string>
-	<string name="effect_builder_tooltip_choice_vuln">Multiplies injury. Only the highest one counts.</string>
+	<string name="effect_builder_tooltip_choice_vuln">Multiplies the damage that penetrates DR. Only the highest one counts.</string>
 	<string name="effect_builder_tooltip_choice_will">Rolls against Will. Will-based skills do not change.</string>
 	<string name="effect_builder_tooltip_flag_recover">For a Mental Stun effect: the roll to recover is made on Will instead of IQ.</string>
 	<string name="effect_builder_tooltip_flag_skipturn">The combat tracker passes over your turn.</string>
@@ -929,7 +984,7 @@
 	<string name="effect_builder_tooltip_negate_not">The check must be false.</string>
 	<string name="effect_builder_tooltip_open">Open the effect builder</string>
 	<string name="effect_builder_tooltip_removecheck">Remove this check</string>
-	<string name="effect_builder_tooltip_round_default">Drops the fraction: 4.5 becomes 4.</string>
+	<string name="effect_builder_tooltip_round_down">Drops the fraction: 4.5 becomes 4.</string>
 	<string name="effect_builder_tooltip_round_nearest">Goes to the nearest whole number: 4.4 becomes 4 and 4.5 becomes 5.</string>
 	<string name="effect_builder_tooltip_round_up">Goes up to the next whole number: 4.1 becomes 5.</string>
 	<string name="effect_builder_tooltip_subject_bearer">Checks the combatant who has this effect.</string>
@@ -1048,6 +1103,7 @@
 	<string name="gurps_party_count">Party size  %d</string>
 	<string name="gurps_party_points">%d pts</string>
 	<string name="gurps_party_vitals">Vitals</string>
+	<string name="gurps_party_pools">HP / FP</string>
 	<string name="gurps_party_attributes">Attributes</string>
 	<string name="gurps_party_defenses">Defenses</string>
 	<string name="gurps_party_st">Strength</string>
@@ -1056,6 +1112,7 @@
 	<string name="gurps_party_ht">Health</string>
 	<string name="gurps_party_will">Will</string>
 	<string name="gurps_party_per">Perception</string>
+	<string name="gurps_party_per_short">Per</string>
 	<string name="gurps_party_dodge">Dodge</string>
 	<string name="gurps_party_parry">Parry</string>
 	<string name="gurps_party_block">Block</string>

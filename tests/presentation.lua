@@ -6,6 +6,12 @@ function checkDisplayErrors()
 	assert(#notices==0,"Unexpected diagnostic: "..tostring(notices[1]))
 end
 
+-- run.py runs each case in its own Lua runtime.
+cases = {}
+function case(name, run)
+	table.insert(cases,{name=name,run=run})
+end
+
 -- CoreRPG marks the drag secret after modifiers when GM dice are hidden.
 -- Round trip the real metadata so a lost or mistyped marker fails the tests.
 function hiddenThrow(source,target,roll,total)

@@ -36,7 +36,7 @@
 					<top relation="relative" offset="2" postoffset="2" />
 					<left offset="15" />
 				</anchored>
-				<static>Tech Level:</static>
+				<static textres="char_label_techlevel" />
 			</label>
 			<basicstring name="tech_level" source="traits.tl">
 				<anchored to="tl_label" position="right" offset="5,0" width="25" />
@@ -44,7 +44,7 @@
 			</basicstring>
 			<label name="points_label">
 				<anchored to="tech_level" position="righthigh" offset="20,0" width="25" />
-				<static>Pts:</static>
+				<static textres="char_label_techlevel_points" />
 			</label>
 			<basicnumber name="tl_points" source="traits.tl_points">
 				<anchored to="points_label" position="right" offset="5,0" width="20" />

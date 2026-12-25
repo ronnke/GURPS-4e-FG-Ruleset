@@ -238,20 +238,20 @@ function getRollResultText(nTotal, nTarget, bInvoluntary)
 	local sLabel;
 	if tResult.bSuccess then
 		if nTotal <= 4 then
-			sLabel = "[ Critical Success! ]";
+			sLabel = Interface.getString("roll_result_critical_success");
 		elseif tResult.bCriticalSuccess then
-			sLabel = "[ Margin Critical! ]";
+			sLabel = Interface.getString("roll_result_margin_critical");
 		else
-			sLabel = "[ Success! ]";
+			sLabel = Interface.getString("roll_result_success");
 		end
 		if nTotal <= nTarget then
-			return string.format("%s by %d", sLabel, tResult.nMOS);
+			return string.format(Interface.getString("attack_result_margin"), sLabel, tResult.nMOS);
 		end
 		return sLabel;
 	end
-	sLabel = tResult.bCriticalFailure and "[ Critical Failure! ]" or "[ Failure! ]";
+	sLabel = Interface.getString(tResult.bCriticalFailure and "roll_result_critical_failure" or "roll_result_failure");
 	if tResult.nMOF > 0 then
-		return string.format("%s by %d", sLabel, tResult.nMOF);
+		return string.format(Interface.getString("attack_result_margin"), sLabel, tResult.nMOF);
 	end
 	return sLabel;
 end

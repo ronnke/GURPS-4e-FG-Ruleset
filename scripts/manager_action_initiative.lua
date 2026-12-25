@@ -57,7 +57,7 @@ function getPreviewText(rActor)
 	end
 	local sDice = (tRandomInit.nSides == 6) and "1d" or ("1d" .. tRandomInit.nSides);
 	local sScale = (tRandomInit.nScale == 1) and "" or ("/" .. (1 / tRandomInit.nScale));
-	return ActionsManagerGURPS4e.getDiceRollPreview(rActor, rRoll, "Initiative", sDice, sScale);
+	return ActionsManagerGURPS4e.getDiceRollPreview(rActor, rRoll, Interface.getString("init_label"), sDice, sScale);
 end
 
 --

@@ -171,8 +171,8 @@ local function getBluntTrauma(tHit, tTypes, tIs, nDamage, nDivisor, nEffectDR)
 	return nInjury;
 end
 
-local function roundInjury(nInjury)
-	return ((nInjury > 0) and (nInjury <= 1)) and 1 or math.floor(nInjury);
+local function roundInjury(nInjury, sRound)
+	return (nInjury > 0) and math.max(1, EffectManagerGURPS4e.roundValue(nInjury, sRound)) or 0;
 end
 
 local function getKnockback(nDamage, bDouble, nST, nHP)
@@ -231,10 +231,10 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 		local nAdded, sMult;
 		nDamage, nAdded, sMult, bDicePending = fnApplyAmounts(nDamage, tEffects.tDamage, tIs.cr and 0 or 1);
 		if sMult then
-			table.insert(tNotes, 1, string.format("Damage %s (effect)", sMult));
+			table.insert(tNotes, 1, string.format(Interface.getString("injury_note_damage"), sMult));
 		end
 		if nAdded and not bDicePending then
-			table.insert(tNotes, 1, string.format("Damage %+g (effect)", nAdded));
+			table.insert(tNotes, 1, string.format(Interface.getString("injury_note_damage"), string.format("%+g", nAdded)));
 		end
 	end
 
@@ -246,7 +246,8 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	local nBluntTrauma = getBluntTrauma(tHit, tTypes, tIs, nDamage, nDivisor, tEffects.nDR);
 	local nWounding = (nBluntTrauma > 0) and 1 or getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance, tOptions);
 	local nIncendiary = tIs.inc and roundInjury(math.max(0, 1 - nDR) * InjuryManager.getWoundModifier("burn", sHitLocation, sInjuryTolerance, tOptions)) or 0;
-	local nInjury = roundInjury(nPenetrating * nWounding) + nIncendiary + nBluntTrauma;
+	local nVuln = (nBluntTrauma == 0) and tEffects.nVuln or 1;
+	local nInjury = roundInjury(nPenetrating * nVuln * nWounding, tEffects.sVulnRound) + roundInjury(nIncendiary * nVuln, tEffects.sVulnRound) + nBluntTrauma;
 
 	if tEffects.bImmune then
 		if nInjury > 0 then
@@ -256,7 +257,6 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	elseif nInjury > 0 then
 		if nBluntTrauma == 0 then
 			recordEffectComponents(tEffects.tUsed, tEffects.tVuln);
-			nInjury = EffectManagerGURPS4e.roundValue(nInjury * tEffects.nVuln, tEffects.sVulnRound);
 		end
 		if tEffects.nReduce > 1 then
 			recordEffectComponents(tEffects.tUsed, tEffects.tReduce);
@@ -269,10 +269,10 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 		local nAdded, sMult;
 		nInjury, nAdded, sMult, bDicePending = fnApplyAmounts(nInjury, tEffects.tInjury, 1);
 		if nAdded and not bDicePending then
-			table.insert(tNotes, string.format("Injury %+g (effect)", nAdded));
+			table.insert(tNotes, string.format(Interface.getString("injury_note_injury"), string.format("%+g", nAdded)));
 		end
 		if sMult then
-			table.insert(tNotes, string.format("Injury %s (effect)", sMult));
+			table.insert(tNotes, string.format(Interface.getString("injury_note_injury"), sMult));
 		end
 	end
 	if bDicePending then
@@ -354,9 +354,9 @@ function getWoundEffects(tWound)
 		tResult.nKnockdown = not bNoHeadOrVitals and _tKnockdownModifier[sLocation] or 0;
 		tResult.bMalesOnly = (sLocation == "Groin");
 		if bEyeBlinded then
-			tResult.sBlinded = "Eye blinded";
+			tResult.sBlinded = Interface.getString("injury_note_eye");
 		elseif (sLocation == "Face") and StringManagerGURPS4e.containsAny({ "cor" }, sDamageType) then
-			tResult.sBlinded = (nInjury > nHP) and "Both eyes blinded" or "One eye blinded";
+			tResult.sBlinded = Interface.getString((nInjury > nHP) and "injury_note_eye_both" or "injury_note_eye_one");
 		end
 	elseif not bNoHeadOrVitals and _tHeadAndVitals[sLocation] and (getShockPenalty(nHP, nInjury) > 0) then
 		tResult.nKnockdown = 0;
@@ -377,31 +377,31 @@ function getInjuryMessage(tWound, sEffectNotes, bPreview)
 		add(sEffectNotes);
 	end
 	if sLocation == "Skull" and not bPreview then
-		add("Skull DR +2");
+		add(Interface.getString("injury_note_skulldr"));
 	end
 	if (tWound.nInjury > 0) and ((tWound.nIncendiary or 0) > 0) then
-		add("+1 Incendiary damage");
+		add(Interface.getString("injury_note_incendiary"));
 	end
 	if (tWound.nInjury > 0) and ((tWound.nBluntTrauma or 0) > 0) then
 		add(Interface.getString("ct_damage_blunttrauma"));
 	end
 
 	if tWoundEffects.bMajorWound then
-		add("Major Wound");
+		add(Interface.getString("injury_note_majorwound"));
 	end
 	if tWoundEffects.bCrippled then
-		add(string.format("Crippled (%s)", sLocation));
+		add(string.format(Interface.getString("injury_note_crippled"), sLocation));
 	end
 	if tWoundEffects.nKnockdown then
-		local sKnockdown = "Knockdown";
+		local sKnockdown = Interface.getString("injury_note_knockdown");
 		if bPreview then
 			local nMod = tWoundEffects.nKnockdown;
 			sKnockdown = string.format(Interface.getString("ct_damage_knockdown"), nMod ~= 0 and string.format("%+d", nMod) or "");
 		elseif tWoundEffects.nKnockdown ~= 0 then
-			sKnockdown = string.format("%d Knockdown", tWoundEffects.nKnockdown);
+			sKnockdown = string.format(Interface.getString("injury_note_knockdown_modifier"), tWoundEffects.nKnockdown);
 		end
 		if tWoundEffects.bMalesOnly then
-			sKnockdown = sKnockdown .. " (Males only)";
+			sKnockdown = string.format(Interface.getString("injury_note_malesonly"), sKnockdown);
 		end
 		add(sKnockdown);
 	end
@@ -410,12 +410,12 @@ function getInjuryMessage(tWound, sEffectNotes, bPreview)
 	end
 
 	if tWound.nKnockback > 0 then
-		add(string.format("Knockback %s yards", tWound.nKnockback));
+		add(string.format(Interface.getString("injury_note_knockback"), tWound.nKnockback));
 	end
 
 	if bPreview then
 		if sLocation == "Skull" then
-			add("Skull DR +2");
+			add(Interface.getString("injury_note_skulldr"));
 		end
 		if (sEffectNotes or "") ~= "" then
 			add(sEffectNotes);
@@ -568,7 +568,8 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, b
 	end
 	local tExtra = { bIgnoreExpire = true };
 
-	local function setHighestEffect(sTag, sNumber, sRound, sOp, sNoteFormat)
+	local function setHighestEffect(sTag, sNumber, sRound, sOp, sNoteRes)
+		local sDefaultRound = EffectManagerGURPS4e.getDefaultRounding(sTag);
 		local tHighest = {};
 		for _,tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rTarget, sTag, tDescriptors, rSource, tExtra)) do
 			local nValue = tComp.mod or 1;
@@ -577,19 +578,19 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, b
 			end
 			if nValue > tResult[sNumber] then
 				tResult[sNumber] = nValue;
-				tResult[sRound] = tComp.sRound;
+				tResult[sRound] = tComp.sRound or sDefaultRound;
 				tHighest = { tComp };
 			elseif (nValue == tResult[sNumber]) and (nValue > 1) then
-				tResult[sRound] = EffectManagerGURPS4e.pickRounding(tResult[sRound], tComp.sRound);
+				tResult[sRound] = EffectManagerGURPS4e.pickRounding(tResult[sRound], tComp.sRound or sDefaultRound);
 				table.insert(tHighest, tComp);
 			end
 		end
 		if tResult[sNumber] > 1 then
-			local sNote = string.format(sNoteFormat, tResult[sNumber]);
-			if tResult[sRound] and (tResult[sRound] ~= "down") then
-				sNote = sNote:gsub(" %(effect%)$", string.format(" %s (effect)", tResult[sRound]));
+			local sValue = sOp .. tResult[sNumber];
+			if tResult[sRound] ~= sDefaultRound then
+				sValue = sValue .. " " .. tResult[sRound];
 			end
-			table.insert(tResult.tNotes, sNote);
+			table.insert(tResult.tNotes, string.format(Interface.getString(sNoteRes), sValue));
 		end
 		return tHighest;
 	end
@@ -614,14 +615,14 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, b
 	if #tImmunity > 0 then
 		tResult.bImmune = true;
 		tResult.tImmunity = tImmunity;
-		table.insert(tResult.tNotes, "Immune (effect)");
+		table.insert(tResult.tNotes, Interface.getString("injury_note_immune"));
 		return tResult;
 	end
 
 	local nDR = EffectManagerGURPS4e.getEffectModifier(rTarget, EffectManagerGURPS4e.TAG_DR, tDescriptors, rSource, tExtra);
 	if nDR ~= 0 then
 		tResult.nDR = nDR;
-		table.insert(tResult.tNotes, string.format("DR %+g (effect)", nDR));
+		table.insert(tResult.tNotes, string.format(Interface.getString("injury_note_dr"), string.format("%+g", nDR)));
 		if tUsed then
 			for _,tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rTarget, EffectManagerGURPS4e.TAG_DR, tDescriptors, rSource, tExtra)) do
 				if (tComp.mod or 0) ~= 0 then
@@ -631,8 +632,8 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, b
 		end
 	end
 
-	tResult.tVuln = setHighestEffect(EffectManagerGURPS4e.TAG_VULN, "nVuln", "sVulnRound", "x", "Vulnerable x%s (effect)");
-	tResult.tReduce = setHighestEffect(EffectManagerGURPS4e.TAG_DMGRED, "nReduce", "sReduceRound", "/", "Damage Reduction /%s (effect)");
+	tResult.tVuln = setHighestEffect(EffectManagerGURPS4e.TAG_VULN, "nVuln", "sVulnRound", "x", "injury_note_vulnerable");
+	tResult.tReduce = setHighestEffect(EffectManagerGURPS4e.TAG_DMGRED, "nReduce", "sReduceRound", "/", "injury_note_reduction");
 
 	tResult.tInjury = EffectManagerGURPS4e.getEffectAmounts(rTarget, EffectManagerGURPS4e.TAG_INJURY_AGAINST, tDescriptors, rSource, tExtra);
 	if rSource then
@@ -957,7 +958,7 @@ function applyShock(rActor, nInjury)
 	nShock = math.min(nShock, InjuryManager.SHOCK_MAX);
 
 	EffectManagerGURPS4e.addAutoEffect(rActor,
-		string.format("%s; CHECK: -%d dx, iq; ATK: -%d", InjuryManager.SHOCK_EFFECT, nShock, nShock),
+		string.format("%s; CHECK: -%d %s; ATK: -%d", InjuryManager.SHOCK_EFFECT, nShock, DataCommon.DX_IQ_PENALTY_FILTER, nShock),
 		EffectManagerGURPS4e.EXPIRATION_DECENDNEXT, nGMOnly);
 end
 
