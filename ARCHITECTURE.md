@@ -38,7 +38,7 @@ Managers that extend a CoreRPG manager end in `GURPS4e`. Others have plain names
 | | ActionInjury, InjuryRollQueueManager, InjuryRollPendingManager, ConsciousnessManager | Follow-up rolls, their routing, and actions held for consciousness |
 | Actions | AbilityActionManager, AbilitySequenceManager, SequenceThrowManager | Steps and their editor, running sequences, and follow-up dice thrown by players |
 | Contests | ContestManager, ActionContest, ContestPromptManager | Contest rules, contest rolls, and the shared player prompt dialog |
-| Support | RequestManager, VersionManagerGURPS4e, RecordShareManagerGURPS4e, PartyManagerGURPS4e and small helpers | Request IDs and ownership, migrations, sharing, party sheet |
+| Support | RequestManager, VersionManagerGURPS4e, EffectMigrationManager, RecordShareManagerGURPS4e, PartyManagerGURPS4e and small helpers | Request IDs and ownership, migrations and saved effect text, sharing, party sheet |
 
 ## Data model
 
@@ -64,7 +64,7 @@ Library record types are `npc`, `item`, `vehicle`, `ability` and `trait`.
 
 A standalone action is a row in `combat.actionlist`. A linked action is a `combataction` child of its trait or ability, created when its editor is first opened. NPC Traits share `traits.combataction`. `showincombat` lists a linked action on the Combat tab, which binds to the same node, so there is only one copy.
 
-Each action has ordered `gurpsactions` steps with `name`, `type`, `expression`, `steporder` and the fields below. `type` is `roll`, `contest`, `cost`, `gain`, `damage` or `effect`. The older `heal` is read as `gain`, and `ActionPool` also accepts its old text and its saved hotkey rolls.
+Each action has ordered `gurpsactions` steps with `name`, `type`, `expression`, `steporder` and the fields below. `type` is `roll`, `contest`, `cost`, `gain`, `damage` or `effect`.
 
 | Field | Meaning |
 |---|---|
@@ -90,7 +90,7 @@ Request details and running sequences live in host memory. Reloading drops them,
 
 ### Migrations
 
-`VersionManagerGURPS4e` holds one step per data version, currently 3 to 12, and runs them when a campaign loads or a character is imported. The current version is `release` on the root of `base.xml`. A format change needs a new step, a new release number and a new column in the `history` table of `tests/campaigns.lua`, which converts a campaign from every older version and opens it twice.
+`VersionManagerGURPS4e` holds one step per data version, currently 3 to 13, and runs them when a campaign loads or a character is imported. The current version is `release` on the root of `base.xml`. A format change needs a new step, a new release number and a new column in the `history` table of `tests/campaigns.lua`, which converts a campaign from every older version and opens it twice. Runtime code reads only the current format, so conversions stay in the migrations. `EffectMigrationManager` rewrites effect text for version 13. That step refreshes the built-in effects first, because a built-in effect whose text has changed counts as the GM's own copy.
 
 ## Main flows
 
@@ -217,7 +217,6 @@ Checked against CoreRPG dated 2026-12-01 and 5E dated 2026-10-06. Check this sec
 | Keep a mistaken part's text and give it no tag | It can never apply, and rebuilding the effect loses nothing. |
 | Keep a flat list of filters in `remainder` beside the bracket groups | Code that does not know about brackets sees a filtered part, never a bonus without limits. |
 | Send the GM one message per effect used on a player's roll | A player cannot change another combatant, and one roll must charge once. |
-| Keep the earlier texts of a built-in effect as `tOldTags` or `sOldName`, and compare them after `onEffectEvalTagBonusCombine` | They identify a copy to replace, and CoreRPG tidies the text of an effect when it is added. Postures, cover and maneuvers do not need it, because their groups replace each other. |
 | Record who used an effect, not only which effect | Both sides of a roll share a global effect, and only the one who used it pays. |
 | Store the current ability by row, not by copied score | An action always uses the current level. |
 
@@ -251,7 +250,6 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 - `nil` from `ActionInjury.getRollMode` means the GM's Off, which drops the check. A player's Off is `hold`. The two must stay distinct.
 - Condition group names are case-sensitive.
 - Names in a roll's descriptors go in `tNames`. A name left among the plain descriptors can match a keyword.
-- An attack's attribute goes in `tBracketWords`, which only bracket filters read. Effects in the earlier form pair `CHECK: -4 dx` with `ATK: -4`, and would count twice on an attack.
 - Work out an effect's `on use` parts before spending its use. A one-roll effect is deleted straight after.
 - Costs with dice wait for every cost die of that timing. Take nothing before then.
 - Never move or renumber damage rows. Waiting effect dice refer to their paths.

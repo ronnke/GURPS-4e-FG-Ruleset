@@ -7,27 +7,23 @@ OOB_MSGTYPE_APPLYPOOL = "applypool";
 
 TYPE_COST = "cost";
 TYPE_GAIN = "gain";
-TYPE_HEAL = "heal";
 
 function onInit()
 	OOBManager.registerOOBMsgHandler(ActionPool.OOB_MSGTYPE_APPLYPOOL, ActionPool.handleApply);
 
 	ActionsManager.registerResultHandler(ActionPool.TYPE_COST, ActionPool.onRoll);
 	ActionsManager.registerResultHandler(ActionPool.TYPE_GAIN, ActionPool.onRoll);
-	ActionsManager.registerResultHandler(ActionPool.TYPE_HEAL, ActionPool.onHealRoll);
 end
 
 function isPoolType(sType)
-	return (sType == ActionPool.TYPE_COST) or (sType == ActionPool.TYPE_GAIN) or (sType == ActionPool.TYPE_HEAL);
+	return (sType == ActionPool.TYPE_COST) or (sType == ActionPool.TYPE_GAIN);
 end
 
 --
 -- Reading the text
 --
 
-local _tHealWords = { ["hp"] = "hp", ["fp"] = "fp", ["fat"] = "fp" };
-
-local function readText(sType, sText)
+function readStep(sType, sText)
 	local sTag = (sType == ActionPool.TYPE_COST) and EffectManagerGURPS4e.TAG_COST or EffectManagerGURPS4e.TAG_GAIN;
 	local tCompData = EffectManager.parseEffectCompSimple(string.format("%s: %s", sTag, StringManager.trim(sText or "")));
 	if tCompData.sError then
@@ -40,28 +36,6 @@ local function readText(sType, sText)
 		return nil, Interface.getString("pool_error_brackets");
 	end
 	return tCompData;
-end
-
-local function getHealText(sHeal)
-	local sPool = "hp";
-	local tAmount = {};
-	for _,sWord in ipairs(StringManager.split(sHeal or "", " ", true)) do
-		local sWordPool = _tHealWords[sWord:lower()];
-		if sWordPool then
-			sPool = sWordPool;
-		else
-			table.insert(tAmount, sWord);
-		end
-	end
-	return string.format("%s %s", table.concat(tAmount), sPool);
-end
-
-function readStep(sType, sText)
-	local tCompData, sError = readText(sType, sText);
-	if not tCompData and (sType == ActionPool.TYPE_HEAL) then
-		tCompData = readText(sType, getHealText(sText));
-	end
-	return tCompData, sError;
 end
 
 function addPool(sType, sText, sPool)
@@ -155,12 +129,6 @@ function onRoll(rSource, rTarget, rRoll)
 	elseif nTotal > 0 then
 		ActionPool.notifyApply(rSource, rTarget, rRoll, nTotal);
 	end
-end
-
-function onHealRoll(rSource, rTarget, rRoll)
-	rRoll.sType, rRoll.sDesc = ActionPool.TYPE_GAIN, "[GAIN]";
-	rRoll.sAmount, rRoll.sPools = rRoll.sHeal, rRoll.sPool;
-	ActionPool.onRoll(rSource, rTarget, rRoll);
 end
 
 --

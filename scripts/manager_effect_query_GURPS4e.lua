@@ -58,28 +58,6 @@ function getAttributeTag(sAttribute)
 	return _tAttributeTags[StringManager.trim(sAttribute or ""):lower()];
 end
 
-local function hasDescriptor(tDescriptors, sWord)
-	if sWord:match("^%b()$") and tDescriptors[StringManager.trim(sWord:sub(2, -2))] then
-		return true;
-	end
-	return tDescriptors[sWord] == true;
-end
-
-local function matchCommaName(tDescriptors, tFilters)
-	local sFilters = string.format(", %s,", table.concat(tFilters, ", ")):lower();
-	for sName in pairs(tDescriptors) do
-		if sName:find(",", 1, true) then
-			local sFilter = sName:gsub("%s*,%s*", ", ") .. ",";
-			if sFilters:find(", !" .. sFilter, 1, true) then
-				return true, true;
-			elseif sFilters:find(", " .. sFilter, 1, true) then
-				return true, false;
-			end
-		end
-	end
-	return false, false;
-end
-
 function checkPartCondition(tCompData, tEffectData, tCheckData)
 	local tCondition = tCompData and tCompData.tCondition;
 	if not tCondition then
@@ -104,46 +82,10 @@ function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
 	if not tCompData or tCompData.bUnresolved then
 		return false;
 	end
-	local tFilters = tCompData.remainder or {};
-	if tCompData.sSet then
-		local nValue;
-		nValue, tFilters = EffectManagerGURPS4e.getCompSetValue(tCompData, EffectManagerGURPS4e.getSetActor(tCompData.type, tCheckData.rActor, tCheckData.rTarget));
-		if not nValue or (tCompData.tGroups and (#tFilters > 0)) then
-			return false;
-		end
-	end
-	if tCompData.tGroups then
-		return EffectSyntaxManager.matchGroups(tCompData.tGroups, tDescriptors, ActorManager.isEqual(tCheckData.rActor, tCheckData.rTarget));
-	end
-
-	tDescriptors = tDescriptors.tAll;
-	local bMatched, bExcluded = matchCommaName(tDescriptors, tFilters);
-	if bExcluded then
+	if tCompData.sSet and not EffectManagerGURPS4e.getCompSetValue(tCompData, EffectManagerGURPS4e.getSetActor(tCompData.type, tCheckData.rActor, tCheckData.rTarget)) then
 		return false;
 	end
-	local bRequired = false;
-	for _,s in ipairs(tFilters) do
-		local sWord = StringManager.trim(s or ""):lower();
-		local bNegated = StringManager.startsWith(sWord, "!");
-		if bNegated then
-			sWord = StringManager.trim(sWord:sub(2));
-		end
-		if sWord == "self" then
-			if ActorManager.isEqual(tCheckData.rActor, tCheckData.rTarget) == bNegated then
-				return false;
-			end
-		elseif sWord ~= "" then
-			if bNegated then
-				if hasDescriptor(tDescriptors, sWord) then
-					return false;
-				end
-			else
-				bRequired = true;
-				bMatched = bMatched or hasDescriptor(tDescriptors, sWord);
-			end
-		end
-	end
-	return (not bRequired) or bMatched;
+	return EffectSyntaxManager.matchGroups(tCompData.tGroups or {}, tDescriptors, ActorManager.isEqual(tCheckData.rActor, tCheckData.rTarget));
 end
 
 function getEffectModifier(rActor, sTag, tDescriptors, rTarget, tExtra)
@@ -168,7 +110,7 @@ function getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts,
 				tAmounts.nCount = tAmounts.nCount + 1;
 				tAmounts.bDisabled = true;
 			elseif tComp.sSet then
-				local nSet, _, sSum = EffectManagerGURPS4e.getCompSetValue(tComp, EffectManagerGURPS4e.getSetActor(sTag, rActor, rTarget));
+				local nSet, sSum = EffectManagerGURPS4e.getCompSetValue(tComp, EffectManagerGURPS4e.getSetActor(sTag, rActor, rTarget));
 				if nSet then
 					nSet = EffectManagerGURPS4e.roundValue(nSet, tComp.sRound);
 					tAmounts.nCount = tAmounts.nCount + 1;

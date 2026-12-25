@@ -236,7 +236,6 @@ local builtIn = {
 	["All Out Defense (Double)"] = "disabled: attacks",
 	["All Out Defense (Parry)"] = "disabled: attacks; 9+2: parry, sword parry, rapier parry, karate parry",
 	["Blinded"] = "12-10: attacks; 9-4: defenses",
-	["Bound"] = "0: defenses, Move",
 	["Committed Attack (Determined)"] = "12+2: sword attack, kick attack; 9-2: defenses",
 	["Committed Attack (Strong)"] = "9-2: defenses; 11: sword damage",
 	["Cover (Full)"] = "vs disabled: attacks",
@@ -246,16 +245,21 @@ local builtIn = {
 	["Cover (Very Light)"] = "vs 12-1: pistol attack",
 	["Crawling"] = "12-4: sword attack, kick attack; 9-3: defenses; 2: Move; vs 12-2: pistol attack",
 	["Crouched"] = "12-2: sword attack, kick attack; 4: Move; vs 12-2: pistol attack",
+	["Dead"] = "disabled: defenses, attacks; 0: Move",
 	["Deceptive Attack"] = "12-2: sword attack, kick attack; vs 9-1: defenses",
+	["Destroyed"] = "disabled: defenses, attacks; 0: Move",
 	["Drunk"] = "12-2: DX and IQ, attacks",
 	["Feverish Defense"] = "9+2: defenses",
-	["Grappled"] = "12-4: DX skills, attacks, DX; 0: Move",
+	["Grappled"] = "12-4: DX skills, DX, sword attack, kick attack; disabled: pistol attack; 0: Move",
 	["Kneeling"] = "12-2: sword attack, kick attack; 9-2: defenses; 2: Move; vs 12-2: pistol attack",
 	["Mental Stun"] = "9-4: defenses",
 	["Mighty Blow"] = "12: sword damage",
+	["Mortally Wounded"] = "disabled: defenses, attacks; 0: Move",
 	["Nauseated"] = "12-2: injury rolls, attributes, abilities, attacks, resist Will, resist IQ, Light, Innate Attack, Other; 9-1: defenses",
+	["On Fire"] = "12-3: DX skills, attacks, DX",
+	["On Fire (Partial)"] = "12-2: DX skills, attacks, DX",
 	["Physical Stun"] = "9-4: defenses",
-	["Pinned"] = "disabled: defenses; 0: Move",
+	["Pinned"] = "disabled: defenses, attacks; 0: Move",
 	["Prone"] = "12-4: sword attack, kick attack; 9-3: defenses; 1: Move; vs 12-2: pistol attack",
 	["Retreat"] = "9+3: dodge, rapier parry, karate parry; 9+1: block, parry, sword parry",
 	["Seated"] = "12-2: sword attack, kick attack; 9-2: defenses; 0: Move; vs 12-2: pistol attack",
@@ -263,8 +267,9 @@ local builtIn = {
 	["Spell On"] = "12-1: Light",
 	["Supine"] = "12-4: sword attack, kick attack; 9-3: defenses; 1: Move; vs 12-2: pistol attack",
 	["Tipsy"] = "12-1: DX and IQ, attacks",
+	["Unconscious"] = "disabled: defenses, attacks; 0: Move",
 }
--- Current form, bracket form and what both change
+-- Text saved by data version 12, bracket form and what both change
 local examples = {
 	{"ATK: +2 melee", "ATK(melee): +2", "12+2: sword attack, kick attack"},
 	{"ATK: -2 melee, !Kick", "ATK(melee,!\"Kick\"): -2", "12-2: sword attack"},
@@ -346,35 +351,34 @@ end
 for _,label in ipairs(labels) do
 	assert(describe(label) == (builtIn[EffectManager.parseEffect(label)[1]] or ""), label .. " -> " .. describe(label))
 end
-for name,preset in pairs(DataCommon.conditionpresets) do
-	local tags = preset.tOldTags and preset.tOldTags[#preset.tOldTags]
-	if tags then
-		name = preset.sEffectName or name
-		assert(describe(name .. "; " .. tags) == (builtIn[name] or ""), name)
-	end
-end
-for _,preset in pairs(DataCommon.effectpresets) do
-	if preset.sOldName then
-		assert(describe(preset.sOldName) == builtIn[EffectManager.parseEffect(preset.sOldName)[1]], preset.sOldName)
-	end
-end
 for _,tag in ipairs({"HEAL", "@HEAL", "HEALO", "FATO", "FPCOST", "DMGO"}) do
 	assert(not g.getTagRules(tag), tag)
 end
-for _,example in ipairs(examples) do
-	assert(describe(example[1]) == example[3], example[1] .. " -> " .. describe(example[1]))
-end
-print("PASS " .. #labels .. " built-in effects and " .. #examples .. " examples change the recorded rolls, hits and Move")
+print("PASS " .. #labels .. " built-in effects change the recorded rolls, hits and Move")
 
-local converted = 0
-for _,example in ipairs(examples) do
-	local model = EffectBuilderManager.parseLabel(example[1])
-	EffectBuilderManager.convertModel(model)
-	local text = EffectBuilderManager.buildLabel(model)
-	assert(describe(text) == example[3], text .. " -> " .. describe(text))
-	converted = converted + ((text ~= example[1]) and 1 or 0)
+local strong, committed = DataCommon.effectpresets.aoa_strong.sName, DataCommon.effectpresets.committed_strong.sName
+for _,case in ipairs({
+	{strong, "1d-1 cut", "melee", 1}, {strong, "2d+1 cr", "melee", 3}, {strong, "3d-1 cut", "melee", 2}, {strong, "6d(2) imp", "melee", 6},
+	{strong, "8d(5) burn", "melee", 0}, {strong, "4d cut", "ranged", 0}, {strong, "4d cut", "", 0},
+	{DataCommon.effectpresets.mighty_blow.sName, "4d cr", "melee", 4},
+	{committed, "1d cut", "melee", 1}, {committed, "3d cut", "melee", 1}, {committed, "4d cut", "melee", 2}, {committed, "7d-1 cut", "melee", 2},
+	{'DMG("Sword"): 1 PER DIE', "3d+2 cut", "melee", 5}, {"DMG: -1 per die", "3d cut", "", -3}, {"DMG: 1 per 2 dice [up]", "3d cut", "", 2},
+	{"DMG: 1 or 2 or 1 per 3 dice", "9d cut", "", 3}, {"DMG: 2d; DMG: 1 per die; DMG: 1", "3d cut", "", 4}, {"DMG: 1 per die", "4 cut", "", 4},
+	{"DMG: [ST/5] per die", "3d cut", "", 0},
+}) do
+	local label, text, kind, expected = unpack(case)
+	nodes = {[bearer]={effect(label)}, [other]={}}
+	local roll = ActionDamage.buildDamageRoll(nil, "Sword", "Swung", text, false, kind)
+	roll.bPreview = true
+	ActionDamage.applyDamageEffects(bearer, other, roll)
+	assert(roll.nMod == expected, label .. " on " .. text .. " -> " .. roll.nMod)
 end
-print("PASS Convert keeps the results of " .. #examples .. " examples and rewrites " .. converted)
+nodes = {[bearer]={effect("DMG: 2 or 1 per die")}, [other]={}}
+local formula = ActionDamage.buildDamageRoll(nil, "Sword", "Swung", "6dx2 cut", false, "melee")
+formula.bPreview = true
+ActionDamage.applyDamageEffects(bearer, other, formula)
+assert(formula.aDice.expr:match("%+6$"), formula.aDice.expr)
+print("PASS amounts per die count the weapon's own dice and take the better choice")
 
 local parse = EffectManager.parseEffectCompSimple
 for _,example in ipairs(examples) do
@@ -385,14 +389,51 @@ for _,example in ipairs(examples) do
 		assert(not part:find("(", 1, true) or (EffectManager.rebuildParsedEffectCompSimple(parse(part)) == part), part)
 	end
 end
-print("PASS bracket filters give the same results as filters after the amount, in capitals or not, and keep their text")
+print("PASS " .. #examples .. " examples of bracket filters change the recorded rolls, in capitals or not, and keep their text")
+
+-- Effects saved by data version 12, which put filters after the amount
+local convert = EffectMigrationManager.convertEffect
+for _,example in ipairs(examples) do
+	local text = convert(example[1])
+	assert(describe(text) == example[3] and convert(text) == text, example[1] .. " -> " .. text .. " -> " .. describe(text))
+end
+for old,new in pairs({
+	["Rage; ATK: +2 melee; DEF: -2"] = "Rage; ATK(melee): +2; DEF: -2", ["Ward; IMMUNE: shock, stun"] = "Ward; IMMUNE(shock,stun)",
+	["Style; DEF: +1 parry, self; IF: Prone; ATK: -4 melee"] = "Style; DEF(parry)(self): +1; IF: Prone; ATK(melee): -4",
+	["Retreat; DEF: 3 dodge; DEF: 1 parry,block; DEF: 2 fencing,Boxing,Judo"] = "Retreat; DEF(dodge): 3; DEF(parry,block): 1; DEF(fencing,\"Boxing\",\"Judo\"): 2",
+	["DEF: =Karate/2+3 parry"] = "DEF(parry): =Karate/2+3", ["DEF: =Short Staff parry, block"] = "DEF(parry,block): =Short Staff",
+	["DEF: =(Karate+2)/2 parry"] = "DEF(parry): =(Karate+2)/2", ["DEF: =Karate x2 !parry, self"] = "DEF(!parry)(self): =Karate x2",
+	["ATK: =\"Guns (Pistol)\" ranged"] = "ATK(ranged): =\"Guns (Pistol)\"", ["ATK: =DX sword"] = "ATK(\"sword\"): =DX", ["HT: =Magic Resistance"] = "HT: =Magic Resistance",
+	["ATK: x[MOV] melee"] = "ATK(melee): x[MOV]", ["DR: {_([ST]+[HT])/2_} torso"] = "DR(torso): {_([ST]+[HT])/2_}", ["DMG: 1d +2 cut [up] IF Prone"] = "DMG(cut): 1d +2 [up] IF Prone",
+	["SKILL: -2 !Guns (Pistol, Rifle)"] = "SKILL(!\"Guns (Pistol, Rifle)\"): -2", ["ATK: -2 !Auto Pistol, 9mm, melee"] = "ATK(melee,!\"Auto Pistol, 9mm\"): -2", ["SKILL: +1 What if"] = "SKILL(\"What if\"): +1",
+	["CHECK: -1 dx, attack"] = "CHECK(dx,attack): -1", ["CHECK: -1 !dx"] = "CHECK(!dx)(!attack): -1; CHECK(attack): -1", ["CHECK: -1 dx, melee"] = "CHECK(dx,melee)(!attack): -1; CHECK(melee)(attack): -1",
+	["Feverish Defense; DEF: +2; FPCOST: 1"] = "Feverish Defense; DEF: +2; COST: 1 fp", ["Drain; FATO: 1d"] = "Drain; COST: 1d fp on turn",
+	["Heal; HEALO: 1; HEALO: 2 FP"] = "Heal; GAIN: 1 hp on turn; GAIN: 2 FP on turn", ["Acid; DMGO: 1d-1 cor"] = "Acid; TAKEDMG: 1d-1 cor on turn",
+	["Tipsy; CHECK: -1 dx, iq; ATK: -1"] = g.getConditionEffect("Tipsy").sName, ["On Fire; DMGO: 1d6-1 burn"] = g.getConditionEffect("On Fire").sName, ["Dead; SKIPTURN"] = g.getConditionEffect("Dead").sName,
+	["Mental Stun; RECOVER: Will; SKIPTURN; IF: !Physical Stun; DEF: -4"] = g.getConditionEffect("Mental Stun (Will)").sName,
+	["Bound; MOVE: =0; DEF: =0"] = "Bound", ["Grappled; CHECK(dx): -4; MOVE: =0"] = g.getConditionEffect("Grappled").sName, ["Pinned; MOVE: =0; DEF: disabled"] = g.getConditionEffect("Pinned").sName, ["Mighty Blow; DMG: +2 melee; FPCOST: 1"] = DataCommon.effectpresets.mighty_blow.sName, ["All Out Attack (Strong); DEF: disabled; DMG(melee): +2"] = strong,
+	["Shock; CHECK: -2 dx, iq; ATK: -2; STACK"] = "Shock; CHECK(dx,iq,!attack): -2; ATK: -2; STACK",
+}) do
+	assert(convert(old) == new and convert(new) == new, old .. " -> " .. convert(old))
+end
+for _,text in ipairs({
+	"ATK(melee): +2; note", "Note: a, b", "Move: 6 yards", "HEAL: +2", "Odd; DR: 2 dodge", "ATK(mele): +2", "ATK: melee, ranged", "COST: 1 fp on use", "DMGO: 1d", "DEF: /2 [up] IF Kneeling", " Odd ;ATK: +2",
+}) do
+	assert(convert(text) == text, text .. " -> " .. convert(text))
+end
+for _,label in ipairs(labels) do
+	assert(convert(label) == label, label)
+end
+for old,new in pairs({["2"]="2 hp", ["1d + 1 FP"]="1d+1 fp", ["3 fat"]="3 fp", ["2 HP"]="2 HP", [""]="", ["nonsense"]="nonsense"}) do
+	assert(EffectMigrationManager.convertHeal(old) == new, old)
+end
+print("PASS saved effects convert to brackets with the same results, and current effects and notes stay as written")
 
 local same = {
 	{"DR(torso)(cut,imp): +4", "DR(torso)(imp,cut): 4"},
 	{"DR(skull): +1; DR(torso)(cut): +1", "DR(torso)(cut): 1; DR(skull): 1"},
-	{"ATK (melee) : +2", "ATK: +2 melee"},
-	{"CHECK(dx,iq,will,per,ability,!resistance,!recovery): -1", "CHECK: -1 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -1"},
-	{"ATK: 3 +2 IF !Prone", "ATK: 5"}, {"ATK(melee): 3 -1", "ATK(melee): 2"}, {"DMG(melee): 1d +2 1 IF !Prone", "DMG(melee): 1d+3"}, {"DR: 2 +1 torso IF !Prone", "DR(torso): 3"}, {"ATK: 3 +2 IF Prone", ""},
+	{"ATK (melee) : +2", "ATK(melee): +2"},
+	{"ATK: 3 +2 IF !Prone", "ATK: 5"}, {"ATK(melee): 3 -1", "ATK(melee): 2"}, {"DMG(melee): 1d +2 1 IF !Prone", "DMG(melee): 1d+3"}, {"DR(torso): 2 +1 IF !Prone", "DR(torso): 3"}, {"ATK: 3 +2 IF Prone", ""},
 	{'ATK("Melee"): +2', ""}, {'DR("torso"): 2', ""}, {'CHECK("skill"): 2', ""},
 	{'CHECK("Karate"): 1', 'SKILL("Karate"): 1; DEF("Karate"): 1'},
 	{'SKILL("Guns"): +1', 'SKILL("Guns (Pistol, Rifle)"): +1'},
@@ -400,11 +441,11 @@ local same = {
 	{"CHECK(self): 1; CHECK(!self): 1", "CHECK: 1"}, {"DR(self)(!self): 1", ""},
 	{"ATK(melee): +2 if Kneeling", "ATK(melee): +2"}, {"ATK(melee): +2 IF !Kneeling", ""},
 	{"ATK(melee): +2 IF Kneeling and Prone", ""}, {"ATK(melee): +2 IF Kneeling or Prone", "ATK(melee): +2"},
-	{"ATK(melee): +2 IFT Prone", ""}, {"ATK: +2 melee IF Prone", ""}, {"ATK: +2 melee IF Kneeling", "ATK: +2 melee"},
-	{"IMMUNE(tox) IF Prone", ""}, {"IMMUNE(tox) IF Kneeling", "IMMUNE: tox"}, {"IMMUNE(tox): IF Kneeling", "IMMUNE: tox"}, {"IMMUNE: tox IF Prone", ""},
+	{"ATK(melee): +2 IFT Prone", ""}, {"ATK: 3 +2 if Kneeling", "ATK: 5"}, {"ATK(melee): =DX + 1 if Kneeling", "ATK(melee): =14"},
+	{"IMMUNE(tox) IF Prone", ""}, {"IMMUNE(tox) IF Kneeling", "IMMUNE(tox)"}, {"IMMUNE(tox): IF Kneeling", "IMMUNE(tox)"},
 	{"IF: Prone; ATK: +1 IF Kneeling", ""}, {"if: Kneeling; ATK: +1; else; ATK: +5", "ATK: +1"},
-	{"ATK(melee): [ST]", ""}, {"ATK(melee): 1 nearest", ""}, {"MOVE: =1 IF Kneeling", "MOVE: =1"}, {"ATK(melee): =12 IF Kneeling", "ATK: =12 melee"},
-	{"Move: 6", ""}, {"dr: 4", ""}, {"Skill: Karate", ""}, {"def: -4", "DEF: -4"}, {"dr: 1d", "DR: 1d"}, {"dr(torso): 4", "DR: 4 torso"}, {"atk: disabled", "ATK: disabled"},
+	{"ATK(melee): [ST]", ""}, {"ATK(melee): 1 nearest", ""}, {"MOVE: =1 IF Kneeling", "MOVE: =1"}, {"ATK(melee): =12 IF Kneeling", "ATK(melee): =12"},
+	{"Move: 6", ""}, {"dr: 4", ""}, {"Skill: Karate", ""}, {"def: -4", "DEF: -4"}, {"dr: 1d", "DR: 1d"}, {"dr(torso): 4", "DR(torso): 4"}, {"atk: disabled", "ATK: disabled"},
 }
 for _,pair in ipairs(same) do
 	assert(describe(pair[1]) == describe(pair[2]), pair[1] .. " -> " .. describe(pair[1]) .. " / " .. describe(pair[2]))
@@ -414,8 +455,6 @@ CharCombatManager.getModeAttribute = function() return "HT" end
 assert(describe("Shock; " .. DataCommon.DX_IQ_PENALTY .. "-1") == "12-1: DX and IQ" and describe("CHECK(ht)(attack): 1") == "12+1: attacks")
 CharCombatManager.getModeAttribute = getModeAttribute
 assert(describe("CHECK(dx)(attack): 1") == "12+1: attacks")
-local withIf = 'SKILL: +1 What if'
-assert(parse(withIf).tCondition == nil and parse(withIf).remainder[1] == "What if")
 assert(parse('SKILL("What if"): +1').tCondition == nil and parse('SKILL("What IF"): +1').remainder[1] == "What IF")
 assert(parse("stack").original == "STACK" and parse("Else").original == "ELSE")
 print("PASS names, keywords, self, capitals, notes and conditions on a part")
@@ -423,7 +462,8 @@ print("PASS names, keywords, self, capitals, notes and conditions on a part")
 local mistakes = {
 	{"ATK(meele): +2", "filter"}, {"MOVE(self): 1", "filter"}, {"ATK(cut): 1", "filter"}, {"ATK(melee: +2", "bracket"}, {'ATK("Kick): -2', "quote"},
 	{"ATK(): +2", "empty"}, {"ATK(melee,): +2", "empty"}, {"IMMUNE()", "empty"}, {'ATK(""): 1', "empty"}, {"ATK(!): 1", "empty"},
-	{"ATK(melee)", "noamount"}, {"ATK(melee):", "noamount"}, {"ATK(melee) IF Prone", "noamount"}, {"ATK(melee): +2 torso", "text"}, {"IMMUNE(tox) skull", "text"}, {"DR(cut): =5", "amount"},
+	{"ATK: 1 per die", "text"}, {"DMG: 2 or 3", "text"}, {"DMG: 1 per 0 dice", "text"}, {"DMG: 1d or 1 per die", "text"}, {"@DMG: 1 per die", "text"},
+	{"ATK(melee)", "noamount"}, {"ATK(melee):", "noamount"}, {"ATK(melee) IF Prone", "noamount"}, {"ATK(melee): +2 torso", "text"}, {"ATK: +2 melee", "text"}, {"DR: 4 torso, cut", "text"}, {"ATK: disabled ranged", "text"}, {"ATK: melee", "amount"}, {"IMMUNE(tox) skull", "text"}, {"IMMUNE: tox", "text"}, {"DR(cut): =5", "amount"},
 	{"DR(torso (cut)): 1", "nested"}, {"ATK: +1 IF Prone IFT Prone", "condition"},
 	{"COST: 1", "nopool"}, {"COST: 5 Power Stone", "pool"}, {"COST: 5 fp Power", "then"}, {"COST: 5 fp then", "then"}, {"COST(fp): 1", "afteramount"}, {"TAKEDMG(burn): 1d", "afteramount"},
 	{"COST(attack): 1 fp", "needsuse"}, {"COST(attack): 1 fp on turn", "needsuse"}, {"COST(death): 1 hp on use", "hurtroll"}, {"COST: 1 fp on end", "timing"}, {"COST: -1 fp", "amount"}, {"COST: x2 fp", "amount"},

@@ -29,8 +29,7 @@ for kind in pairs(GameSystem.actions) do
 	elseif kind == "followup" then
 		assert(ActionsManager.getResultHandler(kind) == SequenceThrowManager.onThrown)
 	elseif ActionPool.isPoolType(kind) then
-		local handler = kind == "heal" and ActionPool.onHealRoll or ActionPool.onRoll
-		assert(not ActionsManager.getModHandler(kind) and ActionsManager.getResultHandler(kind) == handler)
+		assert(not ActionsManager.getModHandler(kind) and ActionsManager.getResultHandler(kind) == ActionPool.onRoll)
 	elseif kind == "effect" then
 		assert(ActionsManager.getResultHandler(kind) == ActionEffect.onEffect)
 	elseif kind ~= "table" then

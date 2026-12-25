@@ -89,9 +89,9 @@ assert(aa.getCheck(ability(a, "otherlist", "Other", 10)).sKind == "OTHER")
 assert(aa.getCheck(ability(a, "powerlist", "Light", 11)).sKind == "POWER")
 assert(not aa.addAction(spell, "unknown"))
 spell.locked = true
-assert(not aa.addAction(spell, "heal"))
+assert(not aa.addAction(spell, "gain"))
 spell.locked = false
-local heal = aa.addAction(spell, "heal")
+local heal = aa.addAction(spell, "gain")
 local effect = aa.addAction(spell, "effect")
 local damage = aa.addAction(spell, "damage")
 assert(not spell.actionready and heal ~= effect and heal ~= damage)
@@ -119,9 +119,9 @@ assert(dispatched.effect.nMod == 3 and dispatched.effect.sDesc:find("Focus", 1, 
 assert(#dispatched.damage.aDice == 2 and dispatched.damage.sDamageType == "burn")
 print("PASS reusable checks, healing, damage and timed effects through CoreRPG")
 
-local flat = ActionPool.getRoll("heal", "Restore", "", "3")
+local flat = ActionPool.getRoll("gain", "Restore", "", "3 hp")
 assert(flat.sType == "gain" and flat.sPools == "hp" and flat.nMod == 3)
-assert(not ActionPool.getRoll("heal", "Restore", "", "nonsense"))
+assert(not ActionPool.getRoll("gain", "Restore", "", "nonsense"))
 assert(dispatched.gain.sPools == "FP" and dispatched.gain.nMod == 1)
 assert(power.getActionTooltip(heal))
 local roll = dispatched.gain
@@ -347,7 +347,7 @@ row.onInit()
 assert(row.run.visible == false and row.icons.after == "isteps")
 do
 	local check = {path="id-1", type="roll", rolllist="attribute", rollref="HT", expression="HT"}
-	local heal = {path="id-2", type="heal", expression="1 HP", condition="manual"}
+	local heal = {path="id-2", type="gain", expression="1 HP", condition="manual"}
 	local effect = {path="id-3", type="effect", expression="Focus", condition="failure"}
 	local function expectRun(visible, steps, event)
 		group.gurpsactions = steps
@@ -1115,7 +1115,7 @@ aa.saveRollSelection(current, "abilitieslist", DB.getName(trick), "Trick")
 -- Repeat each type on one named NPC action and use the buttons independently.
 npcGroup.name = "Restoration"
 local focus = ability(npc, "abilitieslist", "Focus", 12)
-for _,kind in ipairs({"roll", "heal", "cost", "gain", "damage", "effect"}) do
+for _,kind in ipairs({"roll", "cost", "gain", "damage", "effect"}) do
 	local left, right = aa.addAction(npcGroup, kind), aa.addAction(npcGroup, kind)
 	assert(left ~= right and power.getActionButtonIcons(left) == power.getActionButtonIcons(right))
 	if kind == "roll" then
@@ -1136,7 +1136,7 @@ for _,kind in ipairs({"roll", "heal", "cost", "gain", "damage", "effect"}) do
 		button.onHover(true)
 		tooltips[i] = child.execute.tooltip
 		button.onButtonPress()
-		assert(actor == npc and result.sType == (({roll="ability", heal="gain"})[kind] or kind))
+		assert(actor == npc and result.sType == (({roll="ability"})[kind] or kind))
 		if kind == "effect" then assert(result.nMod == part.duration) end
 	end
 	assert(tooltips[1] ~= tooltips[2], kind)
@@ -1215,7 +1215,7 @@ do
 		child.windowlist, child.details.subwindow = parts, fields
 		child.onInit()
 		assert(not child.moveup.visible and not child.movedown.visible and not fields.condition.visible)
-		local heal, last = aa.addAction(action, "heal"), aa.addAction(action, "heal")
+		local heal, last = aa.addAction(action, "gain"), aa.addAction(action, "gain")
 		heal.expression, heal.condition, heal.seqtarget = "1 HP", "failure", "self"
 		last.expression, last.condition = "2 HP", "manual"
 		assert(opener.steporder == 1 and heal.steporder == 2 and last.steporder == 3)
@@ -1315,7 +1315,7 @@ do
 	assert(not editor.showincombat.visible and not editor.run.visible)
 	local steps = DB.createChild(source, "gurpsactions")
 	source.gurpsactions = steps
-	local part = aa.addAction(source, "heal")
+	local part = aa.addAction(source, "gain")
 	local update = watches[steps.path .. ":onChildUpdate"]
 	update()
 	assert(not editor.showincombat.visible)
@@ -1401,7 +1401,7 @@ do
 	step.expression = " "
 	watches[prefix .. "onChildUpdate"]()
 	assert(not row.run.visible)
-	other.gurpsactions = {{type="heal", expression="2 HP", condition="manual"}}
+	other.gurpsactions = {{type="gain", expression="2 HP", condition="manual"}}
 	watches[prefix .. "onChildDeleted"]()
 	assert(not row.run.visible and row.abilityroll.visible)
 	table.insert(other.gurpsactions, {type="roll", rolllist="attribute", rollref="HT", expression="HT"})
@@ -1451,7 +1451,7 @@ do
 	local npcTraits = DB.createChild(DB.createChild(npc, "traits"), "combataction")
 	for _,action in ipairs({npcAbility, npcTraits}) do
 		action.showincombat = 1
-		action.gurpsactions = {{type="heal", expression="1 HP"}, {type="effect", expression="Focus"}}
+		action.gurpsactions = {{type="gain", expression="1 HP"}, {type="effect", expression="Focus"}}
 	end
 	windows = {}
 	linked.window = {getDatabaseNode = function() return npc end}
@@ -1474,11 +1474,11 @@ do
 		local link = DB.createChild(ability, "combataction")
 		link.showincombat, link.gurpsactions = 1, {{type="effect",expression="Focus"}}
 		local traits = DB.createChild(DB.createChild(ct, "traits"), "combataction")
-		traits.showincombat, traits.gurpsactions = 1, {{type="heal",expression="2 HP"}}
+		traits.showincombat, traits.gurpsactions = 1, {{type="gain",expression="2 HP"}}
 		local actions = DB.createChild(ct, "combat.actionlist")
 		ct["combat.actionlist"] = actions
 		local direct, blank = DB.createChild(actions), DB.createChild(actions)
-		direct.name, direct.gurpsactions = "Trick", {{type="damage",expression="1d cut"}, {type="heal",expression=""}}
+		direct.name, direct.gurpsactions = "Trick", {{type="damage",expression="1d cut"}, {type="gain",expression=""}}
 		blank.name, blank.gurpsactions = "Draft", {}
 		windows = {}
 		linked.window, linked.includestandalone = windowFor(ct), true
@@ -1612,7 +1612,7 @@ do
 		assert(panel.visible and value == 1 and panel.subwindow == icons)
 		assert(icons.run.visible == isTrait and left == (isTrait and 25 or 0))
 		local original = action.gurpsactions
-		local blank, manual = {type="heal", expression=" "}, {type="heal", expression="1 HP", condition="manual"}
+		local blank, manual = {type="gain", expression=" "}, {type="gain", expression="1 HP", condition="manual"}
 		action.gurpsactions = {blank, manual}
 		assert(not configured_steps.onFilter(windowFor(blank)))
 		assert(configured_steps.onFilter(windowFor(manual)))
@@ -1642,7 +1642,7 @@ do
 	for _,kind in ipairs({"skilllist", "powerlist", "otherlist"}) do
 		local owner = ability(a, kind, "Check dropdown", 12)
 		local action = DB.createChild(owner, "combataction")
-		action.gurpsactions = {{type="heal", expression="1 HP", condition="manual"}}
+		action.gurpsactions = {{type="gain", expression="1 HP", condition="manual"}}
 		checkDropdown(owner, action, false)
 	end
 	checkDropdown(trick, npcAbility, false)
@@ -1745,7 +1745,7 @@ do
 			end
 		end
 		local action = DB.createChild(owner, "combataction")
-		action.gurpsactions = {{type="heal", expression=" "}}
+		action.gurpsactions = {{type="gain", expression=" "}}
 		changed()
 		assert(not arrow.visible)
 		action.gurpsactions[1] = {type="roll", rolllist="attribute", rollref="HT", expression="HT", condition="manual"}
@@ -1788,7 +1788,7 @@ do
 	main.onLockModeChanged(false)
 	assert(arrow.visible and not main.traits.readonly)
 	local action = DB.createChild(traits, "combataction")
-	action.gurpsactions = {{type="heal", expression=" "}}
+	action.gurpsactions = {{type="gain", expression=" "}}
 	arrow.setValue(1)
 	main.onLockModeChanged(true)
 	assert(not arrow.visible and not main.actioneditor.visible and main.traits_label.visible)

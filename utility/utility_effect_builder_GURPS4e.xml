@@ -145,15 +145,6 @@
 					end
 				</script>
 			</button_text>
-			<button_text name="button_convert">
-				<anchored to="button_reload" position="righthigh" offset="10,0" width="80" height="20" />
-				<state textres="effect_builder_button_convert" tooltipres="effect_builder_tooltip_button_convert" />
-				<script>
-					function onButtonPress()
-						window.convertEffect();
-					end
-				</script>
-			</button_text>
 
 			<sub_content_framed_groupbox_bottom name="sub_preview">
 				<anchored height="90" />

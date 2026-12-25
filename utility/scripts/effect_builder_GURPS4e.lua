@@ -82,12 +82,6 @@ function loadEffect()
 	self.rebuildParts(1);
 end
 
-function convertEffect()
-	EffectBuilderManager.convertModel(_tModel);
-	self.rebuildParts();
-	self.setDirty();
-end
-
 function onLabelChanged()
 	if _bDirty then
 		_bChangedElsewhere = true;

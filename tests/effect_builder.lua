@@ -26,16 +26,15 @@ local function expectModifier(text, amount, value, only)
 end
 
 for _,case in ipairs({
-	{ "ATK: [MOS/2] ranged", "add", "[MOS/2]", "ranged", "ATK(ranged): [MOS/2]" },
-	{ "DR: [MOS]", "add", "[MOS]", nil, "DR: [MOS]" },
-	{ "ST: [-MOF2] knockdown", "add", "[-MOF2]", "knockdown", "ST(knockdown): [-MOF2]" },
-	{ "ATK: x[MOV] melee", "multiply", "[MOV]", "melee", "ATK(melee): x[MOV]" },
-	{ "DR: [ST/2] torso", "add", "[ST/2]", "torso", "DR(torso): [ST/2]" },
+	{ "ATK(ranged): [MOS/2]", "add", "[MOS/2]", "ranged" },
+	{ "DR: [MOS]", "add", "[MOS]", nil },
+	{ "ST(knockdown): [-MOF2]", "add", "[-MOF2]", "knockdown" },
+	{ "ATK(melee): x[MOV]", "multiply", "[MOV]", "melee" },
+	{ "DR(torso): [ST/2]", "add", "[ST/2]", "torso" },
 }) do
 	local tPart = expectModifier(unpack(case, 1, 4))
 	assert(not warnings(tPart):find("no amount", 1, true))
-	assert(rebuild(tPart) == case[5], rebuild(tPart))
-	expectModifier(case[5], unpack(case, 2, 4))
+	assert(rebuild(tPart) == case[1], rebuild(tPart))
 end
 local ward = part("DR: [MOS]")
 ward.tExcept = { "torso" }
@@ -43,33 +42,32 @@ assert(rebuild(ward) == "DR(!torso): [MOS]")
 print("PASS roll margins in brackets are amounts, not filter words")
 
 for _,case in ipairs({
-	{ "DEF: =Karate/2+3 parry", "Karate/2+3", "parry", "DEF(parry): =Karate/2+3" },
-	{ "DEF: =Karate parry", "Karate", "parry", "DEF(parry): =Karate" },
-	{ "DEF: =Short Staff parry, block", "Short Staff", "parry|block", "DEF(parry,block): =Short Staff" },
-	{ "DEF: =Short Staff/2 + 3 parry", "Short Staff/2 + 3", "parry", "DEF(parry): =Short Staff/2 + 3" },
-	{ "DEF: =Fast-Draw parry", "Fast-Draw", "parry", "DEF(parry): =Fast-Draw" },
-	{ "DEF: =2+Karate parry", "2+Karate", "parry", "DEF(parry): =2+Karate" },
-	{ "DEF: =(Karate+2)/2 parry", "(Karate+2)/2", "parry", "DEF(parry): =(Karate+2)/2" },
-	{ "DEF: =Karate x2 parry", "Karate x2", "parry", "DEF(parry): =Karate x2" },
-	{ "ST: =Wrestling+2 knockdown", "Wrestling+2", "knockdown", "ST(knockdown): =Wrestling+2" },
-	{ "ATK: =\"Guns (Pistol)\" ranged", "\"Guns (Pistol)\"", "ranged", "ATK(ranged): =\"Guns (Pistol)\"" },
-	{ "ATK: =Guns (Pistol)+1 ranged", "Guns (Pistol)+1", "ranged", "ATK(ranged): =Guns (Pistol)+1" },
-	{ "ATK: =Sword!/2 melee", "Sword!/2", "melee", "ATK(melee): =Sword!/2" },
-	{ "ATK: =DX/2+3 ranged", "DX/2+3", "ranged", "ATK(ranged): =DX/2+3" },
-	{ "ATK: =DX sword", "DX", "\"sword\"", "ATK(\"sword\"): =DX" },
-	{ "MOVE: =Basic Move/2", "Basic Move/2", nil, "MOVE: =Basic Move/2" },
-	{ "ATK: =10", "10", nil, "ATK: =10" },
-	{ "HT: =Magic Resistance", "Magic Resistance", nil, "HT: =Magic Resistance" },
-	{ "HT: =HT+3 recovery", "HT+3", "recovery", "HT(recovery): =HT+3" },
+	{ "DEF(parry): =Karate/2+3", "Karate/2+3", "parry" },
+	{ "DEF(parry): =Karate", "Karate", "parry" },
+	{ "DEF(parry,block): =Short Staff", "Short Staff", "parry|block" },
+	{ "DEF(parry): =Short Staff/2 + 3", "Short Staff/2 + 3", "parry" },
+	{ "DEF(parry): =Fast-Draw", "Fast-Draw", "parry" },
+	{ "DEF(parry): =2+Karate", "2+Karate", "parry" },
+	{ "DEF(parry): =(Karate+2)/2", "(Karate+2)/2", "parry" },
+	{ "DEF(parry): =Karate x2", "Karate x2", "parry" },
+	{ "ST(knockdown): =Wrestling+2", "Wrestling+2", "knockdown" },
+	{ "ATK(ranged): =\"Guns (Pistol)\"", "\"Guns (Pistol)\"", "ranged" },
+	{ "ATK(ranged): =Guns (Pistol)+1", "Guns (Pistol)+1", "ranged" },
+	{ "ATK(melee): =Sword!/2", "Sword!/2", "melee" },
+	{ "ATK(ranged): =DX/2+3", "DX/2+3", "ranged" },
+	{ "ATK(\"sword\"): =DX", "DX", "\"sword\"" },
+	{ "MOVE: =Basic Move/2", "Basic Move/2", nil },
+	{ "ATK: =10", "10", nil },
+	{ "HT: =Magic Resistance", "Magic Resistance", nil },
+	{ "HT(recovery): =HT+3", "HT+3", "recovery" },
 }) do
 	local tPart = expectModifier(case[1], "set", case[2], case[3])
-	assert(rebuild(tPart) == case[4], rebuild(tPart))
-	expectModifier(case[4], "set", case[2], case[3])
+	assert(rebuild(tPart) == case[1], rebuild(tPart))
 end
-local karate = part("DEF: =Karate/2+3 !parry, self")
+local karate = part("DEF(!parry)(self): =Karate/2+3")
 assert(karate.sValue == "Karate/2+3" and karate.tExcept[1] == "parry" and karate.sSelf == "self")
 assert(rebuild(karate) == "DEF(!parry)(self): =Karate/2+3")
-local parry = part("DEF: =Karate/2+3 parry")
+local parry = part("DEF(parry): =Karate/2+3")
 table.insert(parry.tOnly, "block")
 assert(rebuild(parry) == "DEF(parry,block): =Karate/2+3")
 print("PASS formulas with ability names keep their filters separate")
@@ -195,18 +193,21 @@ end
 local function editedWarns(tag, amount, value)
 	local tPart = builder.newPart("modifier")
 	tPart.sTag, tPart.sAmount, tPart.sValue = tag, amount, value
-	return warnings(tPart):find("cannot be read", 1, true) ~= nil
+	return warnings(tPart):find("does nothing", 1, true) ~= nil
 end
 assert(editedWarns("MOVE", "multiply", "0") and editedWarns("DMG", "add", "1d + 2") and editedWarns("ATK", "add", "two"))
 assert(not editedWarns("MOVE", "multiply", "2") and not editedWarns("DMG", "add", "1d+2") and not editedWarns("DR", "add", "[WILL/5]"))
 assert(not editedWarns("DEF", "set", "Karate/2+3") and not editedWarns("ATK", "disabled", ""))
-assert(warns("MOVE: +1 self", "involves nobody else") and not warns("ATK: +1 self", "involves nobody else"))
+local ownMove = builder.newPart("modifier")
+ownMove.sTag, ownMove.sValue, ownMove.sSelf = "MOVE", "1", "self"
+assert(warnings(ownMove):find("involves nobody else", 1, true) and not warns("ATK(self): +1", "involves nobody else"))
 assert(not builder.hasOtherParticipant("MOVE") and builder.hasOtherParticipant("ATK"))
 print("PASS unreadable amounts and pointless self filters show warnings")
 
 do
 	local suggestions = builder.getCheckSuggestions("CONDITION")
 	assert(StringManager.contains(suggestions, "Mental Stun") and not StringManager.contains(suggestions, "Mental Stun (Will)"))
+	assert(StringManager.contains(suggestions, "Cover (Light)") and not StringManager.contains(suggestions, "Cover"))
 	local weapon = { name = "Auto Pistol, 9mm", modes = { { name = "Shoot" } } }
 	local bearer = { ["combat.rangedcombatlist"] = { weapon }, ["abilities.skilllist"] = { { name = "Guns (Pistol, Rifle)" } } }
 	DB.getChildList = function(node, list) return node[list] or (list == "rangedmodelist" and node.modes) or {} end
@@ -214,7 +215,7 @@ do
 	local words = builder.getSuggestions("ATK", bearer)
 	assert(StringManager.contains(words, "\"Auto Pistol, 9mm\"") and StringManager.contains(words, "\"Shoot\""))
 	assert(StringManager.contains(builder.getSuggestions("SKILL", bearer), "\"Guns (Pistol, Rifle)\""))
-	local excluded = part("SKILL: -2 !Guns (Pistol, Rifle)")
+	local excluded = part("SKILL(!\"Guns (Pistol, Rifle)\"): -2")
 	excluded.sValue = "-3"
 	assert(rebuild(excluded) == "SKILL(!\"Guns (Pistol, Rifle)\"): -3", rebuild(excluded))
 	print("PASS suggestions leave out unusable conditions and keep names with commas together")
@@ -230,6 +231,7 @@ for _,text in ipairs({
 	"IMMUNE(shock,\"Poison Cloud\")", "IMMUNE(\"Shock\",\"Parry\")", "IMMUNE(stun) IF Prone",
 	"COST: 1 fp", "COST: 1d+1 \"Power Stone\" then fp then hp on turn", "GAIN(\"Healing\")(self): 2 hp on use IF Prone",
 	"TAKEDMG: 1d-1 burn on turn", "TAKEDMG(attack): 2d(2) pi++ on use", "TAKEDMG: 1d tox on expire", "TAKEDMG: 1d cut, 1d \"holy\" burn on turn",
+	"DMG(melee): +1 or +1 per 2 dice", "DMG: +1 per 2 dice [up]", "DMG: [ST/5] per die IF Prone",
 	"DR(torso)(cut): 3", "MOVE: /2 [up]", "ATK: disabled IF Prone",
 }) do
 	local tPart = part(text)
@@ -249,34 +251,8 @@ for _,item in ipairs(builder.getPresetItems()) do
 end
 print("PASS every built-in effect opens and saves unchanged without warnings")
 
-local function convert(text)
-	local model = builder.parseLabel(text)
-	builder.convertModel(model)
-	return builder.buildLabel(model), table.concat(builder.getWarnings(model, false, ""), "\n")
-end
-for old,new in pairs({
-	["Rage; ATK: +2 melee; DEF: -2"] = "Rage; ATK(melee): +2; DEF: -2",
-	["Ward; IMMUNE: shock, stun"] = "Ward; IMMUNE(shock,stun)",
-	["Drill; SKILL: +1 Broadsword"] = "Drill; SKILL(\"Broadsword\"): +1",
-	["Style; DEF: +1 parry, self; IF: Prone; ATK: -4 melee"] = "Style; DEF(parry)(self): +1; IF: Prone; ATK(melee): -4",
-	["Grab; CHECK: -4 dx; ATK: -4"] = "Grab; CHECK(dx,!attack): -4; ATK: -4", ["Grab; CHECK: -4 dx, attack"] = "Grab; CHECK(dx,attack): -4",
-	["New; ATK(melee): +2; note"] = "New; ATK(melee): +2; note",
-}) do
-	local text, warned = convert(old)
-	assert(text == new and warned == "", text .. " / " .. warned)
-end
-local unclear, warned = convert("Drill; SKILL: +1 Broadsword, Shortsword; DEF: +1 parry")
-assert(unclear == "Drill; SKILL: +1 Broadsword, Shortsword; DEF(parry): +1" and warned:find("Check the names", 1, true), unclear .. warned)
-unclear, warned = convert("Odd; DR: 2 dodge")
-assert(unclear == "Odd; DR: 2 dodge" and warned:find("was left alone", 1, true), unclear .. warned)
-for _,text in ipairs({"Odd; CHECK: -1 dx, melee", "Odd; CHECK: -1 !dx", "Odd; CHECK: -1 attack, !dx", "Odd; CHECK: -1 dx, Broadsword"}) do
-	unclear, warned = convert(text)
-	assert(unclear == text and warned ~= "", unclear .. warned)
-end
-print("PASS Convert rewrites the earlier form and leaves unclear parts alone")
-
 for text,words in pairs({
-	["ATK(mele): +2"] = "does nothing", ["ATK[melee]: +2"] = "only a note", ["ATT(melee): +2"] = "only a note", ["HEALO: 1 fp"] = "only a note",
+	["ATK(mele): +2"] = "does nothing", ["ATK: +2 melee"] = "does nothing", ["IMMUNE: tox"] = "does nothing", ["ATK[melee]: +2"] = "only a note", ["ATT(melee): +2"] = "only a note", ["HEALO: 1 fp"] = "only a note",
 	["DR(torso,cut): 3"] = "DR(torso)(cut)", ["COST: 1 fp on use"] = "never happens", ["COST: 1 fp IFT Prone"] = "only \"on use\"",
 	["ATK: +2 IF Sleepy"] = "not a known condition",
 }) do

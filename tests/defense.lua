@@ -1668,7 +1668,7 @@ do
 	end
 	print("PASS prompt waits for public CT link, GM takeover, identity release and disabling prompts retain manual handling")
 	prompts="prompt"
-	feint.label="Feint; @DEF: disabled dodge"
+	feint.label="Feint; @DEF(dodge): disabled"
 	offer(foe)
 	assert(window.dodge.visible and not window.dodge.enabled and window.block.enabled)
 	ids[foe.path]="replaced"
@@ -2462,7 +2462,7 @@ attack(foe)
 foe.hidden = false
 assert(#pending() == 2 and not queue.getSheetAttack(pc))
 attack(foe)
-feint.label = "Feint; @DEF: disabled dodge"
+feint.label = "Feint; @DEF(dodge): disabled"
 sheet("dodge")
 assert(not world.thrown and queue.getSheetAttack(pc) == foe)
 Session.IsHost = true

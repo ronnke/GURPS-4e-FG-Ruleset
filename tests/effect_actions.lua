@@ -242,42 +242,9 @@ check("HP 11 FP 3")
 print("PASS AFTER ends the parts before it and adds the parts after it")
 
 reset()
-local function same(label) return label end
-for _,save in ipairs({same, saved}) do
-	for _,name in ipairs({"On Fire", "Grappled", "Mental Stun", "Nauseated", "Tipsy", "Drunk"}) do
-		local new = save(g.getConditionEffect(name).sName)
-		for _,tags in ipairs(DataCommon.conditionpresets[name].tOldTags) do
-			reset()
-			put(hero, save(name .. "; " .. tags))
-			put(hero, save(name .. "; " .. tags .. "; edited"))
-			add(hero, save("Other; " .. tags))
-			assert(#hero.effects == 3, name)
-			add(hero, new)
-			assert(#hero.effects == 3 and hero.effects[1].label:match("edited$") and hero.effects[3].label == new, name .. ": " .. tags)
-		end
-	end
-	for _,preset in pairs(DataCommon.effectpresets) do
-		if preset.sOldName then
-			reset()
-			put(hero, save(preset.sOldName))
-			put(foe, save(preset.sOldName))
-			add(hero, save(preset.sName))
-			assert(#hero.effects == 1 and hero.effects[1].label == save(preset.sName) and #foe.effects == 1, preset.sName)
-		end
-	end
-end
-assert(saved("Retreat; DEF: +3 dodge; DEF: +1 parry, block") == "Retreat; DEF: 3 dodge; DEF: 1 parry,block")
-assert(#DataCommon.conditionpresets["Tipsy"].tOldTags == 2 and #DataCommon.conditionpresets["Drunk"].tOldTags == 2)
-reset()
-add(hero, DataCommon.effectpresets.aim.sName)
-add(hero, DataCommon.effectpresets.aim.sName)
-assert(#hero.effects == 2, "effects that add up are left alone")
-print("PASS a built-in effect with new text replaces its earlier copy on that combatant only")
-
-reset()
 add(hero, "Odd; ATK(mele): +2; DEF: +1; COST: 1 fp on end; a note")
 add(foe, "Hidden; DR(torso: 3", {isgmonly=1})
-add(hero, "Fine; ATK(melee): +2; ATK: +2 mele; FPCOST: 1")
+add(hero, "Fine; ATK(melee): +2; FPCOST: 1")
 assert(#chat == 2 and select(2, chat[1]:gsub("\n", "")) == 1 and chat[2]:match("^private "), table.concat(chat, "|"))
 print("PASS adding an effect reports its mistakes once, with the effect's own privacy")
 

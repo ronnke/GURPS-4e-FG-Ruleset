@@ -57,10 +57,10 @@ local list = node(pc.path .. ".abilities.spelllist", {parent = pc})
 local spell = node(list.path .. ".id-1", {name = "Restore", level = 13, parent = list})
 local pool = {name = "Mana", resource_level = 7, min_level = 1}
 pc["traits.resourcelist"] = {pool}
-local heal = {path = "id-1", type = "heal", expression = "2 HP", condition = "success"}
+local heal = {path = "id-1", type = "gain", expression = "2 HP", condition = "success"}
 local effect = {path = "id-2", type = "effect", expression = "Light; PER: 1", duration = 3}
 local fail = {path = "id-3", type = "effect", expression = "Dazed", condition = "failure"}
-local manual = {path = "id-4", type = "heal", expression = "1d", condition = "manual"}
+local manual = {path = "id-4", type = "gain", expression = "1d HP", condition = "manual"}
 local spellAction = node(spell.path .. ".combataction", {parent = spell, gurpsactions = {effect, fail, manual, heal}})
 local function useSteps(steps, recipient)
 	for _,v in ipairs(steps) do v.seqtarget = recipient end
@@ -148,7 +148,7 @@ ActionDamage.onInit()
 ActionsManagerGURPS4e.onInit()
 local uses = 0
 PowerManagerCore.registerPowerHandlers({fnUsePower=function() uses = uses + 1 end})
-PowerActionManagerCore.registerActionType("heal", {fnExtension=function() return "retained" end})
+PowerActionManagerCore.registerActionType("gain", {fnExtension=function() return "retained" end})
 AbilityActionManager.onInit()
 PowerManagerCore.usePower(spell)
 assert(uses == 1 and PowerManagerCore.getPowerActionsPath() == "actions")
@@ -253,7 +253,7 @@ do
 	local action = node(pc.path .. ".combat.actionlist.id-margins", {name="Focus", parent=pc, gurpsactions={
 		{path="id-1", type="roll", level=14, rollmod=-2},
 		{path="id-2", type="roll", level=11},
-		{path="id-3", type="heal", expression="2 HP", condition="success"},
+		{path="id-3", type="gain", expression="2 HP", condition="success"},
 		{path="id-4", type="effect", expression="Dazed; DX: [-MOF]", durationexpr="[MOF^/2]", condition="failure"},
 	}})
 	targets = {a}
@@ -298,13 +298,13 @@ do
 		run_button.window = {getDatabaseNode = function() return action end}
 		return drag, run_button.onDragStart(run_button, 0, 0, drag)
 	end
-	local heal = {path="id-2", type="heal", expression="2 HP", condition="success"}
+	local heal = {path="id-2", type="gain", expression="2 HP", condition="success"}
 	local shot = node(pc.path .. ".combat.actionlist.id-shot", {name="Shot", parent=pc,
 		gurpsactions={{path="id-1", type="roll", level=14}, heal}})
 	local bless = node(pc.path .. ".combat.actionlist.id-bless", {name="Bless", parent=pc,
-		gurpsactions={{path="id-1", type="heal", expression="2 HP"}}})
+		gurpsactions={{path="id-1", type="gain", expression="2 HP"}}})
 	local both = node(pc.path .. ".combat.actionlist.id-both", {name="Both", parent=pc, gurpsactions={
-		{path="id-1", type="heal", expression="2 HP"}, {path="id-2", type="heal", expression="1 HP", seqtarget="self"}}})
+		{path="id-1", type="gain", expression="2 HP"}, {path="id-2", type="gain", expression="1 HP", seqtarget="self"}}})
 	targets = {a}
 	for _,host in ipairs({true, false}) do
 		Session.IsHost, Session.UserName = host, host and "GM" or "Pat"
@@ -430,7 +430,7 @@ do
 	local saved = targets
 	targets = {a}
 	local mark = {path="id-1", type="effect", expression="Focus; DR: [MOS]"}
-	local restore = {path="id-2", type="heal", expression="1 HP"}
+	local restore = {path="id-2", type="gain", expression="1 HP"}
 	local action = node(pc.path .. ".combat.actionlist.id-skip-margin", {parent=pc, gurpsactions={mark,restore}})
 	local before = #warnings
 	seq.start(action)
@@ -467,7 +467,7 @@ do
 	local saved = targets
 	targets = {a}
 	local mark = {path="id-1", type="effect", expression="Ward; DR: 1", durationexpr="[MOS]"}
-	local restore = {path="id-2", type="heal", expression="1 HP"}
+	local restore = {path="id-2", type="gain", expression="1 HP"}
 	local action = node(pc.path .. ".combat.actionlist.id-duration", {parent=pc, gurpsactions={mark,restore}})
 	local function expectHeal()
 		assert(step("gain", pc).targets[1] == a)
@@ -533,7 +533,7 @@ do
 	local win = {path="id-2", type="effect", expression="Won; DX: [-MOV]; DR: [MOS]", durationexpr="[MOV^/2]", condition="success"}
 	local loss = {path="id-3", type="effect", expression="Lost; DX: [-MOF]", condition="failure", seqtarget="self"}
 	local tie = {path="id-4", type="effect", expression="Draw", condition="tie"}
-	local always = {path="id-5", type="heal", expression="1 HP", seqtarget="self"}
+	local always = {path="id-5", type="gain", expression="1 HP", seqtarget="self"}
 	spellAction.gurpsactions = {win, loss, tie, always, contest}
 	do
 		local read, value = DB.getChildList, DB.getValue
@@ -1975,7 +1975,7 @@ do
 					ActorManager.resolveActor = function(v) return v == defender and v or resolve(v) end
 					local opener = {path="id-1", type="roll", expression="Will", rollmod=2}
 					local action = node(defender.path .. ".combat.actionlist.id-guard", {name="Focus", parent=defender,
-						gurpsactions={opener, {path="id-2", type="heal", expression="1 HP", condition="success", seqtarget="self"}}})
+						gurpsactions={opener, {path="id-2", type="gain", expression="1 HP", condition="success", seqtarget="self"}}})
 					for _,host in ipairs({false, true}) do
 						for _,run in ipairs({"button", "step"}) do
 							local first, second = held(), held()
@@ -3446,7 +3446,7 @@ flush()
 idle()
 print("PASS disabled linked rolls do not block later actions")
 
-useSteps({heal, {path = "id-5", type = "heal", expression = "3 FP", condition = "success"}, {path = "id-6", type = "effect", expression = "Done", condition = "success"}}, "self")
+useSteps({heal, {path = "id-5", type = "gain", expression = "3 FP", condition = "success"}, {path = "id-6", type = "effect", expression = "Done", condition = "success"}}, "self")
 seq.start(spellAction)
 step("ability", pc, 9)
 flush()
@@ -3528,7 +3528,7 @@ end
 
 -- A no-dice effect resolves before CoreRPG flushes delayed changes.
 blocked = nil
-spellAction.gurpsactions = {effect, {path = "id-5", type = "heal", expression = "1d FP", condition = "success"}}
+spellAction.gurpsactions = {effect, {path = "id-5", type = "gain", expression = "1d FP", condition = "success"}}
 local throw = ActionsManager.roll
 ActionsManager.roll = function(actor, selected, roll, multi)
 	if roll.sType == "effect" then
@@ -3639,7 +3639,7 @@ do
 		abilityResult, ActionPool.onRoll, ActionDamage.onRoll, ActionEffect.onEffect
 	spellAction.gurpsactions = {
 		{path="id-1", type="roll", level=11},
-		{path="id-2", type="heal", expression="1d HP", seqtarget="self"},
+		{path="id-2", type="gain", expression="1d HP", seqtarget="self"},
 		{path="id-3", type="damage", expression="1d burn", seqtarget="targets"},
 		{path="id-4", type="effect", expression="Light", duration=3, seqtarget="self"},
 	}
@@ -3705,9 +3705,9 @@ do
 	ActionsManager.registerModHandler("gain", function() mods = mods + 1 end)
 	results.ability, results.gain, results.damage = abilityResult, ActionPool.onRoll, ActionDamage.onRoll
 	local check = {type="roll", level=11}
-	local restore = {type="heal", expression="1d+1 HP", seqtarget="self"}
+	local restore = {type="gain", expression="1d+1 HP", seqtarget="self"}
 	local burn = {type="damage", expression="2d burn", seqtarget="targets"}
-	local flat = {type="heal", expression="3 HP", seqtarget="self"}
+	local flat = {type="gain", expression="3 HP", seqtarget="self"}
 
 	local function player(fn, ...)
 		Session.IsHost, Session.UserName = false, "Pat"
@@ -4021,7 +4021,7 @@ end
 
 -- A previous queue token on a copied roll must not bypass normal modifiers.
 OptionsManager.isOption = no
-local copied = ActionPool.getRoll("heal", "Restore", "", "2 HP")
+local copied = ActionPool.getRoll("gain", "Restore", "", "2 HP")
 local manualResults = 0
 results.gain = function(_, target, roll)
 	assert(target == a and not roll.sGurpsStep and not roll.sGurpsRecipient and not roll.bGurpsPlayerDice)
@@ -4068,7 +4068,7 @@ do
 	targets, pc["attributes.perception"], pc["abilities.spelllist"] = {a}, 12, {spell}
 	local opening = {path="id-1", type="roll", expression=" Per ", rollmod=-1}
 	local follow = {path="id-2", type="roll", expression=" reSTORE ", rollmod=2, condition="success"}
-	local restore = {path="id-3", type="heal", expression="2 HP", condition="success"}
+	local restore = {path="id-3", type="gain", expression="2 HP", condition="success"}
 	local action = node(pc.path .. ".combat.actionlist.id-name", {name="Aid", parent=pc,
 		seqtarget="self", gurpsactions={opening, follow, restore}})
 	pressRun(action)
@@ -4119,7 +4119,7 @@ do
 	local saved = targets
 	targets = {a}
 	local opening = {path="id-1", type="roll", level=11, rollmod=-1}
-	local restore = {path="id-2", type="heal", expression="2 HP", condition="success"}
+	local restore = {path="id-2", type="gain", expression="2 HP", condition="success"}
 	local follow = {path="id-3", type="roll", expression="Focus", level=13, condition="success"}
 	local action = node(pc.path .. ".combat.actionlist.id-fixed", {name="Aid", parent=pc,
 		seqtarget="self", gurpsactions={opening, restore, follow}})
@@ -4166,7 +4166,7 @@ do
 end
 do
 	local saved = targets
-	local restore = {path="id-1", type="heal", expression="2 HP"}
+	local restore = {path="id-1", type="gain", expression="2 HP"}
 	local mark = {path="id-2", type="effect", expression="Focus", seqtarget=""}
 	local action = node(pc.path .. ".combat.actionlist.id-inherit", {name="Aid", parent=pc,
 		seqtarget="self", gurpsactions={restore, mark}})
@@ -4211,10 +4211,10 @@ do
 	end
 	local open, extra = checks(pc, "skilllist")
 	local npcOpen, npcExtra = checks(a, "abilitieslist")
-	local restore = {path="id-3", type="heal", expression="1 HP", name="Recovery", condition="success"}
-	local selfRestore = {path="id-3", type="heal", expression="1 HP", name="Recovery", condition="success", seqtarget="self"}
+	local restore = {path="id-3", type="gain", expression="1 HP", name="Recovery", condition="success"}
+	local selfRestore = {path="id-3", type="gain", expression="1 HP", name="Recovery", condition="success", seqtarget="self"}
 	local miss = {path="id-4", type="effect", expression="Dazed", condition="failure"}
-	local skip = {path="id-5", type="heal", expression="1 FP", condition="manual"}
+	local skip = {path="id-5", type="gain", expression="1 FP", condition="manual"}
 	local function group(actor, first, second)
 		local list = node(actor.path .. ".combat.actionlist", {parent=actor})
 		return node(list.path .. ".id-1", {name="Aid", parent=list, gurpsactions={miss, skip, second, restore, first}})
@@ -4250,8 +4250,8 @@ do
 	do
 		-- Use saved positions that disagree with both record IDs and enumeration order.
 		local check = rollStep(pc, "skilllist", "id-ordered", "Ordered", 14, {path="id-3", steporder=1})
-		local early = {path="id-2", type="heal", name="Early", expression="1 HP", steporder=2, seqtarget="self"}
-		local late = {path="id-1", type="heal", name="Late", expression="2 HP", steporder=3, seqtarget="self"}
+		local early = {path="id-2", type="gain", name="Early", expression="1 HP", steporder=2, seqtarget="self"}
+		local late = {path="id-1", type="gain", name="Late", expression="2 HP", steporder=3, seqtarget="self"}
 		local ordered = node(pc.path .. ".combat.actionlist.id-order", {parent=pc, gurpsactions={late, check, early}})
 		pressRun(ordered)
 		assert(step("ability", pc, 8).roll.nTarget == 14)
@@ -4474,7 +4474,7 @@ do
 	local old, saved = ModifierStack.getTargeting, targets
 	ModifierStack.getTargeting, targets = no, {b}
 	local action = node(spell.path .. ".combataction", {parent=spell,
-		gurpsactions={{path="id-1", type="heal", expression="1 HP"}}})
+		gurpsactions={{path="id-1", type="gain", expression="1 HP"}}})
 	for _,kind in ipairs({"spell", "linkedability"}) do
 		local button = RollableManager.getKind({["rollable_button_" .. kind]=true})
 		button.roll(nil, nil, kind == "spell" and spell or action, pc)
@@ -4522,7 +4522,7 @@ end
 do
 	local saved = targets
 	local hurt = {path="id-1", type="damage", expression="1d burn", seqtarget="targets"}
-	local restore = {path="id-2", type="heal", expression="2 HP", seqtarget="self"}
+	local restore = {path="id-2", type="gain", expression="2 HP", seqtarget="self"}
 	local mark = {path="id-3", type="effect", expression="Marked", seqtarget="targets"}
 	local focus = {path="id-4", type="effect", expression="Focus", seqtarget="self"}
 	local ability = node(list.path .. ".id-77", {parent=list, name="Mixed", level=13})
@@ -4623,7 +4623,7 @@ do
 	local action = node(ability.path .. ".combataction", {parent=ability, showincombat=1})
 	local check = rollStep(pc, "skilllist", "id-bind", "Bind check", 11, {path="id-1", seqtarget="targets", condition="success"})
 	local mark = {path="id-2", type="effect", expression="Marked", condition="success"}
-	local restore = {path="id-3", type="heal", expression="1 HP", condition="failure"}
+	local restore = {path="id-3", type="gain", expression="1 HP", condition="failure"}
 	action.gurpsactions = {check, mark, restore}
 	targets = {a,b}
 	seq.start(action)
@@ -4676,7 +4676,7 @@ do
 	end
 	results.effect = ActionEffect.onEffect
 	local tRolls = {
-		gain = {ActionPool.getRoll("heal", "Restore", "", "2 HP")},
+		gain = {ActionPool.getRoll("gain", "Restore", "", "2 HP")},
 		damage = ActionDamage.getRolls(pc, "Restore", "", "1d burn"),
 		effect = {ActionEffect.getRoll(pc, {sName = "DX: 2", nDuration = 3}, {})},
 	}
@@ -4720,7 +4720,7 @@ do
 		local parent = node(listNode.path .. ".id-99", {parent=listNode, name=path, level=13})
 		local action = node(parent.path .. ".combataction", {parent=parent, gurpsactions={
 			rollStep(pc, "skilllist", "id-opener", path, 12, {path="id-1"}),
-			{path="id-2", type="heal", expression="1 HP", condition="success", seqtarget="self"}
+			{path="id-2", type="gain", expression="1 HP", condition="success", seqtarget="self"}
 		}})
 		assert(actions.getSheetActionSource(action.path) == pc.path)
 		local kind = path:match("^abilities%.(%a+)list$")
@@ -4835,7 +4835,7 @@ do
 			return perform(drag, actor, roll)
 		end
 		local opening = node(pc.path .. ".combat.actionlist.id-opening", {parent=pc, gurpsactions={
-			{path="id-1", type="roll", level=12}, {path="id-2", type="heal", expression="2 HP", seqtarget="self"}}})
+			{path="id-1", type="roll", level=12}, {path="id-2", type="gain", expression="2 HP", seqtarget="self"}}})
 		due = true
 		seq.start(opening)
 		ActionsManagerGURPS4e.performAction = perform
@@ -4849,9 +4849,9 @@ do
 	end
 	local check = rollStep(pc, "skilllist", "id-held", "Focus", 12, {path="id-2"})
 	local action = node(pc.path .. ".combat.actionlist.id-held", {parent=pc, name="Recover", gurpsactions={
-		{path="id-1", type="heal", expression="1d HP"}, check, {path="id-3", type="effect", expression="Done"}}})
+		{path="id-1", type="gain", expression="1d HP"}, check, {path="id-3", type="effect", expression="Done"}}})
 	local nextAction = node(pc.path .. ".combat.actionlist.id-next", {parent=pc, name="Next",
-		gurpsactions={{path="id-1", type="heal", expression="3 FP"}}})
+		gurpsactions={{path="id-1", type="gain", expression="3 FP"}}})
 	local function start()
 		targets, due, requests = {a}, true, 0
 		seq.start(action)
@@ -4879,7 +4879,7 @@ do
 		assert(requests == 1 and #thrown == 0)
 		if outcome == "delete" then
 			local selfAction = node(pc.path .. ".combat.actionlist.id-self", {parent=pc, name="Self",
-				gurpsactions={{path="id-1", type="heal", expression="1 HP", seqtarget="self"}}})
+				gurpsactions={{path="id-1", type="gain", expression="1 HP", seqtarget="self"}}})
 			seq.start(selfAction)
 		end
 		seq.start(nextAction)
@@ -4923,14 +4923,15 @@ do
 	idle()
 	print("PASS After Action still requests consciousness after the linked roll")
 end
-assert(PowerActionManagerCore.callActionTypeFunction("fnExtension", heal, {sType="heal"}) == "retained")
+assert(PowerActionManagerCore.callActionTypeFunction("fnExtension", heal, {sType="gain"}) == "retained")
 local built = 0
-PowerActionManagerCore.overrideActionType("heal", {fnGetGurpsRolls=function(n, data)
+PowerActionManagerCore.overrideActionType("gain", {fnGetGurpsRolls=function(n, data)
 	built = built + 1
 	assert(n == heal and data.rActor == pc and data.sName == "Restore")
-	return {ActionPool.getRoll("heal", data.sName, "", "1 HP")}
+	return {ActionPool.getRoll("gain", data.sName, "", "1 HP")}
 end})
 assert(#AbilityActionManager.getLinkedRolls(heal,pc,"Restore") == 1 and built == 1)
+PowerActionManagerCore.overrideActionType("gain", {fnGetGurpsRolls=AbilityActionManager.buildLinkedRolls})
 print("PASS per-type extension metadata and single linked dispatch")
 
 do
@@ -5054,20 +5055,7 @@ do
 	assert(levels[pc].FP == 8)
 	print("PASS pool changes stay private with hidden combatants and invalid or misdirected messages change nothing")
 
-	for text, expected in pairs({["2"]="0 2 hp", ["2 HP"]="0 2 HP", ["1d + 1 HP"]="1 1 hp", ["2 fat"]="0 2 fp", ["1d+2"]="1 2 hp", ["FP 3"]="0 3 fp", ['2 "Powerstone1" then fp']='0 2 "Powerstone1" then fp'}) do
-		local roll = ActionPool.getRoll("heal", "Old", "", text)
-		assert(roll and roll.sType == "gain" and #roll.aDice .. " " .. roll.nMod .. " " .. roll.sPools == expected, text)
-	end
-	assert(not ActionPool.getRoll("gain", "New", "", "2") and not ActionPool.getRoll("heal", "Old", "", "nonsense"))
-	reset()
-	targets = {a}
-	results.gain = nil
-	ActionPool.onHealRoll(pc, a, {sType="heal", sDesc="[HEAL]", sWeapon="Old", sHeal="4", sPool="HP", nMod=4, nTotal=4, aDice={}})
-	flush()
-	assert(levels[a].HP == 6 and chat[1] == "[GAIN]\nOld: 4 HP", chat[1])
-	flush()
-	idle()
-	print("PASS saved Heal steps and Heal rolls on hotkeys give the same points as before")
+	assert(not ActionPool.getRoll("gain", "New", "", "2"), "a gain names its pool")
 
 	injury.getPoolLevels, injury.applyPayment, injury.applyHealing, injury.applyInjury, EffectManager.message,
 		ActionInjury.isDead, ActionInjury.deliverMessage, ActionsManagerGURPS4e.outputRollMessage, ActionsManagerGURPS4e.createActionMessage = unpack(saved)

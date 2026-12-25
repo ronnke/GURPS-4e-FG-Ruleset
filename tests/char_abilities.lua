@@ -172,7 +172,7 @@ do
 	print("PASS effects see the attribute behind a technique, through other techniques and with its best default")
 
 	local word
-	ActionsManagerGURPS4e.applyEffectModifiers = function(_, _, _, _, tDescriptors) word = tDescriptors.tBracketWords[1] end
+	ActionsManagerGURPS4e.applyEffectModifiers = function(_, _, _, _, tDescriptors) word = tDescriptors[3] end
 	local function getAttackWord(node, skill)
 		local mode = record(DB.createChild(resolve(node, "combat.meleecombatlist.id-1.meleemodelist", true)), { name = "Any", skill = skill })
 		ActionsManagerGURPS4e.applyAttackEffects(node, nil, { sNode = DB.getPath(mode) }, "melee")

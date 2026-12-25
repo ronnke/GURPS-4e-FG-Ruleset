@@ -16,7 +16,6 @@ actions = {
 	["damage"] = { sIcon = "action_damage", bUseModStack = true, bAddMod = true, sTargeting = "each" },
 	["cost"] = { sIcon = "action_cost", bAddMod = true, sTargeting = "each" },
 	["gain"] = { sIcon = "action_heal", bUseModStack = true, bAddMod = true, sTargeting = "each" },
-	["heal"] = { sIcon = "action_heal", bUseModStack = true, bAddMod = true, sTargeting = "each" },
 	["reaction"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = true },
 	["initiative"] = { bUseModStack = true, bAddMod = true },
 	["followup"] = { sIcon = "action_roll", bAddMod = true },

@@ -774,7 +774,6 @@
 	<string name="effect_builder_button_addpart">Add part</string>
 	<string name="effect_builder_button_apply">Apply</string>
 	<string name="effect_builder_button_cancel">Cancel</string>
-	<string name="effect_builder_button_convert">Convert</string>
 	<string name="effect_builder_button_delete">Delete</string>
 	<string name="effect_builder_button_down">Down</string>
 	<string name="effect_builder_button_reload">Reload</string>
@@ -957,7 +956,7 @@
 	<string name="effect_builder_timing_use">Each use (on use)</string>
 	<string name="effect_builder_title">Effect Builder</string>
 	<string name="effect_builder_tooltip_also">A second set of words. The change applies only when both sets match, such as torso here and cut above.</string>
-	<string name="effect_builder_tooltip_amount_add">A plain number, such as 2 or -2. Damage, injury, costs and gains can also use dice, such as 1d+1.</string>
+	<string name="effect_builder_tooltip_amount_add">A plain number, such as 2 or -2. Damage, injury, costs and gains can also use dice, such as 1d+1. Damage rolls can count the weapon's dice, such as 2 or 1 per die.</string>
 	<string name="effect_builder_tooltip_amount_disabled">Stops the roll from being made. Rolls after injury, such as knockdown, are still made.</string>
 	<string name="effect_builder_tooltip_amount_divide">Divides the value. 2 halves it.</string>
 	<string name="effect_builder_tooltip_amount_multiply">Multiplies the value. 2 doubles it.</string>
@@ -965,7 +964,6 @@
 	<string name="effect_builder_tooltip_applies_all">Applies to everything the change can affect.</string>
 	<string name="effect_builder_tooltip_applies_except">Applies to everything except what matches one of the words.</string>
 	<string name="effect_builder_tooltip_applies_only">Applies only to what matches one of the words.</string>
-	<string name="effect_builder_tooltip_button_convert">Writes every part with its filters in brackets. Nothing is saved until Apply.</string>
 	<string name="effect_builder_tooltip_category_ability">Rolls against skills, spells, powers and Other abilities.</string>
 	<string name="effect_builder_tooltip_category_action">Points paid or gained, or a hit taken, when the effect is added, used, each turn or when it expires.</string>
 	<string name="effect_builder_tooltip_category_attack">Attack rolls, made by you or against you.</string>
@@ -1040,7 +1038,6 @@
 	<string name="effect_builder_tooltip_timing_expire">When the duration runs out or the effect is used up. Deleting it by hand does not count.</string>
 	<string name="effect_builder_tooltip_timing_turn">At the start of each of your turns.</string>
 	<string name="effect_builder_tooltip_timing_use">Each time another part changes a roll. With words, each time you make a matching roll.</string>
-	<string name="effect_builder_warn_amount">%s has an amount that cannot be read, so it does nothing.</string>
 	<string name="effect_builder_warn_attribute">%s changes rolls against %s only. Add CHECK with the filter "%s" to reach skills, spells and powers too.</string>
 	<string name="effect_builder_warn_brackets">%s has a score in brackets. It is only filled in when an effect is applied, and this one already is. Type the number.</string>
 	<string name="effect_builder_warn_changed">The effect was changed elsewhere. Apply replaces that change; Reload shows it.</string>
@@ -1051,7 +1048,6 @@
 	<string name="effect_builder_warn_error">%s does nothing. %s</string>
 	<string name="effect_builder_warn_factor">%s needs a value above 1 to change injury.</string>
 	<string name="effect_builder_warn_hp">"%s" is not an HP level. Type a multiple of full HP such as -1HP, or -0HP for 0 HP or less.</string>
-	<string name="effect_builder_warn_kept">%s was left alone because the new form reads it differently.</string>
 	<string name="effect_builder_warn_noamount">%s has no amount, so it does nothing.</string>
 	<string name="effect_builder_warn_noname">The effect has no name.</string>
 	<string name="effect_builder_warn_noother">%s checks the other party, but only "on use" has one.</string>
@@ -1061,7 +1057,6 @@
 	<string name="effect_builder_warn_phrase">"%s" matches only that whole phrase. Put commas between the words to match any of them.</string>
 	<string name="effect_builder_warn_self">%s involves nobody else, so a self filter stops it from working.</string>
 	<string name="effect_builder_warn_split">%s covers everything that matches either word. For hits that match both, write %s.</string>
-	<string name="effect_builder_warn_unclear">Check the names in %s. The commas could separate names or be part of one name.</string>
 	<string name="effect_builder_warn_unknowncheck">"%s" is not a known condition. Use CUSTOM(%s) to look for the name of an effect.</string>
 
 

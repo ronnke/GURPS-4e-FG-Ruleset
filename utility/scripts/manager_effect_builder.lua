@@ -350,117 +350,6 @@ end
 -- Parsing
 --
 
-local function startsWithName(s, tNames)
-	for _,sName in ipairs(tNames) do
-		if (s:sub(1, #sName) == sName) and not s:sub(#sName + 1, #sName + 1):match("[%w_]") then
-			return true;
-		end
-	end
-	return false;
-end
-
-local function trimFilterWords(sName, tFilterWords)
-	local sShorter, sLast = sName:match("^(.*%S)%s+(%S+)$");
-	while sLast and StringManager.contains(tFilterWords, sLast) and not StringManager.contains(EffectSyntaxManager.RESIST_WORDS, sLast) do
-		sName = sShorter;
-		sShorter, sLast = sName:match("^(.*%S)%s+(%S+)$");
-	end
-	return sName;
-end
-
-local function getFormulaNames(sSet, sTag)
-	local tScoreNames = EffectManagerGURPS4e.getScoreNames();
-	local tFilterWords = joinLists(EffectSyntaxManager.getKeywords(sTag), { SELF_ONLY });
-	local sLower = sSet:lower();
-	local tAbilityNames = {};
-	for sQuoted in sLower:gmatch('"([^"]+)"') do
-		table.insert(tAbilityNames, StringManager.trim(sQuoted));
-	end
-	for sSpecialized in sLower:gmatch("%a[%w%s'!]*%b()") do
-		table.insert(tAbilityNames, sSpecialized);
-	end
-	for sWords,nNext in sLower:gmatch("(%a[%w%s'!]*)()") do
-		local sName = StringManager.trim((sWords:gsub("%s+!.*$", "")));
-		if not startsWithName(sName, tScoreNames) then
-			local sBeforeFactor = sName:match("^(.-)%s+x%s*%d");
-			if sBeforeFactor then
-				sName = sBeforeFactor;
-			elseif not sLower:match("^[%+%-%*/]%s*[%w%(\"]", nNext) then
-				sName = trimFilterWords(sName, tFilterWords);
-			end
-			table.insert(tAbilityNames, sName);
-		end
-	end
-	return joinLists(tScoreNames, tAbilityNames);
-end
-
-local function splitSetExpression(sSet, sTag)
-	local tValues = {};
-	local tNames = getFormulaNames(sSet, sTag);
-	for _,sName in ipairs(tNames) do
-		tValues[sName] = 1;
-	end
-	table.sort(tNames, function(a, b) return #a > #b; end);
-
-	local nValue, sRest = EffectManagerGURPS4e.evalSetValue(sSet, tValues, tNames);
-	if not nValue then
-		return sSet, {};
-	end
-	return StringManager.trim(sSet:sub(1, #sSet - #sRest)), EffectManagerGURPS4e.splitFilters(sRest);
-end
-
-local function toFilterText(sTag, sWord)
-	sWord = StringManager.trim(sWord:match("^%((.*)%)$") or sWord);
-	if EffectSyntaxManager.isKeyword(sTag, sWord:lower()) or EffectSyntaxManager.isKnownWord(sWord:lower()) then
-		return sWord;
-	end
-	return EffectSyntaxManager.quoteName(sWord);
-end
-
-local function hasAnyWord(tTexts, tWords)
-	for _,s in ipairs(tTexts) do
-		if StringManager.contains(tWords, s:lower()) then
-			return true;
-		end
-	end
-	return false;
-end
-
-local function excludeAttacksByAttribute(tPart)
-	if hasAnyWord(tPart.tExcept, EffectSyntaxManager.ATTRIBUTE_WORDS) then
-		tPart.bUnclear = true;
-	elseif hasAnyWord(tPart.tOnly, EffectSyntaxManager.ATTRIBUTE_WORDS) and not hasAnyWord(joinLists(tPart.tOnly, tPart.tExcept), { "attack" }) then
-		table.insert(tPart.tExcept, "attack");
-		for _,s in ipairs(tPart.tOnly) do
-			tPart.bUnclear = tPart.bUnclear or (s:sub(1, 1) == '"') or hasAnyWord({ s }, EffectSyntaxManager.ATTACK_WORDS);
-		end
-	end
-end
-
-local function setFilters(tPart, tFilters)
-	tPart.tOnly, tPart.tExcept, tPart.tAlso, tPart.sSelf = {}, {}, {}, SELF_ANY;
-	local bAfterName = false;
-	for _,sFilter in ipairs(tFilters) do
-		local sWord = StringManager.trim(sFilter);
-		local sLower = sWord:lower();
-		local sExcept = sWord:match("^!%s*(.+)$");
-		local sText = toFilterText(tPart.sTag, sExcept or sWord);
-		local bName = (sText:sub(1, 1) == '"');
-		if (sLower == SELF_ONLY) or (sLower == SELF_NEVER) then
-			tPart.sSelf, bName = sLower, false;
-		elseif sExcept then
-			table.insert(tPart.tExcept, sText);
-		elseif sWord ~= "" then
-			tPart.bUnclear = tPart.bUnclear or (bName and bAfterName);
-			table.insert(tPart.tOnly, sText);
-		end
-		bAfterName = bName;
-	end
-	if tPart.sTag == EffectManagerGURPS4e.TAG_CHECK then
-		excludeAttacksByAttribute(tPart);
-	end
-end
-
 local function getGroupTexts(tGroup)
 	local tTexts, sSelf = {}, nil;
 	for _,tFilter in ipairs(tGroup) do
@@ -475,9 +364,9 @@ local function getGroupTexts(tGroup)
 end
 
 local function setGroups(tPart, tGroups)
-	setFilters(tPart, {});
+	tPart.tOnly, tPart.tExcept, tPart.tAlso, tPart.sSelf = {}, {}, {}, SELF_ANY;
 	local tRows = {};
-	for _,tGroup in ipairs(tGroups) do
+	for _,tGroup in ipairs(tGroups or {}) do
 		local tTexts, sSelf = getGroupTexts(tGroup);
 		if sSelf and ((tPart.sSelf ~= SELF_ANY) or ((sSelf == SELF_ONLY) and (#tTexts > 0))) then
 			return false;
@@ -510,12 +399,11 @@ end
 
 local function parseAmount(tComp)
 	local tPart = { sKind = PART_MODIFIER, sTag = tComp.type:upper(), sAmount = AMOUNT_ADD, sValue = "", sRound = tComp.sRound or "" };
-	local tFilters = tComp.remainder or {};
 	if tComp.bDisabled then
 		tPart.sAmount = AMOUNT_DISABLED;
 	elseif tComp.sSet then
 		tPart.sAmount = AMOUNT_SET;
-		tPart.sValue, tFilters = splitSetExpression(tComp.sSet, tPart.sTag);
+		tPart.sValue = tComp.sSet;
 	elseif tComp.sMultOp then
 		local sOp, nValue = tComp.sMultOp, tComp.nMultValue;
 		local sFactorOp = (EffectManagerGURPS4e.getTagRules(tPart.sTag) or {}).sFactorOp;
@@ -527,7 +415,6 @@ local function parseAmount(tComp)
 	elseif (#(tComp.dice or {}) > 0) or ((tComp.mod or 0) ~= 0) then
 		tPart.sValue = formatDice(tComp.dice, tComp.mod, not _tUnsignedTags[tPart.sTag]);
 	end
-	setFilters(tPart, tFilters);
 	return tPart;
 end
 
@@ -539,17 +426,24 @@ local function isScoreAmount(s)
 end
 
 local function parseScoreModifier(sPhrase)
-	local sTag, sAmount, sFilters = sPhrase:match("^(@?%w+:)%s*([^%s,=][^%s,]*)(.*)$");
+	local sTag, sAmount, sRound = sPhrase:match("^(@?%w+:)%s*([^%s=]%S*)(.*)$");
 	if not sAmount or not isScoreAmount(sAmount) then
 		return nil;
 	end
-	local tPart = parseAmount(EffectManagerGURPS4e.parseEffectCompSimple(sTag .. sFilters));
+	local tPart = parseAmount(EffectManagerGURPS4e.parseEffectCompSimple(sTag .. sRound));
 	local sOp, sValue = sAmount:match("^([xX%*/])(.+)$");
 	if sOp then
 		tPart.sAmount = (sOp == "/") and AMOUNT_DIVIDE or AMOUNT_MULTIPLY;
 	end
 	tPart.sValue = sValue or sAmount;
 	return tPart;
+end
+
+local function parsePerDice(tComp)
+	local sValue = tComp.sAmount:gsub("%s*(%b[])", function(sTag)
+		return EffectAmountManager.isRoundingTag(sTag) and "" or nil;
+	end);
+	return { sKind = PART_MODIFIER, sTag = tComp.type, sAmount = AMOUNT_ADD, sValue = sValue, sRound = tComp.sRound or "" };
 end
 
 local function parseCheck(sText, sJoin)
@@ -573,20 +467,20 @@ local function parseConditional(tComp)
 end
 
 local function parseAction(tComp)
-	local tPart = { sKind = PART_MODIFIER, sTag = tComp.type, sAmount = AMOUNT_ADD, sValue = tComp.sAmount, sRound = "", sWhat = tComp.sWhat, sTiming = tComp.sTiming };
-	setFilters(tPart, {});
-	return tPart;
+	return { sKind = PART_MODIFIER, sTag = tComp.type, sAmount = AMOUNT_ADD, sValue = tComp.sAmount, sRound = "", sWhat = tComp.sWhat, sTiming = tComp.sTiming };
 end
 
 local function parseModifier(tComp)
 	local tPart;
 	if tComp.sTiming then
 		tPart = parseAction(tComp);
+	elseif tComp.tPerDice then
+		tPart = parsePerDice(tComp);
 	else
 		local sPlain = string.format("%s: %s", tComp.type, tComp.sAmount);
 		tPart = parseScoreModifier(sPlain) or parseAmount(EffectManagerGURPS4e.parseEffectCompSimple(sPlain));
 	end
-	if tComp.tGroups and not setGroups(tPart, tComp.tGroups) then
+	if not setGroups(tPart, tComp.tGroups) then
 		return nil;
 	end
 	if tComp.tCondition then
@@ -946,13 +840,6 @@ local function getPartError(tPart)
 	return EffectManagerGURPS4e.parseEffectCompSimple(EffectBuilderManager.buildPart(tPart)).sError;
 end
 
-local function hasUnreadAmount(tPart)
-	local tCopy = UtilityManager.copyDeep(tPart);
-	tCopy.bEdited = true;
-	local tRead = EffectBuilderManager.parsePart(EffectBuilderManager.buildPart(tCopy));
-	return (#(tRead.tOnly or {}) ~= #(tPart.tOnly or {})) or (#(tRead.tExcept or {}) ~= #(tPart.tExcept or {}));
-end
-
 local function getSplitSuggestion(tPart)
 	local tLocations, tOthers = {}, {};
 	for _,s in ipairs(tPart.tOnly or {}) do
@@ -999,16 +886,9 @@ local function addModifierWarnings(tWarnings, tPart, tModel, tTags, bApplied, sA
 	local sError = getPartError(tPart);
 	if sError and ((sValue ~= "") or not tRules.bAdd) then
 		addWarning(tWarnings, "effect_builder_warn_error", EffectBuilderManager.buildPart(tPart), sError);
-	elseif not sError and EffectBuilderManager.hasAmountValue(tPart.sAmount) and (sValue ~= "") and hasUnreadAmount(tPart) then
-		addWarning(tWarnings, "effect_builder_warn_amount", tPart.sTag);
 	end
 	if EffectSyntaxManager.isActionTag(tPart.sTag) then
 		addActionWarnings(tWarnings, tPart, tModel, sApply);
-	end
-	if tPart.bUnclear and (tPart.bEdited or tPart.bKept) then
-		addWarning(tWarnings, "effect_builder_warn_unclear", EffectBuilderManager.buildPart(tPart));
-	elseif tPart.bKept then
-		addWarning(tWarnings, "effect_builder_warn_kept", EffectBuilderManager.buildPart(tPart));
 	end
 	local sSplit = getSplitSuggestion(tPart);
 	if sSplit then
@@ -1145,17 +1025,6 @@ function newPart(sKind)
 		return { sKind = PART_FLAG, sText = FLAG_SKIPTURN, bEdited = true };
 	end
 	return { sKind = sKind, sText = "", bEdited = true };
-end
-
-function convertModel(tModel)
-	for _,tPart in ipairs(tModel.tParts) do
-		if (tPart.sKind == PART_MODIFIER) and not tPart.bEdited then
-			tPart.bEdited = true;
-			if tPart.bUnclear or getPartError(tPart) then
-				tPart.bEdited, tPart.bKept = nil, true;
-			end
-		end
-	end
 end
 
 function newCheck()

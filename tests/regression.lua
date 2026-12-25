@@ -102,7 +102,7 @@ print("PASS conditional aliases, literal names and posture groups")
 
 local presets = EffectBuilderManager.getPresetItems()
 for id,label in pairs({
-	bound = "Bound; MOVE: =0; DEF: =0",
+	bound = "Bound",
 	crippled = "Crippled",
 	disarmed = "Disarmed",
 	flying = "Flying",

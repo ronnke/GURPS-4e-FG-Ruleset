@@ -49,6 +49,29 @@ function isRoundingTag(sTag)
 	return _tRoundingWords[StringManager.trim(tostring(sTag or ""):sub(2, -2)):lower()] ~= nil;
 end
 
+local function readPerDice(s)
+	local tPerDice, bPerDie = {}, false;
+	for _,sAmount in ipairs(StringManager.splitByPattern(s:lower(), "%s+or%s+", true)) do
+		local sNumber, sPer = sAmount:match("^([%+%-]?%d+)%s*(.*)$");
+		local nPer = sPer and (sPer:match("^per%s+die$") and 1 or tonumber(sPer:match("^per%s+(%d+)%s+dice$")));
+		if not sNumber or ((sPer ~= "") and ((nPer or 0) == 0)) then
+			return nil;
+		end
+		table.insert(tPerDice, { nAmount = tonumber(sNumber), nPer = nPer });
+		bPerDie = bPerDie or (nPer ~= nil);
+	end
+	return bPerDie and tPerDice or nil;
+end
+
+function getPerDiceAmount(tCompData, nDice)
+	local nBest = nil;
+	for _,tAmount in ipairs(tCompData.tPerDice or {}) do
+		local nSteps = tAmount.nPer and EffectManagerGURPS4e.roundValue(nDice / tAmount.nPer, tCompData.sRound) or 1;
+		nBest = math.max(nBest or -math.huge, tAmount.nAmount * nSteps);
+	end
+	return nBest or 0;
+end
+
 function splitEffectAmount(s)
 	local sTag, sBody = (s or ""):match("^%s*(@?%w+):%s*(.*)$");
 	local tRules = EffectManagerGURPS4e.getTagRules(sTag);
@@ -68,6 +91,11 @@ function splitEffectAmount(s)
 
 	if tRules.bSet and (sBody:sub(1, 1) == "=") then
 		tAmount.sSet = StringManager.trim(sBody:sub(2));
+		return sTag .. ":", tAmount;
+	end
+
+	tAmount.tPerDice = tRules.bPerDie and readPerDice(sBody) or nil;
+	if tAmount.tPerDice then
 		return sTag .. ":", tAmount;
 	end
 
@@ -312,19 +340,15 @@ function evalSetValue(sText, tValues, tNames)
 	return nValue, sText:sub(nPos);
 end
 
-function splitFilters(s)
-	return EffectManager.parseEffectCompSimple(((s or ""):gsub("[%s,]+$", ""))).remainder;
-end
-
 function getCompSetValue(tCompData, rActor)
 	if not tCompData or not tCompData.sSet then
-		return nil, nil, nil;
+		return nil, nil;
 	end
 	local nValue, sRest = EffectManagerGURPS4e.evalSetValue(tCompData.sSet, EffectManagerGURPS4e.getScoreValues(rActor));
-	if not nValue then
-		return nil, nil, nil;
+	if not nValue or (sRest ~= "") then
+		return nil, nil;
 	end
-	return nValue, EffectManagerGURPS4e.splitFilters(sRest), StringManager.trim(tCompData.sSet:sub(1, #tCompData.sSet - #sRest));
+	return nValue, tCompData.sSet;
 end
 
 --

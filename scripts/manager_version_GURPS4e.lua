@@ -19,6 +19,7 @@ local function getMigrations()
 		{ nVersion = 10, fnChar = VersionManagerGURPS4e.migrateChar10 },
 		{ nVersion = 11, fnCampaign = VersionManagerGURPS4e.convertEffects11 },
 		{ nVersion = 12, fnChar = VersionManagerGURPS4e.migrateChar12, fnCampaign = VersionManagerGURPS4e.migrateCombatants12 },
+		{ nVersion = 13, fnChar = VersionManagerGURPS4e.migrateChar13, fnCampaign = VersionManagerGURPS4e.migrateEffects13 },
 	};
 end
 
@@ -131,6 +132,14 @@ function updateCampaign()
 				tMigration.fnCampaign();
 			end
 		end
+	end
+end
+
+local function runOnTabletop(fnMigration)
+	if _tTabletopMigrations then
+		table.insert(_tTabletopMigrations, fnMigration);
+	else
+		fnMigration();
 	end
 end
 
@@ -679,13 +688,9 @@ end
 
 function migrateChar12(nodeChar)
 	if removeHalfMoveDodgeBox(nodeChar) then
-		if _tTabletopMigrations then
-			table.insert(_tTabletopMigrations, function()
-				CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
-			end);
-		else
+		runOnTabletop(function()
 			CharEncumbranceManagerGURPS4e.updateEncumbranceLevel(nodeChar);
-		end
+		end);
 	end
 
 	if DB.getChild(nodeChar, "pointtotals.unspent") then
@@ -725,6 +730,60 @@ function migrateCombatants12()
 	table.insert(_tTabletopMigrations, function()
 		for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
 			restoreHalfMoveDodge(nodeCT);
+		end
+	end);
+end
+
+--
+-- Effect filters in brackets, and Heal steps replaced by Gain steps
+--
+
+local function convertText13(node, sField, fnConvert)
+	local sText = DB.getValue(node, sField, "");
+	local sNew = fnConvert(sText);
+	if sNew ~= sText then
+		DB.setValue(node, sField, "string", sNew);
+	end
+end
+
+local function convertSteps13(node)
+	for _,nodeChild in ipairs(DB.getChildList(node)) do
+		if DB.getName(nodeChild) ~= "gurpsactions" then
+			convertSteps13(nodeChild);
+		else
+			for _,nodeStep in ipairs(DB.getChildList(nodeChild)) do
+				local sType = DB.getValue(nodeStep, "type", "");
+				if sType == "effect" then
+					convertText13(nodeStep, "expression", EffectMigrationManager.convertEffect);
+				elseif sType == "heal" then
+					DB.setValue(nodeStep, "type", "string", ActionPool.TYPE_GAIN);
+					convertText13(nodeStep, "expression", EffectMigrationManager.convertHeal);
+				end
+			end
+		end
+	end
+end
+
+function migrateChar13(nodeChar)
+	runOnTabletop(function() convertSteps13(nodeChar); end);
+end
+
+function migrateEffects13()
+	runOnTabletop(function()
+		EffectPresetManager.refreshEffects();
+		for _,nodeRecord in ipairs(DB.getChildList("npc")) do
+			convertSteps13(nodeRecord);
+		end
+		for _,nodeCT in ipairs(DB.getChildList(CombatManager.CT_LIST)) do
+			convertSteps13(nodeCT);
+			for _,nodeEffect in ipairs(DB.getChildList(nodeCT, "effects")) do
+				convertText13(nodeEffect, "label", EffectMigrationManager.convertEffect);
+			end
+		end
+		for _,sList in ipairs({ CombatManager.CT_EFFECT_PARENT, "effects" }) do
+			for _,nodeEffect in ipairs(DB.getChildList(sList)) do
+				convertText13(nodeEffect, "label", EffectMigrationManager.convertEffect);
+			end
 		end
 	end);
 end

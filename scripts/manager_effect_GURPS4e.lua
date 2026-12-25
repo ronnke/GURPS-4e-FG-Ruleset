@@ -25,7 +25,6 @@ local _bPrivatePreAddNotice = nil;
 local _tConditionNames = {};
 local _tConditionButtons = {};
 local _tConditionGroups = {};
-local _tOldText = {};
 
 local function isEffectNoticePrivate(rActor, rEffect, nodeEffect)
 	return ((rEffect.nGMOnly or 0) == 1) or EffectManager.isGMEffect(rActor, nodeEffect);
@@ -71,7 +70,6 @@ end
 
 local function handleEffectPostAdd(rActor, nodeEffect, rEffect)
 	EffectManagerGURPS4e.replaceGroupedEffects(rActor, nodeEffect);
-	EffectManagerGURPS4e.replaceOldCopies(rActor, nodeEffect);
 	if _fnEffectPostAdd then
 		if isEffectSourceHidden(rEffect) then
 			rEffect = UtilityManager.copyDeep(rEffect);
@@ -136,7 +134,6 @@ function onInit()
 
 	EffectManagerGURPS4e.registerEffectQueries();
 	EffectManagerGURPS4e.registerConditionGroups();
-	EffectManagerGURPS4e.registerOldText();
 	EffectOngoingManager.registerTimings();
 	GameManager.setFunction("onActorGetBonus", EffectManagerGURPS4e.getScoreBonus);
 	ActionsManager.registerResultHandler("effectdice", EffectManagerGURPS4e.onEffectDiceRoll);
@@ -357,47 +354,6 @@ function replaceGroupedEffects(rActor, nodeNew)
 end
 
 --
--- Built-in effects with new text
---
-
-local function getSavedText(sEffect)
-	local rEffect = { sName = sEffect };
-	EffectManager.onEffectEvalTagBonusCombine(rEffect);
-	return rEffect.sName;
-end
-
-function registerOldText()
-	_tOldText = {};
-	local function addOldText(sNew, sOld)
-		sNew = getSavedText(sNew);
-		_tOldText[sNew] = _tOldText[sNew] or {};
-		_tOldText[sNew][getSavedText(sOld)] = true;
-	end
-	for sCondition,tPreset in pairs(DataCommon.conditionpresets or {}) do
-		for _,sTags in ipairs(tPreset.tOldTags or {}) do
-			addOldText(EffectManagerGURPS4e.getConditionEffect(sCondition).sName, string.format("%s; %s", tPreset.sEffectName or sCondition, sTags));
-		end
-	end
-	for _,tPreset in pairs(DataCommon.effectpresets or {}) do
-		if tPreset.sOldName then
-			addOldText(tPreset.sName, tPreset.sOldName);
-		end
-	end
-end
-
-function replaceOldCopies(rActor, nodeNew)
-	local tOldText = _tOldText[getSavedText(DB.getValue(nodeNew, "label", ""))];
-	if not tOldText then
-		return;
-	end
-	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
-		if tOldText[getSavedText(DB.getValue(nodeEffect, "label", ""))] then
-			EffectManager.removeEffectByNode(rActor, nodeEffect);
-		end
-	end
-end
-
---
 -- Tags
 --
 
@@ -568,7 +524,7 @@ end
 
 local RULES_ROLL = { bAdd = true, bMultiply = true, bSet = true, bDisable = true };
 local RULES_VALUE = { bAdd = true, bMultiply = true, bSet = true };
-local RULES_DAMAGE_ROLL = { bAdd = true, bDice = true, bMultiply = true, bDisable = true };
+local RULES_DAMAGE_ROLL = { bAdd = true, bDice = true, bPerDie = true, bMultiply = true, bDisable = true };
 local RULES_DAMAGE = { bAdd = true, bDice = true, bMultiply = true };
 local RULES_VULNERABILITY = { bAdd = true, bMultiply = true, sFactorOp = "x" };
 local RULES_DAMAGE_REDUCTION = { bAdd = true, bMultiply = true, sFactorOp = "/", sRound = "up" };
@@ -747,9 +703,6 @@ function getSetActor(sTag, rActor, rTarget)
 end
 function getScoreValues(rActor, sOnly)
 	return EffectAmountManager.getScoreValues(rActor, sOnly);
-end
-function splitFilters(s)
-	return EffectAmountManager.splitFilters(s);
 end
 function evalSetValue(sText, tValues, tNames)
 	return EffectAmountManager.evalSetValue(sText, tValues, tNames);

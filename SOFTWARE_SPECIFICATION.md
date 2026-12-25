@@ -22,6 +22,7 @@ These differ from the Basic Set on purpose. Do not change them to match the book
 | Contest cap | The attacker's effective skill is limited to the higher of 16 and the defender's resistance. This applies only to supernatural attacks resisted by a living or sapient subject (B349). | The cap is off by default, set per action to any positive whole number (16 to start) and available for every contest type. |
 | Minimum score | A success roll below an effective score of 3 cannot be attempted, except for active defenses (B345). | Injury rolls and contest responses can also be attempted, because the character has no choice about making them. |
 | Tied turn order | When PCs are involved, ties that remain after DX are settled at random at the start of combat (B363). | Friendly combatants go first, then the order is by name. It stays the same in every round. |
+| Cover | Cover protects hit locations. Aiming at a half-exposed location or shooting through light cover takes −2, and rolling randomly for location takes no penalty. A target completely concealed by cover is attacked blind, typically at −10 (B407–408, B548). | Cover has five levels on the target. Very Light, Light, Medium and Heavy give ranged attacks −1, −2, −3 and −4 whatever the location. Full stops every attack against the target. |
 
 The GM can also turn these on. Both are off by default.
 
@@ -154,7 +155,6 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - Each Cost, Gain, Damage and Effect step applies to Self or Targets. Self applies once to the actor. Targets are fixed when the sequence starts. An empty target list never means everyone.
 - A Cost or Gain step names an amount and one or more pools in priority order: HP, FP, Control Points or a resource on a PC sheet. It follows the same pool rules as the `COST` and `GAIN` effects, but takes no timing, condition or bracketed value.
 - A cost is paid in full or not at all. If nobody the step applies to can pay, the remaining steps of that use are skipped. In a Contest, that is one opponent's steps. Other queued uses still run.
-- A Heal step from an earlier version works as a Gain step with its old text rules.
 - A Contest directly follows the opening roll. Each opponent gets a separate opening roll, contest and set of follow-up steps. A missing or ambiguous opposing check stops only that opponent's contest.
 - A Roll step can have its own cap on its final score. It is off by default.
 - Effects can use the margins of success, failure and victory for amounts and durations. A step that needs a missing margin is skipped, and the rest continue.
@@ -162,10 +162,11 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 
 ### Effects
 
-- EFFECTS_GUIDE.md defines the syntax and results. Existing effects must keep their meaning. The six removed tags `HEAL`, `@HEAL`, `HEALO`, `FATO`, `FPCOST` and `DMGO` are the only exception. They are plain text now, and `COST`, `GAIN` and `TAKEDMG` replace them.
-- Filters go in brackets after the tag. A comma means "or", a second bracket means "and" and `!` excludes. Unquoted words are keywords and quoted words are names. Filters after the amount still work.
+- EFFECTS_GUIDE.md defines the syntax and results. Loading a campaign converts its saved effects and action steps to this syntax with the same results, except that unedited built-in effects take their current text and modifiers. Older syntax has no other support. The tags `HEAL` and `@HEAL` have no replacement and stay as plain text.
+- Filters go in brackets after the tag. A comma means "or", a second bracket means "and" and `!` excludes. Unquoted words are keywords and quoted words are names.
 - Capitals never matter, except that a tag without capitals or brackets needs a clear amount, so that notes such as `Move: 6` stay notes.
 - A part that cannot be read never applies and keeps its text. Chat reports it when the effect is added, with the effect's own privacy.
+- A `DMG` amount can count the dice of the weapon's own damage, before any dice that effects add.
 - Rolls multiply, then add. Damage and injury add, then multiply. Effects do not change Cost and Gain rolls. Both round down unless the effect says otherwise. Damage Reduction rounds up.
 - Each roll spends at most one use of a limited effect, when the roll or hit resolves.
 - `COST` and `GAIN` change a pool directly: HP, FP, Control Points or a resource. `TAKEDMG` deals a hit that DR, damage types and injury rolls apply to. All three act on the bearer when the effect is added, used, at the start of each turn or when it expires.
@@ -173,7 +174,6 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - A damage word in quotes is a damage type of the table's own. It counts for filters, and changes neither the pool nor the wounding modifier.
 - All of an effect's costs with the same timing are paid, or none are. Unpaid costs also stop its gains with that timing.
 - `on use` charges once per real roll, on the GM's computer. Previews, disabled rolls and knockdown, consciousness and death rolls never charge.
-- Adding a built-in effect replaces an earlier copy of it that still has the text of an earlier version.
 - Automatic conditions are added and removed as HP and FP cross their thresholds.
 
 ### Multiplayer and privacy

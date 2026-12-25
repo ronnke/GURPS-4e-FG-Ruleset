@@ -4,7 +4,7 @@ An effect can change a roll, record a condition, or spend, restore or damage som
 
 This guide covers the GURPS 4e ruleset v3.20.0 for Fantasy Grounds Unity.
 
-[Write an effect](#write-an-effect) · [Rolls and Move](#rolls-and-move) · [Damage and injury](#damage-and-injury) · [Costs, gains and direct damage](#costs-gains-and-direct-damage) · [Conditions](#conditions) · [Timing](#timing) · [Presets](#presets) · [Injury rolls](#injury-rolls) · [Combat actions](#combat-actions) · [Earlier form](#the-earlier-form) · [Troubleshooting](#if-an-effect-seems-to-do-nothing)
+[Write an effect](#write-an-effect) · [Rolls and Move](#rolls-and-move) · [Damage and injury](#damage-and-injury) · [Costs, gains and direct damage](#costs-gains-and-direct-damage) · [Conditions](#conditions) · [Timing](#timing) · [Presets](#presets) · [Injury rolls](#injury-rolls) · [Combat actions](#combat-actions) · [Effects from test builds](#effects-from-test-builds) · [Troubleshooting](#if-an-effect-seems-to-do-nothing)
 
 ## Write an effect
 
@@ -22,7 +22,7 @@ All Out Defense (Dodge); DEF(dodge): +2; ATK: disabled
 
 In **Effects → Custom**, drag the preset onto the fighter's CT entry or create your own effect and paste in the text above.
 
-**Effect Builder.** The GM can open the builder with the edit button on an effect in the Effects window or CT. Choose a preset or add parts, hover over choices for help, and check the preview and warnings. Click **Apply** to save. The builder keeps unedited parts as written. **Convert** rewrites every part to the form in this guide and leaves alone any part it cannot rewrite safely.
+**Effect Builder.** The GM can open the builder with the edit button on an effect in the Effects window or CT. Choose a preset or add parts, hover over choices for help, and check the preview and warnings. Click **Apply** to save. The builder keeps unedited parts as written.
 
 ### Choose the bearer
 
@@ -86,6 +86,8 @@ Name; TAG(filter)(filter): amount; TAG: amount IF condition
 |---|---|---|
 | `+2`, `-1` | Add a bonus or penalty. A positive number can omit the plus sign. | `HT(death): +2` |
 | `1d`, `2d+1` | Roll six-sided dice. `1d` means `1d6`. | `DMG(burn): 1d` |
+| `+1 per die`, `+1 per 2 dice` | Count the weapon's own dice. Only `DMG` takes this. Part of a group of dice does not count. | `DMG("Broadsword"): +1 per die` |
+| `+2 or +1 per die` | Use the better amount for this roll | `DMG(melee): +2 or +1 per die` |
 | `x2`, `/2` | Multiply or divide by a positive number. Decimals work. | `MOVE: /1.5` |
 | `=1`, `=DX-5` | Replace the starting value with a number or expression. | `MOVE: =1` |
 | `[up]`, `[down]`, `[nearest]` | Choose how to round. The default is down, or up for `DMGRED`. | `DEF(dodge): /2 [up]` |
@@ -322,7 +324,7 @@ The amount is a positive number, dice or a value such as `[IQ/2]`. A total of 0 
 | Pay to start, then every second | `Costly Shield; DR: 3; COST: 3 fp; COST: 1 fp on turn` |
 | Pay when it finishes | `Great Haste; COST: 5 fp on expire` |
 | Regain 1 HP each second | `Regeneration (Very Fast); GAIN: 1 hp on turn` |
-| Burn each second | `On Fire; TAKEDMG: 1d-1 burn on turn` |
+| Burn each second, with −3 to DX | `On Fire; TAKEDMG: 1d-1 burn on turn; CHECK(dx): -3` |
 | Explode at the end | `Time Bomb; TAKEDMG: 6d cr ex on expire` |
 
 - Editing, reactivating or removing an effect does not repeat or undo a cost or gain.
@@ -379,8 +381,6 @@ An action's **Cost** and **Gain** steps change the same [pools](#pools) without 
 - **Gains** beyond the last pool's maximum are lost. A dead recipient gains nothing.
 - **Not here.** Timings such as `on turn`, `IF` conditions and brackets such as `[MOS]` work only in effects. Effects do not change Cost and Gain rolls. The modifier box adds to a Gain used alone and never to a Cost.
 - With no target, the roll shows the amount and changes nothing.
-
-**Heal** steps from earlier versions work as before and appear as **Gain**. They still accept `2` for 2 HP. You do not need to change them.
 
 ## Conditions
 
@@ -459,12 +459,13 @@ Prone; ATK(melee): -4; DEF: -3; @ATK(ranged): -2; MOVE: =1
 
 The prone fighter takes −4 on melee attacks and −3 on active defenses. Ranged attackers take −2 to hit the fighter. Move becomes 1.
 
-**Replacement.** Adding a posture, cover level or maneuver replaces the previous effect in the same group. The ruleset checks every plain name in the new effect, so `Knocked Down; Prone` replaces Kneeling. Editing a CT label in place skips replacement.
+**Replacement.** Adding a posture, cover level, maneuver or Mental Stun replaces the previous effect in the same group. The ruleset checks every plain name in the new effect, so `Knocked Down; Prone` replaces Kneeling. Editing a CT label in place skips replacement.
 
 | Group | Members |
 |---|---|
 | Posture | Crawling, Crouched, Kneeling, Prone, Seated, Supine |
 | Cover | Very Light, Light, Medium, Heavy, Full |
+| Mental Stun | Mental Stun, Mental Stun (Will) |
 | Maneuver | All Out Attack, All Out Defense and Committed Attack variants |
 
 **Repeated uses.** Add `STACK` as a separate part to allow duplicate copies. The ruleset removes that instruction as it adds the effect. For example, apply `Spell On; SPELL: -1; STACK` once per spell being maintained. Two copies give −2 to spell rolls. Aim, Deceptive Attack and manual Shock also use `STACK`.
@@ -475,14 +476,16 @@ The prone fighter takes −4 on melee attacks and −3 on active defenses. Range
 |---|---|
 | Aim | Each copy adds +1 to ranged attacks. Add copies for the allowed Acc and extra aiming bonuses. Remove them when aim ends. |
 | Deceptive Attack | Each copy gives −2 to melee attacks and −1 to defenses against the attacker until turn end. Roll the defense against that attacker. |
-| All Out Attack | All variants disable defenses. Determined adds +4 melee or +1 ranged. Strong adds a flat +2 melee damage. Make the second attack for Double yourself. |
+| All Out Attack | All variants disable defenses. Determined adds +4 melee or +1 ranged. Strong adds +2 melee damage, or +1 per die if better (B365). Make the second attack for Double yourself. |
 | All Out Defense | All variants disable attacks. Dodge, Parry and Block give +2 to the chosen defense. Roll the second defense for Double yourself. |
-| Committed Attack | Determined adds +2 to melee attacks. Strong adds +1 melee damage. Both give −2 to defenses. |
-| Feverish Defense, Mighty Blow | Each costs 1 FP. Feverish Defense adds +2 to one defense. Mighty Blow adds a flat +2 to one melee damage roll and expires at turn end if unused. |
+| Committed Attack | Determined adds +2 to melee attacks. Strong adds +1 melee damage, or +1 per two full dice if better (B575). Both give −2 to defenses. |
+| Feverish Defense, Mighty Blow | Each costs 1 FP. Feverish Defense adds +2 to one defense. Mighty Blow adds +2 to one melee damage roll, or +1 per die if better (B357), and expires at turn end if unused. |
 | Retreat | +3 Dodge, +1 Block and +1 Parry until the bearer's next turn. Weapon parries with fencing, Boxing, Judo or Karate get another +2. |
-| Cover | The four partial cover presets penalize incoming ranged attacks by −1 through −4. Full disables all attacks against the bearer, including melee. |
-| Supine, Bound | Supine uses the Prone modifiers. Bound sets Move and active defenses to zero. |
-| Crippled, Disarmed, Flying, Reloading, Surrendered, Unready | Reminders without roll modifiers. |
+| Cover | The four partial cover presets penalize incoming ranged attacks by −1 through −4. Full disables all attacks against the bearer, including melee. These levels are a [house rule](SOFTWARE_SPECIFICATION.md#house-rules). |
+| Supine | Uses the Prone modifiers |
+| Bound, Crippled, Disarmed, Flying, Reloading, Surrendered, Unready | Reminders without roll modifiers. |
+
+The Strong attacks and Mighty Blow raise only crushing, cutting and impaling melee damage, so a force sword gets no bonus. Damage with no type, such as `3d`, gets none either, so write `3d cut`. A weapon that does one of these types without using ST still gets it, so remove the effect for that roll.
 
 The GM can edit a preset. When the campaign reopens, the ruleset keeps the edited copy and restores the original. Deleted presets also return. Your own effects and module entries are preserved.
 
@@ -517,12 +520,16 @@ The GM option **GURPS: Apply Automatic Conditions** is on by default. Check the 
 | HP injury | Shock through the end of the next turn. For a −2 penalty the text is `Shock; CHECK(dx,iq,will,per,ability,!resistance,!recovery): -2`. Automatic shock combines with existing shock up to −4. Manual copies have no cap. |
 | Below one-third FP | `Fatigued; ST: /2 [up]` |
 | Below one-third HP or FP | `Half Move & Dodge; MOVE: /2 [up]; DEF(dodge): /2 [up]`. Crossing both thresholds gives one effect. |
-| At or below −5×HP or −10×HP | `Dead; SKIPTURN` or `Destroyed; SKIPTURN` respectively |
+| At or below −5×HP or −10×HP | `Dead` or `Destroyed` respectively, each with `SKIPTURN; MOVE: =0; ATK: disabled; DEF: disabled` |
 
 **What Shock, Tipsy and Drunk affect.** They lower DX, IQ, Will and Per rolls, skills, techniques and attacks based on any of these, and NPC Abilities. An attack based on ST or HT takes no penalty. Active defenses, stun recovery and the opposing roll in a **Resistance** contest take no penalty (B421). Two cases need the modifier box:
 
 - Add the penalty back yourself for a Fright Check, or when a character resists something without a **Contest** step. The ruleset cannot tell those from other rolls against the same attribute.
 - NPC Abilities do not record an attribute, so all of them take the penalty. Add it back for the few based on HT, such as Running.
+
+**What Unconscious, Mortally Wounded, Dead and Destroyed do.** They skip the bearer's turn, set Move to 0 and stop attacks and active defenses (B374, B423). Injury rolls still work.
+
+**What On Fire affects.** On Fire gives −3 to DX rolls and to abilities and attacks based on DX, and On Fire (Partial) gives −2 (B434). Active defenses take no penalty. Add the −3 back when the character rolls to put out the fire, and the −2 when a partial fire cannot harm them.
 
 Recovery clears the effects tied to those HP and FP thresholds. A Dead effect from a failed death roll remains until removed. The CT also uses death markers and skip options for unconscious and mortally wounded combatants. Further injury can still require death rolls for them.
 
@@ -727,34 +734,20 @@ Choose **Self** or **Targets** separately for each Cost, Gain, Damage or Effect 
 
 **Older actions.** A fixed-level Roll keeps its saved score until you select a sheet entry. A Roll saved by name looks for an attribute first, then a unique matching ability. If the name is ambiguous or a linked entry was deleted, use the cog to select the intended entry. Steps without their own recipient inherit the action's older setting.
 
-## The earlier form
+## Effects from test builds
 
-Effects written before brackets keep working. In that form the filters follow the amount, and names have no quotes.
+Test builds of v3.20.0 wrote filters after the amount and used some tags that have been removed. Opening a campaign updates its effects and its characters' action steps. Hotkeys, modules and extensions are not updated, so change these by hand.
 
-| Earlier form | Bracket form |
+| Earlier form | Write instead |
 |---|---|
 | `ATK: +2 melee, !Kick` | `ATK(melee,!"Kick"): +2` |
-| `DEF: +1 parry, block` | `DEF(parry,block): +1` |
-| `ATK: -2 !(Auto Pistol, 9mm)` | `ATK(!"Auto Pistol, 9mm"): -2` |
 | `IMMUNE: tox` | `IMMUNE(tox)` |
-
-- Commas still mean “or” and `!` still excludes. There is no way to write “and.”
-- A misspelled filter matches nothing and shows no warning.
-- `CHECK: -4 dx` leaves out attacks, so `CHECK: -4 dx; ATK: -4` lowers each attack once. In bracket form that is `CHECK(dx,!attack): -4; ATK: -4`, or simply `CHECK(dx,attack): -4`.
-- A condition at the end of a part must use capitals, as in `ATK: +2 melee IF Prone`, so that names containing “if” keep working.
-- Built-in effects already on a combatant keep their text and still work. Adding the same built-in effect again replaces the earlier copy and starts its own duration. Effects with `STACK` are left alone, so an earlier Shock, Aim or Deceptive Attack adds to a new one.
-
-### Removed tags
-
-These tags are now plain text and do nothing. The rest of the effect still works.
-
-| Removed | Use instead |
-|---|---|
+| `CHECK: -4 dx` | `CHECK(dx,!attack): -4` |
 | `FPCOST: 1` | `COST: 1 fp` |
 | `FATO: 1` | `COST: 1 fp on turn` |
 | `HEALO: 1`, `HEALO: 1 FP` | `GAIN: 1 hp on turn`, `GAIN: 1 fp on turn` |
 | `DMGO: 1d-1 burn` | `TAKEDMG: 1d-1 burn on turn` |
-| `HEAL`, `@HEAL` | None |
+| `HEAL`, `@HEAL` | None. These stay as plain text and do nothing. |
 
 ## If an effect seems to do nothing
 

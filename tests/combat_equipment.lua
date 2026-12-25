@@ -214,7 +214,7 @@ do
 		w.getDatabaseNode = function() return source[1] end
 		local linked = DB.createChild(source[1], source[2] .. ".combataction")
 		local step = DB.createChild(linked, "gurpsactions.id-00001")
-		step.type, step.expression = "heal", "1 HP"
+		step.type, step.expression = "gain", "1 HP"
 		locksTo(false)
 		linked.showincombat = 1
 		w.onActionsChanged()

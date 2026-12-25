@@ -145,6 +145,14 @@ local function normalizeDiceList(tDice)
 	return tNormalized;
 end
 
+local function countDice(tDice)
+	local nDice = #tDice;
+	for sCount in (tDice.expr or ""):gmatch("(%d*)[dD]%d") do
+		nDice = nDice + (tonumber(sCount) or 1);
+	end
+	return nDice;
+end
+
 function applyDamageEffects(rSource, rTarget, rRoll)
 	if not rSource or not rRoll.aDice then
 		return;
@@ -159,13 +167,15 @@ function applyDamageEffects(rSource, rTarget, rRoll)
 	rRoll.bDisabled = tAmounts.bDisabled;
 
 	if #tAmounts.tAdd > 0 then
-		local tDice = {};
+		local tDice, nAdd = {}, tAmounts.nAdd;
+		local nWeaponDice = countDice(rRoll.aDice);
 		for _,tComp in ipairs(tAmounts.tAdd) do
+			nAdd = nAdd + EffectAmountManager.getPerDiceAmount(tComp, nWeaponDice);
 			for _,sDie in ipairs(tComp.dice or {}) do
 				table.insert(tDice, sDie);
 			end
 		end
-		local nMod = EffectManagerGURPS4e.roundValue(tAmounts.nAdd, tAmounts.sAddRound);
+		local nMod = EffectManagerGURPS4e.roundValue(nAdd, tAmounts.sAddRound);
 		if bFormula then
 			rRoll.aDice.expr = rRoll.aDice.expr .. ActionDamage.getFormulaEffectBonus(tDice, nMod);
 		else

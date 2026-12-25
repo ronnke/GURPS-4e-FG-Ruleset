@@ -330,48 +330,49 @@ conditionbuttongroups = {
 };
 
 DX_IQ_PENALTY = "CHECK(dx,iq,will,per,ability,!resistance,!recovery): ";
+INCAPACITATED = "SKIPTURN; MOVE: =0; ATK: disabled; DEF: disabled";
 
 conditionpresets = {
 	["Physical Stun"] = { nDuration = 0, sExpiration = "incend", sTags = "SKIPTURN; DEF: -4" },
-	["Mental Stun"] = { nDuration = 0, sExpiration = "incend", sTags = "SKIPTURN; DEF: -4 IF !Physical Stun",
-		tOldTags = { "SKIPTURN; IF: !Physical Stun; DEF: -4" } },
-	["Mental Stun (Will)"] = { sEffectName = "Mental Stun", nDuration = 0, sExpiration = "incend", sTags = "RECOVER: Will; SKIPTURN; DEF: -4 IF !Physical Stun",
-		tOldTags = { "RECOVER: Will; SKIPTURN; IF: !Physical Stun; DEF: -4" } },
+	["Mental Stun"] = { nDuration = 0, sExpiration = "incend", sTags = "SKIPTURN; DEF: -4 IF !Physical Stun" },
+	["Mental Stun (Will)"] = { sEffectName = "Mental Stun", nDuration = 0, sExpiration = "incend", sTags = "RECOVER: Will; SKIPTURN; DEF: -4 IF !Physical Stun" },
 	["Consciousness Roll"] = { sApply = "action", bNoButton = true },
-	["Unconscious"] = { sTags = "SKIPTURN" },
-	["Mortally Wounded"] = { sTags = "SKIPTURN" },
-	["Dead"] = { sTags = "SKIPTURN" },
-	["Destroyed"] = { sTags = "SKIPTURN" },
+	["Unconscious"] = { sTags = INCAPACITATED },
+	["Mortally Wounded"] = { sTags = INCAPACITATED },
+	["Dead"] = { sTags = INCAPACITATED },
+	["Destroyed"] = { sTags = INCAPACITATED },
 	["Crouched"] = { sTags = "ATK(melee): -2; @ATK(ranged): -2; MOVE: /1.5" },
 	["Kneeling"] = { sTags = "ATK(melee): -2; DEF: -2; @ATK(ranged): -2; MOVE: /3" },
 	["Seated"] = { sTags = "ATK(melee): -2; DEF: -2; @ATK(ranged): -2; MOVE: =0" },
 	["Crawling"] = { sTags = "ATK(melee): -4; DEF: -3; @ATK(ranged): -2; MOVE: /3" },
 	["Prone"] = { sTags = "ATK(melee): -4; DEF: -3; @ATK(ranged): -2; MOVE: =1" },
-	["Grappled"] = { sTags = "CHECK(dx): -4; MOVE: =0", tOldTags = { "CHECK: -4 dx; ATK: -4; MOVE: =0" } },
-	["Pinned"] = { sTags = "MOVE: =0; DEF: disabled" },
+	["Grappled"] = { sTags = "CHECK(dx): -4; ATK(ranged): disabled; MOVE: =0" },
+	["Pinned"] = { sTags = "MOVE: =0; ATK: disabled; DEF: disabled" },
 	["Blinded"] = { sTags = "ATK: -10; DEF: -4" },
-	["Tipsy"] = { sTags = DX_IQ_PENALTY .. "-1", tOldTags = { "CHECK: -1 dx, iq; ATK: -1", "CHECK: -1 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -1" } },
-	["Drunk"] = { sTags = DX_IQ_PENALTY .. "-2", tOldTags = { "CHECK: -2 dx, iq; ATK: -2", "CHECK: -2 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -2" } },
-	["Nauseated"] = { sTags = "CHECK(!defense): -2; DEF: -1", tOldTags = { "CHECK: -2 !defense; DEF: -1" } },
-	["On Fire"] = { nDuration = 0, sExpiration = "incend", sTags = "TAKEDMG: 1d-1 burn on turn", tOldTags = { "DMGO: 1d-1 burn" } },
-	["On Fire (Partial)"] = { nDuration = 0, sExpiration = "incend", sTags = "TAKEDMG: 1d-4 burn on turn", tOldTags = { "DMGO: 1d-4 burn" } },
+	["Tipsy"] = { sTags = DX_IQ_PENALTY .. "-1" },
+	["Drunk"] = { sTags = DX_IQ_PENALTY .. "-2" },
+	["Nauseated"] = { sTags = "CHECK(!defense): -2; DEF: -1" },
+	["On Fire"] = { nDuration = 0, sExpiration = "incend", sTags = "TAKEDMG: 1d-1 burn on turn; CHECK(dx): -3" },
+	["On Fire (Partial)"] = { nDuration = 0, sExpiration = "incend", sTags = "TAKEDMG: 1d-4 burn on turn; CHECK(dx): -2" },
 	["Shock"] = { nDuration = 0, sExpiration = "endnext", sTags = DX_IQ_PENALTY .. "-1; STACK" },
 	["Spell On"] = { nDuration = 0, sExpiration = "incend", sTags = "SPELL: -1; STACK" },
 	["Surprised"] = { nDuration = 0, sExpiration = "incend" },
 };
 
 -- Built-in effects
+STRONG_DAMAGE = "DMG(melee)(cr,cut,imp): ";
+
 effectpresets = {
 	["aoa_determined"] = { sName = "All Out Attack (Determined); DEF: disabled; ATK(melee): +4; ATK(ranged): +1", nDuration = 1, sExpiration = "" },
 	["aoa_double"] = { sName = "All Out Attack (Double); DEF: disabled", nDuration = 1, sExpiration = "" },
-	["aoa_strong"] = { sName = "All Out Attack (Strong); DEF: disabled; DMG(melee): +2", nDuration = 1, sExpiration = "" },
+	["aoa_strong"] = { sName = "All Out Attack (Strong); DEF: disabled; " .. STRONG_DAMAGE .. "+2 or +1 per die", nDuration = 1, sExpiration = "" },
 	["aod_block"] = { sName = "All Out Defense (Block); DEF(block): +2; ATK: disabled", nDuration = 1, sExpiration = "" },
 	["aod_dodge"] = { sName = "All Out Defense (Dodge); DEF(dodge): +2; ATK: disabled", nDuration = 1, sExpiration = "" },
 	["aod_double"] = { sName = "All Out Defense (Double); ATK: disabled", nDuration = 1, sExpiration = "" },
 	["aod_parry"] = { sName = "All Out Defense (Parry); DEF(parry): +2; ATK: disabled", nDuration = 1, sExpiration = "" },
-	["bound"] = { sName = "Bound; MOVE: =0; DEF: =0" },
+	["bound"] = { sName = "Bound" },
 	["committed_determined"] = { sName = "Committed Attack (Determined); ATK(melee): +2; DEF: -2", nDuration = 1, sExpiration = "" },
-	["committed_strong"] = { sName = "Committed Attack (Strong); DMG(melee): +1; DEF: -2", nDuration = 1, sExpiration = "" },
+	["committed_strong"] = { sName = "Committed Attack (Strong); " .. STRONG_DAMAGE .. "+1 or +1 per 2 dice; DEF: -2", nDuration = 1, sExpiration = "" },
 	["cover_very_light"] = { sName = "Cover (Very Light); @ATK(ranged): -1" },
 	["cover_light"] = { sName = "Cover (Light); @ATK(ranged): -2" },
 	["cover_medium"] = { sName = "Cover (Medium); @ATK(ranged): -3" },
@@ -380,11 +381,10 @@ effectpresets = {
 	["crippled"] = { sName = "Crippled" },
 	["deceptive_attack"] = { sName = "Deceptive Attack; ATK(melee): -2; @DEF: -1; STACK", nDuration = 1, sExpiration = "end" },
 	["disarmed"] = { sName = "Disarmed" },
-	["feverish_defense"] = { sName = "Feverish Defense; DEF: +2; COST: 1 fp", sOldName = "Feverish Defense; DEF: +2; FPCOST: 1", sApply = "roll" },
+	["feverish_defense"] = { sName = "Feverish Defense; DEF: +2; COST: 1 fp", sApply = "roll" },
 	["flying"] = { sName = "Flying" },
-	["retreat"] = { sName = "Retreat; DEF(dodge): +3; DEF(parry,block): +1; DEF(fencing,\"Boxing\",\"Judo\",\"Karate\"): +2",
-		sOldName = "Retreat; DEF: +3 dodge; DEF: +1 parry, block; DEF: +2 fencing, Boxing, Judo, Karate", nDuration = 1, sExpiration = "" },
-	["mighty_blow"] = { sName = "Mighty Blow; DMG(melee): +2; COST: 1 fp", sOldName = "Mighty Blow; DMG: +2 melee; FPCOST: 1", nDuration = 1, sExpiration = "end", sApply = "roll" },
+	["retreat"] = { sName = "Retreat; DEF(dodge): +3; DEF(parry,block): +1; DEF(fencing,\"Boxing\",\"Judo\",\"Karate\"): +2", nDuration = 1, sExpiration = "" },
+	["mighty_blow"] = { sName = "Mighty Blow; " .. STRONG_DAMAGE .. "+2 or +1 per die; COST: 1 fp", nDuration = 1, sExpiration = "end", sApply = "roll" },
 	["aim"] = { sName = "Aim; ATK(ranged): +1; STACK", sExpiration = "incend" },
 	["reloading"] = { sName = "Reloading" },
 	["supine"] = { sName = "Supine; ATK(melee): -4; DEF: -3; @ATK(ranged): -2; MOVE: =1" },
@@ -400,7 +400,8 @@ conditionaliases = {
 
 conditiongroups = {
 	["Posture"] = { "Crawling", "Crouched", "Kneeling", "Prone", "Seated", "Supine" },
-	["Cover"] = { "Cover", "Cover (Very Light)", "Cover (Light)", "Cover (Medium)", "Cover (Heavy)", "Cover (Full)" },
+	["Cover"] = { "Cover (Very Light)", "Cover (Light)", "Cover (Medium)", "Cover (Heavy)", "Cover (Full)" },
+	["Mental Stun"] = { "Mental Stun", "Mental Stun (Will)" },
 	["Maneuver"] = { "All Out Attack (Double)", "All Out Attack (Determined)", "All Out Attack (Strong)", "All Out Defense (Dodge)", "All Out Defense (Parry)", "All Out Defense (Block)", "All Out Defense (Double)", "Committed Attack (Determined)", "Committed Attack (Strong)" },
 };
 
@@ -425,7 +426,6 @@ condcomps = {
 	["Committed"] = "cond_GURPS4e_committed",
 	["Committed Attack (Determined)"] = "cond_GURPS4e_committed",
 	["Committed Attack (Strong)"] = "cond_GURPS4e_committed",
-	["Cover"] = "cond_GURPS4e_cover",
 	["Cover (Very Light)"] = "cond_GURPS4e_cover_vlight",
 	["Cover (Light)"] = "cond_GURPS4e_cover_light",
 	["Cover (Medium)"] = "cond_GURPS4e_cover_medium",

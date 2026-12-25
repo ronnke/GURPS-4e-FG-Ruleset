@@ -203,24 +203,9 @@ local _tExpirationTags = {
 	["day"] = "[UNITS DAY]",
 	["perm"] = "[PERM]",
 };
-local _tLegacyUnitTags = {
-	["sec"] = "[UNITS SEC]",
-	["sec+"] = "[UNITS SEC+]",
-	["min"] = "[UNITS MIN]",
-	["hr"] = "[UNITS HR]",
-};
 
 function onEffectTextEncode(rEffect)
-	local tOutput = {};
-	local sExpiration = EffectManagerGURPS4e.getExpirationTag(rEffect);
-	if sExpiration ~= "" then
-		table.insert(tOutput, sExpiration);
-	end
-	local sLegacyUnits = _tLegacyUnitTags[rEffect.sUnits or ""];
-	if sLegacyUnits then
-		table.insert(tOutput, sLegacyUnits);
-	end
-	return table.concat(tOutput, " ");
+	return EffectManagerGURPS4e.getExpirationTag(rEffect);
 end
 
 function getExpirationSummary(nodeEffect)
@@ -270,8 +255,6 @@ function onEffectTextDecode(sEffect, rEffect)
 	for _,tExpiration in ipairs({
 		{ "INCEND", EffectManagerGURPS4e.EXPIRATION_INCEND },
 		{ "INCSTART", EffectManagerGURPS4e.EXPIRATION_INCSTART },
-		{ "UNITS SEC", EffectManagerGURPS4e.EXPIRATION_DECEND },
-		{ "UNITS SEC%+", EffectManagerGURPS4e.EXPIRATION_INCEND },
 	}) do
 		s, bFound = removeTag(s, tExpiration[1]);
 		if bFound then

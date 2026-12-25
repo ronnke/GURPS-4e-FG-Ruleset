@@ -11,7 +11,7 @@ local _tActionLists = {
 	["traits.adslist"] = true, ["traits.perkslist"] = true, ["traits.disadslist"] = true,
 	["traits.quirkslist"] = true, ["traits.featureslist"] = true,
 };
-local _tIcons = { roll = "button_roll", contest = "button_action_parry", cost = "button_action_cost", gain = "button_action_heal", heal = "button_action_heal", damage = "button_action_damage", effect = "button_action_effect" };
+local _tIcons = { roll = "button_roll", contest = "button_action_parry", cost = "button_action_cost", gain = "button_action_heal", damage = "button_action_damage", effect = "button_action_effect" };
 local _tEffectFields = { unit = "sUnits", expiration = "sExpiration", initsource = "sInitSource" };
 local _tUnitLabels = { minute = "min", hour = "hr", day = "day" };
 
@@ -33,11 +33,7 @@ function saveRollCap(nodeStep, bEnabled, nValue)
 end
 
 function getActionTypes()
-	return { "roll", "contest", "cost", "gain", "heal", "damage", "effect" };
-end
-
-local function getShownType(sType)
-	return sType == ActionPool.TYPE_HEAL and ActionPool.TYPE_GAIN or sType;
+	return { "roll", "contest", "cost", "gain", "damage", "effect" };
 end
 
 function getSheetActionLists(bNPC)
@@ -167,9 +163,9 @@ function showFields(w, sType, bOpening, bReadOnly)
 	end
 	AbilityActionManager.updateEffectControls(w);
 	if sType ~= "roll" then
-		w.expression_label.setValue(Interface.getString("gurps_action_field_" .. getShownType(sType)));
+		w.expression_label.setValue(Interface.getString("gurps_action_field_" .. sType));
 	end
-	local sHint = Interface.getString("gurps_action_hint_" .. getShownType(sType));
+	local sHint = Interface.getString("gurps_action_hint_" .. sType);
 	w.expression.setTooltipText(sHint);
 	if w.hint then
 		w.hint.setValue(sHint);
@@ -595,7 +591,7 @@ local function getStepTooltip(nodeAction, tData)
 		end
 		return sText ~= "" and (sText .. "\r" .. sError) or sError;
 	elseif sText == "" then
-		return Interface.getString("gurps_action_hint_" .. getShownType(tData.sType));
+		return Interface.getString("gurps_action_hint_" .. tData.sType);
 	end
 	local sPreview;
 	if tData.sType == "damage" then
@@ -605,7 +601,7 @@ local function getStepTooltip(nodeAction, tData)
 	elseif ActionPool.isPoolType(tData.sType) then
 		_, sPreview = ActionPool.getRoll(tData.sType, sName, "", sText);
 	end
-	local sLabel = Interface.getString("gurps_action_" .. getShownType(tData.sType)) .. " - " .. sText;
+	local sLabel = Interface.getString("gurps_action_" .. tData.sType) .. " - " .. sText;
 	return sPreview and (sLabel .. "\r" .. sPreview) or sLabel;
 end
 
@@ -690,7 +686,7 @@ function perform(nodeAction, tData)
 		end
 		return;
 	elseif sText == "" then
-		ChatManager.SystemMessage(Interface.getString("gurps_action_hint_" .. getShownType(tData.sType)));
+		ChatManager.SystemMessage(Interface.getString("gurps_action_hint_" .. tData.sType));
 		return;
 	elseif tData.sType == "effect" then
 		local sDuration;

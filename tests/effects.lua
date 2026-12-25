@@ -41,13 +41,13 @@ g.onInit()
 local parse = EffectManager.parseEffectCompSimple
 for _,tag in ipairs(g.getTags()) do
 	local action = {COST=": 2 fp", GAIN=": 2 fp", TAKEDMG=": 2 burn"}
-	local text = tag .. (tag == "IMMUNE" and ": shock" or action[tag] or ": 2")
+	local text = tag .. (tag == "IMMUNE" and "(shock)" or action[tag] or ": 2")
 	local comp = parse(text)
 	local copy = parse(EffectManager.rebuildParsedEffectCompSimple(comp))
 	assert(copy.type == tag and copy.mod == comp.mod, tag)
 end
-for _,s in ipairs({"DEF: /2 [up] dodge", "DMG: x2.5", "ATK: disabled ranged", "ST: =DX+2",
-	"SKILL: =DX-4 Stealth, Climbing", "MOVE: =0", "INJ: +2.4 [nearest]"}) do
+for _,s in ipairs({"DEF(dodge): /2 [up]", "DMG: x2.5", "ATK(ranged): disabled", "ST: =DX+2",
+	'SKILL("Stealth","Climbing"): =DX-4', "MOVE: =0", "INJ: +2.4 [nearest]"}) do
 	assert(EffectManager.rebuildParsedEffectCompSimple(parse(s)) == s, s)
 end
 assert(#parse("DMG: 4d+2").dice == 4 and parse("DMG: 4d+2").mod == 2)
@@ -112,7 +112,7 @@ do
 	assert(resolve("[MOS] [-MOF] [MOS]", success) == "5 0 5")
 	assert(resolve("[MOS] [-MOF] [MOS]", failure) == "0 -5 0")
 	assert(resolve("DX: [-MOS]", ActionsManagerGURPS4e.getRollResult(12, 12)) == "DX: 0")
-	local unchanged = "Ward; DR: [ST/5]; DEF: /2 [up] dodge [SELF TO TARGETS]; [MOST]"
+	local unchanged = "Ward; DR: [ST/5]; DEF(dodge): /2 [up] [SELF TO TARGETS]; [MOST]"
 	assert(resolve(unchanged) == unchanged)
 	local text, reason = resolve("DX: [MOS]")
 	assert(not text and reason == "gurps_action_margin_missing")
@@ -182,7 +182,7 @@ do
 	nodes[1].isactive = 1
 	mod, expired = roll(actor, nil, {bIgnoreExpire=true})
 	assert(mod == 3 and expired == "")
-	nodes = {{label="Focus; SKILL: +2; SKILL: +1 stealth", apply="single", isactive=1}}
+	nodes = {{label='Focus; SKILL: +2; SKILL("stealth"): +1', apply="single", isactive=1}}
 	tExpired = {}
 	assert(g.getEffectAmounts(actor, "SKILL", {"stealth"}).nAdd == 3)
 	assert(table.concat(tExpired, "|"):gsub("Focus[^#]*", "") == "#3|#2")
@@ -191,15 +191,14 @@ do
 end
 do
 	local function matches(filters, name)
-		nodes = {{label="ATK: +1 " .. filters}}
+		nodes = {{label="ATK(" .. filters .. "): +1"}}
 		return g.getEffectAmounts(actor, "ATK", {"attack", name}, nil, {bIgnoreExpire=true}).nAdd == 1
 	end
-	for _,filters in ipairs({"Auto Pistol, 9mm", "(Auto Pistol, 9mm)", "Rifle, Auto Pistol, 9mm", "Auto Pistol,9mm"}) do
+	for _,filters in ipairs({'"Auto Pistol, 9mm"', '"Rifle","Auto Pistol, 9mm"'}) do
 		assert(matches(filters, "Auto Pistol, 9mm") and not matches(filters, "Auto Pistol, .45"), filters)
 	end
-	assert(not matches("!Auto Pistol, 9mm", "Auto Pistol, 9mm") and not matches("!(Auto Pistol, 9mm)", "Auto Pistol, 9mm"))
-	assert(matches("!(Auto Pistol, 9mm)", "Broadsword") and not matches("Auto Pistol", "Auto Pistol, 9mm"))
-	nodes = {{label="SKILL: =12 Guns (Pistol, Rifle)"}}
+	assert(not matches('!"Auto Pistol, 9mm"', "Auto Pistol, 9mm") and matches('!"Auto Pistol, 9mm"', "Broadsword") and not matches('"Auto Pistol"', "Auto Pistol, 9mm"))
+	nodes = {{label='SKILL("Guns (Pistol, Rifle)"): =12'}}
 	assert(g.getEffectAmounts(actor, "SKILL", {"Guns (Pistol, Rifle)"}).nSet == 12)
 	assert(g.getEffectAmounts(actor, "SKILL", {"Rifle)"}).nCount == 0)
 	print("PASS filters match names that contain commas")
@@ -208,22 +207,22 @@ assert(#GameManager.callFunction("onActorEffectConditionImmune", actor, nil, {})
 
 local spent = 0
 EffectManager.applyEffectExpiration = function() spent = spent + 1 end
-nodes = {{label="MOVE: /2 [up]"}, {label="MOVE: 1"}, {label="MOVE: 2"}, {label="DEF: 2 dodge"}}
+nodes = {{label="MOVE: /2 [up]"}, {label="MOVE: 1"}, {label="MOVE: 2"}, {label="DEF(dodge): 2"}}
 assert(g.getEffectMove(actor, "7") == "7")
 assert(g.getEffectDefense(actor, "dodge", 9) == 11)
 assert(spent == 0)
-nodes = {{label="ATK: 2 ranged, !bow"}, {label="ATK: 1 self"}}
+nodes = {{label='ATK(ranged,!"bow"): 2'}, {label="ATK(self): 1"}}
 assert(g.getEffectAmounts(actor, "ATK", {"ranged"}, target).nAdd == 2)
 assert(g.getEffectAmounts(actor, "ATK", {"ranged", "bow"}, actor).nAdd == 1)
 assert(spent == 2)
-nodes = {{label="IMMUNE: stunned"}}
+nodes = {{label="IMMUNE(stunned)"}}
 assert(g.isImmuneToEffect(actor, {sName="Physical Stun; SKIPTURN"}))
 assert(not g.isImmuneToEffect(actor, {sName="Prone"}))
-nodes = {{label="IMMUNE: !silver"}}
+nodes = {{label='IMMUNE(!"silver")'}}
 assert(not g.hasImmunity(actor, {"death", "dead"}) and #g.getEffectComps(actor, "IMMUNE", {"cut"}, nil, {bIgnoreExpire=true}) == 1)
-nodes = {{label="IMMUNE: death, !silver"}}
+nodes = {{label='IMMUNE(death,!"silver")'}}
 assert(g.hasImmunity(actor, {"death", "dead"}))
-nodes = {{label="IMMUNE: stunned"}}
+nodes = {{label="IMMUNE(stunned)"}}
 assert(spent == 2)
 -- IMMUNE uses the source as the opposing actor for targeted effects.
 local targeted, matches = EffectManager.isTargetedEffect, EffectManager.isEffectTarget
@@ -238,6 +237,15 @@ EffectManager.removeEffectByNode = function(_, n) removed = n.path end
 nodes = {{label="Kneeling",path="old"}, {label="Fall; Prone",path="new"}, {label="Shock",path="keep"}}
 g.replaceGroupedEffects(actor, nodes[2])
 assert(removed == "old")
+removed = nil
+nodes = {{label=g.getConditionEffect("Physical Stun").sName,path="physical"}, {label=g.getConditionEffect("Mental Stun").sName,path="IQ"}, {label=g.getConditionEffect("Mental Stun (Will)").sName,path="Will"}}
+g.replaceGroupedEffects(actor, nodes[3])
+assert(removed == "IQ")
+g.replaceGroupedEffects(actor, nodes[2])
+assert(removed == "Will")
+removed = nil
+g.replaceGroupedEffects(actor, nodes[1])
+assert(not removed, "Physical Stun stays apart from Mental Stun")
 print("PASS stacking, safe previews, filters, expiration, immunity and posture replacement")
 
 do
@@ -252,7 +260,7 @@ do
 	nodes = {}
 	InjuryManager.applyShock(actor, 3)
 	assert(text == "Shock; CHECK(dx,iq,will,per,ability,!resistance,!recovery): -3")
-	for _,case in ipairs({{"Shock; CHECK: -1 dx, iq; ATK: -1", 3}, {"Shock; CHECK: -3 dx, iq; ATK: -3", 4}, {text, 4}}) do
+	for _,case in ipairs({{"Shock; CHECK(dx,iq,!attack): -1; ATK: -1", 3}, {"Shock; CHECK(dx,iq,!attack): -3; ATK: -3", 4}, {text, 4}}) do
 		local old, total = unpack(case)
 		nodes, removed = {{label=old, path=old}}, nil
 		InjuryManager.applyShock(actor, 2)
@@ -294,13 +302,13 @@ do
 		ActionDefense.modRoll(actor, target, defense)
 		assert(attack.nMod == n and defense.nMod == 0, effect)
 	end
-	nodes = {{label="Custom; HT: +3 recovery; CHECK: +2 resistance"}}
+	nodes = {{label="Custom; HT(recovery): +3; CHECK(resistance): +2"}}
 	assert(injury("stun", "HT") == 3 and injury("death", "HT") == 0 and injury("knockdown", "HT") == 0 and injury("consciousness", "HT") == 0)
 	local skill = ActionAbility.getRoll("SKILL", "Mind Shield", 12, nil, "Will")
 	skill.bResistance = true
 	ActionAbility.applyEffects(actor, target, skill)
 	assert(skill.nMod == 2 and check("SKILL", "Mind Shield", "Will") == 0 and check("ATTRIBUTE", "Will", nil, true) == 2 and check("ATTRIBUTE", "Will") == 0 and check("ATTRIBUTE", "IQ") == 0)
-	nodes = {{label="Custom; CHECK: -2 dx, iq"}}
+	nodes = {{label="Custom; CHECK(dx,iq,!attack): -2"}}
 	assert(check("ATTRIBUTE", "IQ") == -2 and check("ATTRIBUTE", "Will", nil, true) == 0 and check("ABILITY", "Stealth") == 0 and oppose("resist", "IQ") == -2 and injury("mentalstun", "IQ") == -2)
 	print("PASS Shock, Tipsy and Drunk lower DX, IQ, Will, Per and all their skills, but not resistance, stun recovery, defenses, ST or HT")
 	DB.findNode = nil

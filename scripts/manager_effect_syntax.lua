@@ -138,10 +138,6 @@ function buildDescriptorSet(tDescriptors)
 			for _,sName in pairs(v) do
 				add(sName, true);
 			end
-		elseif k == "tBracketWords" then
-			for _,sWord in pairs(v) do
-				addToSet(tSet.tKeywords, sWord:lower());
-			end
 		else
 			add(v);
 		end
@@ -307,18 +303,12 @@ local function readGroups(s, sTag, tQuotes)
 	return tGroups, s;
 end
 
-local function isAmountAlone(s)
-	s = StringManager.trim(s:match("^:(.*)$") or s);
-	return s:match("^%S*$") ~= nil or s:match("^%S+%s*%[%a+%]$") ~= nil;
-end
-
 local function splitCondition(s, bCapitalsOnly)
 	s = " " .. s;
 	local nStart, nEnd, sWord = s:find("%s([iI][fF][tT]?)%f[%s]");
 	while nStart do
-		local sBefore = StringManager.trim(s:sub(1, nStart - 1));
-		if (sWord == sWord:upper()) or not (bCapitalsOnly or not isAmountAlone(sBefore)) then
-			return sBefore, sWord:upper(), StringManager.trim(s:sub(nEnd + 1));
+		if not bCapitalsOnly or (sWord == sWord:upper()) then
+			return StringManager.trim(s:sub(1, nStart - 1)), sWord:upper(), StringManager.trim(s:sub(nEnd + 1));
 		end
 		nStart, nEnd, sWord = s:find("%s([iI][fF][tT]?)%f[%s]", nEnd);
 	end
@@ -458,7 +448,7 @@ local function readTag(tPart, sText)
 		end
 	end
 
-	local sBefore, sConditionTag, sCondition = splitCondition(sMasked, bFilterOnly and not bGroups);
+	local sBefore, sConditionTag, sCondition = splitCondition(sMasked);
 	sMasked = sBefore;
 	if sConditionTag then
 		tPart.sCondition = sConditionTag .. ": " .. capitalizeJoins(unmaskQuotes(sCondition, tQuotes));
@@ -475,16 +465,14 @@ local function readTag(tPart, sText)
 		return readAction(tPart, sTag, sAmount, tQuotes);
 	end
 	tPart.sAmount = unmaskQuotes(sAmount, tQuotes);
-	if bGroups and bFilterOnly then
+	if bFilterOnly then
 		if (sMasked ~= "") and (sMasked ~= ":") then
-			return getError("text", unmaskQuotes(sMasked, tQuotes));
+			return getError("text", unmaskQuotes(StringManager.trim((sMasked:gsub("^:", ""))), tQuotes));
 		end
-	elseif bGroups then
-		if sAmount == "" then
-			return getError("noamount", sTag);
-		end
-		sAmount, tPart.bUnresolved = maskValues(sAmount);
+	elseif bGroups and (sAmount == "") then
+		return getError("noamount", sTag);
 	end
+	sAmount, tPart.bUnresolved = maskValues(sAmount);
 	tPart.sText = sTag .. ":" .. ((sAmount ~= "") and (" " .. unmaskQuotes(sAmount, tQuotes)) or "");
 end
 
@@ -519,7 +507,7 @@ local function getFilterList(tGroups)
 end
 
 local function checkAmount(tPart, tCompData)
-	if not tPart.tGroups or tCompData.sSet or (#tCompData.remainder == 0) then
+	if not tPart.sTag or tCompData.sSet or (#tCompData.remainder == 0) then
 		return nil;
 	end
 	if (#tCompData.dice == 0) and (tCompData.mod == 0) and not tCompData.nMult and not tCompData.bDisabled then
@@ -541,7 +529,7 @@ function completePart(tPart, tCompData, fnParse)
 	for _,sField in ipairs({ "tGroups", "sAmount", "sWhat", "sTiming", "tPools", "tHits", "bUnresolved" }) do
 		tCompData[sField] = tPart[sField];
 	end
-	if tPart.tGroups or tPart.sTiming then
+	if tPart.sTag then
 		tCompData.remainder = getFilterList(tPart.tGroups);
 	end
 	if tPart.sCondition then
