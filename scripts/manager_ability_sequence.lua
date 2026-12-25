@@ -21,7 +21,7 @@ function onInit()
 	OOBManager.registerOOBMsgHandler(RESULT, AbilitySequenceManager.handleResult);
 	GameManager.addEventFunction("onEffectDelayedUpdateComplete", AbilitySequenceManager.onEffectsReady);
 
-	for _,sType in ipairs({ "ability", "heal", "damage", "effect" }) do
+	for _,sType in ipairs({ "ability", "cost", "gain", "damage", "effect" }) do
 		ActionsManagerGURPS4e.addPostResolveHandler(sType, AbilitySequenceManager.onStepResolved);
 	end
 
@@ -196,8 +196,15 @@ function onTabletopInit()
 	end
 end
 
+local function isUnpaid(rSource)
+	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
+	local tEntry = tQueue and tQueue.tSet[1];
+	return tEntry ~= nil and tEntry.bPaid == false;
+end
+
 local function advanceQueue(rSource, bCancel)
 	local sSource = ActorManager.getCreatureNodeName(rSource);
+	bCancel = bCancel or isUnpaid(rSource);
 	_tActiveSources[sSource] = nil;
 	local rCurrent = ActorManager.resolveActor(sSource) or rSource;
 	if bCancel then
@@ -215,6 +222,13 @@ local function cancelUse(rSource, sStep)
 	end
 	_tWaitingForEffects[sStep] = nil;
 	advanceQueue(rSource, true);
+end
+
+function recordPayment(rSource, sStep, bPaid)
+	local tEntry = AbilitySequenceManager.getCurrentStep(rSource, sStep);
+	if tEntry then
+		tEntry.bPaid = tEntry.bPaid or bPaid;
+	end
 end
 
 function cancelManualStep(rSource, sStep)

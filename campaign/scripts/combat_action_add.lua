@@ -7,6 +7,7 @@ function onInit()
 	duration.setValue("0");
 	rollcap.setValue(AbilityActionManager.DEFAULT_CAP);
 	contestcap.setValue(AbilityActionManager.DEFAULT_CAP);
+	self.loadPools();
 	self.updateType();
 	stepname.setFocus();
 end
@@ -44,6 +45,25 @@ function updateType()
 	expression.setAnchor("right", "", "right", "absolute", sType == "effect" and -84 or -54);
 end
 
+function loadPools()
+	local rActor = ActorManagerGURPS4e.resolveActor(getDatabaseNode());
+	local tItems = {};
+	for _,sPool in ipairs(EffectBuilderManager.getWhatSuggestions(EffectManagerGURPS4e.TAG_COST, rActor and ActorManager.getCreatureNode(rActor))) do
+		table.insert(tItems, { sValue = sPool, sText = sPool });
+	end
+	poolchoice.setItems(tItems);
+end
+
+function addPool()
+	local sPool = poolchoice.getValue();
+	if sPool == "" then
+		return;
+	end
+	expression.setValue(ActionPool.addPool(self.getType(), expression.getValue(), sPool));
+	poolchoice.setValue("");
+	poolchoice.refreshDisplay();
+end
+
 function save()
 	local node = getDatabaseNode();
 	if not AbilityActionManager.canEdit(node) then
@@ -70,6 +90,13 @@ function save()
 	elseif not AbilityActionManager.isStepConfigured(sType, sText) then
 		expression.setFocus();
 		return;
+	elseif ActionPool.isPoolType(sType) then
+		local rRoll, sError = ActionPool.getRoll(sType, sName, "", sText);
+		if not rRoll then
+			ChatManager.SystemMessage(sError);
+			expression.setFocus();
+			return;
+		end
 	end
 	local nDuration, sDuration = 0, "";
 	if sType == "effect" and EffectDurationManager.usesActionDuration(expiration.getValue()) then

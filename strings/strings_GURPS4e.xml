@@ -665,9 +665,12 @@
 	<string name="effect_syntax_error_timing">"on %s" is not a known timing. Use on add, on use, on turn or on expire.</string>
 	<string name="effect_syntax_error_type">"%s" is not a damage type. Put it in quotes if it is your own.</string>
 	<string name="effectdice_message">[EFFECT]\n%s</string>
-	<string name="heal_message_dead">[HEALING]\n[ Not Healed! ] Already dead</string>
-	<string name="heal_message_nodice">%s: %s has no healing to roll.</string>
-	<string name="heal_message_none">[ No Healing! ]</string>
+	<string name="pool_message_dead">[GAIN]\n[ No Gain! ] Already dead</string>
+	<string name="pool_message_none_cost">[ No Cost! ]</string>
+	<string name="pool_message_none_gain">[ No Gain! ]</string>
+	<string name="pool_error_brackets">Values in brackets such as [MOS] work only in Effect steps. Use dice or a fixed amount.</string>
+	<string name="pool_error_condition">IF and IFT work only in effects. Leave the condition out of this step.</string>
+	<string name="pool_error_timing">"on" timings work only in effects. Use Run on to choose when this step runs.</string>
 	<string name="injury_note_crippled">Crippled (%s)</string>
 	<string name="injury_note_damage">Damage %s (effect)</string>
 	<string name="injury_note_dr">DR %s (effect)</string>
@@ -1089,7 +1092,8 @@
 	<string name="gurps_action_mod_hint">Add a bonus or penalty to this step only.</string>
 	<string name="gurps_action_target_hint">Sheet score with this step's modifier and cap. At roll time the cap applies after effects and temporary modifiers.</string>
 	<string name="gurps_action_roll_cap_hint">Limit this roll's score after all modifiers. If a Contest also has a cap, the lower resulting limit applies to the opening roll.</string>
-	<string name="gurps_action_field_heal">Healing</string>
+	<string name="gurps_action_field_cost">Cost</string>
+	<string name="gurps_action_field_gain">Gain</string>
 	<string name="gurps_action_field_damage">Damage</string>
 	<string name="gurps_action_field_effect">Effect</string>
 	<string name="gurps_action_roll">Roll</string>
@@ -1132,7 +1136,8 @@
 	<string name="gurps_action_contest_takeover">GM rolling %s for %s.</string>
 	<string name="gurps_followup_empty">No follow-up roll is waiting for a player.</string>
 	<string name="gurps_followup_takeover">GM rolling a follow-up for %s.</string>
-	<string name="gurps_action_heal">Heal</string>
+	<string name="gurps_action_cost">Cost</string>
+	<string name="gurps_action_gain">Gain</string>
 	<string name="gurps_action_damage">Damage</string>
 	<string name="gurps_action_effect">Effect</string>
 	<string name="gurps_duration">Enter a whole number or a margin such as [MOS], [MOF^/2] or [MOV*2]. Fixed 0 never expires on a countdown. A calculated duration of 0 or less skips the effect.</string>
@@ -1140,7 +1145,10 @@
 	<string name="gurps_action_hint_roll">Choose a roll type and a roll from the acting character's sheet.</string>
 	<string name="gurps_action_roll_missing">This roll has no usable score. Check the sheet or select another roll.</string>
 	<string name="gurps_action_duplicate">Multiple abilities match this name. Select the specific entry in the Roll step.</string>
-	<string name="gurps_action_hint_heal">Use dice or a fixed amount, such as 1d+1 HP or 3 FP.</string>
+	<string name="gurps_action_hint_cost">Such as 3 fp, or 5 "Powerstone" then fp. If it cannot be paid, the later steps are skipped.</string>
+	<string name="gurps_action_hint_gain">Such as 1d+1 hp, or 3 fp then "Powerstone". Points beyond the last pool's maximum are lost.</string>
+	<string name="gurps_action_pools">Pools</string>
+	<string name="gurps_action_pools_hint">Pick a pool to add it to the step. Pools are used in the order written.</string>
 	<string name="gurps_action_hint_damage">Enter the dice and damage type, such as 2d burn.</string>
 	<string name="gurps_action_hint_effect">Use a fixed duration, [MOS], [MOF] or Quick Contest [MOV]. Click SEC to change units.</string>
 	<string name="gurps_action_victory_missing">Effect skipped. [MOV] requires a resolved Quick Contest, including resistance rolls.</string>

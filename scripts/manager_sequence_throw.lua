@@ -236,7 +236,7 @@ function handleThrow(msg)
 		rRoll.aDice.expr = msg.sFormula;
 	elseif msg.sKind == "damage" then
 		DiceRollManager.addRollDamageDice(nil, rRoll, tTypes, ActionDamage.getDiceSkinData(msg));
-	elseif msg.sKind == "heal" then
+	elseif msg.sKind == "gain" then
 		DiceRollManager.addRollHealDice(nil, rRoll, tTypes, {});
 	else
 		rRoll.aDice = tTypes;

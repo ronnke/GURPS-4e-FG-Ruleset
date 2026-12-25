@@ -11,7 +11,7 @@ local _tActionLists = {
 	["traits.adslist"] = true, ["traits.perkslist"] = true, ["traits.disadslist"] = true,
 	["traits.quirkslist"] = true, ["traits.featureslist"] = true,
 };
-local _tIcons = { roll = "button_roll", contest = "button_action_parry", heal = "button_action_heal", damage = "button_action_damage", effect = "button_action_effect" };
+local _tIcons = { roll = "button_roll", contest = "button_action_parry", cost = "button_action_cost", gain = "button_action_heal", heal = "button_action_heal", damage = "button_action_damage", effect = "button_action_effect" };
 local _tEffectFields = { unit = "sUnits", expiration = "sExpiration", initsource = "sInitSource" };
 local _tUnitLabels = { minute = "min", hour = "hr", day = "day" };
 
@@ -33,7 +33,11 @@ function saveRollCap(nodeStep, bEnabled, nValue)
 end
 
 function getActionTypes()
-	return { "roll", "contest", "heal", "damage", "effect" };
+	return { "roll", "contest", "cost", "gain", "heal", "damage", "effect" };
+end
+
+local function getShownType(sType)
+	return sType == ActionPool.TYPE_HEAL and ActionPool.TYPE_GAIN or sType;
 end
 
 function getSheetActionLists(bNPC)
@@ -157,11 +161,15 @@ function showFields(w, sType, bOpening, bReadOnly)
 	w.when_label.setVisible(not bOpening and not bContest);
 	w.builder.setVisible(sType == "effect" and not bReadOnly);
 	w.expiration.setVisible(sType == "effect");
+	if w.poolchoice then
+		w.poolchoice.setVisible(ActionPool.isPoolType(sType));
+		w.poolchoice_label.setVisible(ActionPool.isPoolType(sType));
+	end
 	AbilityActionManager.updateEffectControls(w);
 	if sType ~= "roll" then
-		w.expression_label.setValue(Interface.getString("gurps_action_field_" .. sType));
+		w.expression_label.setValue(Interface.getString("gurps_action_field_" .. getShownType(sType)));
 	end
-	local sHint = Interface.getString("gurps_action_hint_" .. sType);
+	local sHint = Interface.getString("gurps_action_hint_" .. getShownType(sType));
 	w.expression.setTooltipText(sHint);
 	if w.hint then
 		w.hint.setValue(sHint);
@@ -587,15 +595,17 @@ local function getStepTooltip(nodeAction, tData)
 		end
 		return sText ~= "" and (sText .. "\r" .. sError) or sError;
 	elseif sText == "" then
-		return Interface.getString("gurps_action_hint_" .. tData.sType);
+		return Interface.getString("gurps_action_hint_" .. getShownType(tData.sType));
 	end
 	local sPreview;
 	if tData.sType == "damage" then
 		sPreview = ActionDamage.getPreviewText(rActor, ActionDamage.getRolls(rActor, sName, "", sText));
 	elseif tData.sType == "effect" then
 		sText = getEffectTooltip(nodeAction, sText);
+	elseif ActionPool.isPoolType(tData.sType) then
+		_, sPreview = ActionPool.getRoll(tData.sType, sName, "", sText);
 	end
-	local sLabel = Interface.getString("gurps_action_" .. tData.sType) .. " - " .. sText;
+	local sLabel = Interface.getString("gurps_action_" .. getShownType(tData.sType)) .. " - " .. sText;
 	return sPreview and (sLabel .. "\r" .. sPreview) or sLabel;
 end
 
@@ -648,8 +658,8 @@ function buildLinkedRolls(nodeAction, tData)
 		return { rRoll };
 	elseif sText == "" then
 		return {};
-	elseif sType == "heal" then
-		return { ActionHeal.getRoll(sName, "", sText) };
+	elseif ActionPool.isPoolType(sType) then
+		return { (ActionPool.getRoll(sType, sName, "", sText)) };
 	elseif sType == "damage" then
 		return ActionDamage.getRolls(rActor, sName, "", sText);
 	elseif sType == "effect" then
@@ -680,7 +690,7 @@ function perform(nodeAction, tData)
 		end
 		return;
 	elseif sText == "" then
-		ChatManager.SystemMessage(Interface.getString("gurps_action_hint_" .. tData.sType));
+		ChatManager.SystemMessage(Interface.getString("gurps_action_hint_" .. getShownType(tData.sType)));
 		return;
 	elseif tData.sType == "effect" then
 		local sDuration;
@@ -695,12 +705,12 @@ function perform(nodeAction, tData)
 	if not tData.draginfo and AbilityActionManager.getStepTarget(nodeAction) == "self" then
 		local tRolls = AbilityActionManager.getLinkedRolls(nodeAction, rActor, sName);
 		if tRolls[1] and not (tRolls[1].bSelfTarget and tRolls[1].sTargets) then
-			ActionsManagerGURPS4e.performMultiAction(nil, rActor, tData.sType, tRolls, rActor);
+			ActionsManagerGURPS4e.performMultiAction(nil, rActor, tRolls[1].sType, tRolls, rActor);
 			return;
 		end
 	end
-	if tData.sType == "heal" then
-		ActionHeal.performRoll(tData.draginfo, rActor, sName, "", sText);
+	if ActionPool.isPoolType(tData.sType) then
+		ActionPool.performRoll(tData.draginfo, rActor, tData.sType, sName, "", sText);
 	elseif tData.sType == "damage" then
 		ActionDamage.performRoll(tData.draginfo, rActor, sName, "", sText);
 	elseif tData.sType == "effect" then

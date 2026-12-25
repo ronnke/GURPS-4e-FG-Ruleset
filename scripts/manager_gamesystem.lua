@@ -14,6 +14,8 @@ actions = {
 	["parry"] = { sIcon = "action_defense", bUseModStack = true, bAddMod = false, sTargeting = "all" },
 	["block"] = { sIcon = "action_defense", bUseModStack = true, bAddMod = false, sTargeting = "all" },
 	["damage"] = { sIcon = "action_damage", bUseModStack = true, bAddMod = true, sTargeting = "each" },
+	["cost"] = { sIcon = "action_cost", bAddMod = true, sTargeting = "each" },
+	["gain"] = { sIcon = "action_heal", bUseModStack = true, bAddMod = true, sTargeting = "each" },
 	["heal"] = { sIcon = "action_heal", bUseModStack = true, bAddMod = true, sTargeting = "each" },
 	["reaction"] = { sIcon = "action_roll", bUseModStack = true, bAddMod = true },
 	["initiative"] = { bUseModStack = true, bAddMod = true },

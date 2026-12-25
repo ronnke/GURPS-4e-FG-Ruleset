@@ -73,7 +73,7 @@ EffectManagerGURPS4e.onInit()
 
 aa.onInit()
 ActionAbility.onInit()
-ActionHeal.onInit()
+ActionPool.onInit()
 local function ability(pc, list, name, level)
 	local path = "abilities." .. list
 	local parent = DB.createChild(pc, path)
@@ -114,35 +114,36 @@ local skillButton = RollableManager.getKind({rollable_button_skill = true})
 skillButton.roll("drag", nil, skill, a)
 assert(dispatched.ability.sKind == "SKILL" and dispatched.ability.sAbilityNode == skill.path)
 ActionsManager.performMultiAction = multi
-assert(dispatched.heal.sWeapon == "Restore" and dispatched.heal.sPool == "FP")
+assert(dispatched.gain.sWeapon == "Restore" and dispatched.gain.sPools == "FP")
 assert(dispatched.effect.nMod == 3 and dispatched.effect.sDesc:find("Focus", 1, true))
 assert(#dispatched.damage.aDice == 2 and dispatched.damage.sDamageType == "burn")
 print("PASS reusable checks, healing, damage and timed effects through CoreRPG")
 
-local flat = ActionHeal.getRoll("Restore", "", "3")
-assert(flat.sPool == "HP" and flat.nMod == 3)
-assert(not ActionHeal.getRoll("Restore", "", "nonsense"))
-assert(dispatched.heal.sPool == "FP" and dispatched.heal.nMod == 1)
+local flat = ActionPool.getRoll("heal", "Restore", "", "3")
+assert(flat.sType == "gain" and flat.sPools == "hp" and flat.nMod == 3)
+assert(not ActionPool.getRoll("heal", "Restore", "", "nonsense"))
+assert(dispatched.gain.sPools == "FP" and dispatched.gain.nMod == 1)
 assert(power.getActionTooltip(heal))
-local roll = dispatched.heal
+local roll = dispatched.gain
 roll.nTotal, roll.bSecret = 4, true
-assert(ActionHeal.getHealTotal(roll) == 4)
+assert(ActionPool.getTotal(roll) == 4)
 Utility = { getDiceTotal = function() return 6 end }
 ActionsManager.createActionMessage = function(_, r) return {text = r.sDesc, secret = r.bSecret} end
 Comm.deliverChatMessage = function(message)
 	assert(message.secret and message.diemodifier == -2)
 end
-local resolveHeal = ActionsManager.getResultHandler("heal")
-resolveHeal(a, nil, roll)
+local resolveGain = ActionsManager.getResultHandler("gain")
+resolveGain(a, nil, roll)
 assert(#messages == 0)
-resolveHeal(a, b, roll)
+resolveGain(a, b, roll)
 local msg = messages[1]
-assert(msg.nHeal == "4" and msg.sSourceNode == a.path and msg.sTargetNode == b.path and msg.sPrivateResult == "1")
+assert(msg.nTotal == "4" and msg.sSourceNode == a.path and msg.sTargetNode == b.path and msg.sPrivateResult == "1")
 local apply = handlers[msg.type]
 local applied, dead = 0, false
 ActionInjury.isDead = function() return dead end
 ActionInjury.deliverMessage = function(_, _, secret) assert(secret) end
 InjuryManager.getCurrentInjury = function() return 2 end
+InjuryManager.getPoolLevels = function() return 8, 10, true end
 InjuryManager.applyInjury = function(_, actor, pool, delta, label, _, secret, healer)
 	assert(healer == a and actor == b and pool == "FP" and delta == -2 and label == "Restore" and secret)
 	applied = applied + 1
@@ -155,13 +156,13 @@ apply(msg)
 dead = true
 apply(msg)
 dead = false
-msg.sPool = "other"
+msg.sPools = "other"
 apply(msg)
-msg.sPool, msg.nHeal = "FP", "-1"
+msg.sPools, msg.nTotal = "FP", "-1"
 apply(msg)
 assert(applied == 1)
 OptionsManager.isOption = function(key, value) return key == "REVL" and value == "off" end
-ActionHeal.notifyApply(a, b, flat, 3)
+ActionPool.notifyApply(a, b, flat, 3)
 assert(messages[2].sPrivateResult == "1", "GM-only roll disclosed the applied amount")
 OptionsManager.isOption = function() return false end
 print("PASS healing previews, recipient modifiers, caps, privacy and host validation")
@@ -268,7 +269,9 @@ fields.expression.setAnchor = function(edge, _, _, _, offset)
 	fields.expression[edge] = offset
 end
 controls(draft, "kind stepname expression_label expression duration hint condition when_label add")
-controls(draft, "contestcustom")
+controls(draft, "contestcustom poolchoice poolchoice_label")
+draft.poolchoice.setItems = function(items) draft.poolchoice.items = items end
+draft.poolchoice.refreshDisplay = noop
 draft.contestcustom.setValue("")
 draft.add.setEnabled = function(b) draft.add.enabled = b end
 fields.rollkind, fields.rollchoice = saved_picker, saved_choice
@@ -401,7 +404,7 @@ draft.kind.setValue("")
 draft.onInit()
 assert(not draft.condition.visible)
 assert(draft.rollcap.getValue() == 16 and draft.rollcapenabled.getValue() == 0)
-for _,kind in ipairs({"heal", "damage", "effect", ""}) do
+for _,kind in ipairs({"cost", "gain", "damage", "effect", ""}) do
 	draft.kind.setValue(kind)
 	draft.updateType()
 	assert(draft.rollkind.visible == (kind == "") and draft.duration.visible == (kind == "effect"))
@@ -409,10 +412,47 @@ for _,kind in ipairs({"heal", "damage", "effect", ""}) do
 	assert(draft.rollmod.visible == draft.rollkind.visible and draft.expression.visible == not draft.rollkind.visible)
 	assert(draft.rollcap.visible == draft.rollkind.visible and draft.rollcapenabled.visible == draft.rollkind.visible)
 	assert(draft.rollcap_label.visible == draft.rollkind.visible)
+	assert(draft.poolchoice.visible == (kind == "cost" or kind == "gain") and draft.poolchoice_label.visible == draft.poolchoice.visible)
 	assert(draft.unit.visible == draft.duration.visible and draft.builder.visible == draft.duration.visible)
 	assert(draft.duration_label.visible == draft.duration.visible)
 	assert(draft.expression.right == (draft.duration.visible and -84 or -54))
 	assert(draft.condition.visible == (kind ~= "") and draft.when_label.visible == draft.condition.visible)
+end
+do
+	local chat, message = ChatManager, nil
+	ChatManager = {SystemMessage = function(text) message = text end}
+	group.parent.parent["traits.resourcelist"] = {{name="Big Stone"}, {name=" "}}
+	draft.loadPools()
+	local names = {}
+	for _,item in ipairs(draft.poolchoice.items) do table.insert(names, item.sValue) end
+	assert(table.concat(names, "|") == 'hp|fp|cp|"Big Stone"', table.concat(names, "|"))
+	draft.kind.setValue("cost")
+	draft.expression.setValue("1d+1")
+	for _,pool in ipairs({'"Big Stone"', "fp", "", "hp"}) do
+		draft.poolchoice.setValue(pool)
+		draft.addPool()
+		assert(draft.poolchoice.getValue() == "")
+	end
+	assert(draft.expression.getValue() == '1d+1 "Big Stone" then fp then hp', draft.expression.getValue())
+	draft.expression.setValue("")
+	draft.poolchoice.setValue("fp")
+	draft.addPool()
+	assert(draft.expression.getValue() == "1 fp")
+	draft.stepname.setValue("")
+	for text, expected in pairs({
+		["3"]="", ["fp"]="", ["3 mana"]="", ["3 fp hp"]="", ["-3 fp"]="", ['3 "Big Stone']="",
+		["3 fp on turn"]="timing", ["3 fp IF Prone"]="condition", ["[MOS] fp"]="brackets",
+	}) do
+		message = nil
+		draft.expression.setValue(text)
+		draft.save()
+		assert(message and closes == 0 and not nodes[group.path .. ".gurpsactions"], text)
+		assert(message:find(expected, 1, true), message)
+	end
+	draft.kind.setValue("")
+	draft.updateType()
+	group.parent.parent["traits.resourcelist"], ChatManager = nil, chat
+	print("PASS Cost and Gain steps offer pools in priority order and refuse text they cannot use")
 end
 draft.stepname.setValue("Check")
 draft.expression.setValue("")
@@ -1075,13 +1115,13 @@ aa.saveRollSelection(current, "abilitieslist", DB.getName(trick), "Trick")
 -- Repeat each type on one named NPC action and use the buttons independently.
 npcGroup.name = "Restoration"
 local focus = ability(npc, "abilitieslist", "Focus", 12)
-for _,kind in ipairs({"roll", "heal", "damage", "effect"}) do
+for _,kind in ipairs({"roll", "heal", "cost", "gain", "damage", "effect"}) do
 	local left, right = aa.addAction(npcGroup, kind), aa.addAction(npcGroup, kind)
 	assert(left ~= right and power.getActionButtonIcons(left) == power.getActionButtonIcons(right))
 	if kind == "roll" then
 		aa.saveRollSelection(left, "abilitieslist", DB.getName(trick), "Trick")
 		aa.saveRollSelection(right, "abilitieslist", DB.getName(focus), "Focus")
-	elseif kind == "heal" then
+	elseif ActionPool.isPoolType(kind) then
 		left.expression, right.expression = "1d HP", "2 FP"
 	elseif kind == "damage" then
 		left.expression, right.expression = "1d burn", "2d cr"
@@ -1096,7 +1136,7 @@ for _,kind in ipairs({"roll", "heal", "damage", "effect"}) do
 		button.onHover(true)
 		tooltips[i] = child.execute.tooltip
 		button.onButtonPress()
-		assert(actor == npc and result.sType == (kind == "roll" and "ability" or kind))
+		assert(actor == npc and result.sType == (({roll="ability", heal="gain"})[kind] or kind))
 		if kind == "effect" then assert(result.nMod == part.duration) end
 	end
 	assert(tooltips[1] ~= tooltips[2], kind)

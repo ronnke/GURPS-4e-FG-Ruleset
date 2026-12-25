@@ -188,7 +188,7 @@
 	<script name="ActionRanged" file="scripts/manager_action_ranged.lua" />
 	<script name="ActionDefense" file="scripts/manager_action_defense.lua" />
 	<script name="ActionDamage" file="scripts/manager_action_damage.lua" />
-	<script name="ActionHeal" file="scripts/manager_action_heal.lua" />
+	<script name="ActionPool" file="scripts/manager_action_pool.lua" />
 	<script name="AbilityActionManager" file="scripts/manager_ability_action.lua" />
 	<script name="ContestManager" file="scripts/manager_contest.lua" />
 	<script name="ContestPromptManager" file="scripts/manager_contest_prompt.lua" />

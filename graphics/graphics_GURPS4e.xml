@@ -45,6 +45,8 @@
 	<icon name="button_action_execute" file="graphics/buttons/button_action_execute.png" />
 	<icon name="button_action_execute_down" file="graphics/buttons/button_action_execute_down.png" />
 
+	<icon name="button_action_cost" file="graphics/buttons/button_action_cost.png" />
+	<icon name="button_action_cost_down" file="graphics/buttons/button_action_cost_down.png" />
 	<icon name="button_action_parry" file="graphics/buttons/button_action_parry.png" />
 	<icon name="button_action_parry_down" file="graphics/buttons/button_action_parry_down.png" />
 
@@ -114,6 +116,7 @@
 	<icon name="action_blank" file="graphics/icons/action_blank.png" />
 	<icon name="action_dice" file="graphics/icons/action_dice.png" />
 	<icon name="action_heal" file="graphics/icons/action_heal.png" />
+	<icon name="action_cost" file="graphics/icons/action_cost.png" />
 	<icon name="action_sequence" file="graphics/icons/action_sequence.png" />
 
 	<icon name="field_rollable" file="graphics/icons/field_rollable.png" />

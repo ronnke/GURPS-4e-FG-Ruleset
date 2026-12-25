@@ -12,7 +12,7 @@ EffectManagerGURPS4e.onInit()
 ActionEffect.onTabletopInit()
 SequenceThrowManager.onInit()
 for _,manager in ipairs({ActionGeneral, ActionAbility, ActionMelee, ActionRanged, ActionDefense,
-	ActionDamage, ActionHeal, ActionReaction, ActionInitiative, ActionInjury}) do
+	ActionDamage, ActionPool, ActionReaction, ActionInitiative, ActionInjury}) do
 	manager.onInit()
 end
 local types = {
@@ -28,8 +28,9 @@ for kind in pairs(GameSystem.actions) do
 		assert(ActionsManager.getResultHandler(kind) == EffectManagerGURPS4e.onEffectDiceRoll)
 	elseif kind == "followup" then
 		assert(ActionsManager.getResultHandler(kind) == SequenceThrowManager.onThrown)
-	elseif kind == "heal" then
-		assert(not ActionsManager.getModHandler(kind) and ActionsManager.getResultHandler(kind) == ActionHeal.onRoll)
+	elseif ActionPool.isPoolType(kind) then
+		local handler = kind == "heal" and ActionPool.onHealRoll or ActionPool.onRoll
+		assert(not ActionsManager.getModHandler(kind) and ActionsManager.getResultHandler(kind) == handler)
 	elseif kind == "effect" then
 		assert(ActionsManager.getResultHandler(kind) == ActionEffect.onEffect)
 	elseif kind ~= "table" then
@@ -142,7 +143,7 @@ do
 end
 print("PASS check, attack and initiative chat, hidden targets and defense timing")
 
-for _,m in ipairs({ActionDamage, ActionHeal, ActionInitiative}) do
+for _,m in ipairs({ActionDamage, ActionPool, ActionInitiative}) do
 	assert(m.notifyApply and m.handleApply)
 	Session.IsHost = false
 	m.handleApply({sSourceNode="pc",sTargetNode="ct"})

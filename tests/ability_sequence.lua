@@ -139,7 +139,11 @@ local after = 0
 GameManager.setMultiKeyFunction("onActionPostResolve", "ability", function() after = after + 1 end)
 GameManager.setFunction("onActionGetRoll", function(_, _, entry) return entry.other end)
 ActionAbility.onInit()
-ActionHeal.onInit()
+do
+	local parse = EffectManager.parseEffectCompSimple
+	EffectManager.parseEffectCompSimple = function(s) return EffectAmountManager.parseEffectCompSimple(s, parse) end
+end
+ActionPool.onInit()
 ActionDamage.onInit()
 ActionsManagerGURPS4e.onInit()
 local uses = 0
@@ -167,7 +171,7 @@ end
 local results = {}
 local abilityResult = ActionAbility.onRoll
 ActionAbility.onRoll = noop
-for _,kind in ipairs({"ability", "heal", "damage", "effect"}) do
+for _,kind in ipairs({"ability", "cost", "gain", "damage", "effect"}) do
 	ActionsManager.registerResultHandler(kind, function(...)
 		if results[kind] then return results[kind](...) end
 	end)
@@ -233,10 +237,10 @@ end
 seq.onCheck(pc, cast.roll)
 assert(pool.resource_level == 7 and #thrown == 2)
 flush()
-assert(step("heal", pc).targets[1] == a)
+assert(step("gain", pc).targets[1] == a)
 flush()
 assert(#thrown == 1)
-assert(step("heal", pc).targets[1] == b)
+assert(step("gain", pc).targets[1] == b)
 flush()
 local linked = step("effect", pc)
 assert(linked.roll.nMod == 3 and #linked.targets == 2)
@@ -267,7 +271,7 @@ do
 	step("ability", pc, 18) -- later failure cannot replace the successful opener
 	flush()
 	assert(currentContext() == success and success.tOpening.nMOS == 0)
-	assert(step("heal", pc).targets[1] == a)
+	assert(step("gain", pc).targets[1] == a)
 	flush()
 	assert(not seq.getCurrentStep(pc, firstStep))
 	local failure = currentContext()
@@ -315,7 +319,7 @@ do
 			step("ability", pc, 10)
 			Session.IsHost, Session.UserName = true, "GM"
 			flush()
-			assert(step("heal", pc).targets[1]==(dropped or a))
+			assert(step("gain", pc).targets[1]==(dropped or a))
 			flush()
 			idle()
 			Session.IsHost, Session.UserName = host, host and "GM" or "Pat"
@@ -323,15 +327,15 @@ do
 		ActionsManager.actionDrop(dragRun(bless), b)
 		Session.IsHost, Session.UserName = true, "GM"
 		flush()
-		assert(step("heal", pc).targets[1]==b)
+		assert(step("gain", pc).targets[1]==b)
 		flush()
 		idle()
 	end
 	ActionsManager.actionDrop(dragRun(both), b)
 	flush()
-	assert(step("heal", pc).targets[1]==b)
+	assert(step("gain", pc).targets[1]==b)
 	flush()
-	assert(step("heal", pc).targets[1]==pc)
+	assert(step("gain", pc).targets[1]==pc)
 	flush()
 	idle()
 	local drag = dragRun(shot)
@@ -431,7 +435,7 @@ do
 	local before = #warnings
 	seq.start(action)
 	assert(#warnings == before + 1 and warnings[#warnings] == "gurps_action_margin_missing")
-	assert(step("heal", pc).targets[1] == a)
+	assert(step("gain", pc).targets[1] == a)
 	flush()
 	idle()
 	table.insert(action.gurpsactions, {path="id-0", type="roll", level=13})
@@ -440,7 +444,7 @@ do
 	step("ability", pc, 8)
 	flush()
 	assert(#warnings == before + 2 and warnings[#warnings] == "gurps_action_margin_invalid")
-	assert(step("heal", pc).targets[1] == a)
+	assert(step("gain", pc).targets[1] == a)
 	flush()
 	idle()
 	print("PASS unavailable and invalid margins skip only their effect and the next action executes")
@@ -451,7 +455,7 @@ do
 		step("ability", pc, 8)
 		flush()
 		assert(warnings[#warnings] == "gurps_action_victory_missing")
-		assert(step("heal", pc).targets[1] == a)
+		assert(step("gain", pc).targets[1] == a)
 		flush()
 		idle()
 	end
@@ -466,7 +470,7 @@ do
 	local restore = {path="id-2", type="heal", expression="1 HP"}
 	local action = node(pc.path .. ".combat.actionlist.id-duration", {parent=pc, gurpsactions={mark,restore}})
 	local function expectHeal()
-		assert(step("heal", pc).targets[1] == a)
+		assert(step("gain", pc).targets[1] == a)
 		flush()
 		idle()
 	end
@@ -582,7 +586,7 @@ do
 		assert((not not effectRoll.roll.bSecret) == (not not secret))
 		flush()
 		assert(currentContext() == context)
-		assert(step("heal", pc).targets[1] == pc)
+		assert(step("gain", pc).targets[1] == pc)
 		flush()
 		if not more then idle() end
 		return context
@@ -754,7 +758,7 @@ do
 			flush()
 			assert(step("ability",pc,17).roll.nTarget == 11)
 			flush()
-			assert(step("heal",pc).targets[1] == pc)
+			assert(step("gain",pc).targets[1] == pc)
 			flush()
 			assert(currentContext() == context and step("damage",pc,4).targets[1] == opponent)
 			flush()
@@ -763,6 +767,42 @@ do
 		checkSuccess(b,4,1)
 		idle()
 		print("PASS multi-target sheet casts apply opponent-specific modifiers, amounts and durations and repeat Self effects, heals, Rolls and damage")
+		do
+			local level, message = pool.resource_level, EffectManager.message
+			EffectManager.message = noop
+			results.cost = ActionPool.onRoll
+			spellAction.gurpsactions = {contest,
+				{path="id-3", type="cost", expression='4 "Mana"', condition="success", seqtarget="self"},
+				{path="id-4", type="effect", expression="Won", condition="success"},
+				{path="id-5", type="cost", expression='1 "Mana"', condition="failure", seqtarget="self"}}
+			local function castAtBoth(one, two)
+				targets, pool.resource_level = {a,b}, 7
+				ActionsManagerGURPS4e.performAction(nil, pc, sheetRoll())
+				step("ability",pc,9)
+				step("ability",pc,9)
+				flush()
+				step("ability",a,one)
+				step("ability",b,two)
+				flush()
+			end
+			castAtBoth(12, 12)
+			step("cost",pc)
+			assert(pool.resource_level == 3 and step("effect",pc).targets[1] == a)
+			flush()
+			step("cost",pc)
+			assert(pool.resource_level == 3 and #thrown == 0, "an unpaid cost did not stop its own contest")
+			flush()
+			idle()
+			castAtBoth(3, 12)
+			step("cost",pc)
+			assert(pool.resource_level == 6)
+			step("cost",pc)
+			assert(pool.resource_level == 2 and step("effect",pc).targets[1] == b)
+			flush()
+			idle()
+			pool.resource_level, EffectManager.message, results.cost = level, message, nil
+			print("PASS each opponent of a contest charges the caster once and an unpaid cost stops only that contest")
+		end
 		spellAction.gurpsactions, EffectManagerGURPS4e.getEffectComps = steps, oldEffects
 
 		contest.contestmode, contest.contestcapenabled, contest.contestcap = "resist", 1, 16
@@ -1986,7 +2026,7 @@ do
 					assert(thrown[1].roll.sGurpsUse and not thrown[1].roll.sGurpsContest)
 					step("ability",defender,10)
 					flush()
-					step("heal",defender)
+					step("gain",defender)
 					flush()
 					idle()
 					ActorManager.resolveActor = resolve
@@ -2601,7 +2641,7 @@ do
 		finishPlayerCheck(tower)
 		if expected then
 			assert(currentContext().tOpening.nMOS == 4)
-			local linked = step("heal", pc)
+			local linked = step("gain", pc)
 			assert(#linked.targets == 1 and linked.targets[1] == expected and pool.resource_level == 7)
 			flush()
 		else
@@ -2669,7 +2709,7 @@ do
 	local oldActions = spellAction.gurpsactions
 	local actions, injury = ActionsManagerGURPS4e, InjuryManager
 	local oldMessage, oldOutput, oldRoll = actions.createActionMessage, actions.outputRollMessage, Utility.getDiceTotal
-	local oldHeal, oldDamage, oldDead = injury.applyHealing, injury.queueDamageEntry, ActionInjury.isDead
+	local oldGive, oldDamage, oldDead = PoolManager.give, injury.queueDamageEntry, ActionInjury.isDead
 	local oldName, oldFaction = ActorManager.resolveDisplayName, ActorManager.isFaction
 	local applied, reported = {}, 0
 	actions.createActionMessage = function() return {text="test"} end
@@ -2677,9 +2717,9 @@ do
 	ActorManager.resolveDisplayName = function() return "target" end
 	ActorManager.isFaction, ActionInjury.isDead = yes, no
 	Utility.getDiceTotal = function() return 4 end
-	injury.applyHealing = function(target, _, n) assert(n == 4); table.insert(applied, target) end
+	PoolManager.give = function(payment) assert(payment.tParts[1].nTotal == 4); table.insert(applied, payment.rActor) end
 	injury.queueDamageEntry = function(_, target) table.insert(applied, target) end
-	results.heal, results.damage = ActionHeal.onRoll, ActionDamage.onRoll
+	results.gain, results.damage = ActionPool.onRoll, ActionDamage.onRoll
 	local function cast(target)
 		targets = {target}
 		seq.start(spellAction)
@@ -2718,7 +2758,12 @@ do
 		node(a.path, a)
 		land = cast(a)
 		land()
-		assert(reported == chat + 1 and #outgoing > 0)
+		assert(reported == chat + 1)
+		if action == heal then
+			assert(#applied == before + 1 and table.remove(applied) == a, "a gain waits for a message")
+		else
+			assert(#outgoing > 0)
+		end
 		removeCT(a)
 		node(a.path, {})
 		flush()
@@ -2737,10 +2782,12 @@ do
 		spellAction.gurpsactions={action}
 		local before=#applied
 		local replay=cast(a)
-		withDisplayFailure(actions,"outputRollMessage",{action==heal and "healing" or "damage"},replay)
-		local apply=assert(outgoing[1])
-		assert(apply.msg.sGurpsStep and apply.msg.sGurpsRecipient)
-		table.insert(outgoing,2,UtilityManager.copyDeep(apply))
+		withDisplayFailure(actions,"outputRollMessage",{action==heal and "pool" or "damage"},replay)
+		if action ~= heal then
+			local apply=assert(outgoing[1])
+			assert(apply.msg.sGurpsStep and apply.msg.sGurpsRecipient)
+			table.insert(outgoing,2,UtilityManager.copyDeep(apply))
+		end
 		flush()
 		idle()
 		replay()
@@ -2832,9 +2879,9 @@ do
 	pool.resource_level = balance
 	effect.expression = "Light; PER: 1"
 	EffectManager.addEffectByTable, ActorManager.hasCT, results.effect = oldAdd, oldCT, nil
-	results.heal, results.damage = nil, nil
+	results.gain, results.damage = nil, nil
 	actions.createActionMessage, actions.outputRollMessage, Utility.getDiceTotal = oldMessage, oldOutput, oldRoll
-	injury.applyHealing, injury.queueDamageEntry, ActionInjury.isDead = oldHeal, oldDamage, oldDead
+	PoolManager.give, injury.queueDamageEntry, ActionInjury.isDead = oldGive, oldDamage, oldDead
 	ActorManager.resolveDisplayName, ActorManager.isFaction = oldName, oldFaction
 	spellAction.gurpsactions, heal.expression = oldActions, "2 HP"
 end
@@ -3141,7 +3188,7 @@ do
 		ActionsManager.handleResolution(late.roll, pc, {})
 		flush()
 		if #selected == 2 then
-			assert(step("heal", pc).targets[1] == b)
+			assert(step("gain", pc).targets[1] == b)
 			flush()
 			local nextStep = step("effect", pc)
 			assert(#nextStep.targets == 1 and nextStep.targets[1] == b)
@@ -3152,7 +3199,7 @@ do
 		seq.start(spellAction)
 		step("ability", pc, 9)
 		flush()
-		assert(pool.resource_level == 7 and step("heal", pc).targets[1] == b)
+		assert(pool.resource_level == 7 and step("gain", pc).targets[1] == b)
 		flush()
 		step("effect", pc)
 		flush()
@@ -3171,7 +3218,7 @@ do
 		flush()
 	end
 	local function finish(expected)
-		for _,kind in ipairs({"heal", "effect"}) do
+		for _,kind in ipairs({"gain", "effect"}) do
 			local result = step(kind, pc)
 			assert(#result.targets == 1 and result.targets[1] == expected)
 			flush()
@@ -3257,7 +3304,7 @@ do
 	seq.start(spellAction)
 	step("ability", pc, 9)
 	flush()
-	assert(step("heal", pc).targets[1] == b)
+	assert(step("gain", pc).targets[1] == b)
 	flush()
 	assert(seen == 2)
 	idle()
@@ -3280,7 +3327,7 @@ pool.resource_level = 0
 seq.start(spellAction)
 step("ability", pc, 8)
 flush()
-assert(step("heal", pc).targets[1] == b)
+assert(step("gain", pc).targets[1] == b)
 flush()
 step("effect", pc)
 flush()
@@ -3344,7 +3391,7 @@ deliver()
 seq.handleResult(result)
 assert(pool.resource_level == 7 and #thrown == 1)
 assert(currentContext().tOpening.nMOS == 5 and currentContext().sUse == result.sUse)
-step("heal", pc)
+step("gain", pc)
 flush()
 assert(currentContext().tOpening.nMOS == 5)
 step("effect", pc)
@@ -3363,7 +3410,7 @@ Input.isControlPressed = yes
 seq.start(spellAction)
 assert(step("ability", pc, 9).roll.bSecret)
 flush()
-assert(step("heal", pc).roll.bSecret)
+assert(step("gain", pc).roll.bSecret)
 flush()
 assert(step("effect", pc).roll.bSecret)
 flush()
@@ -3403,10 +3450,10 @@ useSteps({heal, {path = "id-5", type = "heal", expression = "3 FP", condition = 
 seq.start(spellAction)
 step("ability", pc, 9)
 flush()
-assert(step("heal", pc).targets[1] == pc)
+assert(step("gain", pc).targets[1] == pc)
 flush()
 assert(#thrown == 1, "self-targeted step was advanced twice")
-step("heal", pc)
+step("gain", pc)
 flush()
 step("effect", pc)
 flush()
@@ -3421,7 +3468,7 @@ seq.start(spellAction)
 step("ability", pc, 8)
 flush()
 ModifierStack.setFreeAdjustment(4)
-assert(step("heal", pc).roll.nMod == 2)
+assert(step("gain", pc).roll.nMod == 2)
 flush()
 assert(step("effect", pc).roll.nMod == 3)
 flush()
@@ -3496,7 +3543,7 @@ seq.start(spellAction)
 step("ability", pc, 9)
 flush()
 assert(#thrown == 1)
-step("heal", pc)
+step("gain", pc)
 flush()
 idle()
 print("PASS synchronous effects wait for native delayed updates")
@@ -3506,7 +3553,7 @@ useSteps({heal})
 seq.start(spellAction)
 step("ability", pc, 9)
 flush()
-assert(step("heal",pc).targets[1] == a and pool.resource_level == 7)
+assert(step("gain",pc).targets[1] == a and pool.resource_level == 7)
 flush()
 idle()
 useSteps({heal}, "self")
@@ -3519,7 +3566,7 @@ idle()
 seq.start(spellAction)
 step("ability",pc,8)
 flush()
-assert(step("heal",pc).targets[1] == pc)
+assert(step("gain",pc).targets[1] == pc)
 flush()
 idle()
 print("PASS self-target validation rejects altered targets")
@@ -3530,7 +3577,7 @@ OptionsManager.isOption = function(k, v) return k == "REVL" and v == "off" end
 seq.start(spellAction)
 step("ability", pc, 10)
 flush()
-assert(step("heal", pc).roll.bSecret)
+assert(step("gain", pc).roll.bSecret)
 flush()
 idle()
 print("PASS GM reveal option protects linked effects")
@@ -3546,7 +3593,7 @@ do
 	deliver()
 	assert(#outgoing == 0)
 	flush()
-	assert(not step("heal", pc).roll.bSecret)
+	assert(not step("gain", pc).roll.bSecret)
 	flush()
 	assert(not step("effect", pc).roll.bSecret)
 	flush()
@@ -3555,14 +3602,14 @@ do
 
 	a.owner = nil
 	local casterCT = records[pc.ct]
-	for _,hideAt in ipairs({"ability", "heal"}) do
+	for _,hideAt in ipairs({"ability", "gain"}) do
 		seq.start(spellAction)
 		casterCT.hidden = hideAt == "ability"
 		step("ability", pc, 9)
 		flush()
 		assert((thrown[1].roll.bSecret or false) == casterCT.hidden)
-		casterCT.hidden = hideAt == "heal"
-		step("heal", pc)
+		casterCT.hidden = hideAt == "gain"
+		step("gain", pc)
 		flush()
 		assert(step("effect", pc).roll.bSecret)
 		casterCT.hidden = nil
@@ -3576,7 +3623,7 @@ print("PASS caster visibility across player casts, waits and queued effects")
 -- Follow-up dice belong to whoever started the sequence, though the host throws them all.
 do
 	local original, savedTargets = spellAction.gurpsactions, targets
-	local oldHeal, oldDamage, oldDead = InjuryManager.applyHealing, InjuryManager.queueDamageEntry, ActionInjury.isDead
+	local oldGive, oldDamage, oldDead = PoolManager.give, InjuryManager.queueDamageEntry, ActionInjury.isDead
 	local oldBase, oldSend, oldName = ChatManager.createBaseMessage, Comm.deliverChatMessage, ActorManager.resolveDisplayName
 	local oldAdd, oldCT = EffectManager.addEffectByTable, ActorManager.hasCT
 	local oldTotal = Utility.getDiceTotal
@@ -3585,11 +3632,11 @@ do
 	Comm.deliverChatMessage = function(msg) table.insert(messages, msg) end
 	ActorManager.resolveDisplayName, ActorManager.hasCT, ActionInjury.isDead = function() return "actor" end, yes, no
 	Utility.getDiceTotal = function(dice) return dice.total or 0 end
-	InjuryManager.applyHealing = function(_, _, _, _, bPrivate) private.heal = bPrivate end
+	PoolManager.give = function(payment) private.gain = payment.bPrivate or false end
 	InjuryManager.queueDamageEntry = function(_, _, roll) private.damage = roll.bPrivateResult end
 	EffectManager.addEffectByTable = function(_, data) private.effect = data.nGMOnly == 1 end
-	results.ability, results.heal, results.damage, results.effect =
-		abilityResult, ActionHeal.onRoll, ActionDamage.onRoll, ActionEffect.onEffect
+	results.ability, results.gain, results.damage, results.effect =
+		abilityResult, ActionPool.onRoll, ActionDamage.onRoll, ActionEffect.onEffect
 	spellAction.gurpsactions = {
 		{path="id-1", type="roll", level=11},
 		{path="id-2", type="heal", expression="1d HP", seqtarget="self"},
@@ -3606,7 +3653,7 @@ do
 		Session.IsHost, Session.UserName = true, "GM"
 		a.hidden = hideTargetFrom == "opening"
 		flush()
-		for _,kind in ipairs({"ability", "heal", "damage", "effect"}) do
+		for _,kind in ipairs({"ability", "gain", "damage", "effect"}) do
 			local before = #messages
 			local target = thrown[1].targets and thrown[1].targets[1]
 			thrown[1].roll = hiddenThrow(pc, target, thrown[1].roll, 4)
@@ -3624,15 +3671,15 @@ do
 		return private
 	end
 	local shown = run(true)
-	assert(shown.heal == false and shown.damage == false and shown.effect == false, "GM dice hid a player's follow-up")
+	assert(shown.gain == false and shown.damage == false and shown.effect == false, "GM dice hid a player's follow-up")
 	for _,hidden in ipairs({run(false), run(true, "opening"), run(true, "second")}) do
-		assert(hidden.heal == true and hidden.damage == true and hidden.effect == true, "private follow-up leaked")
+		assert(hidden.gain == true and hidden.damage == true and hidden.effect == true, "private follow-up leaked")
 	end
 	OptionsManager.isOption = no
-	results.ability, results.heal, results.damage, results.effect = nil, nil, nil, nil
+	results.ability, results.gain, results.damage, results.effect = nil, nil, nil, nil
 	EffectManager.addEffectByTable, ActorManager.hasCT, Utility.getDiceTotal = oldAdd, oldCT, oldTotal
 	ChatManager.createBaseMessage, Comm.deliverChatMessage, ActorManager.resolveDisplayName = oldBase, oldSend, oldName
-	InjuryManager.applyHealing, InjuryManager.queueDamageEntry, ActionInjury.isDead = oldHeal, oldDamage, oldDead
+	PoolManager.give, InjuryManager.queueDamageEntry, ActionInjury.isDead = oldGive, oldDamage, oldDead
 	spellAction.gurpsactions, targets = original, savedTargets
 	print("PASS checks, healing, damage and effects follow the player who started the sequence while GM dice are hidden")
 end
@@ -3641,7 +3688,7 @@ end
 -- A connected player throws the follow-up dice. The host prepares each roll and applies the result.
 do
 	local original, savedTargets, savedUsers, savedIdentities = spellAction.gurpsactions, targets, activeUsers, identities.Pat
-	local oldHeal, oldDamage, oldDead = InjuryManager.applyHealing, InjuryManager.queueDamageEntry, ActionInjury.isDead
+	local oldGive, oldDamage, oldDead = PoolManager.give, InjuryManager.queueDamageEntry, ActionInjury.isDead
 	local oldBase, oldSend, oldName = ChatManager.createBaseMessage, Comm.deliverChatMessage, ActorManager.resolveDisplayName
 	local oldTotal = Utility.getDiceTotal
 	local log, mods = {}, 0
@@ -3653,10 +3700,10 @@ do
 		for _,die in ipairs(dice) do total = total + (type(die) == "table" and die.value or 0) end
 		return total
 	end
-	InjuryManager.applyHealing = function(actor, pool, amount, _, bPrivate) table.insert(log, {"heal", actor, amount, bPrivate}) end
+	PoolManager.give = function(payment) table.insert(log, {"gain", payment.rActor, payment.tParts[1].nTotal, payment.bPrivate or false}) end
 	InjuryManager.queueDamageEntry = function(_, actor, roll) table.insert(log, {"damage", actor, roll.nTotal, roll.bPrivateResult}) end
-	ActionsManager.registerModHandler("heal", function() mods = mods + 1 end)
-	results.ability, results.heal, results.damage = abilityResult, ActionHeal.onRoll, ActionDamage.onRoll
+	ActionsManager.registerModHandler("gain", function() mods = mods + 1 end)
+	results.ability, results.gain, results.damage = abilityResult, ActionPool.onRoll, ActionDamage.onRoll
 	local check = {type="roll", level=11}
 	local restore = {type="heal", expression="1d+1 HP", seqtarget="self"}
 	local burn = {type="damage", expression="2d burn", seqtarget="targets"}
@@ -3761,21 +3808,48 @@ do
 		answer(land(throw(msg), 3, 3, 3))
 		assert(log[1][2].dice[1].value == 3 and not log[1][2].secret)
 		msg = request()
-		assert(msg.sKind == "heal" and msg.sDice == "d6")
+		assert(msg.sKind == "gain" and msg.sDice == "d6")
 		answer(land(throw(msg), 5))
 		msg = request()
 		assert(msg.sKind == "damage" and msg.sDice == "d6,d6" and msg.sDamageType == "burn")
 		answer(land(throw(msg), 4, 6))
 		assert(#outgoing == 0, "a fixed amount was sent to the player")
-		step("heal", pc)
+		step("gain", pc)
 		flush()
 		settled()
-		assert(kinds() == "chat chat heal chat damage chat heal", kinds())
+		assert(kinds() == "chat chat gain chat damage chat gain", kinds())
 		assert(log[3][2] == pc and log[3][3] == 6 and log[5][2] == a and log[5][3] == 10 and log[7][3] == 3)
 		assert(not log[3][4] and not log[5][4])
 	end
 	OptionsManager.isOption = no
 	print("PASS the player throws each check, heal and damage roll and the GM applies them in chat order")
+
+	do
+		local pay = PoolManager.pay
+		results.cost = ActionPool.onRoll
+		for _,canPay in ipairs({true, false}) do
+			PoolManager.pay = function(payment)
+				table.insert(log, {"cost", payment.rActor, payment.tParts[1].nTotal, payment.bPrivate or false})
+				return canPay
+			end
+			begin({{path="id-1", type="cost", expression='1d+1 "Mana" then fp', seqtarget="self"}, restore})
+			local msg = request()
+			assert(msg.sKind == "cost" and msg.sDice == "d6")
+			local thrownDice = land(throw(msg), 4)
+			answer(thrownDice)
+			assert(kinds() == "chat cost" and log[2][2] == pc and log[2][3] == 5 and not log[2][4], kinds())
+			if canPay then
+				answer(land(throw(request()), 2))
+				assert(kinds() == "chat cost chat gain")
+			end
+			settled()
+			handlers[thrownDice.type](thrownDice)
+			assert(#log == (canPay and 4 or 2), "replayed dice paid twice")
+			settled()
+		end
+		PoolManager.pay, results.cost = pay, nil
+		print("PASS dice thrown by a player pay a cost once and an unpaid cost stops the later steps")
+	end
 
 	begin({burn, restore}, {a, b})
 	local first, second = request(), request()
@@ -3839,9 +3913,9 @@ do
 		player(function() ActionsManager.handleResolution(roll, nil, {}) end)
 		assert(table.remove(outgoing, 1).msg.type == core.OOB_MSGTYPE_ACTION_ROLL_COMPLETE and #outgoing == 0)
 		activeUsers, identities.Pat = {"Pat"}, {"id-1"}
-		hostStep("heal", 4)
+		hostStep("gain", 4)
 		play(2)
-		assert(kinds() == "chat heal chat heal" and log[2][3] == 5 and log[4][3] == 3, name)
+		assert(kinds() == "chat gain chat gain" and log[2][3] == 5 and log[4][3] == 3, name)
 		settled()
 	end
 	warnings = {}
@@ -3869,7 +3943,7 @@ do
 	assert(submitted.submitted == 1 and #outgoing == 0, "submitting the dice stopped the sequence")
 	leave.command()
 	take("withdraw", "Pat")
-	hostStep("heal", 2)
+	hostStep("gain", 2)
 	begin({restore})
 	submitted = manualEntry(throw(request()))
 	leave.command()
@@ -3877,7 +3951,7 @@ do
 	player(handlers[taken.type], taken)
 	player(submitted.processOK)
 	assert(submitted.closed and submitted.submitted == 0 and #outgoing == 0, "a withdrawn roll was submitted")
-	hostStep("heal", 2)
+	hostStep("gain", 2)
 	settled()
 	begin({restore, burn})
 	local cleared = land(throw(request()), 3)
@@ -3902,7 +3976,7 @@ do
 	a.hidden = true
 	answer(flying)
 	assert(log[1][2].secret and log[2][4] == true, "a hidden target's result was public")
-	assert(hostStep("heal", 2).bSecret and log[4][4] == true)
+	assert(hostStep("gain", 2).bSecret and log[4][4] == true)
 	a.hidden = nil
 	settled()
 	begin({burn})
@@ -3926,30 +4000,30 @@ do
 	a.hidden = nil
 	settled()
 	begin({restore}, nil, true)
-	assert(hostStep("heal", 2).bSecret)
+	assert(hostStep("gain", 2).bSecret)
 	settled()
 	restore.path, spellAction.gurpsactions = "id-1", {restore}
 	seq.start(spellAction)
 	step("ability", pc, 8)
 	flush()
-	hostStep("heal", 2)
+	hostStep("gain", 2)
 	settled()
 	print("PASS secret rolls, hidden combatants and sequences the GM starts stay with the GM")
 
 	flush = fullFlush
-	ActionsManager.unregisterModHandler("heal")
-	results.ability, results.heal, results.damage = nil, nil, nil
+	ActionsManager.unregisterModHandler("gain")
+	results.ability, results.gain, results.damage = nil, nil, nil
 	Utility.getDiceTotal, ChatManager.createBaseMessage, Comm.deliverChatMessage = oldTotal, oldBase, oldSend
 	ActorManager.resolveDisplayName, ActionInjury.isDead = oldName, oldDead
-	InjuryManager.applyHealing, InjuryManager.queueDamageEntry = oldHeal, oldDamage
+	PoolManager.give, InjuryManager.queueDamageEntry = oldGive, oldDamage
 	spellAction.gurpsactions, targets, activeUsers, identities.Pat = original, savedTargets, savedUsers, savedIdentities
 end
 
 -- A previous queue token on a copied roll must not bypass normal modifiers.
 OptionsManager.isOption = no
-local copied = ActionHeal.getRoll("Restore", "", "2 HP")
+local copied = ActionPool.getRoll("heal", "Restore", "", "2 HP")
 local manualResults = 0
-results.heal = function(_, target, roll)
+results.gain = function(_, target, roll)
 	assert(target == a and not roll.sGurpsStep and not roll.sGurpsRecipient and not roll.bGurpsPlayerDice)
 	manualResults = manualResults + 1
 end
@@ -3957,10 +4031,10 @@ copied.sGurpsStep = "gurpslinked1"
 copied.sGurpsRecipient = "old"
 copied.bGurpsPlayerDice = true
 ModifierStack.setFreeAdjustment(3)
-ActionsManager.actionDirect(pc, "heal", {copied}, {{a}})
-assert(step("heal", pc).roll.nMod == 5)
+ActionsManager.actionDirect(pc, "gain", {copied}, {{a}})
+assert(step("gain", pc).roll.nMod == 5)
 assert(manualResults == 1)
-results.heal = nil
+results.gain = nil
 flush()
 assert(ModifierStack.getSum() == 0)
 idle()
@@ -3982,7 +4056,7 @@ for _,kind in ipairs({"skill", "spell", "power", "other"}) do
 	local check = step("ability", pc, 7)
 	assert(check.roll.sKind == kind:upper())
 	flush()
-	assert(#thrown == 1 and step("heal",pc).targets[1] == pc)
+	assert(#thrown == 1 and step("gain",pc).targets[1] == pc)
 	flush()
 	idle()
 end
@@ -4010,7 +4084,7 @@ do
 	local extra = step("ability", pc, 8).roll
 	assert(extra.sKind == "SPELL" and extra.sAbilityNode == spell.path and extra.nTarget == 13 and extra.nMod == 2)
 	flush()
-	assert(step("heal", pc).targets[1] == pc)
+	assert(step("gain", pc).targets[1] == pc)
 	flush()
 	idle()
 	assert(not opening.rolllist and not follow.rollref and follow.expression == " reSTORE ")
@@ -4058,7 +4132,7 @@ do
 	pressRun(action)
 	step("ability", pc, 10)
 	flush()
-	assert(step("heal", pc).targets[1] == pc)
+	assert(step("gain", pc).targets[1] == pc)
 	flush()
 	local extra = step("ability", pc, 9).roll
 	assert(extra.nTarget == 13 and extra.sTargetDesc == "Focus")
@@ -4069,7 +4143,7 @@ do
 	assert(step("ability", pc, 10).roll.nTarget == 11)
 	Session.IsHost, Session.UserName = true, "GM"
 	flush()
-	assert(step("heal", pc).targets[1] == pc)
+	assert(step("gain", pc).targets[1] == pc)
 	flush()
 	step("ability", pc, 9)
 	flush()
@@ -4099,7 +4173,7 @@ do
 	for _,selected in ipairs({{a,b}, {}}) do
 		targets = selected
 		pressRun(action)
-		assert(step("heal", pc).targets[1] == pc)
+		assert(step("gain", pc).targets[1] == pc)
 		flush()
 		assert(step("effect", pc).targets[1] == pc)
 		flush()
@@ -4107,7 +4181,7 @@ do
 	end
 	targets, mark.seqtarget = {a,b}, "targets"
 	pressRun(action)
-	assert(step("heal", pc).targets[1] == pc)
+	assert(step("gain", pc).targets[1] == pc)
 	flush()
 	local recipients = step("effect", pc).targets
 	assert(#recipients == 2 and recipients[1] == a and recipients[2] == b)
@@ -4182,9 +4256,9 @@ do
 		pressRun(ordered)
 		assert(step("ability", pc, 8).roll.nTarget == 14)
 		flush()
-		assert(step("heal", pc).roll.sWeapon == "Early")
+		assert(step("gain", pc).roll.sWeapon == "Early")
 		flush()
-		assert(step("heal", pc).roll.sWeapon == "Late")
+		assert(step("gain", pc).roll.sWeapon == "Late")
 		flush()
 		idle()
 		pressRun(ordered)
@@ -4197,9 +4271,9 @@ do
 		pressRun(link)
 		assert(step("ability", pc, 8).roll.sAbilityNode == spell.path)
 		flush()
-		assert(step("heal", pc).roll.sWeapon == "Late")
+		assert(step("gain", pc).roll.sWeapon == "Late")
 		flush()
-		assert(step("heal", pc).roll.sWeapon == "Early")
+		assert(step("gain", pc).roll.sWeapon == "Early")
 		flush()
 		idle()
 		print("PASS saved step order controls opening checks and linked follow-ups and invalidates pending branch edits")
@@ -4226,7 +4300,7 @@ do
 			if button == "linkedability" then
 				assert(not check.sGurpsUse and not check.sGurpsAction)
 			else
-				assert(step("heal", a).targets[1] == a)
+				assert(step("gain", a).targets[1] == a)
 				flush()
 			end
 			idle()
@@ -4237,7 +4311,7 @@ do
 		seq.start(trait)
 		step("ability", a, 7)
 		flush()
-		assert(step("heal", a).targets[1] == a)
+		assert(step("gain", a).targets[1] == a)
 		flush()
 		idle()
 		print("PASS NPC Combat dice roll once while Run and the original ability trigger follow-ups")
@@ -4254,8 +4328,8 @@ do
 	local second = step("ability",pc,16)
 	assert(second.roll.sTargetDesc == "Focus" and #(second.targets or {}) == 0)
 	flush()
-	assert(step("heal",pc).roll.sWeapon == "Recovery")
-	step("heal",pc)
+	assert(step("gain",pc).roll.sWeapon == "Recovery")
+	step("gain",pc)
 	flush()
 	idle()
 	-- The first check alone determines the branch, even when the next check succeeds.
@@ -4278,7 +4352,7 @@ do
 	flush()
 	step("ability",a,9)
 	flush()
-	assert(step("heal",a).targets[1] == a)
+	assert(step("gain",a).targets[1] == a)
 	flush()
 	assert(not core.peekActorActionQueueData(a))
 	idle()
@@ -4312,7 +4386,7 @@ do
 	action.gurpsactions = {restore, skip}
 	seq.start(action)
 	assert(currentContext().sOutcome == "success" and not currentContext().tOpening)
-	assert(step("heal",pc).targets[1] == b)
+	assert(step("gain",pc).targets[1] == b)
 	flush()
 	idle()
 	-- A manual roll moved into first place must never become an opening check.
@@ -4320,7 +4394,7 @@ do
 	assert(seq.hasSequence(action))
 	seq.start(action)
 	assert(not currentContext().tOpening)
-	assert(step("heal",pc).targets[1] == b)
+	assert(step("gain",pc).targets[1] == b)
 	flush()
 	idle()
 	targets, action.gurpsactions = {}, {open, extra}
@@ -4362,7 +4436,7 @@ do
 	miss.expression, skip.expression = "Slow", "2 FP"
 	step("ability",pc,8)
 	flush()
-	step("heal",pc)
+	step("gain",pc)
 	flush()
 	idle()
 	seq.start(action)
@@ -4413,14 +4487,14 @@ do
 	ActionsManager.actionDirect(pc, "ability", {roll}, {{a}})
 	assert(step("ability",pc,8).roll.sGurpsTargets == a.path)
 	flush()
-	assert(step("heal",pc).targets[1] == a)
+	assert(step("gain",pc).targets[1] == a)
 	flush()
 	idle()
 	action.gurpsactions[1].seqtarget = "self"
 	RollableManager.getKind({rollable_button_spell=true}).roll(nil, nil, spell, pc)
 	step("ability",pc,8)
 	flush()
-	assert(step("heal",pc).targets[1] == pc)
+	assert(step("gain",pc).targets[1] == pc)
 	flush()
 	idle()
 	ModifierStack.getTargeting, targets = old, saved
@@ -4431,7 +4505,7 @@ do
 	button.roll(nil, nil, spell, pc)
 	step("ability",pc,8)
 	flush()
-	assert(step("heal",pc).targets[1] == pc)
+	assert(step("gain",pc).targets[1] == pc)
 	flush()
 	idle()
 	targets = {}
@@ -4464,7 +4538,7 @@ do
 	assert(#thrown == 2 and step("damage",pc).targets[1] == a)
 	assert(step("damage",pc).targets[1] == b)
 	flush()
-	assert(#thrown == 1 and step("heal",pc).targets[1] == pc)
+	assert(#thrown == 1 and step("gain",pc).targets[1] == pc)
 	flush()
 	local marked = step("effect",pc).targets
 	assert(#marked == 2 and marked[1] == a and marked[2] == b)
@@ -4490,7 +4564,7 @@ do
 	pressRun(action)
 	step("ability", pc, 8)
 	flush()
-	for _,kind in ipairs({"damage","heal","effect","effect"}) do
+	for _,kind in ipairs({"damage","gain","effect","effect"}) do
 		assert(step(kind, pc).targets[1] == pc)
 		flush()
 	end
@@ -4510,7 +4584,7 @@ do
 	pressRun(action)
 	step("ability", pc, 8)
 	flush()
-	assert(step("heal",pc).targets[1] == pc)
+	assert(step("gain",pc).targets[1] == pc)
 	flush()
 	assert(step("effect",pc).targets[1] == pc and pool.resource_level == 7)
 	flush()
@@ -4530,7 +4604,7 @@ do
 	seq.start(group)
 	assert(step("damage",pc).targets[1] == pc)
 	flush()
-	assert(step("heal",pc).targets[1] == b)
+	assert(step("gain",pc).targets[1] == b)
 	flush()
 	idle()
 	local oldChild = DB.getChild
@@ -4564,8 +4638,8 @@ do
 	seq.start(action)
 	step("ability",pc,17)
 	flush()
-	assert(step("heal",pc).targets[1] == a)
-	assert(step("heal",pc).targets[1] == b)
+	assert(step("gain",pc).targets[1] == a)
+	assert(step("gain",pc).targets[1] == b)
 	flush()
 	idle()
 	records[pc.path .. ".abilities.skilllist.id-bind"] = nil
@@ -4580,7 +4654,7 @@ end
 do
 	local actions, injury = ActionsManagerGURPS4e, InjuryManager
 	local oldControl, oldOption, oldAdd = Input.isControlPressed, OptionsManager.isOption, Comm.addChatMessage
-	local oldMessage, oldOutput, oldHeal, oldDamage = actions.createActionMessage, actions.outputRollMessage, injury.applyHealing, injury.queueDamageEntry
+	local oldMessage, oldOutput, oldGive, oldDamage = actions.createActionMessage, actions.outputRollMessage, PoolManager.give, injury.queueDamageEntry
 	local oldDisplay, oldDead, oldTotal = ActorManager.getDisplayName, ActionInjury.isDead, Utility.getDiceTotal
 	local recipients, oldIdentity = {}, ChatIdentityManager
 	ChatIdentityManager = {getActorAsset = noop, getDiceTowerAsset = noop}
@@ -4590,9 +4664,9 @@ do
 	actions.outputRollMessage = noop
 	ActorManager.getDisplayName, ActionInjury.isDead = identity, no
 	Utility.getDiceTotal = function(dice) return #dice > 0 and 2 or 0 end
-	injury.applyHealing = function(target) table.insert(recipients, target) end
+	PoolManager.give = function(payment) table.insert(recipients, payment.rActor) end
 	injury.queueDamageEntry = function(_, target) table.insert(recipients, target) end
-	results.heal, results.damage = ActionHeal.onRoll, ActionDamage.onRoll
+	results.gain, results.damage = ActionPool.onRoll, ActionDamage.onRoll
 	local oldApply, oldCT, oldFaction = EffectManager.addEffectByTable, ActorManager.hasCT, ActorManager.isFaction
 	ActorManager.hasCT, ActorManager.isFaction = yes, yes
 	local appliedEffect
@@ -4602,11 +4676,11 @@ do
 	end
 	results.effect = ActionEffect.onEffect
 	local tRolls = {
-		heal = {ActionHeal.getRoll("Restore", "", "2 HP")},
+		gain = {ActionPool.getRoll("heal", "Restore", "", "2 HP")},
 		damage = ActionDamage.getRolls(pc, "Restore", "", "1d burn"),
 		effect = {ActionEffect.getRoll(pc, {sName = "DX: 2", nDuration = 3}, {})},
 	}
-	for _,kind in ipairs({"heal", "damage", "effect"}) do
+	for _,kind in ipairs({"gain", "damage", "effect"}) do
 		Session.IsHost = false
 		actions.performMultiAction(nil, pc, kind, tRolls[kind], pc)
 		Session.IsHost = true
@@ -4631,10 +4705,10 @@ do
 	idle()
 	EffectManager.addEffectByTable, ActorManager.hasCT, ActorManager.isFaction = oldApply, oldCT, oldFaction
 	Input.isControlPressed, OptionsManager.isOption, Comm.addChatMessage = oldControl, oldOption, oldAdd
-	actions.createActionMessage, actions.outputRollMessage, injury.applyHealing, injury.queueDamageEntry = oldMessage, oldOutput, oldHeal, oldDamage
+	actions.createActionMessage, actions.outputRollMessage, PoolManager.give, injury.queueDamageEntry = oldMessage, oldOutput, oldGive, oldDamage
 	ActorManager.getDisplayName, ActionInjury.isDead, Utility.getDiceTotal = oldDisplay, oldDead, oldTotal
 	ChatIdentityManager = oldIdentity
-	results.heal, results.damage, results.effect = nil, nil, nil
+	results.gain, results.damage, results.effect = nil, nil, nil
 	print("PASS secret Self steps sent through the dice tower keep the acting character as recipient")
 	print("PASS native tower effects preserve the first modifier, posture name, duration and privacy")
 end
@@ -4669,7 +4743,7 @@ do
 		end
 		Session.IsHost, Session.UserName = true, "GM"
 		flush()
-		local result = step("heal", pc)
+		local result = step("gain", pc)
 		assert(result.roll.sWeapon == path and result.targets[1] == pc)
 		flush()
 		idle()
@@ -4691,7 +4765,7 @@ do
 			pressRun(action)
 			assert(step("ability", pc, 17).roll.sGurpsAction == action.path)
 			flush()
-			assert(step("heal", pc).targets[1] == pc)
+			assert(step("gain", pc).targets[1] == pc)
 			flush()
 			idle()
 			action.gurpsactions[1].seqtarget, targets = nil, {}
@@ -4708,7 +4782,7 @@ do
 			targets = {a}
 			step("ability", pc, 17)
 			flush()
-			assert(step("heal", pc).targets[1] == b)
+			assert(step("gain", pc).targets[1] == b)
 			flush()
 			idle()
 			targets = savedTargets
@@ -4781,7 +4855,7 @@ do
 	local function start()
 		targets, due, requests = {a}, true, 0
 		seq.start(action)
-		assert(step("heal", pc).targets[1] == a)
+		assert(step("gain", pc).targets[1] == a)
 		flush()
 	end
 	start()
@@ -4820,7 +4894,7 @@ do
 			node(pc.ct, {actor=pc})
 		end
 		cm.resolveWaiter(pc, true)
-		assert(#thrown == 1 and step("heal", pc).roll.sPool == "FP", "expected only the next surviving use")
+		assert(#thrown == 1 and step("gain", pc).roll.sPools == "FP", "expected only the next surviving use")
 		flush()
 		idle()
 	end
@@ -4831,7 +4905,7 @@ do
 	due = false
 	seq.start(nextAction)
 	cm.resolveWaiter(pc, true)
-	assert(#thrown == 1 and step("heal", pc).roll.sPool == "FP")
+	assert(#thrown == 1 and step("gain", pc).roll.sPools == "FP")
 	flush()
 	idle()
 	print("PASS a late consciousness success cannot restart a cleared sequence")
@@ -4854,7 +4928,149 @@ local built = 0
 PowerActionManagerCore.overrideActionType("heal", {fnGetGurpsRolls=function(n, data)
 	built = built + 1
 	assert(n == heal and data.rActor == pc and data.sName == "Restore")
-	return {ActionHeal.getRoll(data.sName, "", "1 HP")}
+	return {ActionPool.getRoll("heal", data.sName, "", "1 HP")}
 end})
 assert(#AbilityActionManager.getLinkedRolls(heal,pc,"Restore") == 1 and built == 1)
 print("PASS per-type extension metadata and single linked dispatch")
+
+do
+	local injury, resourceList = InjuryManager, pc["traits.resourcelist"]
+	local saved = {injury.getPoolLevels, injury.applyPayment, injury.applyHealing, injury.applyInjury, EffectManager.message,
+		ActionInjury.isDead, ActionInjury.deliverMessage, ActionsManagerGURPS4e.outputRollMessage, ActionsManagerGURPS4e.createActionMessage}
+	local levels, notices, chat = {}, {}, {}
+	local stone1, stone2 = {name="Powerstone1", max_level=5}, {name="Powerstone2", max_level=5}
+	pc["traits.resourcelist"] = {stone1, stone2}
+	injury.getPoolLevels = function(actor, name)
+		if levels[actor][name] then return levels[actor][name], name == "CP" and math.huge or 10, name ~= "CP" end
+	end
+	injury.applyPayment = function(actor, name, n) levels[actor][name] = levels[actor][name] - n end
+	injury.applyHealing = function(actor, name, n) levels[actor][name] = levels[actor][name] + n end
+	injury.applyInjury = function(_, actor, name, n) assert(name == "CP"); levels[actor][name] = levels[actor][name] + n end
+	EffectManager.message = function(text, actor, private) table.insert(notices, {text=text, actor=actor, private=private or false}) end
+	ActionInjury.isDead = function(actor) return actor.dead end
+	ActionInjury.deliverMessage = function(actor, text) table.insert(notices, {text=text, actor=actor}) end
+	ActionsManagerGURPS4e.createActionMessage = function(_, roll) return {text=roll.sDesc, secret=roll.bSecret} end
+	ActionsManagerGURPS4e.outputRollMessage = function(_, message) table.insert(chat, message.text) end
+	Utility.getDiceTotal = function() return 0 end
+	results.cost, results.gain = ActionPool.onRoll, ActionPool.onRoll
+	local displayName = ActorManager.resolveDisplayName
+	ActorManager.resolveDisplayName = function(actor) return actor.path end
+	targets = {a, b}
+	local function reset()
+		stone1.resource_level, stone2.resource_level = 3, 1
+		levels = {[pc]={HP=10, FP=10, CP=0}, [a]={HP=2, FP=1, CP=6}, [b]={HP=9, FP=10, CP=1}}
+		notices, chat = {}, {}
+	end
+	local function run(...)
+		reset()
+		local list = {}
+		for i,v in ipairs({...}) do
+			list[i] = {path="id-" .. i, type=v[1], expression=v[2], seqtarget=v[3] or "self", condition=v[4]}
+		end
+		seq.start(node(pc.path .. ".combat.actionlist.id-pools", {name="Cast", parent=pc, gurpsactions=list}))
+	end
+
+	run({"cost", '5 "Powerstone1" then "Powerstone2" then fp'})
+	step("cost", pc)
+	flush()
+	idle()
+	assert(stone1.resource_level == 0 and stone2.resource_level == 0 and levels[pc].FP == 9)
+	assert(chat[1] == '[COST]\nCast: 5 "Powerstone1" then "Powerstone2" then fp', chat[1])
+	run({"gain", '9 "Powerstone1" then "Powerstone2" then fp'})
+	step("gain", pc)
+	assert(stone1.resource_level == 5 and stone2.resource_level == 5 and levels[pc].FP == 10)
+	flush()
+	idle()
+	run({"cost", '1d-3 "Powerstone1"'}, {"effect", "Done"})
+	step("cost", pc, 1)
+	assert(stone1.resource_level == 3 and chat[1]:find("pool_message_none_cost", 1, true) and step("effect", pc))
+	flush()
+	idle()
+	print("PASS a Cost step empties pools in order, a Gain step fills them in order and a cost of nothing counts as paid")
+
+	run({"cost", '5 "Powerstone1" then "Powerstone2"'}, {"effect", "Done"})
+	seq.start(node(pc.path .. ".combat.actionlist.id-next", {name="Next", parent=pc, gurpsactions={{path="id-1", type="gain", expression="1 fp", seqtarget="self"}}}))
+	step("cost", pc)
+	assert(stone1.resource_level == 3 and stone2.resource_level == 1 and #notices == 1)
+	assert(#thrown == 1 and step("gain", pc).roll.sWeapon == "Next", "an unpaid cost reached the next action")
+	flush()
+	idle()
+	run({"cost", "4 cp", "targets"}, {"effect", "Thrown", "targets"})
+	step("cost", pc)
+	assert(#thrown == 1, "the targets were not charged one at a time")
+	step("cost", pc)
+	assert(levels[a].CP == 2 and levels[b].CP == 1 and step("effect", pc))
+	flush()
+	idle()
+	run({"cost", "7 cp", "targets"}, {"effect", "Thrown", "targets"})
+	step("cost", pc)
+	step("cost", pc)
+	assert(levels[a].CP == 6 and levels[b].CP == 1 and #notices == 2)
+	flush()
+	idle()
+	print("PASS an unpaid cost takes nothing and skips the later steps unless another target paid")
+
+	local opening = {path="id-1", type="roll", level=12}
+	for _,total in ipairs({9, 15}) do
+		reset()
+		seq.start(node(pc.path .. ".combat.actionlist.id-when", {name="When", parent=pc, gurpsactions={opening,
+			{path="id-2", type="cost", expression="5 fp", seqtarget="self", condition="success"},
+			{path="id-3", type="cost", expression="1 fp", seqtarget="self", condition="failure"},
+			{path="id-4", type="cost", expression="2 fp", seqtarget="self"},
+			{path="id-5", type="cost", expression="3 fp", seqtarget="self", condition="tie"},
+			{path="id-6", type="cost", expression="3 fp", seqtarget="self", condition="manual"}}}))
+		step("ability", pc, total)
+		flush()
+		step("cost", pc)
+		step("cost", pc)
+		flush()
+	idle()
+		assert(levels[pc].FP == (total == 9 and 3 or 7))
+	end
+	print("PASS Cost steps run on Always, Success and Failure only when they should and never on Tie or Manual here")
+
+	reset()
+	a.dead = true
+	assert(not ActionPool.apply(pc, a, "gain", 2, "hp", "Cast", false) and levels[a].HP == 2 and #notices == 1)
+	a.dead = nil
+	a.hidden = true
+	assert(not ActionPool.apply(pc, a, "cost", 9, "cp", "Cast", false) and notices[2].private)
+	a.hidden = nil
+	assert(not ActionPool.apply(pc, b, "cost", 9, "cp", "Cast", false) and not notices[3].private)
+	assert(not ActionPool.apply(pc, b, "cost", 9, "cp", "Cast", true) and notices[4].private)
+	for _,change in ipairs({{"nTotal", "-3"}, {"nTotal", "nan"}, {"nTotal", "1e999"}, {"nTotal", "x"}, {"sPools", "mana"}, {"sPools", ""}, {"sPools", "fp on turn"}, {"sKind", "damage"}, {"sTargetNode", "gone"}}) do
+		local message = {type="applypool", sSourceNode=pc.path, sTargetNode=pc.path, sKind="cost", nTotal="2", sPools="fp", sLabel="Cast", sPrivateResult="0"}
+		message[change[1]] = change[2]
+		reset()
+		handlers.applypool(message)
+		assert(levels[pc].FP == 10, change[1] .. " " .. change[2])
+	end
+	Session.IsHost = false
+	local message = {type="applypool", sSourceNode=pc.path, sTargetNode=pc.path, sKind="cost", nTotal="2", sPools="fp", sLabel="Cast", sPrivateResult="0"}
+	handlers.applypool(message)
+	assert(levels[pc].FP == 10)
+	Session.IsHost = true
+	handlers.applypool(message)
+	assert(levels[pc].FP == 8)
+	print("PASS pool changes stay private with hidden combatants and invalid or misdirected messages change nothing")
+
+	for text, expected in pairs({["2"]="0 2 hp", ["2 HP"]="0 2 HP", ["1d + 1 HP"]="1 1 hp", ["2 fat"]="0 2 fp", ["1d+2"]="1 2 hp", ["FP 3"]="0 3 fp", ['2 "Powerstone1" then fp']='0 2 "Powerstone1" then fp'}) do
+		local roll = ActionPool.getRoll("heal", "Old", "", text)
+		assert(roll and roll.sType == "gain" and #roll.aDice .. " " .. roll.nMod .. " " .. roll.sPools == expected, text)
+	end
+	assert(not ActionPool.getRoll("gain", "New", "", "2") and not ActionPool.getRoll("heal", "Old", "", "nonsense"))
+	reset()
+	targets = {a}
+	results.gain = nil
+	ActionPool.onHealRoll(pc, a, {sType="heal", sDesc="[HEAL]", sWeapon="Old", sHeal="4", sPool="HP", nMod=4, nTotal=4, aDice={}})
+	flush()
+	assert(levels[a].HP == 6 and chat[1] == "[GAIN]\nOld: 4 HP", chat[1])
+	flush()
+	idle()
+	print("PASS saved Heal steps and Heal rolls on hotkeys give the same points as before")
+
+	injury.getPoolLevels, injury.applyPayment, injury.applyHealing, injury.applyInjury, EffectManager.message,
+		ActionInjury.isDead, ActionInjury.deliverMessage, ActionsManagerGURPS4e.outputRollMessage, ActionsManagerGURPS4e.createActionMessage = unpack(saved)
+	pc["traits.resourcelist"], results.cost, results.gain = resourceList, nil, nil
+	ActorManager.resolveDisplayName = displayName
+end

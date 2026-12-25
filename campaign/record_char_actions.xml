@@ -753,8 +753,8 @@
 				<unsorted />
 				<parameters>
 					<defaultlabelres>gurps_action_roll</defaultlabelres>
-					<labelsres>gurps_action_contest|gurps_action_heal|gurps_action_damage|gurps_action_effect</labelsres>
-					<values>contest|heal|damage|effect</values>
+					<labelsres>gurps_action_contest|gurps_action_cost|gurps_action_gain|gurps_action_damage|gurps_action_effect</labelsres>
+					<values>contest|cost|gain|damage|effect</values>
 				</parameters>
 				<script>
 					function onValueChanged()
@@ -883,6 +883,22 @@
 				<center /><displaysign /><nodrag />
 				<tooltip textres="gurps_action_contest_mod_hint" />
 			</basicnumberc>
+			<label name="poolchoice_label">
+				<bounds>47,166,70,20</bounds>
+				<static textres="gurps_action_pools" />
+			</label>
+			<comboboxc name="poolchoice">
+				<anchored position="insidetopleft" offset="125,166" width="162" height="20" />
+				<listdirection>down</listdirection>
+				<listmaxsize>5</listmaxsize>
+				<unsorted />
+				<tooltip textres="gurps_action_pools_hint" />
+				<script>
+					function onValueChanged()
+						window.addPool();
+					end
+				</script>
+			</comboboxc>
 			<stringcontrol name="hint">
 				<bounds>47,198,366,38</bounds>
 				<font>sheettext</font>
