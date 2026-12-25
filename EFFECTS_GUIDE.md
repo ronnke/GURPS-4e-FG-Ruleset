@@ -123,7 +123,7 @@ All tags in this table accept a number, `x`, `/` or `=`. All except `INIT` and `
 | Tag | What it changes | Useful filters |
 |---|---|---|
 | `ST`, `DX`, `IQ`, `HT`, `WILL`, `PER` | Rolls against that attribute | [Injury roll](#injury-rolls) or relevant hit location |
-| `CHECK` | Attribute and ability checks, attacks, active defenses and injury rolls | `attribute`, `skill`, `spell`, `power`, `other`, `attack`, `defense`, `resistance` for the opposing roll in a **Resistance** contest and plain Will rolls, or a filter supplied by the roll, such as `dx` or `parry`. See [DX and IQ](#which-tag-should-i-use-for-a-dx-penalty) for `dx*` and `iq*`. |
+| `CHECK` | Attribute and ability checks, attacks, active defenses and injury rolls | `attribute`, `skill`, `spell`, `power`, `other`, `attack`, `defense`, `resistance` for the opposing roll in a **Resistance** contest, or a filter supplied by the roll, such as `dx` or `parry`. See [DX and IQ](#which-tag-should-i-use-for-a-dx-penalty) for `dx*` and `iq*`. |
 | `SKILL` | Skills, relative skill rolls and NPC Abilities | Name, governing attribute, `ability` for the NPC list |
 | `SPELL`, `POWER`, `OTHER` | The corresponding PC ability rolls | Name or governing attribute |
 | `ATK`, `@ATK` | Attacks | `melee`, `ranged`, weapon name or attack mode |
@@ -500,9 +500,9 @@ The GM option **GURPS: Apply Automatic Conditions** is on by default. Check the 
 | Below one-third HP or FP | `Half Move & Dodge; MOVE: /2 [up]; DEF(dodge): /2 [up]`. Crossing both thresholds gives one effect. |
 | At or below −5×HP or −10×HP | `Dead; SKIPTURN` or `Destroyed; SKIPTURN` respectively |
 
-**What Shock, Tipsy and Drunk affect.** They lower DX, IQ and Per rolls, skills based on DX, IQ, Will or Per, techniques and attacks. Active defenses, resistance rolls and stun recovery take no penalty. The ruleset treats the rest of the plain Will rolls the same way, because most of them are Fright Checks, resistance or keeping your concentration (B421). Two cases need the modifier box:
+**What Shock, Tipsy and Drunk affect.** They lower DX, IQ, Will and Per rolls, skills based on any of these, techniques and attacks. Active defenses, stun recovery and the opposing roll in a **Resistance** contest take no penalty (B421). Two cases need the modifier box:
 
-- Subtract the penalty yourself when a character uses plain Will actively, such as for extra effort (B356). When the ruleset resolves a **Quick Contest** or **Regular Contest** of Will, both sides take it automatically. So does a Will roll that opens a **Resistance** contest.
+- Add the penalty back yourself for a Fright Check, or when a character resists something without a **Contest** step. The ruleset cannot tell those from other rolls against the same attribute.
 - NPC Abilities do not record an attribute, so all of them take the penalty. Add it back for the few based on HT, such as Running.
 
 Recovery clears the effects tied to those HP and FP thresholds. A Dead effect from a failed death roll remains until removed. The CT also uses death markers and skip options for unconscious and mortally wounded combatants. Further injury can still require death rolls for them.

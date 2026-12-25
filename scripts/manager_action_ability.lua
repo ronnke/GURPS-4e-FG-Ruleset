@@ -59,7 +59,6 @@ function applyEffects(rSource, rTarget, rRoll)
 
 	local tTags = { EffectManagerGURPS4e.TAG_CHECK };
 	local tDescriptors = {};
-	local bDefensive = rRoll.bResistance;
 	for _,s in ipairs(tKind.tDescriptors) do
 		table.insert(tDescriptors, s);
 	end
@@ -69,9 +68,6 @@ function applyEffects(rSource, rTarget, rRoll)
 		local sTag = EffectManagerGURPS4e.getAttributeTag(rRoll.sTargetDesc);
 		if sTag then
 			table.insert(tTags, sTag);
-		end
-		if bDefensive == nil then
-			bDefensive = (sTag == "WILL");
 		end
 	else
 		local nodeAbility = DB.findNode(rRoll.sAbilityNode or "");
@@ -83,7 +79,7 @@ function applyEffects(rSource, rTarget, rRoll)
 			table.insert(tDescriptors, sAttribute);
 		end
 	end
-	if bDefensive then
+	if rRoll.bResistance then
 		table.insert(tDescriptors, "resistance");
 	end
 

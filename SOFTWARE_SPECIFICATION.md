@@ -77,7 +77,7 @@ The GM can also turn these on. Both are off by default.
 ### Injury effects and rolls (B419–423)
 
 - Shock gives −1 to DX, IQ and attacks for each HP lost, up to −4, through the end of the next turn. At 20 HP or more it is −1 for each full HP/10.
-- The DX and IQ penalties of Shock, Tipsy and Drunk also lower Per, every skill based on DX, IQ, Will or Per, all techniques, both sides of a Quick or Regular Contest of Will and a Will roll that opens a Resistance contest. They lower all NPC Abilities, which record no attribute. Active defenses and the opposing roll in a Resistance contest are exempt, as defensive reactions (B421). Any other plain Will roll is exempt too, because most are defensive reactions. So is stun recovery, which uses basic IQ or unmodified Will (B360, B393).
+- The DX and IQ penalties of Shock, Tipsy and Drunk also lower Will, Per, every skill based on DX, IQ, Will or Per, and all techniques. They lower all NPC Abilities, which record no attribute. Active defenses and the opposing roll in a Resistance contest are exempt, as defensive reactions (B421). So is stun recovery, which uses basic IQ or unmodified Will (B360, B393).
 - Below one-third of HP or FP, Move and Dodge are halved, rounding up. Below one-third of FP, ST is also halved.
 - A knockdown roll against HT follows a major wound, or a head or vitals hit that causes shock. After a major wound it takes −10 for the skull or an eye, −5 for the face or vitals, and optionally −5 for the groin. Failure stuns and knocks down. Failure by 5 or more, or a critical failure, causes unconsciousness.
 - At 0 HP or less, acting needs a HT roll at −1 for each full multiple of HP below zero. Attacks, defenses, abilities, posture changes and movement all count as acting. Doing nothing needs no roll.
@@ -112,7 +112,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - Falls, where rigid armor also counts as flexible (B431).
 - Repeated parries, weapon breakage and the limits on which attacks can be parried or blocked.
 - Will rolls to act at 0 FP or less, bleeding and natural healing.
-- The penalty of Shock, Tipsy or Drunk on active uses of plain Will, such as extra effort (B356), and its removal from NPC Abilities based on ST or HT.
+- The removal of the Shock, Tipsy or Drunk penalty from Fright Checks and resistance rolls made without a Contest step (B421), and from NPC Abilities based on ST or HT.
 - Dropping held items after a failed knockdown roll. Chat gives a reminder.
 
 ## Functional requirements

@@ -499,11 +499,6 @@ function saveRollSelection(nodeStep, sList, sRef, sName)
 	DB.setValue(nodeStep, "expression", "string", sName);
 end
 
-local function isContestOpening(nodeStep)
-	local node = DB.getChild(nodeStep, "...");
-	return node and ContestManager.getStep(node) and (AbilityActionManager.getOpeningStep(node) == nodeStep);
-end
-
 local function resolveCheck(nodeAction, rActor, sName, sText)
 	local sList, sRef, nFixed, sLookup = AbilityActionManager.getRollSelection(nodeAction, rActor);
 	if sLookup == "duplicate" then
@@ -518,9 +513,6 @@ local function resolveCheck(nodeAction, rActor, sName, sText)
 	if ActionsManagerGURPS4e.getRollTargetNumber(rRoll) > 0 then
 		rRoll.nMod = (rRoll.nMod or 0) + DB.getValue(nodeAction, "rollmod", 0);
 		rRoll.nGurpsRollCap = AbilityActionManager.getRollCap(nodeAction);
-		if isContestOpening(nodeAction) then
-			rRoll.bResistance = false;
-		end
 		return rRoll;
 	end
 	if sLookup or sList ~= "" or sRef ~= "" then

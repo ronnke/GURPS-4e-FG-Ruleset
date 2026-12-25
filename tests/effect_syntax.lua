@@ -125,7 +125,7 @@ end
 
 local rolls = {
 	{"ST", ability("ATTRIBUTE", "ST")}, {"DX", ability("ATTRIBUTE", "DX")}, {"IQ", ability("ATTRIBUTE", "IQ")},
-	{"HT", ability("ATTRIBUTE", "HT")}, {"Will", ability("ATTRIBUTE", "Will", nil, false)}, {"Per", ability("ATTRIBUTE", "Per")},
+	{"HT", ability("ATTRIBUTE", "HT")}, {"Will", ability("ATTRIBUTE", "Will")}, {"Per", ability("ATTRIBUTE", "Per")},
 	{"resist Will", ability("ATTRIBUTE", "Will", nil, true)}, {"resist IQ", ability("ATTRIBUTE", "IQ", nil, true)},
 	{"Stealth", ability("SKILL", "Stealth", "DX")}, {"Karate", ability("SKILL", "Karate", "DX")}, {"Guns", ability("SKILL", "Guns (Pistol, Rifle)", "DX")},
 	{"Traps", ability("SKILL", "Traps", "IQ")}, {"Observation", ability("SKILL", "Observation", "Per")}, {"Swimming", ability("SKILL", "Swimming", "HT")},

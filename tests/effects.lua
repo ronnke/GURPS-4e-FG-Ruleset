@@ -280,10 +280,10 @@ do
 	for effect,n in pairs({[text]=-4, [g.getConditionEffect("Shock").sName]=-1, [g.getConditionEffect("Tipsy").sName]=-1, [g.getConditionEffect("Drunk").sName]=-2}) do
 		nodes = {{label=effect}}
 		for _,s in ipairs({"DX", "IQ", "Will", "Per"}) do
-			assert(check("ATTRIBUTE", s) == (s == "Will" and 0 or n) and check("SKILL", "Any", s) == n and check("SPELL", "Stun", s) == n, effect .. " " .. s)
+			assert(check("ATTRIBUTE", s) == n and check("SKILL", "Any", s) == n and check("SPELL", "Stun", s) == n, effect .. " " .. s)
 			assert(oppose("resist", s) == 0 and oppose("", s) == n and oppose("regular", s) == n, effect .. " " .. s)
 		end
-		assert(check("ATTRIBUTE", "Will", nil, false) == n and check("ABILITY", "Stealth") == n and check("SKILL", "Disarming", "Tech") == n)
+		assert(check("ATTRIBUTE", "Will", nil, true) == 0 and check("ABILITY", "Stealth") == n and check("SKILL", "Disarming", "Tech") == n)
 		for _,s in ipairs({"ST", "HT"}) do
 			assert(check("ATTRIBUTE", s) == 0 and check("SKILL", "Any", s) == 0, effect .. " " .. s)
 		end
@@ -299,10 +299,10 @@ do
 	local skill = ActionAbility.getRoll("SKILL", "Mind Shield", 12, nil, "Will")
 	skill.bResistance = true
 	ActionAbility.applyEffects(actor, target, skill)
-	assert(skill.nMod == 2 and check("SKILL", "Mind Shield", "Will") == 0 and check("ATTRIBUTE", "Will") == 2 and check("ATTRIBUTE", "IQ") == 0)
+	assert(skill.nMod == 2 and check("SKILL", "Mind Shield", "Will") == 0 and check("ATTRIBUTE", "Will", nil, true) == 2 and check("ATTRIBUTE", "Will") == 0 and check("ATTRIBUTE", "IQ") == 0)
 	nodes = {{label="Custom; CHECK: -2 dx, iq"}}
-	assert(check("ATTRIBUTE", "IQ") == -2 and check("ATTRIBUTE", "Will") == 0 and check("ABILITY", "Stealth") == 0 and oppose("resist", "IQ") == -2 and injury("mentalstun", "IQ") == -2)
-	print("PASS Shock, Tipsy and Drunk lower DX, IQ, Per, contests of Will and all their skills, but not plain Will, resistance, stun recovery, defenses, ST or HT")
+	assert(check("ATTRIBUTE", "IQ") == -2 and check("ATTRIBUTE", "Will", nil, true) == 0 and check("ABILITY", "Stealth") == 0 and oppose("resist", "IQ") == -2 and injury("mentalstun", "IQ") == -2)
+	print("PASS Shock, Tipsy and Drunk lower DX, IQ, Will, Per and all their skills, but not resistance, stun recovery, defenses, ST or HT")
 	DB.findNode = nil
 	InjuryManager.hasAutoConditions, ActorManagerGURPS4e.getHitPoints, EffectManager.addEffectByTable, ActorManager.isFaction = oldAuto, oldHP, oldAdd, oldFaction
 end

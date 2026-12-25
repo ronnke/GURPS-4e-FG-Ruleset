@@ -1034,10 +1034,10 @@ do
 		action.gurpsactions = DB.createChild(action, "gurpsactions")
 		local opener = aa.addAction(action, "roll")
 		opener.expression = "PER"
-		assert(aa.getLinkedRolls(opener, a, "Test")[1].bResistance == nil)
+		assert(not aa.getLinkedRolls(opener, a, "Test")[1].bResistance)
 		local contest = aa.addAction(action, "contest")
 		contest.expression = "WILL"
-		assert(ContestManager.getStep(action) == contest and aa.getLinkedRolls(opener, a, "Test")[1].bResistance == false)
+		assert(ContestManager.getStep(action) == contest and aa.getLinkedRolls(opener, a, "Test")[1].bResistance == nil)
 		print("PASS a roll that opens a contest is never a resistance roll, in its preview or when rolled")
 	end
 end
