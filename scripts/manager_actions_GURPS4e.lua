@@ -848,7 +848,10 @@ function outputInjuryResult(rSource, rTarget, tApplyData)
 	local bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, tApplyData.bPrivateResult);
 	local sSender = ActionsManagerGURPS4e.getInjurySender(rSource or tApplyData.rHealer, rTarget, bPrivateResult);
 	local sKind = (tApplyData.sPool == "CP" and "cp") or (tApplyData.bHealing and "healing") or "injury";
-	local nAmount = (sKind == "healing") and -tApplyData.nDelta or tApplyData.nDelta;
+	if sKind == "cp" and tApplyData.nDelta < 0 then
+		sKind = "cploss";
+	end
+	local nAmount = (sKind == "healing" or sKind == "cploss") and -tApplyData.nDelta or tApplyData.nDelta;
 	local sHeader = Interface.getString("damage_message_" .. sKind .. "_tag") .. "\n";
 	local sFull = string.format(Interface.getString("damage_message_" .. sKind .. "_gm"), nAmount, tApplyData.sPool);
 	local sShort = Interface.getString("damage_message_" .. sKind);

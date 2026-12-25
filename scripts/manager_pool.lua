@@ -21,7 +21,7 @@ local function openPool(tPayment, tLedger, tPool)
 	local tEntry = { sKey = sKey, sPool = tPool.sPool, nLevel = 0, nMin = 0, nMax = 0 };
 	local nLevel, nMax;
 	if tPool.sPool then
-		nLevel, nMax = InjuryManager.getPoolLevels(tPayment.rActor, tPool.sPool);
+		nLevel, nMax, tEntry.bOverdraw = InjuryManager.getPoolLevels(tPayment.rActor, tPool.sPool);
 	else
 		tEntry.nodeResource = ResourceManager.getResource(tPayment.rActor, tPool.sName);
 		if tEntry.nodeResource then
@@ -29,7 +29,7 @@ local function openPool(tPayment, tLedger, tPool)
 		end
 	end
 	if nLevel then
-		tEntry.nLevel, tEntry.nMax, tEntry.bOverdraw = nLevel, nMax, (tPool.sPool ~= nil);
+		tEntry.nLevel, tEntry.nMax = nLevel, nMax;
 	else
 		sendNotice(tPayment, "effect_action_message_nopool", tPool.sPool or tPool.sName);
 	end
@@ -73,6 +73,8 @@ local function closeLedger(tPayment, tLedger)
 			if tEntry.nodeResource then
 				DB.setValue(tEntry.nodeResource, "resource_level", "number", tEntry.nLevel);
 				sendNotice(tPayment, "effect_action_message_resource", DB.getValue(tEntry.nodeResource, "name", ""), tEntry.nStart, tEntry.nLevel);
+			elseif tEntry.sPool == "CP" then
+				InjuryManager.applyInjury(nil, tPayment.rActor, tEntry.sPool, nChange, tPayment.sName, nil, tPayment.bPrivate, tPayment.rSource);
 			elseif nChange > 0 then
 				InjuryManager.applyHealing(tPayment.rActor, tEntry.sPool, nChange, tPayment.sName, tPayment.bPrivate, tPayment.rSource);
 			else

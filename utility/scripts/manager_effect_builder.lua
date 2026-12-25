@@ -193,7 +193,7 @@ function getWhatSuggestions(sTag, nodeBearer)
 	if sTag == EffectManagerGURPS4e.TAG_TAKE_DAMAGE then
 		return DataCommon.aDamageTypeData;
 	end
-	local tPools = { "hp", "fp" };
+	local tPools = { "hp", "fp", "cp" };
 	for _,nodeResource in ipairs(nodeBearer and DB.getChildList(nodeBearer, "traits.resourcelist") or {}) do
 		local sName = StringManager.trim(DB.getValue(nodeResource, "name", ""));
 		if sName ~= "" then

@@ -214,6 +214,7 @@ for _,case in ipairs({
 	{actor,actor,{sPool="HP",nDelta=2},"Knight","[INJURY]\n[ 2 HP Lost! ]"},
 	{nil,actor,{sPool="HP",nDelta=-5,bHealing=true,rHealer=foe,sNotes="Heal"},"Orc ► Knight","[HEALING]\n[ 5 HP Restored! ]\nHeal"},
 	{foe,actor,{sPool="CP",nDelta=4},"Orc ► Knight","[CONTROL POINTS]\n[ 4 CP Gained! ]"},
+	{nil,actor,{sPool="CP",nDelta=-3,bHealing=true,rHealer=foe,sNotes="Grapple"},"Orc ► Knight","[CONTROL POINTS]\n[ 3 CP Lost! ]\nGrapple"},
 }) do
 	local sent=applied(case[1],case[2],case[3])
 	assert(#sent==1 and not sent[1].user and sent[1].msg.sender==case[4],sent[1].msg.sender)
@@ -224,6 +225,7 @@ for _,case in ipairs({
 	{{sPool="CP",nDelta=0},"[CONTROL POINTS]\n[ No Control Points! ]","[CONTROL POINTS]\n[ No Control Points! ]",true},
 	{{sPool="HP",nDelta=7},"[INJURY]\n[ 7 HP Lost! ]","[INJURY]\n[ Injured! ]"},
 	{{sPool="CP",nDelta=4},"[CONTROL POINTS]\n[ 4 CP Gained! ]","[CONTROL POINTS]\n[ Controlled! ]",true},
+	{{sPool="CP",nDelta=-4,bHealing=true},"[CONTROL POINTS]\n[ 4 CP Lost! ]","[CONTROL POINTS]\n[ Control Reduced! ]",true},
 	{{sPool="HP",nDelta=-5,bHealing=true},"[HEALING]\n[ 5 HP Restored! ]","[HEALING]\n[ Healed! ]",true},
 }) do
 	sharing=case[4] and "off" or "on"

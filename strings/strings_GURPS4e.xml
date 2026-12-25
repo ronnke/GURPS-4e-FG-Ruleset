@@ -627,6 +627,9 @@
 	<string name="damage_message_cp_gm">[ %d %s Gained! ]</string>
 	<string name="damage_message_cp_none">[ No Control Points! ]</string>
 	<string name="damage_message_cp_tag">[CONTROL POINTS]</string>
+	<string name="damage_message_cploss">[ Control Reduced! ]</string>
+	<string name="damage_message_cploss_gm">[ %d %s Lost! ]</string>
+	<string name="damage_message_cploss_tag">[CONTROL POINTS]</string>
 	<string name="damage_message_healing">[ Healed! ]</string>
 	<string name="damage_message_healing_gm">[ %d %s Restored! ]</string>
 	<string name="damage_message_healing_tag">[HEALING]</string>
@@ -653,9 +656,9 @@
 	<string name="effect_syntax_error_needsuse">Brackets on %s need "on use" at the end.</string>
 	<string name="effect_syntax_error_nested">Brackets cannot go inside brackets. Put a name with brackets in quotes.</string>
 	<string name="effect_syntax_error_noamount">The amount after %s is missing.</string>
-	<string name="effect_syntax_error_nopool">%s has no pool after the amount. Add hp, fp or a resource name in quotes.</string>
+	<string name="effect_syntax_error_nopool">%s has no pool after the amount. Add hp, fp, cp or a resource name in quotes.</string>
 	<string name="effect_syntax_error_notype">The damage type is missing.</string>
-	<string name="effect_syntax_error_pool">"%s" is not a pool. Use hp, fp or a resource name in quotes.</string>
+	<string name="effect_syntax_error_pool">"%s" is not a pool. Use hp, fp, cp or a resource name in quotes.</string>
 	<string name="effect_syntax_error_quote">A quotation mark is missing.</string>
 	<string name="effect_syntax_error_text">"%s" cannot follow the amount. Put filters in brackets before the colon.</string>
 	<string name="effect_syntax_error_then">"%s" cannot follow the pool. Join pools with "then".</string>
@@ -982,13 +985,13 @@
 	<string name="effect_builder_tooltip_check_raw">A check typed as effect text, such as NAME(Orc).</string>
 	<string name="effect_builder_tooltip_check_status">Passes if this is their health. Wounded means any injury.</string>
 	<string name="effect_builder_tooltip_choice_atk">Your attack rolls. Narrow it with melee, ranged, or the name of a weapon or mode.</string>
-	<string name="effect_builder_tooltip_choice_cost">Takes points from HP, FP or a resource. If a cost cannot be paid, nothing is taken and its gains are skipped.</string>
+	<string name="effect_builder_tooltip_choice_cost">Takes points from HP, FP, CP or a resource. If a cost cannot be paid, nothing is taken and its gains are skipped.</string>
 	<string name="effect_builder_tooltip_choice_def">Your defense rolls. Narrow it with dodge, parry, block or the name of a weapon.</string>
 	<string name="effect_builder_tooltip_choice_dmg">Your damage rolls. Narrow it with melee, ranged, a weapon or a damage type.</string>
 	<string name="effect_builder_tooltip_choice_dmgred">Divides injury. Only the highest one counts.</string>
 	<string name="effect_builder_tooltip_choice_dr">Added to your DR. Narrow it with a hit location or a damage type.</string>
 	<string name="effect_builder_tooltip_choice_dx">Rolls against DX. DX-based skills do not change.</string>
-	<string name="effect_builder_tooltip_choice_gain">Adds points to HP, FP or a resource, up to its maximum.</string>
+	<string name="effect_builder_tooltip_choice_gain">Adds points to HP, FP, CP or a resource, up to its maximum.</string>
 	<string name="effect_builder_tooltip_choice_ht">Rolls against HT, including knockdown, consciousness and death rolls. HT-based skills do not change.</string>
 	<string name="effect_builder_tooltip_choice_immune">No injury from the damage types named, or from any if none is named. Also stops an effect or a roll after injury by name.</string>
 	<string name="effect_builder_tooltip_choice_inj">Added to what gets through the target's DR on each of your hits.</string>

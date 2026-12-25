@@ -22,7 +22,7 @@ local _tBearerOnlyTags = { ["INIT"] = true, ["MOVE"] = true };
 local _tConditionalTags = { ["IF"] = true, ["IFT"] = true, ["ELSEIF"] = true, ["ELSEIFT"] = true };
 local _tInstructions = { ["ELSE"] = true, ["STACK"] = true };
 local _tTimings = { [TIMING_ADD] = true, [TIMING_USE] = true, [TIMING_TURN] = true, [TIMING_EXPIRE] = true };
-local _tPoolWords = { ["hp"] = "HP", ["fp"] = "FP" };
+local _tPoolWords = { ["hp"] = "HP", ["fp"] = "FP", ["cp"] = "CP" };
 
 --
 -- Keywords

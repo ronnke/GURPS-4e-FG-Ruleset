@@ -155,6 +155,25 @@ add(hero, "GAIN: 5 hp")
 check("HP 12 FP 10", 6)
 print("PASS costs and gains on adding use pools in order, stop at their limits and pay all or nothing")
 
+for _,case in ipairs({
+	{"COST: 3 cp", 1, "HP 12 FP 10"}, {"COST: 4 CP", 0, "HP 12 FP 10"}, {"COST: 5 cp", 4, "HP 12 FP 10"}, {"COST: 5 cp then fp", 0, "HP 12 FP 9"},
+	{"COST: 12 fp then cp", 2, "HP 12 FP 0"}, {"GAIN: 3 cp", 7, "HP 12 FP 10"}, {"GAIN: 3 cp then hp", 7, "HP 12 FP 10"},
+}) do
+	reset()
+	hero.controlpoints = 4
+	add(hero, case[1])
+	assert(hero.controlpoints == case[2] and pools(hero) == case[3], case[1])
+	assert(#chat == (case[1] == "COST: 5 cp" and 1 or 0), chat[1])
+end
+reset()
+local getCTNode = ActorManager.getCTNode
+ActorManager.getCTNode = function() end
+PoolManager.pay({rActor=hero, sName="Sheet", tParts={{sText="COST: 1 cp then fp", nTotal=1, tPools={{sPool="CP"}, {sPool="FP"}}}}})
+assert(chat[1] == "nopool Sheet: CP" and pools(hero) == "HP 12 FP 9")
+ActorManager.getCTNode = getCTNode
+hero.controlpoints = nil
+print("PASS control points go up with a gain and down with a cost, never below zero, and only in the tracker")
+
 reset()
 add(hero, 'COST: 6 "Power Stone"; GAIN: 5 hp; ATK: +2')
 add(hero, 'Private; COST: 1 "Ki"', {isgmonly=1})

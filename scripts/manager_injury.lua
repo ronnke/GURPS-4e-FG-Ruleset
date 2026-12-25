@@ -1062,11 +1062,17 @@ function isApplyingHPInjury(rActor)
 end
 
 function getPoolLevels(rActor, sPool)
+	if sPool == "CP" then
+		local nodeCT = ActorManager.getCTNode(rActor);
+		if nodeCT then
+			return DB.getValue(nodeCT, "controlpoints", 0), math.huge, false;
+		end
+	end
 	if not hasPool(rActor, sPool) then
 		return nil;
 	end
 	local nMax = GameManager.getRecordFieldValue(rActor, _tPools[sPool].sMax, 0);
-	return nMax - math.max(0, GameManager.getRecordFieldValue(rActor, _tPools[sPool].sLost, 0)), nMax;
+	return nMax - math.max(0, GameManager.getRecordFieldValue(rActor, _tPools[sPool].sLost, 0)), nMax, true;
 end
 
 function addToPool(rActor, sPool, nAmount)
