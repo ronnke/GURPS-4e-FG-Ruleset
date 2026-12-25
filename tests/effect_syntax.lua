@@ -16,6 +16,8 @@ bearer["abilities.skilllist"] = {{name="Karate", level=15}, {name="Stealth", lev
 for _,weapon in ipairs({{"sword", "Broadsword", "Swung"}, {"pistol", "Auto Pistol, 9mm", "Aimed"}, {"kick", "Kick", "Brawling"}}) do
 	record("pc." .. weapon[1] .. ".mode", {name=weapon[3], level=12}, record("pc." .. weapon[1], {name=weapon[2]}, bearer))
 end
+record("pc.disarming", {name="Disarming", type="Tech/A"}, bearer)
+CharAbilityManager.getTechniqueAttribute = function(node) return node.type == "Tech/A" and "DX" or nil end
 
 DB = {
 	getValue = function(n, k, d) if n and n[k] ~= nil then return n[k] end return d end,
@@ -68,9 +70,9 @@ end
 local function checkResult(roll)
 	return roll.bDisabled and "disabled" or tostring(roll.nTarget) .. (roll.nMod ~= 0 and string.format("%+d", roll.nMod) or "")
 end
-local function ability(kind, name, attribute, resistance)
+local function ability(kind, name, attribute, resistance, node)
 	return function(a, b)
-		local roll = ActionAbility.getRoll(kind, name, 12, nil, attribute)
+		local roll = ActionAbility.getRoll(kind, name, 12, node, attribute)
 		roll.bResistance, roll.bPreview = resistance, true
 		ActionAbility.applyEffects(a, b, roll)
 		return checkResult(roll)
@@ -129,7 +131,7 @@ local rolls = {
 	{"resist Will", ability("ATTRIBUTE", "Will", nil, true)}, {"resist IQ", ability("ATTRIBUTE", "IQ", nil, true)},
 	{"Stealth", ability("SKILL", "Stealth", "DX")}, {"Karate", ability("SKILL", "Karate", "DX")}, {"Guns", ability("SKILL", "Guns (Pistol, Rifle)", "DX")},
 	{"Traps", ability("SKILL", "Traps", "IQ")}, {"Observation", ability("SKILL", "Observation", "Per")}, {"Swimming", ability("SKILL", "Swimming", "HT")},
-	{"Disarming", ability("SKILL", "Disarming", "Tech")}, {"NPC ability", ability("ABILITY", "Climbing")},
+	{"Disarming", ability("SKILL", "Disarming", nil, nil, "pc.disarming")}, {"NPC ability", ability("ABILITY", "Climbing")},
 	{"Light", ability("SPELL", "Light", "IQ")}, {"Innate Attack", ability("POWER", "Innate Attack", "Will")}, {"Other", ability("OTHER", "Luck")},
 	{"knockdown", injury("knockdown", "HT", "Torso")}, {"consciousness", injury("consciousness", "HT")}, {"death", injury("death", "HT")},
 	{"stun", injury("stun", "HT")}, {"mental stun", injury("mentalstun", "IQ")}, {"mental stun Will", injury("mentalstun", "Will")},
@@ -158,11 +160,11 @@ local rolls = {
 local sets = {
 	{"attacks", {"sword attack", "kick attack", "pistol attack"}},
 	{"defenses", {"dodge", "block", "parry", "sword parry", "rapier parry", "karate parry"}},
-	{"DX skills", {"Stealth", "Karate", "Guns"}},
-	{"abilities", {"DX skills", "Traps", "Observation", "Swimming", "Disarming", "NPC ability"}},
+	{"DX skills", {"Stealth", "Karate", "Guns", "Disarming"}},
+	{"abilities", {"DX skills", "Traps", "Observation", "Swimming", "NPC ability"}},
 	{"attributes", {"ST", "DX", "IQ", "HT", "Will", "Per"}},
 	{"injury rolls", {"knockdown", "consciousness", "death", "stun", "mental stun", "mental stun Will"}},
-	{"DX and IQ", {"DX", "IQ", "Will", "Per", "DX skills", "Traps", "Observation", "Disarming", "NPC ability", "Light", "Innate Attack"}},
+	{"DX and IQ", {"DX", "IQ", "Will", "Per", "DX skills", "Traps", "Observation", "NPC ability", "Light", "Innate Attack"}},
 	{"hits", {"cut torso", "silver torso", "pi skull", "imp torso", "cut arm", "burn", "tox", "fall"}},
 }
 
@@ -388,7 +390,7 @@ local same = {
 	{"DR(torso)(cut,imp): +4", "DR(torso)(imp,cut): 4"},
 	{"DR(skull): +1; DR(torso)(cut): +1", "DR(torso)(cut): 1; DR(skull): 1"},
 	{"ATK (melee) : +2", "ATK: +2 melee"},
-	{"CHECK(dx,iq,will,per,attack,tech,ability,!resistance,!recovery): -1", "CHECK: -1 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -1"},
+	{"CHECK(dx,iq,will,per,attack,ability,!resistance,!recovery): -1", "CHECK: -1 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -1"},
 	{'ATK("Melee"): +2', ""}, {'DR("torso"): 2', ""}, {'CHECK("skill"): 2', ""},
 	{'CHECK("Karate"): 1', 'SKILL("Karate"): 1; DEF("Karate"): 1'},
 	{'SKILL("Guns"): +1', 'SKILL("Guns (Pistol, Rifle)"): +1'},

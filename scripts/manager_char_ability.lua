@@ -4,6 +4,7 @@
 --
 
 DEFAULT_BASIS_NAME = "Attribute";
+TECHNIQUE_BASIS = "Tech";
 ATTRIBUTE_DEFAULT_MAX = 20;
 
 local MIN_ABILITY_NAME_LENGTH = 3;
@@ -14,7 +15,7 @@ local _tBasisNames = {
 	["st"] = "ST", ["dx"] = "DX", ["iq"] = "IQ", ["ht"] = "HT",
 	["strength"] = "ST", ["dexterity"] = "DX", ["intelligence"] = "IQ", ["health"] = "HT",
 	["will"] = "Will", ["per"] = "Per", ["perception"] = "Per",
-	["tech"] = "Tech", ["technique"] = "Tech",
+	["tech"] = TECHNIQUE_BASIS, ["technique"] = TECHNIQUE_BASIS,
 };
 local _tDifficulties = {
 	["easy"] = "E", ["e"] = "E",
@@ -335,15 +336,39 @@ function parseAbilityDefaults(nodeActor, sDefaults)
 	return tStats;
 end
 
-function getBestDefault(nodeChar, sName, sDefaults)
+local function getBestDefaultStat(nodeChar, sName, sDefaults)
 	local nBest, tBest = 0, nil;
-	for _,tStat in pairs(CharAbilityManager.parseAbilityDefaults(nodeChar, sDefaults)) do
-		if (tStat.defaultInfo.level > nBest) and not CharAbilityManager.isBasedOnAbility(nodeChar, tStat.name, sName) then
+	local tStats = CharAbilityManager.parseAbilityDefaults(nodeChar, sDefaults);
+	for _,sDefault in ipairs(StringManager.split(sDefaults or "", ",", true)) do
+		local tStat = tStats[sDefault];
+		if tStat and (tStat.defaultInfo.level > nBest) and not CharAbilityManager.isBasedOnAbility(nodeChar, tStat.name, sName) then
 			nBest, tBest = tStat.defaultInfo.level, tStat;
 		end
 	end
+	return nBest, tBest;
+end
+
+function getBestDefault(nodeChar, sName, sDefaults)
+	local nBest, tBest = getBestDefaultStat(nodeChar, sName, sDefaults);
 	local sBasis = tBest and (tBest.statType ~= "attribute") and tBest.name or nil;
 	return nBest, sBasis;
+end
+
+function getTechniqueAttribute(nodeTechnique)
+	local nodeAbility, tVisited = nodeTechnique, {};
+	while nodeAbility and not tVisited[DB.getPath(nodeAbility)] do
+		tVisited[DB.getPath(nodeAbility)] = true;
+		local tType = CharAbilityManager.getBasisAndDiffFromType(DB.getValue(nodeAbility, "type", ""));
+		if not tType or (tType.basis ~= TECHNIQUE_BASIS) then
+			return tType and tType.basis;
+		end
+		local _,tStat = getBestDefaultStat(DB.getChild(nodeAbility, "...."), DB.getValue(nodeAbility, "name", ""), DB.getValue(nodeAbility, "defaults", ""));
+		if tStat and (tStat.statType == "attribute") then
+			return _tBasisNames[tStat.name];
+		end
+		nodeAbility = tStat and tStat.node;
+	end
+	return nil;
 end
 
 function isBasedOnAbility(nodeChar, sName, sNameToFind, tVisited)
@@ -447,7 +472,7 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 	local nLevel = nLevelAdj;
 	local sRelative = "";
 
-	if tType.basis == "Tech" then
+	if tType.basis == TECHNIQUE_BASIS then
 		if bHasDefault then
 			nLevel = nLevel + nBestDefault;
 			sBasis = sDefaultBasis or sBasis;

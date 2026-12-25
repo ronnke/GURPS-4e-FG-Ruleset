@@ -144,6 +144,36 @@ do
 end
 
 do
+	local pc = actor("charsheet.id-10", 12)
+	DB.setValue(pc, "attributes.intelligence", "number", 11)
+	ActionAbility.onInit()
+	local oldApply, filters = ActionsManagerGURPS4e.applyEffectModifiers, nil
+	ActionsManagerGURPS4e.applyEffectModifiers = function(_, _, _, _, tDescriptors) filters = table.concat(tDescriptors, ",") end
+	local function getFilters(node, attribute)
+		ActionAbility.applyEffects(pc, nil, ActionAbility.getRoll("SKILL", DB.getValue(node, "name"), 12, DB.getPath(node), attribute))
+		return filters
+	end
+	add(pc, "skilllist", { name = "Karate", type = "DX/H", points = 4 })
+	add(pc, "skilllist", { name = "Swimming", type = "HT/E", points = 4 })
+	add(pc, "powerlist", { name = "Telekinesis", type = "Will/H", points = 4 })
+	local feint = add(pc, "skilllist", { name = "Feint", type = "Tech/A", defaults = "Karate, IQ-9", points = 2 })
+	for _,case in ipairs({
+		{ "Tech/A", "Feint-1", ",DX" }, { "Technique/Hard", "Karate-2", ",DX" }, { "Tech/H", "Swimming-1", ",HT" }, { "Tech/H", "Telekinesis", ",Will" },
+		{ "Tech/A", "Karate-9, IQ-2", ",IQ" }, { "Tech/A", "IQ-2, DX-3", ",IQ" }, { "Tech/A", "DX-3, IQ-2", ",DX" }, { "Tech/A", "Judo-2", "" }, { "Tech/A", "", "" }, { "DX/A", "IQ-5", ",DX" },
+	}) do
+		local node = add(pc, "skilllist", { name = "Any", type = case[1], defaults = case[2], points = 1 })
+		assert(getFilters(node) == "skill," .. case[1]:match("^%a+") .. case[3], case[2] .. ": " .. filters)
+		delete(node)
+	end
+	assert(getFilters(feint, "IQ") == "skill,IQ", "a relative skill roll uses only the attribute it was dropped on")
+	DB.setValue(feint, "defaults", "string", "Sweep")
+	local sweep = add(pc, "skilllist", { name = "Sweep", type = "Tech/A", defaults = "Feint", points = 1 })
+	assert(getFilters(sweep) == "skill,Tech", "techniques based on each other have no attribute")
+	ActionsManagerGURPS4e.applyEffectModifiers = oldApply
+	print("PASS effects see the attribute behind a technique, through other techniques and with its best default")
+end
+
+do
 	local pc = actor("charsheet.id-4", 10)
 	add(pc, "skilllist", { name = "Broadsword", type = "DX/A", points = 8 })
 	local force = add(pc, "skilllist", { name = "Force Sword", type = "DX/A", defaults = "Broadsword-1" })

@@ -223,7 +223,7 @@ end
 -- Text in the new form survives a rebuild
 for _,text in ipairs({
 	"ATK(melee,ranged)(\"Broadsword\",\"Axe/Mace\"): +2",
-	"CHECK(dx,iq,will,per,attack,tech,ability,!resistance,!recovery): -1",
+	"CHECK(dx,iq,will,per,attack,ability,!resistance,!recovery): -1",
 	"DEF(parry)(!unbalanced)(self): +1 IFT Prone",
 	"ATK(!self): -2 IF !Physical Stun AND Shock",
 	"DMG(cut)(\"Longsword\"): +1d [up]",

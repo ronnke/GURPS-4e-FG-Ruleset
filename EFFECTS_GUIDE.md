@@ -140,7 +140,7 @@ All tags in this table accept a number, `x`, `/` or `=`. All except `INIT` and `
 | DX-based skills only | `SKILL(dx): -2` |
 | Direct DX rolls and all ability rolls that identify DX as their governing attribute | `CHECK(dx): -2` |
 | DX rolls, DX-based abilities and attacks at −4, as in the Grappled preset | `CHECK(dx,attack): -4` |
-| Everything that depends on DX or IQ, as in the Shock preset | `CHECK(dx,iq,will,per,attack,tech,ability,!resistance,!recovery): -1` |
+| Everything that depends on DX or IQ, as in the Shock preset | `CHECK(dx,iq,will,per,attack,ability,!resistance,!recovery): -1` |
 
 Combining `DX: -2` and `CHECK(dx): -2` would give −4 on a direct DX roll.
 
@@ -150,7 +150,10 @@ Combining `DX: -2` and `CHECK(dx): -2` would give −4 on a direct DX roll.
 | `iq` | IQ rolls and abilities based on IQ |
 | `will`, `per` | Will or Per rolls and abilities based on them. `iq` does not include them. |
 | `attack` | All attacks. `dx` does not include them. |
-| `tech`, `ability` | Techniques, and NPC Abilities. The sheet does not record their attribute, so `dx` and `iq` do not include them. |
+| `tech` | All techniques |
+| `ability` | All NPC Abilities. Their sheet does not record an attribute, so `dx` and `iq` do not include them. |
+
+A PC's technique counts as the attribute of the skill it is based on, so `dx` includes Feint (Karate). If it has several defaults, the best one decides. A technique with no usable default matches only `tech`.
 
 Rolls to resist or recover count unless you add `!resistance,!recovery`.
 
@@ -496,12 +499,12 @@ The GM option **GURPS: Apply Automatic Conditions** is on by default. Check the 
 
 | When | What the ruleset adds |
 |---|---|
-| HP injury | Shock through the end of the next turn. For a −2 penalty the text is `Shock; CHECK(dx,iq,will,per,attack,tech,ability,!resistance,!recovery): -2`. Automatic shock combines with existing shock up to −4. Manual copies have no cap. |
+| HP injury | Shock through the end of the next turn. For a −2 penalty the text is `Shock; CHECK(dx,iq,will,per,attack,ability,!resistance,!recovery): -2`. Automatic shock combines with existing shock up to −4. Manual copies have no cap. |
 | Below one-third FP | `Fatigued; ST: /2 [up]` |
 | Below one-third HP or FP | `Half Move & Dodge; MOVE: /2 [up]; DEF(dodge): /2 [up]`. Crossing both thresholds gives one effect. |
 | At or below −5×HP or −10×HP | `Dead; SKIPTURN` or `Destroyed; SKIPTURN` respectively |
 
-**What Shock, Tipsy and Drunk affect.** They lower DX, IQ, Will and Per rolls, skills based on any of these, techniques and attacks. Active defenses, stun recovery and the opposing roll in a **Resistance** contest take no penalty (B421). Two cases need the modifier box:
+**What Shock, Tipsy and Drunk affect.** They lower DX, IQ, Will and Per rolls, skills and techniques based on any of these, NPC Abilities and attacks. Active defenses, stun recovery and the opposing roll in a **Resistance** contest take no penalty (B421). Two cases need the modifier box:
 
 - Add the penalty back yourself for a Fright Check, or when a character resists something without a **Contest** step. The ruleset cannot tell those from other rolls against the same attribute.
 - NPC Abilities do not record an attribute, so all of them take the penalty. Add it back for the few based on HT, such as Running.

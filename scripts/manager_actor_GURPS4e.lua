@@ -514,6 +514,7 @@ function getAbilityStatFromList(nodeList, sName, sStatType)
 	for _,nodeAbility in ipairs(DB.getChildList(nodeList)) do
 		if DB.getValue(nodeAbility, "name", "") == sName then
 			return {
+				node = nodeAbility,
 				name = sName,
 				statType = sStatType,
 				level = DB.getValue(nodeAbility, "level", 0),
