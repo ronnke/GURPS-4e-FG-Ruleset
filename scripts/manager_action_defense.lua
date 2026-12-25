@@ -92,9 +92,7 @@ end
 function getEffectQuery(sType, rRoll)
 	local tDescriptors = { "defense", sType };
 	if rRoll then
-		for _,sField in ipairs({ "sWeapon", "sMode", "sSkill" }) do
-			table.insert(tDescriptors, rRoll[sField] or "");
-		end
+		tDescriptors.tNames = { rRoll.sWeapon or "", rRoll.sMode or "", rRoll.sSkill or "" };
 		for sFlag,sWord in pairs(_tParryFlagWords) do
 			if (rRoll.sParryFlags or ""):find(sFlag, 1, true) then
 				table.insert(tDescriptors, sWord);

@@ -368,6 +368,9 @@ TAG_HEAL = "HEAL";
 TAG_HEAL_AGAINST = "@HEAL";
 TAG_HEAL_ONGOING = "HEALO";
 TAG_FATIGUE_COST = "FPCOST";
+TAG_COST = "COST";
+TAG_GAIN = "GAIN";
+TAG_TAKE_DAMAGE = "TAKEDMG";
 
 local FILTER_KEY = "gurps";
 local USES_KEY = "gurpsuses";
@@ -452,6 +455,13 @@ function registerEffectQueries()
 		end
 	end;
 
+	-- Extends EffectQueryManager.checkConditional
+	local fnConditional = EffectQueryManager.checkConditional;
+	EffectQueryManager.checkConditional = function(tCompData, tEffectData, tCheckData)
+		return fnConditional(tCompData, tEffectData, tCheckData) and
+				EffectManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData);
+	end;
+
 	local fnPrevCompFilter = GameManager.getFunction("onEffectCheckCompFilter");
 	GameManager.setFunction("onEffectCheckCompFilter", function(tCompData, tCheckData)
 		local tDescriptors = tCheckData and tCheckData.tFilters and tCheckData.tFilters[FILTER_KEY];
@@ -511,6 +521,7 @@ local RULES_VULNERABILITY = { bAdd = true, bMultiply = true, sFactorOp = "x" };
 local RULES_DAMAGE_REDUCTION = { bAdd = true, bMultiply = true, sFactorOp = "/", sRound = "up" };
 local RULES_ONGOING = { bAdd = true, bDice = true };
 local RULES_ADD = { bAdd = true };
+local RULES_ACTION = { bAdd = true, bDice = true, bAction = true };
 local RULES_FILTERS = {};
 local _tTagRules = {
 	["ST"] = RULES_ROLL, ["DX"] = RULES_ROLL, ["IQ"] = RULES_ROLL, ["HT"] = RULES_ROLL, ["WILL"] = RULES_ROLL, ["PER"] = RULES_ROLL,
@@ -522,6 +533,7 @@ local _tTagRules = {
 	[TAG_VULN] = RULES_VULNERABILITY, [TAG_DMGRED] = RULES_DAMAGE_REDUCTION, [TAG_DR] = RULES_ADD, [TAG_IMMUNE] = RULES_FILTERS,
 	[TAG_DAMAGE_ONGOING] = RULES_ONGOING, [TAG_FATIGUE_ONGOING] = RULES_ONGOING, [TAG_HEAL_ONGOING] = RULES_ONGOING,
 	[TAG_FATIGUE_COST] = RULES_ADD,
+	[TAG_COST] = RULES_ACTION, [TAG_GAIN] = RULES_ACTION, [TAG_TAKE_DAMAGE] = RULES_ACTION,
 };
 
 function getTagRules(sTag)
@@ -547,14 +559,22 @@ local function bypassHalfPrefix(sTag)
 	return sScore and string.format("[%s1%s]", sSign, sScore) or sTag;
 end
 
--- Extends EffectManager.rebuildParsedEffectCompSimple and ActorEffectManager.evalEffectTagsBonus
+-- Extends EffectManager.rebuildParsedEffectCompSimple, ActorEffectManager.evalEffectTags and ActorEffectManager.evalEffectTagsBonus
 function keepAmountText()
 	local fnRebuild = EffectManager.rebuildParsedEffectCompSimple;
 	EffectManager.rebuildParsedEffectCompSimple = function(tCompData)
-		if tCompData and tCompData.bAmountTag then
+		if tCompData and tCompData.bKeepText then
 			return tCompData.original or "";
 		end
 		return fnRebuild(tCompData);
+	end;
+
+	local fnEffectTags = ActorEffectManager.evalEffectTags;
+	ActorEffectManager.evalEffectTags = function(rActor, rEffect, ...)
+		if rEffect and rEffect.sName then
+			rEffect.sName = EffectSyntaxManager.capitalizeEffectValues(rEffect.sName);
+		end
+		return fnEffectTags(rActor, rEffect, ...);
 	end;
 
 	local fnTagBonus = ActorEffectManager.evalEffectTagsBonus;
@@ -733,7 +753,10 @@ function getAttributeTag(sAttribute)
 	return EffectQueryManagerGURPS4e.getAttributeTag(sAttribute);
 end
 function buildDescriptorSet(tDescriptors)
-	return EffectQueryManagerGURPS4e.buildDescriptorSet(tDescriptors);
+	return EffectSyntaxManager.buildDescriptorSet(tDescriptors);
+end
+function checkPartCondition(tCompData, tEffectData, tCheckData)
+	return EffectQueryManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData);
 end
 function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
 	return EffectQueryManagerGURPS4e.checkCompDescriptors(tCompData, tCheckData, tDescriptors);

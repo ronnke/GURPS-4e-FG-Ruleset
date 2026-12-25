@@ -67,16 +67,19 @@ function splitEffectAmount(s)
 end
 
 function parseEffectCompSimple(s, fnParse)
-	local sParse, tAmount = EffectManagerGURPS4e.splitEffectAmount(s);
-	local tCompData = fnParse(EffectManagerGURPS4e.normalizeEffectDice(sParse));
-	if s and tCompData then
-		tCompData.original = StringManager.trim(s) or "";
-		tCompData.bAmountTag = (tAmount and (tAmount.sSet or tAmount.nMult or tAmount.sRound or tAmount.bDisabled) and true) or nil;
-		for k,v in pairs(tAmount or {}) do
-			tCompData[k] = v;
-		end
+	if not s then
+		return fnParse(s);
 	end
-	return tCompData;
+	local tPart = EffectSyntaxManager.readPart(s);
+	local sText = StringManager.trim(s);
+	local sParse, tAmount = EffectManagerGURPS4e.splitEffectAmount(tPart.sText);
+	local tCompData = fnParse(EffectManagerGURPS4e.normalizeEffectDice(sParse));
+	tCompData.original = tPart.bInstruction and tPart.sText or sText;
+	tCompData.bKeepText = (tPart.sText ~= sText) or ((tAmount ~= nil) and (next(tAmount) ~= nil)) or nil;
+	for k,v in pairs(tAmount or {}) do
+		tCompData[k] = v;
+	end
+	return EffectSyntaxManager.completePart(tPart, tCompData, fnParse);
 end
 
 function roundValue(n, sRound)
@@ -312,7 +315,7 @@ local _tBracketScores = {
 };
 
 function hasBracketScore(s)
-	for sScore in (s or ""):gmatch("%[[^%]%a]*(%u+)[^%]]*%]") do
+	for sScore in (s or ""):upper():gmatch("%[[^%]%a]*(%u+)[^%]]*%]") do
 		if _tBracketScores[sScore] then
 			return true;
 		end
@@ -330,11 +333,11 @@ function getScoreBonus(rActor, sKey)
 end
 
 function isMarginTag(sTag)
-	return (sTag or ""):match("^%[[^%a%]]*MO[SFV]%f[%A]") ~= nil;
+	return (sTag or ""):upper():match("^%[[^%a%]]*MO[SFV]%f[%A]") ~= nil;
 end
 
 function parseMarginTag(sTag)
-	local sSign, sKey, sCap, sRest = sTag:match("^%[([+-]?)(MO[SFV])(%d*)(.-)%]$");
+	local sSign, sKey, sCap, sRest = sTag:upper():match("^%[([+-]?)(MO[SFV])(%d*)(.-)%]$");
 	if not sKey then
 		return;
 	end
@@ -368,9 +371,10 @@ function getMarginValue(tMargin, tOpening)
 end
 
 function resolveRollMargins(sText, tOpening)
-	if not sText:find("MO[SFV]") then
+	if not sText:upper():find("MO[SFV]") then
 		return sText;
 	end
+	sText = EffectSyntaxManager.capitalizeEffectValues(sText);
 	local sError;
 	local sResolved = sText:gsub("%[[^%[%]]+%]", function(sTag)
 		if sError or not EffectAmountManager.isMarginTag(sTag) then

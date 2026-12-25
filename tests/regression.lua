@@ -58,7 +58,7 @@ assert(skill.nTarget == 13 and skill.sTargetText == "13*")
 local apply = ActionsManagerGURPS4e.applyEffectModifiers
 local queries = 0
 ActionsManagerGURPS4e.applyEffectModifiers = function(_, _, _, tags, descriptors)
-	assert(tags[2] == "SKILL" and descriptors[2] == "Tracking" and descriptors[3] == "Per")
+	assert(tags[2] == "SKILL" and descriptors[2] == "Per" and descriptors.tNames[1] == "Tracking")
 	queries = queries + 1
 end
 skill.sDesc = "[OTHER] text added by an extension"

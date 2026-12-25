@@ -1,0 +1,574 @@
+--
+-- Please see the license.html file included with this distribution for
+-- attribution and copyright information.
+--
+
+TIMING_ADD = "add";
+TIMING_USE = "use";
+TIMING_TURN = "turn";
+TIMING_EXPIRE = "expire";
+
+FILTER_SELF = "self";
+
+ATTRIBUTE_WORDS = { "st", "dx", "iq", "ht", "will", "per" };
+RESIST_WORDS = { "resistance", "recovery" };
+ATTACK_WORDS = { "attack", "melee", "ranged" };
+DEFENSE_WORDS = { "defense", "dodge", "parry", "block", "fencing", "unbalanced" };
+HURT_WORDS = { "knockdown", "consciousness", "death" };
+INJURY_ROLL_WORDS = { "knockdown", "consciousness", "death", "stun" };
+
+local _tStarWords = {
+	["dx*"] = { "dx", "attack", "tech", "ability" },
+	["iq*"] = { "iq", "will", "per", "tech", "ability" },
+};
+local _tTagKeywords, _tKnownWords;
+local _tBearerOnlyTags = { ["INIT"] = true, ["MOVE"] = true };
+local _tConditionalTags = { ["IF"] = true, ["IFT"] = true, ["ELSEIF"] = true, ["ELSEIFT"] = true };
+local _tInstructions = { ["ELSE"] = true, ["STACK"] = true };
+local _tTimings = { [TIMING_ADD] = true, [TIMING_USE] = true, [TIMING_TURN] = true, [TIMING_EXPIRE] = true };
+local _tPoolWords = { ["hp"] = "HP", ["fp"] = "FP" };
+
+--
+-- Keywords
+--
+
+local function joinLists(...)
+	local tResult, tSeen = {}, {};
+	for _,tList in ipairs({ ... }) do
+		for _,s in ipairs(tList) do
+			local sWord = s:lower();
+			if not tSeen[sWord] then
+				tSeen[sWord] = true;
+				table.insert(tResult, sWord);
+			end
+		end
+	end
+	return tResult;
+end
+
+local function getTagKeywords()
+	if _tTagKeywords then
+		return _tTagKeywords;
+	end
+	local tDamageTypes = DataCommon.aDamageTypeData or {};
+	local tLocations = DataCommon.aHitLocationData or {};
+	local tRollWords = joinLists(ATTRIBUTE_WORDS, { "dx*", "iq*", "attribute", "skill", "ability", "tech", "spell", "power", "other" },
+			ATTACK_WORDS, DEFENSE_WORDS, { "stun" }, RESIST_WORDS);
+	local tTagWords = {
+		["CHECK"] = joinLists(tRollWords, HURT_WORDS),
+		["SKILL"] = joinLists({ "skill", "ability" }, ATTRIBUTE_WORDS),
+		["SPELL"] = joinLists({ "spell" }, ATTRIBUTE_WORDS),
+		["POWER"] = joinLists({ "power" }, ATTRIBUTE_WORDS),
+		["OTHER"] = joinLists({ "other" }, ATTRIBUTE_WORDS),
+		["ATK"] = ATTACK_WORDS, ["@ATK"] = ATTACK_WORDS,
+		["DEF"] = DEFENSE_WORDS, ["@DEF"] = DEFENSE_WORDS,
+		["REACT"] = { "reaction" }, ["INIT"] = { "initiative" }, ["MOVE"] = { "move" },
+		["DMG"] = joinLists({ "damage", "melee", "ranged" }, tDamageTypes),
+		["IMMUNE"] = joinLists(tDamageTypes, INJURY_ROLL_WORDS, { "unconscious", "dead", "shock", "stunned" }),
+		["COST"] = tRollWords, ["GAIN"] = tRollWords, ["TAKEDMG"] = tRollWords,
+	};
+	for _,s in ipairs(ATTRIBUTE_WORDS) do
+		tTagWords[s:upper()] = joinLists(INJURY_ROLL_WORDS, RESIST_WORDS, tLocations);
+	end
+	for _,s in ipairs({ "@DMG", "DR", "VULN", "DMGRED", "INJ", "@INJ" }) do
+		tTagWords[s] = joinLists(tLocations, { "melee", "ranged" }, tDamageTypes);
+	end
+	_tTagKeywords = tTagWords;
+	return _tTagKeywords;
+end
+
+function getKeywords(sTag)
+	return getTagKeywords()[sTag] or {};
+end
+
+function hasOtherCombatant(sTag)
+	return not _tBearerOnlyTags[sTag];
+end
+
+function isKeyword(sTag, sWord)
+	if sWord == FILTER_SELF then
+		return EffectSyntaxManager.hasOtherCombatant(sTag);
+	end
+	return StringManager.contains(EffectSyntaxManager.getKeywords(sTag), sWord) or
+			((sTag == EffectManagerGURPS4e.TAG_IMMUNE) and ActionCore.isCondition(sWord));
+end
+
+local function isKnownWord(sWord)
+	if not _tKnownWords then
+		_tKnownWords = {};
+		for _,tWords in pairs(getTagKeywords()) do
+			for _,s in ipairs(tWords) do
+				_tKnownWords[s] = true;
+			end
+		end
+	end
+	return _tKnownWords[sWord] or ActionCore.isCondition(sWord);
+end
+
+function isActionTag(sTag)
+	local tRules = EffectManagerGURPS4e.getTagRules(sTag);
+	return (tRules ~= nil) and (tRules.bAction == true);
+end
+
+--
+-- What a roll supplies
+--
+
+local function addToSet(tSet, s)
+	tSet[s] = true;
+	local sBase = StringManager.trim(s:match("^([^%(]+)%(") or "");
+	if sBase ~= "" then
+		tSet[sBase] = true;
+	end
+end
+
+function buildDescriptorSet(tDescriptors)
+	local tSet = { tAll = {}, tKeywords = {}, tNames = {} };
+	local function add(v, bName)
+		local s = StringManager.trim(tostring(v or "")):lower();
+		if s == "" then
+			return;
+		end
+		addToSet(tSet.tAll, s);
+		if not bName then
+			addToSet(tSet.tKeywords, s);
+		end
+		if bName or not isKnownWord(s) then
+			addToSet(tSet.tNames, s);
+		end
+	end
+	for k,v in pairs(tDescriptors or {}) do
+		if k == "tNames" then
+			for _,sName in pairs(v) do
+				add(sName, true);
+			end
+		else
+			add(v);
+		end
+	end
+	return tSet;
+end
+
+local function matchFilter(tFilter, tDescriptors, bSelf)
+	if tFilter.bName then
+		return tDescriptors.tNames[tFilter.sWord] == true;
+	elseif tFilter.sWord == FILTER_SELF then
+		return bSelf;
+	end
+	for _,sWord in ipairs(_tStarWords[tFilter.sWord] or { tFilter.sWord }) do
+		if tDescriptors.tKeywords[sWord] then
+			return true;
+		end
+	end
+	return false;
+end
+
+local function matchGroup(tGroup, tDescriptors, bSelf)
+	local bRequired, bMatched = false, false;
+	for _,tFilter in ipairs(tGroup) do
+		local bMatch = matchFilter(tFilter, tDescriptors, bSelf);
+		if tFilter.bNot then
+			if bMatch then
+				return false;
+			end
+		else
+			bRequired = true;
+			bMatched = bMatched or bMatch;
+		end
+	end
+	return bMatched or not bRequired;
+end
+
+function matchGroups(tGroups, tDescriptors, bSelf)
+	for _,tGroup in ipairs(tGroups) do
+		if not matchGroup(tGroup, tDescriptors, bSelf) then
+			return false;
+		end
+	end
+	return true;
+end
+
+--
+-- Quotes and bracketed values
+--
+
+local MARK_QUOTE = "\1";
+local MARK_ESCAPE = "\2";
+
+local function maskQuotes(s)
+	local tQuotes = {};
+	local sMasked = s:gsub('\\"', MARK_ESCAPE):gsub('"([^"]*)"', function(sQuoted)
+		table.insert(tQuotes, sQuoted);
+		return MARK_QUOTE .. #tQuotes .. MARK_QUOTE;
+	end);
+	if sMasked:find('"', 1, true) then
+		return s, {}, true;
+	end
+	return sMasked, tQuotes, false;
+end
+
+local function getQuotedName(tQuotes, sIndex)
+	return StringManager.trim((tQuotes[tonumber(sIndex)] or ""):gsub(MARK_ESCAPE, '"'));
+end
+
+local function unmaskQuotes(s, tQuotes)
+	return (s:gsub(MARK_QUOTE .. "(%d+)" .. MARK_QUOTE, function(sIndex)
+		return '"' .. tQuotes[tonumber(sIndex)] .. '"';
+	end):gsub(MARK_ESCAPE, '\\"'));
+end
+
+function isBracketValue(s)
+	return EffectAmountManager.hasBracketScore(s) or EffectAmountManager.isMarginTag(s) or
+			DiceManager.isDiceString((s or ""):match("^%[(.*)%]$"));
+end
+
+local function maskValues(s)
+	local nValues = 0;
+	local function maskValue(sValue)
+		if (sValue:sub(1, 1) == "{") or EffectSyntaxManager.isBracketValue(sValue) then
+			nValues = nValues + 1;
+			return "1";
+		end
+	end
+	s = s:gsub("{_[^_]+_}", maskValue):gsub("%[[^%[%]]*%]", maskValue);
+	return s, nValues > 0;
+end
+
+local function isAmountText(s)
+	return (s:match("^[%+%-xX%*/]%s*[%d%.%[{]") or s:match("^=") or s:match("^%d+[dD]%d*%f[^%w]") or s:lower():match("^disabled%f[^%a]") or
+			s:match("^{_") or EffectSyntaxManager.isBracketValue(s:match("^%[[^%[%]]*%]"))) and true or false;
+end
+
+--
+-- Reading one part
+--
+
+local function getError(sKey, ...)
+	return string.format(Interface.getString("effect_syntax_error_" .. sKey), ...);
+end
+
+local function readFilter(sFilter, sTag, tQuotes)
+	local sNot, sWord = StringManager.trim(sFilter):match("^(!?)%s*(.*)$");
+	if sWord == "" then
+		return nil, getError("empty");
+	end
+	local sIndex = sWord:match("^" .. MARK_QUOTE .. "(%d+)" .. MARK_QUOTE .. "$");
+	if sIndex then
+		local sName = getQuotedName(tQuotes, sIndex);
+		if sName == "" then
+			return nil, getError("empty");
+		end
+		return { sWord = sName:lower(), sText = sName, bName = true, bNot = (sNot ~= "") };
+	end
+	local sLower = sWord:lower();
+	if EffectSyntaxManager.isKeyword(sTag, sLower) then
+		return { sWord = sLower, sText = sWord, bNot = (sNot ~= "") };
+	end
+	sWord = unmaskQuotes(sWord, tQuotes);
+	if EffectSyntaxManager.isActionTag(sTag) then
+		if StringManager.contains(HURT_WORDS, sLower) then
+			return nil, getError("hurtroll", sWord);
+		elseif _tPoolWords[sLower] or StringManager.contains(DataCommon.aDamageTypeData, sLower) then
+			return nil, getError("afteramount", sWord);
+		end
+	end
+	return nil, getError("filter", sWord, sTag);
+end
+
+local function readGroups(s, sTag, tQuotes)
+	local tGroups = {};
+	while s:sub(1, 1) == "(" do
+		local sGroup, sRest = s:match("^%(([^()]*)%)%s*(.*)$");
+		if not sGroup then
+			return nil, nil, getError(s:match("^%([^)]*%(") and "nested" or "bracket");
+		end
+		local tGroup = {};
+		for sFilter in (sGroup .. ","):gmatch("([^,]*),") do
+			local tFilter, sError = readFilter(sFilter, sTag, tQuotes);
+			if not tFilter then
+				return nil, nil, sError;
+			end
+			table.insert(tGroup, tFilter);
+		end
+		table.insert(tGroups, tGroup);
+		s = sRest;
+	end
+	return tGroups, s;
+end
+
+local function isAmountAlone(s)
+	s = StringManager.trim(s:match("^:(.*)$") or s);
+	return s:match("^%S*$") ~= nil or s:match("^%S+%s*%[%a+%]$") ~= nil;
+end
+
+local function splitCondition(s, bCapitalsOnly)
+	s = " " .. s;
+	local nStart, nEnd, sWord = s:find("%s([iI][fF][tT]?)%f[%s]");
+	while nStart do
+		local sBefore = StringManager.trim(s:sub(1, nStart - 1));
+		if (sWord == sWord:upper()) or not (bCapitalsOnly or not isAmountAlone(sBefore)) then
+			return sBefore, sWord:upper(), StringManager.trim(s:sub(nEnd + 1));
+		end
+		nStart, nEnd, sWord = s:find("%s([iI][fF][tT]?)%f[%s]", nEnd);
+	end
+	return StringManager.trim(s);
+end
+
+local function capitalizeJoins(s)
+	local nDepth = 0;
+	return (s:gsub("%S+", function(sWord)
+		local bOutside = (nDepth == 0);
+		nDepth = math.max(0, nDepth + select(2, sWord:gsub("%(", "")) - select(2, sWord:gsub("%)", "")));
+		local sUpper = sWord:upper();
+		if bOutside and ((sUpper == "AND") or (sUpper == "OR")) then
+			return sUpper;
+		end
+	end));
+end
+
+local function readTiming(s)
+	local sBefore, sTiming = s:match("^(.*%S)%s+[oO][nN]%s+(%S+)$");
+	if not sTiming then
+		return s, TIMING_ADD;
+	elseif not _tTimings[sTiming:lower()] then
+		return nil, nil, getError("timing", sTiming);
+	end
+	return sBefore, sTiming:lower();
+end
+
+local function isPositiveAmount(s)
+	local sDice = EffectAmountManager.normalizeEffectDice("TAG: " .. s):match("^TAG: (.*)$");
+	return DiceManager.isDiceString(sDice) and not sDice:match("^%-");
+end
+
+local function readPools(s, sTag, tQuotes)
+	local tPools = {};
+	while true do
+		local sIndex, sRest = s:match("^" .. MARK_QUOTE .. "(%d+)" .. MARK_QUOTE .. "%s*(.*)$");
+		if sIndex then
+			table.insert(tPools, { sName = getQuotedName(tQuotes, sIndex) });
+		else
+			local sWord;
+			sWord, sRest = s:match("^(%S+)%s*(.*)$");
+			if not sWord then
+				return nil, getError("nopool", sTag);
+			end
+			local sPool = _tPoolWords[sWord:lower()];
+			if not sPool then
+				return nil, getError("pool", unmaskQuotes(s, tQuotes));
+			end
+			table.insert(tPools, { sPool = sPool });
+		end
+		if sRest == "" then
+			return tPools;
+		end
+		s = sRest:match("^[tT][hH][eE][nN]%s+(.+)$");
+		if not s then
+			return nil, getError("then", unmaskQuotes(sRest, tQuotes));
+		end
+	end
+end
+
+local function readDamage(s, tQuotes)
+	local sPlain, nQuoted = s:gsub(MARK_QUOTE .. "%d+" .. MARK_QUOTE, "");
+	local _, tDamage = DamageManager.parseDamageString((maskValues(sPlain)));
+	if not (tDamage.sDamage or ""):match("^%d") then
+		return nil, getError("amount", EffectManagerGURPS4e.TAG_TAKE_DAMAGE);
+	end
+	local sUnknown = tDamage.sDamage:match("%s(%a%a.*)$");
+	if sUnknown then
+		return nil, getError("type", sUnknown);
+	end
+	local tTypes = StringManagerGURPS4e.splitDamageTypes((tDamage.sDamageType or ""):lower());
+	if (#tTypes == 0) and (nQuoted == 0) then
+		return nil, getError("notype");
+	end
+	for _,sType in ipairs(tTypes) do
+		if not StringManager.contains(DataCommon.aDamageTypeData, sType) then
+			return nil, getError("type", sType);
+		end
+	end
+	return StringManager.trim((unmaskQuotes(s, tQuotes):gsub('"', "")));
+end
+
+local function readAction(tPart, sTag, sBody, tQuotes)
+	local sAct, sTiming, sError = readTiming(sBody);
+	if not sAct then
+		return sError;
+	end
+	tPart.sTiming = sTiming;
+	if tPart.tGroups and (sTiming ~= TIMING_USE) then
+		return getError("needsuse", sTag);
+	end
+
+	local sAmount, sPools = sAct:match("^(%S+)%s*(.*)$");
+	if sTag == EffectManagerGURPS4e.TAG_TAKE_DAMAGE then
+		tPart.sDamage, sError = readDamage(sAct, tQuotes);
+		sAmount = "";
+	else
+		if not isPositiveAmount((maskValues(sAmount))) then
+			return getError("amount", sTag);
+		end
+		tPart.tPools, sError = readPools(sPools, sTag, tQuotes);
+	end
+	if sError then
+		return sError;
+	end
+	tPart.sText, tPart.bUnresolved = maskValues(sTag .. ": " .. sAmount);
+	if tPart.sDamage then
+		tPart.bUnresolved = select(2, maskValues(tPart.sDamage));
+	end
+end
+
+local function readTag(tPart, sText)
+	local sTyped, sBody = sText:match("^(@?%a+)%s*([:%(].*)$");
+	local sTag = (sTyped or ""):upper();
+	local tRules = sTyped and EffectManagerGURPS4e.getTagRules(sTag);
+	if not tRules then
+		return;
+	end
+	local sMasked, tQuotes, bOpenQuote = maskQuotes(sBody);
+	local bGroups = (sBody:sub(1, 1) == "(");
+	local bFilterOnly = (sTag == EffectManagerGURPS4e.TAG_IMMUNE);
+	if sTyped ~= sTag then
+		local bRule;
+		if bGroups then
+			bRule = bFilterOnly or (sMasked:find("%)%s*:") ~= nil);
+		else
+			bRule = isAmountText(StringManager.trim(sBody:sub(2)));
+		end
+		if not bRule then
+			return;
+		end
+	end
+	tPart.sTag = sTag;
+	if bGroups and bOpenQuote then
+		return getError("quote");
+	end
+
+	if bGroups then
+		local sError;
+		tPart.tGroups, sMasked, sError = readGroups(sMasked, sTag, tQuotes);
+		if sError then
+			return sError;
+		end
+	end
+
+	local sBefore, sConditionTag, sCondition = splitCondition(sMasked, bFilterOnly and not bGroups);
+	sMasked = sBefore;
+	if sConditionTag then
+		tPart.sCondition = sConditionTag .. ": " .. capitalizeJoins(unmaskQuotes(sCondition, tQuotes));
+		if select(2, splitCondition(sCondition, true)) then
+			return getError("condition");
+		end
+	end
+
+	local sAmount = StringManager.trim(sMasked:match("^:(.*)$") or "");
+	if tRules.bAction then
+		if sAmount == "" then
+			return getError("noamount", sTag);
+		end
+		return readAction(tPart, sTag, sAmount, tQuotes);
+	end
+	if bGroups and bFilterOnly then
+		if (sMasked ~= "") and (sMasked ~= ":") then
+			return getError("text", unmaskQuotes(sMasked, tQuotes));
+		end
+	elseif bGroups then
+		if sAmount == "" then
+			return getError("noamount", sTag);
+		end
+		sAmount, tPart.bUnresolved = maskValues(sAmount);
+	end
+	tPart.sText = sTag .. ":" .. ((sAmount ~= "") and (" " .. unmaskQuotes(sAmount, tQuotes)) or "");
+end
+
+function readPart(s)
+	local sText = StringManager.trim(s or "");
+	local tPart = { sText = sText };
+	if _tInstructions[sText:upper()] then
+		tPart.sText, tPart.bInstruction = sText:upper(), true;
+		return tPart;
+	end
+	local sKeyword, sChecks = sText:match("^(%a+)%s*:%s*(.*)$");
+	if sKeyword and _tConditionalTags[sKeyword:upper()] then
+		tPart.sText = sKeyword:upper() .. ": " .. capitalizeJoins(sChecks);
+		return tPart;
+	end
+	tPart.sError = readTag(tPart, sText);
+	return tPart;
+end
+
+--
+-- Adding what was read to CoreRPG's part data
+--
+
+local function getFilterList(tGroups)
+	local tList = {};
+	for _,tGroup in ipairs(tGroups or {}) do
+		for _,tFilter in ipairs(tGroup) do
+			table.insert(tList, (tFilter.bNot and "!" or "") .. tFilter.sText);
+		end
+	end
+	return tList;
+end
+
+local function checkAmount(tPart, tCompData)
+	if not tPart.tGroups or tCompData.sSet or (#tCompData.remainder == 0) then
+		return nil;
+	end
+	if (#tCompData.dice == 0) and (tCompData.mod == 0) and not tCompData.nMult and not tCompData.bDisabled then
+		return getError("amount", tPart.sTag);
+	end
+	return getError("text", tCompData.remainder[1]);
+end
+
+function completePart(tPart, tCompData, fnParse)
+	tPart.sError = tPart.sError or checkAmount(tPart, tCompData);
+	if tPart.sError then
+		local tMistake = fnParse("");
+		tMistake.original = tCompData.original;
+		tMistake.bKeepText = true;
+		tMistake.sError = tPart.sError;
+		return tMistake;
+	end
+
+	for _,sField in ipairs({ "tGroups", "sTiming", "tPools", "sDamage", "bUnresolved" }) do
+		tCompData[sField] = tPart[sField];
+	end
+	if tPart.tGroups or tPart.sTiming then
+		tCompData.remainder = getFilterList(tPart.tGroups);
+	end
+	if tPart.sCondition then
+		tCompData.tCondition = fnParse(tPart.sCondition);
+	end
+	return tCompData;
+end
+
+--
+-- Working out bracketed values
+--
+
+local function capitalizeValues(sPart)
+	local tPart = EffectSyntaxManager.readPart(sPart);
+	if not tPart.sTag then
+		return sPart;
+	end
+	local sCapital, nValues = sPart, 0;
+	sCapital = sCapital:gsub("%[[^%[%]]*%]", function(sValue)
+		if EffectSyntaxManager.isBracketValue(sValue) then
+			nValues = nValues + 1;
+			return sValue:match("%a%a") and sValue:upper() or nil;
+		end
+	end);
+	if nValues == 0 then
+		return sPart;
+	end
+	return (sCapital:gsub("^(%s*)(@?%a+)", function(sSpace, sTag)
+		return sSpace .. sTag:upper();
+	end));
+end
+
+function capitalizeEffectValues(sEffect)
+	return ((sEffect or ""):gsub("[^;]+", capitalizeValues));
+end

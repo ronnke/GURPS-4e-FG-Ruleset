@@ -58,21 +58,6 @@ function getAttributeTag(sAttribute)
 	return _tAttributeTags[StringManager.trim(sAttribute or ""):lower()];
 end
 
-function buildDescriptorSet(tDescriptors)
-	local tSet = {};
-	for _,v in pairs(tDescriptors or {}) do
-		local sWord = StringManager.trim(tostring(v or "")):lower();
-		if sWord ~= "" then
-			tSet[sWord] = true;
-			local sBase = StringManager.trim(sWord:match("^([^%(]+)%(") or "");
-			if sBase ~= "" then
-				tSet[sBase] = true;
-			end
-		end
-	end
-	return tSet;
-end
-
 local function hasDescriptor(tDescriptors, sWord)
 	if sWord:match("^%b()$") and tDescriptors[StringManager.trim(sWord:sub(2, -2))] then
 		return true;
@@ -95,16 +80,43 @@ local function matchCommaName(tDescriptors, tFilters)
 	return false, false;
 end
 
+function checkPartCondition(tCompData, tEffectData, tCheckData)
+	local tCondition = tCompData and tCompData.tCondition;
+	if not tCondition then
+		return true;
+	elseif tCheckData.bSkipConditionals then
+		return false;
+	end
+	local rActor, rOther = tCheckData.rActor, tCheckData.rTarget;
+	if tCondition.type == "IFT" then
+		rActor, rOther = rOther, rActor;
+	end
+	if not rActor then
+		return StringManager.startsWith(tCondition.sRemainder, "!");
+	end
+	tCheckData.rCondActor, tCheckData.rCondTarget, tCheckData.tCondIgnore = rActor, rOther, {};
+	local bResult = EffectQueryManager.checkCondition(tCondition, tEffectData, tCheckData);
+	tCheckData.rCondActor, tCheckData.rCondTarget, tCheckData.tCondIgnore = nil, nil, nil;
+	return bResult;
+end
+
 function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
-	local tFilters = tCompData and tCompData.remainder or {};
-	if tCompData and tCompData.sSet then
+	if not tCompData or tCompData.bUnresolved then
+		return false;
+	end
+	local tFilters = tCompData.remainder or {};
+	if tCompData.sSet then
 		local nValue;
 		nValue, tFilters = EffectManagerGURPS4e.getCompSetValue(tCompData, EffectManagerGURPS4e.getSetActor(tCompData.type, tCheckData.rActor, tCheckData.rTarget));
-		if not nValue then
+		if not nValue or (tCompData.tGroups and (#tFilters > 0)) then
 			return false;
 		end
 	end
+	if tCompData.tGroups then
+		return EffectSyntaxManager.matchGroups(tCompData.tGroups, tDescriptors, ActorManager.isEqual(tCheckData.rActor, tCheckData.rTarget));
+	end
 
+	tDescriptors = tDescriptors.tAll;
 	local bMatched, bExcluded = matchCommaName(tDescriptors, tFilters);
 	if bExcluded then
 		return false;
@@ -316,7 +328,7 @@ function isImmuneToEffect(rActor, rEffect)
 	if #tNames == 0 then
 		return false;
 	end
-	local tNameSet = EffectManagerGURPS4e.buildDescriptorSet(tNames);
+	local tNameSet = EffectManagerGURPS4e.buildDescriptorSet(tNames).tAll;
 	for sAlias,tAliased in pairs(DataCommon.conditionaliases or {}) do
 		for _,s in ipairs(tAliased) do
 			if tNameSet[s:lower()] then

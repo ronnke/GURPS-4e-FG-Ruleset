@@ -130,7 +130,7 @@ function modRoll(rSource, rTarget, rRoll)
 end
 
 local function getDamageDescriptors(rRoll, sKind)
-	local tDescriptors = { sKind, rRoll.sAttackType or "", rRoll.sWeapon or "", rRoll.sMode or "" };
+	local tDescriptors = { sKind, rRoll.sAttackType or "", tNames = { rRoll.sWeapon or "", rRoll.sMode or "" } };
 	for _,sDamageType in ipairs(StringManagerGURPS4e.splitDamageTypes(rRoll.sDamageType or "")) do
 		table.insert(tDescriptors, sDamageType);
 	end

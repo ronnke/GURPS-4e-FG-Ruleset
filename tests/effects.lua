@@ -40,7 +40,8 @@ local g = EffectManagerGURPS4e
 g.onInit()
 local parse = EffectManager.parseEffectCompSimple
 for _,tag in ipairs(g.getTags()) do
-	local text = tag .. (tag == "IMMUNE" and ": shock" or ": 2")
+	local action = {COST=": 2 fp", GAIN=": 2 fp", TAKEDMG=": 2 burn"}
+	local text = tag .. (tag == "IMMUNE" and ": shock" or action[tag] or ": 2")
 	local comp = parse(text)
 	local copy = parse(EffectManager.rebuildParsedEffectCompSimple(comp))
 	assert(copy.type == tag and copy.mod == comp.mod, tag)

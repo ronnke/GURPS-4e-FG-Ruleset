@@ -63,20 +63,6 @@ local _tFlags = { FLAG_SKIPTURN, FLAG_RECOVER_WILL };
 local _tChecks = { CHECK_CONDITION, "CUSTOM", CHECK_STATUS, CHECK_HP, "FACTION", "NAME", "RANGE" };
 local _tDescriptorChecks = { [CHECK_CONDITION] = true, [CHECK_STATUS] = true };
 
-local ATTRIBUTE_WORDS = { "st", "dx", "iq", "ht", "will", "per" };
-local INJURY_ROLL_WORDS = { "knockdown", "consciousness", "death", "stun" };
-local RESIST_WORDS = { "resistance", "recovery" };
-local ATTACK_WORDS = { "attack", "melee", "ranged" };
-local DEFENSE_WORDS = { "defense", "dodge", "parry", "block", "fencing", "unbalanced" };
-
-local function lowerList(tList)
-	local tLower = {};
-	for _,s in ipairs(tList or {}) do
-		table.insert(tLower, s:lower());
-	end
-	return tLower;
-end
-
 local function joinLists(...)
 	local tResult, tSeen = {}, {};
 	for _,tList in ipairs({ ... }) do
@@ -88,38 +74,6 @@ local function joinLists(...)
 		end
 	end
 	return tResult;
-end
-
-local function getTagWords(sTag)
-	local tDamageTypes = DataCommon.aDamageTypeData or {};
-	local tLocations = lowerList(DataCommon.aHitLocationData);
-	local tTagWords = {
-		["CHECK"] = joinLists(ATTRIBUTE_WORDS, { "skill", "ability", "tech", "spell", "power", "other" }, ATTACK_WORDS, DEFENSE_WORDS, INJURY_ROLL_WORDS, RESIST_WORDS),
-		["SKILL"] = joinLists({ "skill", "ability" }, ATTRIBUTE_WORDS),
-		["SPELL"] = joinLists({ "spell" }, ATTRIBUTE_WORDS),
-		["POWER"] = joinLists({ "power" }, ATTRIBUTE_WORDS),
-		["OTHER"] = joinLists({ "other" }, ATTRIBUTE_WORDS),
-		["ATK"] = ATTACK_WORDS,
-		["@ATK"] = ATTACK_WORDS,
-		["DEF"] = DEFENSE_WORDS,
-		["@DEF"] = DEFENSE_WORDS,
-		["REACT"] = { "reaction" },
-		["INIT"] = { "initiative" },
-		["MOVE"] = { "move" },
-		["DMG"] = joinLists({ "damage", "melee", "ranged" }, tDamageTypes),
-		["IMMUNE"] = joinLists(tDamageTypes, INJURY_ROLL_WORDS, { "unconscious", "dead", "shock", "stunned" }),
-		["DMGO"] = tDamageTypes,
-		["HEALO"] = { "fp" },
-		["HEAL"] = { "hp", "fp" },
-		["@HEAL"] = { "hp", "fp" },
-	};
-	for _,s in ipairs(ATTRIBUTE_WORDS) do
-		tTagWords[s:upper()] = joinLists(INJURY_ROLL_WORDS, RESIST_WORDS, tLocations);
-	end
-	for _,s in ipairs({ "@DMG", "DR", "VULN", "DMGRED", "INJ", "@INJ" }) do
-		tTagWords[s] = joinLists(tLocations, { "melee", "ranged" }, tDamageTypes);
-	end
-	return tTagWords[sTag] or {};
 end
 
 local function getStringKey(sTag)
@@ -367,7 +321,7 @@ local function getBearerWords(sTag, nodeBearer)
 end
 
 function getSuggestions(sTag, nodeBearer)
-	return joinLists(getTagWords(sTag), getBearerWords(sTag, nodeBearer));
+	return joinLists(EffectSyntaxManager.getKeywords(sTag), getBearerWords(sTag, nodeBearer));
 end
 
 --
@@ -385,7 +339,7 @@ end
 
 local function trimFilterWords(sName, tFilterWords)
 	local sShorter, sLast = sName:match("^(.*%S)%s+(%S+)$");
-	while sLast and StringManager.contains(tFilterWords, sLast) and not StringManager.contains(RESIST_WORDS, sLast) do
+	while sLast and StringManager.contains(tFilterWords, sLast) and not StringManager.contains(EffectSyntaxManager.RESIST_WORDS, sLast) do
 		sName = sShorter;
 		sShorter, sLast = sName:match("^(.*%S)%s+(%S+)$");
 	end
@@ -394,7 +348,7 @@ end
 
 local function getFormulaNames(sSet, sTag)
 	local tScoreNames = EffectManagerGURPS4e.getScoreNames();
-	local tFilterWords = joinLists(getTagWords(sTag), { SELF_ONLY });
+	local tFilterWords = joinLists(EffectSyntaxManager.getKeywords(sTag), { SELF_ONLY });
 	local sLower = sSet:lower();
 	local tAbilityNames = {};
 	for sQuoted in sLower:gmatch('"([^"]+)"') do
@@ -539,7 +493,9 @@ function parsePart(sPhrase)
 	local tComp = EffectManagerGURPS4e.parseEffectCompSimple(sPhrase);
 	local sType = tComp.type or "";
 	local tPart;
-	if sType == "" then
+	if tComp.sError or tComp.tGroups or tComp.tCondition or tComp.sTiming then
+		tPart = { sKind = PART_TEXT, sText = sPhrase };
+	elseif sType == "" then
 		tPart = { sKind = PART_NAME, sText = sPhrase };
 	elseif _tConditionalKeywords[sType] then
 		tPart = parseConditional(tComp);
@@ -800,7 +756,7 @@ end
 --
 
 local function getPhraseFilter(tPart)
-	local tKnown = joinLists(ATTRIBUTE_WORDS, ATTACK_WORDS, DEFENSE_WORDS, INJURY_ROLL_WORDS, DataCommon.aDamageTypeData or {});
+	local tKnown = joinLists(EffectSyntaxManager.ATTRIBUTE_WORDS, EffectSyntaxManager.ATTACK_WORDS, EffectSyntaxManager.DEFENSE_WORDS, EffectSyntaxManager.INJURY_ROLL_WORDS, DataCommon.aDamageTypeData or {});
 	for _,s in ipairs(joinLists(tPart.tOnly or {}, tPart.tExcept or {})) do
 		local tWords = StringManager.split(s:lower(), " ", true);
 		if #tWords > 1 then
@@ -840,7 +796,7 @@ end
 local function addModifierWarnings(tWarnings, tPart, tTags, bApplied)
 	local tRules = EffectManagerGURPS4e.getTagRules(tPart.sTag) or {};
 	local sValue = StringManager.trim(tPart.sValue or "");
-	if StringManager.contains(ATTRIBUTE_WORDS, tPart.sTag:lower()) and (#(tPart.tOnly or {}) == 0) and not tTags["CHECK"] then
+	if StringManager.contains(EffectSyntaxManager.ATTRIBUTE_WORDS, tPart.sTag:lower()) and (#(tPart.tOnly or {}) == 0) and not tTags["CHECK"] then
 		addWarning(tWarnings, "effect_builder_warn_attribute", tPart.sTag, tPart.sTag, tPart.sTag:lower());
 	end
 	if EffectBuilderManager.hasAmountValue(tPart.sAmount) and (sValue == "") and tRules.bAdd then

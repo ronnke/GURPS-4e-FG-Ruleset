@@ -76,7 +76,7 @@ function applyEffects(rSource, rTarget, rRoll)
 	else
 		local nodeAbility = DB.findNode(rRoll.sAbilityNode or "");
 		local sName = nodeAbility and DB.getValue(nodeAbility, "name", "") or (rRoll.sTargetDesc or "");
-		table.insert(tDescriptors, sName);
+		tDescriptors.tNames = { sName };
 		table.insert(tTags, tKind.sTag);
 		local sAttribute = rRoll.sAttribute or ActionAbility.getAbilityAttribute(nodeAbility);
 		if (sAttribute or "") ~= "" then

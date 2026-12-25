@@ -576,7 +576,7 @@ function applyAttackEffects(rSource, rTarget, rRoll, sAttackType)
 
 	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll,
 			{ EffectManagerGURPS4e.TAG_CHECK, EffectManagerGURPS4e.TAG_ATTACK },
-			{ "attack", sAttackType, sWeapon, sMode }, { EffectManagerGURPS4e.TAG_ATTACK_AGAINST });
+			{ "attack", sAttackType, tNames = { sWeapon, sMode } }, { EffectManagerGURPS4e.TAG_ATTACK_AGAINST });
 end
 
 function applyAttackSizeModifier(rSource, rTarget, rRoll, sAttackType)

@@ -32,7 +32,7 @@ ActorManager = {resolveActor=identity, getCreatureNode=identity, getCTNode=ident
 	isEqual=function(a, b) return a == b end, getCTNodeName=function(a) return a and a.path or "" end,
 	getCreatureNodeName=function(a) return a and a.path or "" end, resolveDisplayName=function(a) return a.path end,
 	getDisplayName=function(a) return a.path end, isRecordType=function() return false end, isFaction=function() return false end}
-ActorCommonManager = {getBonus=function() return 0 end, getEffectsBonus=function() return 0 end}
+ActorCommonManager = {getBonus=function(_, key) return ({DX=13, WILL=13})[key] or 0 end, getEffectsBonus=function() return 0 end}
 OptionsManager = {isOption=function() return false end, registerOptionData=function() end, registerCallback=function() end}
 Interface = {getString=function(s) return s end}
 CombatManager.isCTHidden = function() return false end
@@ -225,113 +225,113 @@ end
 --
 
 local builtIn = {
-	["Aim; ATK: +1 ranged; STACK"] = "12+1: pistol attack",
-	["All Out Attack (Determined); DEF: disabled; ATK: +4 melee; ATK: +1 ranged"] = "12+4: sword attack, kick attack; 12+1: pistol attack; disabled: defenses",
-	["All Out Attack (Double); DEF: disabled"] = "disabled: defenses",
-	["All Out Attack (Strong); DEF: disabled; DMG: +2 melee"] = "disabled: defenses; 12: sword damage",
-	["All Out Defense (Block); DEF: +2 block; ATK: disabled"] = "disabled: attacks; 9+2: block",
-	["All Out Defense (Dodge); DEF: +2 dodge; ATK: disabled"] = "disabled: attacks; 9+2: dodge",
-	["All Out Defense (Double); ATK: disabled"] = "disabled: attacks",
-	["All Out Defense (Parry); DEF: +2 parry; ATK: disabled"] = "disabled: attacks; 9+2: parry, sword parry, rapier parry, karate parry",
-	["Blinded; ATK: -10; DEF: -4"] = "12-10: attacks; 9-4: defenses",
-	["Bound; MOVE: =0; DEF: =0"] = "0: defenses, Move",
-	["Committed Attack (Determined); ATK: +2 melee; DEF: -2"] = "12+2: sword attack, kick attack; 9-2: defenses",
-	["Committed Attack (Strong); DMG: +1 melee; DEF: -2"] = "9-2: defenses; 11: sword damage",
-	["Cover (Full); @ATK: disabled"] = "vs disabled: attacks",
-	["Cover (Heavy); @ATK: -4 ranged"] = "vs 12-4: pistol attack",
-	["Cover (Light); @ATK: -2 ranged"] = "vs 12-2: pistol attack",
-	["Cover (Medium); @ATK: -3 ranged"] = "vs 12-3: pistol attack",
-	["Cover (Very Light); @ATK: -1 ranged"] = "vs 12-1: pistol attack",
-	["Crawling; ATK: -4 melee; DEF: -3; @ATK: -2 ranged; MOVE: /3"] = "12-4: sword attack, kick attack; 9-3: defenses; 2: Move; vs 12-2: pistol attack",
-	["Crouched; ATK: -2 melee; @ATK: -2 ranged; MOVE: /1.5"] = "12-2: sword attack, kick attack; 4: Move; vs 12-2: pistol attack",
-	["Deceptive Attack; ATK: -2 melee; @DEF: -1; STACK"] = "12-2: sword attack, kick attack; vs 9-1: defenses",
-	["Drunk; CHECK: -2 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -2"] = "12-2: dx* iq*, attacks",
-	["Feverish Defense; DEF: +2; FPCOST: 1"] = "9+2: defenses",
-	["Grappled; CHECK: -4 dx; ATK: -4; MOVE: =0"] = "12-4: DX skills, attacks, DX; 0: Move",
-	["Kneeling; ATK: -2 melee; DEF: -2; @ATK: -2 ranged; MOVE: /3"] = "12-2: sword attack, kick attack; 9-2: defenses; 2: Move; vs 12-2: pistol attack",
-	["Mental Stun; RECOVER: Will; SKIPTURN; IF: !Physical Stun; DEF: -4"] = "9-4: defenses",
-	["Mental Stun; SKIPTURN; IF: !Physical Stun; DEF: -4"] = "9-4: defenses",
-	["Mighty Blow; DMG: +2 melee; FPCOST: 1"] = "12: sword damage",
-	["Nauseated; CHECK: -2 !defense; DEF: -1"] = "12-2: injury rolls, attributes, abilities, attacks, resist Will, resist IQ, Light, Innate Attack, Other; 9-1: defenses",
-	["Physical Stun; SKIPTURN; DEF: -4"] = "9-4: defenses",
-	["Pinned; MOVE: =0; DEF: disabled"] = "disabled: defenses; 0: Move",
-	["Prone; ATK: -4 melee; DEF: -3; @ATK: -2 ranged; MOVE: =1"] = "12-4: sword attack, kick attack; 9-3: defenses; 1: Move; vs 12-2: pistol attack",
-	["Retreat; DEF: +3 dodge; DEF: +1 parry, block; DEF: +2 fencing, Boxing, Judo, Karate"] = "9+3: dodge, rapier parry, karate parry; 9+1: block, parry, sword parry",
-	["Seated; ATK: -2 melee; DEF: -2; @ATK: -2 ranged; MOVE: =0"] = "12-2: sword attack, kick attack; 9-2: defenses; 0: Move; vs 12-2: pistol attack",
-	["Shock; CHECK: -1 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -1; STACK"] = "12-1: dx* iq*, attacks",
-	["Spell On; SPELL: -1; STACK"] = "12-1: Light",
-	["Supine; ATK: -4 melee; DEF: -3; @ATK: -2 ranged; MOVE: =1"] = "12-4: sword attack, kick attack; 9-3: defenses; 1: Move; vs 12-2: pistol attack",
-	["Tipsy; CHECK: -1 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -1"] = "12-1: dx* iq*, attacks",
+	["Aim"] = "12+1: pistol attack",
+	["All Out Attack (Determined)"] = "12+4: sword attack, kick attack; 12+1: pistol attack; disabled: defenses",
+	["All Out Attack (Double)"] = "disabled: defenses",
+	["All Out Attack (Strong)"] = "disabled: defenses; 12: sword damage",
+	["All Out Defense (Block)"] = "disabled: attacks; 9+2: block",
+	["All Out Defense (Dodge)"] = "disabled: attacks; 9+2: dodge",
+	["All Out Defense (Double)"] = "disabled: attacks",
+	["All Out Defense (Parry)"] = "disabled: attacks; 9+2: parry, sword parry, rapier parry, karate parry",
+	["Blinded"] = "12-10: attacks; 9-4: defenses",
+	["Bound"] = "0: defenses, Move",
+	["Committed Attack (Determined)"] = "12+2: sword attack, kick attack; 9-2: defenses",
+	["Committed Attack (Strong)"] = "9-2: defenses; 11: sword damage",
+	["Cover (Full)"] = "vs disabled: attacks",
+	["Cover (Heavy)"] = "vs 12-4: pistol attack",
+	["Cover (Light)"] = "vs 12-2: pistol attack",
+	["Cover (Medium)"] = "vs 12-3: pistol attack",
+	["Cover (Very Light)"] = "vs 12-1: pistol attack",
+	["Crawling"] = "12-4: sword attack, kick attack; 9-3: defenses; 2: Move; vs 12-2: pistol attack",
+	["Crouched"] = "12-2: sword attack, kick attack; 4: Move; vs 12-2: pistol attack",
+	["Deceptive Attack"] = "12-2: sword attack, kick attack; vs 9-1: defenses",
+	["Drunk"] = "12-2: dx* iq*, attacks",
+	["Feverish Defense"] = "9+2: defenses",
+	["Grappled"] = "12-4: DX skills, attacks, DX; 0: Move",
+	["Kneeling"] = "12-2: sword attack, kick attack; 9-2: defenses; 2: Move; vs 12-2: pistol attack",
+	["Mental Stun"] = "9-4: defenses",
+	["Mighty Blow"] = "12: sword damage",
+	["Nauseated"] = "12-2: injury rolls, attributes, abilities, attacks, resist Will, resist IQ, Light, Innate Attack, Other; 9-1: defenses",
+	["Physical Stun"] = "9-4: defenses",
+	["Pinned"] = "disabled: defenses; 0: Move",
+	["Prone"] = "12-4: sword attack, kick attack; 9-3: defenses; 1: Move; vs 12-2: pistol attack",
+	["Retreat"] = "9+3: dodge, rapier parry, karate parry; 9+1: block, parry, sword parry",
+	["Seated"] = "12-2: sword attack, kick attack; 9-2: defenses; 0: Move; vs 12-2: pistol attack",
+	["Shock"] = "12-1: dx* iq*, attacks",
+	["Spell On"] = "12-1: Light",
+	["Supine"] = "12-4: sword attack, kick attack; 9-3: defenses; 1: Move; vs 12-2: pistol attack",
+	["Tipsy"] = "12-1: dx* iq*, attacks",
 }
+-- Current form, bracket form and what both change
 local examples = {
-	{"ATK: +2 melee", "12+2: sword attack, kick attack"},
-	{"ATK: -2 melee, !Kick", "12-2: sword attack"},
-	{"ATK: +1 Auto Pistol, 9mm", "12+1: pistol attack"},
-	{"ATK: -2 !(Auto Pistol, 9mm)", "12-2: sword attack, kick attack"},
-	{"ATK: 1 self", "self 12+1: attacks"},
-	{"ATK: 2 !self", "12+2: attacks"},
-	{"ATK: 2 ranged, !pistol", "12+2: pistol attack"},
-	{"ATK: disabled ranged", "disabled: pistol attack"},
-	{"ATK: +1 broadsword, swung", "12+1: sword attack"},
-	{"CHECK: -2 !defense", "12-2: injury rolls, attributes, abilities, attacks, resist Will, resist IQ, Light, Innate Attack, Other"},
-	{"CHECK: -2 dx", "12-2: DX skills, DX"},
-	{"CHECK: -1 dx, iq", "12-1: DX skills, DX, IQ, resist IQ, Traps, Light, mental stun"},
-	{"CHECK: +2 resistance", "12+2: resist Will, resist IQ"},
-	{"CHECK: +1 skill, spell", "12+1: abilities, Light"},
-	{"CHECK: disabled", "disabled: injury rolls, attributes, abilities, defenses, attacks, resist Will, resist IQ, Light, Innate Attack, Other"},
-	{"CHECK: x0.5 attribute", "6: injury rolls, attributes, resist Will, resist IQ"},
-	{"DEF: +1 parry, block", "9+1: block, parry, sword parry, rapier parry, karate parry"},
-	{"DEF: /2 [up] dodge; DEF: +1 dodge", "5+1: dodge"},
-	{"DEF: +2 broadsword", "9+2: sword parry"},
-	{"@DEF: -2", "vs 9-2: defenses"},
-	{"@ATK: +1 melee", "vs 12+1: sword attack, kick attack"},
-	{"DX: -2", "12-2: DX"},
-	{"HT: +2 death", "12+2: death"},
-	{"HT: +1 consciousness, knockdown", "12+1: knockdown, consciousness"},
-	{"HT: +3 recovery", "12+3: stun"},
-	{"HT: +1 torso", "12+1: knockdown"},
-	{"IQ: +6 stun", "12+6: mental stun"},
-	{"ST: =DX+2", "15: ST"},
-	{"ST: /2 [up]", "6: ST"},
-	{"WILL: +1 resistance", "12+1: resist Will"},
-	{"SKILL: +1 Guns", "12+1: Guns"},
-	{"SKILL: =11 Guns (Pistol, Rifle)", "11: Guns"},
-	{"SKILL: =DX-5 Stealth", "8: Stealth"},
-	{"SKILL: =DX-4 Stealth, Climbing", "9: Stealth, NPC ability"},
-	{"SKILL: =\"Karate\"/2+3 Traps", "10: Traps"},
-	{"SKILL: -2 dx", "12-2: DX skills"},
-	{"SKILL: +2 ability", "12+2: NPC ability"},
-	{"SKILL: +2; SKILL: +1 stealth", "12+3: Stealth; 12+2: Karate, Guns, Traps, Observation, Swimming, Disarming, NPC ability"},
-	{"SPELL: -1; POWER: +2 will; OTHER: +1", "12-1: Light; 12+2: Innate Attack; 12+1: Other"},
-	{"REACT: +2; INIT: +1", "2: reaction; 1: initiative"},
-	{"MOVE: /1.5", "4: Move"},
-	{"MOVE: =1; MOVE: +2", "3: Move"},
-	{"DMG: +3; DMG: 1d burn", "13: sword damage, pistol damage; 13+1d: fire damage"},
-	{"DMG: x2.5 melee", "10x2.5: sword damage"},
-	{"DMG: disabled cut", "disabled: sword damage"},
-	{"DMG: +2 broadsword", "12: sword damage"},
-	{"@DMG: /2 burn", "vs 0/1/1/+0*0.5+0d/: burn"},
-	{"@DMG: 1d+1 arm", "vs 0/1/1/+1*1+1d/: cut arm"},
-	{"DR: 2", "vs 2/1/1//: hits"},
-	{"DR: 2 torso", "vs 2/1/1//: cut torso, silver torso, imp torso, burn"},
-	{"DR: 4 torso, cut", "vs 4/1/1//: cut torso, silver torso, imp torso, cut arm, burn"},
-	{"DR: 3 !silver", "vs 3/1/1//: cut torso, pi skull, imp torso, cut arm, burn, tox, fall"},
-	{"DR: 1 melee", "vs 1/1/1//: cut torso, silver torso, cut arm"},
-	{"DR: 5 Auto Pistol, 9mm", "vs 5/1/1//: pi skull"},
-	{"VULN: x2 cut", "vs 0/2/1//: cut torso, silver torso, cut arm"},
-	{"VULN: 3", "vs 0/3/1//: hits"},
-	{"DMGRED: /2", "vs 0/1/2//: hits"},
-	{"DMGRED: /3 imp, pi", "vs 0/1/3//: pi skull, imp torso"},
-	{"INJ: +2.4 [nearest]; INJ: 1d4+2 cut", "0/1/1//+4.4*1+1d: cut torso, silver torso, cut arm; 0/1/1//+2.4*1+0d: pi skull, imp torso, burn, tox, fall"},
-	{"@INJ: x2 skull", "vs 0/1/1//+0*2+0d: pi skull"},
-	{"IMMUNE: tox", "vs immune: tox"},
-	{"IMMUNE: !silver", "vs immune: cut torso, pi skull, imp torso, cut arm, burn, tox, fall"},
-	{"IMMUNE: pi-, pi, pi+, pi++", "vs immune: pi skull"},
-	{"IF: Kneeling; ATK: +1", "12+1: attacks"},
-	{"IF: !Prone; DEF: +1; ELSE; DEF: -1", "9+1: defenses"},
-	{"IFT: CUSTOM(Undead); ATK: +1", "12+1: attacks"},
-	{"IF: CUSTOM(Undead) OR !Physical Stun; CHECK: +1 dx", "12+1: DX skills, DX"},
-	{"ATK: +1; AFTER; ATK: -1", "12+1: attacks"},
+	{"ATK: +2 melee", "ATK(melee): +2", "12+2: sword attack, kick attack"},
+	{"ATK: -2 melee, !Kick", "ATK(melee,!\"Kick\"): -2", "12-2: sword attack"},
+	{"ATK: +1 Auto Pistol, 9mm", "ATK(\"Auto Pistol, 9mm\"): +1", "12+1: pistol attack"},
+	{"ATK: -2 !(Auto Pistol, 9mm)", "ATK(!\"auto pistol, 9mm\"): -2", "12-2: sword attack, kick attack"},
+	{"ATK: 1 self", "ATK(self): 1", "self 12+1: attacks"},
+	{"ATK: 2 !self", "ATK(!self): 2", "12+2: attacks"},
+	{"ATK: 2 ranged, !pistol", "ATK(ranged,!melee): 2", "12+2: pistol attack"},
+	{"ATK: disabled ranged", "ATK(ranged): disabled", "disabled: pistol attack"},
+	{"ATK: +1 broadsword, swung", "ATK(\"Broadsword\")(\"Swung\"): +1", "12+1: sword attack"},
+	{"CHECK: -2 !defense", "CHECK(!defense): -2", "12-2: injury rolls, attributes, abilities, attacks, resist Will, resist IQ, Light, Innate Attack, Other"},
+	{"CHECK: -2 dx", "CHECK(dx): -2", "12-2: DX skills, DX"},
+	{"CHECK: -1 dx, iq", "CHECK(dx,iq): -1", "12-1: DX skills, DX, IQ, resist IQ, Traps, Light, mental stun"},
+	{"CHECK: +2 resistance", "CHECK(resistance): +2", "12+2: resist Will, resist IQ"},
+	{"CHECK: +1 skill, spell", "CHECK(skill, spell): +1", "12+1: abilities, Light"},
+	{"CHECK: disabled", "CHECK: disabled", "disabled: injury rolls, attributes, abilities, defenses, attacks, resist Will, resist IQ, Light, Innate Attack, Other"},
+	{"CHECK: x0.5 attribute", "CHECK(attribute): x0.5", "6: injury rolls, attributes, resist Will, resist IQ"},
+	{"DEF: +1 parry, block", "DEF(parry,block): +1", "9+1: block, parry, sword parry, rapier parry, karate parry"},
+	{"DEF: /2 [up] dodge; DEF: +1 dodge", "DEF(dodge): /2 [up]; DEF(dodge): +1", "5+1: dodge"},
+	{"DEF: +2 broadsword", "DEF(\"Broadsword\"): +2", "9+2: sword parry"},
+	{"@DEF: -2", "@DEF(defense): -2", "vs 9-2: defenses"},
+	{"@ATK: +1 melee", "@ATK(melee): +1", "vs 12+1: sword attack, kick attack"},
+	{"DX: -2", "DX: -2", "12-2: DX"},
+	{"HT: +2 death", "HT(death): +2", "12+2: death"},
+	{"HT: +1 consciousness, knockdown", "HT(consciousness,knockdown): +1", "12+1: knockdown, consciousness"},
+	{"HT: +3 recovery", "HT(recovery): +3", "12+3: stun"},
+	{"HT: +1 torso", "HT(torso): +1", "12+1: knockdown"},
+	{"IQ: +6 stun", "IQ(stun): +6", "12+6: mental stun"},
+	{"ST: =DX+2", "ST(!torso): =DX+2 IF Kneeling", "15: ST"},
+	{"ST: /2 [up]", "ST(!recovery): /2 [up]", "6: ST"},
+	{"WILL: +1 resistance", "WILL(resistance): +1", "12+1: resist Will"},
+	{"SKILL: +1 Guns", "SKILL(\"Guns\"): +1", "12+1: Guns"},
+	{"SKILL: =11 Guns (Pistol, Rifle)", "SKILL(\"Guns (Pistol, Rifle)\"): =11", "11: Guns"},
+	{"SKILL: =DX-5 Stealth", "SKILL(\"Stealth\"): =DX-5", "8: Stealth"},
+	{"SKILL: =DX-4 Stealth, Climbing", "SKILL(\"Stealth\",\"Climbing\"): =DX-4", "9: Stealth, NPC ability"},
+	{"SKILL: =\"Karate\"/2+3 Traps", "SKILL(\"Traps\"): =\"Karate\"/2+3", "10: Traps"},
+	{"SKILL: -2 dx", "SKILL(dx): -2", "12-2: DX skills"},
+	{"SKILL: +2 ability", "SKILL(ability): +2", "12+2: NPC ability"},
+	{"SKILL: +2; SKILL: +1 stealth", "SKILL: +2; SKILL(\"stealth\"): +1", "12+3: Stealth; 12+2: Karate, Guns, Traps, Observation, Swimming, Disarming, NPC ability"},
+	{"SPELL: -1; POWER: +2 will; OTHER: +1", "SPELL(!st): -1; POWER(will): +2; OTHER(\"Luck\"): +1", "12-1: Light; 12+2: Innate Attack; 12+1: Other"},
+	{"REACT: +2; INIT: +1", "REACT(!self): +2; INIT(initiative): +1", "2: reaction; 1: initiative"},
+	{"MOVE: /1.5", "MOVE(move): /1.5", "4: Move"},
+	{"MOVE: =1; MOVE: +2", "MOVE: =1; MOVE(move): +2", "3: Move"},
+	{"DMG: +3; DMG: 1d burn", "DMG: +3; DMG(burn): 1d", "13: sword damage, pistol damage; 13+1d: fire damage"},
+	{"DMG: x2.5 melee", "DMG(melee): x2.5", "10x2.5: sword damage"},
+	{"DMG: disabled cut", "DMG(cut): disabled", "disabled: sword damage"},
+	{"DMG: +2 broadsword", "DMG(\"Broadsword\"): +2", "12: sword damage"},
+	{"@DMG: /2 burn", "@DMG(burn): /2", "vs 0/1/1/+0*0.5+0d/: burn"},
+	{"@DMG: 1d+1 arm", "@DMG(arm): 1d+1", "vs 0/1/1/+1*1+1d/: cut arm"},
+	{"DR: 2", "DR(!self): 2", "vs 2/1/1//: hits"},
+	{"DR: 2 torso", "DR(torso): 2", "vs 2/1/1//: cut torso, silver torso, imp torso, burn"},
+	{"DR: 4 torso, cut", "DR(torso,cut): 4", "vs 4/1/1//: cut torso, silver torso, imp torso, cut arm, burn"},
+	{"DR: 3 !silver", "DR(!\"silver\"): 3", "vs 3/1/1//: cut torso, pi skull, imp torso, cut arm, burn, tox, fall"},
+	{"DR: 1 melee", "DR(melee): 1", "vs 1/1/1//: cut torso, silver torso, cut arm"},
+	{"DR: 5 Auto Pistol, 9mm", "DR(\"Auto Pistol, 9mm\")(ranged): 5", "vs 5/1/1//: pi skull"},
+	{"VULN: x2 cut", "VULN(cut): x2", "vs 0/2/1//: cut torso, silver torso, cut arm"},
+	{"VULN: 3", "VULN(!self): 3", "vs 0/3/1//: hits"},
+	{"DMGRED: /2", "DMGRED(!\"Kick\"): /2", "vs 0/1/2//: hits"},
+	{"DMGRED: /3 imp, pi", "DMGRED(imp,pi): /3", "vs 0/1/3//: pi skull, imp torso"},
+	{"INJ: +2.4 [nearest]; INJ: 1d4+2 cut", "INJ: +2.4 [nearest]; INJ(cut): 1d4+2", "0/1/1//+4.4*1+1d: cut torso, silver torso, cut arm; 0/1/1//+2.4*1+0d: pi skull, imp torso, burn, tox, fall"},
+	{"@INJ: x2 skull", "@INJ(skull): x2", "vs 0/1/1//+0*2+0d: pi skull"},
+	{"IMMUNE: tox", "IMMUNE(tox)", "vs immune: tox"},
+	{"IMMUNE: !silver", "IMMUNE(!\"silver\")", "vs immune: cut torso, pi skull, imp torso, cut arm, burn, tox, fall"},
+	{"IMMUNE: pi-, pi, pi+, pi++", "IMMUNE(pi-,pi,pi+,pi++)", "vs immune: pi skull"},
+	{"IF: Kneeling; ATK: +1", "ATK: +1 IF Kneeling", "12+1: attacks"},
+	{"IF: !Prone; DEF: +1; ELSE; DEF: -1", "DEF: +1 IF !Prone; DEF: -1 IF Prone", "9+1: defenses"},
+	{"IFT: CUSTOM(Undead); ATK: +1", "ATK: +1 IFT CUSTOM(Undead)", "12+1: attacks"},
+	{"IF: CUSTOM(Undead) OR !Physical Stun; CHECK: +1 dx", "CHECK(dx): +1 IF CUSTOM(Undead) OR !Physical Stun", "12+1: DX skills, DX"},
+	{"ATK: +1; AFTER; ATK: -1", "ATK(attack): +1; AFTER; ATK: -1", "12+1: attacks"},
 }
 
 local labels = {}
@@ -342,9 +342,85 @@ for _,preset in pairs(DataCommon.effectpresets) do
 	table.insert(labels, preset.sName)
 end
 for _,label in ipairs(labels) do
-	assert(describe(label) == (builtIn[label] or ""), label .. " -> " .. describe(label))
+	assert(describe(label) == (builtIn[EffectManager.parseEffect(label)[1]] or ""), label .. " -> " .. describe(label))
 end
 for _,example in ipairs(examples) do
-	assert(describe(example[1]) == example[2], example[1] .. " -> " .. describe(example[1]))
+	assert(describe(example[1]) == example[3], example[1] .. " -> " .. describe(example[1]))
 end
 print("PASS " .. #labels .. " built-in effects and " .. #examples .. " examples change the recorded rolls, hits and Move")
+
+local parse = EffectManager.parseEffectCompSimple
+for _,example in ipairs(examples) do
+	local text = example[2]
+	assert(describe(text) == example[3], text .. " -> " .. describe(text))
+	assert(describe(text:lower():gsub("after", "AFTER")) == example[3], text:lower() .. " -> " .. describe(text:lower():gsub("after", "AFTER")))
+	for _,part in ipairs(EffectManager.parseEffect(text)) do
+		assert(not part:find("(", 1, true) or (EffectManager.rebuildParsedEffectCompSimple(parse(part)) == part), part)
+	end
+end
+print("PASS bracket filters give the same results as filters after the amount, in capitals or not, and keep their text")
+
+local same = {
+	{"DR(torso)(cut,imp): +4", "DR(torso)(imp,cut): 4"},
+	{"DR(skull): +1; DR(torso)(cut): +1", "DR(torso)(cut): 1; DR(skull): 1"},
+	{"ATK (melee) : +2", "ATK: +2 melee"},
+	{"CHECK(dx*,iq*,!resistance,!recovery): -1", "CHECK: -1 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -1"},
+	{'ATK("Melee"): +2', ""}, {'DR("torso"): 2', ""}, {'CHECK("skill"): 2', ""},
+	{'CHECK("Karate"): 1', 'SKILL("Karate"): 1; DEF("Karate"): 1'},
+	{'SKILL("Guns"): +1', 'SKILL("Guns (Pistol, Rifle)"): +1'},
+	{'SKILL("Guns (Rifle)"): +1', ""}, {'SKILL("A \\"B\\", C!&"): +1', ""},
+	{"CHECK(self): 1; CHECK(!self): 1", "CHECK: 1"}, {"DR(self)(!self): 1", ""},
+	{"ATK(melee): +2 if Kneeling", "ATK(melee): +2"}, {"ATK(melee): +2 IF !Kneeling", ""},
+	{"ATK(melee): +2 IF Kneeling and Prone", ""}, {"ATK(melee): +2 IF Kneeling or Prone", "ATK(melee): +2"},
+	{"ATK(melee): +2 IFT Prone", ""}, {"ATK: +2 melee IF Prone", ""}, {"ATK: +2 melee IF Kneeling", "ATK: +2 melee"},
+	{"IMMUNE(tox) IF Prone", ""}, {"IMMUNE(tox) IF Kneeling", "IMMUNE: tox"}, {"IMMUNE(tox): IF Kneeling", "IMMUNE: tox"}, {"IMMUNE: tox IF Prone", ""},
+	{"IF: Prone; ATK: +1 IF Kneeling", ""}, {"if: Kneeling; ATK: +1; else; ATK: +5", "ATK: +1"},
+	{"ATK(melee): [ST]", ""}, {"ATK(melee): 1 nearest", ""}, {"MOVE: =1 IF Kneeling", "MOVE: =1"}, {"ATK(melee): =12 IF Kneeling", "ATK: =12 melee"},
+	{"Move: 6", ""}, {"dr: 4", ""}, {"Skill: Karate", ""}, {"def: -4", "DEF: -4"}, {"dr: 1d", "DR: 1d"}, {"dr(torso): 4", "DR: 4 torso"}, {"atk: disabled", "ATK: disabled"},
+}
+for _,pair in ipairs(same) do
+	assert(describe(pair[1]) == describe(pair[2]), pair[1] .. " -> " .. describe(pair[1]) .. " / " .. describe(pair[2]))
+end
+local withIf = 'SKILL: +1 What if'
+assert(parse(withIf).tCondition == nil and parse(withIf).remainder[1] == "What if")
+assert(parse('SKILL("What if"): +1').tCondition == nil and parse('SKILL("What IF"): +1').remainder[1] == "What IF")
+assert(parse("stack").original == "STACK" and parse("Else").original == "ELSE")
+print("PASS names, keywords, self, capitals, notes and conditions on a part")
+
+local mistakes = {
+	{"ATK(meele): +2", "filter"}, {"MOVE(self): 1", "filter"}, {"ATK(cut): 1", "filter"}, {"ATK(melee: +2", "bracket"}, {'ATK("Kick): -2', "quote"},
+	{"ATK(): +2", "empty"}, {"ATK(melee,): +2", "empty"}, {"IMMUNE()", "empty"}, {'ATK(""): 1', "empty"}, {"ATK(!): 1", "empty"},
+	{"ATK(melee)", "noamount"}, {"ATK(melee):", "noamount"}, {"ATK(melee) IF Prone", "noamount"}, {"ATK(melee): +2 torso", "text"}, {"IMMUNE(tox) skull", "text"}, {"DR(cut): =5", "amount"},
+	{"DR(torso (cut)): 1", "nested"}, {"ATK: +1 IF Prone IFT Prone", "condition"},
+	{"COST: 1", "nopool"}, {"COST: 5 Power Stone", "pool"}, {"COST: 5 fp Power", "then"}, {"COST: 5 fp then", "then"}, {"COST(fp): 1", "afteramount"}, {"TAKEDMG(burn): 1d", "afteramount"},
+	{"COST(attack): 1 fp", "needsuse"}, {"COST(attack): 1 fp on turn", "needsuse"}, {"COST(death): 1 hp on use", "hurtroll"}, {"COST: 1 fp on end", "timing"}, {"COST: -1 fp", "amount"}, {"COST: x2 fp", "amount"},
+	{"COST:", "noamount"}, {"TAKEDMG: 1d", "notype"}, {"TAKEDMG: 1d silver", "type"}, {"TAKEDMG: burn", "amount"},
+}
+for _,mistake in ipairs(mistakes) do
+	local comp = parse(mistake[1])
+	assert(comp.sError == "effect_syntax_error_" .. mistake[2], mistake[1] .. " -> " .. tostring(comp.sError))
+	assert((comp.type == "") and (comp.original == mistake[1]) and (EffectManager.rebuildParsedEffectCompSimple(comp) == mistake[1]), mistake[1])
+	assert(describe(mistake[1]) == "", mistake[1])
+end
+assert(describe("ATK(meele): +2; ATK(melee): +1") == describe("ATK(melee): +1"), "a mistake must not stop the other parts")
+print("PASS " .. #mistakes .. " mistakes apply nothing and keep their text")
+
+local function read(text)
+	local comp = parse(text)
+	assert(not comp.sError, text .. " -> " .. tostring(comp.sError))
+	assert(EffectManager.rebuildParsedEffectCompSimple(comp) == text, text)
+	return comp
+end
+local cost = read('COST(attack)(melee,!"Kick"): 1d+1 "Power Stone" then FP on Use IF !Prone')
+assert(cost.type == "COST" and cost.sTiming == "use" and #cost.tGroups == 2 and #cost.dice == 1 and cost.mod == 1)
+assert(cost.tPools[1].sName == "Power Stone" and cost.tPools[2].sPool == "FP" and cost.tCondition.type == "IF")
+assert(read("COST: 2 fp").sTiming == "add" and read("GAIN: 1 hp on turn").sTiming == "turn" and read("COST: [IQ/2] fp").bUnresolved)
+assert(read("TAKEDMG: 1d(2) imp on turn").sDamage == "1d(2) imp" and read("TAKEDMG: 6d cr ex on expire").sTiming == "expire")
+assert(read('TAKEDMG: 1d "silver"').sDamage == "1d silver" and read("takedmg: 1d-1 burn on turn").type == "TAKEDMG")
+assert(parse("Cost: 5 fp").type ~= "COST")
+print("PASS costs, gains and damage read their amount, pools, timing, filters and condition")
+
+local scored = {sName='dr: [will/5]; Atk("Kick [Low]"): [dx]; Note: [will/5]; COST: [Dx] fp on turn'}
+ActorEffectManager.evalEffectTags(bearer, scored)
+assert(scored.sName == 'DR: 2; ATK("Kick [Low]"): 13; Note: [will/5]; COST: 13 fp on turn', scored.sName)
+print("PASS bracket values are worked out in any case and save the tag in capitals")
