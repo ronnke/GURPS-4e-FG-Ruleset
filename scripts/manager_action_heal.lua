@@ -13,7 +13,7 @@ local _tPoolWords = { hp = POOL_HP, fp = POOL_FP, fat = POOL_FP };
 function onInit()
 	OOBManager.registerOOBMsgHandler(ActionHeal.OOB_MSGTYPE_APPLYHEAL, ActionHeal.handleApply);
 
-	ActionsManagerGURPS4e.registerRollHandlers("heal", ActionHeal.modRoll, ActionHeal.onRoll);
+	ActionsManager.registerResultHandler("heal", ActionHeal.onRoll);
 end
 
 --
@@ -76,67 +76,11 @@ function performRoll(draginfo, rActor, sWeapon, sMode, sHeal)
 end
 
 --
--- Effects
---
-
-local function getDescriptors(rRoll)
-	return { (rRoll.sPool or ActionHeal.POOL_HP):lower(), rRoll.sWeapon or "", rRoll.sMode or "" };
-end
-
-local function applyEffectAdds(rSource, rRoll, tAmounts)
-	if #tAmounts.tAdd == 0 then
-		return;
-	end
-	local tDice = {};
-	for _,tComp in ipairs(tAmounts.tAdd) do
-		for _,sDie in ipairs(tComp.dice or {}) do
-			table.insert(tDice, DiceManagerGURPS4e.normalizeDice(sDie));
-		end
-	end
-	local nMod = EffectManagerGURPS4e.roundValue(tAmounts.nAdd, tAmounts.sAddRound);
-	if #tDice > 0 then
-		DiceRollManager.addRollHealDice(rSource, rRoll, tDice, { iconcolor = "FF00FF" });
-	end
-	rRoll.nMod = (rRoll.nMod or 0) + nMod;
-	if rRoll.nEffectMod then
-		ActionCore.applyModRollEffect(rRoll, tDice, nMod, #tAmounts.tAdd);
-	end
-end
-
-local function applyEffectMultiplier(rRoll, tAmounts)
-	if #tAmounts.tMult == 0 then
-		return;
-	end
-	rRoll.nMultiplier = tAmounts.nMult;
-	rRoll.sMultiplier = EffectManagerGURPS4e.getAmountsMultiplierText(tAmounts);
-	rRoll.sMultRound = tAmounts.sMultRound or "down";
-	if rRoll.tNotifications then
-		table.insert(rRoll.tNotifications, EffectManager.buildEffectOutput(rRoll.sMultiplier));
-	end
-end
-
-function modRoll(rSource, rTarget, rRoll)
-	local tAmounts = ActionsManagerGURPS4e.getRollAmounts(rSource, rTarget,
-			{ EffectManagerGURPS4e.TAG_HEAL }, getDescriptors(rRoll), { EffectManagerGURPS4e.TAG_HEAL_AGAINST },
-			ActionsManagerGURPS4e.getRollQueryOptions(rRoll));
-	if tAmounts.nCount <= 0 then
-		return;
-	end
-	applyEffectAdds(rSource, rRoll, tAmounts);
-	applyEffectMultiplier(rRoll, tAmounts);
-end
-
---
 -- Results
 --
 
 function getHealTotal(rRoll)
-	local nTotal = math.floor(ActionsManagerGURPS4e.total(rRoll));
-	local nMult = tonumber(rRoll.nMultiplier);
-	if nMult then
-		nTotal = EffectManagerGURPS4e.roundValue(nTotal * nMult, rRoll.sMultRound);
-	end
-	return math.max(nTotal, 0);
+	return math.max(math.floor(ActionsManagerGURPS4e.total(rRoll)), 0);
 end
 
 local function outputHealMessage(rSource, rTarget, rRoll, nHeal)
@@ -148,9 +92,6 @@ local function outputHealMessage(rSource, rTarget, rRoll, nHeal)
 		rRoll.sHeal or "",
 		rRoll.sPool or ""
 	);
-	if (rRoll.sMultiplier or "") ~= "" then
-		rMessage.text = string.format("%s [%s]", rMessage.text, rRoll.sMultiplier);
-	end
 	if nHeal <= 0 then
 		rMessage.text = rMessage.text .. "\n" .. Interface.getString("heal_message_none");
 	end
@@ -210,30 +151,4 @@ function applyHeal(rTarget, sPool, nHeal, sLabel, bPrivateResult, rHealer)
 		return;
 	end
 	InjuryManager.applyHealing(rTarget, sPool, nHeal, sLabel, bPrivateResult, rHealer);
-end
-
---
--- Tooltip previews
---
-
-function getHealText(rRoll)
-	local sText = StringManager.convertDiceToString(rRoll.aDice or {}, tonumber(rRoll.nMod) or 0):gsub("d6%f[%D]", "d");
-	if (rRoll.sMultiplier or "") ~= "" then
-		if sText:match("[%+%-]") then
-			sText = "(" .. sText .. ")";
-		end
-		sText = sText .. " " .. rRoll.sMultiplier;
-	end
-	return string.format("%s %s", sText, rRoll.sPool);
-end
-
-function getPreviewText(rActor, rRoll)
-	if not rRoll then
-		return nil;
-	end
-	local sBase = ActionHeal.getHealText(rRoll);
-	if not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
-		return nil;
-	end
-	return ActionsManagerGURPS4e.getPreviewText(ActionsManagerGURPS4e.getRollLabel(rRoll), ActionHeal.getHealText(rRoll), sBase);
 end

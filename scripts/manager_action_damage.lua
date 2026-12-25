@@ -545,7 +545,7 @@ function performRoll(draginfo, rActor, sWeapon, sMode, sDamage, bHalfDamage, sNo
 	ActionsManagerGURPS4e.performMultiAction(draginfo, rActor, "damage", tRolls);
 end
 
-function performOngoingRoll(rActor, sDamage, sLabel, bSecret, bIgnoreDR)
+function performOngoingRoll(rActor, sDamage, sLabel, bSecret)
 	local sResult, tResult = DamageManager.parseDamageString(sDamage);
 	local sExpr = tResult.sDamage or "";
 
@@ -560,7 +560,6 @@ function performOngoingRoll(rActor, sDamage, sLabel, bSecret, bIgnoreDR)
 		sDamageType = tResult.sDamageType,
 		bSecret = bSecret and true or nil,
 		bPrivateResult = bSecret and true or nil,
-		bIgnoreDR = bIgnoreDR and true or nil,
 	};
 	if not ActionDamage.addSimpleDamageDice(rRoll, sExpr, true) then
 		if sExpr:lower():match("d") then

@@ -32,7 +32,7 @@ COLOR_FATIGUE_UNCONSCIOUS = "C11B17";
 CT_DEFENSES = { "dodge", "parry", "block" };
 
 HALF_MOVE_DODGE_EFFECT = "Half Move & Dodge";
-HALF_MOVE_DODGE_EFFECT_TEXT = "Half Move & Dodge; MOVE: /2 [up]; DEF: /2 [up] dodge";
+HALF_MOVE_DODGE_EFFECT_TEXT = "Half Move & Dodge; MOVE: /2 [up]; DEF(dodge): /2 [up]";
 LOW_FATIGUE_EFFECT = "Fatigued";
 LOW_FATIGUE_EFFECT_TEXT = "Fatigued; ST: /2 [up]";
 

@@ -47,7 +47,7 @@ for _,tag in ipairs(g.getTags()) do
 	assert(copy.type == tag and copy.mod == comp.mod, tag)
 end
 for _,s in ipairs({"DEF: /2 [up] dodge", "DMG: x2.5", "ATK: disabled ranged", "ST: =DX+2",
-	"SKILL: =DX-4 Stealth, Climbing", "@HEAL: /2 fp", "MOVE: =0", "INJ: +2.4 [nearest]"}) do
+	"SKILL: =DX-4 Stealth, Climbing", "MOVE: =0", "INJ: +2.4 [nearest]"}) do
 	assert(EffectManager.rebuildParsedEffectCompSimple(parse(s)) == s, s)
 end
 assert(#parse("DMG: 4d+2").dice == 4 and parse("DMG: 4d+2").mod == 2)
@@ -251,11 +251,12 @@ do
 	EffectManager.addEffectByTable = function(_, r) text = r.sName end
 	nodes = {}
 	InjuryManager.applyShock(actor, 3)
-	assert(text == "Shock; CHECK: -3 " .. DataCommon.DX_IQ_PENALTY_FILTER .. "; ATK: -3")
-	for old,total in pairs({["Shock; CHECK: -1 dx, iq; ATK: -1"]=3, ["Shock; CHECK: -3 dx, iq; ATK: -3"]=4, [text]=4}) do
+	assert(text == "Shock; CHECK(dx*,iq*,!resistance,!recovery): -3")
+	for _,case in ipairs({{"Shock; CHECK: -1 dx, iq; ATK: -1", 3}, {"Shock; CHECK: -3 dx, iq; ATK: -3", 4}, {text, 4}}) do
+		local old, total = unpack(case)
 		nodes, removed = {{label=old, path=old}}, nil
 		InjuryManager.applyShock(actor, 2)
-		assert(removed == old and text:match("CHECK: (%-%d)") == tostring(-total) and text:match("ATK: (%-%d)") == tostring(-total), old)
+		assert(removed == old and text:match(": (%-%d)$") == tostring(-total), old)
 	end
 	print("PASS automatic shock merges with both its old and new text and stops at -4")
 
@@ -340,28 +341,11 @@ cancel = true
 assert(not GameManager.callFunction("onEffectPreAdd", actor, {sName="Prone"}) and private)
 EffectManager.message("public", actor)
 assert(not private)
-local cost
-EffectQueryManager.getActiveEffectCompsData = function() return {{type="FPCOST", mod=2, node=hidden}} end
-InjuryManager.applyInjury = function(_,a,k,n,_,_,secret)
-	assert(a==actor and k=="FP" and secret)
-	cost = (cost or 0) + n
-end
 EffectManager.getSourceActor = function() return {hidden=true} end
 local r = {sSource="hidden"}
 GameManager.callFunction("onEffectPostAdd", actor, hidden, r)
-assert(added == "" and r.sSource == "hidden" and cost == 2)
-local damage, ignoreDR, healing
-ActionDamage.performOngoingRoll = function(_, s, _, secret, ignore) assert(secret) damage, ignoreDR = s, ignore end
-InjuryManager.performOngoingHealing = function(_, k) healing = k end
-g.applyOngoingDamage(actor, {original="DMGO: 1d burn",node=hidden})
-assert(damage == "1d burn" and not ignoreDR)
-g.applyOngoingFatigue(actor, {original="FATO: 1",node=hidden})
-assert(damage == "1 fat (∞)" and ignoreDR)
-g.applyOngoingFatigue(actor, {original="FATO: 2d (2) fat",node=hidden})
-assert(damage == "2d (2) fat" and not ignoreDR)
-g.applyOngoingHealing(actor, {remainder={"fp"},node=hidden})
-assert(healing == "FP")
-print("PASS time units, counters, secret notices, hidden sources, fatigue costs and ongoing effects")
+assert(added == "" and r.sSource == "hidden")
+print("PASS time units, counters, secret notices, and hidden sources")
 
 -- Run both preset window scripts and CoreRPG's button handlers with in-memory controls.
 local function list(create)

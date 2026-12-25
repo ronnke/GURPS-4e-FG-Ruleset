@@ -49,10 +49,10 @@
 	<windowclass name="effect_builder">
 		<frame>utilitybox</frame>
 		<placement>
-			<size width="780" height="580" />
+			<size width="780" height="660" />
 		</placement>
 		<sizelimits>
-			<minimum width="720" height="500" />
+			<minimum width="720" height="590" />
 			<dynamic />
 		</sizelimits>
 		<script file="utility/scripts/effect_builder_GURPS4e.lua" />
@@ -142,6 +142,15 @@
 				<script>
 					function onButtonPress()
 						window.loadEffect();
+					end
+				</script>
+			</button_text>
+			<button_text name="button_convert">
+				<anchored to="button_reload" position="righthigh" offset="10,0" width="80" height="20" />
+				<state textres="effect_builder_button_convert" tooltipres="effect_builder_tooltip_button_convert" />
+				<script>
+					function onButtonPress()
+						window.convertEffect();
 					end
 				</script>
 			</button_text>
@@ -374,6 +383,38 @@
 				</script>
 			</comboboxc_content_column>
 
+			<label_content_column name="what_label">
+				<static textres="effect_builder_label_what_cost" />
+			</label_content_column>
+			<string_effect_builder name="what">
+				<anchored to="contentanchor">
+					<top relation="relative" offset="3" postoffset="3" />
+					<left offset="110" />
+					<right offset="-150" />
+				</anchored>
+			</string_effect_builder>
+			<combobox_effect_builder name="what_suggestions">
+				<anchored to="what" position="righthigh" offset="20,0">
+					<right parent="contentanchor" offset="-10" />
+				</anchored>
+				<script>
+					function onValueChanged()
+						window.addWhat();
+					end
+				</script>
+			</combobox_effect_builder>
+			<label_content_column name="timing_label">
+				<static textres="effect_builder_label_timing" />
+			</label_content_column>
+			<comboboxc_content_column name="timing">
+				<unsorted />
+				<script>
+					function onValueChanged()
+						window.onLayoutChanged();
+					end
+				</script>
+			</comboboxc_content_column>
+
 			<label_content_column name="applies_label">
 				<static textres="effect_builder_label_applies" />
 			</label_content_column>
@@ -387,7 +428,7 @@
 				</parameters>
 				<script>
 					function onValueChanged()
-						window.onAppliesChanged();
+						window.onLayoutChanged();
 					end
 				</script>
 			</cycler_effect_builder>
@@ -413,10 +454,32 @@
 				<listmaxsize>12</listmaxsize>
 				<script>
 					function onValueChanged()
-						window.addWord(getValue());
+						window.addWord(window.words, self);
 					end
 				</script>
 			</comboboxc_content_column>
+
+			<label_content_column name="also_label">
+				<static textres="effect_builder_label_also" />
+			</label_content_column>
+			<string_effect_builder name="also">
+				<anchored to="contentanchor">
+					<top relation="relative" offset="3" postoffset="3" />
+					<left offset="110" />
+					<right offset="-150" />
+				</anchored>
+				<tooltip textres="effect_builder_tooltip_also" />
+			</string_effect_builder>
+			<combobox_effect_builder name="also_suggestions">
+				<anchored to="also" position="righthigh" offset="20,0">
+					<right parent="contentanchor" offset="-10" />
+				</anchored>
+				<script>
+					function onValueChanged()
+						window.addWord(window.also, self);
+					end
+				</script>
+			</combobox_effect_builder>
 
 			<label_content_column name="selftarget_label">
 				<static textres="effect_builder_label_self" />
@@ -428,6 +491,32 @@
 					<values>self|!self</values>
 				</parameters>
 			</cycler_effect_builder>
+
+			<label_content_column name="onlyif_label">
+				<static textres="effect_builder_label_onlyif" />
+			</label_content_column>
+			<cycler_effect_builder name="onlyif">
+				<anchored width="110">
+					<right merge="delete" />
+				</anchored>
+				<parameters>
+					<defaultlabelres>effect_builder_if_always</defaultlabelres>
+					<defaulttooltipres>effect_builder_tooltip_if_always</defaulttooltipres>
+					<labelsres>effect_builder_if_bearer|effect_builder_if_other</labelsres>
+					<tooltipsres>effect_builder_tooltip_if_bearer|effect_builder_tooltip_if_other</tooltipsres>
+					<values>IF|IFT</values>
+				</parameters>
+				<script>
+					function onValueChanged()
+						window.onLayoutChanged();
+					end
+				</script>
+			</cycler_effect_builder>
+			<string_effect_builder name="onlyif_text">
+				<anchored to="onlyif" position="righthigh" offset="20,0">
+					<right parent="contentanchor" offset="-10" />
+				</anchored>
+			</string_effect_builder>
 		</sheetdata>
 	</windowclass>
 

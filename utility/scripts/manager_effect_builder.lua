@@ -47,18 +47,15 @@ local _tTagCategories = {
 	{ sKey = "attack", tTags = { "ATK", "@ATK" } },
 	{ sKey = "defense", tTags = { "DEF", "@DEF" } },
 	{ sKey = "damage", tTags = { "DMG", "@DMG" } },
-	{ sKey = "healing", tTags = { "HEAL", "@HEAL" } },
 	{ sKey = "injury", tTags = { "INJ", "@INJ" } },
 	{ sKey = "protection", tTags = { "DR", "VULN", "DMGRED", "IMMUNE" } },
-	{ sKey = "ongoing", tTags = { "DMGO", "FATO", "HEALO" } },
-	{ sKey = "cost", tTags = { "FPCOST" } },
+	{ sKey = "action", tTags = { "COST", "GAIN", "TAKEDMG" } },
 	{ sKey = "react", tTags = { "REACT" } },
 	{ sKey = "init", tTags = { "INIT" } },
 	{ sKey = "move", tTags = { "MOVE" } },
 };
-local _tTypeWordTags = { ["DMGO"] = true, ["FATO"] = true, ["HEALO"] = true };
-local _tUnsignedTags = { ["DR"] = true, ["VULN"] = true, ["DMGRED"] = true, ["DMGO"] = true, ["FATO"] = true, ["HEALO"] = true, ["FPCOST"] = true };
-local _tBearerOnlyTags = { ["INIT"] = true, ["MOVE"] = true, ["DMGO"] = true, ["FATO"] = true, ["HEALO"] = true, ["FPCOST"] = true };
+local _tUnsignedTags = { ["DR"] = true, ["VULN"] = true, ["DMGRED"] = true, ["COST"] = true, ["GAIN"] = true, ["TAKEDMG"] = true };
+local _tNoUseTags = { ["MOVE"] = true, ["DR"] = true, ["VULN"] = true, ["DMGRED"] = true, ["IMMUNE"] = true, ["@DMG"] = true, ["INJ"] = true, ["@INJ"] = true };
 local _tFlags = { FLAG_SKIPTURN, FLAG_RECOVER_WILL };
 local _tChecks = { CHECK_CONDITION, "CUSTOM", CHECK_STATUS, CHECK_HP, "FACTION", "NAME", "RANGE" };
 local _tDescriptorChecks = { [CHECK_CONDITION] = true, [CHECK_STATUS] = true };
@@ -181,7 +178,36 @@ function getRoundingChoices(sTag)
 end
 
 function hasOtherParticipant(sTag)
-	return not _tBearerOnlyTags[sTag];
+	return EffectSyntaxManager.hasOtherCombatant(sTag);
+end
+
+function hasFilters(sTag, sTiming)
+	return not EffectSyntaxManager.isActionTag(sTag) or (sTiming == EffectSyntaxManager.TIMING_USE);
+end
+
+function getTimings()
+	return { EffectSyntaxManager.TIMING_ADD, EffectSyntaxManager.TIMING_USE, EffectSyntaxManager.TIMING_TURN, EffectSyntaxManager.TIMING_EXPIRE };
+end
+
+function getWhatSuggestions(sTag, nodeBearer)
+	if sTag == EffectManagerGURPS4e.TAG_TAKE_DAMAGE then
+		return DataCommon.aDamageTypeData;
+	end
+	local tPools = { "hp", "fp" };
+	for _,nodeResource in ipairs(nodeBearer and DB.getChildList(nodeBearer, "traits.resourcelist") or {}) do
+		local sName = StringManager.trim(DB.getValue(nodeResource, "name", ""));
+		if sName ~= "" then
+			table.insert(tPools, EffectSyntaxManager.quoteName(sName));
+		end
+	end
+	return tPools;
+end
+
+function addWhat(sTag, sWhat, sNew)
+	if StringManager.trim(sWhat or "") == "" then
+		return sNew;
+	end
+	return string.format((sTag == EffectManagerGURPS4e.TAG_TAKE_DAMAGE) and "%s %s" or "%s then %s", StringManager.trim(sWhat), sNew);
 end
 
 function getFlags()
@@ -259,7 +285,6 @@ local _tBearerAbilityLists = {
 	["OTHER"] = { "abilities.otherlist", "abilities.abilitieslist" },
 	["DEF"] = { "abilities.skilllist", "abilities.abilitieslist" },
 	["CHECK"] = { "abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist", "abilities.abilitieslist" },
-	["HEAL"] = { "abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist" },
 };
 local _tBearerWeaponTags = { ["ATK"] = true, ["DEF"] = true, ["DMG"] = true };
 local _tWeaponLists = {
@@ -288,10 +313,7 @@ local function addNameFilter(tNames, node)
 	if sName == "" then
 		return;
 	end
-	if #EffectManagerGURPS4e.splitFilters(sName) > 1 then
-		sName = string.format("(%s)", sName);
-	end
-	table.insert(tNames, sName);
+	table.insert(tNames, EffectSyntaxManager.quoteName(sName));
 end
 
 local function addChildNames(tNames, node, sList)
@@ -387,19 +409,68 @@ local function splitSetExpression(sSet, sTag)
 	return StringManager.trim(sSet:sub(1, #sSet - #sRest)), EffectManagerGURPS4e.splitFilters(sRest);
 end
 
+local function toFilterText(sTag, sWord)
+	sWord = StringManager.trim(sWord:match("^%((.*)%)$") or sWord);
+	if EffectSyntaxManager.isKeyword(sTag, sWord:lower()) or EffectSyntaxManager.isKnownWord(sWord:lower()) then
+		return sWord;
+	end
+	return EffectSyntaxManager.quoteName(sWord);
+end
+
 local function setFilters(tPart, tFilters)
-	tPart.tOnly, tPart.tExcept, tPart.sSelf = {}, {}, SELF_ANY;
+	tPart.tOnly, tPart.tExcept, tPart.tAlso, tPart.sSelf = {}, {}, {}, SELF_ANY;
+	local bAfterName = false;
 	for _,sFilter in ipairs(tFilters) do
 		local sWord = StringManager.trim(sFilter);
 		local sLower = sWord:lower();
+		local sExcept = sWord:match("^!%s*(.+)$");
+		local sText = toFilterText(tPart.sTag, sExcept or sWord);
+		local bName = (sText:sub(1, 1) == '"');
 		if (sLower == SELF_ONLY) or (sLower == SELF_NEVER) then
-			tPart.sSelf = sLower;
-		elseif sWord:sub(1, 1) == "!" then
-			table.insert(tPart.tExcept, StringManager.trim(sWord:sub(2)));
+			tPart.sSelf, bName = sLower, false;
+		elseif sExcept then
+			table.insert(tPart.tExcept, sText);
 		elseif sWord ~= "" then
-			table.insert(tPart.tOnly, sWord);
+			tPart.bUnclear = tPart.bUnclear or (bName and bAfterName);
+			table.insert(tPart.tOnly, sText);
+		end
+		bAfterName = bName;
+	end
+end
+
+local function getGroupTexts(tGroup)
+	local tTexts, sSelf = {}, nil;
+	for _,tFilter in ipairs(tGroup) do
+		local sText = tFilter.bName and EffectSyntaxManager.quoteName(tFilter.sText) or tFilter.sText;
+		if not tFilter.bName and (tFilter.sWord == SELF_ONLY) then
+			sSelf = tFilter.bNot and SELF_NEVER or SELF_ONLY;
+		else
+			table.insert(tTexts, { sText = sText, bNot = tFilter.bNot });
 		end
 	end
+	return tTexts, sSelf;
+end
+
+local function setGroups(tPart, tGroups)
+	setFilters(tPart, {});
+	local tRows = {};
+	for _,tGroup in ipairs(tGroups) do
+		local tTexts, sSelf = getGroupTexts(tGroup);
+		if sSelf and ((tPart.sSelf ~= SELF_ANY) or ((sSelf == SELF_ONLY) and (#tTexts > 0))) then
+			return false;
+		end
+		tPart.sSelf = sSelf or tPart.sSelf;
+		if #tTexts > 0 then
+			table.insert(tRows, tTexts);
+		end
+	end
+	for _,tText in ipairs(tRows[1] or {}) do
+		table.insert(tText.bNot and tPart.tExcept or tPart.tOnly, tText.sText);
+	end
+	for _,tText in ipairs(tRows[2] or {}) do
+		table.insert(tPart.tAlso, (tText.bNot and "!" or "") .. tText.sText);
+	end
+	return (#tRows <= 2);
 end
 
 local function formatDice(tDice, nMod, bSigned)
@@ -414,7 +485,7 @@ local function formatNumber(n)
 	return tostring(n);
 end
 
-local function parseModifier(tComp)
+local function parseAmount(tComp)
 	local tPart = { sKind = PART_MODIFIER, sTag = tComp.type:upper(), sAmount = AMOUNT_ADD, sValue = "", sRound = tComp.sRound or "" };
 	local tFilters = tComp.remainder or {};
 	if tComp.bDisabled then
@@ -449,7 +520,7 @@ local function parseScoreModifier(sPhrase)
 	if not sAmount or not isScoreAmount(sAmount) then
 		return nil;
 	end
-	local tPart = parseModifier(EffectManagerGURPS4e.parseEffectCompSimple(sTag .. sFilters));
+	local tPart = parseAmount(EffectManagerGURPS4e.parseEffectCompSimple(sTag .. sFilters));
 	local sOp, sValue = sAmount:match("^([xX%*/])(.+)$");
 	if sOp then
 		tPart.sAmount = (sOp == "/") and AMOUNT_DIVIDE or AMOUNT_MULTIPLY;
@@ -478,12 +549,36 @@ local function parseConditional(tComp)
 	return tPart;
 end
 
+local function parseAction(tComp)
+	local tPart = { sKind = PART_MODIFIER, sTag = tComp.type, sAmount = AMOUNT_ADD, sValue = tComp.sAmount, sRound = "", sWhat = tComp.sWhat, sTiming = tComp.sTiming };
+	setFilters(tPart, {});
+	return tPart;
+end
+
+local function parseModifier(tComp)
+	local tPart;
+	if tComp.sTiming then
+		tPart = parseAction(tComp);
+	else
+		local sPlain = string.format("%s: %s", tComp.type, tComp.sAmount);
+		tPart = parseScoreModifier(sPlain) or parseAmount(EffectManagerGURPS4e.parseEffectCompSimple(sPlain));
+	end
+	if tComp.tGroups and not setGroups(tPart, tComp.tGroups) then
+		return nil;
+	end
+	if tComp.tCondition then
+		tPart.sIf = tComp.tCondition.type;
+		tPart.sIfText = tComp.tCondition.original:match("^%a+:%s*(.*)$");
+	end
+	return tPart;
+end
+
 local _tConditionalKeywords = {
 	[KEYWORD_IF] = true, [KEYWORD_IFT] = true, [KEYWORD_ELSEIF] = true, [KEYWORD_ELSEIFT] = true,
 };
 
 function parsePart(sPhrase)
-	if sPhrase == KEYWORD_ELSE then
+	if sPhrase:upper() == KEYWORD_ELSE then
 		return { sKind = PART_CONDITIONAL, sKeyword = KEYWORD_ELSE, tChecks = {}, sOriginal = sPhrase };
 	end
 	if sPhrase:upper() == FLAG_SKIPTURN then
@@ -493,7 +588,7 @@ function parsePart(sPhrase)
 	local tComp = EffectManagerGURPS4e.parseEffectCompSimple(sPhrase);
 	local sType = tComp.type or "";
 	local tPart;
-	if tComp.sError or tComp.tGroups or tComp.tCondition or tComp.sTiming then
+	if tComp.sError then
 		tPart = { sKind = PART_TEXT, sText = sPhrase };
 	elseif sType == "" then
 		tPart = { sKind = PART_NAME, sText = sPhrase };
@@ -501,11 +596,10 @@ function parsePart(sPhrase)
 		tPart = parseConditional(tComp);
 	elseif sType:upper() == ActionInjury.TAG_RECOVER then
 		tPart = { sKind = PART_FLAG, sText = sPhrase };
-	elseif EffectManagerGURPS4e.getTagRules(sType) then
-		tPart = parseScoreModifier(sPhrase) or parseModifier(tComp);
-	else
-		tPart = { sKind = PART_TEXT, sText = sPhrase };
+	elseif tComp.sAmount then
+		tPart = parseModifier(tComp);
 	end
+	tPart = tPart or { sKind = PART_TEXT, sText = sPhrase };
 	tPart.sOriginal = sPhrase;
 	return tPart;
 end
@@ -527,7 +621,14 @@ end
 -- Building
 --
 
+local function buildGroup(tFilters)
+	return (#tFilters > 0) and string.format("(%s)", table.concat(tFilters, ",")) or "";
+end
+
 local function buildFilters(tPart)
+	if not EffectBuilderManager.hasFilters(tPart.sTag, tPart.sTiming) then
+		return "";
+	end
 	local tFilters = {};
 	for _,s in ipairs(tPart.tOnly or {}) do
 		table.insert(tFilters, s);
@@ -535,10 +636,10 @@ local function buildFilters(tPart)
 	for _,s in ipairs(tPart.tExcept or {}) do
 		table.insert(tFilters, "!" .. s);
 	end
-	if (tPart.sSelf or "") ~= "" then
-		table.insert(tFilters, tPart.sSelf);
+	if tPart.sSelf == SELF_NEVER then
+		table.insert(tFilters, SELF_NEVER);
 	end
-	return table.concat(tFilters, ", ");
+	return buildGroup(tFilters) .. buildGroup(tPart.tAlso or {}) .. buildGroup({ (tPart.sSelf == SELF_ONLY) and SELF_ONLY or nil });
 end
 
 local function buildAddValue(tPart)
@@ -570,16 +671,28 @@ local function buildAmount(tPart)
 end
 
 local function buildModifier(tPart)
-	local tWords = {};
-	for _,s in ipairs({ buildAmount(tPart), buildFilters(tPart) }) do
-		if s ~= "" then
-			table.insert(tWords, s);
+	local tWords = { buildAmount(tPart) };
+	if EffectSyntaxManager.isActionTag(tPart.sTag) then
+		table.insert(tWords, StringManager.trim(tPart.sWhat or ""));
+		if (tPart.sTiming or "") ~= EffectSyntaxManager.TIMING_ADD then
+			table.insert(tWords, "on " .. (tPart.sTiming or ""));
 		end
 	end
-	if #tWords == 0 then
-		return tPart.sTag .. ":";
+	if ((tPart.sIf or "") ~= "") and (StringManager.trim(tPart.sIfText or "") ~= "") then
+		table.insert(tWords, tPart.sIf);
+		table.insert(tWords, StringManager.trim(tPart.sIfText));
 	end
-	return tPart.sTag .. ": " .. table.concat(tWords, " ");
+
+	local sOutput = tPart.sTag .. buildFilters(tPart);
+	if (tPart.sTag ~= EffectManagerGURPS4e.TAG_IMMUNE) or (sOutput == tPart.sTag) then
+		sOutput = sOutput .. ":";
+	end
+	for _,s in ipairs(tWords) do
+		if s ~= "" then
+			sOutput = sOutput .. " " .. s;
+		end
+	end
+	return sOutput;
 end
 
 local function isDescriptorCheck(sCheck, sValue)
@@ -653,9 +766,13 @@ end
 
 local function describeFilters(tPart)
 	local tClauses = {};
-	if #(tPart.tOnly or {}) > 0 then
-		local sRes = _tTypeWordTags[tPart.sTag] and "effect_builder_desc_types" or "effect_builder_desc_only";
-		table.insert(tClauses, string.format(Interface.getString(sRes), table.concat(tPart.tOnly, ", ")));
+	if not EffectBuilderManager.hasFilters(tPart.sTag, tPart.sTiming) then
+		return tClauses;
+	end
+	for _,tWords in ipairs({ tPart.tOnly or {}, tPart.tAlso or {} }) do
+		if #tWords > 0 then
+			table.insert(tClauses, string.format(Interface.getString("effect_builder_desc_only"), table.concat(tWords, ", ")));
+		end
 	end
 	if #(tPart.tExcept or {}) > 0 then
 		table.insert(tClauses, string.format(Interface.getString("effect_builder_desc_except"), table.concat(tPart.tExcept, ", ")));
@@ -666,6 +783,12 @@ local function describeFilters(tPart)
 		table.insert(tClauses, Interface.getString("effect_builder_desc_selfnever"));
 	end
 	return tClauses;
+end
+
+local function describeAction(tPart)
+	local sAmount = StringManager.trim(string.format("%s %s", tPart.sValue or "", tPart.sWhat or ""));
+	return string.format("%s %s", string.format(Interface.getString("effect_builder_desc_add_" .. getStringKey(tPart.sTag)), sAmount),
+		Interface.getString("effect_builder_desc_timing_" .. (tPart.sTiming or EffectSyntaxManager.TIMING_ADD)));
 end
 
 local function describeAmountValue(tPart)
@@ -697,14 +820,6 @@ local function describeAmount(tPart)
 	return sText;
 end
 
-local function describeModifier(tPart)
-	local tClauses = { describeAmount(tPart) };
-	for _,s in ipairs(describeFilters(tPart)) do
-		table.insert(tClauses, s);
-	end
-	return StringManager.capitalize(table.concat(tClauses, ", "));
-end
-
 local function describeCheck(tCheck, sSubject)
 	local sCheck = ((tCheck.sCheck or "") ~= "") and tCheck.sCheck:lower() or "raw";
 	local sFormat = Interface.getString(string.format("effect_builder_desc_check_%s%s", sCheck, tCheck.bNot and "_not" or ""));
@@ -714,10 +829,7 @@ local function describeCheck(tCheck, sSubject)
 	return string.format(sFormat, sSubject, StringManager.trim(tCheck.sValue or ""));
 end
 
-local function describeConditional(tPart)
-	if tPart.sKeyword == KEYWORD_ELSE then
-		return Interface.getString("effect_builder_desc_else");
-	end
+local function describeChecks(tPart)
 	local bTarget = (tPart.sKeyword == KEYWORD_IFT) or (tPart.sKeyword == KEYWORD_ELSEIFT);
 	local sSubject = Interface.getString(bTarget and "effect_builder_desc_subject_other" or "effect_builder_desc_subject_bearer");
 	local tOutput = {};
@@ -727,8 +839,34 @@ local function describeConditional(tPart)
 		end
 		table.insert(tOutput, describeCheck(tCheck, sSubject));
 	end
+	return table.concat(tOutput, " ");
+end
+
+local function getOwnCondition(tPart)
+	if (tPart.sIf or "") == "" then
+		return nil;
+	end
+	return parseConditional(EffectManagerGURPS4e.parseEffectCompSimple(string.format("%s: %s", tPart.sIf, tPart.sIfText or "")));
+end
+
+local function describeModifier(tPart)
+	local tClauses = { EffectSyntaxManager.isActionTag(tPart.sTag) and describeAction(tPart) or describeAmount(tPart) };
+	for _,s in ipairs(describeFilters(tPart)) do
+		table.insert(tClauses, s);
+	end
+	local tCondition = getOwnCondition(tPart);
+	if tCondition then
+		table.insert(tClauses, string.format(Interface.getString("effect_builder_desc_onlyif"), describeChecks(tCondition)));
+	end
+	return StringManager.capitalize(table.concat(tClauses, ", "));
+end
+
+local function describeConditional(tPart)
+	if tPart.sKeyword == KEYWORD_ELSE then
+		return Interface.getString("effect_builder_desc_else");
+	end
 	local bElse = (tPart.sKeyword == KEYWORD_ELSEIF) or (tPart.sKeyword == KEYWORD_ELSEIFT);
-	return string.format(Interface.getString(bElse and "effect_builder_desc_elseif" or "effect_builder_desc_if"), table.concat(tOutput, " "));
+	return string.format(Interface.getString(bElse and "effect_builder_desc_elseif" or "effect_builder_desc_if"), describeChecks(tPart));
 end
 
 function describePart(tPart)
@@ -757,8 +895,8 @@ end
 
 local function getPhraseFilter(tPart)
 	local tKnown = joinLists(EffectSyntaxManager.ATTRIBUTE_WORDS, EffectSyntaxManager.ATTACK_WORDS, EffectSyntaxManager.DEFENSE_WORDS, EffectSyntaxManager.INJURY_ROLL_WORDS, DataCommon.aDamageTypeData or {});
-	for _,s in ipairs(joinLists(tPart.tOnly or {}, tPart.tExcept or {})) do
-		local tWords = StringManager.split(s:lower(), " ", true);
+	for _,s in ipairs(joinLists(tPart.tOnly or {}, tPart.tExcept or {}, tPart.tAlso or {})) do
+		local tWords = StringManager.split((s:lower():gsub('[!"]', "")), " ", true);
 		if #tWords > 1 then
 			local bAllKnown = true;
 			for _,sWord in ipairs(tWords) do
@@ -781,6 +919,10 @@ local function addWarning(tWarnings, sRes, ...)
 	end
 end
 
+local function getPartError(tPart)
+	return EffectManagerGURPS4e.parseEffectCompSimple(EffectBuilderManager.buildPart(tPart)).sError;
+end
+
 local function hasUnreadAmount(tPart)
 	local tCopy = UtilityManager.copyDeep(tPart);
 	tCopy.bEdited = true;
@@ -788,12 +930,41 @@ local function hasUnreadAmount(tPart)
 	return (#(tRead.tOnly or {}) ~= #(tPart.tOnly or {})) or (#(tRead.tExcept or {}) ~= #(tPart.tExcept or {}));
 end
 
-local function hasLowercaseTag(tPart)
-	local sWritten = not tPart.bEdited and (tPart.sOriginal or ""):match("^%s*(@?%w+):");
-	return sWritten and (sWritten ~= tPart.sTag);
+local function getSplitSuggestion(tPart)
+	local tLocations, tOthers = {}, {};
+	for _,s in ipairs(tPart.tOnly or {}) do
+		local bLocation = false;
+		for _,sLocation in ipairs(DataCommon.aHitLocationData) do
+			bLocation = bLocation or (sLocation:lower() == s:lower());
+		end
+		table.insert(bLocation and tLocations or tOthers, s);
+	end
+	if (#tLocations == 0) or (#tOthers == 0) then
+		return nil;
+	end
+	return tPart.sTag .. buildGroup(tLocations) .. buildGroup(tOthers);
 end
 
-local function addModifierWarnings(tWarnings, tPart, tTags, bApplied)
+local function addActionWarnings(tWarnings, tPart, tModel, sApply)
+	local bOnUse = (tPart.sTiming == EffectSyntaxManager.TIMING_USE);
+	if bOnUse and (buildFilters(tPart) == "") then
+		local bChangesRoll = false;
+		for _,tOther in ipairs(tModel.tParts) do
+			bChangesRoll = bChangesRoll or ((tOther.sKind == PART_MODIFIER) and not EffectSyntaxManager.isActionTag(tOther.sTag) and not _tNoUseTags[tOther.sTag]);
+		end
+		if not bChangesRoll then
+			addWarning(tWarnings, "effect_builder_warn_nouse", tPart.sTag, tPart.sTag);
+		end
+	end
+	if not bOnUse and (tPart.sIf == KEYWORD_IFT) then
+		addWarning(tWarnings, "effect_builder_warn_noother", tPart.sTag);
+	end
+	if sApply == "single" then
+		addWarning(tWarnings, "effect_builder_warn_eachonce", tPart.sTag);
+	end
+end
+
+local function addModifierWarnings(tWarnings, tPart, tModel, tTags, bApplied, sApply)
 	local tRules = EffectManagerGURPS4e.getTagRules(tPart.sTag) or {};
 	local sValue = StringManager.trim(tPart.sValue or "");
 	if StringManager.contains(EffectSyntaxManager.ATTRIBUTE_WORDS, tPart.sTag:lower()) and (#(tPart.tOnly or {}) == 0) and not tTags["CHECK"] then
@@ -802,11 +973,23 @@ local function addModifierWarnings(tWarnings, tPart, tTags, bApplied)
 	if EffectBuilderManager.hasAmountValue(tPart.sAmount) and (sValue == "") and tRules.bAdd then
 		addWarning(tWarnings, "effect_builder_warn_noamount", tPart.sTag);
 	end
-	if EffectBuilderManager.hasAmountValue(tPart.sAmount) and (sValue ~= "") and hasUnreadAmount(tPart) then
+	local sError = getPartError(tPart);
+	if sError and ((sValue ~= "") or not tRules.bAdd) then
+		addWarning(tWarnings, "effect_builder_warn_error", EffectBuilderManager.buildPart(tPart), sError);
+	elseif not sError and EffectBuilderManager.hasAmountValue(tPart.sAmount) and (sValue ~= "") and hasUnreadAmount(tPart) then
 		addWarning(tWarnings, "effect_builder_warn_amount", tPart.sTag);
 	end
-	if hasLowercaseTag(tPart) then
-		addWarning(tWarnings, "effect_builder_warn_lowercase", tPart.sTag);
+	if EffectSyntaxManager.isActionTag(tPart.sTag) then
+		addActionWarnings(tWarnings, tPart, tModel, sApply);
+	end
+	if tPart.bUnclear and (tPart.bEdited or tPart.bKept) then
+		addWarning(tWarnings, "effect_builder_warn_unclear", EffectBuilderManager.buildPart(tPart));
+	elseif tPart.bKept then
+		addWarning(tWarnings, "effect_builder_warn_kept", EffectBuilderManager.buildPart(tPart));
+	end
+	local sSplit = getSplitSuggestion(tPart);
+	if sSplit then
+		addWarning(tWarnings, "effect_builder_warn_split", EffectBuilderManager.buildPart(tPart), sSplit);
 	end
 	if (tPart.sSelf == SELF_ONLY) and not EffectBuilderManager.hasOtherParticipant(tPart.sTag) then
 		addWarning(tWarnings, "effect_builder_warn_self", tPart.sTag);
@@ -834,6 +1017,10 @@ local function hasUnreadableParentheses(tCheck)
 	return not EffectQueryManager.hasConditionalCheck(sCheck);
 end
 
+local function isUnknownCheck(tCheck)
+	return not EffectQueryManager.hasConditionalCheck((EffectQueryManager.checkConditionParse(buildCheck(tCheck))));
+end
+
 local function addCheckWarnings(tWarnings, tPart)
 	for _,tCheck in ipairs(tPart.tChecks) do
 		if StringManager.trim(tCheck.sValue or "") == "" then
@@ -842,15 +1029,44 @@ local function addCheckWarnings(tWarnings, tPart)
 			addWarning(tWarnings, "effect_builder_warn_hp", tCheck.sValue);
 		elseif hasUnreadableParentheses(tCheck) then
 			addWarning(tWarnings, "effect_builder_warn_parentheses", tCheck.sValue);
+		elseif isUnknownCheck(tCheck) then
+			addWarning(tWarnings, "effect_builder_warn_unknowncheck", tCheck.sValue, tCheck.sValue);
 		end
 	end
 end
 
-function getWarnings(tModel, bApplied)
+local function looksLikeRule(sText)
+	local sWord, sRest = sText:match("^(@?%a+)%s*(.*)$");
+	if not sWord then
+		return false;
+	end
+	if sRest:match("^[%(%[][^:]*[%)%]]%s*:%s*%S") then
+		return true;
+	end
+	local sAmount = sRest:match("^:%s*(.+)$");
+	if not sAmount or not (sAmount:match("^%d") or EffectSyntaxManager.isAmountText(sAmount)) then
+		return false;
+	end
+	return (EffectManagerGURPS4e.getTagRules(sWord) ~= nil) or
+			((sWord == sWord:upper()) and (next(EffectQueryManager.getTagOptions(sWord)) == nil));
+end
+
+local function addTextWarnings(tWarnings, tPart)
+	local sText = EffectBuilderManager.buildPart(tPart);
+	local sError = getPartError(tPart);
+	if sError then
+		addWarning(tWarnings, "effect_builder_warn_error", sText, sError);
+	elseif looksLikeRule(sText) then
+		addWarning(tWarnings, "effect_builder_warn_note", sText);
+	end
+end
+
+function getWarnings(tModel, bApplied, sApply)
 	local tWarnings = {};
 	if StringManager.trim(tModel.sName or "") == "" then
 		addWarning(tWarnings, "effect_builder_warn_noname");
 	end
+	addTextWarnings(tWarnings, { sKind = PART_NAME, sText = tModel.sName });
 
 	local tTags = {};
 	for _,tPart in ipairs(tModel.tParts) do
@@ -861,7 +1077,13 @@ function getWarnings(tModel, bApplied)
 
 	for nIndex,tPart in ipairs(tModel.tParts) do
 		if tPart.sKind == PART_MODIFIER then
-			addModifierWarnings(tWarnings, tPart, tTags, bApplied);
+			addModifierWarnings(tWarnings, tPart, tModel, tTags, bApplied, sApply);
+			local tCondition = getOwnCondition(tPart);
+			if tCondition then
+				addCheckWarnings(tWarnings, tCondition);
+			end
+		elseif (tPart.sKind == PART_NAME) or (tPart.sKind == PART_TEXT) then
+			addTextWarnings(tWarnings, tPart);
 		elseif tPart.sKind == PART_CONDITIONAL then
 			if tPart.sKeyword ~= KEYWORD_ELSE then
 				addCheckWarnings(tWarnings, tPart);
@@ -893,13 +1115,24 @@ end
 
 function newPart(sKind)
 	if sKind == PART_MODIFIER then
-		return { sKind = PART_MODIFIER, sTag = "ATK", sAmount = AMOUNT_ADD, sValue = "", sRound = "", tOnly = {}, tExcept = {}, sSelf = SELF_ANY, bEdited = true };
+		return { sKind = PART_MODIFIER, sTag = "ATK", sAmount = AMOUNT_ADD, sValue = "", sRound = "", tOnly = {}, tExcept = {}, tAlso = {}, sSelf = SELF_ANY, bEdited = true };
 	elseif sKind == PART_CONDITIONAL then
 		return { sKind = PART_CONDITIONAL, sKeyword = KEYWORD_IF, tChecks = { { bNot = false, sCheck = CHECK_CONDITION, sValue = "" } }, bEdited = true };
 	elseif sKind == PART_FLAG then
 		return { sKind = PART_FLAG, sText = FLAG_SKIPTURN, bEdited = true };
 	end
 	return { sKind = sKind, sText = "", bEdited = true };
+end
+
+function convertModel(tModel)
+	for _,tPart in ipairs(tModel.tParts) do
+		if (tPart.sKind == PART_MODIFIER) and not tPart.bEdited then
+			tPart.bEdited = true;
+			if tPart.bUnclear or getPartError(tPart) then
+				tPart.bEdited, tPart.bKept = nil, true;
+			end
+		end
+	end
 end
 
 function newCheck()

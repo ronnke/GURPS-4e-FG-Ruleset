@@ -120,28 +120,12 @@ assert(#dispatched.damage.aDice == 2 and dispatched.damage.sDamageType == "burn"
 print("PASS reusable checks, healing, damage and timed effects through CoreRPG")
 
 local flat = ActionHeal.getRoll("Restore", "", "3")
-assert(flat.sPool == "HP" and ActionHeal.getHealText(flat) == "3 HP")
+assert(flat.sPool == "HP" and flat.nMod == 3)
 assert(not ActionHeal.getRoll("Restore", "", "nonsense"))
-assert(ActionHeal.getHealText(dispatched.heal) == "1d+1 FP")
-local effects = EffectManagerGURPS4e
-effects.getEffectComps = function(actor, tag, filters, other, extra)
-	if tag == "HEAL" then
-		assert(actor == a and filters[1] == "fp" and filters[2] == "Restore")
-		assert(other == b or extra.bIgnoreExpire)
-		return { {mod = 2} }
-	elseif tag == "@HEAL" then
-		assert(actor == b and other == a)
-		local _, amount = effects.splitEffectAmount("@HEAL: /2 fp")
-		return {amount}
-	end
-	return {}
-end
+assert(dispatched.heal.sPool == "FP" and dispatched.heal.nMod == 1)
 assert(power.getActionTooltip(heal))
 local roll = dispatched.heal
-assert(roll.nMod == 1 and not roll.bPreview)
-ActionsManager.applyModifiers(a, b, roll)
-assert(roll.nMod == 3 and roll.nMultiplier == 0.5)
-roll.nTotal, roll.bSecret = 9, true
+roll.nTotal, roll.bSecret = 4, true
 assert(ActionHeal.getHealTotal(roll) == 4)
 Utility = { getDiceTotal = function() return 6 end }
 ActionsManager.createActionMessage = function(_, r) return {text = r.sDesc, secret = r.bSecret} end
@@ -184,6 +168,7 @@ print("PASS healing previews, recipient modifiers, caps, privacy and host valida
 
 local checks = {}
 ActionsManagerGURPS4e.onInit()
+local effects = EffectManagerGURPS4e
 ActionInjury.isCombatant = function() return false end
 ActionsManager.roll = function(actor, _, r)
 	assert(not r.bPreview)

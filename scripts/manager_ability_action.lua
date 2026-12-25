@@ -598,9 +598,7 @@ local function getStepTooltip(nodeAction, tData)
 		return Interface.getString("gurps_action_hint_" .. tData.sType);
 	end
 	local sPreview;
-	if tData.sType == "heal" then
-		sPreview = ActionHeal.getPreviewText(rActor, ActionHeal.getRoll(sName, "", sText));
-	elseif tData.sType == "damage" then
+	if tData.sType == "damage" then
 		sPreview = ActionDamage.getPreviewText(rActor, ActionDamage.getRolls(rActor, sName, "", sText));
 	elseif tData.sType == "effect" then
 		sText = getEffectTooltip(nodeAction, sText);

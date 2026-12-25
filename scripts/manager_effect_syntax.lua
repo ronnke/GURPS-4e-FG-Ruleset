@@ -93,7 +93,7 @@ function isKeyword(sTag, sWord)
 			((sTag == EffectManagerGURPS4e.TAG_IMMUNE) and ActionCore.isCondition(sWord));
 end
 
-local function isKnownWord(sWord)
+function isKnownWord(sWord)
 	if not _tKnownWords then
 		_tKnownWords = {};
 		for _,tWords in pairs(getTagKeywords()) do
@@ -133,7 +133,7 @@ function buildDescriptorSet(tDescriptors)
 		if not bName then
 			addToSet(tSet.tKeywords, s);
 		end
-		if bName or not isKnownWord(s) then
+		if bName or not EffectSyntaxManager.isKnownWord(s) then
 			addToSet(tSet.tNames, s);
 		end
 	end
@@ -222,6 +222,22 @@ function isBracketValue(s)
 			DiceManager.isDiceString((s or ""):match("^%[(.*)%]$"));
 end
 
+function quoteName(sName)
+	return '"' .. sName:gsub('"', '\\"') .. '"';
+end
+
+function splitFilters(s)
+	local tFilters = {};
+	local sMasked, tQuotes = maskQuotes(s or "");
+	for sFilter in (sMasked .. ","):gmatch("([^,]*),") do
+		sFilter = StringManager.trim(unmaskQuotes(sFilter, tQuotes));
+		if sFilter ~= "" then
+			table.insert(tFilters, sFilter);
+		end
+	end
+	return tFilters;
+end
+
 local function maskValues(s)
 	local nValues = 0;
 	local function maskValue(sValue)
@@ -234,7 +250,7 @@ local function maskValues(s)
 	return s, nValues > 0;
 end
 
-local function isAmountText(s)
+function isAmountText(s)
 	return (s:match("^[%+%-xX%*/]%s*[%d%.%[{]") or s:match("^=") or s:match("^%d+[dD]%d*%f[^%w]") or s:lower():match("^disabled%f[^%a]") or
 			s:match("^{_") or EffectSyntaxManager.isBracketValue(s:match("^%[[^%[%]]*%]"))) and true or false;
 end
@@ -402,6 +418,7 @@ local function readAction(tPart, sTag, sBody, tQuotes)
 	end
 
 	local sAmount, sPools = sAct:match("^(%S+)%s*(.*)$");
+	tPart.sAmount, tPart.sWhat = sAmount, unmaskQuotes(sPools, tQuotes);
 	if sTag == EffectManagerGURPS4e.TAG_TAKE_DAMAGE then
 		tPart.sDamage, sError = readDamage(sAct, tQuotes);
 		sAmount = "";
@@ -435,7 +452,7 @@ local function readTag(tPart, sText)
 		if bGroups then
 			bRule = bFilterOnly or (sMasked:find("%)%s*:") ~= nil);
 		else
-			bRule = isAmountText(StringManager.trim(sBody:sub(2)));
+			bRule = EffectSyntaxManager.isAmountText(StringManager.trim(sBody:sub(2)));
 		end
 		if not bRule then
 			return;
@@ -470,6 +487,7 @@ local function readTag(tPart, sText)
 		end
 		return readAction(tPart, sTag, sAmount, tQuotes);
 	end
+	tPart.sAmount = unmaskQuotes(sAmount, tQuotes);
 	if bGroups and bFilterOnly then
 		if (sMasked ~= "") and (sMasked ~= ":") then
 			return getError("text", unmaskQuotes(sMasked, tQuotes));
@@ -533,7 +551,7 @@ function completePart(tPart, tCompData, fnParse)
 		return tMistake;
 	end
 
-	for _,sField in ipairs({ "tGroups", "sTiming", "tPools", "sDamage", "bUnresolved" }) do
+	for _,sField in ipairs({ "tGroups", "sAmount", "sWhat", "sTiming", "tPools", "sDamage", "bUnresolved" }) do
 		tCompData[sField] = tPart[sField];
 	end
 	if tPart.tGroups or tPart.sTiming then

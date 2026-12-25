@@ -18,7 +18,7 @@ end
 local types = {
 	dice=ActionGeneral, ability=ActionAbility, melee=ActionMelee, ranged=ActionRanged,
 	dodge=ActionDefense, parry=ActionDefense, block=ActionDefense, damage=ActionDamage,
-	heal=ActionHeal, reaction=ActionReaction, initiative=ActionInitiative,
+	reaction=ActionReaction, initiative=ActionInitiative,
 	injuryroll=ActionInjury, injuryrollmanual=ActionInjury,
 }
 assert(not GameSystem.actions.resistance and not GameSystem.actions.gurpsresistrequest)
@@ -28,6 +28,8 @@ for kind in pairs(GameSystem.actions) do
 		assert(ActionsManager.getResultHandler(kind) == EffectManagerGURPS4e.onEffectDiceRoll)
 	elseif kind == "followup" then
 		assert(ActionsManager.getResultHandler(kind) == SequenceThrowManager.onThrown)
+	elseif kind == "heal" then
+		assert(not ActionsManager.getModHandler(kind) and ActionsManager.getResultHandler(kind) == ActionHeal.onRoll)
 	elseif kind == "effect" then
 		assert(ActionsManager.getResultHandler(kind) == ActionEffect.onEffect)
 	elseif kind ~= "table" then

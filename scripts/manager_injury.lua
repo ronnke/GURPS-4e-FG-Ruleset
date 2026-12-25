@@ -770,7 +770,7 @@ function queueDamageEntry(rSource, rTarget, rRoll)
 	DB.setValue(nodeDamage, "attacktype", "string", rRoll.sAttackType or "");
 	DB.setValue(nodeDamage, "rolledeffects", "string", rRoll.sTargetEffects or "");
 	DB.setValue(nodeDamage, "injurytolerance", "string", DB.getValue(nodeCT, "damage_injurytolerance", "None"));
-	DB.setValue(nodeDamage, "hardened", "string", rRoll.bIgnoreDR and "None" or DB.getValue(nodeCT, "damage_hardened", "None"));
+	DB.setValue(nodeDamage, "hardened", "string", DB.getValue(nodeCT, "damage_hardened", "None"));
 	DB.setValue(nodeDamage, "damage", "number", nTotal);
 	if Session.IsHost then
 		WindowManagerGURPS4e.showPendingAction(DB.getPath(nodeDamage), DB.getPath(nodeCT), "sub_damage");
@@ -967,7 +967,7 @@ function applyShock(rActor, nInjury)
 	nShock = math.min(nShock, InjuryManager.SHOCK_MAX);
 
 	EffectManagerGURPS4e.addAutoEffect(rActor,
-		string.format("%s; CHECK: -%d %s; ATK: -%d", InjuryManager.SHOCK_EFFECT, nShock, DataCommon.DX_IQ_PENALTY_FILTER, nShock),
+		string.format("%s; %s-%d", InjuryManager.SHOCK_EFFECT, DataCommon.DX_IQ_PENALTY, nShock),
 		EffectManagerGURPS4e.EXPIRATION_DECENDNEXT, nGMOnly);
 end
 
@@ -1142,22 +1142,4 @@ function applyHealing(rActor, sPool, nHeal, sLabel, bPrivateResult, rHealer)
 		return;
 	end
 	InjuryManager.applyInjury(nil, rActor, sPool, -nApply, sLabel, nil, bPrivateResult, rHealer);
-end
-
-function performOngoingHealing(rActor, sPool, tCompData, sLabel)
-	local nMod = tCompData.mod or 0;
-	if #(tCompData.dice or {}) == 0 then
-		if nMod > 0 then
-			InjuryManager.applyHealing(rActor, sPool, nMod, sLabel, EffectManagerGURPS4e.isEffectCompSecret(tCompData));
-		end
-		return;
-	end
-	if InjuryManager.getCurrentInjury(rActor, sPool) <= 0 then
-		return;
-	end
-	EffectManagerGURPS4e.throwEffectDice(rActor, tCompData, nMod, {
-		sEffectRoll = EffectManagerGURPS4e.EFFECTDICE_HEAL,
-		sPool = sPool,
-		sLabel = sLabel,
-	});
 end

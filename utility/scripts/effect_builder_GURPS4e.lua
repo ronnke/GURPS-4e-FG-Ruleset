@@ -82,6 +82,12 @@ function loadEffect()
 	self.rebuildParts(1);
 end
 
+function convertEffect()
+	EffectBuilderManager.convertModel(_tModel);
+	self.rebuildParts();
+	self.setDirty();
+end
+
 function onLabelChanged()
 	if _bDirty then
 		_bChangedElsewhere = true;
@@ -144,7 +150,7 @@ function refreshPreview()
 	local wPreview = sub_preview.subwindow;
 	wPreview.preview.setValue(EffectBuilderManager.buildLabel(_tModel));
 	local bApplied = not _bAction and EffectBuilderManager.isApplied(getDatabaseNode());
-	local tWarnings = EffectBuilderManager.getWarnings(_tModel, bApplied);
+	local tWarnings = EffectBuilderManager.getWarnings(_tModel, bApplied, EffectVarManager.getEffectVarFromNode(getDatabaseNode(), "sApply", ""));
 	if _bChangedElsewhere then
 		table.insert(tWarnings, 1, Interface.getString("effect_builder_warn_changed"));
 	end

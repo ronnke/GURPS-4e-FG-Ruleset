@@ -105,12 +105,12 @@ for id,label in pairs({
 	crippled = "Crippled",
 	disarmed = "Disarmed",
 	flying = "Flying",
-	supine = "Supine; ATK: -4 melee; DEF: -3; @ATK: -2 ranged; MOVE: =1",
+	supine = "Supine; ATK(melee): -4; DEF: -3; @ATK(ranged): -2; MOVE: =1",
 	surrendered = "Surrendered",
-	cover_very_light = "Cover (Very Light); @ATK: -1 ranged",
-	cover_light = "Cover (Light); @ATK: -2 ranged",
-	cover_medium = "Cover (Medium); @ATK: -3 ranged",
-	cover_heavy = "Cover (Heavy); @ATK: -4 ranged",
+	cover_very_light = "Cover (Very Light); @ATK(ranged): -1",
+	cover_light = "Cover (Light); @ATK(ranged): -2",
+	cover_medium = "Cover (Medium); @ATK(ranged): -3",
+	cover_heavy = "Cover (Heavy); @ATK(ranged): -4",
 	cover_full = "Cover (Full); @ATK: disabled",
 }) do
 	assert(DataCommon.effectpresets[id].sName == label, id)

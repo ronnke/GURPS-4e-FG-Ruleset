@@ -180,7 +180,7 @@ reset()
 add(hero, "Fire; TAKEDMG: 1d-1 burn on turn; TAKEDMG: 6d cr ex on expire; COST: 1 fp on turn; COST: 3 fp on expire", {targets={{noderef="foe"}}})
 assert(#hits == 0)
 g.applyOngoingEffects(hero)
-assert(#hits == 1 and hits[1][2] == hero and hits[1][1].sDamageType == "burn" and hits[1][1].sWeapon == "Fire" and not hits[1][1].bIgnoreDR)
+assert(#hits == 1 and hits[1][2] == hero and hits[1][1].sDamageType == "burn" and hits[1][1].sWeapon == "Fire")
 check("HP 12 FP 9")
 hero.effects[1].isactive = 2
 g.applyOngoingEffects(hero)
@@ -209,6 +209,42 @@ assert(haste.label == "Tired; COST: 4 fp; COST: 1 hp on expire")
 EffectManager.expireEffectByNode(hero, haste)
 check("HP 11 FP 3")
 print("PASS AFTER ends the parts before it and adds the parts after it")
+
+reset()
+local old = {}
+for _,name in ipairs({"On Fire", "Grappled", "Mental Stun", "Nauseated", "Tipsy", "Drunk"}) do
+	old[name] = DataCommon.conditionpresets[name].sOldTags
+end
+for name,tags in pairs(old) do
+	reset()
+	put(hero, name .. "; " .. tags)
+	put(hero, name .. "; " .. tags .. "; edited")
+	add(hero, "Other; " .. tags)
+	assert(#hero.effects == 3, name)
+	add(hero, g.getConditionEffect(name).sName)
+	assert(#hero.effects == 3 and hero.effects[1].label:match("edited$") and hero.effects[3].label == g.getConditionEffect(name).sName, name)
+end
+for _,preset in pairs(DataCommon.effectpresets) do
+	if preset.sOldName then
+		reset()
+		put(hero, preset.sOldName)
+		put(foe, preset.sOldName)
+		add(hero, preset.sName)
+		assert(#hero.effects == 1 and hero.effects[1].label == preset.sName and #foe.effects == 1, preset.sName)
+	end
+end
+reset()
+add(hero, DataCommon.effectpresets.aim.sName)
+add(hero, DataCommon.effectpresets.aim.sName)
+assert(#hero.effects == 2, "effects that add up are left alone")
+print("PASS a built-in effect with new text replaces its earlier copy on that combatant only")
+
+reset()
+add(hero, "Odd; ATK(mele): +2; DEF: +1; COST: 1 fp on end; a note")
+add(foe, "Hidden; DR(torso: 3", {isgmonly=1})
+add(hero, "Fine; ATK(melee): +2; ATK: +2 mele; FPCOST: 1")
+assert(#chat == 2 and select(2, chat[1]:gsub("\n", "")) == 1 and chat[2]:match("^private "), table.concat(chat, "|"))
+print("PASS adding an effect reports its mistakes once, with the effect's own privacy")
 
 --
 -- Each use

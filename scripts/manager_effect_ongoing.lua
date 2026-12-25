@@ -3,10 +3,8 @@
 -- attribution and copyright information.
 --
 
-local IGNORE_DR = "(∞)";
-
 --
--- Ongoing damage, fatigue and healing
+-- Start of a turn
 --
 
 local _tTurnLimits = { ["onceperturn"] = true, ["onceperround"] = true, ["twiceperround"] = true };
@@ -19,10 +17,6 @@ function applyOngoingEffects(rActor)
 	if not Session.IsHost then
 		return;
 	end
-	EffectManager.applyTurnChangeEffect(rActor, EffectManagerGURPS4e.TAG_DAMAGE_ONGOING, EffectManagerGURPS4e.applyOngoingDamage);
-	EffectManager.applyTurnChangeEffect(rActor, EffectManagerGURPS4e.TAG_FATIGUE_ONGOING, EffectManagerGURPS4e.applyOngoingFatigue);
-	EffectManager.applyTurnChangeEffect(rActor, EffectManagerGURPS4e.TAG_HEAL_ONGOING, EffectManagerGURPS4e.applyOngoingHealing);
-
 	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
 		local tAction = EffectOngoingManager.getTimingAction(rActor, nodeEffect, EffectSyntaxManager.TIMING_TURN);
 		if tAction and isTurnSkipped(nodeEffect) then
@@ -33,66 +27,12 @@ function applyOngoingEffects(rActor)
 	end
 end
 
-local function getOngoingText(tCompData)
-	local sText = StringManager.trim((tCompData.original or ""):match("^@?%w+:%s*(.*)$") or "");
-	local sName = EffectManager.parseEffect(EffectVarManager.getEffectVarFromNode(tCompData.node, "sName", ""))[1] or "";
-	return sText, sName;
-end
-
 function isEffectCompSecret(tCompData)
 	local nodeEffect = tCompData and tCompData.node;
 	if not nodeEffect then
 		return false;
 	end
 	return EffectManager.isGMEffect(DB.getChild(nodeEffect, "..."), nodeEffect);
-end
-
-function applyOngoingDamage(rActor, tCompData)
-	local sDamage, sName = getOngoingText(tCompData);
-	if sDamage ~= "" then
-		ActionDamage.performOngoingRoll(rActor, sDamage, sName, EffectManagerGURPS4e.isEffectCompSecret(tCompData));
-	end
-end
-
-function applyOngoingFatigue(rActor, tCompData)
-	local sDamage, sName = getOngoingText(tCompData);
-	if sDamage == "" then
-		return;
-	end
-	if not sDamage:lower():match("%f[%w]fat%f[%W]") then
-		sDamage = sDamage .. " fat";
-	end
-	local _, tDamage = DamageManager.parseDamageString(sDamage);
-	local bIgnoreDR = not tDamage.nDivisor;
-	if bIgnoreDR then
-		sDamage = sDamage .. " " .. IGNORE_DR;
-	end
-	ActionDamage.performOngoingRoll(rActor, sDamage, sName, EffectManagerGURPS4e.isEffectCompSecret(tCompData), bIgnoreDR);
-end
-
-function applyOngoingHealing(rActor, tCompData)
-	local sPool = "HP";
-	for _,s in ipairs(tCompData.remainder or {}) do
-		local sLower = s:lower();
-		if (sLower == "fp") or (sLower == "fat") then
-			sPool = "FP";
-		end
-	end
-	local _, sName = getOngoingText(tCompData);
-	InjuryManager.performOngoingHealing(rActor, sPool, tCompData, sName);
-end
-
---
--- Fatigue cost
---
-
-function applyFatigueCost(rActor, nodeEffect)
-	for _,tCompData in ipairs(EffectQueryManager.getActiveEffectCompsData(rActor, nodeEffect)) do
-		if (tCompData.type == EffectManagerGURPS4e.TAG_FATIGUE_COST) and (tCompData.mod > 0) then
-			local _, sName = getOngoingText(tCompData);
-			InjuryManager.applyInjury(nil, rActor, "FP", tCompData.mod, sName, nil, EffectManagerGURPS4e.isEffectCompSecret(tCompData));
-		end
-	end
 end
 
 --
@@ -414,14 +354,11 @@ function throwEffectDice(rTarget, tCompData, nMod, tRoll)
 	ActionsManager.actionDirect(nil, "effectdice", { rRoll }, rTarget);
 end
 
-local function outputEffectDiceMessage(rTarget, rRoll, bHeal, bPrivateResult)
+local function outputEffectDiceMessage(rTarget, rRoll, bPrivateResult)
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(nil, rRoll);
 	rMessage.sender = rTarget and ActorManager.resolveDisplayName(rTarget);
 	if bPrivateResult then
 		rMessage.secret = true;
-	end
-	if bHeal then
-		rMessage.icon = "action_heal";
 	end
 	rMessage.text = string.format(Interface.getString("effectdice_message"), rRoll.sEffect or "");
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
@@ -429,15 +366,10 @@ end
 
 function onEffectDiceRoll(_, rTarget, rRoll)
 	local nTotal = tonumber(rRoll.nTotal) or 0;
-	local bHeal = (rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_HEAL);
 	local bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(nil, rTarget, rRoll.bPrivateResult);
-	RollPresentationManager.present("effect dice", outputEffectDiceMessage, rTarget, rRoll, bHeal, bPrivateResult);
+	RollPresentationManager.present("effect dice", outputEffectDiceMessage, rTarget, rRoll, bPrivateResult);
 
-	if bHeal then
-		if rTarget and (nTotal > 0) then
-			InjuryManager.applyHealing(rTarget, rRoll.sPool or "HP", nTotal, rRoll.sLabel, bPrivateResult);
-		end
-	elseif rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_HIT then
+	if rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_HIT then
 		EffectManagerGURPS4e.storeHitEffectDice(rRoll.sDamageNode or "", rRoll.sEffectKey or "", nTotal);
 	elseif rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_PART then
 		storePartTotal(rRoll.sPending or "", tonumber(rRoll.nPart) or 0, nTotal);

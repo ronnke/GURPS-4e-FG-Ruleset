@@ -3643,7 +3643,7 @@ do
 	local original, savedTargets, savedUsers, savedIdentities = spellAction.gurpsactions, targets, activeUsers, identities.Pat
 	local oldHeal, oldDamage, oldDead = InjuryManager.applyHealing, InjuryManager.queueDamageEntry, ActionInjury.isDead
 	local oldBase, oldSend, oldName = ChatManager.createBaseMessage, Comm.deliverChatMessage, ActorManager.resolveDisplayName
-	local oldTotal, oldMods = Utility.getDiceTotal, ActionHeal.modRoll
+	local oldTotal = Utility.getDiceTotal
 	local log, mods = {}, 0
 	ChatManager.createBaseMessage = function() return {text=""} end
 	Comm.deliverChatMessage = function(msg) table.insert(log, {"chat", msg}) end
@@ -3655,7 +3655,7 @@ do
 	end
 	InjuryManager.applyHealing = function(actor, pool, amount, _, bPrivate) table.insert(log, {"heal", actor, amount, bPrivate}) end
 	InjuryManager.queueDamageEntry = function(_, actor, roll) table.insert(log, {"damage", actor, roll.nTotal, roll.bPrivateResult}) end
-	ActionsManager.registerModHandler("heal", function(...) mods = mods + 1 return oldMods(...) end)
+	ActionsManager.registerModHandler("heal", function() mods = mods + 1 end)
 	results.ability, results.heal, results.damage = abilityResult, ActionHeal.onRoll, ActionDamage.onRoll
 	local check = {type="roll", level=11}
 	local restore = {type="heal", expression="1d+1 HP", seqtarget="self"}
@@ -3937,7 +3937,7 @@ do
 	print("PASS secret rolls, hidden combatants and sequences the GM starts stay with the GM")
 
 	flush = fullFlush
-	ActionsManager.registerModHandler("heal", oldMods)
+	ActionsManager.unregisterModHandler("heal")
 	results.ability, results.heal, results.damage = nil, nil, nil
 	Utility.getDiceTotal, ChatManager.createBaseMessage, Comm.deliverChatMessage = oldTotal, oldBase, oldSend
 	ActorManager.resolveDisplayName, ActionInjury.isDead = oldName, oldDead

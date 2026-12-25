@@ -25,6 +25,7 @@ local _bPrivatePreAddNotice = nil;
 local _tConditionNames = {};
 local _tConditionButtons = {};
 local _tConditionGroups = {};
+local _tOldText = {};
 
 local function isEffectNoticePrivate(rActor, rEffect, nodeEffect)
 	return ((rEffect.nGMOnly or 0) == 1) or EffectManager.isGMEffect(rActor, nodeEffect);
@@ -55,8 +56,22 @@ local function sendEffectMessage(sMsg, vActor, bGMOnly, sUser)
 	_fnMessage(sMsg, vActor, bGMOnly or _bPrivatePreAddNotice, sUser);
 end
 
+local function reportMistakes(rActor, nodeEffect, rEffect)
+	local tMistakes = {};
+	for _,sComp in ipairs(EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))) do
+		local sError = EffectManager.parseEffectCompSimple(sComp).sError;
+		if sError then
+			table.insert(tMistakes, string.format(Interface.getString("effect_message_mistake"), sComp, sError));
+		end
+	end
+	if #tMistakes > 0 then
+		EffectManager.message(table.concat(tMistakes, "\n"), rActor, isEffectNoticePrivate(rActor, rEffect, nodeEffect));
+	end
+end
+
 local function handleEffectPostAdd(rActor, nodeEffect, rEffect)
 	EffectManagerGURPS4e.replaceGroupedEffects(rActor, nodeEffect);
+	EffectManagerGURPS4e.replaceOldCopies(rActor, nodeEffect);
 	if _fnEffectPostAdd then
 		if isEffectSourceHidden(rEffect) then
 			rEffect = UtilityManager.copyDeep(rEffect);
@@ -64,7 +79,7 @@ local function handleEffectPostAdd(rActor, nodeEffect, rEffect)
 		end
 		_fnEffectPostAdd(rActor, nodeEffect, rEffect);
 	end
-	EffectManagerGURPS4e.applyFatigueCost(rActor, nodeEffect);
+	reportMistakes(rActor, nodeEffect, rEffect);
 	EffectOngoingManager.applyTiming(rActor, nodeEffect, EffectSyntaxManager.TIMING_ADD);
 end
 
@@ -121,6 +136,7 @@ function onInit()
 
 	EffectManagerGURPS4e.registerEffectQueries();
 	EffectManagerGURPS4e.registerConditionGroups();
+	EffectManagerGURPS4e.registerOldText();
 	EffectOngoingManager.registerTimings();
 	GameManager.setFunction("onActorGetBonus", EffectManagerGURPS4e.getScoreBonus);
 	ActionsManager.registerResultHandler("effectdice", EffectManagerGURPS4e.onEffectDiceRoll);
@@ -341,6 +357,36 @@ function replaceGroupedEffects(rActor, nodeNew)
 end
 
 --
+-- Built-in effects with new text
+--
+
+function registerOldText()
+	_tOldText = {};
+	for sCondition,tPreset in pairs(DataCommon.conditionpresets or {}) do
+		if tPreset.sOldTags then
+			_tOldText[EffectManagerGURPS4e.getConditionEffect(sCondition).sName] = string.format("%s; %s", tPreset.sEffectName or sCondition, tPreset.sOldTags);
+		end
+	end
+	for _,tPreset in pairs(DataCommon.effectpresets or {}) do
+		if tPreset.sOldName then
+			_tOldText[tPreset.sName] = tPreset.sOldName;
+		end
+	end
+end
+
+function replaceOldCopies(rActor, nodeNew)
+	local sOldText = _tOldText[DB.getValue(nodeNew, "label", "")];
+	if not sOldText then
+		return;
+	end
+	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
+		if DB.getValue(nodeEffect, "label", "") == sOldText then
+			EffectManager.removeEffectByNode(rActor, nodeEffect);
+		end
+	end
+end
+
+--
 -- Tags
 --
 
@@ -364,12 +410,6 @@ TAG_DMGRED = "DMGRED";
 TAG_IMMUNE = "IMMUNE";
 TAG_INJURY = "INJ";
 TAG_INJURY_AGAINST = "@INJ";
-TAG_DAMAGE_ONGOING = "DMGO";
-TAG_FATIGUE_ONGOING = "FATO";
-TAG_HEAL = "HEAL";
-TAG_HEAL_AGAINST = "@HEAL";
-TAG_HEAL_ONGOING = "HEALO";
-TAG_FATIGUE_COST = "FPCOST";
 TAG_COST = "COST";
 TAG_GAIN = "GAIN";
 TAG_TAKE_DAMAGE = "TAKEDMG";
@@ -521,7 +561,6 @@ local RULES_DAMAGE_ROLL = { bAdd = true, bDice = true, bMultiply = true, bDisabl
 local RULES_DAMAGE = { bAdd = true, bDice = true, bMultiply = true };
 local RULES_VULNERABILITY = { bAdd = true, bMultiply = true, sFactorOp = "x" };
 local RULES_DAMAGE_REDUCTION = { bAdd = true, bMultiply = true, sFactorOp = "/", sRound = "up" };
-local RULES_ONGOING = { bAdd = true, bDice = true };
 local RULES_ADD = { bAdd = true };
 local RULES_ACTION = { bAdd = true, bDice = true, bAction = true };
 local RULES_FILTERS = {};
@@ -531,10 +570,7 @@ local _tTagRules = {
 	[TAG_ATTACK] = RULES_ROLL, [TAG_ATTACK_AGAINST] = RULES_ROLL, [TAG_DEFENSE] = RULES_ROLL, [TAG_DEFENSE_AGAINST] = RULES_ROLL,
 	[TAG_REACTION] = RULES_ROLL, [TAG_INIT] = RULES_VALUE, [TAG_MOVE] = RULES_VALUE,
 	[TAG_DAMAGE] = RULES_DAMAGE_ROLL, [TAG_DAMAGE_AGAINST] = RULES_DAMAGE, [TAG_INJURY] = RULES_DAMAGE, [TAG_INJURY_AGAINST] = RULES_DAMAGE,
-	[TAG_HEAL] = RULES_DAMAGE, [TAG_HEAL_AGAINST] = RULES_DAMAGE,
 	[TAG_VULN] = RULES_VULNERABILITY, [TAG_DMGRED] = RULES_DAMAGE_REDUCTION, [TAG_DR] = RULES_ADD, [TAG_IMMUNE] = RULES_FILTERS,
-	[TAG_DAMAGE_ONGOING] = RULES_ONGOING, [TAG_FATIGUE_ONGOING] = RULES_ONGOING, [TAG_HEAL_ONGOING] = RULES_ONGOING,
-	[TAG_FATIGUE_COST] = RULES_ADD,
 	[TAG_COST] = RULES_ACTION, [TAG_GAIN] = RULES_ACTION, [TAG_TAKE_DAMAGE] = RULES_ACTION,
 };
 
@@ -614,7 +650,6 @@ function buildQueryData(tDescriptors, rTarget, tExtra)
 	return tData;
 end
 
-EFFECTDICE_HEAL = "heal";
 EFFECTDICE_HIT = "hit";
 EFFECTDICE_PART = "part";
 
@@ -807,18 +842,6 @@ function applyOngoingEffects(rActor)
 end
 function isEffectCompSecret(tCompData)
 	return EffectOngoingManager.isEffectCompSecret(tCompData);
-end
-function applyOngoingDamage(rActor, tCompData)
-	return EffectOngoingManager.applyOngoingDamage(rActor, tCompData);
-end
-function applyOngoingFatigue(rActor, tCompData)
-	return EffectOngoingManager.applyOngoingFatigue(rActor, tCompData);
-end
-function applyOngoingHealing(rActor, tCompData)
-	return EffectOngoingManager.applyOngoingHealing(rActor, tCompData);
-end
-function applyFatigueCost(rActor, nodeEffect)
-	return EffectOngoingManager.applyFatigueCost(rActor, nodeEffect);
 end
 function getEffectCompKey(tComp)
 	return EffectOngoingManager.getEffectCompKey(tComp);

@@ -235,7 +235,7 @@ local function shock(node, hp, ...)
 	return list[1] and DB.getValue(list[1], "label"), list[1]
 end
 local function penalty(n)
-	return n and string.format("Shock; CHECK: -%d %s; ATK: -%d", n, (DataCommon.DX_IQ_PENALTY_FILTER:gsub(", ", ",")), n)
+	return n and string.format("Shock; CHECK(dx*,iq*,!resistance,!recovery): -%d", n)
 end
 for _,case in ipairs({
 	-- B419: HP, penalty, then the injuries before the next turn
@@ -306,7 +306,7 @@ fill(hero, {["attributes.hitpoints"]=12, ["attributes.injury"]=8})
 automatic(pc, 0, 0)
 fill(hero, {["attributes.injury"]=9})
 automatic(pc, 1, 0)
-expect(effects(pc, halfMove)[1], {label="Half Move & Dodge; MOVE: /2 [up]; DEF: /2 [up] dodge", expiration="perm"})
+expect(effects(pc, halfMove)[1], {label="Half Move & Dodge; MOVE: /2 [up]; DEF(dodge): /2 [up]", expiration="perm"})
 expect(hero, {["attributes.hps"]=3, ["attributes.hpstatus"]="1/3 HP", ["attributes.move"]="2"})
 expect(pc, {effdodge=4})
 fill(hero, {["attributes.injury"]=10})

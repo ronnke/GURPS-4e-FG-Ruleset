@@ -344,10 +344,34 @@ end
 for _,label in ipairs(labels) do
 	assert(describe(label) == (builtIn[EffectManager.parseEffect(label)[1]] or ""), label .. " -> " .. describe(label))
 end
+for name,preset in pairs(DataCommon.conditionpresets) do
+	if preset.sOldTags then
+		name = preset.sEffectName or name
+		assert(describe(name .. "; " .. preset.sOldTags) == (builtIn[name] or ""), name)
+	end
+end
+for _,preset in pairs(DataCommon.effectpresets) do
+	if preset.sOldName then
+		assert(describe(preset.sOldName) == builtIn[EffectManager.parseEffect(preset.sOldName)[1]], preset.sOldName)
+	end
+end
+for _,tag in ipairs({"HEAL", "@HEAL", "HEALO", "FATO", "FPCOST", "DMGO"}) do
+	assert(not g.getTagRules(tag), tag)
+end
 for _,example in ipairs(examples) do
 	assert(describe(example[1]) == example[3], example[1] .. " -> " .. describe(example[1]))
 end
 print("PASS " .. #labels .. " built-in effects and " .. #examples .. " examples change the recorded rolls, hits and Move")
+
+local converted = 0
+for _,example in ipairs(examples) do
+	local model = EffectBuilderManager.parseLabel(example[1])
+	EffectBuilderManager.convertModel(model)
+	local text = EffectBuilderManager.buildLabel(model)
+	assert(describe(text) == example[3], text .. " -> " .. describe(text))
+	converted = converted + ((text ~= example[1]) and 1 or 0)
+end
+print("PASS Convert keeps the results of " .. #examples .. " examples and rewrites " .. converted)
 
 local parse = EffectManager.parseEffectCompSimple
 for _,example in ipairs(examples) do
