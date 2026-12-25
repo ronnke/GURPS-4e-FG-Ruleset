@@ -931,11 +931,11 @@ function applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivat
 	end
 end
 
-function applyPayment(rActor, sPool, nCost, sMessage, bPrivateResult)
+function applyPayment(rActor, sPool, nCost, sMessage, bPrivateResult, rCollector)
 	if sPool == "HP" then
-		applyPoolLoss(nil, rActor, sPool, nCost, sMessage, nil, bPrivateResult, nil, true);
+		applyPoolLoss(nil, rActor, sPool, nCost, sMessage, nil, bPrivateResult, rCollector, true);
 	else
-		InjuryManager.applyInjury(nil, rActor, sPool, nCost, sMessage, nil, bPrivateResult);
+		InjuryManager.applyInjury(nil, rActor, sPool, nCost, sMessage, nil, bPrivateResult, rCollector);
 	end
 end
 

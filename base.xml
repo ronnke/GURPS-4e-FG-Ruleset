@@ -174,6 +174,7 @@
 
 	<!-- Character resources, sheet updates and record drops -->
 	<script name="ResourceManager" file="scripts/manager_resource.lua" />
+	<script name="PoolManager" file="scripts/manager_pool.lua" />
 	<script name="CharManager" file="scripts/manager_char.lua" />
 	<script name="CharDropManager" file="scripts/manager_char_drop.lua" />
 	<script name="CharTraitManager" file="scripts/manager_char_trait.lua" />

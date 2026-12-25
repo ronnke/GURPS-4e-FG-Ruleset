@@ -203,10 +203,6 @@ end
 -- Paying costs, giving gains and taking damage
 --
 
-local function sendNotice(tAction, sRes, ...)
-	EffectManager.message(string.format(Interface.getString(sRes), tAction.sName, ...), tAction.rActor, tAction.bSecret);
-end
-
 local function rollTotals(tAction, tParts, fnDone)
 	local tPending = { tAction = tAction, tParts = tParts, fnDone = fnDone, nWaiting = 0 };
 	for _,tPart in ipairs(tParts) do
@@ -245,98 +241,18 @@ local function storePartTotal(sPending, nPart, nTotal)
 	end
 end
 
-local function openPool(tAction, tLedger, tPool)
-	local sKey = tPool.sPool or tPool.sName:lower();
-	for _,tEntry in ipairs(tLedger) do
-		if (tEntry.sKey == sKey) and (tEntry.sPool == tPool.sPool) then
-			return tEntry;
-		end
-	end
-	local tEntry = { sKey = sKey, sPool = tPool.sPool, nLevel = 0, nMin = 0, nMax = 0 };
-	local nLevel, nMax;
-	if tPool.sPool then
-		nLevel, nMax = InjuryManager.getPoolLevels(tAction.rActor, tPool.sPool);
-	else
-		tEntry.nodeResource = ResourceManager.getResource(tAction.rActor, tPool.sName);
-		if tEntry.nodeResource then
-			nLevel, tEntry.nMin, nMax = ResourceManager.getLevels(tEntry.nodeResource);
-		end
-	end
-	if nLevel then
-		tEntry.nLevel, tEntry.nMax, tEntry.bOverdraw = nLevel, nMax, (tPool.sPool ~= nil);
-	else
-		sendNotice(tAction, "effect_action_message_nopool", tPool.sPool or tPool.sName);
-	end
-	tEntry.nStart = tEntry.nLevel;
-	table.insert(tLedger, tEntry);
-	return tEntry;
-end
-
-local function takeCost(tAction, tLedger, tPart)
-	local nLeft = math.max(0, tPart.nTotal);
-	for nPool,tPool in ipairs(tPart.tPools) do
-		if nLeft > 0 then
-			local tEntry = openPool(tAction, tLedger, tPool);
-			local nTaken = math.min(nLeft, math.max(0, tEntry.nLevel - tEntry.nMin));
-			if tEntry.bOverdraw and (nPool == #tPart.tPools) then
-				nTaken = nLeft;
-			end
-			tEntry.nLevel = tEntry.nLevel - nTaken;
-			nLeft = nLeft - nTaken;
-		end
-	end
-	return (nLeft == 0);
-end
-
-local function giveGain(tAction, tLedger, tPart)
-	local nLeft = math.max(0, tPart.nTotal);
-	for _,tPool in ipairs(tPart.tPools) do
-		if nLeft > 0 then
-			local tEntry = openPool(tAction, tLedger, tPool);
-			local nGiven = math.min(nLeft, math.max(0, tEntry.nMax - tEntry.nLevel));
-			tEntry.nLevel = tEntry.nLevel + nGiven;
-			nLeft = nLeft - nGiven;
-		end
-	end
-end
-
-local function closeLedger(tAction, tLedger)
-	for _,tEntry in ipairs(tLedger) do
-		local nChange = tEntry.nLevel - tEntry.nStart;
-		if nChange ~= 0 then
-			if tEntry.nodeResource then
-				DB.setValue(tEntry.nodeResource, "resource_level", "number", tEntry.nLevel);
-				sendNotice(tAction, "effect_action_message_resource", DB.getValue(tEntry.nodeResource, "name", ""), tEntry.nStart, tEntry.nLevel);
-			elseif nChange > 0 then
-				InjuryManager.applyHealing(tAction.rActor, tEntry.sPool, nChange, tAction.sName, tAction.bSecret);
-			else
-				InjuryManager.applyPayment(tAction.rActor, tEntry.sPool, -nChange, tAction.sName, tAction.bSecret);
-			end
-		end
-	end
+local function getPayment(tAction, tParts)
+	return { rActor = tAction.rActor, sName = tAction.sName, bPrivate = tAction.bSecret, tParts = tParts };
 end
 
 local function giveGains(tAction)
-	local tLedger = {};
-	for _,tPart in ipairs(tAction.tGains) do
-		giveGain(tAction, tLedger, tPart);
-	end
-	closeLedger(tAction, tLedger);
+	PoolManager.give(getPayment(tAction, tAction.tGains));
 end
 
 local function payCosts(tAction)
-	local tLedger, tUnpaid = {}, {};
-	for _,tPart in ipairs(tAction.tCosts) do
-		if not takeCost(tAction, tLedger, tPart) then
-			table.insert(tUnpaid, tPart.sText);
-		end
+	if PoolManager.pay(getPayment(tAction, tAction.tCosts)) then
+		rollTotals(tAction, tAction.tGains, giveGains);
 	end
-	if #tUnpaid > 0 then
-		sendNotice(tAction, "effect_action_message_unpaid", table.concat(tUnpaid, "; "));
-		return;
-	end
-	closeLedger(tAction, tLedger);
-	rollTotals(tAction, tAction.tGains, giveGains);
 end
 
 function performAction(tAction)
