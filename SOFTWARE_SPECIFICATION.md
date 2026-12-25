@@ -147,11 +147,14 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 
 ### Actions and sequences
 
-- An action is an ordered list of Roll, Contest, Heal, Damage and Effect steps. It can stand alone or be linked to a trait or ability. NPCs use their Abilities rows and one shared Traits action.
+- An action is an ordered list of Roll, Contest, Cost, Gain, Damage and Effect steps. It can stand alone or be linked to a trait or ability. NPCs use their Abilities rows and one shared Traits action.
 - Rolling a linked ability from its own entry, or using Run, starts the sequence. The dice button in Combat rolls only the ability.
 - Dragging Run onto a combatant's tracker entry or token starts the sequence with that combatant as its only target, including for the opening roll. Nothing starts until the drop.
 - The opening roll or contest selects Success, Failure or Tie steps. Always steps run on every outcome. Manual steps run only when used directly.
-- Each Heal, Damage and Effect step applies to Self or Targets. Self applies once to the actor. Targets are fixed when the sequence starts. An empty target list never means everyone.
+- Each Cost, Gain, Damage and Effect step applies to Self or Targets. Self applies once to the actor. Targets are fixed when the sequence starts. An empty target list never means everyone.
+- A Cost or Gain step names an amount and one or more pools in priority order: HP, FP, Control Points or a resource on a PC sheet. It follows the same pool rules as the `COST` and `GAIN` effects, but takes no timing, condition or bracketed value.
+- A cost is paid in full or not at all. If nobody the step applies to can pay, the remaining steps of that use are skipped. In a Contest, that is one opponent's steps. Other queued uses still run.
+- A Heal step from an earlier version works as a Gain step with its old text rules.
 - A Contest directly follows the opening roll. Each opponent gets a separate opening roll, contest and set of follow-up steps. A missing or ambiguous opposing check stops only that opponent's contest.
 - A Roll step can have its own cap on its final score. It is off by default.
 - Effects can use the margins of success, failure and victory for amounts and durations. A step that needs a missing margin is skipped, and the rest continue.
@@ -163,9 +166,9 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - Filters go in brackets after the tag. A comma means "or", a second bracket means "and" and `!` excludes. Unquoted words are keywords and quoted words are names. Filters after the amount still work.
 - Capitals never matter, except that a tag without capitals or brackets needs a clear amount, so that notes such as `Move: 6` stay notes.
 - A part that cannot be read never applies and keeps its text. Chat reports it when the effect is added, with the effect's own privacy.
-- Rolls multiply, then add. Damage and injury add, then multiply. Effects do not change healing rolls. Both round down unless the effect says otherwise. Damage Reduction rounds up.
+- Rolls multiply, then add. Damage and injury add, then multiply. Effects do not change Cost and Gain rolls. Both round down unless the effect says otherwise. Damage Reduction rounds up.
 - Each roll spends at most one use of a limited effect, when the roll or hit resolves.
-- `COST` and `GAIN` change a pool directly. `TAKEDMG` deals a hit that DR, damage types and injury rolls apply to. All three act on the bearer when the effect is added, used, at the start of each turn or when it expires.
+- `COST` and `GAIN` change a pool directly: HP, FP, Control Points or a resource. `TAKEDMG` deals a hit that DR, damage types and injury rolls apply to. All three act on the bearer when the effect is added, used, at the start of each turn or when it expires.
 - A global effect has no bearer. Its parts act at the start of each combatant's own turn and on the combatant who used it, and never when it is added or expires.
 - A damage word in quotes is a damage type of the table's own. It counts for filters, and changes neither the pool nor the wounding modifier.
 - All of an effect's costs with the same timing are paid, or none are. Unpaid costs also stop its gains with that timing.
@@ -178,8 +181,8 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - The GM's computer decides and applies every shared result. Anything a player's computer sends is a request that must be checked.
 - Prompts go to the active owner of the PC who acts: the defender for defenses, the attacker for damage, the responder for contests and the injured PC for injury rolls. The GM handles everyone else.
 - Secret rolls, dice tower rolls and rolls involving hidden combatants stay with the GM.
-- Follow-up rolls, damage, healing and effects in a sequence belong to whoever started it. A contest's opposing roll belongs to whoever answers for the opponent.
-- When a player starts a sequence, their computer throws the dice for its follow-up rolls, damage and healing as soon as each step is due. Their roll automation options do not apply. The GM's computer prepares each roll, checks the dice and applies the result. It throws the same prepared roll itself if the player disconnects or releases the PC, or if the roll is secret.
+- Follow-up rolls, costs, gains, damage and effects in a sequence belong to whoever started it. A contest's opposing roll belongs to whoever answers for the opponent.
+- When a player starts a sequence, their computer throws the dice for its follow-up rolls, costs, gains and damage as soon as each step is due. Their roll automation options do not apply. The GM's computer prepares each roll, checks the dice and applies the result. It throws the same prepared roll itself if the player disconnects or releases the PC, or if the roll is secret.
 - Closing the manual dice window for a follow-up roll stops the remaining steps.
 - Hiding the GM's dice never hides a player's rolls, and players still get their public prompts. The prompt never shows the GM's result. Attack and contest summaries are still sent.
 - CoreRPG's **Chat: Show results to players** option decides who sees a public attack, contest or injury summary. On **Friendly (Only)**, an attack involving one friendly combatant still shows its full summary, and such a contest shows players only the friendly side's roll and outcome, without the enemy's ability or any margin. An enemy's failed Resistance opener then shows players nothing. It never reveals a private result. It also never starts, stops or hides a roll, prompt or follow-up step. A defense prompt leaves out the hit count when the attack's result is restricted.

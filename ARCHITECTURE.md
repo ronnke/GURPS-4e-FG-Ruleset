@@ -29,7 +29,8 @@ Managers that extend a CoreRPG manager end in `GURPS4e`. Others have plain names
 | | EffectAmountManager, EffectQueryManagerGURPS4e, EffectDurationManager, EffectOngoingManager | Amounts and rounding, lookups and conditions, time units, `COST`, `GAIN` and `TAKEDMG` |
 | | EffectPresetManager, EffectBuilderManager | Built-in effects and the builder |
 | Rolls | ActionsManagerGURPS4e, RollableManager, RollPresentationManager, DisabledRollManager | Success rolls, targeting, controls and previews, safe chat output, disabled rolls |
-| | ActionGeneral, ActionAbility, ActionMelee, ActionRanged, ActionDefense, ActionDamage, ActionHeal, ActionReaction, ActionInitiative | One roll type each |
+| | ActionGeneral, ActionAbility, ActionMelee, ActionRanged, ActionDefense, ActionDamage, ActionPool, ActionReaction, ActionInitiative | One roll type each |
+| Pools | PoolManager | Paying costs and giving gains in priority order, for effects and action steps |
 | Actors | ActorManagerGURPS4e, CombatManagerGURPS4e, TokenManagerGURPS4e | Scores and health, turns and order, tokens |
 | Characters | CharManager, CharAbilityManager, CharTraitManager, CharCombatManager, CharDropManager, CharEncumbranceManagerGURPS4e, ResourceManager | Derived values, points, weapon entries, record drops and resource limits |
 | Attacks | DefenseQueueManager, AttackResolutionManager, AttackResultChat, DefensePromptManager, DamagePromptManager | Pending attacks, outcomes, summary, prompts |
@@ -63,7 +64,7 @@ Library record types are `npc`, `item`, `vehicle`, `ability` and `trait`.
 
 A standalone action is a row in `combat.actionlist`. A linked action is a `combataction` child of its trait or ability, created when its editor is first opened. NPC Traits share `traits.combataction`. `showincombat` lists a linked action on the Combat tab, which binds to the same node, so there is only one copy.
 
-Each action has ordered `gurpsactions` steps with `name`, `type`, `expression`, `steporder` and:
+Each action has ordered `gurpsactions` steps with `name`, `type`, `expression`, `steporder` and the fields below. `type` is `roll`, `contest`, `cost`, `gain`, `damage` or `effect`. The older `heal` is read as `gain`, and `ActionPool` also accepts its old text and its saved hotkey rolls.
 
 | Field | Meaning |
 |---|---|
@@ -116,7 +117,7 @@ A held roll keeps its targets and modifiers, and resumes without running the tar
 1. The client sends the action, caster and target IDs to the host before the opening roll. The host saves a snapshot of every possible branch.
 2. The result returns with its dice total and target. The host checks both against the snapshot and picks the branch.
 3. CoreRPG's action queue runs the steps in order. Each use has its own queue, and `onActionGetRoll` supplies GURPS steps one at a time.
-4. Combatant IDs are checked when a step starts, when its dice land and when its result applies. Damage and healing carry a step key that the host accepts once.
+4. Combatant IDs are checked when a step starts, when its dice land and when its result applies. Damage carries a step key that the host accepts once. The host pays a cost or gives a gain inside the result handler, so the next step cannot start first. `recordPayment` notes on the queue entry whether anyone paid, and `advanceQueue` cancels the use if nobody could.
 5. `SequenceThrowManager` sends a prepared roll to the player who started the sequence when they are active and nothing is secret. Only the dice and a label are sent. The host puts the returned dice into its own copy of the roll and resolves it. If the player leaves or the dice do not fit the request, the host throws that copy, so effects are never spent twice. The GM can take over the oldest waiting roll with `/followup`.
 6. Cancelling, failing a held consciousness roll or disabling the opening roll ends that use. Its ID is remembered so late results are ignored.
 
@@ -153,7 +154,7 @@ CoreRPG passes a message to its handler without a verified sender, so every fiel
 | `injuryrollthrow`, `injuryrollresult` | Injury roll offer and answer |
 | `injuryrollfocus` | Offers a pending injury roll to the player's dialog |
 | `injuryrollaction`, `injuryrollrelease` | Holds a player's action for consciousness, then releases or cancels it |
-| `applydmg`, `applyheal`, `applyinit` | Player to host. Ordinary damage, healing and initiative. |
+| `applydmg`, `applypool`, `applyinit` | Player to host. Ordinary damage, a Cost or Gain used outside a sequence, and initiative. |
 
 GM dice are secret when CoreRPG's `REVL` option is off. `bGurpsHiddenDice` marks those rolls before launch, so they can still lead to public prompts. `isPrivateCombatRoll` separates them from rolls the GM made secret. Check privacy again on the host at each delayed step, and never clear an earlier secret decision.
 

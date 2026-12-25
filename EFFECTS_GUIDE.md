@@ -335,11 +335,11 @@ The amount is a positive number, dice or a value such as `[IQ/2]`. A total of 0 
 
 ### Pools
 
-`hp` and `fp` are keywords. Any other pool is the quoted name of a resource on the PC sheet, such as `"Power Stone"`. NPC sheets have no resources.
+`hp`, `fp` and `cp` are keywords. `cp` is Control Points, the CP field in the combat tracker. Any other pool is the quoted name of a resource on the PC sheet, such as `"Power Stone"`. NPC sheets have no resources.
 
 Use `then` to name pools in order. `COST: 5 "Power Stone" then fp` empties the stone first and takes the rest from FP. `GAIN: 5 fp then "Power Stone"` fills FP first and stores the rest. The amount is one total for all the pools.
 
-- **Limits.** A resource stops at its minimum and maximum. HP and FP stop at full. The last pool in a cost can take HP or FP below zero. A pool with another after it stops at 0.
+- **Limits.** A resource stops at its minimum and maximum. HP and FP stop at full. The last pool in a cost can take HP or FP below zero. A pool with another after it stops at 0. CP never go below 0 and have no maximum.
 - **All or nothing.** All of an effect's costs with the same timing are paid, or none are. If they cannot all be paid, chat says so and gains with that timing are skipped. The rest of the effect still applies.
 - **HP costs.** `COST: 1 hp` ignores DR and causes no Shock or knockdown roll. Reaching 0 HP or less has its usual results.
 
@@ -369,9 +369,18 @@ With `on use`, brackets name the rolls that count. The bearer's own matching rol
 - Changes to Move, `DR`, `VULN`, `DMGRED`, `IMMUNE`, `@DMG`, `INJ` and `@INJ` do not count as a use.
 - To limit the other timings, use a condition, as in `COST: 1 fp on turn IF !Physical Stun`.
 
-### Heal steps
+### Cost and Gain steps
 
-In a **Heal** step, enter an amount such as `2 HP`, `1d+1 HP` or `2 FP`. HP is the default. A living recipient can recover at most the points missing from that pool. An untargeted healing roll reports the amount without applying it. Effects do not change healing rolls.
+An action's **Cost** and **Gain** steps change the same [pools](#pools) without an effect. Leave out the tag and write the amount and the pools, as in `3 fp` or `1d+1 hp`. See [Pay for a spell](#pay-for-a-spell) for an example.
+
+- **Priority.** `5 "Powerstone1" then "Powerstone2" then fp` empties the first stone, then the second, and takes the rest from FP. **Pools** in the Add step window lists HP, FP, CP and the character's resources, and adds the one you pick in the right form.
+- **Recipient.** **Self** changes the acting character's pools. **Targets** changes each target's own, with separate dice. CP belong to the grappled combatant, so spend them with a Cost on **Targets**.
+- **Unpaid costs.** A cost that cannot be paid in full takes nothing, chat says so, and the later steps of that use are skipped. With several targets, the sequence continues if at least one pays. In a Contest, only that opponent's steps stop. A cost ending in `fp` or `hp` can always be paid.
+- **Gains** beyond the last pool's maximum are lost. A dead recipient gains nothing.
+- **Not here.** Timings such as `on turn`, `IF` conditions and brackets such as `[MOS]` work only in effects. Effects do not change Cost and Gain rolls. The modifier box adds to a Gain used alone and never to a Cost.
+- With no target, the roll shows the amount and changes nothing.
+
+**Heal** steps from earlier versions work as before and appear as **Gain**. They still accept `2` for 2 HP. You do not need to change them.
 
 ## Conditions
 
@@ -614,7 +623,7 @@ When a player makes the opening roll, chat shows the score before the Contest ca
 
 Each distinct opponent gets an independent contest. The ruleset ignores duplicate selections and the acting character. Dropping the linked ability directly onto a combatant chooses that opponent alone. Changing the selection after rolling does not redirect a contest.
 
-**Each matching step runs once per qualifying opponent.** A **Targets** step affects only the opponent for that result. **Self** steps and follow-up Rolls repeat for the actor. If you win against two opponents and lose against a third, a Success heal on Self runs twice. An Always Roll runs three times. Each effect uses its own contest's margins for both amount and duration.
+**Each matching step runs once per qualifying opponent.** A **Targets** step affects only the opponent for that result. **Self** steps and follow-up Rolls repeat for the actor. If you win against two opponents and lose against a third, a Success Gain or Cost on Self runs twice. An Always Roll runs three times. Each effect uses its own contest's margins for both amount and duration.
 
 Opponents can respond in any order. Each result runs its steps as soon as it resolves. Cancelling one contest or removing one opponent leaves the others in play. Without a Contest step, a sequence still uses one opening check for the selected targets.
 
@@ -638,7 +647,7 @@ Under **Options → Per User - Settings**, the GM and each player choose **GURPS
 
 With **Chat: Show GM rolls** set to **Off**, a visible NPC can still prompt a player to roll for a visible PC. The player sees the participants, contest type, their own check and the score to roll against. The GM's opening roll and its linked follow-up rolls stay private. The contest summary follows **Chat: Show results to players**, as attack summaries do. Hold **Ctrl** when rolling as GM to keep the entire contest on the host.
 
-Every follow-up roll, heal, damage roll and effect belongs to whoever started the sequence. When a player starts it, everyone sees those rolls even with **Chat: Show GM rolls** off. The opposing roll belongs to the opponent, so a player's answer is public and an NPC's answer is a GM roll.
+Every follow-up roll, cost, gain, damage roll and effect belongs to whoever started the sequence. When a player starts it, everyone sees those rolls even with **Chat: Show GM rolls** off. The opposing roll belongs to the opponent, so a player's answer is public and an NPC's answer is a GM roll.
 
 When a connected player starts the sequence, their computer throws the follow-up dice as each step comes up. **Automate Damage Rolls** and **Automate Contest Rolls** don't affect these. The GM's computer throws them if the player disconnects or releases the character, or if the roll is secret or involves a hidden combatant. If a player leaves a manual dice window open, the GM can type `/followup` to throw the oldest waiting roll.
 
@@ -687,9 +696,23 @@ In an **Effect** step, enter a whole number or a single margin expression in **D
 
 ### Heal on a successful spell roll
 
-Open **Minor Healing** and add a **Heal** step of `2 HP` on **Success**. Choose **Targets** to treat a selected patient or **Self** to heal the caster. Roll the spell. A successful cast restores 2 HP to a patient missing at least 2 HP. A failed cast skips the Heal step.
+Open **Minor Healing** and add a **Gain** step of `2 hp` on **Success**. Choose **Targets** to treat a selected patient or **Self** to heal the caster. Roll the spell. A successful cast restores 2 HP to a patient missing at least 2 HP. A failed cast skips the Gain step.
 
-Account for casting costs separately. An explicit `COST` still charges the bearer. Add a **Contest** step if a spell allows resistance.
+Add a **Contest** step if a spell allows resistance.
+
+### Pay for a spell
+
+A successful spell costs its full energy and an ordinary failure costs 1 (B235). For a spell that costs 5, add these steps in order:
+
+| Step | Recipient | Run on | Enter |
+|---|---|---|---|
+| Cost | Self | Success | `5 "Powerstone" then fp` |
+| Effect | Targets | Success | `Armor; DR: 2` |
+| Cost | Self | Failure | `1 "Powerstone" then fp` |
+
+Steps run in list order, so put a Cost above whatever it pays for. Against several opponents in a Contest, a Self cost is paid once per opponent.
+
+A critical success is free and a critical failure costs the full amount. **Run on** has no critical choices, so correct those two by hand. Enter any discount for high skill (B236) as a lower cost.
 
 ### Create or run other actions
 
@@ -700,7 +723,7 @@ Account for casting costs separately. An explicit `COST` still charges the beare
 
 Without a Contest, the opening check selects **Success** or **Failure**. Without an opening check, the sequence follows the success branch. **Always** runs on every outcome. **Manual** runs only when you use the step directly. The acting character makes every Roll. A Contest requires the full sequence.
 
-Choose **Self** or **Targets** separately for each Effect, Heal or Damage step. Select targets before rolling. The sequence remembers that selection and skips removed combatants. With no targets, a mixed sequence can still apply **Self** steps once to the actor in the CT. Cancelling manual dice entry stops the remaining steps for that use. The GM can clear queued actions with `/cq`.
+Choose **Self** or **Targets** separately for each Cost, Gain, Damage or Effect step. Select targets before rolling. The sequence remembers that selection and skips removed combatants. With no targets, a mixed sequence can still apply **Self** steps once to the actor in the CT. Cancelling manual dice entry stops the remaining steps for that use. The GM can clear queued actions with `/cq`.
 
 **Older actions.** A fixed-level Roll keeps its saved score until you select a sheet entry. A Roll saved by name looks for an attribute first, then a unique matching ability. If the name is ambiguous or a linked entry was deleted, use the cog to select the intended entry. Steps without their own recipient inherit the action's older setting.
 
