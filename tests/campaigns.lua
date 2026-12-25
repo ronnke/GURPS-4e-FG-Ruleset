@@ -235,7 +235,7 @@ local function shock(node, hp, ...)
 	return list[1] and DB.getValue(list[1], "label"), list[1]
 end
 local function penalty(n)
-	return n and string.format("Shock; CHECK(dx*,iq*,!resistance,!recovery): -%d", n)
+	return n and string.format("Shock; CHECK(dx,iq,will,per,attack,tech,ability,!resistance,!recovery): -%d", n)
 end
 for _,case in ipairs({
 	-- B419: HP, penalty, then the injuries before the next turn

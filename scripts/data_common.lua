@@ -329,7 +329,7 @@ conditionbuttongroups = {
 	{ sTitleRes = "effect_group_hazards", aConditions = { "Blinded", "Nauseated", "Tipsy", "Drunk", "On Fire", "On Fire (Partial)" } },
 };
 
-DX_IQ_PENALTY = "CHECK(dx*,iq*,!resistance,!recovery): ";
+DX_IQ_PENALTY = "CHECK(dx,iq,will,per,attack,tech,ability,!resistance,!recovery): ";
 
 conditionpresets = {
 	["Physical Stun"] = { nDuration = 0, sExpiration = "incend", sTags = "SKIPTURN; DEF: -4" },

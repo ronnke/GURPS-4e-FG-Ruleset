@@ -162,7 +162,7 @@ local sets = {
 	{"abilities", {"DX skills", "Traps", "Observation", "Swimming", "Disarming", "NPC ability"}},
 	{"attributes", {"ST", "DX", "IQ", "HT", "Will", "Per"}},
 	{"injury rolls", {"knockdown", "consciousness", "death", "stun", "mental stun", "mental stun Will"}},
-	{"dx* iq*", {"DX", "IQ", "Will", "Per", "DX skills", "Traps", "Observation", "Disarming", "NPC ability", "Light", "Innate Attack"}},
+	{"DX and IQ", {"DX", "IQ", "Will", "Per", "DX skills", "Traps", "Observation", "Disarming", "NPC ability", "Light", "Innate Attack"}},
 	{"hits", {"cut torso", "silver torso", "pi skull", "imp torso", "cut arm", "burn", "tox", "fall"}},
 }
 
@@ -245,7 +245,7 @@ local builtIn = {
 	["Crawling"] = "12-4: sword attack, kick attack; 9-3: defenses; 2: Move; vs 12-2: pistol attack",
 	["Crouched"] = "12-2: sword attack, kick attack; 4: Move; vs 12-2: pistol attack",
 	["Deceptive Attack"] = "12-2: sword attack, kick attack; vs 9-1: defenses",
-	["Drunk"] = "12-2: dx* iq*, attacks",
+	["Drunk"] = "12-2: DX and IQ, attacks",
 	["Feverish Defense"] = "9+2: defenses",
 	["Grappled"] = "12-4: DX skills, attacks, DX; 0: Move",
 	["Kneeling"] = "12-2: sword attack, kick attack; 9-2: defenses; 2: Move; vs 12-2: pistol attack",
@@ -257,10 +257,10 @@ local builtIn = {
 	["Prone"] = "12-4: sword attack, kick attack; 9-3: defenses; 1: Move; vs 12-2: pistol attack",
 	["Retreat"] = "9+3: dodge, rapier parry, karate parry; 9+1: block, parry, sword parry",
 	["Seated"] = "12-2: sword attack, kick attack; 9-2: defenses; 0: Move; vs 12-2: pistol attack",
-	["Shock"] = "12-1: dx* iq*, attacks",
+	["Shock"] = "12-1: DX and IQ, attacks",
 	["Spell On"] = "12-1: Light",
 	["Supine"] = "12-4: sword attack, kick attack; 9-3: defenses; 1: Move; vs 12-2: pistol attack",
-	["Tipsy"] = "12-1: dx* iq*, attacks",
+	["Tipsy"] = "12-1: DX and IQ, attacks",
 }
 -- Current form, bracket form and what both change
 local examples = {
@@ -388,7 +388,7 @@ local same = {
 	{"DR(torso)(cut,imp): +4", "DR(torso)(imp,cut): 4"},
 	{"DR(skull): +1; DR(torso)(cut): +1", "DR(torso)(cut): 1; DR(skull): 1"},
 	{"ATK (melee) : +2", "ATK: +2 melee"},
-	{"CHECK(dx*,iq*,!resistance,!recovery): -1", "CHECK: -1 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -1"},
+	{"CHECK(dx,iq,will,per,attack,tech,ability,!resistance,!recovery): -1", "CHECK: -1 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -1"},
 	{'ATK("Melee"): +2', ""}, {'DR("torso"): 2', ""}, {'CHECK("skill"): 2', ""},
 	{'CHECK("Karate"): 1', 'SKILL("Karate"): 1; DEF("Karate"): 1'},
 	{'SKILL("Guns"): +1', 'SKILL("Guns (Pistol, Rifle)"): +1'},

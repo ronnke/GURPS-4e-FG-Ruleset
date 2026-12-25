@@ -39,7 +39,6 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 ### Effects
 - **Bracket filters:** filters now go in brackets after the tag, as in `ATK(melee): +2`. A comma means "or" and a second bracket means "and", as in `DR(torso)(cut): 4`. Names go in quotes, as in `ATK(melee,!"Kick"): -2`. Filters written after the amount, as in `ATK: +2 melee`, still work.
 - **Conditions on one part:** end a part with `IF` or `IFT`, as in `DEF: -4 IF !Physical Stun`.
-- **`dx*` and `iq*`** in `CHECK` cover everything that depends on DX or IQ, including attacks, techniques and NPC Abilities.
 - **Capitals no longer matter** in effects. Notes such as `Move: 6` stay notes.
 - **Costs, gains and damage:** `COST: 1 fp`, `GAIN: 1 hp` and `TAKEDMG: 1d burn` act on the bearer. End them with `on use`, `on turn` or `on expire`, or leave that out to act when the effect is added. `COST` and `GAIN` also work on named resources, as in `COST: 5 "Power Stone" then fp`.
 - **Mistakes** such as `ATK(mele): +2` never apply. Chat says what is wrong when the effect is added.

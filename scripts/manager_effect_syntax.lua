@@ -17,10 +17,6 @@ DEFENSE_WORDS = { "defense", "dodge", "parry", "block", "fencing", "unbalanced" 
 HURT_WORDS = { "knockdown", "consciousness", "death" };
 INJURY_ROLL_WORDS = { "knockdown", "consciousness", "death", "stun" };
 
-local _tStarWords = {
-	["dx*"] = { "dx", "attack", "tech", "ability" },
-	["iq*"] = { "iq", "will", "per", "tech", "ability" },
-};
 local _tTagKeywords, _tKnownWords;
 local _tBearerOnlyTags = { ["INIT"] = true, ["MOVE"] = true };
 local _tConditionalTags = { ["IF"] = true, ["IFT"] = true, ["ELSEIF"] = true, ["ELSEIFT"] = true };
@@ -52,7 +48,7 @@ local function getTagKeywords()
 	end
 	local tDamageTypes = DataCommon.aDamageTypeData or {};
 	local tLocations = DataCommon.aHitLocationData or {};
-	local tRollWords = joinLists(ATTRIBUTE_WORDS, { "dx*", "iq*", "attribute", "skill", "ability", "tech", "spell", "power", "other" },
+	local tRollWords = joinLists(ATTRIBUTE_WORDS, { "attribute", "skill", "ability", "tech", "spell", "power", "other" },
 			ATTACK_WORDS, DEFENSE_WORDS, { "stun" }, RESIST_WORDS);
 	local tTagWords = {
 		["CHECK"] = joinLists(tRollWords, HURT_WORDS),
@@ -155,12 +151,7 @@ local function matchFilter(tFilter, tDescriptors, bSelf)
 	elseif tFilter.sWord == FILTER_SELF then
 		return bSelf;
 	end
-	for _,sWord in ipairs(_tStarWords[tFilter.sWord] or { tFilter.sWord }) do
-		if tDescriptors.tKeywords[sWord] then
-			return true;
-		end
-	end
-	return false;
+	return tDescriptors.tKeywords[tFilter.sWord] == true;
 end
 
 local function matchGroup(tGroup, tDescriptors, bSelf)

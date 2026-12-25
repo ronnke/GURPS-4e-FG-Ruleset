@@ -123,7 +123,7 @@ All tags in this table accept a number, `x`, `/` or `=`. All except `INIT` and `
 | Tag | What it changes | Useful filters |
 |---|---|---|
 | `ST`, `DX`, `IQ`, `HT`, `WILL`, `PER` | Rolls against that attribute | [Injury roll](#injury-rolls) or relevant hit location |
-| `CHECK` | Attribute and ability checks, attacks, active defenses and injury rolls | `attribute`, `skill`, `spell`, `power`, `other`, `attack`, `defense`, `resistance` for the opposing roll in a **Resistance** contest, or a filter supplied by the roll, such as `dx` or `parry`. See [DX and IQ](#which-tag-should-i-use-for-a-dx-penalty) for `dx*` and `iq*`. |
+| `CHECK` | Attribute and ability checks, attacks, active defenses and injury rolls | `attribute`, `skill`, `spell`, `power`, `other`, `attack`, `defense`, `resistance` for the opposing roll in a **Resistance** contest, or a filter supplied by the roll, such as `dx` or `parry`. See [DX and IQ](#which-tag-should-i-use-for-a-dx-penalty). |
 | `SKILL` | Skills, relative skill rolls and NPC Abilities | Name, governing attribute, `ability` for the NPC list |
 | `SPELL`, `POWER`, `OTHER` | The corresponding PC ability rolls | Name or governing attribute |
 | `ATK`, `@ATK` | Attacks | `melee`, `ranged`, weapon name or attack mode |
@@ -140,18 +140,19 @@ All tags in this table accept a number, `x`, `/` or `=`. All except `INIT` and `
 | DX-based skills only | `SKILL(dx): -2` |
 | Direct DX rolls and all ability rolls that identify DX as their governing attribute | `CHECK(dx): -2` |
 | DX rolls, DX-based abilities and attacks at −4, as in the Grappled preset | `CHECK(dx,attack): -4` |
-| Everything that depends on DX or IQ, as in the Shock preset | `CHECK(dx*,iq*,!resistance,!recovery): -1` |
+| Everything that depends on DX or IQ, as in the Shock preset | `CHECK(dx,iq,will,per,attack,tech,ability,!resistance,!recovery): -1` |
 
 Combining `DX: -2` and `CHECK(dx): -2` would give −4 on a direct DX roll.
 
 | Keyword | What it matches in `CHECK` |
 |---|---|
 | `dx` | DX rolls and abilities based on DX |
-| `dx*` | The same, plus attacks, techniques and NPC Abilities |
 | `iq` | IQ rolls and abilities based on IQ |
-| `iq*` | The same, plus Will, Per, abilities based on them, techniques and NPC Abilities |
+| `will`, `per` | Will or Per rolls and abilities based on them. `iq` does not include them. |
+| `attack` | All attacks. `dx` does not include them. |
+| `tech`, `ability` | Techniques, and NPC Abilities. The sheet does not record their attribute, so `dx` and `iq` do not include them. |
 
-Techniques and NPC Abilities match both, because the sheet does not record their attribute. Active defenses match neither. Rolls to resist or recover count unless you add `!resistance,!recovery`.
+Rolls to resist or recover count unless you add `!resistance,!recovery`.
 
 ### Weapon parries and disabled rolls
 
@@ -495,7 +496,7 @@ The GM option **GURPS: Apply Automatic Conditions** is on by default. Check the 
 
 | When | What the ruleset adds |
 |---|---|
-| HP injury | Shock through the end of the next turn. For a −2 penalty the text is `Shock; CHECK(dx*,iq*,!resistance,!recovery): -2`. Automatic shock combines with existing shock up to −4. Manual copies have no cap. |
+| HP injury | Shock through the end of the next turn. For a −2 penalty the text is `Shock; CHECK(dx,iq,will,per,attack,tech,ability,!resistance,!recovery): -2`. Automatic shock combines with existing shock up to −4. Manual copies have no cap. |
 | Below one-third FP | `Fatigued; ST: /2 [up]` |
 | Below one-third HP or FP | `Half Move & Dodge; MOVE: /2 [up]; DEF(dodge): /2 [up]`. Crossing both thresholds gives one effect. |
 | At or below −5×HP or −10×HP | `Dead; SKIPTURN` or `Destroyed; SKIPTURN` respectively |
