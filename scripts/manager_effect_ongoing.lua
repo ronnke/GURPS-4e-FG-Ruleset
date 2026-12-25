@@ -130,10 +130,10 @@ function handleParts(msgOOB)
 	if not nodeEffect then
 		return;
 	end
-	local tParts = {};
-	for _,sPart in ipairs(EffectManager.parseEffect(msgOOB.sParts)) do
+	local tUsed, tParts = EffectManager.parseEffect(msgOOB.sParts), {};
+	for _,sPart in ipairs(EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))) do
 		local tCompData = EffectManager.parseEffectCompSimple(sPart);
-		if tCompData.sTiming == EffectSyntaxManager.TIMING_USE then
+		if (tCompData.sTiming == EffectSyntaxManager.TIMING_USE) and StringManager.contains(tUsed, tCompData.original) then
 			table.insert(tParts, tCompData);
 		end
 	end

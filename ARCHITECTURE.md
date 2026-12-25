@@ -25,7 +25,8 @@ Managers that extend a CoreRPG manager end in `GURPS4e`. Others have plain names
 |---|---|---|
 | Rules data | DataCommon, GameSystem, LibraryDataGURPS4e, OptionsGURPS4e | Tables, constants, record types and options |
 | Effects | EffectManagerGURPS4e | Public entry point, CoreRPG registration, add and remove decisions, privacy |
-| | EffectAmountManager, EffectQueryManagerGURPS4e, EffectDurationManager, EffectOngoingManager | Amounts and rounding, filters and conditions, time units, start-of-turn effects |
+| | EffectSyntaxManager | Reading one part of an effect: tag, bracket filters, own condition, pools, timing and mistakes. Keyword lists and filter matching |
+| | EffectAmountManager, EffectQueryManagerGURPS4e, EffectDurationManager, EffectOngoingManager | Amounts and rounding, lookups and conditions, time units, `COST`, `GAIN` and `TAKEDMG` |
 | | EffectPresetManager, EffectBuilderManager | Built-in effects and the builder |
 | Rolls | ActionsManagerGURPS4e, RollableManager, RollPresentationManager, DisabledRollManager | Success rolls, targeting, controls and previews, safe chat output, disabled rolls |
 | | ActionGeneral, ActionAbility, ActionMelee, ActionRanged, ActionDefense, ActionDamage, ActionHeal, ActionReaction, ActionInitiative | One roll type each |
@@ -179,15 +180,18 @@ Checked against CoreRPG dated 2026-12-01 and 5E dated 2026-10-06. Check this sec
 
 | Function | Why no hook is enough |
 |---|---|
-| EffectManager.parseEffectCompSimple | There is no parse hook. GURPS dice, set values, scaling, `disabled` and rounding need parsing on every edit. |
+| EffectManager.parseEffectCompSimple | There is no parse hook. GURPS bracket filters, dice, set values, scaling, `disabled` and rounding need parsing on every edit. |
 | EffectManager.rebuildParsedEffectCompSimple | The native rebuild loses that notation. |
 | EffectManager.getEffectStringConditions | Its capitalisation changes condition names. Native public filtering still runs first. |
 | EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger | It compares durations without their units. |
 | EffectManager.message | Duplicate notices are sent before a private effect can be recognised. |
+| ActorEffectManager.evalEffectTags | CoreRPG recognises scores in square brackets only in capitals. |
 | ActorEffectManager.evalEffectTagsBonus | CoreRPG reads H as half, which breaks HT and HP. |
 | EffectVarManager.onEffectAddSetupDuration | It clears hours and days before `onEffectPreAdd`. |
 | EffectQueryManager.getConditionalCheckFromDescriptor | Descriptors come from a fixed list, which cannot match HP multiples. |
 | EffectQueryManager.checkConditionParse | Names with parentheses are read as function calls. |
+| EffectQueryManager.checkConditional | Every effect lookup passes through it, and there is no hook to test a part's own `IF` or `IFT`. |
+| EffectManager.handleEffectAfter | It changes an effect over at `AFTER` without calling `onEffectExpire`. |
 | EffectQueryManager.checkEffectsExpiration | It spends an effect on each tag instead of once per roll. |
 | ActorHealthManager.isDyingOrDead | Health hooks cannot show a combatant as down apart from HP. |
 | CombatManager.isActorToSkipTurn | No event can skip a turn for the tracker's skip flag. |
@@ -209,6 +213,10 @@ Checked against CoreRPG dated 2026-12-01 and 5E dated 2026-10-06. Check this sec
 | Send rolls and summaries with `Comm.deliverChatMessage` | Local messages can appear above a roll that has been sent. |
 | Use `ActionsManager.getShowResultToPlayer`, and `isMixedFriendlyResult` for its Friendly (Only) exception, only for chat summaries and result details, and `isInjuryResultPrivate` for prompts and dice | `SHRR` is a chat preference, so restricting it must not stop damage prompts or make rolls secret. |
 | Guard chat output with `RollPresentationManager.present` | A display error must not stop a result. Never put rules or database changes inside the guard. |
+| Keep a mistaken part's text and give it no tag | It can never apply, and rebuilding the effect loses nothing. |
+| Keep a flat list of filters in `remainder` beside the bracket groups | Code that does not know about brackets sees a filtered part, never a bonus without limits. |
+| Send the GM one message per effect used on a player's roll | A player cannot change another combatant, and one roll must charge once. |
+| Keep the earlier text of a built-in effect as `sOldTags` or `sOldName` | It identifies a copy to replace. Postures, cover and maneuvers do not need it, because their groups replace each other. |
 | Store the current ability by row, not by copied score | An action always uses the current level. |
 
 Two cases do not follow the chat order. Injury summaries come before their effects so that effect notices appear below them. Initiative from the combat tracker sets the value first, as CoreRPG does. Every new roll type needs a test of its chat order.
@@ -240,6 +248,9 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 
 - `nil` from `ActionInjury.getRollMode` means the GM's Off, which drops the check. A player's Off is `hold`. The two must stay distinct.
 - Condition group names are case-sensitive.
+- Names in a roll's descriptors go in `tNames`. A name left among the plain descriptors can match a keyword.
+- Work out an effect's `on use` parts before spending its use. A one-roll effect is deleted straight after.
+- Costs with dice wait for every cost die of that timing. Take nothing before then.
 - Never move or renumber damage rows. Waiting effect dice refer to their paths.
 - Apply uses the values from that click, never an earlier preview.
 - Entered injury that differs from the calculation is an override and must survive recalculation.

@@ -333,5 +333,6 @@ Session.IsHost = true
 OOBManager.processOOBMessage(sent[1])
 check("HP 12 FP 9")
 OOBManager.processOOBMessage({type=sent[1].type, sEffect="gone", sParts=sent[1].sParts})
+OOBManager.processOOBMessage({type=sent[1].type, sEffect=sent[1].sEffect, sParts="COST: 9 fp on use; COST: 1 fp"})
 check("HP 12 FP 9")
-print("PASS a player's roll sends the GM one message, which charges once")
+print("PASS a player's roll sends the GM one message, which charges once and only for parts of that effect")

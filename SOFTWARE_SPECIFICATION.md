@@ -159,9 +159,16 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 
 ### Effects
 
-- EFFECTS_GUIDE.md defines the syntax and results. Existing effects must keep their meaning.
-- Rolls multiply, then add. Damage, injury and healing add, then multiply. Both round down unless the effect says otherwise. Damage Reduction rounds up.
+- EFFECTS_GUIDE.md defines the syntax and results. Existing effects must keep their meaning. The six removed tags `HEAL`, `@HEAL`, `HEALO`, `FATO`, `FPCOST` and `DMGO` are the only exception. They are plain text now, and `COST`, `GAIN` and `TAKEDMG` replace them.
+- Filters go in brackets after the tag. A comma means "or", a second bracket means "and" and `!` excludes. Unquoted words are keywords and quoted words are names. Filters after the amount still work.
+- Capitals never matter, except that a tag without capitals or brackets needs a clear amount, so that notes such as `Move: 6` stay notes.
+- A part that cannot be read never applies and keeps its text. Chat reports it when the effect is added, with the effect's own privacy.
+- Rolls multiply, then add. Damage and injury add, then multiply. Effects do not change healing rolls. Both round down unless the effect says otherwise. Damage Reduction rounds up.
 - Each roll spends at most one use of a limited effect, when the roll or hit resolves.
+- `COST` and `GAIN` change a pool directly. `TAKEDMG` deals a hit that DR, damage types and injury rolls apply to. All three act on the bearer when the effect is added, used, at the start of each turn or when it expires.
+- All of an effect's costs with the same timing are paid, or none are. Unpaid costs also stop its gains with that timing.
+- `on use` charges once per real roll, on the GM's computer. Previews, disabled rolls and knockdown, consciousness and death rolls never charge.
+- Adding a built-in effect replaces an earlier copy of it that still has the text from before brackets.
 - Automatic conditions are added and removed as HP and FP cross their thresholds.
 
 ### Multiplayer and privacy

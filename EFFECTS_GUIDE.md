@@ -1,32 +1,32 @@
 # GURPS 4e Effects Guide
 
-An effect can change a roll, record a condition or do something each turn. Apply it to a combatant in the Combat Tracker (CT). That combatant is the **bearer**.
+An effect can change a roll, record a condition, or spend, restore or damage something on its own. Apply it to a combatant in the Combat Tracker (CT). That combatant is the **bearer**.
 
 This guide covers the GURPS 4e ruleset v3.20.0 for Fantasy Grounds Unity.
 
-[Write an effect](#write-an-effect) · [Rolls and Move](#rolls-and-move) · [Damage and injury](#damage-and-injury) · [Healing and FP](#healing-and-fp) · [Conditions](#conditions) · [Timing](#timing) · [Presets](#presets) · [Injury rolls](#injury-rolls) · [Combat actions](#combat-actions) · [Troubleshooting](#if-an-effect-seems-to-do-nothing)
+[Write an effect](#write-an-effect) · [Rolls and Move](#rolls-and-move) · [Damage and injury](#damage-and-injury) · [Costs, gains and direct damage](#costs-gains-and-direct-damage) · [Conditions](#conditions) · [Timing](#timing) · [Presets](#presets) · [Injury rolls](#injury-rolls) · [Combat actions](#combat-actions) · [Earlier form](#the-earlier-form) · [Troubleshooting](#if-an-effect-seems-to-do-nothing)
 
 ## Write an effect
 
 Suppose a fighter chooses All-Out Defense to improve Dodge. The **All Out Defense (Dodge)** preset uses this text.
 
 ```text
-All Out Defense (Dodge); DEF: +2 dodge; ATK: disabled
+All Out Defense (Dodge); DEF(dodge): +2; ATK: disabled
 ```
 
 1. **Start with a name.** `All Out Defense (Dodge)` is the name you see in the CT.
 2. **Choose a tag and an amount.** `DEF: +2` adds 2 to active defenses.
-3. **Narrow the bonus.** The filter `dodge` limits it to Dodge. Dodge 9 becomes 11. Parry and Block stay the same.
+3. **Narrow the bonus.** The filter `(dodge)` after the tag limits it to Dodge. Dodge 9 becomes 11. Parry and Block stay the same.
 4. **Separate each change with a semicolon.** `ATK: disabled` prevents the fighter from rolling attacks.
 5. **Set the duration separately.** To match the preset, choose the recipient's turn, duration **1**, and expiration at the **start** of the turn. Apply it to the fighter on their turn. It ends at the start of their next turn.
 
 In **Effects → Custom**, drag the preset onto the fighter's CT entry or create your own effect and paste in the text above.
 
-**Effect Builder.** The GM can open the builder with the edit button on an effect in the Effects window or CT. Choose a preset or add parts, hover over choices for help, and check the preview and warnings. Click **Apply** to save. The builder keeps unedited parts as written.
+**Effect Builder.** The GM can open the builder with the edit button on an effect in the Effects window or CT. Choose a preset or add parts, hover over choices for help, and check the preview and warnings. Click **Apply** to save. The builder keeps unedited parts as written. **Convert** rewrites every part to the form in this guide and leaves alone any part it cannot rewrite safely.
 
 ### Choose the bearer
 
-For these five pairs, use the plain tag to change what the bearer does. Use the `@` tag to change what someone else does to the bearer.
+For these four pairs, use the plain tag to change what the bearer does. Use the `@` tag to change what someone else does to the bearer.
 
 | Change | On the acting combatant | On the other participant |
 |---|---|---|
@@ -34,9 +34,8 @@ For these five pairs, use the plain tag to change what the bearer does. Use the 
 | Active defense | `DEF` on the defender | `@DEF` on the attacker |
 | Damage | `DMG` on the attacker | `@DMG` on the recipient, before DR |
 | Injury | `INJ` on the attacker | `@INJ` on the recipient, after DR and wounding |
-| Healing | `HEAL` on the healer | `@HEAL` on the recipient |
 
-For example, `Cover (Light); @ATK: -2 ranged` goes on the combatant behind cover. Anyone making a ranged attack against that combatant takes −2.
+For example, `Cover (Light); @ATK(ranged): -2` goes on the combatant behind cover. Anyone making a ranged attack against that combatant takes −2.
 
 **Targeting an effect** restricts it to interactions with selected combatants. Suppose a successful Feint gives one opponent −2 to defend against the fighter's next attack.
 
@@ -48,38 +47,58 @@ For example, `Cover (Light); @ATK: -2 ranged` goes on the combatant behind cover
 
 ### Write the parts
 
-A plain text part can serve as a name or reminder. For a modifier, use an uppercase tag followed immediately by a colon. Leave a space between the amount and the first filter. The name and filters are optional.
+A plain text part can serve as a name or reminder. A modifier is a tag, its filters in brackets, a colon and an amount. It can end with its own [condition](#conditions). The name, filters and condition are optional.
 
 ```text
-Name; TAG: amount filter, filter; TAG: amount
+Name; TAG(filter)(filter): amount; TAG: amount IF condition
 ```
 
-- **No filter** means every roll or hit the tag handles.
-- **Commas mean “or.”** `DEF: +1 parry, block` affects either defense. `parry block` would be one filter. Likewise, `ranged, Bow` matches every ranged attack **or** a weapon named Bow. Use `Bow` alone to single out that weapon.
-- **Commas in names.** A weapon or skill name may contain a comma. `ATK: +1 Auto Pistol, 9mm` matches that weapon. To keep the name together after `!`, put it in parentheses, as in `ATK: -2 !(Auto Pistol, 9mm)`. A name with its comma already in parentheses, such as `Guns (Pistol, Rifle)`, needs nothing extra.
-- **Use `!` to exclude a match.** `ATK: -2 melee, !Kick` affects melee attacks except those named Kick. `CHECK: -2 !defense` affects every success roll except active defenses.
-- **Names ignore case.** A name also matches specializations in parentheses. `SKILL: +1 Guns` matches `Guns (Pistol)`. Use the full name to limit the bonus to that specialization.
-- **`self` requires the same combatant on both sides.** `HEAL: +1 hp, !self` adds 1 to HP healing given to others. The self restriction applies alongside the other filters.
+| Write | It changes |
+|---|---|
+| `DEF: +1` | Every active defense |
+| `DEF(parry,block): +1` | Parry or Block |
+| `DR(torso)(cut): 4` | Hits that are to the torso **and** cutting |
+| `DR(torso)(cut,imp): 4` | Hits to the torso that are cutting or impaling |
+| `ATK(melee,!"Kick"): -2` | Melee attacks except those named Kick |
+| `CHECK(!defense): -2` | Every success roll except active defenses |
+
+- **Commas mean “or.”** A second bracket means “and.” `!` always excludes. A part applies once per roll, however many of its filters match.
+- **Plain words are keywords.** They must be on the list for that tag, such as `melee`, `torso` or `cut`.
+- **Put names in quotes.** Use quotes for a weapon, attack mode, skill, spell, power or your own damage word, as in `ATK("Auto Pistol, 9mm"): +1` or `DR(!"silver"): 2`. A name can contain commas and brackets, but not a semicolon. Write a quotation mark inside it as `\"`.
+- **A base name covers its specializations.** `SKILL("Guns"): +1` matches `Guns (Pistol)`. `SKILL("Guns (Pistol)"): +1` matches only that specialization.
+- **`self` requires the same combatant on both sides.** `CHECK(!self): -2` leaves out rolls the bearer makes against themselves. It works on every tag that involves two combatants, so not on `INIT` or `MOVE`.
+- **“A or (B and C)” needs two parts** that do not overlap, such as `DR(skull): 1; DR(torso)(cut): 1`.
+
+**Capitals do not matter** in tags, keywords, names, conditions or values in square brackets. There is one exception, so that notes stay notes. A tag that is not in capitals and has no brackets counts only when a sign, dice, `=`, `x`, `/`, `disabled` or a value in square brackets follows. `def: -4` is a modifier. `Move: 6`, `dr: 4` and `Skill: Karate` are notes.
+
+**Mistakes never apply.** A part that cannot be read stays as you typed it. Chat says why when the effect is added, and the Effect Builder shows the same explanation.
+
+| Mistake | Problem |
+|---|---|
+| `ATK(mele): +2` | Unknown keyword. Quote it if it is a name. |
+| `ATK(melee: +2`, `ATK(melee,): +2` | A bracket is missing, or a filter is empty. |
+| `ATK(melee): +2 torso` | Nothing may follow the amount except rounding or a condition. |
+| `COST: 5 Power Stone` | The name of a resource needs quotes. |
 
 ### Amounts and order
 
 | Write | Meaning | Example |
 |---|---|---|
-| `+2`, `-1` | Add a bonus or penalty. A positive number can omit the plus sign. | `HT: +2 death` |
-| `1d`, `2d+1` | Roll six-sided dice. `1d` means `1d6`. | `DMGO: 1d-1 burn` |
+| `+2`, `-1` | Add a bonus or penalty. A positive number can omit the plus sign. | `HT(death): +2` |
+| `1d`, `2d+1` | Roll six-sided dice. `1d` means `1d6`. | `DMG(burn): 1d` |
 | `x2`, `/2` | Multiply or divide by a positive number. Decimals work. | `MOVE: /1.5` |
 | `=1`, `=DX-5` | Replace the starting value with a number or expression. | `MOVE: =1` |
-| `[up]`, `[down]`, `[nearest]` | Choose how to round. The default is down, or up for `DMGRED`. | `DEF: /2 [up] dodge` |
+| `[up]`, `[down]`, `[nearest]` | Choose how to round. The default is down, or up for `DMGRED`. | `DEF(dodge): /2 [up]` |
 | `disabled` | Stop a matching roll before dice are thrown. | `DEF: disabled` |
 
 Use a separate part for each operation. Matching bonuses and penalties add together. Multipliers and divisors combine.
 
-- **Rolls and Move** use the lowest matching `=` value, then multiply or divide, then add modifiers. For Dodge 9, `DEF: /2 [up] dodge; DEF: +1 dodge` gives 6.
-- **Damage, injury and healing** add numbers and dice before multiplying at each stage. `VULN` and `DMGRED` have their own rules below.
+- **Rolls and Move** use the lowest matching `=` value, then multiply or divide, then add modifiers. For Dodge 9, `DEF(dodge): /2 [up]; DEF(dodge): +1` gives 6.
+- **Damage and injury** add numbers and dice before multiplying at each stage. `VULN` and `DMGRED` have their own rules below.
 
 ### Sheet scores and formulas
 
-Use **`=` for a value that follows the sheet**. For a Stealth roll at its DX-based default, `SKILL: =DX-5 Stealth` gives 8 at DX 13. This requires a Stealth entry on the sheet. Remove it when the character learns Stealth.
+Use **`=` for a value that follows the sheet**. For a Stealth roll at its DX-based default, `SKILL("Stealth"): =DX-5` gives 8 at DX 13. This requires a Stealth entry on the sheet. Remove it when the character learns Stealth.
 
 A formula can use numbers, parentheses, `+`, `-`, `*`, `/`, and the sheet values `ST`, `DX`, `IQ`, `HT`, `Will`, `Per`, `HP`, `FP`, `Basic Speed` and `Basic Move`. You can also use a skill, spell, power or other ability by name. Use double quotes around a name such as `"Guns (Pistol)"`. If several entries share a name, the highest level wins. A formula on `@ATK` or `@DEF` reads the combatant making the roll.
 
@@ -87,7 +106,7 @@ Use **square brackets for a value fixed when applied**. For a custom protective 
 
 | Write | Value used when applied |
 |---|---|
-| `[ST]`, `[DX]`, `[IQ]`, `[HT]`, `[WILL]`, `[PER]` | The source's score, written with an uppercase key |
+| `[ST]`, `[DX]`, `[IQ]`, `[HT]`, `[WILL]`, `[PER]` | The source's score |
 | `[HP]`, `[FP]`, `[SPEED]`, `[MOVE]` | Full HP, full FP, Basic Speed or Basic Move. Fractions are dropped. |
 | `[-HT]`, `[HT5]` | Negative HT, or HT capped at 5 |
 | `[ST/5]`, `[ST^/5]`, `[HP*2]` | Divide and round down, divide and round up, or multiply |
@@ -104,7 +123,7 @@ All tags in this table accept a number, `x`, `/` or `=`. All except `INIT` and `
 | Tag | What it changes | Useful filters |
 |---|---|---|
 | `ST`, `DX`, `IQ`, `HT`, `WILL`, `PER` | Rolls against that attribute | [Injury roll](#injury-rolls) or relevant hit location |
-| `CHECK` | Attribute and ability checks, attacks, active defenses and injury rolls | `attribute`, `skill`, `spell`, `power`, `other`, `attack`, `defense`, `resistance` for the opposing roll in a **Resistance** contest and plain Will rolls, or a filter supplied by the roll, such as `dx` or `parry` |
+| `CHECK` | Attribute and ability checks, attacks, active defenses and injury rolls | `attribute`, `skill`, `spell`, `power`, `other`, `attack`, `defense`, `resistance` for the opposing roll in a **Resistance** contest and plain Will rolls, or a filter supplied by the roll, such as `dx` or `parry`. See [DX and IQ](#which-tag-should-i-use-for-a-dx-penalty) for `dx*` and `iq*`. |
 | `SKILL` | Skills, relative skill rolls and NPC Abilities | Name, governing attribute, `ability` for the NPC list |
 | `SPELL`, `POWER`, `OTHER` | The corresponding PC ability rolls | Name or governing attribute |
 | `ATK`, `@ATK` | Attacks | `melee`, `ranged`, weapon name or attack mode |
@@ -118,18 +137,27 @@ All tags in this table accept a number, `x`, `/` or `=`. All except `INIT` and `
 | To penalize | Write |
 |---|---|
 | Direct DX rolls only | `DX: -2` |
-| DX-based skills only | `SKILL: -2 dx` |
-| Direct DX rolls and all ability rolls that identify DX as their governing attribute | `CHECK: -2 dx` |
-| DX rolls, DX-based abilities and attacks at −4, as in the Grappled preset | `CHECK: -4 dx; ATK: -4` |
-| DX and IQ, with Per, skills based on any of these or Will, techniques (`tech`) and NPC Abilities, as in the Shock preset | `CHECK: -1 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -1` |
+| DX-based skills only | `SKILL(dx): -2` |
+| Direct DX rolls and all ability rolls that identify DX as their governing attribute | `CHECK(dx): -2` |
+| DX rolls, DX-based abilities and attacks at −4, as in the Grappled preset | `CHECK(dx,attack): -4` |
+| Everything that depends on DX or IQ, as in the Shock preset | `CHECK(dx*,iq*,!resistance,!recovery): -1` |
 
-Combining `DX: -2` and `CHECK: -2 dx` would give −4 on a direct DX roll. Attacks need a separate modifier because they supply weapon and mode information instead of a governing attribute.
+Combining `DX: -2` and `CHECK(dx): -2` would give −4 on a direct DX roll.
+
+| Keyword | What it matches in `CHECK` |
+|---|---|
+| `dx` | DX rolls and abilities based on DX |
+| `dx*` | The same, plus attacks, techniques and NPC Abilities |
+| `iq` | IQ rolls and abilities based on IQ |
+| `iq*` | The same, plus Will, Per, abilities based on them, techniques and NPC Abilities |
+
+Techniques and NPC Abilities match both, because the sheet does not record their attribute. Active defenses match neither. Rolls to resist or recover count unless you add `!resistance,!recovery`.
 
 ### Weapon parries and disabled rolls
 
 For **weapon parries**, roll from the weapon to supply its name, mode, skill and any `fencing` (F) or `unbalanced` (U) flag in its Parry field. The general Parry box supplies none of those details.
 
-**`disabled` and `=0` behave differently.** `DEF: =0` still permits a roll. `DEF: disabled` prevents it. A disabled roll leaves the modifier stack and limited-use effects intact and triggers no consciousness check. If a defense is disabled, the pending attack stays in the CT so you can choose another defense or resolve it without one. `CHECK: disabled` leaves [injury rolls](#injury-rolls), reactions, damage and healing alone.
+**`disabled` and `=0` behave differently.** `DEF: =0` still permits a roll. `DEF: disabled` prevents it. A disabled roll leaves the modifier stack and limited-use effects intact and triggers no consciousness check. If a defense is disabled, the pending attack stays in the CT so you can choose another defense or resolve it without one. `CHECK: disabled` leaves [injury rolls](#injury-rolls), reactions and damage alone.
 
 ### Attack resolution
 
@@ -246,63 +274,117 @@ A sword inflicts 10 cutting damage to the torso. DR 4 stops 4 points. The remain
 
 | Effect on the defender | Result |
 |---|---|
-| `Armor; DR: 2 torso` | DR rises to 6. The remaining 4 become 6 injury. |
+| `Armor; DR(torso): 2` | DR rises to 6. The remaining 4 become 6 injury. |
 | `Injury Tolerance (Damage Reduction); DMGRED: /2` | The original 9 injury halves to 5 after rounding up. |
-| `Vulnerability (Cutting); VULN: x2 cut` | The remaining 6 double to 12 and become 18 injury. |
+| `Vulnerability (Cutting); VULN(cut): x2` | The remaining 6 double to 12 and become 18 injury. |
 
 ### Damage filters
 
 - `DMG` can match `melee`, `ranged`, a weapon name, a mode or a damage type. A standalone Damage step has no weapon category. Use its roll name or damage type instead.
-- `@DMG`, `DR`, `VULN`, `DMGRED`, `INJ` and `@INJ` also accept hit locations. Use `Eye`, `Skull`, `Face`, `Neck`, `Torso`, `Vitals`, `Groin`, `Arm`, `Hand`, `Leg` or `Foot`.
-- For damage immunity, specify the type, as in `IMMUNE: tox`. Common types are `cr`, `cut`, `imp`, `burn`, `cor`, `tox` and `fat`. Piercing sizes are distinct. To cover all four, use `IMMUNE: pi-, pi, pi+, pi++`.
-- With only exclusions, `IMMUNE` covers damage alone. `IMMUNE: !silver` stops every damage type except silver, and leaves shock, injury checks and conditions as they are.
+- `@DMG`, `DR`, `VULN`, `DMGRED`, `INJ` and `@INJ` also accept hit locations. Use `eye`, `skull`, `face`, `neck`, `torso`, `vitals`, `groin`, `arm`, `hand`, `leg` or `foot`. For a hit that must match both a location and a damage type, use two brackets, as in `DR(torso)(cut): 4`. `DR(torso,cut): 4` covers every torso hit and every cut.
+- For damage immunity, specify the type, as in `IMMUNE(tox)`. This tag takes no amount, and its colon is optional after brackets. Common types are `cr`, `cut`, `imp`, `burn`, `cor`, `tox` and `fat`. Piercing sizes are distinct. To cover all four, use `IMMUNE(pi-,pi,pi+,pi++)`.
+- With only exclusions, `IMMUNE` covers damage alone. `IMMUNE(!"silver")` stops every damage type except silver, and leaves shock, injury checks and conditions as they are.
 - Avoid an empty `IMMUNE:` unless you intend broad immunity. It matches every damage type and can also suppress shock and injury checks. See [injury rolls](#injury-rolls) for narrower choices.
 
-**Adding dice versus dealing damage.** `DMG: 1d burn` adds a die only to damage already marked `burn`. To deal a separate die of burning damage, enter `1d burn` in a **Damage** step. `DMG: disabled cut` suppresses only the cutting parts of a roll. It leaves ongoing damage alone.
+**Adding dice versus dealing damage.** `DMG(burn): 1d` adds a die only to damage already marked `burn`. To deal a separate die of burning damage, enter `1d burn` in a **Damage** step. `DMG(cut): disabled` suppresses only the cutting parts of a roll. It leaves damage from `TAKEDMG` alone.
 
-## Healing and FP
+## Costs, gains and direct damage
 
-### Healing rolls
+These parts act on the bearer by themselves instead of changing a roll. Write the amount, then what it affects, then when.
 
-In a **Heal** step, enter an amount such as `2 HP`, `1d+1 HP` or `2 FP`. HP is the default. A living recipient can recover at most the points missing from that pool. An untargeted healing roll reports the amount without applying it.
+| Tag | What it does | Example |
+|---|---|---|
+| `COST` | Takes points from a pool | `COST: 1 fp` |
+| `GAIN` | Adds points to a pool | `GAIN: 1 hp on turn` |
+| `TAKEDMG` | Deals damage, which then goes through DR, damage types and injury | `TAKEDMG: 1d-1 burn on turn` |
 
-`HEAL` modifies healing the bearer gives. `@HEAL` modifies healing the bearer receives. Both accept numbers, dice, `x` and `/`. Filter by `hp`, `fp` or the name on the roll. A named Heal step uses its step name. `@HEAL: /2 hp` halves incoming HP healing while leaving FP recovery unchanged.
+The amount is a positive number, dice or a value such as `[IQ/2]`. A total of 0 or less does nothing.
 
-### Start of turn
+### When they happen
 
-`DMGO` deals damage, `FATO` causes fatigue loss and `HEALO` restores HP or FP. All three take a fixed amount or dice and apply at the start of the bearer's turn. `HEALO` defaults to HP. `FATO` ignores DR, even Hardened DR, unless its text gives an armor divisor, as in `FATO: 1d (1)`.
-
-| Effect | Result each turn |
+| Write | When |
 |---|---|
-| `On Fire; DMGO: 1d-1 burn` | Roll 1d−1 burning damage. |
-| `On Fire (Partial); DMGO: 1d-4 burn` | Roll 1d−4 burning damage. |
-| `Fatigue Drain; FATO: 1` | Lose 1 FP. |
-| `Regeneration (Very Fast); HEALO: 1` | Restore 1 HP. |
-| `FP Regeneration; HEALO: 1 FP` | Restore 1 FP. |
+| `COST: 2 fp` or `COST: 2 fp on add` | Once, when the effect is added in the CT |
+| `COST: 2 fp on use` | Each time the rest of the effect changes a real roll |
+| `COST: 2 fp on turn` | At the start of each of the bearer's turns |
+| `COST: 2 fp on expire` | When the duration runs out or the effect is used up |
 
-### One-time FP costs
+| What you want | Write |
+|---|---|
+| Pay 1 FP for one better defense, with **One Roll** | `Feverish Defense; DEF: +2; COST: 1 fp` |
+| Pay 1 FP for every defense | `Guarded; DEF: +2; COST: 1 fp on use` |
+| Pay to start, then every second | `Costly Shield; DR: 3; COST: 3 fp; COST: 1 fp on turn` |
+| Pay when it finishes | `Great Haste; COST: 5 fp on expire` |
+| Regain 1 HP each second | `Regeneration (Very Fast); GAIN: 1 hp on turn` |
+| Burn each second | `On Fire; TAKEDMG: 1d-1 burn on turn` |
+| Explode at the end | `Time Bomb; TAKEDMG: 6d cr ex on expire` |
 
-`FPCOST: 1` charges the **bearer** 1 FP when the effect is added to the CT. Use a positive whole number. Editing or reactivating that entry does not charge again.
+- Editing, reactivating or removing an effect does not repeat or undo a cost or gain.
+- Deleting an effect by hand, clearing the tracker or replacing it with another posture, cover or maneuver is not expiring.
+- A switched-off effect does nothing, including `on turn` and `on expire`.
+- With **Apply Each Once**, these parts stay on the tracker after the bonuses are spent, so `on expire` may never happen. The Effect Builder warns about this.
+- The bearer pays. A cost inside an effect cast on someone else charges that person, so keep the caster's cost off it.
+- When `AFTER` changes the effect over, the parts before it expire and the parts after it are added.
 
-```text
-Feverish Defense; DEF: +2; FPCOST: 1
-```
+### Pools
 
-Apply this to the defender and choose **One Roll**. The defender pays immediately and gets +2 on the next active defense. For an ability that costs the caster FP, keep the cost off any effect you give to the recipient.
+`hp` and `fp` are keywords. Any other pool is the quoted name of a resource on the PC sheet, such as `"Power Stone"`. NPC sheets have no resources.
+
+Use `then` to name pools in order. `COST: 5 "Power Stone" then fp` empties the stone first and takes the rest from FP. `GAIN: 5 fp then "Power Stone"` fills FP first and stores the rest. The amount is one total for all the pools.
+
+- **Limits.** A resource stops at its minimum and maximum. HP and FP stop at full. The last pool in a cost can take HP or FP below zero. A pool with another after it stops at 0.
+- **All or nothing.** All of an effect's costs with the same timing are paid, or none are. If they cannot all be paid, chat says so and gains with that timing are skipped. The rest of the effect still applies.
+- **HP costs.** `COST: 1 hp` ignores DR and causes no Shock or knockdown roll. Reaching 0 HP or less has its usual results.
+
+### Direct damage
+
+Write the damage as you would on a weapon, including an armor divisor, as in `TAKEDMG: 1d(2) imp`. The damage type is required. The hit waits in the CT like any other.
+
+`TAKEDMG: 1 fat on turn` is a fatigue attack that DR and immunity can stop. `COST: 1 fp on turn` is a loss that they cannot.
+
+### Choose which rolls count
+
+With `on use`, brackets name the rolls that count. The bearer's own matching roll is then enough, even if no other part changes it.
+
+| Write | Happens when |
+|---|---|
+| `COST(defense): 1 fp on use` | The bearer makes any active defense |
+| `COST(attack)(melee): 1 fp on use` | The bearer makes a melee attack |
+| `COST(attack,!"Kick"): 1 fp on use` | The bearer makes any attack except Kick |
+| `GAIN(parry): 1 "Focus" on use` | The bearer parries |
+
+- They take the same keywords and names as `CHECK`, except `knockdown`, `consciousness` and `death`. Those three rolls never count, because losing HP can cause them.
+- One roll charges once, even if several parts apply to it. A contest against three opponents is three rolls.
+- Previews and disabled rolls are free.
+- Changes to Move, `DR`, `VULN`, `DMGRED`, `IMMUNE`, `@DMG`, `INJ` and `@INJ` do not count as a use.
+- To limit the other timings, use a condition, as in `COST: 1 fp on turn IF !Physical Stun`.
+
+### Heal steps
+
+In a **Heal** step, enter an amount such as `2 HP`, `1d+1 HP` or `2 FP`. HP is the default. A living recipient can recover at most the points missing from that pool. An untargeted healing roll reports the amount without applying it. Effects do not change healing rolls.
 
 ## Conditions
 
-Use `IF:` to check the bearer and `IFT:` to check the other participant. Write the parts that always apply first. A check governs the parts that follow it. A second `IF:` or `IFT:` adds a requirement. To start an independent rule, use a separate effect.
+`IF` checks the bearer and `IFT` checks the other participant. There are two ways to use them.
+
+| Form | What it controls | Example |
+|---|---|---|
+| At the end of a part, without a colon | That part only | `ATK: +1 IFT CUSTOM(Undead)` |
+| As its own part, with a colon | Every part after it | `IF: -1HP; Dead; SKIPTURN` |
+
+With the second form, write the parts that always apply first. Another `IF:` or `IFT:` adds a requirement. A part with its own condition below an `IF:` needs both. To start an independent rule, use a separate effect.
+
+On `COST`, `GAIN` and `TAKEDMG`, the condition is checked at the moment the part would act. `IFT` works on them only with `on use`, because the other timings have no second combatant.
 
 The **Mental Stun (Will)** button builds this effect.
 
 ```text
-Mental Stun; RECOVER: Will; SKIPTURN; IF: !Physical Stun; DEF: -4
+Mental Stun; RECOVER: Will; SKIPTURN; DEF: -4 IF !Physical Stun
 ```
 
 - `Mental Stun` names the condition. `RECOVER: Will` switches its recovery roll from IQ to Will.
 - `SKIPTURN` tells the CT to skip the bearer's turn. Stun recovery still takes place at the end of the turn.
-- `IF: !Physical Stun` applies the −4 defense penalty only while Physical Stun is absent. A combatant with both kinds of stun takes the penalty once and rolls to recover from each.
+- `DEF: -4 IF !Physical Stun` applies the defense penalty only while Physical Stun is absent. A combatant with both kinds of stun takes the penalty once and rolls to recover from each.
 
 ### Checks you can use
 
@@ -316,12 +398,12 @@ Mental Stun; RECOVER: Will; SKIPTURN; IF: !Physical Stun; DEF: -4
 | `IFT: NAME(Guard)` | The CT name contains “Guard”, ignoring case. |
 | `IFT: RANGE(2)` | Tokens are at most 2 map distance units apart. Both tokens must be on a map with a measurable distance. |
 
-Use uppercase `AND` and `OR` with spaces, and put `!` before a check to reverse it. `AND` is evaluated first. For example, `IFT: Prone OR Supine` matches either posture. To choose between alternatives, use `ELSEIF:` for another bearer check, `ELSEIFT:` for another check of the other participant, or `ELSE` for the fallback. Only the first matching branch applies.
+Join checks with `AND` and `OR`, with spaces around them, and put `!` before a check to reverse it. `AND` is evaluated first. For example, `IFT: Prone OR Supine` matches either posture. To choose between alternatives, use `ELSEIF:` for another bearer check, `ELSEIFT:` for another check of the other participant, or `ELSE` for the fallback. Only the first matching branch applies.
 
 For a character with **Higher Purpose (Slay Undead)**, the GM can mark qualifying opponents with an effect named `Undead`. Put the following effect on the character to give +1 to attacks against those opponents.
 
 ```text
-Higher Purpose (Slay Undead); IFT: CUSTOM(Undead); ATK: +1
+Higher Purpose (Slay Undead); ATK: +1 IFT CUSTOM(Undead)
 ```
 
 A condition can also control a plain name. With `Fragile (Unnatural); IF: -1HP; Dead; SKIPTURN`, the CT treats the bearer as dead and skips their turn at −1×HP or worse.
@@ -353,7 +435,7 @@ Previewing a roll spends nothing, and one roll spends at most one use of each ef
 Use the condition buttons under **Posture**, **Health & Injury**, **Hazards** and **Other** to apply the supplied modifiers and timing. Typing `Prone` alone creates a label. The **Prone** button supplies the whole effect.
 
 ```text
-Prone; ATK: -4 melee; DEF: -3; @ATK: -2 ranged; MOVE: =1
+Prone; ATK(melee): -4; DEF: -3; @ATK(ranged): -2; MOVE: =1
 ```
 
 The prone fighter takes −4 on melee attacks and −3 on active defenses. Ranged attackers take −2 to hit the fighter. Move becomes 1.
@@ -387,25 +469,25 @@ The GM can edit a preset. When the campaign reopens, the ruleset keeps the edite
 
 ## Injury rolls
 
-Use a filter to change just one follow-up roll. `HT: +1` affects every HT roll, while `Hard to Kill 1; HT: +1 death` affects death checks alone. `CHECK` can also use the filters below. These rolls ignore `disabled`.
+Use a filter to change just one follow-up roll. `HT: +1` affects every HT roll, while `Hard to Kill 1; HT(death): +1` affects death checks alone. `CHECK` can also use the filters below. These rolls ignore `disabled`.
 
 | Roll | Attribute | Filter | How to prevent it |
 |---|---|---|---|
-| Knockdown and stunning | `HT` | `knockdown` or the wound location | `IMMUNE: knockdown` |
-| Stay conscious | `HT` | `consciousness` | `IMMUNE: consciousness` or `IMMUNE: unconscious` |
-| Death | `HT` | `death` | `IMMUNE: death` or `IMMUNE: dead` |
-| Recover from Physical Stun | `HT` | `stun` or `recovery` | Prevent the condition with `IMMUNE: physical stun` |
-| Recover from Mental Stun | `IQ`, or `WILL` with `RECOVER: Will` | `stun` or `recovery` | Prevent the condition with `IMMUNE: mental stun` |
+| Knockdown and stunning | `HT` | `knockdown` or the wound location | `IMMUNE(knockdown)` |
+| Stay conscious | `HT` | `consciousness` | `IMMUNE(consciousness)` or `IMMUNE(unconscious)` |
+| Death | `HT` | `death` | `IMMUNE(death)` or `IMMUNE(dead)` |
+| Recover from Physical Stun | `HT` | `stun` or `recovery` | Prevent the condition with `IMMUNE(physical stun)` |
+| Recover from Mental Stun | `IQ`, or `WILL` with `RECOVER: Will` | `stun` or `recovery` | Prevent the condition with `IMMUNE(mental stun)` |
 
-`IMMUNE` can block a named effect as it is added. `IMMUNE: stunned` blocks both kinds of stun. `IMMUNE: unconscious` also blocks Unconscious after a failed knockdown roll. Death immunity prevents the automatic Dead condition at −5×HP. Destruction at −10×HP requires separate `IMMUNE: destroyed` protection.
+`IMMUNE` can block a named effect as it is added. `IMMUNE(stunned)` blocks both kinds of stun. `IMMUNE(unconscious)` also blocks Unconscious after a failed knockdown roll. Death immunity prevents the automatic Dead condition at −5×HP. Destruction at −10×HP requires separate `IMMUNE(destroyed)` protection.
 
 These examples cover the indicated parts of GURPS advantages. Check what the sheet already includes before adding them.
 
 | Effect | What it covers |
 |---|---|
-| `High Pain Threshold; HT: +3 knockdown; IMMUNE: shock` | +3 to knockdown and stunning rolls, and no Shock effect |
-| `Hard to Subdue 1; HT: +1 consciousness` | +1 to stay conscious |
-| `Combat Reflexes; DEF: +1; IQ: +6 stun` | +1 to active defenses and +6 to IQ rolls to recover from mental stun |
+| `High Pain Threshold; HT(knockdown): +3; IMMUNE(shock)` | +3 to knockdown and stunning rolls, and no Shock effect |
+| `Hard to Subdue 1; HT(consciousness): +1` | +1 to stay conscious |
+| `Combat Reflexes; DEF: +1; IQ(stun): +6` | +1 to active defenses and +6 to IQ rolls to recover from mental stun |
 
 ### Automatic conditions
 
@@ -413,9 +495,9 @@ The GM option **GURPS: Apply Automatic Conditions** is on by default. Check the 
 
 | When | What the ruleset adds |
 |---|---|
-| HP injury | Shock through the end of the next turn. For a −2 penalty the text is `Shock; CHECK: -2 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -2`. Automatic shock combines with existing shock up to −4. Manual copies have no cap. |
+| HP injury | Shock through the end of the next turn. For a −2 penalty the text is `Shock; CHECK(dx*,iq*,!resistance,!recovery): -2`. Automatic shock combines with existing shock up to −4. Manual copies have no cap. |
 | Below one-third FP | `Fatigued; ST: /2 [up]` |
-| Below one-third HP or FP | `Half Move & Dodge; MOVE: /2 [up]; DEF: /2 [up] dodge`. Crossing both thresholds gives one effect. |
+| Below one-third HP or FP | `Half Move & Dodge; MOVE: /2 [up]; DEF(dodge): /2 [up]`. Crossing both thresholds gives one effect. |
 | At or below −5×HP or −10×HP | `Dead; SKIPTURN` or `Destroyed; SKIPTURN` respectively |
 
 **What Shock, Tipsy and Drunk affect.** They lower DX, IQ and Per rolls, skills based on DX, IQ, Will or Per, techniques and attacks. Active defenses, resistance rolls and stun recovery take no penalty. The ruleset treats the rest of the plain Will rolls the same way, because most of them are Fright Checks, resistance or keeping your concentration (B421). Two cases need the modifier box:
@@ -574,10 +656,10 @@ Use `[MOS]` for the margin of success or `[MOF]` for the margin of failure in an
 | `Dazed; DX: [-MOF]` | Failure | Failure by 3 penalises DX by 3. |
 | `Focus; PER: [MOS3]` | Success | Success by 5 grants +3 PER because the bonus is capped at 3. |
 | `Shield; DR: [MOS*2]` | Success | Success by 5 grants 10 DR. |
-| `Aim; ATK: [MOS/2] ranged` | Success | Success by 5 grants +2 to ranged attacks. |
+| `Aim; ATK(ranged): [MOS/2]` | Success | Success by 5 grants +2 to ranged attacks. |
 | `Shaken; CHECK: [-MOF^/2]` | Failure | Failure by 5 rounds up to 3 before applying the penalty of −3. |
 
-Use uppercase keys and whole numbers. You can combine margins with scores in formulas such as `Ward; DR: {_([WILL]+[MOS])/5_}`. The CT stores the calculated effect.
+Use whole numbers. You can combine margins with scores in formulas such as `Ward; DR: {_([WILL]+[MOS])/5_}`. The CT stores the calculated effect.
 
 On **Always** steps, the unused margin is zero. An unopposed success by zero still runs **Success** steps. Clicking or dragging the Effect step alone bypasses the opening roll. A missing roll or an invalid margin calculation such as `[MOS/0]` skips that effect with a warning. The remaining steps continue.
 
@@ -597,7 +679,7 @@ In an **Effect** step, enter a whole number or a single margin expression in **D
 
 Open **Minor Healing** and add a **Heal** step of `2 HP` on **Success**. Choose **Targets** to treat a selected patient or **Self** to heal the caster. Roll the spell. A successful cast restores 2 HP to a patient missing at least 2 HP. A failed cast skips the Heal step.
 
-Account for casting costs separately. An explicit `FPCOST` still charges the bearer. Add a **Contest** step if a spell allows resistance.
+Account for casting costs separately. An explicit `COST` still charges the bearer. Add a **Contest** step if a spell allows resistance.
 
 ### Create or run other actions
 
@@ -612,11 +694,39 @@ Choose **Self** or **Targets** separately for each Effect, Heal or Damage step. 
 
 **Older actions.** A fixed-level Roll keeps its saved score until you select a sheet entry. A Roll saved by name looks for an attribute first, then a unique matching ability. If the name is ambiguous or a linked entry was deleted, use the cog to select the intended entry. Steps without their own recipient inherit the action's older setting.
 
+## The earlier form
+
+Effects written before brackets keep working. In that form the filters follow the amount, and names have no quotes.
+
+| Earlier form | Bracket form |
+|---|---|
+| `ATK: +2 melee, !Kick` | `ATK(melee,!"Kick"): +2` |
+| `DEF: +1 parry, block` | `DEF(parry,block): +1` |
+| `ATK: -2 !(Auto Pistol, 9mm)` | `ATK(!"Auto Pistol, 9mm"): -2` |
+| `IMMUNE: tox` | `IMMUNE(tox)` |
+
+- Commas still mean “or” and `!` still excludes. There is no way to write “and.”
+- A misspelled filter matches nothing and shows no warning.
+- A condition at the end of a part must use capitals, as in `ATK: +2 melee IF Prone`, so that names containing “if” keep working.
+- Built-in effects already on a combatant keep their text and still work. Adding the same built-in effect again replaces the earlier copy and starts its own duration. Effects with `STACK` are left alone, so an earlier Shock, Aim or Deceptive Attack adds to a new one.
+
+### Removed tags
+
+These tags are now plain text and do nothing. The rest of the effect still works.
+
+| Removed | Use instead |
+|---|---|
+| `FPCOST: 1` | `COST: 1 fp` |
+| `FATO: 1` | `COST: 1 fp on turn` |
+| `HEALO: 1`, `HEALO: 1 FP` | `GAIN: 1 hp on turn`, `GAIN: 1 fp on turn` |
+| `DMGO: 1d-1 burn` | `TAKEDMG: 1d-1 burn on turn` |
+| `HEAL`, `@HEAL` | None |
+
 ## If an effect seems to do nothing
 
 1. Check that the effect is active on the right CT entry and still has uses left.
 2. Hover over the roll. Previews do not spend effects. Modifiers that need another combatant may appear only when you make the targeted roll.
 3. A roll at an effective skill below 3 shows **[ No Attempt! ]** and counts as a failure. Active defenses, injury rolls and opposing contest rolls are exempt.
 4. Check the tag against the roll you actually made. A Broadsword skill check uses `SKILL`, a sword attack uses `ATK`, and a parry uses `DEF`.
-5. Try the modifier without filters or conditions, then restore them one at a time. Check spelling, commas, the roll name and any required target.
-6. If the effect needs to do something when added, such as substituting a score or charging FP, apply a fresh copy from the Effects window.
+5. Try the modifier without filters or conditions, then restore them one at a time. Check spelling, brackets, quotes, the roll name and any required target. The Effect Builder explains parts it cannot read.
+6. If the effect needs to do something when added, such as substituting a score or charging a cost, apply a fresh copy from the Effects window.
