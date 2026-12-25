@@ -596,6 +596,17 @@ function getDamageText(rRoll)
 	return sText;
 end
 
+function getCurrentText(tRolls)
+	if not tRolls or (#tRolls == 0) then
+		return nil;
+	end
+	local tText = {};
+	for _,rRoll in ipairs(tRolls) do
+		table.insert(tText, ActionDamage.getDamageText(rRoll));
+	end
+	return ActionsManagerGURPS4e.getLabelledText(ActionsManagerGURPS4e.getRollLabel(tRolls[1]), table.concat(tText, ", "));
+end
+
 function getPreviewText(rActor, tRolls)
 	if not tRolls or (#tRolls == 0) then
 		return nil;

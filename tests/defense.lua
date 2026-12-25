@@ -2469,3 +2469,50 @@ Session.IsHost = true
 queue.onCombatantDeleted(foe)
 assert(not queue.getSheetAttack(pc) and #pending()==0)
 print("PASS explicit defense target, ambiguous attackers, private and hidden attacks, disabled defenses and removal")
+
+case("weapon mode buttons show the current level until an effect changes it", function()
+	for _,manager in ipairs({ActionMelee, ActionRanged, ActionDamage}) do
+		manager.onInit()
+	end
+	Interface.getString = function(k) return k == "roll_tooltip_aftereffects" and "%s after effects" or k end
+	local label
+	ActorEffectManager.getEffectsData = function() return label and {{node={path="effect"}, sLabel=label, nActive=1}} or {} end
+
+	for _,actor in ipairs({world.pc, world.foe}) do
+		local function addMode(category, weapon, fields)
+			local entry = DB.createNode(DB.getPath(actor, "combat." .. category .. "combatlist." .. weapon))
+			DB.setValue(entry, "name", "string", weapon)
+			local mode = DB.createNode(DB.getPath(entry, category .. "modelist"))
+			mode = DB.createNode(DB.getPath(mode, "id-1"))
+			for field,value in pairs(fields) do DB.setValue(mode, field, type(value), value) end
+			return mode
+		end
+		local rapier = addMode("melee", "Rapier", {name="Thrust", level=14, parry="0F", damage="2d+1 cut, 1d burn"})
+		local bow = addMode("ranged", "Bow", {level=12, damage="1d+2 imp"})
+		local function check(effect, kind, mode, expected)
+			label = effect
+			local button, isButton = RollableManager.getKind({["rollable_button_" .. kind]=true})
+			local text = button.preview(nil, mode, actor)
+			assert(isButton and text == expected, kind .. ": " .. tostring(text))
+		end
+		check(nil, "melee", rapier, "Rapier (Thrust): 14")
+		check(nil, "ranged", bow, "Bow: 12")
+		check(nil, "weaponparry", rapier, "Rapier (Thrust): 10F")
+		check(nil, "damage", rapier, "Rapier (Thrust): 2d+1, 1d")
+		check(nil, "halfdamage", bow, "Bow: 1d+2")
+		check("ATK(ranged): 2", "melee", rapier, "Rapier (Thrust): 14")
+		check("ATK: -2", "melee", rapier, "Rapier (Thrust): 12 after effects")
+		check("ATK: 1", "ranged", bow, "Bow: 13 after effects")
+		check("DEF: -1", "weaponparry", rapier, "Rapier (Thrust): 9F after effects")
+		check("DMG: 2", "damage", bow, "Bow: 1d+4 after effects")
+		check("DMG: 2", "halfdamage", bow, "Bow: 1d+4 after effects")
+		check("ATK: disabled", "melee", rapier, "Rapier (Thrust): roll_tooltip_disabled")
+		DB.setValue(rapier, "level", "number", 16)
+		check(nil, "melee", rapier, "Rapier (Thrust): 16")
+		check(nil, "weaponparry", rapier, "Rapier (Thrust): 11F")
+		DB.setValue(rapier, "damage", "string", "")
+		check(nil, "damage", rapier, nil)
+	end
+	label = nil
+	assert(world.sheet("dodge", true) == nil)
+end)

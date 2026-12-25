@@ -149,6 +149,7 @@ Run these checks with a GM and a connected player using the same build and a cop
 
 ### Rolls, combat and effects
 
+- On the Combat tab of a PC and an NPC, hover over the attack, damage, half damage and parry buttons of a weapon mode. Check each shows its name, then the weapon, mode and current level or damage. Change the level and hover again. Add `ATK: -2; DEF: -1; DMG: 2` and check the changed values end with **after effects**. Remove the effect and check the current values return.
 - With a GM and two players, check **GURPS: Automate Damage Rolls** and **GURPS: Automate Active Defense Rolls** under **Options → Per User - Settings** on all three machines. Verify damage defaults to **Off**, and defenses default to **Prompt** for the GM and **Off** for players. Change one user's options and reconnect. Other users should retain their own choices.
 - Set GM defenses to **Off** and player defenses to **Prompt**. Attack that PC. Confirm the player's chooser works without opening the GM tracker helper. Switch GM defenses back to **Prompt** and verify the helper appears for the next attack.
 - With a connected PC targeting a visible NPC, roll a weapon with `1d+3(2) imp` damage. For a die result of 2, verify the GM sees exactly one row under the defender with 5 impaling damage and armor divisor 2. Check HP before and after **Apply**. Repeat with **Automate Damage Rolls** set to **On**, **Prompt** and **Off** (manual damage). Repeat against another visible PC.

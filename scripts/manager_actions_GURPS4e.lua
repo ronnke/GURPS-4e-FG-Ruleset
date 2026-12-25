@@ -675,24 +675,31 @@ function getRollLabel(rRoll)
 	return ActionsManagerGURPS4e.getWeaponLabel(rRoll.sWeapon, rRoll.sMode);
 end
 
+function getLabelledText(sLabel, sText)
+	if (sLabel or "") == "" then
+		return sText;
+	end
+	return string.format("%s: %s", sLabel, sText);
+end
+
 function getPreviewText(sLabel, vValue, vBase)
 	local sValue, sBase = tostring(vValue), tostring(vBase);
 	if sValue == sBase then
 		return nil;
 	end
-	local sText = string.format(Interface.getString("roll_tooltip_aftereffects"), sValue, sBase);
-	if (sLabel or "") ~= "" then
-		sText = string.format("%s: %s", sLabel, sText);
-	end
-	return sText;
+	return ActionsManagerGURPS4e.getLabelledText(sLabel, string.format(Interface.getString("roll_tooltip_aftereffects"), sValue, sBase));
 end
 
 function getDisabledPreviewText(sLabel)
-	local sText = Interface.getString("roll_tooltip_disabled");
-	if (sLabel or "") ~= "" then
-		sText = string.format("%s: %s", sLabel, sText);
+	return ActionsManagerGURPS4e.getLabelledText(sLabel, Interface.getString("roll_tooltip_disabled"));
+end
+
+function getCurrentRollText(rRoll)
+	if not rRoll then
+		return nil;
 	end
-	return sText;
+	local sScore = ActionsManagerGURPS4e.getRollTargetNumber(rRoll) .. ActionsManagerGURPS4e.getTargetFlag(rRoll);
+	return ActionsManagerGURPS4e.getLabelledText(ActionsManagerGURPS4e.getRollLabel(rRoll), sScore);
 end
 
 function getRollPreview(rActor, rRoll, rTarget)

@@ -129,7 +129,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 
 ### Rolls and chat
 
-- A tooltip or preview shows the score the roll will use. Previewing never spends effects, ammunition or modifiers.
+- A tooltip or preview shows the score the roll will use. The attack, damage, half damage and parry buttons of a weapon mode always show it. Other rolls show it when effects change it. Previewing never spends effects, ammunition or modifiers.
 - A roll appears in chat before anything it causes, on the GM's and players' screens.
 - A disabled roll throws no dice and spends nothing.
 - Dropping or replacing a target never redirects a roll already in progress.

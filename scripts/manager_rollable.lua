@@ -76,9 +76,27 @@ local function damageKind(sName, fnGetArgs)
 	};
 end
 
+local function withCurrentText(tKind, fnGetCurrentText)
+	local fnPreview = tKind.preview;
+	tKind.preview = function(control, node, rActor)
+		return fnPreview(control, node, rActor) or fnGetCurrentText(node, rActor);
+	end
+	return tKind;
+end
+
+local function weaponSuccessKind(sName, fnGetRoll, fnPreviewTarget)
+	local tKind = successKind(sName, function(_, node, rActor) return fnGetRoll(node, rActor); end, fnPreviewTarget);
+	return withCurrentText(tKind, function(node, rActor)
+		return ActionsManagerGURPS4e.getCurrentRollText(fnGetRoll(node, rActor));
+	end);
+end
+
 local function weaponDamageKind(sName, bHalfDamage)
-	return damageKind(sName, function(nodeMode)
+	local function getArgs(nodeMode)
 		return DB.getValue(DB.getChild(nodeMode, "..."), "name", ""), DB.getValue(nodeMode, "name", ""), DB.getValue(nodeMode, "damage", ""), bHalfDamage, DB.getPath(nodeMode);
+	end
+	return withCurrentText(damageKind(sName, getArgs), function(nodeMode, rActor)
+		return ActionDamage.getCurrentText(ActionDamage.getRolls(rActor, getArgs(nodeMode)));
 	end);
 end
 
@@ -95,12 +113,12 @@ local _tKinds = {
 		roll = function(draginfo, _, node) PowerActionManagerCore.performAction(draginfo, node); end,
 		preview = function(_, node) return PowerActionManagerCore.getActionTooltip(node); end,
 	},
-	successKind("melee", function(_, node, rActor) return ActionMelee.getRoll(rActor, DB.getPath(node)); end),
-	successKind("ranged", function(_, node, rActor) return ActionRanged.getRoll(rActor, DB.getPath(node)); end),
+	weaponSuccessKind("melee", function(node, rActor) return ActionMelee.getRoll(rActor, DB.getPath(node)); end),
+	weaponSuccessKind("ranged", function(node, rActor) return ActionRanged.getRoll(rActor, DB.getPath(node)); end),
 	defenseKind("dodge"),
 	defenseKind("parry"),
 	defenseKind("block"),
-	successKind("weaponparry", function(_, node) return ActionDefense.getWeaponParryRoll(node); end, getDefensePreviewTarget),
+	weaponSuccessKind("weaponparry", function(node) return ActionDefense.getWeaponParryRoll(node); end, getDefensePreviewTarget),
 
 	weaponDamageKind("damage", false),
 	weaponDamageKind("halfdamage", true),
