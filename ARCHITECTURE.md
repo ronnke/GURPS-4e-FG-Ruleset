@@ -219,6 +219,7 @@ Checked against CoreRPG dated 2026-12-01 and 5E dated 2026-10-06. Check this sec
 | Send the GM one message per effect used on a player's roll | A player cannot change another combatant, and one roll must charge once. |
 | Record who used an effect, not only which effect | Both sides of a roll share a global effect, and only the one who used it pays. |
 | Store the current ability by row, not by copied score | An action always uses the current level. |
+| When sibling windows share a layout, put it in one window with a generic name and have each sibling copy that, never each other. `trait_typed_main` and `common_listitem_weaponmode` do this. Each sibling keeps its own class name | A change to one sibling cannot carry over to another by accident, and saved links open windows by class name. |
 
 Two cases do not follow the chat order. Injury summaries come before their effects so that effect notices appear below them. Initiative from the combat tracker sets the value first, as CoreRPG does. Every new roll type needs a test of its chat order.
 

@@ -9,5 +9,5 @@
 	<windowclass name="trait_disadvantage" copy="record_window" />
 	<windowclass name="trait_disadvantage_header" copy="record_header" />
 
-	<windowclass name="trait_disadvantage_main" copy="trait_advantage_main" />
+	<windowclass name="trait_disadvantage_main" copy="trait_typed_main" />
 </root>

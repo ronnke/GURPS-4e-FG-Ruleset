@@ -8,5 +8,5 @@
 <root>
 	<windowclass name="trait_feature" copy="record_window" />
 	<windowclass name="trait_feature_header" copy="record_header" />
-	<windowclass name="trait_feature_main" copy="trait_advantage_main" />
+	<windowclass name="trait_feature_main" copy="trait_typed_main" />
 </root>

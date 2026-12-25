@@ -8,5 +8,5 @@
 <root>
 	<windowclass name="trait_perk" copy="record_window" />
 	<windowclass name="trait_perk_header" copy="record_header" />
-	<windowclass name="trait_perk_main" copy="trait_disadvantage_main" />
+	<windowclass name="trait_perk_main" copy="trait_typed_main" />
 </root>
