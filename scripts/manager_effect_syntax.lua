@@ -138,6 +138,10 @@ function buildDescriptorSet(tDescriptors)
 			for _,sName in pairs(v) do
 				add(sName, true);
 			end
+		elseif k == "tBracketWords" then
+			for _,sWord in pairs(v) do
+				addToSet(tSet.tKeywords, sWord:lower());
+			end
 		else
 			add(v);
 		end

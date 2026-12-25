@@ -417,6 +417,26 @@ local function toFilterText(sTag, sWord)
 	return EffectSyntaxManager.quoteName(sWord);
 end
 
+local function hasAnyWord(tTexts, tWords)
+	for _,s in ipairs(tTexts) do
+		if StringManager.contains(tWords, s:lower()) then
+			return true;
+		end
+	end
+	return false;
+end
+
+local function excludeAttacksByAttribute(tPart)
+	if hasAnyWord(tPart.tExcept, EffectSyntaxManager.ATTRIBUTE_WORDS) then
+		tPart.bUnclear = true;
+	elseif hasAnyWord(tPart.tOnly, EffectSyntaxManager.ATTRIBUTE_WORDS) and not hasAnyWord(joinLists(tPart.tOnly, tPart.tExcept), { "attack" }) then
+		table.insert(tPart.tExcept, "attack");
+		for _,s in ipairs(tPart.tOnly) do
+			tPart.bUnclear = tPart.bUnclear or (s:sub(1, 1) == '"') or hasAnyWord({ s }, EffectSyntaxManager.ATTACK_WORDS);
+		end
+	end
+end
+
 local function setFilters(tPart, tFilters)
 	tPart.tOnly, tPart.tExcept, tPart.tAlso, tPart.sSelf = {}, {}, {}, SELF_ANY;
 	local bAfterName = false;
@@ -435,6 +455,9 @@ local function setFilters(tPart, tFilters)
 			table.insert(tPart.tOnly, sText);
 		end
 		bAfterName = bName;
+	end
+	if tPart.sTag == EffectManagerGURPS4e.TAG_CHECK then
+		excludeAttacksByAttribute(tPart);
 	end
 end
 

@@ -17,7 +17,7 @@ for _,weapon in ipairs({{"sword", "Broadsword", "Swung"}, {"pistol", "Auto Pisto
 	record("pc." .. weapon[1] .. ".mode", {name=weapon[3], level=12}, record("pc." .. weapon[1], {name=weapon[2]}, bearer))
 end
 record("pc.disarming", {name="Disarming", type="Tech/A"}, bearer)
-CharAbilityManager.getTechniqueAttribute = function(node) return node.type == "Tech/A" and "DX" or nil end
+CharAbilityManager.getAbilityAttribute = function(node) return node.type == "Tech/A" and "DX" or nil end
 
 DB = {
 	getValue = function(n, k, d) if n and n[k] ~= nil then return n[k] end return d end,
@@ -276,8 +276,8 @@ local examples = {
 	{"ATK: disabled ranged", "ATK(ranged): disabled", "disabled: pistol attack"},
 	{"ATK: +1 broadsword, swung", "ATK(\"Broadsword\")(\"Swung\"): +1", "12+1: sword attack"},
 	{"CHECK: -2 !defense", "CHECK(!defense): -2", "12-2: injury rolls, attributes, abilities, attacks, resist Will, resist IQ, Light, Innate Attack, Other"},
-	{"CHECK: -2 dx", "CHECK(dx): -2", "12-2: DX skills, DX"},
-	{"CHECK: -1 dx, iq", "CHECK(dx,iq): -1", "12-1: DX skills, DX, IQ, resist IQ, Traps, Light, mental stun"},
+	{"CHECK: -2 dx", "CHECK(dx,!attack): -2", "12-2: DX skills, DX"},
+	{"CHECK: -1 dx, iq", "CHECK(dx,iq,!attack): -1", "12-1: DX skills, DX, IQ, resist IQ, Traps, Light, mental stun"},
 	{"CHECK: +2 resistance", "CHECK(resistance): +2", "12+2: resist Will, resist IQ"},
 	{"CHECK: +1 skill, spell", "CHECK(skill, spell): +1", "12+1: abilities, Light"},
 	{"CHECK: disabled", "CHECK: disabled", "disabled: injury rolls, attributes, abilities, defenses, attacks, resist Will, resist IQ, Light, Innate Attack, Other"},
@@ -332,7 +332,7 @@ local examples = {
 	{"IF: Kneeling; ATK: +1", "ATK: +1 IF Kneeling", "12+1: attacks"},
 	{"IF: !Prone; DEF: +1; ELSE; DEF: -1", "DEF: +1 IF !Prone; DEF: -1 IF Prone", "9+1: defenses"},
 	{"IFT: CUSTOM(Undead); ATK: +1", "ATK: +1 IFT CUSTOM(Undead)", "12+1: attacks"},
-	{"IF: CUSTOM(Undead) OR !Physical Stun; CHECK: +1 dx", "CHECK(dx): +1 IF CUSTOM(Undead) OR !Physical Stun", "12+1: DX skills, DX"},
+	{"IF: CUSTOM(Undead) OR !Physical Stun; CHECK: +1 dx", "CHECK(dx,!attack): +1 IF CUSTOM(Undead) OR !Physical Stun", "12+1: DX skills, DX"},
 	{"ATK: +1; AFTER; ATK: -1", "ATK(attack): +1; AFTER; ATK: -1", "12+1: attacks"},
 }
 
@@ -390,7 +390,7 @@ local same = {
 	{"DR(torso)(cut,imp): +4", "DR(torso)(imp,cut): 4"},
 	{"DR(skull): +1; DR(torso)(cut): +1", "DR(torso)(cut): 1; DR(skull): 1"},
 	{"ATK (melee) : +2", "ATK: +2 melee"},
-	{"CHECK(dx,iq,will,per,attack,ability,!resistance,!recovery): -1", "CHECK: -1 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -1"},
+	{"CHECK(dx,iq,will,per,ability,!resistance,!recovery): -1", "CHECK: -1 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -1"},
 	{'ATK("Melee"): +2', ""}, {'DR("torso"): 2', ""}, {'CHECK("skill"): 2', ""},
 	{'CHECK("Karate"): 1', 'SKILL("Karate"): 1; DEF("Karate"): 1'},
 	{'SKILL("Guns"): +1', 'SKILL("Guns (Pistol, Rifle)"): +1'},
@@ -407,6 +407,11 @@ local same = {
 for _,pair in ipairs(same) do
 	assert(describe(pair[1]) == describe(pair[2]), pair[1] .. " -> " .. describe(pair[1]) .. " / " .. describe(pair[2]))
 end
+local getModeAttribute = CharCombatManager.getModeAttribute
+CharCombatManager.getModeAttribute = function() return "HT" end
+assert(describe("Shock; " .. DataCommon.DX_IQ_PENALTY .. "-1") == "12-1: DX and IQ" and describe("CHECK(ht)(attack): 1") == "12+1: attacks")
+CharCombatManager.getModeAttribute = getModeAttribute
+assert(describe("CHECK(dx)(attack): 1") == "12+1: attacks")
 local withIf = 'SKILL: +1 What if'
 assert(parse(withIf).tCondition == nil and parse(withIf).remainder[1] == "What if")
 assert(parse('SKILL("What if"): +1').tCondition == nil and parse('SKILL("What IF"): +1').remainder[1] == "What IF")

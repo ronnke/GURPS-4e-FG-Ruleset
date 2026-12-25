@@ -249,6 +249,7 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 - `nil` from `ActionInjury.getRollMode` means the GM's Off, which drops the check. A player's Off is `hold`. The two must stay distinct.
 - Condition group names are case-sensitive.
 - Names in a roll's descriptors go in `tNames`. A name left among the plain descriptors can match a keyword.
+- An attack's attribute goes in `tBracketWords`, which only bracket filters read. Effects in the earlier form pair `CHECK: -4 dx` with `ATK: -4`, and would count twice on an attack.
 - Work out an effect's `on use` parts before spending its use. A one-roll effect is deleted straight after.
 - Costs with dice wait for every cost die of that timing. Take nothing before then.
 - Never move or renumber damage rows. Waiting effect dice refer to their paths.

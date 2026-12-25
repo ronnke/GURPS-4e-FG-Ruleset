@@ -354,21 +354,28 @@ function getBestDefault(nodeChar, sName, sDefaults)
 	return nBest, sBasis;
 end
 
-function getTechniqueAttribute(nodeTechnique)
-	local nodeAbility, tVisited = nodeTechnique, {};
-	while nodeAbility and not tVisited[DB.getPath(nodeAbility)] do
-		tVisited[DB.getPath(nodeAbility)] = true;
-		local tType = CharAbilityManager.getBasisAndDiffFromType(DB.getValue(nodeAbility, "type", ""));
+function getStatAttribute(tStat)
+	local tVisited = {};
+	while tStat do
+		if tStat.statType == "attribute" then
+			return _tBasisNames[tStat.name];
+		end
+		local sPath = DB.getPath(tStat.node);
+		if tVisited[sPath] then
+			return nil;
+		end
+		tVisited[sPath] = true;
+		local tType = CharAbilityManager.getBasisAndDiffFromType(DB.getValue(tStat.node, "type", ""));
 		if not tType or (tType.basis ~= TECHNIQUE_BASIS) then
 			return tType and tType.basis;
 		end
-		local _,tStat = getBestDefaultStat(DB.getChild(nodeAbility, "...."), DB.getValue(nodeAbility, "name", ""), DB.getValue(nodeAbility, "defaults", ""));
-		if tStat and (tStat.statType == "attribute") then
-			return _tBasisNames[tStat.name];
-		end
-		nodeAbility = tStat and tStat.node;
+		tStat = select(2, getBestDefaultStat(DB.getChild(tStat.node, "...."), DB.getValue(tStat.node, "name", ""), DB.getValue(tStat.node, "defaults", "")));
 	end
 	return nil;
+end
+
+function getAbilityAttribute(nodeAbility)
+	return CharAbilityManager.getStatAttribute({ node = nodeAbility });
 end
 
 function isBasedOnAbility(nodeChar, sName, sNameToFind, tVisited)

@@ -15,6 +15,7 @@ local _tPCAbilityLists = { "skilllist", "spelllist", "powerlist", "otherlist" };
 local _tNPCAbilityLists = { "abilitieslist" };
 
 local ROUNDING_TOLERANCE = 0.000001;
+local DEFAULT_ATTACK_ATTRIBUTE = "DX";
 
 local _bSettingBasicDamage = false;
 local _bBasicDamageChanged = false;
@@ -80,7 +81,7 @@ function getWeaponSkillLevel(nodeActor, sSkill, tStats)
 	if not nodeActor or ((sSkill or "") == "") then
 		return nil;
 	end
-	local nBest, sBest = nil, nil;
+	local nBest, sBest, tBest = nil, nil, nil;
 	for _,sAlternative in ipairs(StringManager.split(sSkill, ",", true)) do
 		local sName, nMod = CharAbilityManager.splitAbilityModifier(sAlternative);
 		local tStat = tStats and tStats[sName];
@@ -94,11 +95,17 @@ function getWeaponSkillLevel(nodeActor, sSkill, tStats)
 			local bAttributeDefault = nMod and (tStat.statType == "attribute");
 			local nLevel = (bAttributeDefault and math.min(tStat.level, CharAbilityManager.ATTRIBUTE_DEFAULT_MAX) or tStat.level) + (nMod or 0);
 			if not nBest or (nLevel > nBest) then
-				nBest, sBest = nLevel, sName;
+				nBest, sBest, tBest = nLevel, sName, tStat;
 			end
 		end
 	end
-	return nBest, sBest;
+	return nBest, sBest, tBest;
+end
+
+function getModeAttribute(nodeMode)
+	local sSkill = nodeMode and DB.getValue(nodeMode, "skill", "") or "";
+	local _, _, tStat = CharCombatManager.getWeaponSkillLevel(CharCombatManager.getModeActor(nodeMode), sSkill);
+	return CharAbilityManager.getStatAttribute(tStat) or DEFAULT_ATTACK_ATTRIBUTE;
 end
 
 function modeNamesSkill(sModeSkill, sName)

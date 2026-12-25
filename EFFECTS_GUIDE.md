@@ -138,22 +138,24 @@ All tags in this table accept a number, `x`, `/` or `=`. All except `INIT` and `
 |---|---|
 | Direct DX rolls only | `DX: -2` |
 | DX-based skills only | `SKILL(dx): -2` |
-| Direct DX rolls and all ability rolls that identify DX as their governing attribute | `CHECK(dx): -2` |
-| DX rolls, DX-based abilities and attacks at −4, as in the Grappled preset | `CHECK(dx,attack): -4` |
-| Everything that depends on DX or IQ, as in the Shock preset | `CHECK(dx,iq,will,per,attack,ability,!resistance,!recovery): -1` |
+| Direct DX rolls, and abilities and attacks based on DX | `CHECK(dx): -2` |
+| The same, plus every other attack, at −4, as in the Grappled preset | `CHECK(dx,attack): -4` |
+| Everything that depends on DX or IQ, as in the Shock preset | `CHECK(dx,iq,will,per,ability,!resistance,!recovery): -1` |
 
 Combining `DX: -2` and `CHECK(dx): -2` would give −4 on a direct DX roll.
 
 | Keyword | What it matches in `CHECK` |
 |---|---|
-| `dx` | DX rolls and abilities based on DX |
-| `iq` | IQ rolls and abilities based on IQ |
-| `will`, `per` | Will or Per rolls and abilities based on them. `iq` does not include them. |
-| `attack` | All attacks. `dx` does not include them. |
+| `dx` | DX rolls, and abilities and attacks based on DX |
+| `iq` | IQ rolls, and abilities and attacks based on IQ |
+| `will`, `per` | Will or Per rolls, and abilities and attacks based on them. `iq` does not include them. |
+| `attack` | All attacks |
 | `tech` | All techniques |
 | `ability` | All NPC Abilities. Their sheet does not record an attribute, so `dx` and `iq` do not include them. |
 
 A PC's technique counts as the attribute of the skill it is based on, so `dx` includes Feint (Karate). If it has several defaults, the best one decides. A technique with no usable default matches only `tech`.
+
+An attack counts as the attribute of the skill named in its **Skill** field. If the field lists several, the one giving the best level decides. The attack counts as DX when the field is empty, its skill is not on the sheet or the skill has no attribute, as with NPC Abilities. For attacks alone, write `CHECK(dx)(attack): -2`.
 
 Rolls to resist or recover count unless you add `!resistance,!recovery`.
 
@@ -499,12 +501,12 @@ The GM option **GURPS: Apply Automatic Conditions** is on by default. Check the 
 
 | When | What the ruleset adds |
 |---|---|
-| HP injury | Shock through the end of the next turn. For a −2 penalty the text is `Shock; CHECK(dx,iq,will,per,attack,ability,!resistance,!recovery): -2`. Automatic shock combines with existing shock up to −4. Manual copies have no cap. |
+| HP injury | Shock through the end of the next turn. For a −2 penalty the text is `Shock; CHECK(dx,iq,will,per,ability,!resistance,!recovery): -2`. Automatic shock combines with existing shock up to −4. Manual copies have no cap. |
 | Below one-third FP | `Fatigued; ST: /2 [up]` |
 | Below one-third HP or FP | `Half Move & Dodge; MOVE: /2 [up]; DEF(dodge): /2 [up]`. Crossing both thresholds gives one effect. |
 | At or below −5×HP or −10×HP | `Dead; SKIPTURN` or `Destroyed; SKIPTURN` respectively |
 
-**What Shock, Tipsy and Drunk affect.** They lower DX, IQ, Will and Per rolls, skills and techniques based on any of these, NPC Abilities and attacks. Active defenses, stun recovery and the opposing roll in a **Resistance** contest take no penalty (B421). Two cases need the modifier box:
+**What Shock, Tipsy and Drunk affect.** They lower DX, IQ, Will and Per rolls, skills, techniques and attacks based on any of these, and NPC Abilities. An attack based on ST or HT takes no penalty. Active defenses, stun recovery and the opposing roll in a **Resistance** contest take no penalty (B421). Two cases need the modifier box:
 
 - Add the penalty back yourself for a Fright Check, or when a character resists something without a **Contest** step. The ruleset cannot tell those from other rolls against the same attribute.
 - NPC Abilities do not record an attribute, so all of them take the penalty. Add it back for the few based on HT, such as Running.
@@ -711,6 +713,7 @@ Effects written before brackets keep working. In that form the filters follow th
 
 - Commas still mean “or” and `!` still excludes. There is no way to write “and.”
 - A misspelled filter matches nothing and shows no warning.
+- `CHECK: -4 dx` leaves out attacks, so `CHECK: -4 dx; ATK: -4` lowers each attack once. In bracket form that is `CHECK(dx,!attack): -4; ATK: -4`, or simply `CHECK(dx,attack): -4`.
 - A condition at the end of a part must use capitals, as in `ATK: +2 melee IF Prone`, so that names containing “if” keep working.
 - Built-in effects already on a combatant keep their text and still work. Adding the same built-in effect again replaces the earlier copy and starts its own duration. Effects with `STACK` are left alone, so an earlier Shock, Aim or Deceptive Attack adds to a new one.
 

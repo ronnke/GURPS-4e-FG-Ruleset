@@ -169,8 +169,31 @@ do
 	DB.setValue(feint, "defaults", "string", "Sweep")
 	local sweep = add(pc, "skilllist", { name = "Sweep", type = "Tech/A", defaults = "Feint", points = 1 })
 	assert(getFilters(sweep) == "skill,Tech", "techniques based on each other have no attribute")
-	ActionsManagerGURPS4e.applyEffectModifiers = oldApply
 	print("PASS effects see the attribute behind a technique, through other techniques and with its best default")
+
+	local word
+	ActionsManagerGURPS4e.applyEffectModifiers = function(_, _, _, _, tDescriptors) word = tDescriptors.tBracketWords[1] end
+	local function getAttackWord(node, skill)
+		local mode = record(DB.createChild(resolve(node, "combat.meleecombatlist.id-1.meleemodelist", true)), { name = "Any", skill = skill })
+		ActionsManagerGURPS4e.applyAttackEffects(node, nil, { sNode = DB.getPath(mode) }, "melee")
+		return word
+	end
+	add(pc, "skilllist", { name = "Arm Lock", type = "Tech/A", defaults = "Karate", points = 1 })
+	add(pc, "powerlist", { name = "Bolt", type = "IQ/H", points = 4 })
+	add(pc, "otherlist", { name = "Breath", otherlevel = 13 })
+	for skill,attribute in pairs({
+		["Karate"] = "DX", ["Swimming"] = "HT", ["Bolt"] = "IQ", ["Telekinesis"] = "Will", ["Arm Lock"] = "DX", ["ST"] = "ST", ["Per-1"] = "Per",
+		["Swimming-9, DX-5"] = "DX", ["Breath"] = "DX", ["Missing"] = "DX", [""] = "DX",
+	}) do
+		assert(getAttackWord(pc, skill) == attribute, skill .. ": " .. word)
+	end
+	local npc = actor("npc.id-10", 12)
+	add(npc, "abilitieslist", { name = "Bite", level = 14 })
+	assert(getAttackWord(npc, "Bite") == "DX" and getAttackWord(npc, "HT") == "HT")
+	ActionsManagerGURPS4e.applyAttackEffects(pc, nil, {}, "melee")
+	assert(word == "DX")
+	ActionsManagerGURPS4e.applyEffectModifiers = oldApply
+	print("PASS effects see the attribute behind an attack's skill, and DX when the sheet does not say")
 end
 
 do

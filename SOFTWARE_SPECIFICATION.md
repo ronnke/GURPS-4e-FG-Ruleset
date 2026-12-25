@@ -76,8 +76,8 @@ The GM can also turn these on. Both are off by default.
 
 ### Injury effects and rolls (B419–423)
 
-- Shock gives −1 to DX, IQ and attacks for each HP lost, up to −4, through the end of the next turn. At 20 HP or more it is −1 for each full HP/10.
-- The DX and IQ penalties of Shock, Tipsy and Drunk also lower Will, Per, and every skill based on DX, IQ, Will or Per. A technique counts as the attribute of its best default, followed through the skill it is based on. They lower all NPC Abilities, which record no attribute. Active defenses and the opposing roll in a Resistance contest are exempt, as defensive reactions (B421). So is stun recovery, which uses basic IQ or unmodified Will (B360, B393).
+- Shock gives −1 to DX and IQ for each HP lost, up to −4, through the end of the next turn. At 20 HP or more it is −1 for each full HP/10.
+- The DX and IQ penalties of Shock, Tipsy and Drunk also lower Will, Per, and every skill based on DX, IQ, Will or Per. A technique counts as the attribute of its best default, followed through the skill it is based on. An attack counts as the attribute of its weapon skill, or DX when the sheet does not say, as combat skills are DX-based (B167). They lower all NPC Abilities, which record no attribute. Active defenses and the opposing roll in a Resistance contest are exempt, as defensive reactions (B421). So is stun recovery, which uses basic IQ or unmodified Will (B360, B393).
 - Below one-third of HP or FP, Move and Dodge are halved, rounding up. Below one-third of FP, ST is also halved.
 - A knockdown roll against HT follows a major wound, or a head or vitals hit that causes shock. After a major wound it takes −10 for the skull or an eye, −5 for the face or vitals, and optionally −5 for the groin. Failure stuns and knocks down. Failure by 5 or more, or a critical failure, causes unconsciousness.
 - At 0 HP or less, acting needs a HT roll at −1 for each full multiple of HP below zero. Attacks, defenses, abilities, posture changes and movement all count as acting. Doing nothing needs no roll.

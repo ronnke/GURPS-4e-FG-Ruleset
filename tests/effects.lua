@@ -251,7 +251,7 @@ do
 	EffectManager.addEffectByTable = function(_, r) text = r.sName end
 	nodes = {}
 	InjuryManager.applyShock(actor, 3)
-	assert(text == "Shock; CHECK(dx,iq,will,per,attack,ability,!resistance,!recovery): -3")
+	assert(text == "Shock; CHECK(dx,iq,will,per,ability,!resistance,!recovery): -3")
 	for _,case in ipairs({{"Shock; CHECK: -1 dx, iq; ATK: -1", 3}, {"Shock; CHECK: -3 dx, iq; ATK: -3", 4}, {text, 4}}) do
 		local old, total = unpack(case)
 		nodes, removed = {{label=old, path=old}}, nil

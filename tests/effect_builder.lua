@@ -223,7 +223,7 @@ end
 -- Text in the new form survives a rebuild
 for _,text in ipairs({
 	"ATK(melee,ranged)(\"Broadsword\",\"Axe/Mace\"): +2",
-	"CHECK(dx,iq,will,per,attack,ability,!resistance,!recovery): -1",
+	"CHECK(dx,iq,will,per,ability,!resistance,!recovery): -1",
 	"DEF(parry)(!unbalanced)(self): +1 IFT Prone",
 	"ATK(!self): -2 IF !Physical Stun AND Shock",
 	"DMG(cut)(\"Longsword\"): +1d [up]",
@@ -259,6 +259,7 @@ for old,new in pairs({
 	["Ward; IMMUNE: shock, stun"] = "Ward; IMMUNE(shock,stun)",
 	["Drill; SKILL: +1 Broadsword"] = "Drill; SKILL(\"Broadsword\"): +1",
 	["Style; DEF: +1 parry, self; IF: Prone; ATK: -4 melee"] = "Style; DEF(parry)(self): +1; IF: Prone; ATK(melee): -4",
+	["Grab; CHECK: -4 dx; ATK: -4"] = "Grab; CHECK(dx,!attack): -4; ATK: -4", ["Grab; CHECK: -4 dx, attack"] = "Grab; CHECK(dx,attack): -4",
 	["New; ATK(melee): +2; note"] = "New; ATK(melee): +2; note",
 }) do
 	local text, warned = convert(old)
@@ -268,6 +269,10 @@ local unclear, warned = convert("Drill; SKILL: +1 Broadsword, Shortsword; DEF: +
 assert(unclear == "Drill; SKILL: +1 Broadsword, Shortsword; DEF(parry): +1" and warned:find("Check the names", 1, true), unclear .. warned)
 unclear, warned = convert("Odd; DR: 2 dodge")
 assert(unclear == "Odd; DR: 2 dodge" and warned:find("was left alone", 1, true), unclear .. warned)
+for _,text in ipairs({"Odd; CHECK: -1 dx, melee", "Odd; CHECK: -1 !dx", "Odd; CHECK: -1 attack, !dx", "Odd; CHECK: -1 dx, Broadsword"}) do
+	unclear, warned = convert(text)
+	assert(unclear == text and warned ~= "", unclear .. warned)
+end
 print("PASS Convert rewrites the earlier form and leaves unclear parts alone")
 
 for text,words in pairs({

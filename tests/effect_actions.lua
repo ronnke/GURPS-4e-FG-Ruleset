@@ -279,7 +279,7 @@ for _,case in ipairs({
 	{"DEF(parry): +2; COST: 1 fp on use", {defend}, 10}, {"DEF: disabled; COST: 1 fp on use", {defend}, 10}, {"DEF: +2 IF Prone; COST: 1 fp on use", {defend}, 10},
 	{"DEF: +2; COST: 1 fp on use IF Prone", {defend}, 10}, {"DEF: +2; COST: 1 fp on use IFT !Prone", {defend}, 9}, {"DR: +2; COST: 1 fp on use", {defend, attack}, 10},
 	{"COST(defense): 1 fp on use", {defend, attack}, 9}, {"COST(attack)(melee): 1 fp on use", {defend, attack, kick}, 8}, {'COST(attack,!"Kick"): 1 fp on use', {attack, kick}, 9},
-	{'COST(attack)("Broadsword"): 1 fp on use', {attack, kick, damage}, 9}, {"COST(dx,attack): 1 fp on use", {attack, defend, test("SKILL", "Stealth", "DX"), test("SKILL", "Traps", "IQ")}, 8},
+	{'COST(attack)("Broadsword"): 1 fp on use', {attack, kick, damage}, 9}, {"COST(dx): 1 fp on use", {attack, defend, test("SKILL", "Stealth", "DX"), test("SKILL", "Traps", "IQ")}, 8},
 	{"DMG: +1; COST: 1 fp on use", {damage, attack}, 9}, {"CHECK: +1; COST(attribute): 1 fp on use; COST: 1 fp on use", {test("ATTRIBUTE", "ST")}, 8},
 	{"HT: +1; COST: 1 fp on use", {injury("knockdown"), injury("death"), injury("consciousness")}, 10}, {"COST(ht,!stun): 1 fp on use", {injury("knockdown"), injury("stun"), test("ATTRIBUTE", "HT")}, 9},
 	{"HT: +1; COST: 1 fp on use", {injury("stun")}, 9}, {"COST(!self): 1 fp on use", {attack}, 9}, {"COST(self): 1 fp on use", {attack}, 10},

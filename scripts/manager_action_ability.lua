@@ -79,7 +79,7 @@ function applyEffects(rSource, rTarget, rRoll)
 			table.insert(tDescriptors, sAttribute);
 		end
 		if nodeAbility and not rRoll.sAttribute then
-			table.insert(tDescriptors, CharAbilityManager.getTechniqueAttribute(nodeAbility));
+			table.insert(tDescriptors, CharAbilityManager.getAbilityAttribute(nodeAbility));
 		end
 	end
 	if rRoll.bResistance then
