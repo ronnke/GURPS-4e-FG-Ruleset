@@ -38,7 +38,7 @@ Managers that extend a CoreRPG manager end in `GURPS4e`. Others have plain names
 | | ActionInjury, InjuryRollQueueManager, InjuryRollPendingManager, ConsciousnessManager | Follow-up rolls, their routing, and actions held for consciousness |
 | Actions | AbilityActionManager, AbilitySequenceManager, SequenceThrowManager | Steps and their editor, running sequences, and follow-up dice thrown by players |
 | Contests | ContestManager, ActionContest, ContestPromptManager | Contest rules, contest rolls, and the shared player prompt dialog |
-| Support | RequestManager, VersionManagerGURPS4e, EffectMigrationManager, RecordShareManagerGURPS4e, PartyManagerGURPS4e and small helpers | Request IDs and ownership, migrations and saved effect text, sharing, party sheet |
+| Support | RequestManager, VersionManagerGURPS4e, RecordShareManagerGURPS4e, PartyManagerGURPS4e and small helpers | Request IDs and ownership, migrations, sharing, party sheet |
 
 ## Data model
 
@@ -90,7 +90,7 @@ Request details and running sequences live in host memory. Reloading drops them,
 
 ### Migrations
 
-`VersionManagerGURPS4e` holds one step per data version, currently 3 to 13, and runs them when a campaign loads or a character is imported. The current version is `release` on the root of `base.xml`. A format change needs a new step, a new release number and a new column in the `history` table of `tests/campaigns.lua`, which converts a campaign from every older version and opens it twice. Runtime code reads only the current format, so conversions stay in the migrations. `EffectMigrationManager` rewrites effect text for version 13. That step refreshes the built-in effects first, because a built-in effect whose text has changed counts as the GM's own copy.
+`VersionManagerGURPS4e` holds one step per data version, currently 3 to 12, and runs them when a campaign loads or a character is imported. The current version is `release` on the root of `base.xml`. A format change needs a new step, a new release number and a new column in the `history` table of `tests/campaigns.lua`, which converts a campaign from every older version and opens it twice. Runtime code reads only the current format, so conversions stay in the migrations.
 
 ## Main flows
 

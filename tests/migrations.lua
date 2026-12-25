@@ -5,7 +5,6 @@ DB = {
 	getType = function(field) return type(field) == "table" and "formattedtext" or type(field) end,
 	getValue = function(node, key, default) return node[key] or default end,
 	getChildList = function(node, key)
-		if not key then return {} end
 		scans[key] = (scans[key] or 0) + 1
 		return node[key] or {}
 	end,

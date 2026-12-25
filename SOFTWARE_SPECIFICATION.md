@@ -163,7 +163,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 
 ### Effects
 
-- EFFECTS_GUIDE.md defines the syntax and results. Loading a campaign converts its saved effects and action steps to this syntax with the same results, except that unedited built-in effects take their current text and modifiers. Older syntax has no other support. The tags `HEAL` and `@HEAL` have no replacement and stay as plain text.
+- EFFECTS_GUIDE.md defines the syntax and results. Effects saved by a released version must keep their meaning.
 - Filters go in brackets after the tag. A comma means "or", a second bracket means "and" and `!` excludes. Unquoted words are keywords and quoted words are names.
 - Capitals never matter, except that a tag without capitals or brackets needs a clear amount, so that notes such as `Move: 6` stay notes.
 - A part that cannot be read never applies and keeps its text. Chat reports it when the effect is added, with the effect's own privacy.

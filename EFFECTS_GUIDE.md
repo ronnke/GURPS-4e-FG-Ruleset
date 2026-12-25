@@ -736,7 +736,7 @@ Choose **Self** or **Targets** separately for each Cost, Gain, Damage or Effect 
 
 ## Effects from test builds
 
-Test builds of v3.20.0 wrote filters after the amount and used some tags that have been removed. Opening a campaign updates its effects and its characters' action steps. Hotkeys, modules and extensions are not updated, so change these by hand.
+Test builds of v3.20.0 wrote filters after the amount and used some tags that have been removed. These no longer work, and opening a campaign does not change them. Rewrite them by hand.
 
 | Earlier form | Write instead |
 |---|---|

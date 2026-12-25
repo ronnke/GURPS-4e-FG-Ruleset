@@ -379,7 +379,7 @@ print("PASS an injury causes Shock, a death roll at each multiple of HP below ze
 -- Each row is one stored value: the value, then where each data version from there on kept it. Column 2 is any version before 3.
 -- A path ending in "!" holds the value as text, and {path, value} holds another value. The last column is what the migrations must produce.
 -- A new migration step needs a column for the version that it converts to. Version 3 is the oldest that the specification supports.
-local OLDEST, NEWEST = 2, 13
+local OLDEST, NEWEST = 2, 12
 local history = {
 	["charsheet.id-00001"] = {
 		{"Hero", [2]="name"},
@@ -482,11 +482,6 @@ local history = {
 		{-15, [2]="points_cost_totals.total_disads_points", [3]="pointtotals.disads"}, {-2, [2]="points_cost_totals.total_quirks_points", [3]="pointtotals.quirks"},
 		{4, [2]="points_cost_totals.total_skills_points", [3]="pointtotals.skills"}, {1, [2]="points_cost_totals.total_spells_points", [3]="pointtotals.spells"},
 		{10, [2]="points_cost_totals.total_powers_points", [3]="pointtotals.powers"}, {134, [2]="points_cost_totals.total_points", [3]="pointtotals.totalpoints"},
-		-- Action steps, which started in version 12
-		{"effect", since=12, [12]="combat.actionlist.id-00001.gurpsactions.id-00001.type"},
-		{"Rage; ATK(melee): +2", since=12, [12]={"combat.actionlist.id-00001.gurpsactions.id-00001.expression", "Rage; ATK: +2 melee"}, [13]="combat.actionlist.id-00001.gurpsactions.id-00001.expression"},
-		{"gain", since=12, [12]={"abilities.skilllist.id-00001.combataction.gurpsactions.id-00001.type", "heal"}, [13]="abilities.skilllist.id-00001.combataction.gurpsactions.id-00001.type"},
-		{"1d hp", since=12, [12]={"abilities.skilllist.id-00001.combataction.gurpsactions.id-00001.expression", "1d"}, [13]="abilities.skilllist.id-00001.combataction.gurpsactions.id-00001.expression"},
 		{7, [2]="points_cost_totals.unspent_points", [3]="pointtotals.unspentpoints", [11]="pointtotals.unspent", [12]="pointtotals.unspentpoints"},
 	},
 	-- An orc with 4 of 14 HP left. The Half Move/Dodge box kept its halved values in the ordinary fields.
@@ -502,20 +497,15 @@ local history = {
 		{4, [2]="effects.id-00004.duration"}, {"hour", [2]={"effects.id-00004.units", "hr"}, [11]="effects.id-00004.expiration"},
 		{5, [2]="effects.id-00005.duration"}, {"day", [2]={"effects.id-00005.units", "day"}, [11]="effects.id-00005.expiration"},
 		{0, [2]="effects.id-00006.duration"}, {"perm", [2]={"effects.id-00006.units", "sec"}, [11]="effects.id-00006.expiration"},
-		{"Rage; ATK(melee): +2", [2]={"effects.id-00002.label", "Rage; ATK: +2 melee"}, [13]="effects.id-00002.label"},
-		{"Tipsy; CHECK(dx,iq,will,per,ability,!resistance,!recovery): -1", [2]={"effects.id-00003.label", "Tipsy; CHECK: -1 dx, iq; ATK: -1"}, [13]="effects.id-00003.label"},
-		{"gain", since=12, [12]={"traits.combataction.gurpsactions.id-00001.type", "heal"}, [13]="traits.combataction.gurpsactions.id-00001.type"},
+		{"Rage; ATK: +2 melee", [2]="effects.id-00002.label"},
+		{"Tipsy; CHECK: -1 dx, iq; ATK: -1", [2]="effects.id-00003.label"},
 		{"Bless; ATK: +1", [2]="effects.id-00001.label"}, {"on", [2]="effects.id-00001.status", [11]=false},
 	},
 	["combattracker.effects.id-00001"] = {
-		{"Fog; ATK(ranged): -1", [2]={"label", "Fog; ATK: -1 ranged"}, [13]="label"}, {180, [2]={"duration", 3}, [11]="duration"}, {"end", [2]={"units", "min"}, [11]="expiration"},
+		{"Fog; ATK: -1 ranged", [2]="label"}, {180, [2]={"duration", 3}, [11]="duration"}, {"end", [2]={"units", "min"}, [11]="expiration"},
 	},
 	-- Library effects keep the unit for the next time they are used.
-	["npc.id-00001"] = {
-		{"effect", since=12, [12]="combat.actionlist.id-00001.gurpsactions.id-00001.type"},
-		{"Bite; COST: 1 fp on turn", since=12, [12]={"combat.actionlist.id-00001.gurpsactions.id-00001.expression", "Bite; FATO: 1"}, [13]="combat.actionlist.id-00001.gurpsactions.id-00001.expression"},
-	},
-	["effects.id-00001"] = {{"Ward; IMMUNE(tox)", [2]={"label", "Ward; IMMUNE: tox"}, [13]="label"}, {2, [2]="duration"}, {"end", [2]={"units", "min"}, [11]="expiration"}, {"minute", [11]="unit"}, {"on", [2]="status", [11]=false}},
+	["effects.id-00001"] = {{"Ward; IMMUNE: tox", [2]="label"}, {2, [2]="duration"}, {"end", [2]={"units", "min"}, [11]="expiration"}, {"minute", [11]="unit"}, {"on", [2]="status", [11]=false}},
 	["effects.id-00002"] = {{10, [2]="duration"}, {"end", [2]={"units", "sec"}, [11]="expiration"}, {"", [11]="unit"}},
 	["effects.id-00003"] = {{3, [2]="duration"}, {"incend", [2]={"units", "sec+"}, [11]="expiration"}, {"", [11]="unit"}},
 	["effects.id-00004"] = {{4, [2]="duration"}, {"hour", [2]={"unit", "hr"}, [11]="unit"}},
@@ -579,30 +569,3 @@ for version = OLDEST, NEWEST - 1 do
 	assert(backups == 1 and dump(root) == converted, "version " .. version .. ": opening the converted campaign again changed it")
 end
 print("PASS campaigns of every older data version convert completely after one backup and open unchanged the next time")
-
---
--- Built-in effects in an older campaign
---
-
-local presets, oldPresets = DataCommon.effectpresets, UtilityManager.copyDeep(DataCommon.effectpresets)
-oldPresets.bound.sName = "Bound; MOVE: =0; DEF: =0"
-oldPresets.mighty_blow.sName = "Mighty Blow; DMG(melee): +2; COST: 1 fp"
-newDatabase()
-DB.createNode("effects")
-DataCommon.effectpresets = oldPresets
-EffectPresetManager.refreshEffects()
-local count = #DB.getChildList("effects")
-DB.setValue(DB.createChild("effects"), "label", "string", "Rage; ATK: +2 melee")
-DataCommon.effectpresets = presets
-print = function() end
-load(dataVersion - 1)
-print = console
-EffectPresetManager.refreshEffects()
-local labels = {}
-for _,node in ipairs(DB.getChildList("effects")) do
-	local label = DB.getValue(node, "label")
-	assert(not labels[label], label .. " is listed twice")
-	labels[label] = true
-end
-assert(#DB.getChildList("effects") == count + 1 and labels["Rage; ATK(melee): +2"] and labels["Bound"] and labels[presets.mighty_blow.sName])
-print("PASS built-in effects take their new text once when an older campaign opens, and the GM's own effects are converted")

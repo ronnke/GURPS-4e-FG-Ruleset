@@ -391,44 +391,6 @@ for _,example in ipairs(examples) do
 end
 print("PASS " .. #examples .. " examples of bracket filters change the recorded rolls, in capitals or not, and keep their text")
 
--- Effects saved by data version 12, which put filters after the amount
-local convert = EffectMigrationManager.convertEffect
-for _,example in ipairs(examples) do
-	local text = convert(example[1])
-	assert(describe(text) == example[3] and convert(text) == text, example[1] .. " -> " .. text .. " -> " .. describe(text))
-end
-for old,new in pairs({
-	["Rage; ATK: +2 melee; DEF: -2"] = "Rage; ATK(melee): +2; DEF: -2", ["Ward; IMMUNE: shock, stun"] = "Ward; IMMUNE(shock,stun)",
-	["Style; DEF: +1 parry, self; IF: Prone; ATK: -4 melee"] = "Style; DEF(parry)(self): +1; IF: Prone; ATK(melee): -4",
-	["Retreat; DEF: 3 dodge; DEF: 1 parry,block; DEF: 2 fencing,Boxing,Judo"] = "Retreat; DEF(dodge): 3; DEF(parry,block): 1; DEF(fencing,\"Boxing\",\"Judo\"): 2",
-	["DEF: =Karate/2+3 parry"] = "DEF(parry): =Karate/2+3", ["DEF: =Short Staff parry, block"] = "DEF(parry,block): =Short Staff",
-	["DEF: =(Karate+2)/2 parry"] = "DEF(parry): =(Karate+2)/2", ["DEF: =Karate x2 !parry, self"] = "DEF(!parry)(self): =Karate x2",
-	["ATK: =\"Guns (Pistol)\" ranged"] = "ATK(ranged): =\"Guns (Pistol)\"", ["ATK: =DX sword"] = "ATK(\"sword\"): =DX", ["HT: =Magic Resistance"] = "HT: =Magic Resistance",
-	["ATK: x[MOV] melee"] = "ATK(melee): x[MOV]", ["DR: {_([ST]+[HT])/2_} torso"] = "DR(torso): {_([ST]+[HT])/2_}", ["DMG: 1d +2 cut [up] IF Prone"] = "DMG(cut): 1d +2 [up] IF Prone",
-	["SKILL: -2 !Guns (Pistol, Rifle)"] = "SKILL(!\"Guns (Pistol, Rifle)\"): -2", ["ATK: -2 !Auto Pistol, 9mm, melee"] = "ATK(melee,!\"Auto Pistol, 9mm\"): -2", ["SKILL: +1 What if"] = "SKILL(\"What if\"): +1",
-	["CHECK: -1 dx, attack"] = "CHECK(dx,attack): -1", ["CHECK: -1 !dx"] = "CHECK(!dx)(!attack): -1; CHECK(attack): -1", ["CHECK: -1 dx, melee"] = "CHECK(dx,melee)(!attack): -1; CHECK(melee)(attack): -1",
-	["Feverish Defense; DEF: +2; FPCOST: 1"] = "Feverish Defense; DEF: +2; COST: 1 fp", ["Drain; FATO: 1d"] = "Drain; COST: 1d fp on turn",
-	["Heal; HEALO: 1; HEALO: 2 FP"] = "Heal; GAIN: 1 hp on turn; GAIN: 2 FP on turn", ["Acid; DMGO: 1d-1 cor"] = "Acid; TAKEDMG: 1d-1 cor on turn",
-	["Tipsy; CHECK: -1 dx, iq; ATK: -1"] = g.getConditionEffect("Tipsy").sName, ["On Fire; DMGO: 1d6-1 burn"] = g.getConditionEffect("On Fire").sName, ["Dead; SKIPTURN"] = g.getConditionEffect("Dead").sName,
-	["Mental Stun; RECOVER: Will; SKIPTURN; IF: !Physical Stun; DEF: -4"] = g.getConditionEffect("Mental Stun (Will)").sName,
-	["Bound; MOVE: =0; DEF: =0"] = "Bound", ["Grappled; CHECK(dx): -4; MOVE: =0"] = g.getConditionEffect("Grappled").sName, ["Pinned; MOVE: =0; DEF: disabled"] = g.getConditionEffect("Pinned").sName, ["Mighty Blow; DMG: +2 melee; FPCOST: 1"] = DataCommon.effectpresets.mighty_blow.sName, ["All Out Attack (Strong); DEF: disabled; DMG(melee): +2"] = strong,
-	["Shock; CHECK: -2 dx, iq; ATK: -2; STACK"] = "Shock; CHECK(dx,iq,!attack): -2; ATK: -2; STACK",
-}) do
-	assert(convert(old) == new and convert(new) == new, old .. " -> " .. convert(old))
-end
-for _,text in ipairs({
-	"ATK(melee): +2; note", "Note: a, b", "Move: 6 yards", "HEAL: +2", "Odd; DR: 2 dodge", "ATK(mele): +2", "ATK: melee, ranged", "COST: 1 fp on use", "DMGO: 1d", "DEF: /2 [up] IF Kneeling", " Odd ;ATK: +2",
-}) do
-	assert(convert(text) == text, text .. " -> " .. convert(text))
-end
-for _,label in ipairs(labels) do
-	assert(convert(label) == label, label)
-end
-for old,new in pairs({["2"]="2 hp", ["1d + 1 FP"]="1d+1 fp", ["3 fat"]="3 fp", ["2 HP"]="2 HP", [""]="", ["nonsense"]="nonsense"}) do
-	assert(EffectMigrationManager.convertHeal(old) == new, old)
-end
-print("PASS saved effects convert to brackets with the same results, and current effects and notes stay as written")
-
 local same = {
 	{"DR(torso)(cut,imp): +4", "DR(torso)(imp,cut): 4"},
 	{"DR(skull): +1; DR(torso)(cut): +1", "DR(torso)(cut): 1; DR(skull): 1"},

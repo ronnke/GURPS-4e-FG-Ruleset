@@ -22,8 +22,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Locked sheets hide empty action dropdowns in PC **Traits**, **Skills**, **Powers** and **Other**, and NPC **Traits** and **Abilities**. PC spells keep their **Details** arrow if any spell field in the dropdown has a value or a step is configured. Unlock the sheet to see all arrows and edit the steps.
 - Choose **Self** or **Targets** separately for each Cost, Gain, Damage or Effect step. A single sequence can damage several targets and heal the acting character once.
 - Roll steps use the acting character. Sequences leave FP and other resources unchanged unless a **Cost** or **Gain** step or an effect such as `COST: 1 fp` applies.
-- **Cost** and **Gain** steps replace **Heal**. They take from or add to HP, FP, Control Points (`cp`) or a named resource. List pools in priority order, as in `5 "Powerstone1" then "Powerstone2" then fp`. If a cost cannot be paid in full, nothing is taken and the later steps are skipped. Saved Heal steps become Gain steps when the campaign opens.
-- An extension that hooks the `heal` roll type or `ActionHeal` needs updating for `gain` rolls and `ActionPool`.
+- **Cost** and **Gain** steps take from or add to HP, FP, Control Points (`cp`) or a named resource. List pools in priority order, as in `5 "Powerstone1" then "Powerstone2" then fp`. If a cost cannot be paid in full, nothing is taken and the later steps are skipped.
 - **GURPS: Automate Contest Resolution** under **Combat** defaults to **All** for Resistance Rolls, Quick Contests and Regular Contests. **PCs Only** and **NPCs Only** select the initiator. **Off** leaves the contest to the table.
 - **GURPS: Automate Contest Rolls** under **Per User - Settings** defaults to **Off** for everyone, including existing campaigns. **On** rolls immediately. **Prompt** adds a GM Combat Tracker entry or opens the player's roll dialog. To keep the previous routing, choose **On** for the GM and **Prompt** for each player.
 - Players can respond to contests while **Chat: Show GM rolls** is off. The GM's dice stay hidden, and the contest summary follows **Chat: Show results to players**. Explicitly secret rolls, dice tower rolls and contests involving hidden combatants stay with the GM.
@@ -39,7 +38,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - See [Combat actions](EFFECTS_GUIDE.md#combat-actions) for examples and targeting.
 
 ### Effects
-- **Bracket filters:** filters now go in brackets after the tag, as in `ATK(melee): +2`. A comma means "or" and a second bracket means "and", as in `DR(torso)(cut): 4`. Names go in quotes, as in `ATK(melee,!"Kick"): -2`. Filters after the amount, as in `ATK: +2 melee`, are now a mistake.
+- **Bracket filters:** filters now go in brackets after the tag, as in `ATK(melee): +2`. A comma means "or" and a second bracket means "and", as in `DR(torso)(cut): 4`. Names go in quotes, as in `ATK(melee,!"Kick"): -2`. Filters after the amount, as in `ATK: +2 melee`, are a mistake.
 - **Conditions on one part:** end a part with `IF` or `IFT`, as in `DEF: -4 IF !Physical Stun`.
 - **Techniques** count as the attribute of the skill they are based on. `SKILL(dx): -2` now includes Feint (Karate). Shock, Tipsy and Drunk no longer lower techniques based on ST or HT skills.
 - **Attacks** count as the attribute of their weapon skill in bracket filters, or DX when the sheet does not say. `CHECK(dx): -2` includes attacks with Broadsword. Add `!attack` to leave attacks out. Shock, Tipsy and Drunk no longer lower attacks based on ST or HT, and Grappled lowers only attacks based on DX (B370).
@@ -48,8 +47,6 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Your own damage words** in quotes, as in `2d cut "silver"`, now stay on weapon damage and Damage steps too, so `DR("silver"): 2` can match them.
 - **Mistakes** such as `ATK(mele): +2` never apply. Chat says what is wrong when the effect is added.
 - **Built-in effects** use the new form. Apart from the technique and attack changes above, their results are the same.
-- **Removed tags:** `HEAL`, `@HEAL`, `HEALO`, `FATO`, `FPCOST` and `DMGO` are plain text now.
-- **Effects from test builds:** opening a campaign rewrites the filters and removed tags in its effects and action steps, and gives unedited built-in effects their new text. Hotkeys, modules and extensions are not updated. See [Effects from test builds](EFFECTS_GUIDE.md#effects-from-test-builds) for what to write instead.
 - **Check existing effects:** a note written as `COST: 2 fp` now charges FP, and a tag in lower case with a clear amount, such as `def: -4`, now applies.
 - **Extensions and older versions:** an extension that searches effect text for `ATK: +2 melee` will not recognise `ATK(melee): +2`. Effects with brackets do nothing in ruleset versions before v3.20.0.
 - **Roll modifiers:** `ATK`, `DEF`, `DMG`, `INIT`, `REACT`, `CHECK`, attribute tags, `SKILL`, `SPELL`, `POWER` and `OTHER`, plus `@ATK` and `@DEF` for rolls against the bearer. Filter by name, weapon, melee or ranged, and damage type.
