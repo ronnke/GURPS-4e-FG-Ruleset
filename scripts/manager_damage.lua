@@ -58,6 +58,18 @@ local function normalizeMultipliers(s)
 	return s;
 end
 
+local function takeOwnTypes(s)
+	local tOwnTypes = {};
+	s = s:gsub('"([^"]*)"', function(sOwnType)
+		sOwnType = StringManager.trim(sOwnType);
+		if sOwnType ~= "" then
+			table.insert(tOwnTypes, string.format('"%s"', sOwnType:lower()));
+		end
+		return " ";
+	end);
+	return s, tOwnTypes;
+end
+
 local function takeFragmentation(s)
 	local nStart, nEnd = s:find("%b[]");
 	if not nStart then
@@ -97,7 +109,7 @@ local function splitCompactToken(sToken)
 end
 
 local function splitDamageAndTypes(s)
-	local tDamage, tTypes = {}, {};
+	local tDamage, tTypes, tUnread = {}, {}, {};
 	for sToken in s:gmatch("%S+") do
 		local sPrefix, sType;
 		if _tTypeSet[sToken:lower()] then
@@ -112,9 +124,11 @@ local function splitDamageAndTypes(s)
 			table.insert(tTypes, sType);
 		elseif #tTypes == 0 then
 			table.insert(tDamage, sToken);
+		else
+			table.insert(tUnread, sToken);
 		end
 	end
-	return table.concat(tDamage, " "), table.concat(tTypes, " ");
+	return table.concat(tDamage, " "), tTypes, (#tUnread > 0) and table.concat(tUnread, " ") or nil;
 end
 
 local function tidyMultiplier(sDamage)
@@ -147,12 +161,17 @@ function parseDamageString(s)
 	end
 	loadTables();
 
-	local sFragmentation, nDivisor, sDivisor;
+	local sFragmentation, nDivisor, sDivisor, tOwnTypes;
+	s, tOwnTypes = takeOwnTypes(s);
 	s = normalizeMultipliers(normalizeInput(s:match("^([^,]*)") or s));
 	s, sFragmentation = takeFragmentation(s);
 	s, nDivisor, sDivisor = takeArmorDivisor(s);
-	local sDamage, sDamageType = splitDamageAndTypes(s);
+	local sDamage, tTypes, sUnread = splitDamageAndTypes(s);
 	sDamage = tidyMultiplier(sDamage);
+	for _,sOwnType in ipairs(tOwnTypes) do
+		table.insert(tTypes, sOwnType);
+	end
+	local sDamageType = table.concat(tTypes, " ");
 
 	local sResult = sDamage;
 	if sDivisor and (sDivisor ~= "(1)") then
@@ -170,10 +189,12 @@ function parseDamageString(s)
 		nDivisor = nDivisor,
 		sFragmentation = sFragmentation,
 		sDamageType = sDamageType,
+		sUnread = sUnread,
 	};
 end
 
 local function startsDamagePart(s)
+	s = s:gsub('"[^"]*"', "");
 	return (s:find("%d") ~= nil) or (DamageManager.getDamageBase(s) ~= nil);
 end
 

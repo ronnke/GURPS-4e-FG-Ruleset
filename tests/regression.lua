@@ -77,6 +77,7 @@ EffectManagerGURPS4e.registerEffectQueries()
 EffectManagerGURPS4e.registerConditionGroups()
 local active
 DB.getChildCount = function() return 0 end
+DB.getChildList = function() return {} end
 ActorEffectManager = { getCombatantEffectNodes = function() return {} end, getEffectsData = function()
 	return { { sLabel = active, nActive = 1, node = {} } }
 end }

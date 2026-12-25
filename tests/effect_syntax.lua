@@ -347,9 +347,10 @@ for _,label in ipairs(labels) do
 	assert(describe(label) == (builtIn[EffectManager.parseEffect(label)[1]] or ""), label .. " -> " .. describe(label))
 end
 for name,preset in pairs(DataCommon.conditionpresets) do
-	if preset.sOldTags then
+	local tags = preset.tOldTags and preset.tOldTags[#preset.tOldTags]
+	if tags then
 		name = preset.sEffectName or name
-		assert(describe(name .. "; " .. preset.sOldTags) == (builtIn[name] or ""), name)
+		assert(describe(name .. "; " .. tags) == (builtIn[name] or ""), name)
 	end
 end
 for _,preset in pairs(DataCommon.effectpresets) do
@@ -391,6 +392,7 @@ local same = {
 	{"DR(skull): +1; DR(torso)(cut): +1", "DR(torso)(cut): 1; DR(skull): 1"},
 	{"ATK (melee) : +2", "ATK: +2 melee"},
 	{"CHECK(dx,iq,will,per,ability,!resistance,!recovery): -1", "CHECK: -1 dx, iq, will, per, tech, ability, !resistance, !recovery; ATK: -1"},
+	{"ATK: 3 +2 IF !Prone", "ATK: 5"}, {"ATK(melee): 3 -1", "ATK(melee): 2"}, {"DMG(melee): 1d +2 1 IF !Prone", "DMG(melee): 1d+3"}, {"DR: 2 +1 torso IF !Prone", "DR(torso): 3"}, {"ATK: 3 +2 IF Prone", ""},
 	{'ATK("Melee"): +2', ""}, {'DR("torso"): 2', ""}, {'CHECK("skill"): 2', ""},
 	{'CHECK("Karate"): 1', 'SKILL("Karate"): 1; DEF("Karate"): 1'},
 	{'SKILL("Guns"): +1', 'SKILL("Guns (Pistol, Rifle)"): +1'},
@@ -426,6 +428,7 @@ local mistakes = {
 	{"COST: 1", "nopool"}, {"COST: 5 Power Stone", "pool"}, {"COST: 5 fp Power", "then"}, {"COST: 5 fp then", "then"}, {"COST(fp): 1", "afteramount"}, {"TAKEDMG(burn): 1d", "afteramount"},
 	{"COST(attack): 1 fp", "needsuse"}, {"COST(attack): 1 fp on turn", "needsuse"}, {"COST(death): 1 hp on use", "hurtroll"}, {"COST: 1 fp on end", "timing"}, {"COST: -1 fp", "amount"}, {"COST: x2 fp", "amount"},
 	{"COST:", "noamount"}, {"TAKEDMG: 1d", "notype"}, {"TAKEDMG: 1d silver", "type"}, {"TAKEDMG: burn", "amount"},
+	{"TAKEDMG: 1d burn silver", "type"}, {"TAKEDMG: 1d cut, 1d", "notype"}, {"TAKEDMG: 1d cut, 1d silver", "type"}, {"TAKEDMG: 1d cut, silver", "type"},
 }
 for _,mistake in ipairs(mistakes) do
 	local comp = parse(mistake[1])
@@ -446,8 +449,12 @@ local cost = read('COST(attack)(melee,!"Kick"): 1d+1 "Power Stone" then FP on Us
 assert(cost.type == "COST" and cost.sTiming == "use" and #cost.tGroups == 2 and #cost.dice == 1 and cost.mod == 1)
 assert(cost.tPools[1].sName == "Power Stone" and cost.tPools[2].sPool == "FP" and cost.tCondition.type == "IF")
 assert(read("COST: 2 fp").sTiming == "add" and read("GAIN: 1 hp on turn").sTiming == "turn" and read("COST: [IQ/2] fp").bUnresolved)
-assert(read("TAKEDMG: 1d(2) imp on turn").sDamage == "1d(2) imp" and read("TAKEDMG: 6d cr ex on expire").sTiming == "expire")
-assert(read('TAKEDMG: 1d "silver"').sDamage == "1d silver" and read("takedmg: 1d-1 burn on turn").type == "TAKEDMG")
+local function readHits(text)
+	return table.concat(read(text).tHits, "|")
+end
+assert(readHits("TAKEDMG: 1d(2) imp on turn") == "1d(2) imp" and read("TAKEDMG: 6d cr ex on expire").sTiming == "expire")
+assert(readHits('TAKEDMG: 1d "silver"') == '1d "silver"' and readHits('TAKEDMG: 1d cut, 1d "holy" burn, "9mm" on turn') == '1d cut|1d "holy" burn "9mm"')
+assert(read("TAKEDMG: 1d cut, [IQ] burn").bUnresolved and read("takedmg: 1d-1 burn on turn").type == "TAKEDMG")
 assert(parse("Cost: 5 fp").type ~= "COST")
 print("PASS costs, gains and damage read their amount, pools, timing, filters and condition")
 

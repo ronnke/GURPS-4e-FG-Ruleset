@@ -360,27 +360,38 @@ end
 -- Built-in effects with new text
 --
 
+local function getSavedText(sEffect)
+	local rEffect = { sName = sEffect };
+	EffectManager.onEffectEvalTagBonusCombine(rEffect);
+	return rEffect.sName;
+end
+
 function registerOldText()
 	_tOldText = {};
+	local function addOldText(sNew, sOld)
+		sNew = getSavedText(sNew);
+		_tOldText[sNew] = _tOldText[sNew] or {};
+		_tOldText[sNew][getSavedText(sOld)] = true;
+	end
 	for sCondition,tPreset in pairs(DataCommon.conditionpresets or {}) do
-		if tPreset.sOldTags then
-			_tOldText[EffectManagerGURPS4e.getConditionEffect(sCondition).sName] = string.format("%s; %s", tPreset.sEffectName or sCondition, tPreset.sOldTags);
+		for _,sTags in ipairs(tPreset.tOldTags or {}) do
+			addOldText(EffectManagerGURPS4e.getConditionEffect(sCondition).sName, string.format("%s; %s", tPreset.sEffectName or sCondition, sTags));
 		end
 	end
 	for _,tPreset in pairs(DataCommon.effectpresets or {}) do
 		if tPreset.sOldName then
-			_tOldText[tPreset.sName] = tPreset.sOldName;
+			addOldText(tPreset.sName, tPreset.sOldName);
 		end
 	end
 end
 
 function replaceOldCopies(rActor, nodeNew)
-	local sOldText = _tOldText[DB.getValue(nodeNew, "label", "")];
-	if not sOldText then
+	local tOldText = _tOldText[getSavedText(DB.getValue(nodeNew, "label", ""))];
+	if not tOldText then
 		return;
 	end
 	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
-		if DB.getValue(nodeEffect, "label", "") == sOldText then
+		if tOldText[getSavedText(DB.getValue(nodeEffect, "label", ""))] then
 			EffectManager.removeEffectByNode(rActor, nodeEffect);
 		end
 	end

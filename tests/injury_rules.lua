@@ -13,6 +13,21 @@ for _,case in ipairs({
 end
 print("PASS damage types match whatever their capitals and are stored in lower case")
 
+for _,case in ipairs({
+	{'1d "Silver"', '1d "silver"', '"silver"', "silver"}, {'1d(2) "Holy Fire" burn ex', '1d(2) burn ex "holy fire"', 'burn ex "holy fire"', "burn|ex|holy fire"},
+	{"1d cut silver", "1d cut", "cut", "cut", "silver"}, {'1d cut ""', "1d cut", "cut", "cut"},
+}) do
+	local text, data = DamageManager.parseDamageString(case[1])
+	assert(text == case[2] and data.sDamageType == case[3] and data.sUnread == case[5], text)
+	assert(DamageManager.parseDamageString(text) == text, text)
+	assert(table.concat(StringManagerGURPS4e.splitDamageTypes(data.sDamageType), "|") == case[4], data.sDamageType)
+end
+for types,pools in pairs({['"silver"']="HP", ['fat "silver"']="FP", ['cut "silver"']="HP", ['aff "silver"']=""}) do
+	local found = injury.getInjuryPools(types)
+	assert((found.HP and "HP" or "") .. (found.FP and "FP" or "") == pools, types)
+end
+print("PASS damage words in quotes are kept as types and never change which pool is hurt")
+
 local function calculate(hit, dr)
 	for k,v in pairs({nDamage=9, nDR=0, nDivisor=1, sHitLocation="Torso", sHardened="None", sInjuryTolerance="None", nHP=10, nST=10}) do
 		hit[k] = hit[k] or v

@@ -7,16 +7,38 @@
 -- Amounts: dice, multipliers, set values and rounding
 --
 
+local function expandDice(s)
+	return (s:gsub("%f[%w](%d*)[dD]%f[^%w]", "%1d6"));
+end
+
 function normalizeEffectDice(s)
 	local sHead, sDice, sTail = (s or ""):match("^(%s*@?%w+:%s*)([%.%w%+%-]+)(.*)$");
 	if not sDice or not sDice:match("[dD]") then
 		return s;
 	end
-	local sNew = sDice:gsub("%f[%w](%d*)[dD]%f[^%w]", "%1d6");
+	local sNew = expandDice(sDice);
 	if (sNew == sDice) or not DiceManager.isDiceString(sNew) then
 		return s;
 	end
 	return sHead .. sNew .. sTail;
+end
+
+local function isNumber(s)
+	return (s:find("%d") ~= nil) and DiceManager.isDiceString(expandDice(s));
+end
+
+local function joinNumbers(s)
+	local sHead, sTotal, sRest = s:match("^(%s*@?%w+:%s*)(%S+)%s*(.*)$");
+	if not sHead or not isNumber(sTotal) then
+		return s;
+	end
+	local sNext = sRest:match("^%S+");
+	while sNext and isNumber(sNext) do
+		sTotal = sTotal .. (sNext:match("^[%+%-]") and "" or "+") .. sNext;
+		sRest = StringManager.trim(sRest:sub(#sNext + 1));
+		sNext = sRest:match("^%S+");
+	end
+	return StringManager.trim(sHead .. sTotal .. " " .. sRest);
 end
 
 local AMOUNT_DISABLED = "disabled";
@@ -73,7 +95,7 @@ function parseEffectCompSimple(s, fnParse)
 	local tPart = EffectSyntaxManager.readPart(s);
 	local sText = StringManager.trim(s);
 	local sParse, tAmount = EffectManagerGURPS4e.splitEffectAmount(tPart.sText);
-	local tCompData = fnParse(EffectManagerGURPS4e.normalizeEffectDice(sParse));
+	local tCompData = fnParse(EffectManagerGURPS4e.normalizeEffectDice(joinNumbers(sParse)));
 	tCompData.original = tPart.bInstruction and tPart.sText or sText;
 	tCompData.bKeepText = (tPart.sText ~= sText) or ((tAmount ~= nil) and (next(tAmount) ~= nil)) or nil;
 	for k,v in pairs(tAmount or {}) do

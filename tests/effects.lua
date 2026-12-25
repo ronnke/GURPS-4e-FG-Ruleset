@@ -11,7 +11,7 @@ DB = {
 	getPath = function(n) return n.path end, getChildList = empty,
 }
 ActorManager = {resolveActor = identity, getCreatureNode = identity, getCTNode = identity,
-	isEqual = function(a,b) return a == b end, getCTNodeName = function(a) return a.path end}
+	isEqual = function(a,b) return a == b end, getCTNodeName = function(a) return a.path or "" end}
 ActorCommonManager = {getBonus = function(_, k) return ({HP=13, HT=12, ST=15, DX=5})[k] or 0 end,
 	getEffectsBonus = function() return 0 end}
 OptionsManager = {isOption = no}

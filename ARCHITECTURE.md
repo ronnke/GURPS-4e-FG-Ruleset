@@ -216,7 +216,8 @@ Checked against CoreRPG dated 2026-12-01 and 5E dated 2026-10-06. Check this sec
 | Keep a mistaken part's text and give it no tag | It can never apply, and rebuilding the effect loses nothing. |
 | Keep a flat list of filters in `remainder` beside the bracket groups | Code that does not know about brackets sees a filtered part, never a bonus without limits. |
 | Send the GM one message per effect used on a player's roll | A player cannot change another combatant, and one roll must charge once. |
-| Keep the earlier text of a built-in effect as `sOldTags` or `sOldName` | It identifies a copy to replace. Postures, cover and maneuvers do not need it, because their groups replace each other. |
+| Keep the earlier texts of a built-in effect as `tOldTags` or `sOldName`, and compare them after `onEffectEvalTagBonusCombine` | They identify a copy to replace, and CoreRPG tidies the text of an effect when it is added. Postures, cover and maneuvers do not need it, because their groups replace each other. |
+| Record who used an effect, not only which effect | Both sides of a roll share a global effect, and only the one who used it pays. |
 | Store the current ability by row, not by copied score | An action always uses the current level. |
 
 Two cases do not follow the chat order. Injury summaries come before their effects so that effect notices appear below them. Initiative from the combat tracker sets the value first, as CoreRPG does. Every new roll type needs a test of its chat order.

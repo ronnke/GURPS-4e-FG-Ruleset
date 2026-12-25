@@ -91,7 +91,7 @@ Name; TAG(filter)(filter): amount; TAG: amount IF condition
 | `[up]`, `[down]`, `[nearest]` | Choose how to round. The default is down, or up for `DMGRED`. | `DEF(dodge): /2 [up]` |
 | `disabled` | Stop a matching roll before dice are thrown. | `DEF: disabled` |
 
-Use a separate part for each operation. Matching bonuses and penalties add together. Multipliers and divisors combine.
+Use a separate part for each operation. Matching bonuses and penalties add together, and so do numbers in a row, as in `ATK: [MOS] +2`. Multipliers and divisors combine.
 
 - **Rolls and Move** use the lowest matching `=` value, then multiply or divide, then add modifiers. For Dodge 9, `DEF(dodge): /2 [up]; DEF(dodge): +1` gives 6.
 - **Damage and injury** add numbers and dice before multiplying at each stage. `VULN` and `DMGRED` have their own rules below.
@@ -330,6 +330,7 @@ The amount is a positive number, dice or a value such as `[IQ/2]`. A total of 0 
 - A switched-off effect does nothing, including `on turn` and `on expire`.
 - With **Apply Each Once**, these parts stay on the tracker after the bonuses are spent, so `on expire` may never happen. The Effect Builder warns about this.
 - The bearer pays. A cost inside an effect cast on someone else charges that person, so keep the caster's cost off it.
+- In the CT's **Global Effects** window, an effect belongs to everyone. `on turn` acts at the start of each combatant's own turn, and `on use` charges whoever used the effect. `on add` and `on expire` do nothing there, because the effect has no single bearer.
 - When `AFTER` changes the effect over, the parts before it expire and the parts after it are added.
 
 ### Pools
@@ -344,7 +345,10 @@ Use `then` to name pools in order. `COST: 5 "Power Stone" then fp` empties the s
 
 ### Direct damage
 
-Write the damage as you would on a weapon, including an armor divisor, as in `TAKEDMG: 1d(2) imp`. The damage type is required. The hit waits in the CT like any other.
+Write the damage as you would on a weapon, including an armor divisor, as in `TAKEDMG: 1d(2) imp`. The hit waits in the CT like any other.
+
+- **Damage type.** One is required. Put your own damage word in quotes, as in `TAKEDMG: 1d "silver"` or `TAKEDMG: 1d burn "holy"`. `DR("silver")`, `VULN("silver")` and `IMMUNE("silver")` then match it. On its own, such a word does ordinary HP damage with no wounding modifier.
+- **Several hits.** Separate them with commas, as in `TAKEDMG: 1d cut, 1d burn on turn`. Each one is rolled and resisted on its own.
 
 `TAKEDMG: 1 fat on turn` is a fatigue attack that DR and immunity can stop. `COST: 1 fp on turn` is a loss that they cannot.
 
@@ -485,7 +489,7 @@ Use a filter to change just one follow-up roll. `HT: +1` affects every HT roll, 
 | Recover from Physical Stun | `HT` | `stun` or `recovery` | Prevent the condition with `IMMUNE(physical stun)` |
 | Recover from Mental Stun | `IQ`, or `WILL` with `RECOVER: Will` | `stun` or `recovery` | Prevent the condition with `IMMUNE(mental stun)` |
 
-`IMMUNE` can block a named effect as it is added. `IMMUNE(stunned)` blocks both kinds of stun. `IMMUNE(unconscious)` also blocks Unconscious after a failed knockdown roll. Death immunity prevents the automatic Dead condition at −5×HP. Destruction at −10×HP requires separate `IMMUNE(destroyed)` protection.
+`IMMUNE` can block a named effect as it is added. A condition can be written with or without quotes, and your own effect names need them, as in `IMMUNE(shock,"Poison Cloud")`. `IMMUNE(stunned)` blocks both kinds of stun. `IMMUNE(unconscious)` also blocks Unconscious after a failed knockdown roll. Death immunity prevents the automatic Dead condition at −5×HP. Destruction at −10×HP requires separate `IMMUNE(destroyed)` protection.
 
 These examples cover the indicated parts of GURPS advantages. Check what the sheet already includes before adding them.
 

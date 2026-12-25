@@ -151,7 +151,7 @@ end
 
 local function matchFilter(tFilter, tDescriptors, bSelf)
 	if tFilter.bName then
-		return tDescriptors.tNames[tFilter.sWord] == true;
+		return (tFilter.bAnyWord and tDescriptors.tAll or tDescriptors.tNames)[tFilter.sWord] == true;
 	elseif tFilter.sWord == FILTER_SELF then
 		return bSelf;
 	end
@@ -269,7 +269,7 @@ local function readFilter(sFilter, sTag, tQuotes)
 		if sName == "" then
 			return nil, getError("empty");
 		end
-		return { sWord = sName:lower(), sText = sName, bName = true, bNot = (sNot ~= "") };
+		return { sWord = sName:lower(), sText = sName, bName = true, bAnyWord = (sTag == EffectManagerGURPS4e.TAG_IMMUNE), bNot = (sNot ~= "") };
 	end
 	local sLower = sWord:lower();
 	if EffectSyntaxManager.isKeyword(sTag, sLower) then
@@ -380,26 +380,21 @@ local function readPools(s, sTag, tQuotes)
 	end
 end
 
-local function readDamage(s, tQuotes)
-	local sPlain, nQuoted = s:gsub(MARK_QUOTE .. "%d+" .. MARK_QUOTE, "");
-	local _, tDamage = DamageManager.parseDamageString((maskValues(sPlain)));
-	if not (tDamage.sDamage or ""):match("^%d") then
-		return nil, getError("amount", EffectManagerGURPS4e.TAG_TAKE_DAMAGE);
-	end
-	local sUnknown = tDamage.sDamage:match("%s(%a%a.*)$");
-	if sUnknown then
-		return nil, getError("type", sUnknown);
-	end
-	local tTypes = StringManagerGURPS4e.splitDamageTypes((tDamage.sDamageType or ""):lower());
-	if (#tTypes == 0) and (nQuoted == 0) then
-		return nil, getError("notype");
-	end
-	for _,sType in ipairs(tTypes) do
-		if not StringManager.contains(DataCommon.aDamageTypeData, sType) then
-			return nil, getError("type", sType);
+local function readHits(sDamage)
+	local tHits = DamageManager.splitDamageParts(sDamage);
+	for _,sHit in ipairs(tHits) do
+		local _, tDamage = DamageManager.parseDamageString(sHit);
+		if not tDamage.sDamage:match("^%d") then
+			return nil, getError("amount", EffectManagerGURPS4e.TAG_TAKE_DAMAGE);
+		end
+		local sUnknown = tDamage.sDamage:match("%s(%a.*)$") or tDamage.sUnread;
+		if sUnknown then
+			return nil, getError("type", sUnknown);
+		elseif tDamage.sDamageType == "" then
+			return nil, getError("notype");
 		end
 	end
-	return StringManager.trim((unmaskQuotes(s, tQuotes):gsub('"', "")));
+	return tHits;
 end
 
 local function readAction(tPart, sTag, sBody, tQuotes)
@@ -415,21 +410,18 @@ local function readAction(tPart, sTag, sBody, tQuotes)
 	local sAmount, sPools = sAct:match("^(%S+)%s*(.*)$");
 	tPart.sAmount, tPart.sWhat = sAmount, unmaskQuotes(sPools, tQuotes);
 	if sTag == EffectManagerGURPS4e.TAG_TAKE_DAMAGE then
-		tPart.sDamage, sError = readDamage(sAct, tQuotes);
-		sAmount = "";
+		sAct, tPart.bUnresolved = maskValues(unmaskQuotes(sAct, tQuotes));
+		tPart.tHits, sError = readHits(sAct);
+		tPart.sText = sTag .. ":";
 	else
-		if not isPositiveAmount((maskValues(sAmount))) then
+		sAmount, tPart.bUnresolved = maskValues(sAmount);
+		if not isPositiveAmount(sAmount) then
 			return getError("amount", sTag);
 		end
 		tPart.tPools, sError = readPools(sPools, sTag, tQuotes);
+		tPart.sText = sTag .. ": " .. sAmount;
 	end
-	if sError then
-		return sError;
-	end
-	tPart.sText, tPart.bUnresolved = maskValues(sTag .. ": " .. sAmount);
-	if tPart.sDamage then
-		tPart.bUnresolved = select(2, maskValues(tPart.sDamage));
-	end
+	return sError;
 end
 
 local function readTag(tPart, sText)
@@ -546,7 +538,7 @@ function completePart(tPart, tCompData, fnParse)
 		return tMistake;
 	end
 
-	for _,sField in ipairs({ "tGroups", "sAmount", "sWhat", "sTiming", "tPools", "sDamage", "bUnresolved" }) do
+	for _,sField in ipairs({ "tGroups", "sAmount", "sWhat", "sTiming", "tPools", "tHits", "bUnresolved" }) do
 		tCompData[sField] = tPart[sField];
 	end
 	if tPart.tGroups or tPart.sTiming then

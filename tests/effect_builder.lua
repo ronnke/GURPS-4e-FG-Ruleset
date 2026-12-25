@@ -227,9 +227,9 @@ for _,text in ipairs({
 	"DEF(parry)(!unbalanced)(self): +1 IFT Prone",
 	"ATK(!self): -2 IF !Physical Stun AND Shock",
 	"DMG(cut)(\"Longsword\"): +1d [up]",
-	"IMMUNE(shock,\"Poison Cloud\")", "IMMUNE(stun) IF Prone",
+	"IMMUNE(shock,\"Poison Cloud\")", "IMMUNE(\"Shock\",\"Parry\")", "IMMUNE(stun) IF Prone",
 	"COST: 1 fp", "COST: 1d+1 \"Power Stone\" then fp then hp on turn", "GAIN(\"Healing\")(self): 2 hp on use IF Prone",
-	"TAKEDMG: 1d-1 burn on turn", "TAKEDMG(attack): 2d(2) pi++ on use", "TAKEDMG: 1d tox on expire",
+	"TAKEDMG: 1d-1 burn on turn", "TAKEDMG(attack): 2d(2) pi++ on use", "TAKEDMG: 1d tox on expire", "TAKEDMG: 1d cut, 1d \"holy\" burn on turn",
 	"DR(torso)(cut): 3", "MOVE: /2 [up]", "ATK: disabled IF Prone",
 }) do
 	local tPart = part(text)

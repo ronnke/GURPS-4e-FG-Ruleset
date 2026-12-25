@@ -19,8 +19,11 @@ end
 
 function splitDamageTypes(sDamageTypes)
 	local tTypes = {};
-	for sType in sDamageTypes:gmatch("%S+") do
+	for sType in sDamageTypes:gsub('"[^"]*"', " "):gmatch("%S+") do
 		table.insert(tTypes, sType);
+	end
+	for sOwnType in sDamageTypes:gmatch('"([^"]+)"') do
+		table.insert(tTypes, sOwnType);
 	end
 	return tTypes;
 end

@@ -14,6 +14,7 @@ local foe = record("foe", {effects={}, hitpoints=12, injury=0, fatiguepoints=10,
 local other = record("other", {effects={}, hitpoints=12, injury=0, fatiguepoints=10, fatigue=0})
 local stone = record("hero.stone", {name="Power Stone", resource_level=5, min_level=0, max_level=10}, hero)
 local focus = record("hero.focus", {name="Focus", resource_level=2, min_level=1, max_level=0}, hero)
+local everyone = record("combattracker.effects", {effects={}})
 hero["traits.resourcelist"] = {stone, focus, record("hero.a", {name="Ki"}, hero), record("hero.b", {name="ki"}, hero)}
 
 DB = {
@@ -23,8 +24,11 @@ DB = {
 		if k == "label" or k == "isactive" then EffectIndexManager.clearEffectData(n) end
 	end,
 	getPath = function(n) return type(n) == "table" and n.path or n or "" end, getName = function() return "" end,
-	getParent = function(n) return n and n.parent end, getChild = function(n) return n and n.parent end,
-	getChildList = function(n, k) return n and n[k] or {} end, getChildCount = function(n, k) return #(n and n[k] or {}) end,
+	getParent = function(n) return n and n.parent end, getChild = function(n) return n and n.parent ~= everyone and n.parent or nil end,
+	getChildList = function(n, k)
+		if n == "combattracker.effects" then return {unpack(everyone.effects)} end
+		return n and n[k] or {}
+	end, getChildCount = function(n, k) return #(n and n[k] or {}) end,
 	findNode = function(s) return records[s] end, addHandler = function() end,
 	deleteNode = function(n)
 		records[n.path] = nil
@@ -42,16 +46,19 @@ local fatigueOption = false
 OptionsManager = {isOption=function(key) return fatigueOption and key == InjuryManager.OPTION_FATIGUE_INJURY end, registerOptionData=function() end, registerCallback=function() end}
 Interface = {getString=function(s) return ({effect_action_message_nopool="nopool %s: %s", effect_action_message_resource="resource %s: %s %d %d",
 	effect_action_message_unpaid="unpaid %s: %s"})[s] or s end}
-CombatManager.isCTHidden = function() return false end
+CombatManager.isCTHidden = function(a) return a.hidden == true end
+CombatManager.getCTFromNode = function(path) return ({hero=hero, foe=foe, other=other})[path] end
 CombatManagerGURPS4e.getAttackSizeModifier = function() return 0 end
 GameManager.getRecordFieldValue = function(v, k, d) return v[k] or d end
 GameManager.setRecordFieldValue = function(v, k, _, n) v[k] = n end
 ActorEffectManager.getCombatantEffectNodes = function(a) return {unpack(a.effects)} end
 ActorEffectManager.getEffectsData = function(a)
 	local data = {}
-	for _,n in ipairs(a.effects) do
-		if n.isactive ~= 0 then
-			table.insert(data, {node=n, sLabel=n.label, nActive=n.isactive})
+	for _,list in ipairs({everyone.effects, a.effects}) do
+		for _,n in ipairs(list) do
+			if n.isactive ~= 0 then
+				table.insert(data, {node=n, sLabel=n.label, nActive=n.isactive})
+			end
 		end
 	end
 	return data
@@ -90,6 +97,11 @@ local function put(actor, label, fields)
 	table.insert(actor.effects, node)
 	return node
 end
+local function saved(label)
+	local effect = {sName=label}
+	EffectManager.onEffectEval(hero, effect)
+	return effect.sName
+end
 local function add(actor, label, fields)
 	local node = put(actor, label, fields)
 	GameManager.callFunction("onEffectPostAdd", actor, node, {sName=label})
@@ -107,8 +119,8 @@ local function pools(actor)
 	return string.format("HP %d FP %d", actor.hitpoints - actor.injury, actor.fatiguepoints - actor.fatigue)
 end
 local function reset()
-	for _,actor in ipairs({hero, foe, other}) do
-		actor.effects, actor.injury, actor.fatigue = {}, 0, 0
+	for _,actor in ipairs({hero, foe, other, everyone}) do
+		actor.effects, actor.injury, actor.fatigue, actor.hidden = {}, 0, 0, nil
 	end
 	stone.resource_level, focus.resource_level, fatigueOption, Session.IsHost = 5, 2, false, true
 	sent, thrown, chat, hits, posted = {}, {}, {}, {}, {}
@@ -211,28 +223,32 @@ check("HP 11 FP 3")
 print("PASS AFTER ends the parts before it and adds the parts after it")
 
 reset()
-local old = {}
-for _,name in ipairs({"On Fire", "Grappled", "Mental Stun", "Nauseated", "Tipsy", "Drunk"}) do
-	old[name] = DataCommon.conditionpresets[name].sOldTags
-end
-for name,tags in pairs(old) do
-	reset()
-	put(hero, name .. "; " .. tags)
-	put(hero, name .. "; " .. tags .. "; edited")
-	add(hero, "Other; " .. tags)
-	assert(#hero.effects == 3, name)
-	add(hero, g.getConditionEffect(name).sName)
-	assert(#hero.effects == 3 and hero.effects[1].label:match("edited$") and hero.effects[3].label == g.getConditionEffect(name).sName, name)
-end
-for _,preset in pairs(DataCommon.effectpresets) do
-	if preset.sOldName then
-		reset()
-		put(hero, preset.sOldName)
-		put(foe, preset.sOldName)
-		add(hero, preset.sName)
-		assert(#hero.effects == 1 and hero.effects[1].label == preset.sName and #foe.effects == 1, preset.sName)
+local function same(label) return label end
+for _,save in ipairs({same, saved}) do
+	for _,name in ipairs({"On Fire", "Grappled", "Mental Stun", "Nauseated", "Tipsy", "Drunk"}) do
+		local new = save(g.getConditionEffect(name).sName)
+		for _,tags in ipairs(DataCommon.conditionpresets[name].tOldTags) do
+			reset()
+			put(hero, save(name .. "; " .. tags))
+			put(hero, save(name .. "; " .. tags .. "; edited"))
+			add(hero, save("Other; " .. tags))
+			assert(#hero.effects == 3, name)
+			add(hero, new)
+			assert(#hero.effects == 3 and hero.effects[1].label:match("edited$") and hero.effects[3].label == new, name .. ": " .. tags)
+		end
+	end
+	for _,preset in pairs(DataCommon.effectpresets) do
+		if preset.sOldName then
+			reset()
+			put(hero, save(preset.sOldName))
+			put(foe, save(preset.sOldName))
+			add(hero, save(preset.sName))
+			assert(#hero.effects == 1 and hero.effects[1].label == save(preset.sName) and #foe.effects == 1, preset.sName)
+		end
 	end
 end
+assert(saved("Retreat; DEF: +3 dodge; DEF: +1 parry, block") == "Retreat; DEF: 3 dodge; DEF: 1 parry,block")
+assert(#DataCommon.conditionpresets["Tipsy"].tOldTags == 2 and #DataCommon.conditionpresets["Drunk"].tOldTags == 2)
 reset()
 add(hero, DataCommon.effectpresets.aim.sName)
 add(hero, DataCommon.effectpresets.aim.sName)
@@ -245,6 +261,63 @@ add(foe, "Hidden; DR(torso: 3", {isgmonly=1})
 add(hero, "Fine; ATK(melee): +2; ATK: +2 mele; FPCOST: 1")
 assert(#chat == 2 and select(2, chat[1]:gsub("\n", "")) == 1 and chat[2]:match("^private "), table.concat(chat, "|"))
 print("PASS adding an effect reports its mistakes once, with the effect's own privacy")
+
+reset()
+for text,expected in pairs({
+	['Curse; TAKEDMG: 3 "silver"'] = '3 "silver"', ['Curse; TAKEDMG: 1d-1 "Holy Fire" burn'] = '1d-1 burn "holy fire"', ["Curse; TAKEDMG: 1d(2) cut, 2 burn"] = "1d(2) cut|2 burn",
+	["Curse; TAKEDMG: 3 +2 burn"] = "3 +2 burn", ["Curse; TAKEDMG: 5 x2 cr"] = "5x2 cr",
+	['Curse; TAKEDMG: 2 cut, "silver", 3 tox'] = '2 cut "silver"|3 tox', ["Curse; TAKEDMG: 1d burn, silver"] = "", ["Curse; TAKEDMG: 6d cr ex"] = "6d cr ex",
+}) do
+	reset()
+	add(hero, saved(text))
+	local dealt = {}
+	for _,hit in ipairs(hits) do
+		local roll = hit[1]
+		table.insert(dealt, roll.sDamage)
+		local flat = ({['3 "silver"']=3, ["2 burn"]=2, ['2 cut "silver"']=2, ["3 tox"]=3, ["3 +2 burn"]=5, ["5x2 cr"]=10})[roll.sDamage]
+		assert(not flat or roll.nMod == flat, text .. ": " .. tostring(roll.nMod))
+	end
+	assert(table.concat(dealt, "|") == expected, text .. ": " .. table.concat(dealt, "|"))
+	assert((#chat == 1) == (expected == ""), text)
+end
+reset()
+put(hero, 'Ward; DR("silver"): 3; VULN("holy fire"): x2; DR(burn): 1')
+local taken = InjuryManager.getTakenEffects(hero, nil, 'burn "silver" "holy fire"', "Torso", {})
+assert(taken.nDR == 4 and taken.nVuln == 2, taken.nDR .. " " .. taken.nVuln)
+print("PASS TAKEDMG deals every hit in a list, keeps damage words in quotes and reports a leftover word")
+
+for text,immune in pairs({
+	['IMMUNE("Shock")'] = "Shock", ["IMMUNE(shock)"] = "Shock", ['IMMUNE("Physical Stun")'] = "Physical Stun", ['IMMUNE("Stunned")'] = "Physical Stun|Mental Stun",
+	['IMMUNE("Poison Cloud","Parry")'] = "Poison Cloud|Parry", ['IMMUNE("Prone",!"Shock")'] = "Prone",
+}) do
+	reset()
+	put(hero, "Ward; " .. text)
+	local found = {}
+	for _,name in ipairs({"Shock", "Physical Stun", "Mental Stun", "Poison Cloud", "Prone", "Parry", "Blinded"}) do
+		if g.isImmuneToEffect(hero, {sName=name .. "; DEF: -1"}) then table.insert(found, name) end
+	end
+	assert(table.concat(found, "|") == immune, text .. ": " .. table.concat(found, "|"))
+	assert(g.hasImmunity(hero, {"shock"}) == (immune == "Shock"), text)
+end
+print("PASS IMMUNE stops a condition or effect by name, with or without quotes")
+
+reset()
+local fog = put(everyone, "Burning Fog; TAKEDMG: 1 burn on turn IF !Prone; COST: 1 fp on turn; COST: 5 fp; COST: 5 fp on expire")
+put(foe, "Prone")
+other.hidden = true
+for _,actor in ipairs({hero, foe}) do
+	g.applyOngoingEffects(actor)
+end
+assert(#hits == 1 and hits[1][2] == hero and pools(hero) == "HP 12 FP 9" and pools(foe) == "HP 12 FP 9" and pools(other) == "HP 12 FP 10")
+g.applyOngoingEffects(other)
+assert(#hits == 2 and hits[2][2] == other and hits[2][1].bPrivateResult and not hits[1][1].bPrivateResult, "a hidden combatant's damage stays hidden")
+fog.isactive = 0
+g.applyOngoingEffects(hero)
+fog.isactive = 1
+EffectManager.expireEffectByNode(nil, fog)
+check("HP 12 FP 9")
+assert(#everyone.effects == 0 and #hits == 2)
+print("PASS an effect on everyone acts at the start of each combatant's own turn, and has nobody to charge when it expires")
 
 --
 -- Each use
@@ -335,4 +408,20 @@ check("HP 12 FP 9")
 OOBManager.processOOBMessage({type=sent[1].type, sEffect="gone", sParts=sent[1].sParts})
 OOBManager.processOOBMessage({type=sent[1].type, sEffect=sent[1].sEffect, sParts="COST: 9 fp on use; COST: 1 fp"})
 check("HP 12 FP 9")
+reset()
+put(everyone, "Prayer; DEF: +1; COST: 1 fp on use; COST(attack): 2 fp on use")
+defend(hero, foe)
+attack(foe, hero)
+assert(pools(hero) == "HP 12 FP 9" and pools(foe) == "HP 12 FP 8", pools(hero) .. pools(foe))
+Session.IsHost, sent = false, {}
+defend(other, foe)
+Session.IsHost = true
+assert(#sent == 1 and sent[1].sActor == "other")
+OOBManager.processOOBMessage(sent[1])
+OOBManager.processOOBMessage({type=sent[1].type, sActor="stranger", sEffect=sent[1].sEffect, sParts=sent[1].sParts})
+assert(pools(other) == "HP 12 FP 9" and pools(hero) == "HP 12 FP 9" and pools(foe) == "HP 12 FP 8")
+local own = put(hero, "Shield; DEF: +2; COST: 1 fp on use")
+OOBManager.processOOBMessage({type=sent[1].type, sActor="other", sEffect=own.path, sParts=sent[1].sParts})
+assert(pools(other) == "HP 12 FP 9" and pools(hero) == "HP 12 FP 8", "an effect on a combatant charges only its bearer")
+print("PASS an effect on everyone charges the combatant whose roll used it, from the GM's or a player's side")
 print("PASS a player's roll sends the GM one message, which charges once and only for parts of that effect")

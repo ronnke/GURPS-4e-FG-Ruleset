@@ -201,18 +201,20 @@ function recordUses(tCheckData, tUses)
 	if tCheckData.bIgnoreExpire or (tCheckData.tTagOptions and tCheckData.tTagOptions.bIgnoreExpire) then
 		return;
 	end
+	local sActor = ActorManager.getCTNodeName(tCheckData.rActor);
 	for nEffect,tMatch in pairs(tCheckData.tMatch) do
 		local nodeEffect = tCheckData.tEffectsData[nEffect].node;
 		for _,nPart in ipairs(tMatch) do
-			tUses[nodeEffect] = tUses[nodeEffect] or {};
-			tUses[nodeEffect][nPart] = true;
+			tUses[nodeEffect] = tUses[nodeEffect] or { tParts = {}, tActors = {} };
+			tUses[nodeEffect].tParts[nPart] = true;
+			tUses[nodeEffect].tActors[sActor] = true;
 		end
 	end
 end
 
 function spendUses(tUses)
-	for nodeEffect,tParts in pairs(tUses) do
-		EffectManagerGURPS4e.spendEffectParts(nodeEffect, tParts);
+	for nodeEffect,tUse in pairs(tUses) do
+		EffectManagerGURPS4e.spendEffectParts(nodeEffect, tUse.tParts);
 	end
 end
 

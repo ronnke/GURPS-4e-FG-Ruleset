@@ -67,7 +67,7 @@ function getInjuryPools(sDamageType)
 			tPools.CP = true;
 		elseif sType == "aff" then
 			bAffliction = true;
-		elseif not _tModifierTypes[sType] then
+		elseif StringManager.contains(DataCommon.aDamageTypeData, sType) and not _tModifierTypes[sType] then
 			tPools.HP = true;
 		end
 	end

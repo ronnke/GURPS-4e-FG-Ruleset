@@ -4,6 +4,25 @@
 --
 
 --
+-- Effects that apply to a combatant
+--
+
+local function getAppliedEffectNodes(rActor)
+	local tNodes = {};
+	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
+		table.insert(tNodes, nodeEffect);
+	end
+	for _,tEffectData in ipairs(CombatManager.getGlobalEffectsData()) do
+		table.insert(tNodes, tEffectData.node);
+	end
+	return tNodes;
+end
+
+local function isGlobalEffect(nodeEffect)
+	return DB.getPath(DB.getParent(nodeEffect)) == CombatManager.CT_EFFECT_PARENT;
+end
+
+--
 -- Start of a turn
 --
 
@@ -17,7 +36,7 @@ function applyOngoingEffects(rActor)
 	if not Session.IsHost then
 		return;
 	end
-	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
+	for _,nodeEffect in ipairs(getAppliedEffectNodes(rActor)) do
 		local tAction = EffectOngoingManager.getTimingAction(rActor, nodeEffect, EffectSyntaxManager.TIMING_TURN);
 		if tAction and isTurnSkipped(nodeEffect) then
 			DB.setValue(nodeEffect, "isactive", "number", 1);
@@ -63,7 +82,7 @@ end
 
 local function getDueParts(rActor, nodeEffect, sTiming, rTarget)
 	local tParts = {};
-	if DB.getValue(nodeEffect, "isactive", 0) == 0 then
+	if not rActor or (DB.getValue(nodeEffect, "isactive", 0) == 0) then
 		return tParts;
 	end
 	for _,tCompData in ipairs(EffectQueryManager.getActiveEffectCompsData(rActor, nodeEffect, { rTarget = rTarget })) do
@@ -75,18 +94,20 @@ local function getDueParts(rActor, nodeEffect, sTiming, rTarget)
 end
 
 local function buildAction(rActor, nodeEffect, tParts)
-	if #tParts == 0 then
+	if not rActor or (#tParts == 0) then
 		return nil;
 	end
 	local tAction = {
 		rActor = rActor,
 		sName = EffectManager.parseEffect(EffectVarManager.getEffectVarFromNode(nodeEffect, "sName", ""))[1] or "",
-		bSecret = EffectManager.isGMEffect(DB.getChild(nodeEffect, "..."), nodeEffect),
+		bSecret = EffectManager.isGMEffect(rActor, nodeEffect),
 		tCosts = {}, tGains = {}, tHits = {},
 	};
 	for _,tCompData in ipairs(tParts) do
 		if tCompData.type == EffectManagerGURPS4e.TAG_TAKE_DAMAGE then
-			table.insert(tAction.tHits, tCompData.sDamage);
+			for _,sDamage in ipairs(tCompData.tHits) do
+				table.insert(tAction.tHits, sDamage);
+			end
 		else
 			table.insert((tCompData.type == EffectManagerGURPS4e.TAG_COST) and tAction.tCosts or tAction.tGains,
 				{ sText = tCompData.original, dice = tCompData.dice, mod = tCompData.mod, tPools = tCompData.tPools });
@@ -122,7 +143,7 @@ local function sendParts(rActor, nodeEffect, tParts)
 	for _,tCompData in ipairs(tParts) do
 		table.insert(tText, tCompData.original);
 	end
-	Comm.deliverOOBMessage({ type = OOB_MSGTYPE_EFFECTPARTS, sEffect = DB.getPath(nodeEffect), sParts = table.concat(tText, ";") }, "");
+	Comm.deliverOOBMessage({ type = OOB_MSGTYPE_EFFECTPARTS, sActor = ActorManager.getCTNodeName(rActor), sEffect = DB.getPath(nodeEffect), sParts = table.concat(tText, ";") }, "");
 end
 
 function handleParts(msgOOB)
@@ -137,23 +158,25 @@ function handleParts(msgOOB)
 			table.insert(tParts, tCompData);
 		end
 	end
-	EffectOngoingManager.performAction(buildAction(ActorManager.resolveActor(DB.getChild(nodeEffect, "...")), nodeEffect, tParts));
+	local nodeBearer = isGlobalEffect(nodeEffect) and CombatManager.getCTFromNode(msgOOB.sActor or "");
+	EffectOngoingManager.performAction(buildAction(ActorManager.resolveActor(nodeBearer or DB.getChild(nodeEffect, "...")), nodeEffect, tParts));
 end
 
-local function isRollCounted(nodeEffect, tCompData, tRoll)
+local function isRollCounted(rActor, nodeEffect, tCompData, tRoll)
 	if not tCompData.tGroups then
-		return tRoll.tUses[nodeEffect] ~= nil;
+		local tUse = tRoll.tUses[nodeEffect];
+		return (tUse ~= nil) and (tUse.tActors[ActorManager.getCTNodeName(rActor)] == true);
 	end
 	return tRoll.bSuccessRoll and (not EffectManager.isTargetedEffect(nodeEffect) or EffectManager.isEffectTarget(nodeEffect, tRoll.rOther)) and
 			EffectSyntaxManager.matchGroups(tCompData.tGroups, tRoll.tDescriptorSet, tRoll.bSelf);
 end
 
 local function applyUses(rActor, tRoll)
-	for _,nodeEffect in ipairs(rActor and ActorEffectManager.getCombatantEffectNodes(rActor) or {}) do
+	for _,nodeEffect in ipairs(rActor and getAppliedEffectNodes(rActor) or {}) do
 		if DB.getValue(nodeEffect, "isactive", 0) == 1 then
 			local tParts = {};
 			for _,tCompData in ipairs(getDueParts(rActor, nodeEffect, EffectSyntaxManager.TIMING_USE, tRoll.rOther)) do
-				if isRollCounted(nodeEffect, tCompData, tRoll) then
+				if isRollCounted(rActor, nodeEffect, tCompData, tRoll) then
 					table.insert(tParts, tCompData);
 				end
 			end

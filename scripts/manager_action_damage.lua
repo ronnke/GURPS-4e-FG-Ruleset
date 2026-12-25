@@ -566,7 +566,7 @@ function performOngoingRoll(rActor, sDamage, sLabel, bSecret)
 			rRoll.aDice = { expr = DiceManagerGURPS4e.normalizeDice(sExpr) };
 			rRoll.bDiceFormula = true;
 		else
-			rRoll.nMod = tonumber((sExpr:gsub("%s+", ""))) or 0;
+			rRoll.nMod = DiceManager.evalDiceMathExpression(DiceManagerGURPS4e.normalizeDice(sExpr)) or 0;
 			rRoll.nDamageMod = rRoll.nMod;
 		end
 	end

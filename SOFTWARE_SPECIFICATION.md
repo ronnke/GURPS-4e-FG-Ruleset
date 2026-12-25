@@ -166,9 +166,11 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - Rolls multiply, then add. Damage and injury add, then multiply. Effects do not change healing rolls. Both round down unless the effect says otherwise. Damage Reduction rounds up.
 - Each roll spends at most one use of a limited effect, when the roll or hit resolves.
 - `COST` and `GAIN` change a pool directly. `TAKEDMG` deals a hit that DR, damage types and injury rolls apply to. All three act on the bearer when the effect is added, used, at the start of each turn or when it expires.
+- A global effect has no bearer. Its parts act at the start of each combatant's own turn and on the combatant who used it, and never when it is added or expires.
+- A damage word in quotes is a damage type of the table's own. It counts for filters, and changes neither the pool nor the wounding modifier.
 - All of an effect's costs with the same timing are paid, or none are. Unpaid costs also stop its gains with that timing.
 - `on use` charges once per real roll, on the GM's computer. Previews, disabled rolls and knockdown, consciousness and death rolls never charge.
-- Adding a built-in effect replaces an earlier copy of it that still has the text from before brackets.
+- Adding a built-in effect replaces an earlier copy of it that still has the text of an earlier version.
 - Automatic conditions are added and removed as HP and FP cross their thresholds.
 
 ### Multiplayer and privacy
