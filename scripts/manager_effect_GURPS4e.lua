@@ -24,10 +24,6 @@ local function isEffectNoticePrivate(rActor, rEffect, nodeEffect)
 	return ((rEffect.nGMOnly or 0) == 1) or EffectManager.isGMEffect(rActor, nodeEffect);
 end
 
-local function isEffectSourceHidden(rEffect)
-	return ((rEffect.sSource or "") ~= "") and CombatManager.isCTHidden(ActorManager.getCTNode(EffectManager.getSourceActor(rEffect)));
-end
-
 local function hasPrivateDuplicate(rActor, rEffect)
 	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
 		if (EffectVarManager.getEffectVarFromNode(nodeEffect, "nGMOnly", 0) == 1) and
@@ -60,11 +56,7 @@ end
 
 local function handleEffectPostAdd(rActor, nodeEffect, rEffect)
 	EffectManagerGURPS4e.replaceGroupedEffects(rActor, nodeEffect);
-	if isEffectSourceHidden(rEffect) then
-		rEffect = UtilityManager.copyDeep(rEffect);
-		rEffect.sSource = "";
-	end
-	EffectManager.onEffectPostAddDefault(rActor, nodeEffect, rEffect);
+	EffectNoticeManager.announceAdded(rActor, rEffect);
 	reportMistakes(rActor, nodeEffect, rEffect);
 	EffectOngoingManager.applyTiming(rActor, nodeEffect, EffectSyntaxManager.TIMING_ADD);
 end
@@ -211,8 +203,7 @@ local function announceNotAdded(rActor, rEffect, sStatusRes, nodeEffect)
 	if rEffect.bSkipAnnounce then
 		return;
 	end
-	local sMsg = string.format("%s ['%s'] -> [%s]", Interface.getString("effect_label"), rEffect.sName or "", Interface.getString(sStatusRes));
-	EffectManager.message(sMsg, rActor, isEffectNoticePrivate(rActor, rEffect, nodeEffect));
+	EffectNoticeManager.announceStatus(rActor, rEffect.sName or "", sStatusRes, isEffectNoticePrivate(rActor, rEffect, nodeEffect));
 end
 
 function reactivateEffect(rActor, nodeEffect, rEffect)

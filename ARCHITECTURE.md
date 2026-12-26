@@ -27,6 +27,7 @@ Managers that extend a CoreRPG manager end in `GURPS4e`. Others have plain names
 | Effects | EffectManagerGURPS4e | CoreRPG registration, tags and conditions, add and remove decisions, privacy. Other code calls the managers below directly |
 | | EffectSyntaxManager | Reading one part of an effect: tag, bracket filters, own condition, pools, timing and mistakes. Keyword lists and filter matching |
 | | EffectAmountManager, EffectQueryManagerGURPS4e, EffectDurationManager, EffectUseManager, EffectOngoingManager | Amounts and rounding, lookups and conditions, time units, reserved uses, `COST`, `GAIN` and `TAKEDMG` |
+| | EffectNoticeManager | Chat messages for effects that are added, refused, changed over or expired |
 | | EffectPresetManager, EffectBuilderManager | Built-in effects and the builder |
 | Rolls | ActionsManagerGURPS4e, RollableManager, RollPresentationManager, DisabledRollManager | Success rolls, targeting, controls and previews, safe chat output, disabled rolls |
 | | ActionGeneral, ActionAbility, ActionMelee, ActionRanged, ActionDefense, ActionDamage, ActionPool, ActionReaction, ActionInitiative | One roll type each |
@@ -155,6 +156,7 @@ CoreRPG passes a message to its handler without a verified sender, so every fiel
 | `injuryrollfocus` | Offers a pending injury roll to the player's dialog |
 | `injuryrollaction`, `injuryrollrelease` | Holds a player's action for consciousness, then releases or cancels it |
 | `applydmg`, `applypool`, `applyinit` | Player to host. Ordinary damage, a Cost or Gain used outside a sequence, and initiative. |
+| `gurpseffectnotice` | Host to everyone, or to the player who added an effect to a hidden combatant. The effect text for a chat message. GM-only notices are never sent. |
 | `gurpseffectparts` | Player to host. Identifies the bearer and the active parts used on one roll. |
 | `gurpstoweruses` | Host to player. Reports whether a tower roll resolved so its originating client can spend or release the matching uses. |
 | `gurpseffecthold` | Reserves a limited effect for a roll in progress, or releases it when `sEffect` is missing. A player tells the host, and the host tells the other players. |
@@ -169,20 +171,29 @@ The host resolves the follow-up steps of a sequence a player started, and throws
 
 Checked against CoreRPG dated 2026-12-01 and 5E dated 2026-10-06. Check this section again after a CoreRPG update.
 
+**Always check CoreRPG for an existing hook or handler before wrapping or replacing one of its functions.** Follow the function in `CoreRPG.pak` from where it is called to where it ends, and look for these:
+
+- A `GameManager.getFunction`, `callFunction` or `callEventFunctions` call. The comments in CoreRPG's `scripts/manager_game.lua` list the names. Set them with `GameManager.setFunction` and `addEventFunction`.
+- A `register`, `add` or `setCustom` function on the manager that owns the behaviour.
+- A field or option that changes the behaviour, such as `bSkipAnnounce`. Check everything that reads it, because one field can control more than one step.
+
+Wrap the function only if none of these will do, and record the reason under [Wrapped functions](#wrapped-functions).
+
 ### Registered hooks
 
 | Area | Hooks used |
 |---|---|
 | Rolls | Modifier, post-roll, targeting and result handlers, `onActionPostResolve` |
 | Queue | `onActionGetRoll`, PowerActionManagerCore action types, `onEffectDelayedUpdateComplete` |
-| Effects | `onEffectPreAdd`, `onEffectPostAdd`, `onEffectTextEncode`, `onEffectTextDecode`, `onEffectCheckApply`, `onEffectCheckCompFilter`, conditional checks, condition groups, unit multiplier |
+| Effects | `onEffectPreAdd`, `onEffectPostAdd`, `onEffectExpire`, `onEffectTextEncode`, `onEffectTextDecode`, `onEffectCheckApply`, `onEffectCheckCompFilter`, conditional checks, condition groups, unit multiplier |
 | Combat | Sort, reset, turn start and end, combatant add and delete, space and reach callbacks |
 | Records | Record types, item add and remove, import, sharing, combat tracker post-add |
 | Clients | OOB handlers, login and identity events |
 
-`onEffectPreAdd`, `onEffectPostAdd`, `onEffectCheckApply` and `onEffectCheckCompFilter` build on CoreRPG's default functions. GURPS supplies the whole result for the other `GameManager` functions. `onActionPostResolve` holds one function per roll type, so `addPostResolveHandler` calls the one already there as well.
+`onEffectPreAdd`, `onEffectCheckApply` and `onEffectCheckCompFilter` build on CoreRPG's default functions. GURPS supplies the whole result for the other `GameManager` functions. `onActionPostResolve` holds one function per roll type, so `addPostResolveHandler` calls the one already there as well.
 
 - CoreRPG sends duplicate notices with the effect's own GM flag. `onEffectPreAdd` sets that flag while the default function runs if the effect, a matching duplicate or the combatant is private, then restores it.
+- `onEffectPostAdd` and `onEffectExpire` replace CoreRPG's chat messages. CoreRPG writes each line once on the host, so the host's `EFFSHORT` option would decide for everyone. `EffectNoticeManager` sends the effect text instead, and each client writes its own line. `onEffectExpire` then raises the expiry event and deletes the effect itself, because `bSkipAnnounce` would also stop CoreRPG's token notice. Duplicate notices and **Apply Each Once** notices have no hook, so they still follow the host's option.
 - `onEffectCheckApply` skips effects without a matching part before running nested conditions. Full-text lookups such as `CUSTOM` bypass the component filter, so this hook also checks the matching part's own `IF` or `IFT`.
 - `onEffectCheckCompFilter` tests tag filters, inline conditions and reservations. It retains a reference to CoreRPG's match list for the current query. Only after the query returns does GURPS collect the accepted parts. Native expiry is suppressed for these queries so a roll can combine several tags and spend one use.
 - `getActiveEffectCompsData` skips both hooks. Timed actions and the token display callback registered through `TokenManager.addDefaultEffectFeatures` check inline conditions on the active parts. The callback starts with CoreRPG's visible icons.
@@ -199,7 +210,7 @@ Checked against CoreRPG dated 2026-12-01 and 5E dated 2026-10-06. Check this sec
 | ActorEffectManager.evalEffectTags | CoreRPG recognises scores in square brackets only in capitals, reads the H of HT and HP as half, and turns `[MOS]` and `[UP]` into 0. |
 | EffectVarManager.onEffectAddSetupDuration | It clears hours and days before `onEffectPreAdd`. |
 | EffectQueryManager.checkConditionParse | CoreRPG reads a condition with brackets in its name, such as `Cover (Heavy)`, as a check called `COVER`. Match registered names first, then let CoreRPG parse other checks. If the check key is unregistered, try the spaced condition name, so `Cover(Heavy)` still works. Unrecognised HP multiples use the registered HP check. |
-| EffectManager.handleEffectAfter | It changes an effect over at `AFTER` without calling `onEffectExpire`. |
+| EffectManager.handleEffectAfter | It changes an effect over at `AFTER` without calling `onEffectExpire`, so timed parts and the chat message need it. |
 | ActorHealthManager.isDyingOrDead | Health hooks cannot show a combatant as down apart from HP. |
 | CombatManager.isActorToSkipTurn | No event can skip a turn for the tracker's skip flag. |
 | ActionsManager.roll | Dice tower throws bypass targeting and cannot be held for consciousness. |

@@ -24,6 +24,8 @@ In **Effects → Custom**, drag the preset onto the fighter's CT entry or create
 
 **Effect Builder.** The GM can open the builder with the edit button on an effect in the Effects window or CT. Choose a preset or add parts, hover over choices for help, and check the preview and warnings. Click **Apply** to save. The builder keeps unedited parts as written.
 
+**Chat messages.** When an effect is added or expires, chat shows only its first part, with `*` if there are more, as in `Prone*`. To see the full text, set **Effect: Short summary display** to **Off** under **Per User - Settings**. Each user's setting changes only their own chat. A few messages, such as when an effect already exists, follow the GM's setting.
+
 ### Choose the bearer
 
 For these four pairs, use the plain tag to change what the bearer does. Use the `@` tag to change what someone else does to the bearer.

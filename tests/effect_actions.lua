@@ -78,7 +78,17 @@ ActionsManager.actionDirect = function(_, kind, rolls, target)
 		table.insert(hits, {rolls[1], target})
 	end
 end
-Comm = {deliverOOBMessage=function(msg) table.insert(sent, msg) end}
+local notices, lines = {}, {}
+Comm = {
+	deliverOOBMessage=function(msg, user)
+		if msg.type == EffectNoticeManager.OOB_MSGTYPE_NOTICE then
+			table.insert(notices, {msg=msg, user=user})
+		else
+			table.insert(sent, msg)
+		end
+	end,
+	addChatMessage=function(msg) table.insert(lines, (msg.secret and "private " or "") .. msg.text) end,
+}
 local copyDeep = UtilityManager.copyDeep
 UtilityManager.copyDeep = function(v) return type(v) == "table" and v.path and v or copyDeep(v) end
 EffectVarManager.type = function(n) return type(n) == "table" and "databasenode" or type(n) end
@@ -87,9 +97,9 @@ EffectManager.isDelayedUpdate = function() return false end
 EffectManager.message = function(text, _, private) table.insert(chat, (private and "private " or "") .. text) end
 EffectQueryManager.onInit()
 EffectVarManager.onInit()
-EffectManager.onEffectAddNotify = function() end
 local g = EffectManagerGURPS4e
 g.onInit()
+EffectNoticeManager.onInit()
 EffectUseManager.onInit()
 ActionAbility.onInit()
 
@@ -729,3 +739,84 @@ case("health changes refresh conditional icons on the tracker and linked sheet",
 	change("charsheet.*.attributes.injury", attributes, "injury", 0, 0)
 	assert(#hero.effects == 3)
 end)
+
+--
+-- Chat notices
+--
+
+do
+	local short, overlays = false, 0
+	OptionsManager.isOption = function(key, value) return key == "EFFSHORT" and value == (short and "on" or "off") end
+	GameManager.addEventFunction("onEffectExpire", function(_, _, data) if not (data and data.bSkipAnnounce) then overlays = overlays + 1 end end)
+	local function clear()
+		reset()
+		notices, lines, overlays = {}, {}, 0
+	end
+	local function announce(actor, data)
+		GameManager.callFunction("onEffectPostAdd", actor, put(actor, data.sName, {isgmonly=data.nGMOnly}), data)
+	end
+	-- The same message, read by a client with the option off and one with it on
+	local function check(full, brief)
+		assert(#notices == 1 and not notices[1].user and #lines == 0, "a public notice goes to everyone once")
+		assert(#chat == 0, "CoreRPG announced it as well")
+		for _,expected in ipairs({full, brief}) do
+			short = expected ~= full
+			lines = {}
+			EffectNoticeManager.handleNotice(notices[1].msg)
+			assert(#lines == 1 and lines[1] == expected, lines[1])
+		end
+		short = false
+		clear()
+	end
+
+	clear()
+	announce(hero, {sName="Prone; ATK(melee): -4; DEF: -3", sSource="foe"})
+	check("effect_label ['Prone; ATK(melee): -4; DEF: -3']\r-> [to hero]\r[by foe]", "effect_label ['Prone*']\r-> [to hero]\r[by foe]")
+	announce(hero, {sName="Bound"})
+	assert(notices[1].msg.sEffect == "Bound")
+	short = true
+	EffectNoticeManager.handleNotice(notices[1].msg)
+	assert(lines[1] == "effect_label ['Bound']\r-> [to hero]", "a one-part effect has nothing to shorten")
+	short = false
+	clear()
+
+	EffectManager.expireEffectByNode(hero, put(hero, "Bless; DEF: +2"))
+	assert(overlays == 1 and #hero.effects == 0, "expiry skipped CoreRPG's own steps")
+	check("effect_label ['Bless; DEF: +2'] -> [effect_status_expired] [on hero]", "effect_label ['Bless*'] -> [effect_status_expired] [on hero]")
+
+	EffectManager.expireEffectByNode(hero, put(hero, "Haste; MOVE: +2; AFTER; Tired; DX: -1"))
+	assert(#hero.effects == 1 and overlays == 0)
+	check("effect_label ['Haste; MOVE: +2; AFTER; Tired; DX: -1'] -> ['Tired; DX: -1'] [on hero]", "effect_label ['Haste*'] -> ['Tired*'] [on hero]")
+
+	put(hero, "Ward; IMMUNE(prone)")
+	assert(not GameManager.callFunction("onEffectPreAdd", hero, {sName="Prone; DEF: -3"}))
+	check("effect_label ['Prone; DEF: -3'] -> [effect_status_targetimmune] [on hero]", "effect_label ['Prone*'] -> [effect_status_targetimmune] [on hero]")
+	print("PASS each client shortens added, expired, changed and refused effects by its own option")
+
+	local function isPrivate(name)
+		assert(#notices == 0 and #lines == 1 and lines[1]:find("^private .*" .. name), name)
+		assert(#chat == 0, "CoreRPG announced it as well")
+		clear()
+	end
+	announce(hero, {sName="Secret; DX: 1", nGMOnly=1})
+	isPrivate("Secret")
+	EffectManager.expireEffectByNode(hero, put(hero, "Secret; DX: 1", {isgmonly=1}))
+	isPrivate("Secret")
+	EffectManager.expireEffectByNode(hero, put(hero, "Secret; DX: 1; AFTER; Later", {isgmonly=1}))
+	isPrivate("Later")
+	other.hidden = true
+	announce(other, {sName="Shaken; DX: -1"})
+	isPrivate("Shaken")
+	other.hidden = true
+	EffectManager.expireEffectByNode(other, put(other, "Shaken; DX: -1"))
+	isPrivate("Shaken")
+	other.hidden = true
+	announce(other, {sName="Marked; DEF: -1", sUser="Pat"})
+	assert(#lines == 1 and #notices == 1 and notices[1].user == "Pat", "a player's effect on a hidden combatant is for that player and the GM")
+	clear()
+	announce(hero, {sName="Quiet; DX: 1", bSkipAnnounce=true})
+	EffectManager.expireEffectByNode(hero, hero.effects[1], {bSkipAnnounce=true})
+	EffectManager.expireEffectByNode(hero, put(hero, "Quiet; AFTER; Later"), {bSkipAnnounce=true})
+	assert(#notices == 0 and #lines == 0 and overlays == 0 and hero.effects[1].label == "Later")
+	print("PASS effect notices keep GM-only effects and hidden combatants private and can be silenced")
+end

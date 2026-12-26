@@ -10,7 +10,7 @@ DB = {
 	getChild = function(n) return actor end, getChildCount = function() return 0 end,
 	getPath = function(n) return n.path end, getChildList = empty,
 }
-ActorManager = {resolveActor = identity, getCreatureNode = identity, getCTNode = identity,
+ActorManager = {resolveActor = identity, getCreatureNode = identity, getCTNode = identity, getDisplayName = function() return "Name" end,
 	isEqual = function(a,b) return a == b end, getCTNodeName = function(a) return a.path or "" end}
 ActorCommonManager = {getBonus = function(_, k) return ({HP=13, HT=12, ST=15, DX=5})[k] or 0 end,
 	getEffectsBonus = function() return 0 end}
@@ -25,14 +25,14 @@ ActorEffectManager.getEffectsData = function()
 	end
 	return data
 end
-local private, added, cancel
+local private, notice, cancel
 EffectManager.message = function(_, _, gm) private = gm end
 -- CoreRPG sends its notices with the effect's own GM flag.
 EffectManager.onEffectPreAddDefault = function(a, r)
 	EffectManager.message("notice", a, r.nGMOnly == 1)
 	return not cancel
 end
-EffectManager.onEffectPostAddDefault = function(_, _, r) added = r.sSource end
+Comm = {deliverOOBMessage=function(msg) notice = msg end}
 EffectQueryManager.onInit()
 EffectVarManager.type = function(n) return type(n) == "table" and "databasenode" or type(n) end
 EffectVarManager.onInit()
@@ -368,9 +368,8 @@ assert(not private)
 GameManager.callFunction("onEffectPreAdd", {hidden=true}, {sName="Kneeling"})
 assert(private)
 EffectManager.getSourceActor = function() return {hidden=true} end
-local r = {sSource="hidden"}
-GameManager.callFunction("onEffectPostAdd", actor, hidden, r)
-assert(added == "" and r.sSource == "hidden")
+GameManager.callFunction("onEffectPostAdd", actor, hidden, {sName="Prone", sSource="hidden"})
+assert(notice.sEffect == "Prone" and notice.sDetails == "\r-> [to Name]", "the notice names a hidden source")
 print("PASS time units, counters, secret notices, and hidden sources")
 
 -- Run both preset window scripts and CoreRPG's button handlers with in-memory controls.

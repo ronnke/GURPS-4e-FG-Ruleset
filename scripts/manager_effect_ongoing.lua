@@ -65,10 +65,14 @@ function registerTimings()
 
 	-- Extends EffectManager.handleEffectAfter
 	local fnEffectAfter = EffectManager.handleEffectAfter;
-	EffectManager.handleEffectAfter = function(rActor, nodeEffect, ...)
+	EffectManager.handleEffectAfter = function(rActor, nodeEffect, tData)
+		local sOldEffect = EffectVarManager.getEffectVarFromNode(nodeEffect, "sName", "");
 		local tAction = EffectOngoingManager.getTimingAction(rActor, nodeEffect, EffectSyntaxManager.TIMING_EXPIRE);
-		local bChanged = fnEffectAfter(rActor, nodeEffect, ...);
+		local bChanged = fnEffectAfter(rActor, nodeEffect, { bSkipAnnounce = true });
 		if bChanged then
+			if not (tData and tData.bSkipAnnounce) then
+				EffectNoticeManager.announceChanged(rActor, nodeEffect, sOldEffect);
+			end
 			EffectOngoingManager.performAction(tAction);
 			EffectOngoingManager.applyTiming(rActor, nodeEffect, EffectSyntaxManager.TIMING_ADD);
 		end
