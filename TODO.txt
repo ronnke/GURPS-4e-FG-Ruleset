@@ -2,3 +2,4 @@
 - Add "roll default" button from the skill/abilities panel
 - Add "add to character" button to the skill/abilities panel
 - Add Resource tracking to the NPC sheet.
+- Add to NPC window a function import tetx. It will allow you to copy the text from a standard GURPS monster/creature stat block and have it automatically parsed and populate the NPC sheet.
