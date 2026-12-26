@@ -68,6 +68,7 @@ with ZipFile(args.core) as core:
     spacer_height = int(layout.find("template[@name='spacer_content_top']/genericcontrol/anchored").get("height"))
     manual_entry = core.read("utility/scripts/manualroll_entry.lua")
     core_chat = core.read(managers["ChatManager"])
+    core_token = core.read(managers["TokenManager"])
     core_options = core.read(managers["OptionsManager"])
     core_records = [(name, core.read(managers[name]), managers[name]) for name in (
         "LibraryData", "RecordDataManager", "RecordIndexViewManager", "RecordShareManager", "ListManager")]
@@ -105,6 +106,8 @@ def load_suite(suite, repeat=False):
             load_manager(*source)
     if suite in ("tests/effects.lua", "tests/effect_actions.lua", "tests/defense.lua", "tests/attack_result.lua"):
         load_manager(*core_tracker[-1])
+    if suite == "tests/effect_actions.lua":
+        load_manager("TokenManager", core_token, managers["TokenManager"])
     if suite == "tests/campaigns.lua":
         for source in core_tracker:
             load_manager(*source)

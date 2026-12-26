@@ -39,8 +39,8 @@ EffectVarManager.onInit()
 Session.IsHost = true
 local g = EffectManagerGURPS4e
 local native = {}
-for manager,names in pairs({EffectManager={"message"}, ActorEffectManager={"evalEffectTagsBonus"},
-		EffectQueryManager={"checkConditional", "checkConditionParse", "checkEffectsExpiration"}}) do
+for manager,names in pairs({ActorEffectManager={"evalEffectTagsBonus"},
+		EffectQueryManager={"checkConditional", "getConditionalCheckFromDescriptor", "checkEffectsExpiration"}}) do
 	for _,name in ipairs(names) do native[manager .. "." .. name] = {_G[manager], name, _G[manager][name]} end
 end
 g.onInit()

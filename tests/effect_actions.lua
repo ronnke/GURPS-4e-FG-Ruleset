@@ -87,6 +87,7 @@ EffectManager.isDelayedUpdate = function() return false end
 EffectManager.message = function(text, _, private) table.insert(chat, (private and "private " or "") .. text) end
 EffectQueryManager.onInit()
 EffectVarManager.onInit()
+GameManager.setFunction("onEffectPreAdd", EffectManager.onEffectPreAddDefault)
 local g = EffectManagerGURPS4e
 g.onInit()
 EffectUseManager.onInit()
@@ -630,3 +631,97 @@ submitChange("sEffect", own.path)
 assert(pools(other) == "HP 12 FP 9" and pools(hero) == "HP 12 FP 9", "a request cannot transfer an effect to another bearer")
 print("PASS an effect on everyone charges the combatant whose roll used it, from the GM's or a player's side")
 print("PASS a player's roll sends the GM one message, which charges once and only for parts of that effect")
+
+case("CUSTOM matches only active text parts and never spends the referenced effect", function()
+	reset()
+	local label = "DEF: +1 IF Prone"
+	put(hero, label, {apply="roll"})
+	put(hero, "IF: CUSTOM(" .. label .. "); ATK: +1")
+	local function bonus()
+		return g.getEffectAmounts(hero, "ATK", {}, foe, {bIgnoreExpire=true}).nAdd
+	end
+	assert(bonus() == 0)
+	put(hero, "Prone")
+	assert(bonus() == 1 and #hero.effects == 3)
+	assert(not EffectManager.hasText(hero, label, {bIgnoreExpire=true, bSkipConditionals=true}))
+end)
+
+case("a rejected part spends no use and never charges its bearer", function()
+	reset()
+	local previous = GameManager.getFunction("onEffectCheckCompFilter")
+	GameManager.setFunction("onEffectCheckCompFilter", function(comp, data)
+		return previous(comp, data) and comp.mod ~= 2
+	end)
+	local ward = put(hero, "Ward; DEF: +2; COST: 1 fp on use", {apply="roll"})
+	local roll = prepare()
+	assert(roll.nMod == 0 and not roll.sGurpsEffectUse)
+	ActionsManagerGURPS4e.commitRollUses(roll)
+	check("HP 12 FP 10")
+	assert(g.getEffectModifier(hero, "DEF", {}, foe) == 0 and hero.effects[1] == ward)
+	local each = put(hero, "Focus; DEF: +2; DEF: +1", {apply="single"})
+	assert(g.getEffectAmounts(hero, "DEF", {}, foe).nAdd == 1)
+	assert(each.label == "Focus; DEF: +2" and hero.effects[1] == ward)
+end)
+
+case("private duplicate notices preserve the visibility chosen by another pre-add handler", function()
+	reset()
+	ActorCommonManager.getEffectsConditionImmunities = function(...)
+		return GameManager.callFunction("onActorEffectConditionImmune", ...)
+	end
+	put(hero, "Ward", {isgmonly=1, targets={{noderef="foe"}}})
+	GameManager.setFunction("onEffectAddLegacy", function(r) r.nGMOnly = 1 end)
+	local incoming = {sName="Ward", nGMOnly=0}
+	assert(GameManager.callFunction("onEffectPreAdd", hero, incoming) and incoming.nGMOnly == 1)
+	GameManager.setFunction("onEffectAddLegacy", nil)
+	local duplicate = {sName="Ward", sTargets="foe", nGMOnly=0}
+	assert(not GameManager.callFunction("onEffectPreAdd", hero, duplicate))
+	assert(duplicate.nGMOnly == 0 and chat[1]:match("^private "))
+	chat = {}
+	GameManager.setFunction("onEffectAddLegacy", function()
+		for _,actor in ipairs({hero, {path=hero.path}, foe}) do EffectManager.message("notice", actor) end
+		EffectManager.message("notice")
+	end)
+	assert(not GameManager.callFunction("onEffectPreAdd", hero, duplicate) and #chat == 5)
+	for _,text in ipairs(chat) do assert(text:match("^private "), text) end
+	chat = {}
+	GameManager.setFunction("onEffectAddLegacy", function() error("failed add") end)
+	assert(not pcall(GameManager.callFunction, "onEffectPreAdd", hero, duplicate))
+	EffectManager.message("public", hero)
+	assert(duplicate.nGMOnly == 0 and #chat == 1 and chat[1] == "public")
+end)
+
+case("an extension condition can share a name with a CoreRPG check", function()
+	reset()
+	ActionCore.addCondition("Name (Guard)")
+	g.onTabletopInit()
+	put(hero, "Name (Guard)")
+	put(hero, "IF: name (guard); ATK: +1")
+	put(hero, "ATK: +2 IF NAME(Guard)")
+	local function bonus()
+		return g.getEffectAmounts(hero, "ATK", {}, foe, {bIgnoreExpire=true}).nAdd
+	end
+	assert(bonus() == 1)
+	hero.name = "City Guard"
+	assert(bonus() == 3)
+	local key, name, inverted = EffectQueryManager.checkConditionParse("!Name (Guard)")
+	assert(key == "CONDITION" and name:lower() == "name (guard)" and inverted)
+end)
+
+case("token icons follow inline conditions, active branches and GM visibility", function()
+	reset()
+	ActorDisplayManager = {addDefaultHealthFeatures=function() end, addDefaultEffectFeatures=function() end}
+	UtilityManager.getSortedNodeList = identity
+	TokenManagerGURPS4e.onInit()
+	local icons = TokenManager.getDefaultEffectInfoFunction()
+	local gated = put(hero, "ATK: +2 IF Prone", {apply="roll"})
+	put(hero, "DEF: +1 IF Prone; AFTER; ATK: +1")
+	local mixed = put(hero, "ATK: +1 IF Prone; DEF: +2 IF !Prone")
+	put(hero, "ATK: +3 IF !Prone", {isgmonly=1})
+	local visible = icons(hero, true)
+	assert(#visible == 1 and visible[1].node == mixed and #icons(hero) == 2)
+	local prone = put(hero, "Prone")
+	visible = icons(hero, true)
+	assert(#visible == 4 and visible[1].node == gated)
+	DB.setValue(prone, "isactive", "number", 0)
+	assert(#icons(hero, true) == 1 and #hero.effects == 5)
+end)

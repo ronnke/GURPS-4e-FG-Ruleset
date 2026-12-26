@@ -211,6 +211,7 @@ Run these checks with a GM and a connected player using the same build and a cop
 - With a player connected, apply an effect with bracket filters from a sheet action, the Effects window and a drag. Check that both sides show the same target. Apply `ATK(mele): +2` publicly and privately and check who sees the notice.
 - Put All Out Attack (Strong) on a PC with a `3d` cutting weapon. Check that the damage button's tooltip and the roll show +3, that a `1d` weapon shows +2 and that a burning weapon gets no bonus. Repeat with Mighty Blow and check that it ends after one damage roll.
 - Use an **Apply Each Once** effect with three bracketed parts and check that each is spent separately.
+- With effect icons enabled and a player connected, put `ATK: +2 IF Prone` on a standing PC. Check its icon appears when you add Prone and disappears when you remove Prone. Repeat with a GM-only effect and verify the player never sees its icon. Reapply the private effect and check that only the GM sees the duplicate notice.
 - Add a resource to a PC. Apply a cost and a gain that use it with each timing, and check that the sheet and chat agree for the GM and the player.
 - With a player connected, put `DEF: +2; COST: 1 fp on use` on their PC. Check that each defense they roll costs 1 FP once and that hovering costs nothing.
 - Apply `TAKEDMG: 6d cr ex on expire` for one turn. Check that the hit waits in the damage review when the effect ends, and that deleting the effect by hand causes none.

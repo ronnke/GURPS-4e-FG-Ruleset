@@ -59,11 +59,12 @@ function getAttributeTag(sAttribute)
 end
 
 function hasQueriedPart(tCheckData)
-	local sText = tCheckData.sEffectTag:lower();
-	for _,tCompData in ipairs(EffectManager.parseEffectComps(tCheckData.tEffectsData[tCheckData.nEffectCheck])) do
+	local tEffectData = tCheckData.tEffectsData[tCheckData.nEffectCheck];
+	local sText = tCheckData.bFullText and tCheckData.sEffectTag:lower();
+	for _,tCompData in ipairs(EffectManager.parseEffectComps(tEffectData)) do
 		if tCheckData.bFullText then
 			if tCompData.original:lower() == sText then
-				return true;
+				return EffectManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData);
 			end
 		elseif tCompData.type == tCheckData.sEffectTag then
 			return true;
@@ -159,18 +160,19 @@ end
 -- Limited uses
 --
 
-function recordUse(tCheckData, tUses)
-	if tCheckData.tTagOptions.bIgnoreExpire then
-		return true;
+function recordUses(tQuery, tUses)
+	local sActor = ActorManager.getCTNodeName(tQuery.rActor);
+	for nEffect,tMatch in pairs(tQuery.tMatch) do
+		if #tMatch > 0 then
+			local nodeEffect = tQuery.tEffectsData[nEffect].node;
+			local tUse = tUses[nodeEffect] or { tParts = {}, tActors = {} };
+			tUses[nodeEffect] = tUse;
+			tUse.tActors[sActor] = true;
+			for _,nPart in ipairs(tMatch) do
+				tUse.tParts[nPart] = true;
+			end
+		end
 	end
-	local nodeEffect = tCheckData.tEffectsData[tCheckData.nEffectCheck].node;
-	if EffectUseManager.isHeld(nodeEffect, tCheckData.nCompCheck) then
-		return false;
-	end
-	tUses[nodeEffect] = tUses[nodeEffect] or { tParts = {}, tActors = {} };
-	tUses[nodeEffect].tParts[tCheckData.nCompCheck] = true;
-	tUses[nodeEffect].tActors[ActorManager.getCTNodeName(tCheckData.rActor)] = true;
-	return true;
 end
 
 function spendUses(tUses)

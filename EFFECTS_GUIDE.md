@@ -393,6 +393,8 @@ An action's **Cost** and **Gain** steps change the same [pools](#pools) without 
 
 With the second form, write the parts that always apply first. Another `IF:` or `IFT:` adds a requirement. A part with its own condition below an `IF:` needs both. To start an independent rule, use a separate effect.
 
+`CUSTOM` only matches a part while its conditions hold. An unnamed effect such as `ATK: +2 IF Prone` shows a token icon only while the bearer is prone. A separate name or another active part can keep the icon visible.
+
 On `COST`, `GAIN` and `TAKEDMG`, the condition is checked at the moment the part would act. `IFT` works on them only with `on use`, because the other timings have no second combatant.
 
 The **Mental Stun (Will)** button builds this effect.

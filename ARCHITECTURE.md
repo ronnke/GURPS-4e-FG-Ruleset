@@ -182,12 +182,9 @@ Checked against CoreRPG dated 2026-12-01 and 5E dated 2026-10-06. Check this sec
 
 `onActorGetBonus`, `onActorGetHealthStatus`, `onActorGetHealthSummary` and `onActorEffectConditionImmune` replace any earlier function because GURPS supplies the whole result. Other callbacks call the earlier one as well.
 
-Effect lookups go through these hooks instead of wrappers:
-
-- `onEffectCheckApply` skips effects without a part the lookup asks for. Checking a name reads the conditions of every other effect, so without the skip the time for one roll multiplies with each effect that has a condition.
-- `onEffectCheckCompFilter` tests a part's filters, its own `IF` or `IFT`, and whether a waiting roll holds it. It then records the use. GURPS lookups tell CoreRPG to ignore expiry, because CoreRPG spends an effect on each tag instead of once per roll. `getActiveEffectCompsData` skips both hooks, so its callers must call `checkPartCondition`. CoreRPG's token icons use it too, so an unnamed effect keeps its icon while its own `IF` fails.
-- CoreRPG reads `Cover (Heavy)` as the check `Cover` with the value `Heavy`. `registerBracketConditions` registers a check for each such name. It runs again in `onTabletopInit` to include conditions that extensions add.
-- `handleEffectPreAdd` marks an effect as GM only while CoreRPG sends its duplicate notices, then restores it.
+- `onEffectCheckApply` skips effects without a matching part before running nested conditions. Full-text lookups such as `CUSTOM` bypass the component filter, so this hook also checks the matching part's own `IF` or `IFT`.
+- `onEffectCheckCompFilter` tests tag filters, inline conditions and reservations. It retains a reference to CoreRPG's match list for the current query. Only after the query returns does GURPS collect the accepted parts. This allows another filter to reject a part without spending it. Native expiry is suppressed for these queries so a roll can combine several tags and spend one use.
+- `getActiveEffectCompsData` skips both hooks. Timed actions and the token display callback registered through `TokenManager.addDefaultEffectFeatures` check inline conditions on the active parts. The callback starts with the previous provider's visible icons.
 
 ### Wrapped functions
 
@@ -197,9 +194,10 @@ Effect lookups go through these hooks instead of wrappers:
 | EffectManager.rebuildParsedEffectCompSimple | The native rebuild loses that notation. |
 | EffectManager.getEffectStringConditions | Its capitalisation changes condition names. Native public filtering still runs first. |
 | EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger | It compares durations without their units. |
+| EffectManager.message | CoreRPG sends duplicate notices inside the pre-add handler without a notice hook. Keep every notice private during the call, because an extension may name the actor by node or leave it out. Changing the effect's GM flag here could undo another handler's visibility decision. |
 | ActorEffectManager.evalEffectTags | CoreRPG recognises scores in square brackets only in capitals, reads the H of HT and HP as half, and turns `[MOS]` and `[UP]` into 0. |
 | EffectVarManager.onEffectAddSetupDuration | It clears hours and days before `onEffectPreAdd`. |
-| EffectQueryManager.getConditionalCheckFromDescriptor | Descriptors come from a fixed list, which cannot match HP multiples. A condition such as On Fire would also be read as the check that On Fire (Partial) registers. |
+| EffectQueryManager.checkConditionParse | CoreRPG strips spaces before dispatching a check, so handlers cannot distinguish the literal condition `Name (Guard)` from `NAME(Guard)`. Match registered names first, then let CoreRPG parse other checks. Unrecognised HP multiples use the registered HP check. |
 | EffectManager.handleEffectAfter | It changes an effect over at `AFTER` without calling `onEffectExpire`. |
 | ActorHealthManager.isDyingOrDead | Health hooks cannot show a combatant as down apart from HP. |
 | CombatManager.isActorToSkipTurn | No event can skip a turn for the tracker's skip flag. |

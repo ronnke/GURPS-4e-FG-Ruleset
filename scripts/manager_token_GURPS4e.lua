@@ -3,9 +3,44 @@
 -- attribution and copyright information.
 --
 
+local _fnGetEffectInfo;
+
 function onInit()
 	TokenManager.addDefaultHealthFeatures(nil, { "injury", "hps", "fatigue", "fps" });
-	TokenManager.addDefaultEffectFeatures();
+	_fnGetEffectInfo = TokenManager.getDefaultEffectInfoFunction();
+	TokenManager.addDefaultEffectFeatures(TokenManagerGURPS4e.getEffectInfo);
+end
+
+local function hasInlineCondition(nodeEffect)
+	for _,tCompData in ipairs(EffectIndexManager.getEffectCompsData(nodeEffect)) do
+		if tCompData.tCondition then
+			return true;
+		end
+	end
+	return false;
+end
+
+local function hasVisiblePart(rActor, nodeEffect)
+	local tEffectData = EffectIndexManager.getEffectData(nodeEffect);
+	local tCheckData = { rActor = rActor, bIgnoreExpire = true };
+	for _,tCompData in ipairs(EffectQueryManager.getActiveEffectCompsData(rActor, nodeEffect)) do
+		if EffectManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData) then
+			return true;
+		end
+	end
+	return false;
+end
+
+function getEffectInfo(nodeCT, ...)
+	local tIcons = _fnGetEffectInfo(nodeCT, ...);
+	local rActor = ActorManager.resolveActor(nodeCT);
+	for i = #tIcons, 1, -1 do
+		local nodeEffect = tIcons[i].node;
+		if nodeEffect and hasInlineCondition(nodeEffect) and not hasVisiblePart(rActor, nodeEffect) then
+			table.remove(tIcons, i);
+		end
+	end
+	return tIcons;
 end
 
 function getDistance(tokenSource, tokenTarget)

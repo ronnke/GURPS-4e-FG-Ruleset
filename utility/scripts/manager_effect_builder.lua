@@ -447,7 +447,7 @@ local function parsePerDice(tComp)
 end
 
 local function parseCheck(sText, sJoin)
-	local sCheck, sValue, bNot = EffectManagerGURPS4e.parseCondition(sText);
+	local sCheck, sValue, bNot = EffectQueryManager.checkConditionParse(sText);
 	if not EffectQueryManager.hasConditionalCheck(sCheck) or ((sValue or "") == "") then
 		return { sJoin = sJoin, bNot = false, sCheck = "", sValue = StringManager.trim(sText) };
 	end
@@ -913,7 +913,7 @@ local function addModifierWarnings(tWarnings, tPart, tModel, tTags, bApplied, sA
 end
 
 local function isUnknownCheck(tCheck)
-	return not EffectQueryManager.hasConditionalCheck((EffectManagerGURPS4e.parseCondition(buildCheck(tCheck))));
+	return not EffectQueryManager.hasConditionalCheck((EffectQueryManager.checkConditionParse(buildCheck(tCheck))));
 end
 
 local function addCheckWarnings(tWarnings, tPart)
