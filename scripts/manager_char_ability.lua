@@ -467,6 +467,57 @@ function makeRelativeLevelString(sBasis, nRelative)
 	return sBasis .. tostring(nRelative);
 end
 
+local function getTechniqueLevel(sDifficulty, nPoints, nDefault, nLevelAdj)
+	local nLevel = nLevelAdj + nDefault;
+	if (sDifficulty == "A") and (nPoints > 0) then
+		nLevel = nLevel + nPoints;
+	elseif (sDifficulty == "H") and (nPoints >= 2) then
+		nLevel = nLevel + nPoints - 1;
+	end
+	return nLevel, CharAbilityManager.makeRelativeLevelString("Def", nLevel - nDefault);
+end
+
+local function getWildcardLevel(sBasis, nStat, nPoints, nLevelAdj)
+	local nLevel = nLevelAdj;
+	if nPoints >= 6 then
+		nLevel = nLevel + nStat + math.floor(nPoints / 12) - 2;
+	elseif nPoints >= 3 then
+		nLevel = nLevel + nStat - 3;
+	end
+	return nLevel, CharAbilityManager.makeRelativeLevelString(sBasis, nLevel - nStat);
+end
+
+-- Also returns whether the level builds on a default
+local function getSkillLevel(tType, nStat, nPoints, nDefault, nLevelAdj)
+	if nPoints <= 0 then
+		local nLevel = nLevelAdj + math.max(0, nDefault);
+		return nLevel, CharAbilityManager.makeRelativeLevelString("Def", nLevel - nStat), nDefault > 0;
+	end
+
+	local nDefaultPoints = 0;
+	if nDefault > 0 then
+		nDefaultPoints = calculatePointsNeededForAbilityLevel(nStat, tType.difficulty, nDefault);
+	end
+	nPoints = nPoints + nDefaultPoints;
+
+	local nLevel = nLevelAdj + nStat;
+	if nPoints >= 2 then
+		nLevel = nLevel + math.floor(nPoints / 4) - 2;
+	else
+		nLevel = nLevel - 3;
+	end
+	if tType.difficulty == "E" then
+		nLevel = nLevel + 3;
+	elseif tType.difficulty == "A" then
+		nLevel = nLevel + 2;
+	elseif tType.difficulty == "H" then
+		nLevel = nLevel + 1;
+	end
+
+	local sRelativeTo = (nDefault == nLevel) and "Def" or tType.basis;
+	return nLevel, CharAbilityManager.makeRelativeLevelString(sRelativeTo, nLevel - nStat), nDefaultPoints > 0;
+end
+
 function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevelAdj)
 	if not nodeChar then
 		return nil;
@@ -477,73 +528,22 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 		return nil;
 	end
 
-	local nBestDefault, sDefaultBasis = CharAbilityManager.getBestDefault(nodeChar, tName.name, sDefaults);
-	local bHasDefault = (nBestDefault > 0);
-
-	local sBasis = CharAbilityManager.DEFAULT_BASIS_NAME;
-	local nLevel = nLevelAdj;
-	local sRelative = "";
-
+	local nDefault, sDefaultBasis = CharAbilityManager.getBestDefault(nodeChar, tName.name, sDefaults);
+	local nLevel, sRelative, bUsesDefault = nLevelAdj, "", false;
 	if tType.basis == TECHNIQUE_BASIS then
-		if bHasDefault then
-			nLevel = nLevel + nBestDefault;
-			sBasis = sDefaultBasis or sBasis;
-			if nPoints > 0 then
-				if tType.difficulty == "A" then
-					nLevel = nLevel + nPoints;
-				elseif (tType.difficulty == "H") and (nPoints >= 2) then
-					nLevel = nLevel + nPoints - 1;
-				end
-			end
-			sRelative = CharAbilityManager.makeRelativeLevelString("Def", nLevel - nBestDefault);
-		end
-	elseif tName.wild then
-		local tBaseStat = ActorManagerGURPS4e.getStat(nodeChar, tType.basis);
-		if tBaseStat and (tBaseStat.statType == "attribute") then
-			if nPoints >= 6 then
-				nLevel = nLevel + tBaseStat.level + math.floor(nPoints / 12) - 2;
-			elseif nPoints >= 3 then
-				nLevel = nLevel + tBaseStat.level - 3;
-			end
-			sRelative = CharAbilityManager.makeRelativeLevelString(tType.basis, nLevel - tBaseStat.level);
+		if nDefault > 0 then
+			nLevel, sRelative = getTechniqueLevel(tType.difficulty, nPoints, nDefault, nLevelAdj);
+			bUsesDefault = true;
 		end
 	else
 		local tBaseStat = ActorManagerGURPS4e.getStat(nodeChar, tType.basis);
-		if tBaseStat then
-			if nPoints <= 0 then
-				if bHasDefault then
-					nLevel = nLevel + nBestDefault;
-					sBasis = sDefaultBasis or sBasis;
-				end
-				sRelative = CharAbilityManager.makeRelativeLevelString("Def", nLevel - tBaseStat.level);
-			else
-				if bHasDefault then
-					local nDefaultPoints = calculatePointsNeededForAbilityLevel(tBaseStat.level, tType.difficulty, nBestDefault);
-					if nDefaultPoints > 0 then
-						sBasis = sDefaultBasis or sBasis;
-					end
-					nPoints = nPoints + nDefaultPoints;
-				end
-
-				if nPoints >= 2 then
-					nLevel = nLevel + tBaseStat.level + math.floor(nPoints / 4) - 2;
-				else
-					nLevel = nLevel + tBaseStat.level - 3;
-				end
-				if tType.difficulty == "E" then
-					nLevel = nLevel + 3;
-				elseif tType.difficulty == "A" then
-					nLevel = nLevel + 2;
-				elseif tType.difficulty == "H" then
-					nLevel = nLevel + 1;
-				end
-
-				local sRelativeTo = (nBestDefault == nLevel) and "Def" or tType.basis;
-				sRelative = CharAbilityManager.makeRelativeLevelString(sRelativeTo, nLevel - tBaseStat.level);
-			end
+		if tBaseStat and not tName.wild then
+			nLevel, sRelative, bUsesDefault = getSkillLevel(tType, tBaseStat.level, nPoints, nDefault, nLevelAdj);
+		elseif tBaseStat and (tBaseStat.statType == "attribute") then
+			nLevel, sRelative = getWildcardLevel(tType.basis, tBaseStat.level, nPoints, nLevelAdj);
 		end
 	end
-
+	local sBasis = bUsesDefault and sDefaultBasis or CharAbilityManager.DEFAULT_BASIS_NAME;
 	return { basis = sBasis, level = nLevel, relativelevel = sRelative };
 end
 

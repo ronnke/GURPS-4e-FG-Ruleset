@@ -953,9 +953,9 @@ local function dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bPriva
 	ActionsPerformManager.performActionQueue(rSource, tTargets, tEntries);
 end
 
-function handleResult(msg, bLocal, rOpening)
-	if not Session.IsHost or (msg.sUse or "") == ""
-			or (msg.sOutcome ~= "success" and msg.sOutcome ~= "failure" and msg.sOutcome ~= "cancel") then
+-- Finds the use a result belongs to, unless the sender may not report it
+local function findReportedUse(msg, bLocal)
+	if (msg.sUse or "") == "" or (msg.sOutcome ~= "success" and msg.sOutcome ~= "failure" and msg.sOutcome ~= "cancel") then
 		return;
 	end
 	local sSource = getCustomSource(msg.sAbility or "");
@@ -975,38 +975,10 @@ function handleResult(msg, bLocal, rOpening)
 	if not bLocal and (not ActorManager.isPC(rSource) or not RequestManager.matchesOwner(rSource, msg.sUser)) then
 		return;
 	end
-	if msg.sOutcome == "cancel" then
-		if tUse.bHasCheck and tUse.sTargets == msg.sTargets and tUse.sSettings == msg.sSettings then
-			_tUses[sKey] = true;
-		end
-		return;
-	end
-	local tContext = getResultContext(tUse, msg);
-	if not tContext then
-		return;
-	end
-	_tUses[sKey] = true;
-	local tAction, tTargets;
-	rSource, tAction, tTargets = validateUse(tUse, msg, rSource, node);
-	if not rSource then
-		return;
-	end
-	ActionsManagerGURPS4e.applyOpeningCap(tContext, tUse.nCap);
-	tContext.bHiddenDice = msg.sSecret == "1";
-	local bPrivateOpening = tContext.bHiddenDice;
-	if rOpening then
-		bPrivateOpening = ActionsManagerGURPS4e.isPrivateCombatRoll(rOpening);
-	end
-	local bPrivate = bPrivateOpening or hasHiddenParticipant(rSource, tTargets);
-	if tUse.sTargetMode ~= "contest" then
-		dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bPrivate);
-		return;
-	end
-	if not ActionContest.isEnabled(rSource) then
-		return;
-	end
-	tContext.nRollCap = AbilityActionManager.getRollCap(tAction.nodeFirst);
-	tContext.bReportCap = not bLocal and tContext.nUncapped ~= nil and tUse.nCap ~= tContext.nRollCap;
+	return tUse, sKey, rSource, node;
+end
+
+local function startContest(tUse, msg, tContext, rSource, tAction, tTargets, bPrivate)
 	local sOpponent = ActorManager.getCreatureNodeName(tTargets[1]);
 	local function validateContest(sAbility, bPrivateRoll)
 		local rActor, tCurrent, tCurrentTargets = validateUse(tUse, msg);
@@ -1034,6 +1006,46 @@ function handleResult(msg, bLocal, rOpening)
 	local rOpeningRoll = getOpeningRoll(tAction, rSource);
 	local sAction = rOpeningRoll and rOpeningRoll.sTargetDesc or AbilityActionManager.getActionName(tAction.node);
 	ActionContest.start(rSource, tTargets[1], tAction.nodeContest, tContext, bPrivate, validateContest, finishContest, sAction);
+end
+
+function handleResult(msg, bLocal, rOpening)
+	if not Session.IsHost then
+		return;
+	end
+	local tUse, sKey, rSource, node = findReportedUse(msg, bLocal);
+	if not tUse then
+		return;
+	end
+	if msg.sOutcome == "cancel" then
+		if tUse.bHasCheck and tUse.sTargets == msg.sTargets and tUse.sSettings == msg.sSettings then
+			_tUses[sKey] = true;
+		end
+		return;
+	end
+	local tContext = getResultContext(tUse, msg);
+	if not tContext then
+		return;
+	end
+	_tUses[sKey] = true;
+	local tAction, tTargets;
+	rSource, tAction, tTargets = validateUse(tUse, msg, rSource, node);
+	if not rSource then
+		return;
+	end
+	ActionsManagerGURPS4e.applyOpeningCap(tContext, tUse.nCap);
+	tContext.bHiddenDice = msg.sSecret == "1";
+	local bPrivate = tContext.bHiddenDice;
+	if rOpening then
+		bPrivate = ActionsManagerGURPS4e.isPrivateCombatRoll(rOpening);
+	end
+	bPrivate = bPrivate or hasHiddenParticipant(rSource, tTargets);
+	if tUse.sTargetMode ~= "contest" then
+		dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bPrivate);
+	elseif ActionContest.isEnabled(rSource) then
+		tContext.nRollCap = AbilityActionManager.getRollCap(tAction.nodeFirst);
+		tContext.bReportCap = not bLocal and tContext.nUncapped ~= nil and tUse.nCap ~= tContext.nRollCap;
+		startContest(tUse, msg, tContext, rSource, tAction, tTargets, bPrivate);
+	end
 end
 
 function getQueuedRoll(rSource, tTargets, tEntry)

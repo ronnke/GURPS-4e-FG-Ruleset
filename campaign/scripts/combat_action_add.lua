@@ -64,6 +64,55 @@ function addPool()
 	poolchoice.refreshDisplay();
 end
 
+-- Returns what the new step does, or nil when the form still needs a value
+local function readStep(sType, sName)
+	if sType == "roll" then
+		local sList, sRef, sText = rollkind.getSelection();
+		return sText, sList, sRef;
+	end
+	if sType == "contest" then
+		local sText = contestkind.getSelection();
+		if sText == "" then
+			if contestcustom.isVisible() then
+				contestcustom.setFocus();
+			end
+			return nil;
+		end
+		return sText;
+	end
+
+	local sText = StringManager.trim(expression.getValue());
+	if not AbilityActionManager.isStepConfigured(sType, sText) then
+		expression.setFocus();
+		return nil;
+	end
+	if ActionPool.isPoolType(sType) then
+		local rRoll, sError = ActionPool.getRoll(sType, sName, "", sText);
+		if not rRoll then
+			ChatManager.SystemMessage(sError);
+			expression.setFocus();
+			return nil;
+		end
+	end
+	return sText;
+end
+
+local function saveStep(nodeStep, sType, sText, sList, sRef)
+	if sType == "roll" then
+		AbilityActionManager.saveRollSelection(nodeStep, sList, sRef, sText);
+		DB.setValue(nodeStep, "rollmod", "number", rollmod.getValue());
+		AbilityActionManager.saveRollCap(nodeStep, rollcapenabled.getValue() == 1, rollcap.getValue());
+	elseif sType == "contest" then
+		DB.setValue(nodeStep, "contestkind", "string", contestkind.getValue());
+		DB.setValue(nodeStep, "expression", "string", sText);
+		ContestManager.setOptions(nodeStep, contestmode.getValue(), contestcapenabled.getValue() == 1, contestcap.getValue());
+		DB.setValue(nodeStep, "contestmod", "number", contestmod.getValue());
+	else
+		DB.setValue(nodeStep, "expression", "string", sText);
+		DB.setValue(nodeStep, "seqtarget", "string", seqtarget.getValue() == "self" and "self" or "targets");
+	end
+end
+
 function save()
 	local node = getDatabaseNode();
 	if not AbilityActionManager.canEdit(node) then
@@ -72,31 +121,9 @@ function save()
 	end
 	local sType = self.getType();
 	local sName = StringManager.trim(stepname.getValue());
-	local sText = StringManager.trim(expression.getValue());
-	local sList, sRef;
-	if sType == "roll" then
-		sList, sRef, sText = rollkind.getSelection();
-		if not sText then
-			return;
-		end
-	elseif sType == "contest" then
-		sText = contestkind.getSelection();
-		if sText == "" then
-			if contestcustom.isVisible() then
-				contestcustom.setFocus();
-			end
-			return;
-		end
-	elseif not AbilityActionManager.isStepConfigured(sType, sText) then
-		expression.setFocus();
+	local sText, sList, sRef = readStep(sType, sName);
+	if not sText then
 		return;
-	elseif ActionPool.isPoolType(sType) then
-		local rRoll, sError = ActionPool.getRoll(sType, sName, "", sText);
-		if not rRoll then
-			ChatManager.SystemMessage(sError);
-			expression.setFocus();
-			return;
-		end
 	end
 	local nDuration, sDuration = 0, "";
 	if sType == "effect" and EffectDurationManager.usesActionDuration(expiration.getValue()) then
@@ -108,31 +135,20 @@ function save()
 		end
 	end
 	local nodeStep = AbilityActionManager.addAction(node, sType);
-	if nodeStep then
-		DB.setValue(nodeStep, "name", "string", sName);
-		if sType == "roll" then
-			AbilityActionManager.saveRollSelection(nodeStep, sList, sRef, sText);
-			DB.setValue(nodeStep, "rollmod", "number", rollmod.getValue());
-			AbilityActionManager.saveRollCap(nodeStep, rollcapenabled.getValue() == 1, rollcap.getValue());
-		elseif sType == "contest" then
-			DB.setValue(nodeStep, "contestkind", "string", contestkind.getValue());
-			DB.setValue(nodeStep, "expression", "string", sText);
-			ContestManager.setOptions(nodeStep, contestmode.getValue(), contestcapenabled.getValue() == 1, contestcap.getValue());
-			DB.setValue(nodeStep, "contestmod", "number", contestmod.getValue());
-		else
-			DB.setValue(nodeStep, "expression", "string", sText);
-			DB.setValue(nodeStep, "seqtarget", "string", seqtarget.getValue() == "self" and "self" or "targets");
-		end
-		local sWhen = condition.getValue() or "";
-		if condition.isVisible() and sWhen ~= "" and AbilityActionManager.getOpeningStep(node) ~= nodeStep then
-			DB.setValue(nodeStep, "condition", "string", sWhen);
-		end
-		if sType == "effect" then
-			EffectDurationManager.saveActionDuration(nodeStep, nDuration, sDuration);
-			DB.setValue(nodeStep, "unit", "string", unit.getValue());
-			DB.setValue(nodeStep, "expiration", "string", expiration.getValue());
-			DB.setValue(nodeStep, "initsource", "string", initsource.getValue());
-		end
-		close();
+	if not nodeStep then
+		return;
 	end
+	DB.setValue(nodeStep, "name", "string", sName);
+	saveStep(nodeStep, sType, sText, sList, sRef);
+	local sWhen = condition.getValue() or "";
+	if condition.isVisible() and sWhen ~= "" and AbilityActionManager.getOpeningStep(node) ~= nodeStep then
+		DB.setValue(nodeStep, "condition", "string", sWhen);
+	end
+	if sType == "effect" then
+		EffectDurationManager.saveActionDuration(nodeStep, nDuration, sDuration);
+		DB.setValue(nodeStep, "unit", "string", unit.getValue());
+		DB.setValue(nodeStep, "expiration", "string", expiration.getValue());
+		DB.setValue(nodeStep, "initsource", "string", initsource.getValue());
+	end
+	close();
 end

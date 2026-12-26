@@ -676,6 +676,79 @@ function addMeleeEntry(nodeActor, nodeItem, bPC)
 	return true;
 end
 
+-- An item without a mode list holds the values of all its modes in each field, separated by |
+local function getFieldRangedModes(nodeItem)
+	local tFields = {};
+	for _,sField in ipairs({ "damage", "acc", "range", "rof", "shots", "rcl", "skill" }) do
+		local sValue = DB.getValue(nodeItem, sField, "");
+		tFields[sField] = { sAll = sValue, tParts = StringManager.split(sValue, "|") };
+	end
+	local function getPart(sField, i)
+		return StringManager.trim(tFields[sField].tParts[i] or tFields[sField].sAll);
+	end
+
+	local tModes = {};
+	for i in ipairs(tFields.damage.tParts) do
+		local sDamage = getPart("damage", i);
+		table.insert(tModes, {
+			sName = getModeName(sDamage),
+			sSkill = getPart("skill", i),
+			nLevel = 0,
+			sDamage = sDamage,
+			sAcc = getPart("acc", i),
+			sRange = getPart("range", i),
+			sRoF = getPart("rof", i),
+			sShots = getPart("shots", i),
+			sRcl = getPart("rcl", i),
+		});
+	end
+	return tModes;
+end
+
+local function getNamedRangedModes(nodeItem, tNamedModes)
+	local sItemSkill = DB.getValue(nodeItem, "skill", "");
+	local tItemSkill = StringManager.split(sItemSkill, "|");
+	local tModes = {};
+	for i,nodeItemMode in ipairs(tNamedModes) do
+		table.insert(tModes, {
+			sName = DB.getValue(nodeItemMode, "modename", ""),
+			sSkill = getItemModeSkill(nodeItemMode, tItemSkill, sItemSkill, i),
+			nLevel = getItemModeLevel(nodeItemMode),
+			sDamage = DB.getValue(nodeItemMode, "damage", ""),
+			sAcc = tostring(DB.getValue(nodeItemMode, "acc", "0")),
+			sRange = DB.getValue(nodeItemMode, "range", ""),
+			sRoF = DB.getValue(nodeItemMode, "rof", ""),
+			sShots = DB.getValue(nodeItemMode, "shots", ""),
+			sRcl = DB.getValue(nodeItemMode, "rcl", ""),
+		});
+	end
+	return tModes;
+end
+
+-- Returns the bonus from an Acc such as 5+2
+local function addRangedMode(nodeActor, nodeModeList, nWeaponST, tMode)
+	local sBaseAcc, sBonusAcc = tMode.sAcc:match("^([^%+]*)%+([^%+]*)");
+	local nRangeST = (nWeaponST > 0) and nWeaponST or DB.getValue(nodeActor, "attributes.strength", 0);
+	local nodeMode = DB.createChild(nodeModeList);
+	DB.setValue(nodeMode, "name", "string", tMode.sName);
+	DB.setValue(nodeMode, "skill", "string", tMode.sSkill);
+	DB.setValue(nodeMode, "level", "number", tMode.nLevel);
+	if nWeaponST > 0 then
+		DB.setValue(nodeMode, "rangest", "number", nWeaponST);
+	end
+	DB.setValue(nodeMode, "basedamage", "string", tMode.sDamage);
+	DB.setValue(nodeMode, "damage", "string", tMode.sDamage);
+	updateModeDamage(nodeMode, nodeActor);
+	DB.setValue(nodeMode, "acc", "number", StringManagerGURPS4e.toNumber(sBaseAcc or tMode.sAcc, 0));
+	DB.setValue(nodeMode, "baserange", "string", tMode.sRange);
+	DB.setValue(nodeMode, "range", "string", CharCombatManager.getRangeForST(nRangeST, tMode.sRange));
+	DB.setValue(nodeMode, "rof", "string", tMode.sRoF);
+	DB.setValue(nodeMode, "shots", "string", tMode.sShots);
+	DB.setValue(nodeMode, "rcl", "number", StringManagerGURPS4e.toNumber(tMode.sRcl, 0));
+	updateModeLevel(nodeMode, nodeActor);
+	return sBonusAcc;
+end
+
 function addRangedEntry(nodeActor, nodeItem, bPC)
 	local nodeEntry = createEntry(nodeActor, nodeItem, "combat.rangedcombatlist", bPC);
 	if not nodeEntry then
@@ -687,78 +760,22 @@ function addRangedEntry(nodeActor, nodeItem, bPC)
 	DB.setValue(nodeEntry, "tl", "string", DB.getValue(nodeItem, "tl", ""));
 
 	local nodeModeList = DB.createChild(nodeEntry, "rangedmodelist");
-	local sItemSkill = DB.getValue(nodeItem, "skill", "");
-	local tItemSkill = StringManager.split(sItemSkill, "|");
 	local nWeaponST = StringManagerGURPS4e.toNumber(DB.getValue(nodeItem, "weaponst", ""), 0);
-	local nRangeST = (nWeaponST > 0) and nWeaponST or DB.getValue(nodeActor, "attributes.strength", 0);
-	local sBonusAcc;
-
-	local function addMode(tMode)
-		local sBaseAcc, sModeBonusAcc = tMode.sAcc:match("^([^%+]*)%+([^%+]*)");
-		sBonusAcc = sBonusAcc or sModeBonusAcc;
-		local nodeMode = DB.createChild(nodeModeList);
-		DB.setValue(nodeMode, "name", "string", tMode.sName);
-		DB.setValue(nodeMode, "skill", "string", tMode.sSkill);
-		DB.setValue(nodeMode, "level", "number", tMode.nLevel);
-		if nWeaponST > 0 then
-			DB.setValue(nodeMode, "rangest", "number", nWeaponST);
-		end
-		DB.setValue(nodeMode, "basedamage", "string", tMode.sDamage);
-		DB.setValue(nodeMode, "damage", "string", tMode.sDamage);
-		updateModeDamage(nodeMode, nodeActor);
-		DB.setValue(nodeMode, "acc", "number", StringManagerGURPS4e.toNumber(sBaseAcc or tMode.sAcc, 0));
-		DB.setValue(nodeMode, "baserange", "string", tMode.sRange);
-		DB.setValue(nodeMode, "range", "string", CharCombatManager.getRangeForST(nRangeST, tMode.sRange));
-		DB.setValue(nodeMode, "rof", "string", tMode.sRoF);
-		DB.setValue(nodeMode, "shots", "string", tMode.sShots);
-		DB.setValue(nodeMode, "rcl", "number", StringManagerGURPS4e.toNumber(tMode.sRcl, 0));
-		updateModeLevel(nodeMode, nodeActor);
-	end
-
 	local tItemModes = DB.getChildList(nodeItem, "rangedmodelist");
+	local tModes;
 	if #tItemModes == 0 then
-		local tFields = {};
-		for _,sField in ipairs({ "damage", "acc", "range", "rof", "shots", "rcl", "skill" }) do
-			local sValue = DB.getValue(nodeItem, sField, "");
-			tFields[sField] = { sAll = sValue, tParts = StringManager.split(sValue, "|") };
-		end
-		local function getPart(sField, i)
-			return StringManager.trim(tFields[sField].tParts[i] or tFields[sField].sAll);
-		end
-		for i in ipairs(tFields.damage.tParts) do
-			local sDamage = getPart("damage", i);
-			addMode({
-				sName = getModeName(sDamage),
-				sSkill = getPart("skill", i),
-				nLevel = 0,
-				sDamage = sDamage,
-				sAcc = getPart("acc", i),
-				sRange = getPart("range", i),
-				sRoF = getPart("rof", i),
-				sShots = getPart("shots", i),
-				sRcl = getPart("rcl", i),
-			});
-		end
+		tModes = getFieldRangedModes(nodeItem);
 	else
-		local tNamedModes = getNamedModes(tItemModes);
-		for i,nodeItemMode in ipairs(tNamedModes) do
-			local sDamage = DB.getValue(nodeItemMode, "damage", "");
-			addMode({
-				sName = DB.getValue(nodeItemMode, "modename", ""),
-				sSkill = getItemModeSkill(nodeItemMode, tItemSkill, sItemSkill, i),
-				nLevel = getItemModeLevel(nodeItemMode),
-				sDamage = sDamage,
-				sAcc = tostring(DB.getValue(nodeItemMode, "acc", "0")),
-				sRange = DB.getValue(nodeItemMode, "range", ""),
-				sRoF = DB.getValue(nodeItemMode, "rof", ""),
-				sShots = DB.getValue(nodeItemMode, "shots", ""),
-				sRcl = DB.getValue(nodeItemMode, "rcl", ""),
-			});
-		end
-
+		tModes = getNamedRangedModes(nodeItem, getNamedModes(tItemModes));
 		local sItemST = DB.getValue(nodeItem, "st", "");
 		local nValues = #StringManager.splitByPattern(sItemST, "|", false, true);
-		DB.setValue(nodeEntry, "st", "string", getModesST(sItemST, nValues - #tNamedModes + 1, nValues));
+		DB.setValue(nodeEntry, "st", "string", getModesST(sItemST, nValues - #tModes + 1, nValues));
+	end
+
+	local sBonusAcc;
+	for _,tMode in ipairs(tModes) do
+		local sModeBonusAcc = addRangedMode(nodeActor, nodeModeList, nWeaponST, tMode);
+		sBonusAcc = sBonusAcc or sModeBonusAcc;
 	end
 	if sBonusAcc then
 		local nodeModifier = DB.createChild(DB.createChild(nodeEntry, "modifierlist"));

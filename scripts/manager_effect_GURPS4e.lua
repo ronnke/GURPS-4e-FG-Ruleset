@@ -342,8 +342,7 @@ local function getRegisteredCondition(sName)
 	return _tConditionNames[StringManager.trim(sName):lower()];
 end
 
-function registerEffectQueries()
-	EffectManager.registerBasicConditionals();
+local function registerConditions()
 	local tConditions = {};
 	_tConditionNames = {};
 	_tConditionButtons = {};
@@ -377,7 +376,9 @@ function registerEffectQueries()
 	end
 	ActionCore.setConditions(tConditions);
 	EffectManager.setConditionalCheck("CONDITION", EffectManagerGURPS4e.onConditionCheck, tConditions);
+end
 
+local function registerStatusChecks()
 	local tStatus = {};
 	for _,s in ipairs(EffectQueryManagerGURPS4e.getHealthStatusNames()) do
 		if not _tConditionNames[s:lower()] then
@@ -386,10 +387,10 @@ function registerEffectQueries()
 	end
 	table.insert(tStatus, "wounded");
 	EffectManager.setConditionalCheck("STATUS", EffectQueryManagerGURPS4e.onStatusCheck, tStatus);
+end
 
-	EffectManager.setConditionalCheck("HP", EffectQueryManagerGURPS4e.onHitPointsCheck, {});
-
-	-- Extends EffectQueryManager.checkConditionParse
+-- Extends EffectQueryManager.checkConditionParse
+local function extendConditionParse()
 	local fnParse = EffectQueryManager.checkConditionParse;
 	EffectQueryManager.checkConditionParse = function(s)
 		local sInvert, sName = StringManager.trim(s or ""):match("^(!?)%s*(.*)$");
@@ -410,35 +411,45 @@ function registerEffectQueries()
 		end
 		return sKey, sCheck, bInvert;
 	end;
+end
 
-	GameManager.setFunction("onEffectCheckApply", function(tCheckData)
-		return EffectQueryManager.checkEffectApplyDefault(tCheckData) and EffectQueryManagerGURPS4e.hasQueriedPart(tCheckData);
-	end);
+local function onEffectCheckApply(tCheckData)
+	return EffectQueryManager.checkEffectApplyDefault(tCheckData) and EffectQueryManagerGURPS4e.hasQueriedPart(tCheckData);
+end
 
-	GameManager.setFunction("onEffectCheckCompFilter", function(tCompData, tCheckData)
-		local tFilters = tCheckData and tCheckData.tFilters or {};
-		if tFilters[FILTER_KEY] then
-			if not EffectQueryManagerGURPS4e.checkCompDescriptors(tCompData, tCheckData, tFilters[FILTER_KEY]) then
-				return false;
-			end
-		elseif not EffectQueryManager.checkDataCompFilterDefault(tCompData, tCheckData) then
+local function onEffectCheckCompFilter(tCompData, tCheckData)
+	local tFilters = tCheckData and tCheckData.tFilters or {};
+	if tFilters[FILTER_KEY] then
+		if not EffectQueryManagerGURPS4e.checkCompDescriptors(tCompData, tCheckData, tFilters[FILTER_KEY]) then
 			return false;
 		end
-		local tEffectData = tCheckData.tEffectsData[tCheckData.nEffectCheck];
-		if not EffectQueryManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData) then
+	elseif not EffectQueryManager.checkDataCompFilterDefault(tCompData, tCheckData) then
+		return false;
+	end
+	local tEffectData = tCheckData.tEffectsData[tCheckData.nEffectCheck];
+	if not EffectQueryManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData) then
+		return false;
+	end
+	local tQuery = tFilters[QUERY_KEY];
+	if tQuery and not tCheckData.tTagOptions.bIgnoreExpire then
+		if EffectUseManager.isHeld(tEffectData.node, tCheckData.nCompCheck) then
 			return false;
 		end
-		local tQuery = tFilters[QUERY_KEY];
-		if tQuery and not tCheckData.tTagOptions.bIgnoreExpire then
-			if EffectUseManager.isHeld(tEffectData.node, tCheckData.nCompCheck) then
-				return false;
-			end
-			tQuery.tMatch = tCheckData.tMatch;
-			tQuery.tEffectsData = tCheckData.tEffectsData;
-			tQuery.rActor = tCheckData.rActor;
-		end
-		return true;
-	end);
+		tQuery.tMatch = tCheckData.tMatch;
+		tQuery.tEffectsData = tCheckData.tEffectsData;
+		tQuery.rActor = tCheckData.rActor;
+	end
+	return true;
+end
+
+function registerEffectQueries()
+	EffectManager.registerBasicConditionals();
+	registerConditions();
+	registerStatusChecks();
+	EffectManager.setConditionalCheck("HP", EffectQueryManagerGURPS4e.onHitPointsCheck, {});
+	extendConditionParse();
+	GameManager.setFunction("onEffectCheckApply", onEffectCheckApply);
+	GameManager.setFunction("onEffectCheckCompFilter", onEffectCheckCompFilter);
 end
 
 function onConditionCheck(rActor, sCheck, ...)

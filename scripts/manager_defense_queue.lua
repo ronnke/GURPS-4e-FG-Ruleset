@@ -109,6 +109,40 @@ local function remind(rDefender, rAttacker, sWeapon, bPrivate)
 		string.format(Interface.getString("defense_message_request"), sAttack), bPrivate or not sUser, sUser);
 end
 
+local function getAttackLabel(tAttack, sAttacker, sWeapon)
+	local sAttack = sAttacker;
+	if sWeapon ~= "" then
+		sAttack = sAttack ~= "" and (sAttack .. " - " .. sWeapon) or sWeapon;
+	end
+	if tAttack.nCriticalFollowUpHits then
+		sAttack = string.format(Interface.getString("ct_defense_label_critical_burst"),
+			sAttack, tAttack.nCriticalFollowUpHits, tAttack.nCriticalFollowUpHits + 1);
+	end
+	return sAttack;
+end
+
+local function createPendingDefense(nodeDefender, tAttack, sAttacker, sWeapon, bPrivate)
+	local sCounter = DB.getPath(QUEUE_ROOT, "nextattack");
+	local nOrder = DB.getValue(sCounter, 0) + 1;
+	DB.setValue(sCounter, "number", nOrder);
+	local sKey = string.format("attack-%09d", nOrder);
+	local nodePending = DB.createChild(DB.createNode(DefenseQueueManager.getQueuePath(nodeDefender)), sKey);
+	DB.setValue(nodePending, "attacker", "string", tAttack.sAttacker);
+	DB.setValue(nodePending, "defender", "string", DB.getPath(nodeDefender));
+	DB.setValue(nodePending, "privatechat", "number", bPrivate and 1 or 0);
+	DB.setValue(nodePending, "attacklabel", "string", getAttackLabel(tAttack, sAttacker, sWeapon));
+	DB.setValue(nodePending, "attackername", "string", sAttacker);
+	DB.setValue(nodePending, "weapon", "string", tAttack.sWeapon or "");
+	DB.setValue(nodePending, "mode", "string", tAttack.sMode or "");
+	DB.setValue(nodePending, "attacktype", "string", tAttack.sType);
+	DB.setValue(nodePending, "hits", "number", math.max(1, math.floor(tAttack.nRapidFireHits or 0)));
+	if tAttack.nCriticalFollowUpHits then
+		DB.setValue(nodePending, "defendable", "number", tAttack.nCriticalFollowUpHits);
+	end
+	DB.setValue(nodePending, "order", "number", nOrder);
+	return nodePending, sKey;
+end
+
 local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 	if type(sDefender) ~= "string" or not UtilityManager.isPathMatch(sDefender, CombatManager.CT_COMBATANT_PATH) then
 		return;
@@ -141,35 +175,9 @@ local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 	end
 
 	local sAttacker = ActorManager.getDisplayName(rAttacker) or "";
-	local sAttack = sAttacker;
 	local sWeapon = ActionsManagerGURPS4e.getWeaponLabel(tAttack.sWeapon, tAttack.sMode);
-	if sWeapon ~= "" then
-		sAttack = sAttack ~= "" and (sAttack .. " - " .. sWeapon) or sWeapon;
-	end
-	if tAttack.nCriticalFollowUpHits then
-		sAttack = string.format(Interface.getString("ct_defense_label_critical_burst"),
-			sAttack, tAttack.nCriticalFollowUpHits, tAttack.nCriticalFollowUpHits + 1);
-	end
-	local sCounter = DB.getPath(QUEUE_ROOT, "nextattack");
-	local nOrder = DB.getValue(sCounter, 0) + 1;
-	DB.setValue(sCounter, "number", nOrder);
-	local nodeQueue = DB.createNode(DefenseQueueManager.getQueuePath(nodeDefender));
-	local sKey = string.format("attack-%09d", nOrder);
-	local nodePending = DB.createChild(nodeQueue, sKey);
 	tAttack.tDefenders[sDefender] = sDefenderID;
-	DB.setValue(nodePending, "attacker", "string", tAttack.sAttacker);
-	DB.setValue(nodePending, "defender", "string", sDefender);
-	DB.setValue(nodePending, "privatechat", "number", bPrivateDefense and 1 or 0);
-	DB.setValue(nodePending, "attacklabel", "string", sAttack);
-	DB.setValue(nodePending, "attackername", "string", sAttacker);
-	DB.setValue(nodePending, "weapon", "string", tAttack.sWeapon or "");
-	DB.setValue(nodePending, "mode", "string", tAttack.sMode or "");
-	DB.setValue(nodePending, "attacktype", "string", tAttack.sType);
-	DB.setValue(nodePending, "hits", "number", math.max(1, math.floor(tAttack.nRapidFireHits or 0)));
-	if tAttack.nCriticalFollowUpHits then
-		DB.setValue(nodePending, "defendable", "number", tAttack.nCriticalFollowUpHits);
-	end
-	DB.setValue(nodePending, "order", "number", nOrder);
+	local nodePending, sKey = createPendingDefense(nodeDefender, tAttack, sAttacker, sWeapon, bPrivateDefense);
 	AttackResolutionManager.begin(tAttack, rAttacker, sDefender, bPrivateDefense, nodePending);
 	if bSheet then
 		CharManager.setValueIfChanged(nodeDefender, SHEET_NEWEST_FIRST, "number", bTracker and 0 or 1);
