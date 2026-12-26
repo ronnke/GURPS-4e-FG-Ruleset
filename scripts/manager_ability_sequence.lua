@@ -25,15 +25,7 @@ function onInit()
 		ActionsManagerGURPS4e.addPostResolveHandler(sType, AbilitySequenceManager.onStepResolved);
 	end
 
-	local fnGetRoll = GameManager.getFunction("onActionGetRoll");
-	GameManager.setFunction("onActionGetRoll", function(rSource, tTargets, tEntry)
-		if tEntry and tEntry.rGurpsRoll then
-			return AbilitySequenceManager.getQueuedRoll(rSource, tTargets, tEntry.rGurpsRoll, tEntry.sTargeting);
-		end
-		if fnGetRoll then
-			return fnGetRoll(rSource, tTargets, tEntry);
-		end
-	end);
+	GameManager.setFunction("onActionGetRoll", AbilitySequenceManager.getQueuedRoll);
 end
 
 function onStepResolved(rSource, rTarget, rRoll)
@@ -1037,9 +1029,8 @@ function handleResult(msg, bLocal, rOpening)
 	ActionContest.start(rSource, tTargets[1], tAction.nodeContest, tContext, bPrivate, validateContest, finishContest, sAction);
 end
 
-function getQueuedRoll(rSource, tTargets, rRoll, sTargeting)
-	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
-	local tEntry = tQueue.tSet[1];
+function getQueuedRoll(rSource, tTargets, tEntry)
+	local rRoll, sTargeting = tEntry.rGurpsRoll, tEntry.sTargeting;
 	local sSource = ActorManager.getCreatureNodeName(rSource);
 	if isDeletedCaster(tEntry, rSource, sSource) then
 		return;

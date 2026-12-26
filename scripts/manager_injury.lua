@@ -82,7 +82,7 @@ function getWoundModifier(sDamageType, sHitLocation, sInjuryTolerance)
 	return tByTolerance and tByTolerance[sInjuryTolerance] or 1;
 end
 
-function applyHardened(nDivisor, sHardened)
+local function applyHardened(nDivisor, sHardened)
 	for _ = 1, tonumber(sHardened) or 0 do
 		nDivisor = _tHardenedStep[nDivisor] or nDivisor;
 	end
@@ -221,7 +221,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 		end
 	end
 
-	local nDivisor = InjuryManager.applyHardened(tHit.nDivisor, tHit.sHardened);
+	local nDivisor = applyHardened(tHit.nDivisor, tHit.sHardened);
 	local nSkullDR = ((sHitLocation == "Skull") and not _tNoHeadOrVitals[sInjuryTolerance]) and 2 or 0;
 	local nDR = getEffectiveDR(math.max(0, tHit.nDR + tEffects.nDR + nSkullDR), nDivisor);
 
@@ -662,7 +662,7 @@ local function calculateEffectAmounts(nodeDamage, nValue, tAmounts, nMin)
 	return nValue, nAdded, sMult, tMissing;
 end
 
-function calculateHit(nodeDamage, rTarget, tChoices, bTrackEffects)
+local function calculateHit(nodeDamage, rTarget, tChoices, bTrackEffects)
 	tChoices = tChoices or {
 		sHitLocation = DB.getValue(nodeDamage, "hitlocation", "Torso"),
 		sHardened = DB.getValue(nodeDamage, "hardened", "None"),
@@ -804,7 +804,7 @@ function updateCalculatedInjury(nodeDamage, nCalculated)
 end
 
 function prepareDamageEntry(nodeDamage, rTarget, tChoices)
-	local tResult, tHit, tUsed, rSource = InjuryManager.calculateHit(nodeDamage, rTarget, tChoices, not tChoices);
+	local tResult, tHit, tUsed, rSource = calculateHit(nodeDamage, rTarget, tChoices, not tChoices);
 	return {
 		node = nodeDamage, nodeCT = ActorManager.getCTNode(rTarget), rSource = rSource,
 		tResult = tResult, tHit = tHit, tUsed = tUsed,

@@ -81,7 +81,7 @@ function hasOtherCombatant(sTag)
 	return not _tBearerOnlyTags[sTag];
 end
 
-function isKeyword(sTag, sWord)
+local function isKeyword(sTag, sWord)
 	if sWord == FILTER_SELF then
 		return EffectSyntaxManager.hasOtherCombatant(sTag);
 	end
@@ -89,7 +89,7 @@ function isKeyword(sTag, sWord)
 			((sTag == EffectManagerGURPS4e.TAG_IMMUNE) and ActionCore.isCondition(sWord));
 end
 
-function isKnownWord(sWord)
+local function isKnownWord(sWord)
 	if not _tKnownWords then
 		_tKnownWords = {};
 		for _,tWords in pairs(getTagKeywords()) do
@@ -129,7 +129,7 @@ function buildDescriptorSet(tDescriptors)
 		if not bName then
 			addToSet(tSet.tKeywords, s);
 		end
-		if bName or not EffectSyntaxManager.isKnownWord(s) then
+		if bName or not isKnownWord(s) then
 			addToSet(tSet.tNames, s);
 		end
 	end
@@ -208,7 +208,7 @@ local function unmaskQuotes(s, tQuotes)
 	end):gsub(MARK_ESCAPE, '\\"'));
 end
 
-function isBracketValue(s)
+local function isBracketValue(s)
 	return EffectAmountManager.hasBracketScore(s) or EffectAmountManager.isMarginTag(s) or
 			DiceManager.isDiceString((s or ""):match("^%[(.*)%]$"));
 end
@@ -232,7 +232,7 @@ end
 local function maskValues(s)
 	local nValues = 0;
 	local function maskValue(sValue)
-		if (sValue:sub(1, 1) == "{") or EffectSyntaxManager.isBracketValue(sValue) then
+		if (sValue:sub(1, 1) == "{") or isBracketValue(sValue) then
 			nValues = nValues + 1;
 			return "1";
 		end
@@ -243,7 +243,7 @@ end
 
 function isAmountText(s)
 	return (s:match("^[%+%-xX%*/]%s*[%d%.%[{]") or s:match("^=") or s:match("^%d+[dD]%d*%f[^%w]") or s:lower():match("^disabled%f[^%a]") or
-			s:match("^{_") or EffectSyntaxManager.isBracketValue(s:match("^%[[^%[%]]*%]"))) and true or false;
+			s:match("^{_") or isBracketValue(s:match("^%[[^%[%]]*%]"))) and true or false;
 end
 
 --
@@ -268,7 +268,7 @@ local function readFilter(sFilter, sTag, tQuotes)
 		return { sWord = sName:lower(), sText = sName, bName = true, bAnyWord = (sTag == EffectManagerGURPS4e.TAG_IMMUNE), bNot = (sNot ~= "") };
 	end
 	local sLower = sWord:lower();
-	if EffectSyntaxManager.isKeyword(sTag, sLower) then
+	if isKeyword(sTag, sLower) then
 		return { sWord = sLower, sText = sWord, bNot = (sNot ~= "") };
 	end
 	sWord = unmaskQuotes(sWord, tQuotes);
@@ -553,7 +553,7 @@ local function capitalizeValues(sPart)
 	end
 	local sCapital, nValues = sPart, 0;
 	sCapital = sCapital:gsub("%[[^%[%]]*%]", function(sValue)
-		if EffectSyntaxManager.isBracketValue(sValue) then
+		if isBracketValue(sValue) then
 			nValues = nValues + 1;
 			return sValue:match("%a%a") and sValue:upper() or nil;
 		end

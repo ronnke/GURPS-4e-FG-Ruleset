@@ -202,26 +202,26 @@ function isInvoluntaryRoll(rRoll)
 	return _tInvoluntaryRolls[rRoll.sType] or (rRoll.sGurpsContest ~= nil);
 end
 
-function canAttemptRoll(nTarget, bInvoluntary)
+local function canAttemptRoll(nTarget, bInvoluntary)
 	return bInvoluntary or (nTarget >= ActionsManagerGURPS4e.MIN_EFFECTIVE_SKILL);
 end
 
 function isRollSuccess(nTotal, nTarget, bInvoluntary)
-	if not ActionsManagerGURPS4e.canAttemptRoll(nTarget, bInvoluntary) then
+	if not canAttemptRoll(nTarget, bInvoluntary) then
 		return false;
 	end
 	return nTotal <= 4 or (nTotal <= 16 and nTotal <= nTarget);
 end
 
 function isRollCriticalSuccess(nTotal, nTarget, bInvoluntary)
-	if not ActionsManagerGURPS4e.canAttemptRoll(nTarget, bInvoluntary) then
+	if not canAttemptRoll(nTarget, bInvoluntary) then
 		return false;
 	end
 	return (nTotal <= 4) or ((nTotal <= 6) and ((nTarget - nTotal) >= 10));
 end
 
 function isRollCriticalFailure(nTotal, nTarget, bInvoluntary)
-	if not ActionsManagerGURPS4e.canAttemptRoll(nTarget, bInvoluntary) or ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget, bInvoluntary) then
+	if not canAttemptRoll(nTarget, bInvoluntary) or ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget, bInvoluntary) then
 		return false;
 	end
 	return (nTotal == 18) or ((nTotal == 17) and (nTarget <= 15)) or ((nTotal - nTarget) >= 10);
@@ -240,7 +240,7 @@ function getRollResult(nTotal, nTarget, bInvoluntary)
 end
 
 function getRollResultText(nTotal, nTarget, bInvoluntary)
-	if not ActionsManagerGURPS4e.canAttemptRoll(nTarget, bInvoluntary) then
+	if not canAttemptRoll(nTarget, bInvoluntary) then
 		return string.format(Interface.getString("roll_result_notallowed"), ActionsManagerGURPS4e.MIN_EFFECTIVE_SKILL);
 	end
 	local tResult = ActionsManagerGURPS4e.getRollResult(nTotal, nTarget, bInvoluntary);
@@ -725,7 +725,7 @@ end
 -- Working shown in chat
 --
 
-function getTargetWorkText(rRoll, nTarget)
+local function getTargetWorkText(rRoll, nTarget)
 	local sWork = rRoll.sTargetWork or "";
 	local nMod = tonumber(rRoll.nMod) or 0;
 	local bChanged = (sWork ~= "") and (sWork ~= tostring(nTarget));
@@ -895,7 +895,7 @@ end
 
 function setSuccessRollText(rMessage, rTarget, rRoll, sLabel, sTargetFlag)
 	local nTotal, nTarget, nBase, nUncapped = ActionsManagerGURPS4e.getCheckValues(rRoll);
-	local sWork = ActionsManagerGURPS4e.getTargetWorkText(rRoll, nBase);
+	local sWork = getTargetWorkText(rRoll, nBase);
 	if nUncapped and (rRoll.bGurpsContestOpening or sWork ~= "") then
 		sWork = string.format("%s(%d) -> ", sWork, nUncapped);
 	end

@@ -15,12 +15,7 @@ EXPIRATION_PERM = "perm";
 local _fnParseEffectCompSimple = nil;
 local _fnGetEffectStringConditions = nil;
 local _fnSetupDuration = nil;
-local _fnEffectPostAdd = nil;
-local _fnEffectPreAdd = nil;
-local _fnEffectTextEncode = nil;
-local _fnEffectTextDecode = nil;
 
-local _fnIsNoticePrivate;
 local _tConditionNames = {};
 local _tConditionButtons = {};
 local _tConditionGroups = {};
@@ -65,13 +60,11 @@ end
 
 local function handleEffectPostAdd(rActor, nodeEffect, rEffect)
 	EffectManagerGURPS4e.replaceGroupedEffects(rActor, nodeEffect);
-	if _fnEffectPostAdd then
-		if isEffectSourceHidden(rEffect) then
-			rEffect = UtilityManager.copyDeep(rEffect);
-			rEffect.sSource = "";
-		end
-		_fnEffectPostAdd(rActor, nodeEffect, rEffect);
+	if isEffectSourceHidden(rEffect) then
+		rEffect = UtilityManager.copyDeep(rEffect);
+		rEffect.sSource = "";
 	end
+	EffectManager.onEffectPostAddDefault(rActor, nodeEffect, rEffect);
 	reportMistakes(rActor, nodeEffect, rEffect);
 	EffectOngoingManager.applyTiming(rActor, nodeEffect, EffectSyntaxManager.TIMING_ADD);
 end
@@ -84,42 +77,18 @@ local function handleEffectPreAdd(rActor, rEffect)
 	if not EffectManagerGURPS4e.onEffectPreAdd(rActor, rEffect) then
 		return false;
 	end
-	if not _fnEffectPreAdd then
-		return true;
+	-- CoreRPG sends its duplicate notices with the effect's own GM flag
+	local nGMOnly = rEffect.nGMOnly;
+	if isAddNoticePrivate(rActor, rEffect) then
+		rEffect.nGMOnly = 1;
 	end
-	local fnPrevious = _fnIsNoticePrivate;
-	local bPrivate = isAddNoticePrivate(rActor, rEffect);
-	_fnIsNoticePrivate = function()
-		return bPrivate or isAddNoticePrivate(rActor, rEffect);
-	end;
-	local bOK, bResult = pcall(_fnEffectPreAdd, rActor, rEffect);
-	_fnIsNoticePrivate = fnPrevious;
-	if not bOK then
-		error(bResult, 0);
-	end
-	return bResult;
+	local bAdd = EffectManager.onEffectPreAddDefault(rActor, rEffect);
+	rEffect.nGMOnly = nGMOnly;
+	return bAdd;
 end
 
 local function getRemainingConditionImmunities()
 	return {};
-end
-
-local function handleEffectTextEncode(rEffect)
-	local tOutput = {};
-	local sPrevious = _fnEffectTextEncode and _fnEffectTextEncode(rEffect) or "";
-	if sPrevious ~= "" then
-		table.insert(tOutput, sPrevious);
-	end
-	local sGURPS = EffectDurationManager.onEffectTextEncode(rEffect) or "";
-	if sGURPS ~= "" then
-		table.insert(tOutput, sGURPS);
-	end
-	return table.concat(tOutput, " ");
-end
-
-local function handleEffectTextDecode(sEffect, rEffect)
-	local s = _fnEffectTextDecode and _fnEffectTextDecode(sEffect, rEffect) or sEffect;
-	return EffectDurationManager.onEffectTextDecode(s, rEffect);
 end
 
 function onInit()
@@ -155,24 +124,11 @@ function onInit()
 		tExpirationVar.fDisplay = EffectDurationManager.getExpirationSummary;
 	end
 
-	-- Extends EffectManager.message
-	local fnMessage = EffectManager.message;
-	EffectManager.message = function(sMsg, vActor, bGMOnly, ...)
-		if not bGMOnly and _fnIsNoticePrivate and _fnIsNoticePrivate() then
-			bGMOnly = true;
-		end
-		return fnMessage(sMsg, vActor, bGMOnly, ...);
-	end;
-
-	_fnEffectPostAdd = GameManager.getFunction("onEffectPostAdd");
-	_fnEffectPreAdd = GameManager.getFunction("onEffectPreAdd");
-	_fnEffectTextEncode = GameManager.getFunction("onEffectTextEncode");
-	_fnEffectTextDecode = GameManager.getFunction("onEffectTextDecode");
 	GameManager.setFunction("onEffectPostAdd", handleEffectPostAdd);
 	GameManager.setFunction("onEffectPreAdd", handleEffectPreAdd);
 	GameManager.setFunction("onActorEffectConditionImmune", getRemainingConditionImmunities);
-	GameManager.setFunction("onEffectTextEncode", handleEffectTextEncode);
-	GameManager.setFunction("onEffectTextDecode", handleEffectTextDecode);
+	GameManager.setFunction("onEffectTextEncode", EffectDurationManager.getExpirationTag);
+	GameManager.setFunction("onEffectTextDecode", EffectDurationManager.onEffectTextDecode);
 end
 
 function getHealthEffectGMOnly(rActor, nGMOnly)
@@ -198,7 +154,7 @@ end
 
 function getConditionEffect(sCondition)
 	sCondition = EffectManagerGURPS4e.getConditionName(sCondition);
-	local tPreset = (DataCommon.conditionpresets or {})[sCondition or ""] or {};
+	local tPreset = DataCommon.conditionpresets[sCondition or ""] or {};
 	local sName = tPreset.sEffectName or sCondition;
 	if (tPreset.sTags or "") ~= "" then
 		sName = sName .. "; " .. tPreset.sTags;
@@ -318,9 +274,9 @@ end
 
 function registerConditionGroups()
 	_tConditionGroups = {};
-	for sGroup,tConditions in pairs(DataCommon.conditiongroups or {}) do
+	for sGroup,tConditions in pairs(DataCommon.conditiongroups) do
 		for _,sCondition in ipairs(tConditions) do
-			local tPreset = (DataCommon.conditionpresets or {})[sCondition] or {};
+			local tPreset = DataCommon.conditionpresets[sCondition] or {};
 			_tConditionGroups[sCondition:lower()] = sGroup;
 			_tConditionGroups[(tPreset.sEffectName or sCondition):lower()] = sGroup;
 		end
@@ -392,10 +348,7 @@ local FILTER_KEY = "gurps";
 local QUERY_KEY = "gurpsquery";
 
 local function getRegisteredCondition(sName)
-	local sCondition = EffectManagerGURPS4e.getConditionName(sName);
-	if ActionCore.isCondition(sName:lower()) or ActionCore.isCondition(sCondition) then
-		return sCondition;
-	end
+	return _tConditionNames[StringManager.trim(sName):lower()];
 end
 
 function registerEffectQueries()
@@ -411,13 +364,13 @@ function registerEffectQueries()
 			table.insert(tConditions, sLower);
 		end
 	end
-	for _,s in ipairs(DataCommon.conditionnames or {}) do
+	for _,s in ipairs(DataCommon.conditionnames) do
 		addCondition(s);
 	end
-	for sPreset,tPreset in pairs(DataCommon.conditionpresets or {}) do
+	for sPreset,tPreset in pairs(DataCommon.conditionpresets) do
 		addCondition(tPreset.sEffectName or sPreset, tPreset.bNoButton);
 	end
-	for sAlias,tMembers in pairs(DataCommon.conditionaliases or {}) do
+	for sAlias,tMembers in pairs(DataCommon.conditionaliases) do
 		addCondition(sAlias, true);
 		local tTags = { sAlias };
 		for _,sMember in ipairs(tMembers) do
@@ -425,10 +378,10 @@ function registerEffectQueries()
 		end
 		EffectManager.addConditionGroup({ sKey = sAlias, tTags = tTags });
 	end
-	for sName in pairs(DataCommon.condcomps or {}) do
+	for sName in pairs(DataCommon.condcomps) do
 		addCondition(sName, true);
 	end
-	for _,tPreset in pairs(DataCommon.effectpresets or {}) do
+	for _,tPreset in pairs(DataCommon.effectpresets) do
 		addCondition(EffectManager.parseEffect(tPreset.sName)[1] or "", true);
 	end
 	ActionCore.setConditions(tConditions);
@@ -467,22 +420,17 @@ function registerEffectQueries()
 		return sKey, sCheck, bInvert;
 	end;
 
-	local fnPrevApply = GameManager.getFunction("onEffectCheckApply");
 	GameManager.setFunction("onEffectCheckApply", function(tCheckData)
-		if fnPrevApply and not fnPrevApply(tCheckData) then
-			return false;
-		end
-		return EffectQueryManagerGURPS4e.hasQueriedPart(tCheckData);
+		return EffectQueryManager.checkEffectApplyDefault(tCheckData) and EffectQueryManagerGURPS4e.hasQueriedPart(tCheckData);
 	end);
 
-	local fnPrevCompFilter = GameManager.getFunction("onEffectCheckCompFilter");
 	GameManager.setFunction("onEffectCheckCompFilter", function(tCompData, tCheckData)
 		local tFilters = tCheckData and tCheckData.tFilters or {};
 		if tFilters[FILTER_KEY] then
 			if not EffectQueryManagerGURPS4e.checkCompDescriptors(tCompData, tCheckData, tFilters[FILTER_KEY]) then
 				return false;
 			end
-		elseif fnPrevCompFilter and not fnPrevCompFilter(tCompData, tCheckData) then
+		elseif not EffectQueryManager.checkDataCompFilterDefault(tCompData, tCheckData) then
 			return false;
 		end
 		local tEffectData = tCheckData.tEffectsData[tCheckData.nEffectCheck];
@@ -500,13 +448,6 @@ function registerEffectQueries()
 		end
 		return true;
 	end);
-end
-
-function onTabletopInit()
-	for _,sCondition in ipairs(ActionCore.getConditions()) do
-		local sLower = sCondition:lower();
-		_tConditionNames[sLower] = _tConditionNames[sLower] or sCondition;
-	end
 end
 
 function onConditionCheck(rActor, sCheck, ...)
@@ -573,15 +514,6 @@ end
 function getDefaultRounding(sTag)
 	local tRules = EffectManagerGURPS4e.getTagRules(sTag);
 	return tRules and tRules.sRound or "down";
-end
-
-function getTags()
-	local tTags = {};
-	for sTag in pairs(_tTagRules) do
-		table.insert(tTags, sTag);
-	end
-	table.sort(tTags);
-	return tTags;
 end
 
 local MARK_OPEN = "\1";

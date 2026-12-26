@@ -3,10 +3,6 @@
 -- attribution and copyright information.
 --
 
-COLOR_RESOURCE_MAX = "008000";
-COLOR_RESOURCE_MIN = "C11B17";
-COLOR_RESOURCE_USED = "AF7817";
-
 local _tSkillBasisAttributes = {
 	["strength"] = "ST",
 	["dexterity"] = "DX",
@@ -52,7 +48,7 @@ function onTabletopInit()
 	DB.addHandler(CombatManager.CT_LIST .. ".*.attributes.strength", "onUpdate", CharManager.onNPCStrengthChanged);
 
 	for _,sField in ipairs({ "min_level", "max_level", "resource_level" }) do
-		DB.addHandler("charsheet.*.traits.resourcelist.*." .. sField, "onUpdate", CharManager.onResourceChanged);
+		DB.addHandler("charsheet.*.traits.resourcelist.*." .. sField, "onUpdate", ResourceManager.onResourceChanged);
 	end
 
 	CharManager.registerPointHandlers();
@@ -112,14 +108,6 @@ function hasDefenses(nodeChar)
 	return hasCombatEntries(nodeChar, "combat.defenseslist");
 end
 
-function addTrait(nodeChar, nodeTrait)
-	return CharTraitManager.addTrait(nodeChar, nodeTrait);
-end
-
-function addAbility(nodeChar, nodeAbility)
-	return CharAbilityManager.addAbility(nodeChar, nodeAbility);
-end
-
 function onCharItemAdd(nodeItem)
 	local bCombat = CharCombatManager.addItem(DB.getChild(nodeItem, "..."), nodeItem, true);
 	DB.setValue(nodeItem, "carried", "number", bCombat and 2 or 1);
@@ -134,7 +122,7 @@ end
 -- Attributes
 --
 
-function setBasicDamageFromST(nodeActor, nST)
+local function setBasicDamageFromST(nodeActor, nST)
 	if (nST or 0) <= 0 then
 		return false;
 	end
@@ -142,10 +130,10 @@ function setBasicDamageFromST(nodeActor, nST)
 	return true;
 end
 
-function onStrengthChanged(nodeField)
+local function onStrengthChanged(nodeField)
 	local nodeChar = DB.getChild(nodeField, "...");
 	local nST = DB.getValue(nodeField, "", 0);
-	if CharManager.setBasicDamageFromST(nodeChar, nST) then
+	if setBasicDamageFromST(nodeChar, nST) then
 		local sBasicLift = CharEncumbranceManagerGURPS4e.formatWeight(CharEncumbranceManagerGURPS4e.calcBasicLift(nST));
 		CharManager.setValueIfChanged(nodeChar, "attributes.basiclift", "string", sBasicLift);
 	end
@@ -154,28 +142,16 @@ end
 function onNPCStrengthChanged(nodeField)
 	local nodeActor = DB.getChild(nodeField, "...");
 	if not ActorManager.isPC(ActorManager.resolveActor(nodeActor)) then
-		CharManager.setBasicDamageFromST(nodeActor, DB.getValue(nodeField, "", 0));
+		setBasicDamageFromST(nodeActor, DB.getValue(nodeField, "", 0));
 	end
 end
 
 function onAttributeChanged(nodeField)
 	local sAttribute = DB.getName(nodeField);
 	if sAttribute == "strength" then
-		CharManager.onStrengthChanged(nodeField);
+		onStrengthChanged(nodeField);
 	end
 	CharAbilityManager.reconcileAbilitiesBasedOn(DB.getChild(nodeField, "..."), _tSkillBasisAttributes[sAttribute]);
-end
-
---
--- Resources
---
-
-function onResourceChanged(nodeField)
-	return ResourceManager.onResourceChanged(nodeField);
-end
-
-function getResourceColor(nodeResource)
-	return ResourceManager.getResourceColor(nodeResource);
 end
 
 --
@@ -194,13 +170,13 @@ function registerPointHandlers()
 	end
 end
 
-function getCharNodeFromChild(node)
+local function getCharNodeFromChild(node)
 	local sCharPath = DB.getPath(node):match("^(charsheet%.[^%.]+)");
 	return sCharPath and DB.findNode(sCharPath);
 end
 
 function onPointsChanged(node)
-	local nodeChar = CharManager.getCharNodeFromChild(node);
+	local nodeChar = getCharNodeFromChild(node);
 	if nodeChar then
 		CharManager.updatePointsTotal(nodeChar);
 	end

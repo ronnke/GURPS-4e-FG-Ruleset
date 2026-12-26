@@ -3,6 +3,10 @@
 -- attribution and copyright information.
 --
 
+local COLOR_MAX = "008000";
+local COLOR_MIN = "C11B17";
+local COLOR_USED = "AF7817";
+
 function getLevels(nodeResource)
 	local nLevel = DB.getValue(nodeResource, "resource_level", 0);
 	local nMin = DB.getValue(nodeResource, "min_level", 0);
@@ -42,9 +46,9 @@ function getResourceColor(nodeResource)
 	local nLevel, nMin, nMax = ResourceManager.getLevels(nodeResource);
 
 	if nLevel >= nMax then
-		return CharManager.COLOR_RESOURCE_MAX;
+		return COLOR_MAX;
 	elseif nLevel <= nMin then
-		return CharManager.COLOR_RESOURCE_MIN;
+		return COLOR_MIN;
 	end
-	return CharManager.COLOR_RESOURCE_USED;
+	return COLOR_USED;
 end

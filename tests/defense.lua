@@ -1604,10 +1604,10 @@ do
 				print("PASS a sheet roll answers the matching waiting check, death first, then knockdown, then the oldest")
 			end
 
-			local deliverChat,owner,mode=Comm.deliverChatMessage,ActionInjury.getActiveOwner,ActionInjury.getRollMode
+			local deliverChat,owner,mode=Comm.deliverChatMessage,RequestManager.getActiveOwner,ActionInjury.getRollMode
 			local chat={}
 			Comm.deliverChatMessage=function(msg,user) table.insert(chat,{text=msg.text,user=user}) end
-			ActionInjury.getActiveOwner=function() return "Pat" end
+			RequestManager.getActiveOwner=function() return "Pat" end
 			local rows={}
 			ActionInjury.getRollMode=function() return ActionInjury.MODE_MANUAL end
 			for _,kind in ipairs({"death","knockdown","consciousness","stun","mentalstun"}) do rows[kind]=add(false,kind) end
@@ -1635,13 +1635,13 @@ do
 			assert(#chat==4 and not chat[4].user and chat[4].text=="[DEATH ROLL]\nMust roll HT or die")
 			ActionInjury.remind(pc,ActionInjury.getRoll(pc,"knockdown",-5,"Groin",true))
 			assert(chat[5].text=="[KNOCKDOWN]\nMust roll HT (-5 if male) to avoid Knockdown and Stunning", chat[5].text)
-			Comm.deliverChatMessage,ActionInjury.getActiveOwner,ActionInjury.getRollMode=deliverChat,owner,mode
+			Comm.deliverChatMessage,RequestManager.getActiveOwner,ActionInjury.getRollMode=deliverChat,owner,mode
 			do
 				local scope,has,down,apply,share=ActionInjury.isCombatantInScope,ActionInjury.hasEffect,ActionInjury.isDown,EffectManagerGURPS4e.removeEffectsByName,ActionsManager.getShowResultToPlayer
 				local say,recovered=Comm.deliverChatMessage,0
 				local held,combatant=ActionInjury.MODE_HOLD,ActionInjury.isCombatant
 				Comm.deliverChatMessage=noop
-				ActionInjury.getActiveOwner=function() return "Pat" end
+				RequestManager.getActiveOwner=function() return "Pat" end
 				ActionInjury.getRollMode=function() return held end
 				ActionInjury.isCombatantInScope=function() return true end
 				ActionInjury.isCombatant=function(actor) return actor==pc end
@@ -1700,7 +1700,7 @@ do
 				assert(recovered==2, "a cleared check could still be settled a minute later")
 				ActionInjury.isCombatant=combatant
 				ActionInjury.isCombatantInScope,ActionInjury.hasEffect,ActionInjury.isDown,EffectManagerGURPS4e.removeEffectsByName,ActionsManager.getShowResultToPlayer=scope,has,down,apply,share
-				Comm.deliverChatMessage,ActionInjury.getActiveOwner,ActionInjury.getRollMode=say,owner,mode
+				Comm.deliverChatMessage,RequestManager.getActiveOwner,ActionInjury.getRollMode=say,owner,mode
 				print("PASS a held stun check lasts until the PC's next turn, even with nobody between, and late dice count once")
 			end
 			while next(packets) do table.remove(packets) end

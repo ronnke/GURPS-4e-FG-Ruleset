@@ -3,11 +3,8 @@
 -- attribution and copyright information.
 --
 
-local _fnGetEffectInfo;
-
 function onInit()
 	TokenManager.addDefaultHealthFeatures(nil, { "injury", "hps", "fatigue", "fps" });
-	_fnGetEffectInfo = TokenManager.getDefaultEffectInfoFunction();
 	TokenManager.addDefaultEffectFeatures(TokenManagerGURPS4e.getEffectInfo);
 
 	CombatManager.addAllCombatantFieldChangeHandler("injury", "onUpdate", TokenManagerGURPS4e.onHitPointsChanged);
@@ -48,7 +45,7 @@ local function hasVisiblePart(rActor, nodeEffect)
 end
 
 function getEffectInfo(nodeCT, ...)
-	local tIcons = _fnGetEffectInfo(nodeCT, ...);
+	local tIcons = TokenManager.getEffectInfoDefault(nodeCT, ...);
 	local rActor = ActorManager.resolveActor(nodeCT);
 	for i = #tIcons, 1, -1 do
 		local nodeEffect = tIcons[i].node;
@@ -59,7 +56,7 @@ function getEffectInfo(nodeCT, ...)
 	return tIcons;
 end
 
-function getDistance(tokenSource, tokenTarget)
+local function getDistance(tokenSource, tokenTarget)
 	if not tokenSource or not tokenTarget then
 		return nil;
 	end
@@ -77,7 +74,7 @@ end
 
 function getDistanceBetween(rSource, rTarget)
 	local tokenSource = ActorManager.getToken(rSource);
-	local nDistance, bAdjacent = TokenManagerGURPS4e.getDistance(tokenSource, ActorManager.getToken(rTarget));
+	local nDistance, bAdjacent = getDistance(tokenSource, ActorManager.getToken(rTarget));
 	if not nDistance then
 		return nil;
 	end

@@ -156,7 +156,7 @@ function refreshFields()
 	local bAction = EffectSyntaxManager.isActionTag(tag.getValue());
 	local bFilters = EffectBuilderManager.hasFilters(tag.getValue(), timing.getValue());
 	local bWords = bFilters and (applies.getValue() ~= APPLIES_ALL);
-	local bSelf = bFilters and EffectBuilderManager.hasOtherParticipant(tag.getValue());
+	local bSelf = bFilters and EffectSyntaxManager.hasOtherCombatant(tag.getValue());
 	local bOnlyIf = (onlyif.getValue() ~= "");
 	what_label.setVisible(bAction);
 	what.setVisible(bAction);

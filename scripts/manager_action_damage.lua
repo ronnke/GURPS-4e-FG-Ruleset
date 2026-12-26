@@ -279,7 +279,7 @@ function getDiceSkinData(rRoll, bEffect)
 	return tData;
 end
 
-function addSimpleDamageDice(rRoll, sExpr, bEffect)
+local function addSimpleDamageDice(rRoll, sExpr, bEffect)
 	local nCount, nSides, nMod = DiceManagerGURPS4e.parseSimpleDice(sExpr);
 	if not nCount then
 		return false;
@@ -299,7 +299,7 @@ end
 -- Half damage and multipliers
 --
 
-function getAdjustedDamage(rRoll)
+local function getAdjustedDamage(rRoll)
 	local tAdjusted = {
 		bHalfDamage = rRoll.bHalfDamage and true or false,
 		nMult = tonumber(rRoll.nMultiplier),
@@ -315,7 +315,7 @@ function getAdjustedDamage(rRoll)
 	return tAdjusted;
 end
 
-function getDiceLabel(tDice)
+local function getDiceLabel(tDice)
 	if (tDice.expr or "") ~= "" then
 		return tDice.expr;
 	end
@@ -343,12 +343,12 @@ local function getMultiplierFormula(sMult)
 	return (sMult:gsub("%s+%a+$", ""):gsub("%s+", ""):gsub("[xX]", "*"));
 end
 
-function showAdjustedTotal(rMessage, rRoll, tAdjusted)
+local function showAdjustedTotal(rMessage, rRoll, tAdjusted)
 	local tDice = UtilityManager.copyDeep(rRoll.aDice);
 	local sRolled = tDice.expr;
 	local nRolled = Utility.getDiceTotal(tDice);
 	local nMod = tonumber(rRoll.nMod) or 0;
-	local sBase = ActionDamage.getDiceLabel(tDice);
+	local sBase = getDiceLabel(tDice);
 	if nMod ~= 0 then
 		sBase = sBase .. string.format("%+d", nMod);
 	end
@@ -410,7 +410,7 @@ local function outputDamageMessage(rSource, rTarget, rRoll, tAdjusted)
 		rMessage.text = string.format("[DAMAGE] %s : %s", rTarget.sName or "", rRoll.sDamage or "");
 	end
 	if tAdjusted then
-		ActionDamage.showAdjustedTotal(rMessage, rRoll, tAdjusted);
+		showAdjustedTotal(rMessage, rRoll, tAdjusted);
 	end
 
 	local nLimited, sLimit = DamageManager.limitDamage(rRoll.nTotal, rRoll.sDamageType);
@@ -457,7 +457,7 @@ function onRoll(rSource, rTarget, rRoll)
 
 	local tAdjusted = nil;
 	if rRoll.bHalfDamage or rRoll.nMultiplier then
-		tAdjusted = ActionDamage.getAdjustedDamage(rRoll);
+		tAdjusted = getAdjustedDamage(rRoll);
 		rRoll.nTotal = tAdjusted.nTotal;
 		rRoll.bHalfDamage = nil;
 		rRoll.nMultiplier = nil;
@@ -516,7 +516,7 @@ function buildDamageRoll(rActor, sWeapon, sMode, sDamage, bHalfDamage, sAttackTy
 		bHalfDamage = bHalfDamage and true or nil,
 	};
 
-	if ActionDamage.addSimpleDamageDice(rRoll, sBase) then
+	if addSimpleDamageDice(rRoll, sBase) then
 		return rRoll;
 	end
 	if sBase:match("%d[dD]") or sBase:match("^[dD]") then
@@ -579,7 +579,7 @@ function performOngoingRoll(rActor, sDamage, sLabel, bSecret)
 		bSecret = bSecret and true or nil,
 		bPrivateResult = bSecret and true or nil,
 	};
-	if not ActionDamage.addSimpleDamageDice(rRoll, sExpr, true) then
+	if not addSimpleDamageDice(rRoll, sExpr, true) then
 		if sExpr:lower():match("d") then
 			rRoll.aDice = { expr = DiceManagerGURPS4e.normalizeDice(sExpr) };
 			rRoll.bDiceFormula = true;
@@ -596,8 +596,8 @@ end
 -- Tooltip previews
 --
 
-function getDamageText(rRoll)
-	local sText = ActionDamage.getDiceLabel(rRoll.aDice or {});
+local function getDamageText(rRoll)
+	local sText = getDiceLabel(rRoll.aDice or {});
 	local nMod = tonumber(rRoll.nMod) or 0;
 	if sText == "" then
 		sText = tostring(rRoll.bHalfDamage and math.floor(nMod / 2) or nMod);
@@ -620,7 +620,7 @@ function getCurrentText(tRolls)
 	end
 	local tText = {};
 	for _,rRoll in ipairs(tRolls) do
-		table.insert(tText, ActionDamage.getDamageText(rRoll));
+		table.insert(tText, getDamageText(rRoll));
 	end
 	return ActionsManagerGURPS4e.getLabelledText(ActionsManagerGURPS4e.getRollLabel(tRolls[1]), table.concat(tText, ", "));
 end
@@ -632,7 +632,7 @@ function getPreviewText(rActor, tRolls)
 	local tBase, tAfter = {}, {};
 	local bAllDisabled = true;
 	for _,rRoll in ipairs(tRolls) do
-		table.insert(tBase, ActionDamage.getDamageText(rRoll));
+		table.insert(tBase, getDamageText(rRoll));
 		if not ActionsManagerGURPS4e.applyPreviewEffects(rActor, rRoll) then
 			return nil;
 		end
@@ -640,7 +640,7 @@ function getPreviewText(rActor, tRolls)
 			table.insert(tAfter, Interface.getString("roll_tooltip_disabled_part"));
 		else
 			bAllDisabled = false;
-			table.insert(tAfter, ActionDamage.getDamageText(rRoll));
+			table.insert(tAfter, getDamageText(rRoll));
 		end
 	end
 	local sLabel = ActionsManagerGURPS4e.getRollLabel(tRolls[1]);

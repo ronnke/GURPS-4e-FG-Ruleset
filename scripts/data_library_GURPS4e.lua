@@ -14,7 +14,7 @@ function getVehicleIsIdentified(vRecord)
 	return RecordDataManager.getIDState("vehicle", vRecord);
 end
 
-function recordTypeMatches(vRecord, sWord, bExact)
+local function recordTypeMatches(vRecord, sWord, bExact)
 	local nodeRecord = CombatManager.resolveNode(vRecord);
 	if not nodeRecord then
 		return false;
@@ -26,23 +26,23 @@ function recordTypeMatches(vRecord, sWord, bExact)
 	return (sTypeLower:find(sWord, 1, true) ~= nil);
 end
 
-function isDefense(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "defense"); end
-function isMeleeWeapon(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "melee"); end
-function isRangedWeapon(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "ranged"); end
-function isWatercraft(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "watercraft"); end
-function isAircraft(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "aircraft"); end
-function isSpacecraft(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "spacecraft"); end
+function isDefense(vRecord) return recordTypeMatches(vRecord, "defense"); end
+function isMeleeWeapon(vRecord) return recordTypeMatches(vRecord, "melee"); end
+function isRangedWeapon(vRecord) return recordTypeMatches(vRecord, "ranged"); end
+function isWatercraft(vRecord) return recordTypeMatches(vRecord, "watercraft"); end
+function isAircraft(vRecord) return recordTypeMatches(vRecord, "aircraft"); end
+function isSpacecraft(vRecord) return recordTypeMatches(vRecord, "spacecraft"); end
 
-function isSkill(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "skill"); end
-function isSpell(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "spell"); end
-function isPower(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "power"); end
-function isOther(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "other"); end
+function isSkill(vRecord) return recordTypeMatches(vRecord, "skill"); end
+function isSpell(vRecord) return recordTypeMatches(vRecord, "spell"); end
+function isPower(vRecord) return recordTypeMatches(vRecord, "power"); end
+function isOther(vRecord) return recordTypeMatches(vRecord, "other"); end
 
-function isAdvantage(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "advantage", true); end
-function isDisadvantage(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "disadvantage", true); end
-function isPerk(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "perk", true); end
-function isQuirk(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "quirk", true); end
-function isFeature(vRecord) return LibraryDataGURPS4e.recordTypeMatches(vRecord, "feature", true); end
+function isAdvantage(vRecord) return recordTypeMatches(vRecord, "advantage", true); end
+function isDisadvantage(vRecord) return recordTypeMatches(vRecord, "disadvantage", true); end
+function isPerk(vRecord) return recordTypeMatches(vRecord, "perk", true); end
+function isQuirk(vRecord) return recordTypeMatches(vRecord, "quirk", true); end
+function isFeature(vRecord) return recordTypeMatches(vRecord, "feature", true); end
 
 --
 -- Record data

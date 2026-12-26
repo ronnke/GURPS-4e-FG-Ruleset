@@ -98,7 +98,7 @@
 						DB.removeHandler(_sResource, "onChildUpdate", self.updateColor);
 					end
 					function updateColor()
-						setColor(CharManager.getResourceColor(window.getDatabaseNode()));
+						setColor(ResourceManager.getResourceColor(window.getDatabaseNode()));
 					end
 				</script>
 				<anchored width="40" />

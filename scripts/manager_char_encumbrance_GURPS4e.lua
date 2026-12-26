@@ -54,7 +54,7 @@ function formatWeight(nWeight)
 	return (string.format("%.1f", math.floor(nWeight * 10 + 0.5) / 10):gsub("%.0$", ""));
 end
 
-function parseWeight(sWeight)
+local function parseWeight(sWeight)
 	return tonumber(string.match(sWeight or "", "%d+%.?%d*")) or 0;
 end
 
@@ -72,7 +72,7 @@ local function setLevelFields(nodeChar, sSuffix, sType, tValues)
 end
 
 function onBasicLiftChange(nodeField)
-	local nBL = CharEncumbranceManagerGURPS4e.parseWeight(DB.getValue(nodeField, "", ""));
+	local nBL = parseWeight(DB.getValue(nodeField, "", ""));
 	local tWeights = {};
 	if nBL > 0 then
 		for i,nMult in ipairs(_tEncumbranceMultipliers) do
@@ -111,7 +111,7 @@ end
 -- Dodge
 --
 
-function getDodgeBase(nodeChar)
+local function getDodgeBase(nodeChar)
 	local nBasicSpeed = ActorManagerGURPS4e.getBasicSpeed(nodeChar);
 	if nBasicSpeed <= 0 then
 		return nil;
@@ -130,11 +130,11 @@ function restoreMissingLevels(nodeChar)
 		return;
 	end
 	local tMoves = getLevelMoves(DB.getValue(nodeChar, "attributes.basicmove", ""));
-	local nDodge = DB.getValue(nodeChar, "encumbrance.enc0_dodge") or CharEncumbranceManagerGURPS4e.getDodgeBase(nodeChar);
+	local nDodge = DB.getValue(nodeChar, "encumbrance.enc0_dodge") or getDodgeBase(nodeChar);
 	if not (nodeMove or tMoves[0]) or not nDodge then
 		return;
 	end
-	local nLift = CharEncumbranceManagerGURPS4e.parseWeight(DB.getValue(nodeChar, "attributes.basiclift", ""));
+	local nLift = parseWeight(DB.getValue(nodeChar, "attributes.basiclift", ""));
 	if nLift == 0 and not DB.getChild(nodeChar, "attributes.basiclift") then
 		nLift = CharEncumbranceManagerGURPS4e.calcBasicLift(DB.getValue(nodeChar, "attributes.strength", 0));
 	end
@@ -163,7 +163,7 @@ end
 function initCharacter(nodeChar)
 	CharEncumbranceManagerGURPS4e.restoreMissingLevels(nodeChar);
 	if not DB.getChild(nodeChar, "encumbrance.dodgebase") then
-		local nBase = CharEncumbranceManagerGURPS4e.getDodgeBase(nodeChar);
+		local nBase = getDodgeBase(nodeChar);
 		if nBase and (DB.getValue(nodeChar, "encumbrance.enc0_dodge", 0) ~= 0) then
 			DB.setValue(nodeChar, "encumbrance.dodgebase", "number", nBase);
 		end
@@ -172,7 +172,7 @@ end
 
 function onBasicSpeedChange(nodeField)
 	local nodeChar = DB.getChild(nodeField, "...");
-	local nBase = CharEncumbranceManagerGURPS4e.getDodgeBase(nodeChar);
+	local nBase = getDodgeBase(nodeChar);
 	if not nBase then
 		return;
 	end
@@ -221,7 +221,7 @@ function updateEncumbranceLevel(nodeChar)
 
 	local nLevel = nil;
 	for i = 0, 4 do
-		if nTotal <= CharEncumbranceManagerGURPS4e.parseWeight(DB.getValue(nodeEnc, "enc" .. i .. "_weight", "0")) then
+		if nTotal <= parseWeight(DB.getValue(nodeEnc, "enc" .. i .. "_weight", "0")) then
 			nLevel = i;
 			break;
 		end

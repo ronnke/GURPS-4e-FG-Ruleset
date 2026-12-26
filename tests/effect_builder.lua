@@ -206,7 +206,7 @@ assert(not editedWarns("DEF", "set", "Karate/2+3") and not editedWarns("ATK", "d
 local ownMove = builder.newPart("modifier")
 ownMove.sTag, ownMove.sValue, ownMove.sSelf = "MOVE", "1", "self"
 assert(warnings(ownMove):find("involves nobody else", 1, true) and not warns("ATK(self): +1", "involves nobody else"))
-assert(not builder.hasOtherParticipant("MOVE") and builder.hasOtherParticipant("ATK"))
+assert(not EffectSyntaxManager.hasOtherCombatant("MOVE") and EffectSyntaxManager.hasOtherCombatant("ATK"))
 print("PASS unreadable amounts and pointless self filters show warnings")
 
 do

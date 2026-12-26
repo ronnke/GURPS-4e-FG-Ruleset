@@ -395,7 +395,7 @@ With the second form, write the parts that always apply first. Another `IF:` or 
 
 `CUSTOM` only matches a part while its conditions hold. An unnamed effect such as `ATK: +2 IF Prone` shows a token icon only while the bearer is prone. Health conditions such as `IF Wounded` update the icon when injury or maximum HP changes. A separate name or another active part can keep the icon visible.
 
-Use the full condition name, as in `IF: Cover (Heavy)`. Older spellings such as `Cover(Heavy)` and `!Cover(Heavy)` also work. If a condition shares its name with a check, the space matters. For example, `Name (Guard)` can be a condition added by an extension, while `NAME(Guard)` checks the combatant's name.
+Use the full condition name, as in `IF: Cover (Heavy)`. Older spellings such as `Cover(Heavy)` and `!Cover(Heavy)` also work.
 
 On `COST`, `GAIN` and `TAKEDMG`, the condition is checked at the moment the part would act. `IFT` works on them only with `on use`, because the other timings have no second combatant.
 

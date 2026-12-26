@@ -127,7 +127,6 @@ end
 ActorManager.isFaction = function(v, f) return v == pc and f == "friend" end
 ActorManager.isVisible = function(v) return not CombatManager.isCTHidden(v) end
 ActionInjury.isCombatant = no
-ActionInjury.getActiveOwner = function(v) return v.owner end
 DiceRollManager.resolveAction = noop
 DiceRollManager.getActorDiceSkin = noop
 EffectQueryManagerGURPS4e.getEffectComps = function() return {} end
@@ -137,7 +136,6 @@ local seq = AbilitySequenceManager
 local core = ActionsPerformManager
 local after = 0
 GameManager.setMultiKeyFunction("onActionPostResolve", "ability", function() after = after + 1 end)
-GameManager.setFunction("onActionGetRoll", function(_, _, entry) return entry.other end)
 ActionAbility.onInit()
 do
 	local parse = EffectManager.parseEffectCompSimple
@@ -148,7 +146,6 @@ ActionDamage.onInit()
 ActionsManagerGURPS4e.onInit()
 local uses = 0
 PowerManagerCore.registerPowerHandlers({fnUsePower=function() uses = uses + 1 end})
-PowerActionManagerCore.registerActionType("gain", {fnExtension=function() return "retained" end})
 AbilityActionManager.onInit()
 PowerManagerCore.usePower(spell)
 assert(uses == 1 and PowerManagerCore.getPowerActionsPath() == "actions")
@@ -162,7 +159,6 @@ ContestPromptManager.onInit()
 SequenceThrowManager.onInit()
 SequenceThrowManager.onTabletopInit()
 assert(not handlers.gurpsresist and not handlers.gurpsresistresult)
-assert(GameManager.callFunction("onActionGetRoll", pc, {}, {other = 7}) == 7)
 local nativeRoll = ActionsManager.roll
 ActionsManager.roll = function(actor, selected, roll)
 	table.insert(thrown, {actor = actor, targets = selected, roll = roll})
@@ -3468,7 +3464,7 @@ do
 	GameManager.removeEventFunction("onActionPostTargeting", filter)
 	targets = {b}
 end
-print("PASS linked completion tracks targets retained by later CoreRPG callbacks")
+print("PASS linked completion tracks the targets that CoreRPG's targeting callbacks keep")
 
 pool.resource_level = 4
 seq.start(spellAction)
@@ -4210,11 +4206,11 @@ idle()
 print("PASS stale queue metadata leaves manual roll handling intact")
 
 pool.min_level, pool.max_level, pool.resource_level = 2, 6, 9
-CharManager.onResourceChanged({parent = pool})
-assert(pool.resource_level == 6 and CharManager.getResourceColor(pool) == CharManager.COLOR_RESOURCE_MAX)
+ResourceManager.onResourceChanged({parent = pool})
+assert(pool.resource_level == 6 and ResourceManager.getResourceColor(pool) == "008000")
 pool.resource_level = -1
-CharManager.onResourceChanged({parent = pool})
-assert(pool.resource_level == 2 and CharManager.getResourceColor(pool) == CharManager.COLOR_RESOURCE_MIN)
+ResourceManager.onResourceChanged({parent = pool})
+assert(pool.resource_level == 2 and ResourceManager.getResourceColor(pool) == "C11B17")
 print("PASS resource limits and colours")
 
 heal.seqtarget = "self"
@@ -5092,16 +5088,6 @@ do
 	idle()
 	print("PASS After Action still requests consciousness after the linked roll")
 end
-assert(PowerActionManagerCore.callActionTypeFunction("fnExtension", heal, {sType="gain"}) == "retained")
-local built = 0
-PowerActionManagerCore.overrideActionType("gain", {fnGetGurpsRolls=function(n, data)
-	built = built + 1
-	assert(n == heal and data.rActor == pc and data.sName == "Restore")
-	return {ActionPool.getRoll("gain", data.sName, "", "1 HP")}
-end})
-assert(#AbilityActionManager.getLinkedRolls(heal,pc,"Restore") == 1 and built == 1)
-PowerActionManagerCore.overrideActionType("gain", {fnGetGurpsRolls=AbilityActionManager.buildLinkedRolls})
-print("PASS per-type extension metadata and single linked dispatch")
 
 do
 	local injury, resourceList = InjuryManager, pc["traits.resourcelist"]

@@ -150,7 +150,7 @@ function handleUserChoices(msgOOB)
 end
 
 function getUserChoices(rActor)
-	local sOwner = ActionInjury.getActiveOwner(rActor);
+	local sOwner = RequestManager.getActiveOwner(rActor);
 	return sOwner and (_tUserChoices[sOwner] or {});
 end
 
@@ -162,7 +162,7 @@ function isInScope(rActor)
 	return (tScope.bNPC == true) and ActorManager.isRecordType(rActor, "npc");
 end
 
-function getLocalRollMode(sKind)
+local function getLocalRollMode(sKind)
 	local sMode = _tRollModes[OptionsManager.getOption(_tKinds[sKind].sOption)];
 	return sMode or (not Session.IsHost and ActionInjury.MODE_HOLD) or nil;
 end
@@ -172,7 +172,7 @@ function getRollMode(rActor, sKind)
 	if tChoices then
 		return tChoices[_tKinds[sKind].sOption] or ActionInjury.MODE_HOLD;
 	end
-	return ActionInjury.getLocalRollMode(sKind);
+	return getLocalRollMode(sKind);
 end
 
 function isCombatant(rActor)
@@ -197,10 +197,6 @@ function getCombatantMode(rActor, sKind)
 		return nil;
 	end
 	return ActionInjury.getRollMode(rActor, sKind);
-end
-
-function getActiveOwner(rActor)
-	return RequestManager.getActiveOwner(rActor);
 end
 
 --
@@ -377,7 +373,7 @@ local function lapseStunRecovery(rActor, sKind)
 		local bPrivate = InjuryRollPendingManager.isPendingPrivate(nodePending);
 		InjuryRollPendingManager.lapsePending(nodePending);
 		RollPresentationManager.present("injury reminder", ActionInjury.deliverRequest, rActor, ActorManager.resolveDisplayName(rActor), _tKinds[sKind].sTag,
-			string.format(Interface.getString("injuryroll_message_lapsed"), Interface.getString("injuryroll_result_" .. sKind .. "_remains")), bPrivate, ActionInjury.getActiveOwner(rActor));
+			string.format(Interface.getString("injuryroll_message_lapsed"), Interface.getString("injuryroll_result_" .. sKind .. "_remains")), bPrivate, RequestManager.getActiveOwner(rActor));
 	end
 end
 
@@ -529,7 +525,7 @@ function remind(rActor, rRoll)
 	elseif nMod ~= 0 then
 		sRoll = string.format("%s%+d", sRoll, nMod);
 	end
-	local sUser = ActionInjury.getRollMode(rActor, sKind) == ActionInjury.MODE_HOLD and ActionInjury.getActiveOwner(rActor);
+	local sUser = ActionInjury.getRollMode(rActor, sKind) == ActionInjury.MODE_HOLD and RequestManager.getActiveOwner(rActor);
 	ActionInjury.deliverRequest(rActor, ActorManager.resolveDisplayName(rActor), _tKinds[sKind].sTag,
 		string.format(Interface.getString("injuryroll_remind_" .. sKind), sRoll), rRoll.sHidden == "1", sUser);
 end
@@ -546,7 +542,7 @@ end
 -- Results
 --
 
-function isGradedKnockdown()
+local function isGradedKnockdown()
 	return OptionsManager.isOption(ActionInjury.OPTION_GRADED_KNOCKDOWN, "on");
 end
 
@@ -558,7 +554,7 @@ function getOutcome(sKind, nTotal, nTarget)
 			return "knockdown_success";
 		elseif (nMargin >= 5) or ActionsManagerGURPS4e.isRollCriticalFailure(nTotal, nTarget, true) then
 			return "knockdown_unconscious";
-		elseif ActionInjury.isGradedKnockdown() then
+		elseif isGradedKnockdown() then
 			return string.format("knockdown_fail%d", math.min(4, math.max(1, math.floor(nMargin))));
 		end
 		return "knockdown_stunned";
@@ -659,7 +655,7 @@ function isOutcomeOfKind(sOutcome, sKind)
 	return (tOutcome ~= nil) and (tOutcome.sKind == sKind);
 end
 
-function getActorOutcome(rActor, sOutcome)
+local function getActorOutcome(rActor, sOutcome)
 	if (sOutcome == "death_mortalwound") and hasConditionEffect(rActor, ActionInjury.EFFECT_MORTAL_WOUND) then
 		sOutcome = "death_dead";
 	end
@@ -667,7 +663,7 @@ function getActorOutcome(rActor, sOutcome)
 	if not tOutcome or not tOutcome.sImmunity or not isImmuneToCondition(rActor, tOutcome.sImmunity) then
 		return sOutcome;
 	end
-	return (ActionInjury.isGradedKnockdown() and tOutcome.sImmuneGradedOutcome) or tOutcome.sImmuneOutcome;
+	return (isGradedKnockdown() and tOutcome.sImmuneGradedOutcome) or tOutcome.sImmuneOutcome;
 end
 
 local function isPrivateRoll(rRoll)
@@ -714,7 +710,7 @@ function onRoll(rSource, _, rRoll)
 	end
 
 	local nTotal, nTarget = ActionsManagerGURPS4e.getCheckValues(rRoll);
-	local sOutcome = ActionInjury.getActorOutcome(rSource, ActionInjury.getOutcome(rRoll.sKind, nTotal, nTarget));
+	local sOutcome = getActorOutcome(rSource, ActionInjury.getOutcome(rRoll.sKind, nTotal, nTarget));
 	RollPresentationManager.present("injury roll", outputInjuryRoll, rSource, rRoll, sOutcome);
 	ActionsManagerGURPS4e.commitRollUses(rRoll);
 
@@ -759,7 +755,7 @@ function applyOutcome(rActor, sOutcome, sPendingNode, tSummary)
 	if not ActionInjury.isCombatant(rActor) then
 		return;
 	end
-	sOutcome = ActionInjury.getActorOutcome(rActor, sOutcome);
+	sOutcome = getActorOutcome(rActor, sOutcome);
 	local tOutcome = _tOutcomes[sOutcome or ""];
 	if not tOutcome then
 		return;

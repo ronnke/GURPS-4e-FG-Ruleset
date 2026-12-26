@@ -54,7 +54,7 @@ end
 
 function onHealthChanged()
 	local rActor = ActorManager.resolveActor(getDatabaseNode());
-	local _, sStatus, sColor = ActorManagerGURPS4e.getInjuryStatus(rActor);
+	local _, sStatus, sColor = ActorHealthManager.getHealthInfo(rActor);
 
 	hps.setColor(sColor);
 	status.setValue(sStatus);

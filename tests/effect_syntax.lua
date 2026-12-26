@@ -488,7 +488,7 @@ case("conditions are checked once each, and only in effects with a part the roll
 	expect(0, "12", "A; DEF: +1 IF !Drunk", "Drunk; DEF: -1 IF !Tipsy", "B; DR: 1 IF Drunk")
 end)
 
-case("conditions with brackets in their name work in IF, with every name an extension adds", function()
+case("conditions with brackets in their name work in IF", function()
 	local melee = attack("sword", "melee")
 	local function expect(active, check, result)
 		nodes[bearer] = {effect(active, {path="active"}), effect("Rage; ATK: +1 IF " .. check, {path="part"}), effect("Rage; IF: " .. check .. "; ATK: +2", {path="line"})}
@@ -514,23 +514,4 @@ case("conditions with brackets in their name work in IF, with every name an exte
 	expect("On Fire", "On Fire", "12+3")
 	expect("All Out Defense (Dodge)", "All Out Defense", "12+3")
 	expect("Stance (Low)", "Stance (Low)", "12")
-	local conditions = ActionCore.getConditions()
-	local more = {unpack(conditions)}
-	table.insert(more, "stance (low)")
-	ActionCore.setConditions(more)
-	g.onTabletopInit()
-	expect("Stance (Low)", "Stance (Low)", "12+3")
-	expect("Stance (Low)", "stance(low)", "12+3")
-	ActionCore.setConditions(conditions)
-end)
-
-case("an extension's own effect check still decides which effects apply", function()
-	local melee, previous, seen = attack("sword", "melee"), GameManager.getFunction("onEffectCheckApply"), 0
-	GameManager.setFunction("onEffectCheckApply", function(data)
-		seen = seen + 1
-		return data.tEffectsData[data.nEffectCheck].node.path ~= "blocked" and previous(data)
-	end)
-	nodes[bearer] = {effect("Rage; ATK: +1", {path="blocked"}), effect("Focus; ATK: +2", {path="allowed"})}
-	assert(melee(bearer, other) == "12+2" and seen > 0)
-	GameManager.setFunction("onEffectCheckApply", previous)
 end)

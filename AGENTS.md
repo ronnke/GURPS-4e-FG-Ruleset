@@ -40,7 +40,8 @@ Read the sections that cover the task before changing code.
 ## Project conventions
 
 - Match the surrounding Lua: tabs, semicolons, the licence header, and type prefixes (`s` string, `n` number, `b` boolean, `t` table, `r` actor or roll record, `node` database node, `w` window, `fn` function, `_` file-level local). Roll handlers take `rSource, rTarget, rRoll`, in that order.
-- Call public functions through their manager name, even inside the same file, so extensions can wrap them.
+- Make a function `local` unless another file or a registered handler uses it, or it is called above its definition. Call public functions through their manager name, as CoreRPG does.
+- Compatibility with extensions is not a requirement. Leave out hooks, checks and callback chains that only an extension would need.
 - Reference every new Lua or XML file from `base.xml` or the XML that uses it. Do setup work in `onInit`, not while the script loads.
 - Put user-facing text in `strings/strings_GURPS4e.xml`.
 - Do not credit coding agents or link to their sessions in commits.

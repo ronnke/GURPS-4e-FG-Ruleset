@@ -378,7 +378,7 @@ print("PASS bulk effect clearing and combatant deletion never count as standing 
 local stunned = true
 injury.getStunEffect = function(kind) return kind == "stun" and "Physical Stun" or nil end
 injury.hasEffect = function() return stunned end
-injury.getActiveOwner = noop
+RequestManager.getActiveOwner = noop
 thrown = {}
 for _ = 1,3 do
 	queue.enqueue(actor, {sType="injuryroll", sKind="stun", nMod=0})

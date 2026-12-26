@@ -264,7 +264,7 @@ function splitAbilityModifier(sExpression)
 	return sTrimmed, nil;
 end
 
-function parseAbilityExpression(sExpression)
+local function parseAbilityExpression(sExpression)
 	if (sExpression or "") == "" then
 		return nil;
 	end
@@ -312,7 +312,7 @@ local function isTechnique(nodeAbility)
 	return (tType ~= nil) and (tType.basis == TECHNIQUE_BASIS);
 end
 
-function parseAbilityDefaults(nodeActor, sDefaults)
+local function parseAbilityDefaults(nodeActor, sDefaults)
 	local tStats = {};
 	if not nodeActor or not sDefaults then
 		return tStats;
@@ -320,7 +320,7 @@ function parseAbilityDefaults(nodeActor, sDefaults)
 
 	local bRequiresPoints = ActorManager.isPC(nodeActor);
 	for _,sDefault in ipairs(StringManager.split(sDefaults, ",", true)) do
-		local tDefault = CharAbilityManager.parseAbilityExpression(sDefault);
+		local tDefault = parseAbilityExpression(sDefault);
 		if tDefault then
 			if tDefault.name == "None" then
 				return {};
@@ -343,7 +343,7 @@ end
 
 local function getBestDefaultStat(nodeChar, sName, sDefaults)
 	local nBest, tBest = 0, nil;
-	local tStats = CharAbilityManager.parseAbilityDefaults(nodeChar, sDefaults);
+	local tStats = parseAbilityDefaults(nodeChar, sDefaults);
 	for _,sDefault in ipairs(StringManager.split(sDefaults or "", ",", true)) do
 		local tStat = tStats[sDefault];
 		if tStat and (tStat.defaultInfo.level > nBest) and not CharAbilityManager.isBasedOnAbility(nodeChar, tStat.name, sName) then
@@ -437,7 +437,7 @@ end
 -- Levels from points (B170) and defaults (B173)
 --
 
-function calculatePointsNeededForAbilityLevel(nStatLevel, sDifficulty, nDesiredLevel)
+local function calculatePointsNeededForAbilityLevel(nStatLevel, sDifficulty, nDesiredLevel)
 	local nRelative = nDesiredLevel - nStatLevel;
 	if sDifficulty == "A" then
 		nRelative = nRelative + 1;
@@ -472,7 +472,7 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 		return nil;
 	end
 	local tType = CharAbilityManager.getBasisAndDiffFromType(sType);
-	local tName = CharAbilityManager.parseAbilityExpression(sName);
+	local tName = parseAbilityExpression(sName);
 	if not tType or not tName then
 		return nil;
 	end
@@ -518,7 +518,7 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 				sRelative = CharAbilityManager.makeRelativeLevelString("Def", nLevel - tBaseStat.level);
 			else
 				if bHasDefault then
-					local nDefaultPoints = CharAbilityManager.calculatePointsNeededForAbilityLevel(tBaseStat.level, tType.difficulty, nBestDefault);
+					local nDefaultPoints = calculatePointsNeededForAbilityLevel(tBaseStat.level, tType.difficulty, nBestDefault);
 					if nDefaultPoints > 0 then
 						sBasis = sDefaultBasis or sBasis;
 					end
@@ -552,7 +552,7 @@ end
 --
 
 local function getNewAbilityPoints(sName)
-	local tName = CharAbilityManager.parseAbilityExpression(sName);
+	local tName = parseAbilityExpression(sName);
 	return tName and tName.wild and MIN_WILDCARD_POINTS or DEFAULT_NEW_ABILITY_POINTS;
 end
 

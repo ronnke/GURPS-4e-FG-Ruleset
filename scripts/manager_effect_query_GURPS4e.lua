@@ -294,7 +294,7 @@ function isImmuneToEffect(rActor, rEffect)
 		return false;
 	end
 	local tNameSet = EffectSyntaxManager.buildDescriptorSet(tNames).tAll;
-	for sAlias,tAliased in pairs(DataCommon.conditionaliases or {}) do
+	for sAlias,tAliased in pairs(DataCommon.conditionaliases) do
 		for _,s in ipairs(tAliased) do
 			if tNameSet[s:lower()] then
 				table.insert(tNames, sAlias:lower());

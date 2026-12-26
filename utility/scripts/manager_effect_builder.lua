@@ -39,7 +39,6 @@ local CHECK_STATUS = "STATUS";
 -- Catalog
 --
 
-local CATEGORY_OTHER = "other";
 local _tTagCategories = {
 	{ sKey = "check", tTags = { "CHECK" } },
 	{ sKey = "attribute", tTags = { "ST", "DX", "IQ", "HT", "WILL", "PER" } },
@@ -95,31 +94,14 @@ function getTagChoiceTooltip(sTag)
 end
 
 function getTagCategories()
-	local tCategories, tListed = {}, {};
+	local tCategories = {};
 	for _,tCategory in ipairs(_tTagCategories) do
-		local tTags = {};
-		for _,sTag in ipairs(tCategory.tTags) do
-			if EffectManagerGURPS4e.getTagRules(sTag) then
-				tListed[sTag] = true;
-				table.insert(tTags, sTag);
-			end
-		end
-		if #tTags > 0 then
-			table.insert(tCategories, { sKey = tCategory.sKey, tTags = tTags });
-		end
-	end
-	local tOther = {};
-	for _,sTag in ipairs(EffectManagerGURPS4e.getTags()) do
-		if not tListed[sTag] then
-			table.insert(tOther, sTag);
-		end
-	end
-	if #tOther > 0 then
-		table.insert(tCategories, { sKey = CATEGORY_OTHER, tTags = tOther });
-	end
-	for _,tCategory in ipairs(tCategories) do
-		tCategory.sLabel = Interface.getString("effect_builder_category_" .. tCategory.sKey);
-		tCategory.sTooltip = Interface.getString("effect_builder_tooltip_category_" .. tCategory.sKey);
+		table.insert(tCategories, {
+			sKey = tCategory.sKey,
+			tTags = tCategory.tTags,
+			sLabel = Interface.getString("effect_builder_category_" .. tCategory.sKey),
+			sTooltip = Interface.getString("effect_builder_tooltip_category_" .. tCategory.sKey),
+		});
 	end
 	return tCategories;
 end
@@ -175,10 +157,6 @@ function getRoundingChoices(sTag)
 		});
 	end
 	return tChoices;
-end
-
-function hasOtherParticipant(sTag)
-	return EffectSyntaxManager.hasOtherCombatant(sTag);
 end
 
 function hasFilters(sTag, sTiming)
@@ -258,7 +236,7 @@ local function getDescriptorName(sCheck, s)
 end
 
 local function isCheckableName(sCheck, sName)
-	local tPreset = (sCheck == CHECK_CONDITION) and (DataCommon.conditionpresets or {})[sName];
+	local tPreset = (sCheck == CHECK_CONDITION) and DataCommon.conditionpresets[sName];
 	return not (tPreset and tPreset.sEffectName);
 end
 
@@ -894,7 +872,7 @@ local function addModifierWarnings(tWarnings, tPart, tModel, tTags, bApplied, sA
 	if sSplit then
 		addWarning(tWarnings, "effect_builder_warn_split", EffectBuilderManager.buildPart(tPart), sSplit);
 	end
-	if (tPart.sSelf == SELF_ONLY) and not EffectBuilderManager.hasOtherParticipant(tPart.sTag) then
+	if (tPart.sSelf == SELF_ONLY) and not EffectSyntaxManager.hasOtherCombatant(tPart.sTag) then
 		addWarning(tWarnings, "effect_builder_warn_self", tPart.sTag);
 	end
 	if tRules.sFactorOp and ((tonumber(sValue) or math.huge) <= 1) then
@@ -1031,11 +1009,11 @@ end
 
 function getPresetItems()
 	local tItems = {};
-	for _,sCondition in ipairs(DataCommon.conditionnames or {}) do
+	for _,sCondition in ipairs(DataCommon.conditionnames) do
 		table.insert(tItems, newPresetItem(sCondition, EffectManagerGURPS4e.getConditionEffect(sCondition).sName));
 	end
 	local tBuiltIns = {};
-	for _,tPreset in pairs(DataCommon.effectpresets or {}) do
+	for _,tPreset in pairs(DataCommon.effectpresets) do
 		table.insert(tBuiltIns, newPresetItem(EffectManager.parseEffect(tPreset.sName)[1] or "", tPreset.sName));
 	end
 	table.sort(tBuiltIns, function(a, b) return a.sText < b.sText; end);

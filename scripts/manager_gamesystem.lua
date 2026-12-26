@@ -55,7 +55,7 @@ function registerStandardDeathMarkersGURPS()
 	ImageDeathMarkerManager.setEnabled(true);
 
 	ImageDeathMarkerManager.registerGetCreatureTypeFunction(GameSystem.getCreatureTypeGURPS);
-	ImageDeathMarkerManager.registerCreatureTypes(DataCommon and DataCommon.creaturetype);
+	ImageDeathMarkerManager.registerCreatureTypes(DataCommon.creaturetype);
 end
 
 function getCreatureTypeGURPS()

@@ -113,7 +113,7 @@ function addPending(rActor, rRoll)
 		local sPendingNode = DB.getPath(nodePending);
 		local sCombatant = DB.getPath(nodeCT);
 		WindowManagerGURPS4e.showPendingAction(sPendingNode, sCombatant, "sub_injuryrolls");
-		local sOwner = not rRoll.bSecret and not bPrivate and not bMalesOnly and ActionInjury.getActiveOwner(rActor);
+		local sOwner = not rRoll.bSecret and not bPrivate and not bMalesOnly and RequestManager.getActiveOwner(rActor);
 		if sOwner then
 			local sId = "injury-" .. RequestManager.nextId();
 			DB.setValue(nodePending, "promptid", "string", sId);

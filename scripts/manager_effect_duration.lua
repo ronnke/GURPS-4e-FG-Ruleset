@@ -54,12 +54,12 @@ function isCountDownExpiration(sExpiration)
 	return ((sExpiration or "") == EffectManagerGURPS4e.EXPIRATION_DECSTART) or (sExpiration == EffectManagerGURPS4e.EXPIRATION_DECEND);
 end
 
-function isNoTickExpiration(sExpiration)
+local function isNoTickExpiration(sExpiration)
 	return (sExpiration == EffectManagerGURPS4e.EXPIRATION_HOUR) or (sExpiration == EffectManagerGURPS4e.EXPIRATION_DAY) or (sExpiration == EffectManagerGURPS4e.EXPIRATION_PERM);
 end
 
 function isNoTickEffect(nodeEffect)
-	return EffectDurationManager.isNoTickExpiration(EffectVarManager.getEffectVarFromNode(nodeEffect, "sExpiration", ""));
+	return isNoTickExpiration(EffectVarManager.getEffectVarFromNode(nodeEffect, "sExpiration", ""));
 end
 
 function updatePermControls(w)
@@ -203,10 +203,6 @@ local _tExpirationTags = {
 	["day"] = "[UNITS DAY]",
 	["perm"] = "[PERM]",
 };
-
-function onEffectTextEncode(rEffect)
-	return EffectDurationManager.getExpirationTag(rEffect);
-end
 
 function getExpirationSummary(nodeEffect)
 	local s = EffectVarManager.getEffectVarExpirationSummary(nodeEffect);

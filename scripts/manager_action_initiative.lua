@@ -18,12 +18,12 @@ function onInit()
 	ActionsManagerGURPS4e.registerRollHandlers("initiative", ActionInitiative.modRoll, ActionInitiative.onRoll);
 end
 
-function getRandomInit()
+local function getRandomInit()
 	return _tRandomInit[OptionsManager.getOption("RNDINIT")];
 end
 
 function rollInitDie()
-	local tRandomInit = ActionInitiative.getRandomInit();
+	local tRandomInit = getRandomInit();
 	return tRandomInit and math.random(tRandomInit.nSides) or 0;
 end
 
@@ -32,7 +32,7 @@ end
 --
 
 function getRoll()
-	local tRandomInit = ActionInitiative.getRandomInit();
+	local tRandomInit = getRandomInit();
 	if not tRandomInit then
 		return nil;
 	end
@@ -50,7 +50,7 @@ function performRoll(draginfo, rActor)
 end
 
 function getPreviewText(rActor)
-	local tRandomInit = ActionInitiative.getRandomInit();
+	local tRandomInit = getRandomInit();
 	local rRoll = ActionInitiative.getRoll();
 	if not rRoll then
 		return nil;
@@ -75,7 +75,7 @@ function getInitEffects(rActor)
 end
 
 function getInitBonus(nDie, nMod, rRoll)
-	local tRandomInit = ActionInitiative.getRandomInit();
+	local tRandomInit = getRandomInit();
 	local nBonus = ActionsManagerGURPS4e.applyDiceAmounts(nDie or 0, rRoll);
 	return nBonus * (tRandomInit and tRandomInit.nScale or 1) + (nMod or 0);
 end

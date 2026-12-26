@@ -23,7 +23,7 @@ end
 -- Reading the text
 --
 
-function readStep(sType, sText)
+local function readStep(sType, sText)
 	local sTag = (sType == ActionPool.TYPE_COST) and EffectManagerGURPS4e.TAG_COST or EffectManagerGURPS4e.TAG_GAIN;
 	local tCompData = EffectManager.parseEffectCompSimple(string.format("%s: %s", sTag, StringManager.trim(sText or "")));
 	if tCompData.sError then
@@ -44,7 +44,7 @@ function addPool(sType, sText, sPool)
 		sText = "1";
 	end
 	local sFirst = string.format("%s %s", sText, sPool);
-	if ActionPool.readStep(sType, sFirst) then
+	if readStep(sType, sFirst) then
 		return sFirst;
 	end
 	return string.format("%s then %s", sText, sPool);
@@ -55,7 +55,7 @@ end
 --
 
 function getRoll(sType, sWeapon, sMode, sText)
-	local tCompData, sError = ActionPool.readStep(sType, sText);
+	local tCompData, sError = readStep(sType, sText);
 	if not tCompData then
 		return nil, sError;
 	end
@@ -169,7 +169,7 @@ function apply(rSource, rTarget, sType, nTotal, sPools, sLabel, bPrivateResult)
 		return false;
 	end
 	local sText = string.format("%.0f %s", nTotal, sPools or "");
-	local tCompData = ActionPool.readStep(sType, sText);
+	local tCompData = readStep(sType, sText);
 	if not tCompData then
 		return false;
 	end

@@ -12,8 +12,6 @@ local _tSortKeyFields = { "speed", "attributes.dexterity", "friendfoe", "name" }
 
 local _bSyncing = false;
 
-local _fnActorStartTurn;
-local _fnActorEndTurn;
 local _fnIsActorToSkipTurn;
 
 function onInit()
@@ -22,8 +20,6 @@ function onInit()
 	_fnIsActorToSkipTurn = CombatManager.isActorToSkipTurn;
 	CombatManager.isActorToSkipTurn = CombatManagerGURPS4e.isActorToSkipTurn;
 
-	_fnActorStartTurn = GameManager.getFunction("onActorStartTurn");
-	_fnActorEndTurn = GameManager.getFunction("onActorEndTurn");
 	GameManager.setFunction("onActorStartTurn", CombatManagerGURPS4e.onActorStartTurn);
 	GameManager.setFunction("onActorEndTurn", CombatManagerGURPS4e.onActorEndTurn);
 
@@ -57,17 +53,11 @@ function onTabletopInit()
 end
 
 function onActorStartTurn(rActor)
-	if _fnActorStartTurn then
-		_fnActorStartTurn(rActor);
-	end
 	EffectDurationManager.onActorStartTurn(rActor);
 	ConsciousnessManager.onActorStartTurn(rActor);
 end
 
 function onActorEndTurn(rActor)
-	if _fnActorEndTurn then
-		_fnActorEndTurn(rActor);
-	end
 	EffectDurationManager.onActorEndTurn(rActor);
 	ActionInjury.onActorEndTurn(rActor);
 	DefenseQueueManager.closeHiddenAttacks();
@@ -124,7 +114,7 @@ function getSizeGridUnits(vSizeModifier)
 	return _tSizeGridUnits[nSizeModifier] or MAX_SIZE_GRID_UNITS;
 end
 
-function getActorSizeModifier(rActor)
+local function getActorSizeModifier(rActor)
 	local nodeActor = ActorManager.getCreatureNode(rActor);
 	return nodeActor and parseSizeModifier(DB.getValue(nodeActor, "traits.sizemodifier", "")) or 0;
 end
@@ -133,14 +123,14 @@ function getAttackSizeModifier(rSource, rTarget, sAttackType)
 	if not rTarget or OptionsManager.isOption("TARGETSM", "off") then
 		return 0;
 	end
-	local nTargetSizeModifier = CombatManagerGURPS4e.getActorSizeModifier(rTarget);
+	local nTargetSizeModifier = getActorSizeModifier(rTarget);
 	if not OptionsManager.isOption("TARGETSM", "relative") or (sAttackType ~= "melee") then
 		return nTargetSizeModifier;
 	end
-	return math.min(nTargetSizeModifier - CombatManagerGURPS4e.getActorSizeModifier(rSource), MAX_RELATIVE_SIZE_BONUS);
+	return math.min(nTargetSizeModifier - getActorSizeModifier(rSource), MAX_RELATIVE_SIZE_BONUS);
 end
 
-function parseReach(vReach)
+local function parseReach(vReach)
 	local nReach = nil;
 	for sNumber in tostring(vReach or ""):gmatch("%d+%.?%d*") do
 		nReach = math.max(nReach or 0, tonumber(sNumber));
@@ -154,7 +144,7 @@ function getSpaceReachFromActor(rActor)
 		return GameSystem.getDistanceUnitsPerGrid(), GameSystem.getDistanceUnitsPerGrid();
 	end
 	return CombatManagerGURPS4e.getSizeGridUnits(DB.getValue(nodeActor, "traits.sizemodifier", "0")),
-			CombatManagerGURPS4e.parseReach(DB.getValue(nodeActor, "traits.reach", ""));
+			parseReach(DB.getValue(nodeActor, "traits.reach", ""));
 end
 
 function getSpaceReachFromVehicle(rVehicle)
@@ -374,13 +364,13 @@ end
 -- Turns
 --
 
-function isCTSkipped(vEntry)
+local function isCTSkipped(vEntry)
 	return (DB.getValue(vEntry, "skip", 0) ~= 0);
 end
 
 -- Extends CombatManager.isActorToSkipTurn
 function isActorToSkipTurn(nodeEntry)
-	return CombatManagerGURPS4e.isCTSkipped(nodeEntry) or _fnIsActorToSkipTurn(nodeEntry);
+	return isCTSkipped(nodeEntry) or _fnIsActorToSkipTurn(nodeEntry);
 end
 
 local function getResetSpeed(nodeCT)

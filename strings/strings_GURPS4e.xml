@@ -788,7 +788,6 @@
 	<string name="effect_builder_category_init">Initiative</string>
 	<string name="effect_builder_category_injury">Injury</string>
 	<string name="effect_builder_category_move">Move</string>
-	<string name="effect_builder_category_other">Other</string>
 	<string name="effect_builder_category_protection">Protection</string>
 	<string name="effect_builder_category_react">Reactions</string>
 	<string name="effect_builder_check_condition">Has condition</string>
@@ -974,7 +973,6 @@
 	<string name="effect_builder_tooltip_category_init">Initiative rolls.</string>
 	<string name="effect_builder_tooltip_category_injury">Injury you cause or take, after DR.</string>
 	<string name="effect_builder_tooltip_category_move">Current Move on the sheet and in the combat tracker.</string>
-	<string name="effect_builder_tooltip_category_other">Changes added by extensions.</string>
 	<string name="effect_builder_tooltip_category_protection">DR, vulnerability, damage reduction and immunity.</string>
 	<string name="effect_builder_tooltip_category_react">Reaction rolls.</string>
 	<string name="effect_builder_tooltip_check_condition">Passes if they have this condition. Stunned covers both Physical Stun and Mental Stun.</string>

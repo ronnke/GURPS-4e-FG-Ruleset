@@ -87,7 +87,7 @@ EffectManager.isDelayedUpdate = function() return false end
 EffectManager.message = function(text, _, private) table.insert(chat, (private and "private " or "") .. text) end
 EffectQueryManager.onInit()
 EffectVarManager.onInit()
-GameManager.setFunction("onEffectPreAdd", EffectManager.onEffectPreAddDefault)
+EffectManager.onEffectAddNotify = function() end
 local g = EffectManagerGURPS4e
 g.onInit()
 EffectUseManager.onInit()
@@ -646,100 +646,26 @@ case("CUSTOM matches only active text parts and never spends the referenced effe
 	assert(not EffectManager.hasText(hero, label, {bIgnoreExpire=true, bSkipConditionals=true}))
 end)
 
-case("a rejected part spends no use and never charges its bearer", function()
+case("duplicate notices are private when the new effect, a matching one or the combatant is", function()
 	reset()
-	local previous = GameManager.getFunction("onEffectCheckCompFilter")
-	GameManager.setFunction("onEffectCheckCompFilter", function(comp, data)
-		return previous(comp, data) and comp.mod ~= 2
-	end)
-	local ward = put(hero, "Ward; DEF: +2; COST: 1 fp on use", {apply="roll"})
-	local roll = prepare()
-	assert(roll.nMod == 0 and not roll.sGurpsEffectUse)
-	ActionsManagerGURPS4e.commitRollUses(roll)
-	check("HP 12 FP 10")
-	assert(EffectQueryManagerGURPS4e.getEffectModifier(hero, "DEF", {}, foe) == 0 and hero.effects[1] == ward)
-	local each = put(hero, "Focus; DEF: +2; DEF: +1", {apply="single"})
-	assert(EffectQueryManagerGURPS4e.getEffectAmounts(hero, "DEF", {}, foe).nAdd == 1)
-	assert(each.label == "Focus; DEF: +2" and hero.effects[1] == ward)
-end)
-
-case("private duplicate notices preserve the visibility chosen by another pre-add handler", function()
-	reset()
-	ActorCommonManager.getEffectsConditionImmunities = function(...)
-		return GameManager.callFunction("onActorEffectConditionImmune", ...)
+	ActorCommonManager.getEffectsConditionImmunities = function(...) return GameManager.callFunction("onActorEffectConditionImmune", ...) end
+	local function add(actor, effect)
+		chat = {}
+		local flag = effect.nGMOnly
+		assert(not GameManager.callFunction("onEffectPreAdd", actor, effect) and effect.nGMOnly == flag and #chat == 1)
+		return chat[1]:match("^private ") ~= nil
 	end
+	put(hero, "Ward")
+	put(foe, "Ward")
+	assert(not add(hero, {sName="Ward", nGMOnly=0}) and not add(hero, {sName="Ward"}))
+	assert(add(hero, {sName="Ward", nGMOnly=1}))
+	foe.hidden = true
+	assert(add(foe, {sName="Ward", nGMOnly=0}))
+	foe.hidden = nil
 	put(hero, "Ward", {isgmonly=1, targets={{noderef="foe"}}})
-	GameManager.setFunction("onEffectAddLegacy", function(r) r.nGMOnly = 1 end)
-	local incoming = {sName="Ward", nGMOnly=0}
-	assert(GameManager.callFunction("onEffectPreAdd", hero, incoming) and incoming.nGMOnly == 1)
-	GameManager.setFunction("onEffectAddLegacy", nil)
-	local duplicate = {sName="Ward", sTargets="foe", nGMOnly=0}
-	assert(not GameManager.callFunction("onEffectPreAdd", hero, duplicate))
-	assert(duplicate.nGMOnly == 0 and chat[1]:match("^private "))
+	assert(add(hero, {sName="Ward", sTargets="foe", nGMOnly=0}))
 	chat = {}
-	GameManager.setFunction("onEffectAddLegacy", function()
-		for _,actor in ipairs({hero, {path=hero.path}, foe}) do EffectManager.message("notice", actor) end
-		EffectManager.message("notice")
-	end)
-	assert(not GameManager.callFunction("onEffectPreAdd", hero, duplicate) and #chat == 5)
-	for _,text in ipairs(chat) do assert(text:match("^private "), text) end
-	chat = {}
-	GameManager.setFunction("onEffectAddLegacy", function() error("failed add") end)
-	assert(not pcall(GameManager.callFunction, "onEffectPreAdd", hero, duplicate))
-	EffectManager.message("public", hero)
-	assert(duplicate.nGMOnly == 0 and #chat == 1 and chat[1] == "public")
-end)
-
-case("a pre-add handler can make a notice private without changing the next add", function()
-	reset()
-	ActorCommonManager.getEffectsConditionImmunities = function() return {} end
-	GameManager.setFunction("onEffectAddLegacy", function(r)
-		if r.sName == "Outer" then
-			r.nGMOnly = 1
-			EffectManager.message("first")
-			assert(GameManager.callFunction("onEffectPreAdd", foe, {sName="Inner"}))
-			EffectManager.message("second", hero, false)
-		else
-			EffectManager.message("inner", foe)
-		end
-	end)
-	local incoming = {sName="Outer", nGMOnly=0}
-	assert(GameManager.callFunction("onEffectPreAdd", hero, incoming) and incoming.nGMOnly == 1)
-	EffectManager.message("after")
-	assert(table.concat(chat, "|") == "private first|inner|private second|after", table.concat(chat, "|"))
-end)
-
-case("duplicate notices stay private before and after a pre-add handler renames the effect", function()
-	reset()
-	put(hero, "Ward", {isgmonly=1})
-	GameManager.setFunction("onEffectAddLegacy", function(r) r.sName = "Ward" end)
-	local incoming = {sName="Alias", nGMOnly=0}
-	assert(not GameManager.callFunction("onEffectPreAdd", hero, incoming))
-	assert(incoming.nGMOnly == 0 and chat[1]:match("^private "), chat[1])
-	GameManager.setFunction("onEffectAddLegacy", function(r)
-		r.sName = "Public"
-		EffectManager.message("renamed")
-	end)
-	ActorCommonManager.getEffectsConditionImmunities = function() return {} end
-	assert(GameManager.callFunction("onEffectPreAdd", hero, incoming))
-	assert(chat[2] == "private renamed" and incoming.nGMOnly == 0)
-end)
-
-case("an extension condition can share a name with a CoreRPG check", function()
-	reset()
-	ActionCore.addCondition("Name (Guard)")
-	g.onTabletopInit()
-	put(hero, "Name (Guard)")
-	put(hero, "IF: name (guard); ATK: +1")
-	put(hero, "ATK: +2 IF NAME(Guard)")
-	local function bonus()
-		return EffectQueryManagerGURPS4e.getEffectAmounts(hero, "ATK", {}, foe, {bIgnoreExpire=true}).nAdd
-	end
-	assert(bonus() == 1)
-	hero.name = "City Guard"
-	assert(bonus() == 3)
-	local key, name, inverted = EffectQueryManager.checkConditionParse("!Name (Guard)")
-	assert(key == "CONDITION" and name:lower() == "name (guard)" and inverted)
+	assert(GameManager.callFunction("onEffectPreAdd", hero, {sName="Bless", nGMOnly=0}) and #chat == 0)
 end)
 
 case("token icons follow inline conditions, active branches and GM visibility", function()

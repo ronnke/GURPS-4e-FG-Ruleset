@@ -28,11 +28,11 @@ end
 local private, added, cancel
 EffectManager.message = function(_, _, gm) private = gm end
 -- CoreRPG sends its notices with the effect's own GM flag.
-GameManager.setFunction("onEffectPreAdd", function(a, r)
+EffectManager.onEffectPreAddDefault = function(a, r)
 	EffectManager.message("notice", a, r.nGMOnly == 1)
 	return not cancel
-end)
-GameManager.setFunction("onEffectPostAdd", function(_, _, r) added = r.sSource end)
+end
+EffectManager.onEffectPostAddDefault = function(_, _, r) added = r.sSource end
 EffectQueryManager.onInit()
 EffectVarManager.type = function(n) return type(n) == "table" and "databasenode" or type(n) end
 EffectVarManager.onInit()
@@ -40,19 +40,20 @@ Session.IsHost = true
 local g = EffectManagerGURPS4e
 local native = {}
 for manager,names in pairs({ActorEffectManager={"evalEffectTagsBonus"},
+		EffectManager={"message"},
 		EffectQueryManager={"checkConditional", "getConditionalCheckFromDescriptor", "checkEffectsExpiration"}}) do
 	for _,name in ipairs(names) do native[manager .. "." .. name] = {_G[manager], name, _G[manager][name]} end
 end
 g.onInit()
 for name,entry in pairs(native) do assert(entry[1][entry[2]] == entry[3], name .. " is wrapped although hooks cover it") end
 local parse = EffectManager.parseEffectCompSimple
-for _,tag in ipairs(g.getTags()) do
+for _,category in ipairs(EffectBuilderManager.getTagCategories()) do for _,tag in ipairs(category.tTags) do
 	local action = {COST=": 2 fp", GAIN=": 2 fp", TAKEDMG=": 2 burn"}
 	local text = tag .. (tag == "IMMUNE" and "(shock)" or action[tag] or ": 2")
 	local comp = parse(text)
 	local copy = parse(EffectManager.rebuildParsedEffectCompSimple(comp))
 	assert(copy.type == tag and copy.mod == comp.mod, tag)
-end
+end end
 for _,s in ipairs({"DEF(dodge): /2 [up]", "DMG: x2.5", "ATK(ranged): disabled", "ST: =DX+2",
 	'SKILL("Stealth","Climbing"): =DX-4', "MOVE: =0", "INJ: +2.4 [nearest]"}) do
 	assert(EffectManager.rebuildParsedEffectCompSimple(parse(s)) == s, s)
@@ -157,7 +158,7 @@ do
 	local result = ActionsManagerGURPS4e.getRollResult(8, 13)
 	for _,expiry in ipairs({"", "end", "incstart", "incend", "endnext", "perm"}) do
 		local step = {type="effect", expression="Shield; DR: 1", durationexpr="[MOS^/2]", expiration=expiry}
-		local rolls, expression = AbilityActionManager.buildLinkedRolls(step, {sType="effect", rActor=actor})
+		local rolls, expression = AbilityActionManager.getLinkedRolls(step, actor, "")
 		local timed = expiry ~= "perm" and expiry ~= "endnext"
 		assert(expression == (timed and step.durationexpr or nil))
 		if timed then rolls[1].nMod = durations.resolveActionDuration(expression, result) end
@@ -335,7 +336,7 @@ for _,unit in ipairs({"hour","day","minute"}) do
 end
 for _,exp in ipairs({"incstart","incend","hour","day","perm"}) do
 	local r = {}
-	EffectDurationManager.onEffectTextDecode(EffectDurationManager.onEffectTextEncode({sExpiration=exp}), r)
+	EffectDurationManager.onEffectTextDecode(EffectDurationManager.getExpirationTag({sExpiration=exp}), r)
 	assert((r.sUnits or r.sExpiration) == exp)
 end
 do
@@ -447,4 +448,4 @@ groups = openPresets()
 assert(#groups == 2 and groups[1].title == "POSTURE" and #groups[1].buttons == 1)
 assert(groups[2].title == "OTHER" and #groups[2].buttons == 3)
 assert(groups[2].buttons[1].text == "Alpha" and groups[2].buttons[2].text == "Pinned" and groups[2].buttons[3].text == "Zulu")
-print("PASS alphabetical condition groups, native click and drag, hidden presets, lights and extension fallback")
+print("PASS alphabetical condition groups, native click and drag, hidden presets, lights and ungrouped conditions")

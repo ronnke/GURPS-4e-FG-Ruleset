@@ -246,7 +246,7 @@ function isBelowOneThird(nMax, nLost)
 	return (nMax > 0) and ((nLost * 3) > (nMax * 2));
 end
 
-function updateAutoEffect(v, sName, sEffect, fnIsWanted)
+local function updateAutoEffect(v, sName, sEffect, fnIsWanted)
 	if not Session.IsHost then
 		return;
 	end
@@ -277,7 +277,7 @@ function isHalfMoveDodge(rActor)
 end
 
 function updateHalfMoveDodge(v)
-	ActorManagerGURPS4e.updateAutoEffect(v, ActorManagerGURPS4e.HALF_MOVE_DODGE_EFFECT, ActorManagerGURPS4e.HALF_MOVE_DODGE_EFFECT_TEXT, ActorManagerGURPS4e.isHalfMoveDodge);
+	updateAutoEffect(v, ActorManagerGURPS4e.HALF_MOVE_DODGE_EFFECT, ActorManagerGURPS4e.HALF_MOVE_DODGE_EFFECT_TEXT, ActorManagerGURPS4e.isHalfMoveDodge);
 end
 
 function isLowFatigue(rActor)
@@ -288,7 +288,7 @@ function isLowFatigue(rActor)
 end
 
 function updateLowFatigue(v)
-	ActorManagerGURPS4e.updateAutoEffect(v, ActorManagerGURPS4e.LOW_FATIGUE_EFFECT, ActorManagerGURPS4e.LOW_FATIGUE_EFFECT_TEXT, ActorManagerGURPS4e.isLowFatigue);
+	updateAutoEffect(v, ActorManagerGURPS4e.LOW_FATIGUE_EFFECT, ActorManagerGURPS4e.LOW_FATIGUE_EFFECT_TEXT, ActorManagerGURPS4e.isLowFatigue);
 end
 
 --
@@ -324,10 +324,6 @@ function getInjuryPercent(v)
 	end
 
 	return nPercentInjured, sStatus, nHP;
-end
-
-function getInjuryStatus(v)
-	return ActorHealthManager.getHealthInfo(v);
 end
 
 function getHealthSummary(v)

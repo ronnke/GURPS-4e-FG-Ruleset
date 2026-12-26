@@ -48,7 +48,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Mistakes** such as `ATK(mele): +2` never apply. Chat says what is wrong when the effect is added.
 - **Built-in effects** use the new form. Apart from the technique and attack changes above, their results are the same.
 - **Check existing effects:** a note written as `COST: 2 fp` now charges FP, and a tag in lower case with a clear amount, such as `def: -4`, now applies.
-- **Extensions and older versions:** an extension that searches effect text for `ATK: +2 melee` will not recognise `ATK(melee): +2`. Effects with brackets do nothing in ruleset versions before v3.20.0.
+- **Extensions and older versions:** extensions that change or call ruleset functions may need an update. One that searches effect text for `ATK: +2 melee` will not recognise `ATK(melee): +2`. Effects with brackets do nothing in ruleset versions before v3.20.0.
 - **Roll modifiers:** `ATK`, `DEF`, `DMG`, `INIT`, `REACT`, `CHECK`, attribute tags, `SKILL`, `SPELL`, `POWER` and `OTHER`, plus `@ATK` and `@DEF` for rolls against the bearer. Filter by name, weapon, melee or ranged, and damage type.
 - **Damage taken:** `DR`, `VULN`, `DMGRED`, `IMMUNE` and `@DMG` (added to each hit before DR), applied in the CT damage window. Filter by hit location, damage type, weapon and mode, and melee or ranged. `VULN` multiplies penetrating damage before the wounding modifier (B161), so 1 point of cutting damage at `VULN: x4` causes 6 injury. `DMGRED` rounds up (B325). Add `[down]` to round down.
 - **Injury:** `INJ` on the attacker and `@INJ` on the target add to injury after DR and wound modifiers.
@@ -145,12 +145,11 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - New inventory items start carried, and items with combat entries start equipped.
 - The Advantages total includes perks.
 - Updated for the current CoreRPG health, size and effect hooks.
-- Existing campaigns update on load (data version 13).
+- Existing campaigns update on load (data version 12).
 
 ## Fixes
 
 ### Rolls and combat
-- Private effect notices stay private when an extension changes an effect's name or visibility during addition.
 - Conditions such as `Cover(Heavy)` and `!Cover(Heavy)` work again with or without spaces around the brackets.
 - Token icons for health conditions such as `IF Wounded` refresh when injury or maximum HP changes.
 - Cancelling manual dice or dismissing an opposing check preserves limited effects and avoids `on use` charges. Two rolls made at the same time, or a roll made while a contest is waiting, cannot share a one-use effect.

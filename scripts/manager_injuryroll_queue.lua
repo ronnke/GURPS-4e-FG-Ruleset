@@ -106,7 +106,7 @@ end
 
 function throw(rActor, rRoll)
 	rRoll.bSecret = rRoll.bSecret or ActionInjury.isSecret(rActor);
-	local sOwner = (not rRoll.bSecret) and ActionInjury.getActiveOwner(rActor) or nil;
+	local sOwner = (not rRoll.bSecret) and RequestManager.getActiveOwner(rActor) or nil;
 	if not sOwner then
 		throwAsGM(rActor, rRoll);
 		return;
@@ -187,7 +187,7 @@ function handlePlayerResult(msg, tSummary)
 		return;
 	end
 	local rActor = ActorManager.resolveActor(t.sActor);
-	if not rActor or ActionInjury.getActiveOwner(rActor) ~= t.sUser then
+	if not rActor or RequestManager.getActiveOwner(rActor) ~= t.sUser then
 		InjuryRollQueueManager.rethrow(msg.sThrownId);
 		return;
 	end

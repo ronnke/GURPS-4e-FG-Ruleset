@@ -218,8 +218,8 @@ An injury prompt still open when the player releases the PC opens again when the
 ### Saved data and compatibility
 
 - Campaigns from data version 3 onward open without losing data. New formats need a conversion, tested on copies of older campaigns.
-- Database paths, option values, roll types and message fields are used by saved campaigns and extensions. Keep them unless there is a conversion.
-- Extensions that wrap CoreRPG or ruleset functions keep working.
+- Database paths, option values, roll types and message fields are used by saved campaigns. Keep them unless there is a conversion.
+- Compatibility with extensions is not a requirement. The ruleset follows CoreRPG and may change or remove its own functions.
 
 ## Options
 

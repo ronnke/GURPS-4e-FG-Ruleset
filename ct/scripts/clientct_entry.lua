@@ -43,7 +43,7 @@ local function getHealthActor()
 end
 
 function onInjuryChanged()
-	local _, _, sColor = ActorManagerGURPS4e.getInjuryStatus(getHealthActor());
+	local _, _, sColor = ActorHealthManager.getHealthInfo(getHealthActor());
 	hps.setColor(sColor);
 	status.setColor(sColor);
 end

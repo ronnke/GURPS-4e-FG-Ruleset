@@ -232,7 +232,7 @@ end
 
 function refreshMember()
 	local rActor = _nodeChar and ActorManager.resolveActor(_nodeChar);
-	updatePool(rActor, "hp", "hps", "hitpoints", ActorManagerGURPS4e.getInjuryStatus);
+	updatePool(rActor, "hp", "hps", "hitpoints", ActorHealthManager.getHealthInfo);
 	updatePool(rActor, "fp", "fps", "fatiguepoints", ActorManagerGURPS4e.getFatigueStatus);
 	for _,s in ipairs(PartyManagerGURPS4e.ATTRIBUTES) do
 		local c = self[s:lower()];

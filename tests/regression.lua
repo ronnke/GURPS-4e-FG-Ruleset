@@ -61,7 +61,7 @@ ActionsManagerGURPS4e.applyEffectModifiers = function(_, _, _, tags, descriptors
 	assert(tags[2] == "SKILL" and descriptors[2] == "Per" and descriptors.tNames[1] == "Tracking")
 	queries = queries + 1
 end
-skill.sDesc = "[OTHER] text added by an extension"
+skill.sDesc = "[OTHER] unrelated text"
 ActionAbility.applyEffects(actor, nil, skill)
 skill.sKind, skill.sDesc = nil, "[SKILL] old hotkey"
 ActionAbility.applyEffects(actor, nil, skill)
@@ -168,8 +168,8 @@ ItemManager = { handleAnyDrop = function(node, info)
 	assert(node == actor and info == drag)
 	return "inventory"
 end }
-CharManager.addTrait = route("trait")
-CharManager.addAbility = route("ability")
+CharTraitManager.addTrait = route("trait")
+CharAbilityManager.addAbility = route("ability")
 CharCombatManager.addItem = function(node, source, pc)
 	assert(node == actor and source == record and pc == false)
 	return "npc item"
@@ -214,7 +214,7 @@ ActionsManagerGURPS4e.onInit()
 cm.onInit()
 ActionInjury.isCombatant = function() return true end
 ActionInjury.isInScope = function() return true end
-ActionInjury.getActiveOwner = noop
+RequestManager.getActiveOwner = noop
 local consciousnessMode = "prompt"
 OptionsManager.getOption = function(k) assert(k=="INJROLLCONSC") return consciousnessMode end
 cm.getActiveEffect = function() if due then return {} end end
@@ -295,7 +295,7 @@ first.index, second.index = 1, 2
 local a, b = {block = 2}, {block = 1}
 local observed
 local function observe(_, groups)
-	assert(#rolls == 3 and #groups == 3, "split dispatched before the extension saw the targets")
+	assert(#rolls == 3 and #groups == 3, "split dispatched before the targeting callbacks saw the targets")
 	observed = groups
 	table.remove(groups, 2)
 end

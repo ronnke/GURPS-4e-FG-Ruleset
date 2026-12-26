@@ -68,7 +68,7 @@ local function releaseChangedEffects()
 end
 
 function refreshEffects()
-	local tPresets = DataCommon.effectpresets or {};
+	local tPresets = DataCommon.effectpresets;
 	local tUnchanged = releaseChangedEffects();
 	for sKey,nodeEffect in pairs(tUnchanged) do
 		if not tPresets[sKey] then

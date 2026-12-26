@@ -446,7 +446,7 @@ local function separateDamageType(sDamage)
 	return sType and (sPrefix .. " " .. sType .. sRest) or sDamage;
 end
 
-function addToBasicDamage(sBasic, sDamage)
+local function addToBasicDamage(sBasic, sDamage)
 	if not sBasic or not sDamage then
 		return "";
 	end
@@ -472,9 +472,9 @@ end
 function resolveBasicDamage(sDamage, sThrust, sSwing)
 	local sBase = DamageManager.getDamageBase(sDamage);
 	if sBase == "thr" then
-		return DamageManager.addToBasicDamage(sThrust, sDamage);
+		return addToBasicDamage(sThrust, sDamage);
 	elseif sBase == "sw" then
-		return DamageManager.addToBasicDamage(sSwing, sDamage);
+		return addToBasicDamage(sSwing, sDamage);
 	end
 	return sDamage or "";
 end

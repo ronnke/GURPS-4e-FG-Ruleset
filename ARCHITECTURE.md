@@ -180,11 +180,12 @@ Checked against CoreRPG dated 2026-12-01 and 5E dated 2026-10-06. Check this sec
 | Records | Record types, item add and remove, import, sharing, combat tracker post-add |
 | Clients | OOB handlers, login and identity events |
 
-`onActorGetBonus`, `onActorGetHealthStatus`, `onActorGetHealthSummary` and `onActorEffectConditionImmune` replace any earlier function because GURPS supplies the whole result. Other callbacks call the earlier one as well.
+`onEffectPreAdd`, `onEffectPostAdd`, `onEffectCheckApply` and `onEffectCheckCompFilter` build on CoreRPG's default functions. GURPS supplies the whole result for the other `GameManager` functions. `onActionPostResolve` holds one function per roll type, so `addPostResolveHandler` calls the one already there as well.
 
+- CoreRPG sends duplicate notices with the effect's own GM flag. `onEffectPreAdd` sets that flag while the default function runs if the effect, a matching duplicate or the combatant is private, then restores it.
 - `onEffectCheckApply` skips effects without a matching part before running nested conditions. Full-text lookups such as `CUSTOM` bypass the component filter, so this hook also checks the matching part's own `IF` or `IFT`.
-- `onEffectCheckCompFilter` tests tag filters, inline conditions and reservations. It retains a reference to CoreRPG's match list for the current query. Only after the query returns does GURPS collect the accepted parts. This allows another filter to reject a part without spending it. Native expiry is suppressed for these queries so a roll can combine several tags and spend one use.
-- `getActiveEffectCompsData` skips both hooks. Timed actions and the token display callback registered through `TokenManager.addDefaultEffectFeatures` check inline conditions on the active parts. The callback starts with the previous provider's visible icons.
+- `onEffectCheckCompFilter` tests tag filters, inline conditions and reservations. It retains a reference to CoreRPG's match list for the current query. Only after the query returns does GURPS collect the accepted parts. Native expiry is suppressed for these queries so a roll can combine several tags and spend one use.
+- `getActiveEffectCompsData` skips both hooks. Timed actions and the token display callback registered through `TokenManager.addDefaultEffectFeatures` check inline conditions on the active parts. The callback starts with CoreRPG's visible icons.
 - CoreRPG refreshes health displays separately from effects. On both host and client, changes to injury or maximum HP on a combatant or linked character call `ActorDisplayManager.updateCTEffects` for that combatant.
 
 ### Wrapped functions
@@ -195,10 +196,9 @@ Checked against CoreRPG dated 2026-12-01 and 5E dated 2026-10-06. Check this sec
 | EffectManager.rebuildParsedEffectCompSimple | The native rebuild loses that notation. |
 | EffectManager.getEffectStringConditions | Its capitalisation changes condition names. Native public filtering still runs first. |
 | EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger | It compares durations without their units. |
-| EffectManager.message | CoreRPG sends duplicate notices inside the pre-add handler without a notice hook. Each add keeps its own privacy check. A notice stays private if the effect or a matching duplicate was private on entry or is private when the notice is sent. This leaves the handler's changes to the effect intact. |
 | ActorEffectManager.evalEffectTags | CoreRPG recognises scores in square brackets only in capitals, reads the H of HT and HP as half, and turns `[MOS]` and `[UP]` into 0. |
 | EffectVarManager.onEffectAddSetupDuration | It clears hours and days before `onEffectPreAdd`. |
-| EffectQueryManager.checkConditionParse | CoreRPG strips spaces before dispatching a check, so handlers cannot distinguish the literal condition `Name (Guard)` from `NAME(Guard)`. Match registered names first, then let CoreRPG parse other checks. If the check key is unregistered, try the spaced condition name, so `Cover(Heavy)` still works. Unrecognised HP multiples use the registered HP check. |
+| EffectQueryManager.checkConditionParse | CoreRPG reads a condition with brackets in its name, such as `Cover (Heavy)`, as a check called `COVER`. Match registered names first, then let CoreRPG parse other checks. If the check key is unregistered, try the spaced condition name, so `Cover(Heavy)` still works. Unrecognised HP multiples use the registered HP check. |
 | EffectManager.handleEffectAfter | It changes an effect over at `AFTER` without calling `onEffectExpire`. |
 | ActorHealthManager.isDyingOrDead | Health hooks cannot show a combatant as down apart from HP. |
 | CombatManager.isActorToSkipTurn | No event can skip a turn for the tracker's skip flag. |
@@ -211,7 +211,7 @@ Checked against CoreRPG dated 2026-12-01 and 5E dated 2026-10-06. Check this sec
 
 | Decision | Reason |
 |---|---|
-| Use CoreRPG's action queue and targeting | Keeps `/cq`, extensions and future CoreRPG fixes working. |
+| Use CoreRPG's action queue and targeting | Keeps `/cq` and future CoreRPG fixes working. |
 | Identify combatants by ID as well as path | Fantasy Grounds can reuse a path, which would apply an old result to a new combatant. |
 | Send player attacks and defenses through records the player owns | Fantasy Grounds enforces who can write to them, unlike a message field. |
 | Keep results and margins in host memory, off rolls | Chat drags and hotkeys would carry secrets to players. |

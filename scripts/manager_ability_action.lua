@@ -32,11 +32,11 @@ function saveRollCap(nodeStep, bEnabled, nValue)
 	DB.setValue(nodeStep, "rollcapenabled", "number", bEnabled and 1 or 0);
 end
 
-function getActionTypes()
+local function getActionTypes()
 	return { "roll", "contest", "cost", "gain", "damage", "effect" };
 end
 
-function getSheetActionLists(bNPC)
+local function getSheetActionLists(bNPC)
 	return bNPC and _tNPCActionLists or _tActionLists;
 end
 
@@ -286,17 +286,12 @@ function onInit()
 		_tActionLists["abilities." .. sList] = true;
 	end
 
-	for _,sType in ipairs(AbilityActionManager.getActionTypes()) do
-		local fnRegister = PowerActionManagerCore.registerActionType;
-		if PowerActionManagerCore.isActionType(sType) then
-			fnRegister = PowerActionManagerCore.overrideActionType;
-		end
-		fnRegister(sType, {
+	for _,sType in ipairs(getActionTypes()) do
+		PowerActionManagerCore.registerActionType(sType, {
 			fnGetButtonIcons = AbilityActionManager.getIcons,
 			fnGetText = AbilityActionManager.getText,
 			fnGetTooltip = AbilityActionManager.getTooltip,
 			fnPerform = AbilityActionManager.perform,
-			fnGetGurpsRolls = AbilityActionManager.buildLinkedRolls,
 		});
 	end
 end
@@ -394,7 +389,7 @@ function getLinkedActions(node)
 	if bNPC then
 		include(DB.getChild(node, "traits.combataction"));
 	end
-	for sList in pairs(AbilityActionManager.getSheetActionLists(bNPC)) do
+	for sList in pairs(getSheetActionLists(bNPC)) do
 		for _,nodeSource in ipairs(DB.getChildList(node, sList)) do
 			include(DB.getChild(nodeSource, "combataction"));
 		end
@@ -638,16 +633,7 @@ function getLinkedRolls(nodeAction, rActor, sName)
 	if sStep ~= "" then
 		sName = sStep;
 	end
-	local tData = PowerActionManagerCore.resolveActionTypeData(nodeAction, { rActor = rActor, sName = sName });
-	if not _tIcons[tData.sType] then
-		return {};
-	end
-	local tRolls, sDuration = PowerActionManagerCore.callActionTypeFunction("fnGetGurpsRolls", nodeAction, tData);
-	return tRolls or {}, sDuration;
-end
-
-function buildLinkedRolls(nodeAction, tData)
-	local sType, rActor, sName = tData.sType, tData.rActor, tData.sName;
+	local sType = PowerActionManagerCore.getActionType(nodeAction);
 	local sText = PowerActionManagerCore.getActionText(nodeAction);
 	if sType == "roll" then
 		local rRoll = resolveCheck(nodeAction, rActor, sName, sText);

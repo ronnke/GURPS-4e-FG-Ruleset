@@ -20,13 +20,13 @@ function handleDrop(nodeActor, draginfo, sDestination)
 		return;
 	end
 	if sDestination == "traits" then
-		return CharManager.addTrait(nodeActor, draginfo.getDatabaseNode());
+		return CharTraitManager.addTrait(nodeActor, draginfo.getDatabaseNode());
 	end
 	local sAbilityCheck = _tAbilityChecks[sDestination];
 	if sAbilityCheck then
 		local nodeRecord = draginfo.getDatabaseNode();
 		if LibraryDataGURPS4e[sAbilityCheck](nodeRecord) then
-			return CharManager.addAbility(nodeActor, nodeRecord);
+			return CharAbilityManager.addAbility(nodeActor, nodeRecord);
 		end
 		return;
 	end
@@ -54,12 +54,12 @@ function handleNPCDrop(nodeActor, draginfo, sDestination, bReadOnly)
 	local sClass, sRecord = draginfo.getShortcutData();
 	if sDestination == "main" then
 		if (sClass == "reference_trait") or (sClass == "trait") then
-			CharManager.addTrait(nodeActor, draginfo.getDatabaseNode());
+			CharTraitManager.addTrait(nodeActor, draginfo.getDatabaseNode());
 		end
 		return true;
 	end
 	if sDestination == "abilities" and matchesAny(sRecord, _tAbilityChecks) then
-		return CharManager.addAbility(nodeActor, draginfo.getDatabaseNode());
+		return CharAbilityManager.addAbility(nodeActor, draginfo.getDatabaseNode());
 	end
 	return false;
 end

@@ -72,7 +72,7 @@ function getPerDiceAmount(tCompData, nDice)
 	return nBest or 0;
 end
 
-function splitEffectAmount(s)
+local function splitEffectAmount(s)
 	local sTag, sBody = (s or ""):match("^%s*(@?%w+):%s*(.*)$");
 	local tRules = EffectManagerGURPS4e.getTagRules(sTag);
 	if not (tRules and tRules.bMultiply) then
@@ -122,7 +122,7 @@ function parseEffectCompSimple(s, fnParse)
 	end
 	local tPart = EffectSyntaxManager.readPart(s);
 	local sText = StringManager.trim(s);
-	local sParse, tAmount = EffectAmountManager.splitEffectAmount(tPart.sText);
+	local sParse, tAmount = splitEffectAmount(tPart.sText);
 	local tCompData = fnParse(EffectAmountManager.normalizeEffectDice(joinNumbers(sParse)));
 	tCompData.original = tPart.bInstruction and tPart.sText or sText;
 	tCompData.bKeepText = (tPart.sText ~= sText) or ((tAmount ~= nil) and (next(tAmount) ~= nil)) or nil;
@@ -184,7 +184,7 @@ local function getBasicMove(nodeActor)
 		or StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, "basemove", ""));
 end
 
-function getScoreValues(rActor, sOnly)
+local function getScoreValues(rActor, sOnly)
 	local nodeActor = rActor and ActorManager.getCreatureNode(rActor);
 	if not nodeActor then
 		return {}, {};
@@ -336,7 +336,7 @@ function getCompSetValue(tCompData, rActor)
 	if not tCompData or not tCompData.sSet then
 		return nil, nil;
 	end
-	local nValue, sRest = EffectAmountManager.evalSetValue(tCompData.sSet, EffectAmountManager.getScoreValues(rActor));
+	local nValue, sRest = EffectAmountManager.evalSetValue(tCompData.sSet, getScoreValues(rActor));
 	if not nValue or (sRest ~= "") then
 		return nil, nil;
 	end
@@ -366,7 +366,7 @@ function getScoreBonus(rActor, sKey)
 	if not sName then
 		return 0;
 	end
-	local tValues = EffectAmountManager.getScoreValues(rActor, sName);
+	local tValues = getScoreValues(rActor, sName);
 	return tValues[sName] or 0;
 end
 
