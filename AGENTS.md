@@ -27,16 +27,23 @@ Read the sections that cover the task before changing code.
 - Prefer straightforward, elegant solutions over clever or unnecessarily complex ones.
 - Avoid over-engineering, premature abstractions, unnecessary indirection and design patterns without tangible benefits.
 - Follow established language, framework and project conventions.
-- Use meaningful names and clear, consistent structure to make code self-documenting. Limit comments to logical section and block headings.
+- Use meaningful names and clear, consistent structure to make code self-documenting.
 - Improve the structure, naming and consistency of the code you are changing.
 - Make the smallest coherent change that fully addresses the requirement. Avoid unrelated refactoring.
 
+## Code style
+
+- **Function names:** Start with a verb such as `onX`, `performX`, `updateX`, `getX`, `isX`, `hasX`, `addX`.
+- **Expressions:** Use `and`/`or` for a simple either/or value, `if`/`elseif` chains for rules tables, and `string.format` for chat text.
+- **Comments:** Use few. Write a short label above a step (`-- Send the chat message`) or a banner above a group of functions (`-- RESET FUNCTIONS`). Do not leave commented-out code.
+
 ## Project conventions
 
-- Match the surrounding Lua: tabs, semicolons, the licence header, and type prefixes (`s` string, `n` number, `b` boolean, `t` table, `r` actor or roll record, `node` database node, `w` window, `fn` function, `_` file-level local).
+- Match the surrounding Lua: tabs, semicolons, the licence header, and type prefixes (`s` string, `n` number, `b` boolean, `t` table, `r` actor or roll record, `node` database node, `w` window, `fn` function, `_` file-level local). Roll handlers take `rSource, rTarget, rRoll`, in that order.
 - Call public functions through their manager name, even inside the same file, so extensions can wrap them.
 - Reference every new Lua or XML file from `base.xml` or the XML that uses it. Do setup work in `onInit`, not while the script loads.
 - Put user-facing text in `strings/strings_GURPS4e.xml`.
+- Do not credit coding agents or link to their sessions in commits.
 
 ## Workflow
 
