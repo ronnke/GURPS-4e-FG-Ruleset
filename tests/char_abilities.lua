@@ -99,6 +99,9 @@ end
 
 do
 	local pc = actor("charsheet.id-1", 12)
+	add(pc, "skilllist", {name="TK", type="DX/H", points=4})
+	local short = add(pc, "skilllist", {name="Lock", type="Tech/A", defaults="TK-1", points=1})
+	expect(short, 12)
 	local crossed = add(pc, "skilllist", { name = "Crossed", type = "IQ/A", defaults = "IQ-5, DX-3" })
 	local named = add(pc, "skilllist", { name = "Named", type = "IQ/A", defaults = "Dexterity-3" })
 	local technique = add(pc, "skilllist", { name = "Feint (Karate)", type = "Tech/A", defaults = "Karate, DX-2", points = 1 })
@@ -111,6 +114,8 @@ do
 	DB.setValue(pc, "attributes.dexterity", "number", 15)
 	for _,node in ipairs({ crossed, named, power, other }) do expect(node, 12) end
 	expect(technique, 14)
+	expect(short, 15)
+	print("PASS techniques follow two-letter base skills")
 	expect(manual, 14)
 	print("PASS attribute changes refresh abilities that default to the attribute and leave manual levels alone")
 end
@@ -219,6 +224,37 @@ do
 		DB.setValue(node, "points", "number", 4)
 	end
 	print("PASS gaining or losing the first point refreshes skills that default to the changed skill")
+end
+
+do
+	local pc = actor("charsheet.id-5", 10)
+	local karate = add(pc, "skilllist", { name = "Karate", type = "DX/H", defaults = "DX-1", points = 4 })
+	local kick = add(pc, "skilllist", { name = "Kicking", type = "Tech/H", defaults = "Karate-2" })
+	local boxing = add(pc, "skilllist", { name = "Boxing", type = "DX/A", defaults = "Karate-3" })
+	expect(kick, 8)
+	expect(boxing, 7)
+	for _,case in ipairs({ { 4, -4 }, { 4, -8 }, { -1, 1 }, { 0, 0 } }) do
+		DB.setValue(karate, "points", "number", case[1])
+		DB.setValue(karate, "points_adj", "number", case[2])
+		expect(kick, 0)
+		expect(boxing, 0)
+	end
+	DB.setValue(karate, "points_adj", "number", 4)
+	expect(kick, 8)
+	print("PASS a skill whose points are adjusted down to 0 gives no default (B173)")
+
+	add(pc, "skilllist", { name = "Judo", type = "DX/H", points = 8 })
+	local arm = add(pc, "skilllist", { name = "Arm Lock", type = "Tech/A", defaults = "Judo, Wrestling" })
+	local finger = add(pc, "skilllist", { name = "Finger Lock", type = "Tech/H", defaults = "Arm Lock-3" })
+	expect(arm, 11)
+	expect(finger, 8)
+	DB.setValue(arm, "points", "number", 2)
+	expect(finger, 10)
+	DB.setValue(arm, "points", "number", 0)
+	DB.setValue(arm, "defaults", "string", "Wrestling")
+	expect(arm, 0)
+	expect(finger, 0)
+	print("PASS a technique known at default gives a default to another technique (B232)")
 end
 
 do

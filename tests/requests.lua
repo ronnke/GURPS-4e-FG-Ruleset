@@ -47,7 +47,7 @@ do
 	injury.removeUnneededPending, EffectManager.hasCondition = remove, has
 	print("PASS turns look for unanswered stun recovery and marking a combatant dead clears its waiting checks")
 end
-injury.isOutcomeOfKind = function(s,k) return s=="valid" and k=="death" end
+injury.isOutcomeOfKind = function(s,k) return (s=="valid" or s=="death_success") and k=="death" end
 injury.applyOutcome = function(a,s,path) table.insert(applied,{actor=a,outcome=s,path=path}) end
 local function send(m) assert(OOBManager.processOOBMessage(m)) end
 local function request(secret)
@@ -56,7 +56,7 @@ local function request(secret)
 end
 local function reply(m, user)
 	return {type=injury.OOB_MSGTYPE_RESULT, sThrownId=m.sId, sUser=user, sActor=m.sActor,
-		sKind=m.sKind, sOutcome="valid"}
+		sKind=m.sKind, sOutcome="death_dead", sTotal="9", sTarget="11"}
 end
 if stressTest then
 	for i=1,20000 do
@@ -74,7 +74,7 @@ end
 local req = request(false)
 assert(req.recipient=="Pat" and queue.isThrown(req.sId))
 local invalid = reply(req,"Pat")
-invalid.sOutcome = "invalid"
+invalid.sTotal = "19"
 send(invalid)
 assert(queue.isThrown(req.sId))
 local answer = reply(req,"Pat")
@@ -120,8 +120,33 @@ queue.onUserLogin("Pat",false)
 assert(not queue.isThrown(req.sId) and #thrown==4)
 print("PASS wrong injury replies, changed ownership, cancellation and disconnect cleanup")
 
+do
+	local thrownBefore, appliedBefore = thrown, applied
+	thrown, applied = {}, {}
+	for _,hides in ipairs({false, true}) do
+		for _ = 1,2 do
+			queue.enqueue(actor, injury.getRoll(actor, "death", 0))
+		end
+		queue.startQueue(actor)
+		local first = table.remove(messages)
+		assert(first.recipient == "Pat" and #thrown == 0)
+		actor.hidden = hides
+		queue.onPlayerResult(first.sId, "valid")
+		if hides then
+			assert(#messages == 0 and thrown[1].bSecret, "a queued roll was sent out after its combatant was hidden")
+			queue.onThrownResult(thrown[1].sThrownId, "valid")
+		else
+			queue.onPlayerResult(table.remove(messages).sId, "valid")
+		end
+		assert(#messages == 0)
+	end
+	assert(#applied == 4)
+	actor.hidden, thrown, applied = nil, thrownBefore, appliedBefore
+end
+print("PASS a queued injury roll checks again whether its combatant is hidden before it is thrown")
+
 manual.findPendingNode=function(path) if path==pending.path and deleted==0 then return pending end end
-local m = {type=injury.OOB_MSGTYPE_RESULT,sPendingNode=pending.path,sUser="Jo",sOutcome="valid",
+local m = {type=injury.OOB_MSGTYPE_RESULT,sPendingNode=pending.path,sUser="Jo",sOutcome="death_dead",sTotal="9",sTarget="11",
 	sActor=actor.path,sKind="death"}
 send(m)
 assert(#applied==3)
@@ -133,6 +158,7 @@ pending.privatechat=0
 pending.malesonly=1
 send(m)
 assert(#applied==4 and applied[4].path==pending.path)
+assert(applied[1].outcome=="death_success" and applied[4].outcome=="death_success")
 Session.IsHost=false
 manual.removePending(pending)
 assert(deleted==0 and #messages==0, "a player discarded a waiting check")
@@ -143,6 +169,7 @@ assert(deleted==1)
 local appliedAction
 local combatantID = "ct-original"
 AbilitySequenceManager.getCombatantId = function(path) if path == actor.path then return combatantID end end
+local applyAction = consciousness.applyAction
 consciousness.applyAction=function() appliedAction=true end
 consciousness.handleAction({user="Jo",sActor=actor.path,sId="1",sCombatantID=combatantID})
 assert(not appliedAction and table.remove(messages).sGo=="0")
@@ -166,6 +193,7 @@ req=request(false)
 Session.IsHost, Session.UserName=false,"Pat"
 send(req)
 local playerRoll=thrown[#thrown]
+playerRoll.nTotal=8
 assert(playerRoll.sThrownId==req.sId)
 ActionsManagerGURPS4e.createActionMessage=function() return {text="test"} end
 ActionsManagerGURPS4e.setSuccessRollText=function() return 8,11 end
@@ -305,6 +333,34 @@ for _,host in ipairs({true, false}) do
 end
 Session.IsHost, injury.getRollMode = true, function() return injury.MODE_MANUAL end
 print("PASS a player's Off lets the action go ahead and asks for the consciousness check afterwards")
+
+-- The player turns Prompt on while a check waits.
+do
+	local mode, modifier, pendingNodes = injury.getCombatantMode, consciousness.getRollModifier, manual.getPendingNodes
+	local child, immune = DB.getChild, injury.isImmune
+	injury.getCombatantMode, injury.isImmune = injury.getRollMode, function() return false end
+	consciousness.getRollModifier = function() return 0 end
+	for _,held in ipairs({1, 0}) do
+		local row = {path=actor.path .. ".injuryrolls.id-" .. held, kind="consciousness", held=held}
+		manual.getPendingNodes = function() return {row} end
+		applyAction(actor, "", "")
+		applyAction(actor, "Pat", "90" .. held)
+		local release = table.remove(messages)
+		if held == 1 then
+			assert(release and release.sId == "901" and release.sGo == "1", "a check held for the GM delayed the action")
+		else
+			assert(not release, "a prompted check let the action go ahead")
+			consciousness.resolveWaiter(actor, true)
+			release = table.remove(messages)
+			assert(release.sId == "900" and release.sGo == "1")
+		end
+		consciousness.resolveWaiter(actor, false)
+		assert(#messages == 0)
+	end
+	injury.getCombatantMode, consciousness.getRollModifier, manual.getPendingNodes = mode, modifier, pendingNodes
+	DB.getChild, injury.isImmune = child, immune
+end
+print("PASS a consciousness check held while the option was Off never delays a later action")
 
 CombatManager.isActive = function() return true end
 EffectManagerGURPS4e.getEffectConditionGroups = function() return {Posture=true} end

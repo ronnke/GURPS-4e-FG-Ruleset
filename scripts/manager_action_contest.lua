@@ -94,15 +94,18 @@ function onTabletopInit()
 				return t.sRollMode and not ActionContest.inScope(t.sSourceKind);
 			end);
 		end);
+		User.addEventHandler("onIdentityActivation", function(sIdentity, sUser, bActivated)
+			if not bActivated and sUser == Session.UserName then
+				ContestPromptManager.releaseMatching(function(t)
+					return t.sRollMode == ActionContest.MODE_HOLD and t.sTarget == "charsheet." .. sIdentity;
+				end);
+			end
+		end);
 		ActionContest.sendUserMode();
 	end
 end
 
-function cancel(sId)
-	if not Session.IsHost then
-		ContestPromptManager.cancel(sId);
-		return;
-	end
+local function detachRequest(sId)
 	local t = RequestManager.take(_tPending, sId);
 	if not t then
 		return;
@@ -114,16 +117,28 @@ function cancel(sId)
 	if t.sHostPath then
 		closeHostRow(t);
 	end
+	return t;
+end
+
+function cancel(sId, nOffer)
+	if not Session.IsHost then
+		ContestPromptManager.cancel(sId, nOffer);
+		return;
+	end
+	local t = detachRequest(sId);
+	if t then
+		ActionsManagerGURPS4e.discardRollUses(t.rRoll.sGurpsEffectUse);
+	end
 end
 
 function onCombatantDeleted(sPath)
 	cancelMatching(function(t) return t.sOtherCT == sPath or t.sTargetCT == sPath; end);
 end
 
-function isRolling(sId)
+function isRolling(sId, nOffer)
 	if not Session.IsHost then
 		local t = ContestPromptManager.getPrompt(sId);
-		return t and t.bRolling;
+		return t and t.bRolling and (not nOffer or nOffer == t.nOrder);
 	end
 	local t = _tPending[sId];
 	return t and not t.sOwner and not t.sHostPath;
@@ -187,7 +202,7 @@ local function offerRoll(sId, t, rSource, sUser)
 	t.sTargetID = AbilitySequenceManager.getCombatantId(t.sTargetCT);
 	t.rRoll.bGurpsPlayerDice = true;
 	Comm.deliverOOBMessage({
-		type = ContestPromptManager.PROMPT, sId = sId, sUser = sUser, sMode = t.sMode,
+		type = ContestPromptManager.PROMPT, sId = sId, sUser = sUser, sMode = t.sMode, sOffer = t.sOffer,
 		sRollMode = t.sRollMode, sSourceKind = t.sSourceKind,
 		sTarget = t.sTarget, sTargetCT = t.sTargetCT, sTargetID = t.sTargetID,
 		sOpponent = ActorManager.resolveDisplayName(rSource), sCheck = t.rRoll.sTargetDesc, sScore = tostring(t.nTarget),
@@ -205,13 +220,32 @@ local function promptOwner(t, rSource, rTarget)
 	end
 end
 
+local function offerToSheet(t, rSource, sUser)
+	t.sSheetUser, t.sOffer = sUser, RequestManager.nextId();
+	offerRoll(t.sHostPath, t, rSource, sUser);
+end
+
 local function holdForGM(t, rSource, rTarget)
 	local sUser = t.sOwner;
 	t.sOwner, t.bTransferred = nil, true;
 	queueHost(t, rSource, rTarget, sUser);
 	if not t.rRoll.bSecret then
-		t.sSheetUser = sUser;
-		offerRoll(t.sHostPath, t, rSource, sUser);
+		offerToSheet(t, rSource, sUser);
+	end
+end
+
+local function offerHeldAgain(sTarget, sUser)
+	local tPaths = RequestManager.matchingKeys(_tPending, function(t)
+		return t.sHostPath and t.sRollMode == ActionContest.MODE_HOLD and t.sTarget == sTarget and not t.rRoll.bSecret
+			and (not t.sOffer or t.sSheetUser ~= sUser);
+	end);
+	table.sort(tPaths);
+	for _,sPath in ipairs(tPaths) do
+		local t = _tPending[sPath];
+		local rSource, _, tTargets, _, bPrivate = t.fnValidate(t.sAbility, t.rRoll.bSecret);
+		if rSource and not bPrivate and RequestManager.getActiveOwner(tTargets[1]) == sUser then
+			offerToSheet(t, rSource, sUser);
+		end
 	end
 end
 
@@ -223,14 +257,16 @@ function answerHost(sPath, bRoll, bSecret)
 	if not t or t.sHostPath ~= sPath then
 		return;
 	end
-	ActionContest.cancel(sPath);
+	detachRequest(sPath);
 	t.rRoll.bSecret = t.rRoll.bSecret or bSecret or Input.isControlPressed();
 	if not bRoll or (t.sRollMode ~= ActionContest.MODE_HOLD and OptionsManager.getOption("PROMPTCONTEST") ~= "prompt") then
+		ActionsManagerGURPS4e.discardRollUses(t.rRoll.sGurpsEffectUse);
 		return;
 	end
 	t.sSheetUser = nil;
 	local rActor, _, tTargets, _, bPrivate = t.fnValidate(t.sAbility, t.rRoll.bSecret);
 	if not rActor then
+		ActionsManagerGURPS4e.discardRollUses(t.rRoll.sGurpsEffectUse);
 		return;
 	end
 	t.rRoll.bSecret = bPrivate;
@@ -288,6 +324,8 @@ local function routeHost(t, rSource, rTarget)
 		throwAsHost(t, rTarget);
 	elseif t.sRollMode == "prompt" then
 		queueHost(t, rSource, rTarget);
+	else
+		ActionsManagerGURPS4e.discardRollUses(t.rRoll.sGurpsEffectUse);
 	end
 end
 
@@ -314,6 +352,7 @@ local function finish(t, rRoll, nTotal)
 	local bPrivateRoll = rRoll and ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll);
 	local rActor, nodeAction, tTargets, _, bPrivate = t.fnValidate(t.sAbility, bPrivateRoll);
 	if not rActor then
+		ActionsManagerGURPS4e.discardRollUses(rRoll and rRoll.sGurpsEffectUse);
 		return;
 	end
 	local tContext = t.tContext;
@@ -322,6 +361,7 @@ local function finish(t, rRoll, nTotal)
 	end
 	if rRoll then
 		RollPresentationManager.present("opposing roll", outputOpposingRoll, tTargets[1], rRoll, bPrivate);
+		ActionsManagerGURPS4e.commitRollUses(t.rRoll);
 	end
 	local tCheck = rRoll and ActionsManagerGURPS4e.getRollResult(nTotal, t.nTarget, true);
 	ContestManager.resolve(tContext, t.sMode, tCheck);
@@ -433,7 +473,7 @@ local function takeOverRequest(sId, sMode)
 	if not t or not t.sOwner then
 		return;
 	end
-	ActionContest.cancel(sId);
+	detachRequest(sId);
 	local rActor, _, tTargets, _, bPrivate = t.fnValidate(t.sAbility, t.rRoll.bSecret);
 	local rTarget = rActor and tTargets[1];
 	if rTarget and ActorManager.getCreatureNodeName(rTarget) == t.sTarget then
@@ -441,6 +481,8 @@ local function takeOverRequest(sId, sMode)
 		t.bTransferred = true;
 		t.sRollMode = sMode or rollMode(OptionsManager.getOption("PROMPTCONTEST"));
 		routeHost(t, rActor, rTarget);
+	else
+		ActionsManagerGURPS4e.discardRollUses(t.rRoll.sGurpsEffectUse);
 	end
 end
 
@@ -455,7 +497,7 @@ end
 function handleReply(msg)
 	local t = Session.IsHost and _tPending[msg.sId or ""];
 	local sUser = t and (t.sOwner or t.sSheetUser);
-	if not sUser or msg.sUser ~= sUser or msg.sTarget ~= t.sTarget
+	if not sUser or msg.sUser ~= sUser or msg.sTarget ~= t.sTarget or t.sOffer == false or msg.sOffer ~= t.sOffer
 			or msg.sTargetCT ~= t.sTargetCT or msg.sTargetID ~= t.sTargetID then
 		return;
 	end
@@ -493,6 +535,7 @@ function handleReply(msg)
 	if nMod ~= 0 then
 		addReplyModifier(t, nMod);
 	end
+	t.rRoll.sGurpsContest = msg.sId;
 	t.rRoll.nTotal = nTotal + t.rRoll.nMod;
 	finish(t, t.rRoll, nTotal);
 end
@@ -514,8 +557,17 @@ function takeOver()
 	end
 end
 
+local function retireOffers(sUser, sTarget)
+	for _,t in pairs(_tPending) do
+		if t.sSheetUser == sUser and (not sTarget or t.sTarget == sTarget) then
+			t.sOffer = false;
+		end
+	end
+end
+
 function onUserLogin(sUser, bActivated)
 	if not bActivated then
+		retireOffers(sUser);
 		_tUserModes[sUser] = nil;
 		for _,sId in ipairs(RequestManager.matchingKeys(_tPending, function(t) return t.sOwner == sUser; end)) do
 			takeOverRequest(sId);
@@ -524,12 +576,16 @@ function onUserLogin(sUser, bActivated)
 end
 
 function onIdentityActivation(sIdentity, sUser, bActivated)
-	if not bActivated then
-		for _,sId in ipairs(RequestManager.matchingKeys(_tPending, function(t)
-			return t.sOwner == sUser and t.sTarget == "charsheet." .. sIdentity;
-		end)) do
-			takeOverRequest(sId);
-		end
+	local sTarget = "charsheet." .. sIdentity;
+	if bActivated then
+		offerHeldAgain(sTarget, sUser);
+		return;
+	end
+	retireOffers(sUser, sTarget);
+	for _,sId in ipairs(RequestManager.matchingKeys(_tPending, function(t)
+		return t.sOwner == sUser and t.sTarget == sTarget;
+	end)) do
+		takeOverRequest(sId);
 	end
 end
 

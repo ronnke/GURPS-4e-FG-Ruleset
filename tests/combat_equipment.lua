@@ -258,6 +258,8 @@ do
 	edit("dr", "4/2")
 	edit("drtypes", "*/cr")
 	assert(entry.dr == "4/2" and entry.drtypes == "*/cr")
+	assert(InjuryManager.getLocationDR(pc, "Torso", '"cr"') == 4)
+	assert(InjuryManager.getLocationDR(pc, "Torso", "cr") == 2)
 	entry.dr = "6/3"
 	edit("db", "2")
 	edit("locations", "Suit")
@@ -659,6 +661,8 @@ do
 	skill.level = 17
 	CharCombatManager.onWeaponSkillFieldChanged(field)
 	assert(meleeMode.level == 17 and rangedMode.level == 16)
+	CharCombatManager.onWeaponAttributeChanged(DB.createChild(pc, "attributes.intelligence"))
+	assert(rangedMode.level == 16, "unrelated IQ edit reset manual Throwing level")
 	ActorManagerGURPS4e.getStat = getStat
 	print("PASS weapon modes share skill lookups within a refresh and see new and changed skills on the next update")
 end

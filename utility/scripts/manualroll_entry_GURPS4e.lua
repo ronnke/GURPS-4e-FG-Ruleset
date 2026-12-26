@@ -4,11 +4,13 @@
 --
 
 local _rSource, _rOpening, _sStep, _sContest, _sThrow, _sPendingDefense, _sSheetAttack, _sPendingInjury;
+local _nOffer, _sEffectUse;
 local _bSubmitted = false;
 
 function setData(rRoll, rSource, aTargets)
-	_sContest = rRoll.sGurpsContest;
+	_sContest, _nOffer = rRoll.sGurpsContest, rRoll.nGurpsOffer;
 	_sThrow = rRoll.sGurpsThrow;
+	_sEffectUse = rRoll.sGurpsEffectUse;
 	_sPendingDefense = Session.IsHost and rRoll.sPendingDefense;
 	_sPendingInjury = rRoll.sPendingNode;
 	_sSheetAttack = rRoll.sDefenseAttack and DefenseQueueManager.getSheetAttackPath(
@@ -29,7 +31,7 @@ local function submit(fn)
 			or (_sPendingInjury and not DB.findNode(_sPendingInjury))
 			or (_sSheetAttack and not DB.findNode(_sSheetAttack))
 			or (_sStep and not AbilitySequenceManager.getCurrentStep(_rSource, _sStep))
-			or (_sContest and not ActionContest.isRolling(_sContest))
+			or (_sContest and not ActionContest.isRolling(_sContest, _nOffer))
 			or (_sThrow and not SequenceThrowManager.isRolling(_sThrow)) then
 		self.closeEntry();
 		return;
@@ -57,6 +59,9 @@ function onClose()
 	if _bSubmitted then
 		return;
 	end
+	if _sEffectUse then
+		ActionsManagerGURPS4e.discardRollUses(_sEffectUse);
+	end
 	if _sPendingDefense then
 		DefenseQueueManager.cancelPendingRoll(_sPendingDefense);
 	elseif _sPendingInjury then
@@ -64,7 +69,7 @@ function onClose()
 	elseif _sStep then
 		AbilitySequenceManager.cancelManualStep(_rSource, _sStep);
 	elseif _sContest then
-		ActionContest.cancel(_sContest);
+		ActionContest.cancel(_sContest, _nOffer);
 	elseif _sThrow then
 		SequenceThrowManager.stop(_sThrow);
 	elseif _rOpening then

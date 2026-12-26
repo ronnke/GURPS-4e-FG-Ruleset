@@ -140,6 +140,7 @@
 	<script name="EffectSyntaxManager" file="scripts/manager_effect_syntax.lua" />
 	<script name="EffectAmountManager" file="scripts/manager_effect_amount.lua" />
 	<script name="EffectQueryManagerGURPS4e" file="scripts/manager_effect_query_GURPS4e.lua" />
+	<script name="EffectUseManager" file="scripts/manager_effect_use.lua" />
 	<script name="EffectOngoingManager" file="scripts/manager_effect_ongoing.lua" />
 	<script name="EffectManagerGURPS4e" file="scripts/manager_effect_GURPS4e.lua" />
 	<script name="EffectPresetManager" file="scripts/manager_effect_preset.lua" />

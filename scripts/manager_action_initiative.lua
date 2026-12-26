@@ -95,6 +95,7 @@ function onRoll(rSource, _, rRoll)
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
 	rMessage.text = string.format("%s [ %+g ]", rMessage.text, nTotal);
 	RollPresentationManager.presentRoll(rRoll, rMessage);
+	ActionsManagerGURPS4e.commitRollUses(rRoll);
 	ActionInitiative.notifyApply(rSource, rRoll, nTotal);
 end
 

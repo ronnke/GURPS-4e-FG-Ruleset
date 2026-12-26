@@ -168,10 +168,10 @@ do
 		end
 		open(foe,10)
 		ActorManager.resolveActor,ActionsManagerGURPS4e.isInjuryResultPrivate=resolve,private
-		assert(lookups==1 and checks==1,"creating a defense repeated participant or privacy checks")
+		assert(lookups==1 and checks==2,"check privacy before chat and when creating the defense")
 		queue.removePending(pending()[1])
 		take("cancelled")
-		print("PASS defense queue and attack resolution reuse the attacker and share a single defender lookup and privacy check")
+		print("PASS defense queue and attack resolution share a defender lookup and recheck privacy after chat")
 	end
 	assert(open(foe,17) == "gurps_attack_result:melee:-")
 	assert(take("miss",0).tAttack.bCriticalFailure)
@@ -563,8 +563,11 @@ do
 		end
 		submit("invalid JSON")
 		assert(not next(resolved))
+		submit(Utility.encodeJSON({sType="melee",sModePath=mode.path,sAttacker=ct.path,
+			sDefender=other.path,sOriginalSourceID=ct.path,sOriginalTargetID="retired",nTarget=13,tDice={1,1,1}}))
+		assert(not next(resolved), "delayed attack hit a replacement defender")
 		local data=Utility.encodeJSON({sType="melee",sModePath=mode.path,sAttacker=ct.path,
-			sDefender=other.path,nTarget=13,tDice={1,1,1}})
+			sDefender=other.path,sOriginalSourceID=ct.path,sOriginalTargetID=other.path,nTarget=13,tDice={1,1,1}})
 		submit(data)
 		take("criticalhit",1)
 		submit(data)
@@ -573,7 +576,7 @@ do
 
 		key=path(pc,"gurps_defense_results.attack-retired")
 		local ordinary=Utility.encodeJSON({sType="melee",sModePath=mode.path,sAttacker=ct.path,
-			sDefender=other.path,nTarget=13,tDice={3,3,3}})
+			sDefender=other.path,sOriginalSourceID=ct.path,sOriginalTargetID=other.path,nTarget=13,tDice={3,3,3}})
 		submit(ordinary)
 		assert(#DB.getChildList(queue.getQueuePath(other))==1)
 		queue.onCombatantDeleted(ct)
@@ -719,6 +722,47 @@ do
 	}
 	local ids = {[ct.path]="ct1",[foe.path]="ct2",[other.path]="ct3"}
 	AbilitySequenceManager.getCombatantId = function(s) return ids[s] end
+	do
+		local output = ActionsManagerGURPS4e.outputRollMessage
+		local shown
+		ActionsManagerGURPS4e.outputRollMessage = function(_,msg) shown=msg end
+		Session.IsHost=true
+		local roll={sType="melee",sDesc="[MELEE]",sWeapon="Sword",nTarget=13,nMod=0,nTotal=17,aDice={}}
+		ct.hidden=true
+		ActionMelee.modRoll(other,pc,roll)
+		ct.hidden=false
+		ActionMelee.onRoll(other,pc,roll)
+		assert(shown and shown.secret, "attack against a hidden target was public")
+		shown=nil
+		roll.bSecret=nil
+		ActionMelee.modRoll(other,pc,roll)
+		ct.hidden=true
+		ActionMelee.onRoll(other,pc,roll)
+		assert(shown and shown.secret, "attack was public after hiding the defender")
+		ct.hidden=false
+		shown=nil
+		roll.nTotal=9
+		ids[ct.path]="replacement"
+		ActionMelee.onRoll(other,pc,roll)
+		assert(not shown and #pending()==0, "replacement received a defense")
+		ids[ct.path]="ct1"
+		local damage={sType="damage",sDesc="[DAMAGE]",sWeapon="Sword",sMode="Swing",sDamage="1d cut",nTotal=5,nMod=0,aDice={}}
+		ActionDamage.modRoll(other,pc,damage)
+		ids[other.path]="replacement"
+		ActionDamage.onRoll(other,pc,damage)
+		assert(not shown, "replacement attacker applied manual damage")
+		ids[other.path]="ct3"
+		local notify = ActionDamage.notifyApply
+		local private
+		ActionDamage.notifyApply = function(_, _, r) private = r.bPrivateResult end
+		ct.hidden=true
+		ActionDamage.onRoll(other,pc,damage)
+		assert(shown and shown.secret and private, "damage against a newly hidden target was public")
+		ct.hidden=false
+		ActionDamage.notifyApply = notify
+		ActionsManagerGURPS4e.outputRollMessage=output
+		print("PASS hidden attack dice stay private and replacement participants invalidate ordinary attacks and damage")
+	end
 	local registerOOB=OOBManager.registerOOBMsgHandler
 	OOBManager.registerOOBMsgHandler = function(k,f)
 		callbacks[k]=f
@@ -986,8 +1030,9 @@ do
 	callbacks[request.type](request)
 	click(mode.path)
 	assert(not window and world.thrown.sWeapon=="Rapier" and world.thrown.sDefenseAttack==request.sId)
-	assert(world.opponent==foe and world.spent==before+1)
+	assert(world.opponent==foe and world.spent==before)
 	finish()
+	assert(world.spent==before+1)
 	deliver(dismiss)
 	assert(not next(resolved) and #pending()==0)
 	do
@@ -1242,6 +1287,8 @@ do
 			assert(k=="INJROLLDEATH" or k=="INJROLLSTUN" or k=="INJROLLKD" or k=="INJROLLCONSC")
 			return "prompt"
 		end
+		Session.IsHost = true
+		ActionInjury.handleUserChoices({user="Pat",INJROLLDEATH="prompt",INJROLLSTUN="prompt",INJROLLKD="prompt",INJROLLCONSC="prompt"})
 		WindowManagerGURPS4e.showPendingAction = function(sPath,sActor,sSection)
 			assert(Session.IsHost and sActor==ct.path and sSection=="sub_injuryrolls")
 			focused=sPath
@@ -1342,6 +1389,45 @@ do
 		DB.deleteNode(restored)
 		assert(not window and not rolled)
 		print("PASS injury dialogs recover incomplete rows, late combatant IDs and reconnects without duplicate offers")
+
+		do
+			local function activate(active)
+				Session.IsHost=false
+				events.onIdentityActivation("id-1","Pat",active)
+			end
+			local open=add(false,"consciousness")
+			deliver(injury.OOB_MSGTYPE_FOCUS)
+			local closed=add(false,"death")
+			deliver(injury.OOB_MSGTYPE_FOCUS)
+			page(prompt_next,"Roll 2 of 2")
+			click()
+			assert(window and not window.position.visible)
+			activate(false)
+			assert(not window)
+			activate(true)
+			assert(window and window.check.text==defenseStrings.injuryroll_title_consciousness, "taking the PC back lost its open injury prompt")
+			assert(not window.position.visible, "a dismissed injury prompt opened again")
+			click()
+			DB.deleteNode(open)
+			DB.deleteNode(closed)
+			print("PASS an open injury prompt returns when the player takes the PC back, and a dismissed one does not")
+
+			local prompt,mode=OptionsManager.getOption,"off"
+			OptionsManager.getOption=function(k) prompt(k) return mode end
+			local choices=ActionInjury.getUserChoices
+			ActionInjury.getUserChoices=function() return {} end
+			local held=add(false,"consciousness")
+			assert(DB.getValue(held,"held",0)==1)
+			deliver(injury.OOB_MSGTYPE_FOCUS)
+			mode="prompt"
+			changed(DB.getChild(held,"promptid"))
+			activate(false)
+			activate(true)
+			assert(not window, "a check held for the GM opened a prompt after the option changed")
+			DB.deleteNode(held)
+			OptionsManager.getOption,ActionInjury.getUserChoices=prompt,choices
+			print("PASS an injury check held while the option was Off never opens a prompt later")
+		end
 
 		for _,kind in ipairs({"death","knockdown","consciousness"}) do
 			local pending=add(false,kind)
@@ -2403,9 +2489,10 @@ for _,kind in ipairs({"dodge","parry","block","weaponparry"}) do
 	assert(sheet(kind,true))
 	assert(world.spent == before and #pending() == 1)
 	sheet(kind)
-	assert(world.opponent == foe and world.thrown.nMod == -2 and world.spent == before+1 and world.thrown.sDefenseAttack)
+	assert(world.opponent == foe and world.thrown.nMod == -2 and world.spent == before and world.thrown.sDefenseAttack)
 	if kind == "weaponparry" then assert(world.thrown.sWeapon == "Rapier" and world.thrown.sParryFlags == "F") end
 	finish()
+	assert(world.spent == before+1)
 	assert(world.message:find("(11-2)=(9",1,true) and world.message:find("Failure!"))
 	assert(#pending() == 0 and not queue.getSheetAttack(pc))
 end
@@ -2423,6 +2510,22 @@ local first = pending()[1]
 attack(foe)
 local tower = ActionsManagerGURPS4e.prepareTowerRolls(pc,{ActionDefense.getRoll("dodge",11)})[1]
 assert(tower.nMod == -2 and tower.sDefenseAttack == DB.getName(first))
+do
+	local send, ack, spent = Comm.deliverOOBMessage, nil, world.spent
+	Comm.deliverOOBMessage = function(msg,user)
+		assert(user=="Pat" and msg.type=="gurpstoweruses")
+		ack=msg
+	end
+	tower.bTower = true
+	Session.IsHost = true
+	ActionsManagerGURPS4e.commitRollUses(tower)
+	assert(ack and world.spent==spent)
+	Session.IsHost = false
+	OOBManager.processOOBMessage(ack)
+	OOBManager.processOOBMessage(ack)
+	assert(world.spent==spent+1, "tower effects must settle on the roller exactly once")
+	Comm.deliverOOBMessage = send
+end
 Session.IsHost = true
 queue.onDefenseResult(pc,tower)
 queue.onDefenseResult(pc,tower)

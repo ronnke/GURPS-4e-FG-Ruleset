@@ -40,7 +40,7 @@ local function reply(t, sDice, bDecline, nMod)
 	end
 	_tPrompts[t.sId] = nil;
 	Comm.deliverOOBMessage({
-		type = ContestPromptManager.REPLY, sId = t.sId, sUser = Session.UserName,
+		type = ContestPromptManager.REPLY, sId = t.sId, sUser = Session.UserName, sOffer = t.sOffer,
 		sTargetCT = t.sTargetCT, sTargetID = t.sTargetID, sTarget = t.sTarget,
 		sDice = sDice, sPass = not sDice and not bDecline and "1" or nil,
 		sDecline = bDecline and "1" or nil,
@@ -74,24 +74,26 @@ function handlePrompt(msg)
 		reply(msg, nil, true);
 		return;
 	end
-	local rActor = ContestPromptManager.getRoller(msg);
-	if not rActor then
-		reply(msg);
-		return;
-	end
 	local t = {
-		sId = msg.sId, sTargetCT = msg.sTargetCT, sTargetID = msg.sTargetID, sTarget = msg.sTarget,
+		sId = msg.sId, sOffer = msg.sOffer, sTargetCT = msg.sTargetCT, sTargetID = msg.sTargetID, sTarget = msg.sTarget,
 		sMode = msg.sMode, nScore = nScore, sCheckLabel = msg.sCheck,
 		sRollMode = msg.sRollMode, sSourceKind = msg.sSourceKind, sAbility = msg.sAbility,
-		sParticipants = string.format(Interface.getString("gurps_action_contest_prompt"),
-			ActorManager.resolveDisplayName(rActor), msg.sOpponent),
 		sCheck = string.format(Interface.getString("gurps_action_contest_check"), msg.sCheck, nScore),
 	};
+	if t.sRollMode == ActionContest.MODE_HOLD then
+		addPrompt(t);
+		return;
+	end
+	local rActor = ContestPromptManager.getRoller(t);
+	if not rActor then
+		reply(t);
+		return;
+	end
+	t.sParticipants = string.format(Interface.getString("gurps_action_contest_prompt"),
+		ActorManager.resolveDisplayName(rActor), msg.sOpponent);
 	if t.sRollMode == "on" then
 		addPrompt(t);
 		ContestPromptManager.answer(t.sId, true);
-	elseif t.sRollMode == ActionContest.MODE_HOLD then
-		addPrompt(t);
 	else
 		ContestPromptManager.queuePrompt(t);
 	end
@@ -196,6 +198,7 @@ function answer(sId, bRoll, sChoice)
 	t.bRolling = true;
 	local rRoll = ActionsManagerGURPS4e.build3d6Roll("ability", t.sCheck, t.sCheck, t.nScore);
 	rRoll.sGurpsContest = sId;
+	rRoll.nGurpsOffer = t.nOrder;
 	ActionsManager.roll(rActor, {}, rRoll, true);
 end
 
@@ -266,7 +269,7 @@ end
 
 function onResult(rActor, rRoll)
 	local t = _tPrompts[rRoll.sGurpsContest];
-	if Session.IsHost or not t or not t.bRolling or rRoll.bPreview or not rActor
+	if Session.IsHost or not t or not t.bRolling or rRoll.nGurpsOffer ~= t.nOrder or rRoll.bPreview or not rActor
 			or ActorManager.getCreatureNodeName(rActor) ~= t.sTarget or ActorManager.getCTNodeName(rActor) ~= t.sTargetCT then
 		return;
 	end
@@ -274,19 +277,26 @@ function onResult(rActor, rRoll)
 	reply(t, tDice and table.concat(tDice) or nil);
 end
 
-function cancel(sId)
+function cancel(sId, nOffer)
 	local t = _tPrompts[sId];
-	if t and not t.bDefense and not t.bDamage and not t.bInjury then
+	if t and (not nOffer or nOffer == t.nOrder) and not t.bDefense and not t.bDamage and not t.bInjury then
 		removePage(sId);
 		reply(t);
 	end
 end
 
-function dismissMatching(fn)
+function releaseMatching(fn)
+	ContestPromptManager.dismissMatching(fn, true);
+end
+
+function dismissMatching(fn, bOfferAgain)
 	local bRemoved = false;
 	for sId,t in pairs(_tPrompts) do
 		if fn(t) then
 			_tPrompts[sId] = nil;
+			if bOfferAgain then
+				_tReceived[sId] = nil;
+			end
 			bRemoved = true;
 		end
 	end

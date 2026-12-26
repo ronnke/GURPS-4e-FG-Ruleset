@@ -1,5 +1,6 @@
 -- COST, GAIN and TAKEDMG with the real effect index, queries, expiry and pool code on a small tracker.
-Session = { IsHost = true, UserName = "" }
+Session = { IsHost = true, UserName = "Pat" }
+User = {getActiveUsers=function() return {"Pat", "Lee"} end, addEventHandler=function() end}
 local function identity(x) return x end
 local records, sent, thrown, chat, hits, posted = {}, {}, {}, {}, {}, {}
 
@@ -37,7 +38,8 @@ DB = {
 		end
 	end,
 }
-ActorManager = {resolveActor=identity, getCreatureNode=identity, getCTNode=identity, isPC=function(a) return a.pc == true end,
+AbilitySequenceManager.getCombatantId = identity
+ActorManager = {resolveActor=function(a) return records[a] or a end, getOwner=function(a) return a.pc and "Pat" end, getCreatureNode=identity, getCTNode=identity, isPC=function(a) return a.pc == true end,
 	isEqual=function(a, b) return a ~= nil and a == b end, getCTNodeName=function(a) return a and a.path or "" end,
 	getCreatureNodeName=function(a) return a and a.path or "" end, resolveDisplayName=function(a) return a.path end,
 	getDisplayName=function(a) return a.path end, isRecordType=function(_, kind) return kind == "npc" end, isFaction=function() return false end}
@@ -87,6 +89,7 @@ EffectQueryManager.onInit()
 EffectVarManager.onInit()
 local g = EffectManagerGURPS4e
 g.onInit()
+EffectUseManager.onInit()
 ActionAbility.onInit()
 
 local count = 0
@@ -208,6 +211,38 @@ check("HP 12 FP 10")
 print("PASS nothing is taken until every cost die has landed, even after the effect is gone")
 
 reset()
+add(hero, 'COST: 1d fp; COST: 2d "Power Stone"')
+table.insert(thrown, 2, thrown[1])
+land(2, 2, 9)
+check("HP 12 FP 10")
+print("PASS a duplicate cost die cannot finish an unaffordable payment")
+
+do
+	reset()
+	local hit = record("hero.damage.id-1", {damagetype="cr"})
+	local clock, create = os.time, DB.createChild
+	DB.createChild = function(node, key)
+		if key then
+			node[key] = node[key] or {}
+			return node[key]
+		end
+		local child = {}
+		table.insert(node, child)
+		return child
+	end
+	local parts = {{original="@DMG: 1d", dice={"d6"}, kComp=1, node=hero}}
+	g.requestHitEffectDice(hit, hero, parts)
+	os.time = function() return clock()+61 end
+	g.requestHitEffectDice(hit, hero, parts)
+	os.time = clock
+	assert(#thrown == 2)
+	land(1, 6)
+	assert(g.getHitEffectDiceTotal(hit, parts) == 6)
+	DB.createChild = create
+	print("PASS a retired damage effect die cannot replace the retry")
+end
+
+reset()
 add(hero, "Fire; TAKEDMG: 1d-1 burn on turn; TAKEDMG: 6d cr ex on expire; COST: 1 fp on turn; COST: 3 fp on expire", {targets={{noderef="foe"}}})
 assert(#hits == 0)
 g.applyOngoingEffects(hero)
@@ -309,26 +344,44 @@ print("PASS an effect on everyone acts at the start of each combatant's own turn
 -- Each use
 --
 
+reset()
+put(hero, 'DR(cut): 4; DR("cut"): 2; DR("silver"): 1')
+assert(InjuryManager.getTakenEffects(hero, foe, "cut", "Torso").nDR == 4)
+assert(InjuryManager.getTakenEffects(hero, foe, '"cut"', "Torso").nDR == 2)
+assert(InjuryManager.getTakenEffects(hero, foe, 'pi "silver"', "Torso").nDR == 1)
+print("PASS quoted damage filters match custom names independently of built-in keywords")
+
 record("hero.kick.mode", {name="Brawling"}, record("hero.kick", {name="Kick"}, hero))
 record("hero.sword.mode", {name="Swung"}, record("hero.sword", {name="Broadsword"}, hero))
 local function defend(a, b, preview)
 	local roll = {sType="dodge", nTarget=9, nMod=0, bPreview=preview}
 	ActionDefense.modRoll(a, b, roll)
+	ActionsManagerGURPS4e.commitRollUses(roll)
 	return roll
 end
 local function attack(a, b, weapon, preview)
-	ActionsManagerGURPS4e.applyAttackEffects(a, b, {sNode="hero." .. (weapon or "sword") .. ".mode", nTarget=12, nMod=0, bPreview=preview}, "melee")
+	local roll = {sType="melee", sNode="hero." .. (weapon or "sword") .. ".mode", nTarget=12, nMod=0, bPreview=preview}
+	ActionsManagerGURPS4e.applyAttackEffects(a, b, roll, "melee")
+	ActionsManagerGURPS4e.commitRollUses(roll)
 end
 local function test(kind, name, attribute)
 	return function(a, b)
-		ActionAbility.applyEffects(a, b, ActionAbility.getRoll(kind, name, 12, nil, attribute))
+		local roll = ActionAbility.getRoll(kind, name, 12, nil, attribute)
+		ActionAbility.applyEffects(a, b, roll)
+		ActionsManagerGURPS4e.commitRollUses(roll)
 	end
 end
 local function injury(kind)
-	return function(a) ActionInjury.modRoll(a, nil, {sKind=kind, sTargetDesc="HT", sLocation="", nTarget=12, nMod=0}) end
+	return function(a)
+		local roll = {sType="injuryroll", sKind=kind, sTargetDesc="HT", sLocation="", nTarget=12, nMod=0}
+		ActionInjury.modRoll(a, nil, roll)
+		ActionsManagerGURPS4e.commitRollUses(roll)
+	end
 end
 local function damage(a, b)
-	ActionDamage.applyDamageEffects(a, b, {aDice={}, nMod=1, sAttackType="melee", sWeapon="Broadsword", sMode="Swung", sDamageType="cut"})
+	local roll = {sType="damage", aDice={}, nMod=1, sAttackType="melee", sWeapon="Broadsword", sMode="Swung", sDamageType="cut"}
+	ActionDamage.applyDamageEffects(a, b, roll)
+	ActionsManagerGURPS4e.commitRollUses(roll)
 end
 local function kick(a, b) attack(a, b, "kick") end
 
@@ -375,12 +428,125 @@ defend(hero, foe, true)
 hero.effects[1].isactive = 2
 defend(hero, foe)
 check("HP 12 FP 10")
+do
+	local ward = put(hero, "Old; DEF: +2; COST: 1 fp on use", {apply="roll"})
+	local roll = {sType="dodge", nTarget=9, nMod=0}
+	ActionDefense.modRoll(hero, foe, roll)
+	DB.setValue(ward, "label", "string", "Replacement; DEF: +1")
+	ActionsManagerGURPS4e.commitRollUses(roll)
+	assert(records[ward.path] and hero.fatigue==0, "a delayed roll spent a replacement effect")
+	DB.deleteNode(ward)
+end
 local once = put(hero, "Feverish; DEF: +2; COST: 1d fp on use", {apply="roll"})
-defend(hero, foe)
+local cancelled = {sType="dodge", nTarget=9, nMod=0}
+ActionDefense.modRoll(hero, foe, cancelled)
+assert(cancelled.nMod==2 and records[once.path] and #thrown==0, "preparing dice spent the use")
+ActionsManagerGURPS4e.discardRollUses(cancelled.sGurpsEffectUse)
+ActionsManagerGURPS4e.commitRollUses(cancelled)
+assert(records[once.path] and #thrown==0, "cancelled defense charged a cost")
+local completed = defend(hero, foe)
+ActionsManagerGURPS4e.commitRollUses(completed)
 assert(records[once.path] == nil and #thrown == 1 and hero.fatigue == 0, "the use is spent before the dice land")
 land(4)
 check("HP 12 FP 6")
 print("PASS previews and used-up effects are free, and a one-roll effect is charged before it is removed")
+
+local function prepare(a, b)
+	local roll = {sType="dodge", nTarget=9, nMod=0}
+	ActionDefense.modRoll(a or hero, b or foe, roll)
+	return roll
+end
+local function drop(roll)
+	ActionsManagerGURPS4e.discardRollUses(roll.sGurpsEffectUse)
+end
+reset()
+put(hero, "Bless; DEF: +2; COST: 1 fp on use; COST(defense): 1 fp on use", {apply="roll"})
+local held, late = prepare(), prepare()
+assert(held.nMod == 2 and late.nMod == 0, "a second roll in the air shared a one-use effect")
+ActionsManagerGURPS4e.commitRollUses(late)
+check("HP 12 FP 10")
+drop(held)
+assert(#hero.effects == 1 and prepare().nMod == 2, "a cancelled roll kept its reservation")
+reset()
+put(hero, "Bless; DEF: +2", {apply="roll"})
+held, late = prepare(), prepare()
+ActionsManagerGURPS4e.commitRollUses(held)
+ActionsManagerGURPS4e.commitRollUses(late)
+assert(#hero.effects == 0 and held.nMod == 2 and late.nMod == 0)
+put(hero, "Shield; DEF: +2")
+assert(prepare().nMod == 2 and prepare().nMod == 2, "an unlimited effect was reserved")
+print("PASS the first roll reserves a one-use effect, and cancelling it frees the use")
+
+reset()
+local twice = put(hero, "Twice; DEF: +2", {apply="twiceperround", remaininguses=2})
+held = prepare()
+late = prepare()
+assert(held.nMod == 2 and late.nMod == 2 and prepare().nMod == 0)
+drop(held)
+ActionsManagerGURPS4e.commitRollUses(late)
+for _,msg in ipairs(sent) do
+	if msg.type == EffectManager.OOB_MSGTYPE_EFFECT_ADD_USE then EffectManager.handleAddUseEffect(msg) end
+end
+assert(twice.remaininguses == 1 and prepare().nMod == 2 and prepare().nMod == 0)
+reset()
+local each = put(hero, "DEF(dodge): +2; ATK: +3; DEF(!dodge): +5", {apply="single"})
+held = prepare()
+late = {sType="melee", sNode="hero.sword.mode", nTarget=12, nMod=0}
+ActionsManagerGURPS4e.applyAttackEffects(hero, foe, late, "melee")
+assert(held.nMod == 2 and late.nMod == 3 and prepare().nMod == 0)
+ActionsManagerGURPS4e.commitRollUses(held)
+ActionsManagerGURPS4e.commitRollUses(late)
+assert(each.label == "DEF(!dodge): +5", each.label)
+reset()
+local delayed = EffectManager.isDelayedUpdate
+put(hero, "Rush; DEF: +2", {apply="action"})
+EffectManager.isDelayedUpdate = function() return true end
+held, late = prepare(), prepare()
+EffectManager.isDelayedUpdate = delayed
+assert(held.nMod == 2 and late.nMod == 2, "rolls of one action did not share its effect")
+GameManager.callEventFunctions("onEffectDelayedUpdateComplete")
+assert(prepare().nMod == 0, "the next action used a reserved effect")
+print("PASS twice per round, Apply Each Once and one-action effects reserve only what each roll uses")
+
+reset()
+put(hero, "Bless; DEF: +2", {apply="roll"})
+Session.IsHost = false
+held = prepare()
+local reserve = table.remove(sent)
+assert(reserve.type == "gurpseffecthold" and reserve.sUser == "Pat" and reserve.sEffect == hero.effects[1].path)
+drop(held)
+local freed = table.remove(sent)
+assert(freed.sId == reserve.sId and not freed.sEffect and #sent == 0)
+Session.IsHost, Session.UserName = true, "GM"
+OOBManager.processOOBMessage(reserve)
+assert(#sent == 1 and sent[1].sUser == "Pat", "the host did not tell the other players")
+assert(prepare().nMod == 0, "the host used an effect reserved by a player")
+OOBManager.processOOBMessage(freed)
+held = prepare()
+assert(held.nMod == 2)
+drop(held)
+OOBManager.processOOBMessage(reserve)
+EffectUseManager.onUserLogin("Pat", true)
+assert(prepare().nMod == 0)
+EffectUseManager.onUserLogin("Pat", false)
+held = prepare()
+assert(held.nMod == 2, "a player who left kept an effect reserved")
+for _,change in ipairs({{"sUser", "GM"}, {"sUser", 5}, {"sId", false}}) do
+	local claim = {type="gurpseffecthold", sUser="Lee", sId="1", sEffect=hero.effects[1].path, sParts="DEF: +2"}
+	claim[change[1]] = change[2]
+	drop(held)
+	OOBManager.processOOBMessage(claim)
+	held = prepare()
+	assert(held.nMod == 2, change[1])
+end
+drop(held)
+ActionsManagerGURPS4e.registerRollHandlers("dodge", ActionDefense.modRoll, ActionDefense.onRoll)
+held = prepare()
+ActionsPerformManager.notifyActionRollCompleted = function() end
+ActionsManager.resolveAction(nil, foe, held)
+assert(#hero.effects == 1 and prepare().nMod == 2, "a roll dropped after landing kept its reservation")
+Session.UserName = "Pat"
+print("PASS reservations reach every computer and end with the roll or when its player leaves")
 
 reset()
 Session.IsHost = false
@@ -389,17 +555,70 @@ defend(hero, foe)
 check("HP 12 FP 10")
 assert(#sent == 1 and sent[1].sParts == "COST: 1 fp on use IFT !Prone")
 Session.IsHost = true
+local function submitChange(key, value)
+	local msg = {}
+	for k,v in pairs(sent[1]) do msg[k] = v end
+	msg.sRequestID = RequestManager.nextId()
+	msg[key] = value
+	OOBManager.processOOBMessage(msg)
+end
+submitChange("sUser", "Lee")
+submitChange("sSourceNode", "foe")
+submitChange("sTargetID", "retired")
+submitChange("sActor", "foe")
+submitChange("sParts", "COST: 9 fp on use")
+check("HP 12 FP 10")
+OOBManager.processOOBMessage(sent[1])
 OOBManager.processOOBMessage(sent[1])
 check("HP 12 FP 9")
+do
+	local first, queue, queued = sent[1], InjuryManager.queueDamageEntry
+	put(foe, "Shield; DEF: +2; COST: 1 fp on use")
+	Session.IsHost, Session.UserName = false, "Lee"
+	Utility = {encodeJSON=identity, decodeJSON=identity}
+	defend(foe, hero)
+	ActionDamage.notifyApply(foe, hero, {sType="damage", sDesc="", nTotal=5, sDamage="5 cut"})
+	Session.IsHost, Session.UserName = true, "Pat"
+	assert(#sent == 3)
+	InjuryManager.queueDamageEntry = function(a, b, roll) queued = {a, b, tonumber(roll.nTotal)} end
+	OOBManager.processOOBMessage(sent[2])
+	assert(foe.fatigue == 1, "a player's roll from an NPC sheet was not charged")
+	ActionDamage.handleApply(sent[3])
+	assert(queued and queued[1] == foe and queued[2] == hero and queued[3] == 5, "damage a player rolled from an NPC sheet was lost")
+	queued = nil
+	sent[3].sRequestID, sent[3].sSourceNode, sent[3].sSourceID = RequestManager.nextId(), "hero", "hero"
+	ActionDamage.handleApply(sent[3])
+	assert(not queued, "a player rolled damage from another player's character")
+	InjuryManager.queueDamageEntry, sent = queue, {first}
+	foe.effects, foe.fatigue = {}, 0
+end
 OOBManager.processOOBMessage({type=sent[1].type, sEffect="gone", sParts=sent[1].sParts})
 OOBManager.processOOBMessage({type=sent[1].type, sEffect=sent[1].sEffect, sParts="COST: 9 fp on use; COST: 1 fp"})
 check("HP 12 FP 9")
+for _,case in ipairs({
+	{"Ward; DEF: +2; COST: 1 fp on use; AFTER; Weaker; DEF: +1; COST: 1 fp on use", "HP 12 FP 9"},
+	{"Ward; DEF: +2; COST: 1 fp on use; COST: 1 fp on use", "HP 12 FP 8"},
+}) do
+	for _,host in ipairs({true, false}) do
+		reset()
+		Session.IsHost = host
+		put(hero, case[1])
+		defend(hero, foe)
+		Session.IsHost = true
+		if not host then
+			OOBManager.processOOBMessage(sent[1])
+		end
+		check(case[2])
+	end
+end
+print("PASS a cost after AFTER is not charged early, from the GM's or a player's side")
 reset()
 put(everyone, "Prayer; DEF: +1; COST: 1 fp on use; COST(attack): 2 fp on use")
 defend(hero, foe)
 attack(foe, hero)
 assert(pools(hero) == "HP 12 FP 9" and pools(foe) == "HP 12 FP 8", pools(hero) .. pools(foe))
 Session.IsHost, sent = false, {}
+other.pc = true
 defend(other, foe)
 Session.IsHost = true
 assert(#sent == 1 and sent[1].sActor == "other")
@@ -407,7 +626,7 @@ OOBManager.processOOBMessage(sent[1])
 OOBManager.processOOBMessage({type=sent[1].type, sActor="stranger", sEffect=sent[1].sEffect, sParts=sent[1].sParts})
 assert(pools(other) == "HP 12 FP 9" and pools(hero) == "HP 12 FP 9" and pools(foe) == "HP 12 FP 8")
 local own = put(hero, "Shield; DEF: +2; COST: 1 fp on use")
-OOBManager.processOOBMessage({type=sent[1].type, sActor="other", sEffect=own.path, sParts=sent[1].sParts})
-assert(pools(other) == "HP 12 FP 9" and pools(hero) == "HP 12 FP 8", "an effect on a combatant charges only its bearer")
+submitChange("sEffect", own.path)
+assert(pools(other) == "HP 12 FP 9" and pools(hero) == "HP 12 FP 9", "a request cannot transfer an effect to another bearer")
 print("PASS an effect on everyone charges the combatant whose roll used it, from the GM's or a player's side")
 print("PASS a player's roll sends the GM one message, which charges once and only for parts of that effect")

@@ -90,6 +90,10 @@ local function isCurrent(t)
 	return AbilitySequenceManager.getCurrentStep(t.rSource, t.rRoll.sGurpsStep) ~= nil;
 end
 
+local function drop(t)
+	ActionsManagerGURPS4e.discardRollUses(t.rRoll.sGurpsEffectUse);
+end
+
 local function withdraw(sId)
 	local t = RequestManager.take(_tWaiting, sId);
 	if t then
@@ -100,7 +104,7 @@ end
 
 function withdrawStale()
 	for _,sId in ipairs(getWaitingIds(function(t) return not isCurrent(t); end)) do
-		withdraw(sId);
+		drop(withdraw(sId));
 	end
 end
 
@@ -145,7 +149,10 @@ end
 
 local function takeOver(sId)
 	local t = withdraw(sId);
-	if not t or not isCurrent(t) then
+	if not t then
+		return;
+	elseif not isCurrent(t) then
+		drop(t);
 		return;
 	end
 	AbilitySequenceManager.updateStepSecrecy(t.rSource, t.rRoll);
@@ -160,6 +167,7 @@ function handleDice(msg)
 	end
 	if msg.sStop == "1" then
 		_tWaiting[msg.sId] = nil;
+		drop(t);
 		AbilitySequenceManager.cancelManualStep(t.rSource, t.rRoll.sGurpsStep);
 		return;
 	end
@@ -170,6 +178,7 @@ function handleDice(msg)
 	end
 	_tWaiting[msg.sId] = nil;
 	if not isCurrent(t) then
+		drop(t);
 		return;
 	end
 	t.rRoll.aDice = tDice;

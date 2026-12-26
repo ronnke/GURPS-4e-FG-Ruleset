@@ -256,13 +256,13 @@ do
 	InjuryManager.hasAutoConditions = function() return true end
 	ActorManagerGURPS4e.getHitPoints = function() return 10 end
 	ActorManager.isFaction = function() return true end
-	EffectManager.addEffectByTable = function(_, r) text = r.sName end
+	EffectManager.addEffectByTable = function(_, r) text = assert(r.sName:match("^(.*); STACK$")) end
 	nodes = {}
 	InjuryManager.applyShock(actor, 3)
 	assert(text == "Shock; CHECK(dx,iq,will,per,ability,!resistance,!recovery): -3")
 	for _,case in ipairs({{"Shock; CHECK(dx,iq,!attack): -1; ATK: -1", 3}, {"Shock; CHECK(dx,iq,!attack): -3; ATK: -3", 4}, {text, 4}}) do
 		local old, total = unpack(case)
-		nodes, removed = {{label=old, path=old}}, nil
+		nodes, removed = {{label=old, path=old, isactive=1}}, nil
 		InjuryManager.applyShock(actor, 2)
 		assert(removed == old and text:match(": (%-%d)$") == tostring(-total), old)
 	end

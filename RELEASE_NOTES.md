@@ -26,7 +26,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **GURPS: Automate Contest Resolution** under **Combat** defaults to **All** for Resistance Rolls, Quick Contests and Regular Contests. **PCs Only** and **NPCs Only** select the initiator. **Off** leaves the contest to the table.
 - **GURPS: Automate Contest Rolls** under **Per User - Settings** defaults to **Off** for everyone, including existing campaigns. **On** rolls immediately. **Prompt** adds a GM Combat Tracker entry or opens the player's roll dialog. To keep the previous routing, choose **On** for the GM and **Prompt** for each player.
 - Players can respond to contests while **Chat: Show GM rolls** is off. The GM's dice stay hidden, and the contest summary follows **Chat: Show results to players**. Explicitly secret rolls, dice tower rolls and contests involving hidden combatants stay with the GM.
-- When a connected player leaves **Automate Contest Rolls** on **Off**, the contest waits in the GM's Combat Tracker instead of stopping. Chat tells both of them which check is needed. The GM can roll or discard it, or the player can roll the named attribute or skill from the sheet. If the contest is against a fixed number, the player throws 3d6 from the dice tray instead, and a modifier on that roll changes the number to roll under. Holding Ctrl while the GM answers keeps the roll and its result secret.
+- When a connected player leaves **Automate Contest Rolls** on **Off**, the contest waits in the GM's Combat Tracker instead of stopping. Chat tells both of them which check is needed. The GM can roll or discard it, or the player can roll the named attribute or skill from the sheet. If the contest is against a fixed number, the player throws 3d6 from the dice tray instead, and a modifier on that roll changes the number to roll under. The player can still answer it after reconnecting. Holding Ctrl while the GM answers keeps the roll and its result secret.
 - A resolved contest controls **Success**, **Failure** and **Tie** steps. An unopposed sequence uses the opening result. **Always** runs on any resolved outcome. A contest the GM leaves unanswered or discards runs no follow-ups. **Manual** runs only from its own icon.
 - Follow-up rolls, costs, gains, damage and effects belong to whoever started the sequence. When a player starts it, they stay visible while **Chat: Show GM rolls** is off. The opposing roll of a contest belongs to the opponent.
 - When a player starts a sequence, the follow-up dice roll on their computer. The GM's computer takes over if they disconnect or the roll is secret. The GM can type `/followup` to throw the oldest follow-up roll still waiting for a player.
@@ -77,7 +77,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 ### Automatic effects
 - New automatic conditions follow the combatant's visibility, including on visible enemies. Shock, Fatigued, Half Move & Dodge and Consciousness Roll are GM-only on non-friendly combatants, as they show how hurt the combatant is. Existing effects keep their saved GM-only setting when refreshed or reactivated.
 - Effect notices in chat follow the bearer's visibility, as in CoreRPG. An effect from a hidden combatant is announced without naming who applied it.
-- **Shock** when injured (maximum -4). Stop it with `IMMUNE(shock)`.
+- **Shock** when injured (maximum -4). Stop it with `IMMUNE(shock)`. New Shock merges with active Shock and leaves Shock you switched off alone.
 - **Dead and Destroyed:** Dead is kept on at -5xHP or worse and Destroyed at -10xHP or worse, with no roll, and each is removed when the injury comes back over its line. This follows the injury however it changes: applied as damage, healed or typed in. `IMMUNE(dead)` and `IMMUNE(destroyed)` stop them.
 - Option "GURPS: Apply Automatic Conditions" (was "Combat: Add Shock when injured") turns Shock, Fatigued, Half Move & Dodge, Dead at -5xHP and Destroyed at -10xHP on or off together. It is On by default.
 - **Fatigued:** below 1/3 FP, ST rolls use half ST, rounded up (B426).
@@ -87,7 +87,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Rolls after effects:** hovering over a roll shows it after the character's effects, when they change it: the value an attribute, skill, spell, power, attack, parry or defense roll will be made against, or the dice of a damage, reaction or initiative roll. Effects that depend on a target or attacker are not counted until the roll is made, and one-use effects are not spent by looking. The attack, damage, half damage and parry buttons of a weapon mode always show the current value, such as `Broadsword (Swung): 14`, and add `after effects` when effects change it.
 - **HT rolls after injury (B419-B423):** knockdown and stunning on a major wound or a hit to the head or vitals (a major wound rolls at -10 for the skull or eye, and -5 for the face or vitals), consciousness when acting at 0 HP or less, death rolls at each multiple of -HP, and recovery from stun. Failures add Physical Stun, Prone, Unconscious, Mortally Wounded or Dead. Option "GURPS: Automate Injury Resolution" chooses who gets them: All (the default), PCs Only, NPCs Only or Off.
 - Under **Per User – Settings**, death, knockdown, stun recovery and consciousness rolls each default to **Off**. **On** rolls automatically. Each player's settings apply to their active characters and the GM's to everyone else.
-- **Prompt** focuses the injury section in the GM's combat tracker. Players see eligible public rolls only in a dialog with **Roll 3d6** and **Let GM roll**. Closing the dialog leaves the check pending for the GM.
+- **Prompt** focuses the injury section in the GM's combat tracker. Players see eligible public rolls only in a dialog with **Roll 3d6** and **Let GM roll**. Closing the dialog leaves the check pending for the GM. A dialog still open when the player releases the PC returns when they take it back.
 - When a connected player leaves one of these on **Off**, the check waits in the GM's Combat Tracker with **Roll** and **Discard**. A chat line tells the GM and that player. The player gets no prompt and rolls the attribute from the sheet. The action that called for a consciousness roll goes ahead first. The GM's own **Off** still skips checks for NPCs and for PCs without a connected player.
 - Rolling HT, IQ or Will from the sheet answers a waiting injury check for that attribute. Death goes first, then knockdown, then the oldest of the rest, then a waiting contest. A groin wound is rolled without the -5, so add it in the modifier box for a male character. An action's **Roll** step and the opening check of a sequence answer waiting injury checks and contests in the same order. Run the sequence again to start it.
 - The GM can drag an attribute from the PC's sheet onto a waiting injury check to roll it, and the same with a waiting contest. Players no longer see injury checks in their own Combat Tracker.
@@ -150,6 +150,12 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 ## Fixes
 
 ### Rolls and combat
+- Cancelling manual dice or dismissing an opposing check preserves limited effects and avoids `on use` charges. Two rolls made at the same time, or a roll made while a contest is waiting, cannot share a one-use effect.
+- Damage, costs and gains a player rolls from an NPC sheet reach the GM.
+- Repeated messages no longer apply the same manual cost, gain or effect charge twice. Costs with several dice rolls wait for every part.
+- Held contests recheck visibility on reconnect. An earlier offer's dice or cancellation cannot answer a new offer. Opposing rolls below effective skill 3 now show the result in chat.
+- Hidden participants keep attack and damage rolls private. A combatant added back to the tracker cannot inherit an earlier roll.
+- The GM calculates injury outcomes from the player's reported roll and effective score.
 - A failed chat message no longer stops attack or defense resolution, damage review, healing or injury follow-ups.
 - Repeated linked damage and healing results for the same step and target are ignored.
 - Rolls from CT weapon and attack lines, including module NPCs, post results and apply damage.
@@ -172,6 +178,10 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Rolls against a value written with more than a number, such as a vehicle's ST/HP "50/70" or HT "11c", use the first number instead of 0.
 
 ### Damage window
+- Quoted damage names still match effect filters and leave injury multipliers, Diffuse limits, damage pools and split DR unchanged.
+- Cutting damage causes knockback only when it fails to penetrate DR.
+- Targets without ST now take 1 yard of knockback per full multiple of HP (B378).
+- Retrying a delayed hit die ignores the old result.
 - Injury is worked out when the window first opens for a target with DR 0.
 - A PC's HP and ST are read from the character sheet.
 - A fractional armor divisor, such as (0.5), treats DR 0 as DR 1 (B378).
@@ -183,13 +193,15 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Limits on injury from crippling and Injury Tolerance (Diffuse) apply to HP only, not to FP or CP.
 
 ### Characters
+- Changing an unrelated attribute preserves manually edited weapon levels. Defaults also update when a two-letter ability changes.
 - Character imports preserve current and maximum HP and FP when version information is missing. Missing current values use the maximum less any recorded injury or fatigue. Explicit zero and negative values are kept.
 - Legacy imports retain languages, weapon modes and nonnumeric item prices. Ability type cleanup preserves custom suffixes and existing level adjustments.
 - Characters missing their encumbrance table can recover Move, Dodge and weight thresholds from their basic attributes. Existing table entries keep their values.
 - Point totals include all disadvantages and refresh on change.
 - Hyphenated skill names (Fast-Talk) are no longer cut short.
 - Will, Per and Tech skills recalculate.
-- Skills, powers and other abilities that default to an attribute or another ability recalculate when it changes, including when it gains or loses its first point.
+- Skills, powers and other abilities that default to an attribute or another ability recalculate when it changes, including when it gains or loses its first point. A skill whose points are adjusted down to 0 no longer gives a default (B173).
+- A technique can default to another technique that is itself at default, as Finger Lock does from Arm Lock (B232).
 - Points spent on a skill count from its best default, whether that comes from an attribute or a skill, and never lower it (B173).
 - Characters from older versions keep their power levels, and the levels of skills and spells without a usable type, when their points change.
 - Library skills, powers and other abilities dropped on an NPC use their defaults, including the NPC's own abilities. Techniques no longer arrive at level 0.

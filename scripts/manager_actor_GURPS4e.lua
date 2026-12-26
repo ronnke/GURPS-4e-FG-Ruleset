@@ -518,8 +518,6 @@ function getAbilityStatFromList(nodeList, sName, sStatType)
 				name = sName,
 				statType = sStatType,
 				level = DB.getValue(nodeAbility, "level", 0),
-				points = DB.getValue(nodeAbility, "points", 0),
-				points_adj = DB.getValue(nodeAbility, "points_adj", 0),
 				basis = DB.getValue(nodeAbility, "basis", CharAbilityManager.DEFAULT_BASIS_NAME),
 			};
 		end

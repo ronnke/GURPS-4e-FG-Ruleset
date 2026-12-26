@@ -5,7 +5,7 @@ Interface = {addKeyedEventHandler=noop, getString=function(k) return rollStrings
 OOBManager = {registerOOBMsgHandler=noop}
 Comm = {registerSlashHandler=noop}
 CombatManager.isCTHidden = function(a) return a and a.hidden end
-ActorManager = {getCTNode=function(a) return a end}
+ActorManager = {getCTNode=function(a) return a end, getCTNodeName=function() return "" end}
 local actions = ActionsManagerGURPS4e
 EffectQueryManager.onInit()
 EffectManagerGURPS4e.onInit()

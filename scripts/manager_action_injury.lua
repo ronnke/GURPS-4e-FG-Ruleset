@@ -459,7 +459,7 @@ local function getAttribute(rActor, sAttribute)
 	return tonumber(string.match(tostring(vScore), "%-?%d+") or "") or 0;
 end
 
-local function isSecret(rActor)
+function isSecret(rActor)
 	if CombatManager.isCTHidden(ActorManager.getCTNode(rActor)) then
 		return true;
 	end
@@ -482,7 +482,7 @@ function getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
 	if bPrivateResult then
 		rRoll.sHidden = "1";
 	end
-	if bPrivateResult or isSecret(rActor) then
+	if bPrivateResult or ActionInjury.isSecret(rActor) then
 		rRoll.bSecret = true;
 	end
 	return rRoll;
@@ -505,7 +505,7 @@ end
 
 function deliverMessage(rActor, sText, bPrivateResult, sUser, sUserText, sSender)
 	local rMessage = { font = "sheetlabel", icon = "action_roll", sender = sSender, text = sText };
-	if bPrivateResult or isSecret(rActor) then
+	if bPrivateResult or ActionInjury.isSecret(rActor) then
 		rMessage.secret = true;
 		Comm.deliverChatMessage(rMessage, "");
 	elseif sUser then
@@ -670,9 +670,15 @@ function getActorOutcome(rActor, sOutcome)
 	return (ActionInjury.isGradedKnockdown() and tOutcome.sImmuneGradedOutcome) or tOutcome.sImmuneOutcome;
 end
 
+local function isPrivateRoll(rRoll)
+	return rRoll.sHidden == "1" or ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll);
+end
+
 local function outputInjuryRoll(rSource, rRoll, sOutcome)
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-	if ActorManager.isPC(rSource) and not isSecret(rSource) and not rRoll.bTower and (rRoll.sHidden ~= "1") then
+	if ActionInjury.isSecret(rSource) or isPrivateRoll(rRoll) then
+		rMessage.secret = true;
+	elseif ActorManager.isPC(rSource) then
 		rMessage.secret = nil;
 	end
 	ActionsManagerGURPS4e.setSuccessRollText(rMessage, nil, rRoll, rRoll.sTargetDesc or "HT");
@@ -689,7 +695,7 @@ local function outputInjurySummary(rActor, sKind, sOutcome, tSummary)
 		table.insert(tLines, ActionsManagerGURPS4e.getRollResultText(nTotal, nTarget, true));
 	end
 	table.insert(tLines, Interface.getString("injuryroll_result_" .. sOutcome));
-	local bPublic = not tSummary.bPrivate and not isSecret(rActor) and ActionsManager.getShowResultToPlayer(rActor, rActor);
+	local bPublic = not tSummary.bPrivate and not ActionInjury.isSecret(rActor) and ActionsManager.getShowResultToPlayer(rActor, rActor);
 	ActionsManagerGURPS4e.outputResultSummary(ActorManager.resolveDisplayName(rActor), table.concat(tLines, "\n"), bPublic);
 end
 
@@ -710,11 +716,12 @@ function onRoll(rSource, _, rRoll)
 	local nTotal, nTarget = ActionsManagerGURPS4e.getCheckValues(rRoll);
 	local sOutcome = ActionInjury.getActorOutcome(rSource, ActionInjury.getOutcome(rRoll.sKind, nTotal, nTarget));
 	RollPresentationManager.present("injury roll", outputInjuryRoll, rSource, rRoll, sOutcome);
+	ActionsManagerGURPS4e.commitRollUses(rRoll);
 
 	if not sOutcome then
 		return;
 	end
-	local bPrivate = rRoll.sHidden == "1" or ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll);
+	local bPrivate = isPrivateRoll(rRoll);
 	if Session.IsHost then
 		local tSummary = { nTotal = nTotal, nTarget = nTarget, bPrivate = bPrivate };
 		if (rRoll.sThrownId or "") ~= "" then
@@ -800,9 +807,17 @@ function handleResult(msgOOB)
 		return;
 	end
 	local tSummary = { nTotal = tonumber(msgOOB.sTotal), nTarget = tonumber(msgOOB.sTarget), bPrivate = msgOOB.sPrivate ~= "0" };
+	local nTotal, nTarget = tSummary.nTotal, tSummary.nTarget;
+	if msgOOB.sDeclined ~= "1" then
+		if not ActionInjury.isKind(msgOOB.sKind) or not nTotal or nTotal % 1 ~= 0 or nTotal < 3 or nTotal > 18
+				or not nTarget or nTarget % 1 ~= 0 then
+			return;
+		end
+		tSummary.sOutcome = ActionInjury.getOutcome(msgOOB.sKind, nTotal, nTarget);
+	end
 	if (msgOOB.sPendingNode or "") ~= "" then
-		if InjuryRollPendingManager.resolvePlayerRequest(msgOOB) then
-			ActionInjury.applyOutcome(nil, msgOOB.sOutcome, msgOOB.sPendingNode, tSummary);
+		if tSummary.sOutcome and InjuryRollPendingManager.resolvePlayerRequest(msgOOB) then
+			ActionInjury.applyOutcome(nil, tSummary.sOutcome, msgOOB.sPendingNode, tSummary);
 		end
 		return;
 	end

@@ -51,7 +51,7 @@ The GM can also turn these on. Both are off by default.
 ### Abilities (B168–175, B229–230)
 
 - Points buy Easy, Average, Hard and Very Hard skills at the book's costs. Improving from a default costs the difference between the two levels.
-- An attribute above 20 counts as 20 for defaults. A skill default from another skill needs points in that skill.
+- An attribute above 20 counts as 20 for defaults. A skill default from another skill needs points in that skill, after its point adjustment. A technique known only at default still gives a default to another technique (B232).
 - Average techniques rise 1 level per point. Hard techniques need 2 points for the first level.
 - Wildcard skills cost triple a Very Hard skill and have no default.
 
@@ -78,7 +78,7 @@ The GM can also turn these on. Both are off by default.
 
 ### Injury effects and rolls (B419–423)
 
-- Shock gives −1 to DX and IQ for each HP lost, up to −4, through the end of the next turn. At 20 HP or more it is −1 for each full HP/10.
+- Shock gives −1 to DX and IQ for each HP lost, up to −4, through the end of the next turn. At 20 HP or more it is −1 for each full HP/10. New Shock merges with active Shock and leaves Shock that is switched off alone.
 - The DX and IQ penalties of Shock, Tipsy and Drunk also lower Will, Per, and every skill based on DX, IQ, Will or Per. A technique counts as the attribute of its best default, followed through the skill it is based on. An attack counts as the attribute of its weapon skill, or DX when the sheet does not say, as combat skills are DX-based (B167). They lower all NPC Abilities, which record no attribute. Active defenses and the opposing roll in a Resistance contest are exempt, as defensive reactions (B421). So is stun recovery, which uses basic IQ or unmodified Will (B360, B393).
 - Below one-third of HP or FP, Move and Dodge are halved, rounding up. Below one-third of FP, ST is also halved.
 - A knockdown roll against HT follows a major wound, or a head or vitals hit that causes shock. After a major wound it takes −10 for the skull or an eye, −5 for the face or vitals, and optionally −5 for the groin. Failure stuns and knocks down. Failure by 5 or more, or a critical failure, causes unconsciousness.
@@ -134,6 +134,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - A tooltip or preview shows the score the roll will use. The attack, damage, half damage and parry buttons of a weapon mode always show it. Other rolls show it when effects change it. Previewing never spends effects, ammunition or modifiers.
 - A roll appears in chat before anything it causes, on the GM's and players' screens.
 - A disabled roll throws no dice and spends nothing.
+- A player can roll from an NPC sheet they have open. Its damage, pool changes and `on use` charges reach the GM as they do from their own PC. Another player's PC is refused.
 - Dropping or replacing a target never redirects a roll already in progress.
 
 ### Combat automation
@@ -174,14 +175,15 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - A global effect has no bearer. Its parts act at the start of each combatant's own turn and on the combatant who used it, and never when it is added or expires.
 - A damage word in quotes is a damage type of the table's own. It counts for filters, and changes neither the pool nor the wounding modifier.
 - All of an effect's costs with the same timing are paid, or none are. Unpaid costs also stop its gains with that timing.
-- `on use` charges once per real roll, on the GM's computer. Previews, disabled rolls and knockdown, consciousness and death rolls never charge.
+- A limited use is reserved when a roll is prepared, spent when the roll resolves and freed when it is cancelled. While it is reserved, no other roll on any computer can use or be charged for it.
+- `on use` charges once per real roll, on the GM's computer. Parts after `AFTER` are not charged until the effect changes over. Previews, disabled rolls and knockdown, consciousness and death rolls never charge.
 - Automatic conditions are added and removed as HP and FP cross their thresholds.
 
 ### Multiplayer and privacy
 
 - The GM's computer decides and applies every shared result. Anything a player's computer sends is a request that must be checked.
 - Prompts go to the active owner of the PC who acts: the defender for defenses, the attacker for damage, the responder for contests and the injured PC for injury rolls. The GM handles everyone else.
-- Secret rolls, dice tower rolls and rolls involving hidden combatants stay with the GM.
+- Secret rolls, dice tower rolls and rolls involving hidden combatants stay with the GM. Hiding a combatant also covers injury rolls it has queued or in the air.
 - Follow-up rolls, costs, gains, damage and effects in a sequence belong to whoever started it. A contest's opposing roll belongs to whoever answers for the opponent.
 - When a player starts a sequence, their computer throws the dice for its follow-up rolls, costs, gains and damage as soon as each step is due. Their roll automation options do not apply. The GM's computer prepares each roll, checks the dice and applies the result. It throws the same prepared roll itself if the player disconnects or releases the PC, or if the roll is secret.
 - Closing the manual dice window for a follow-up roll stops the remaining steps.
@@ -189,7 +191,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - CoreRPG's **Chat: Show results to players** option decides who sees a public attack, contest or injury summary. On **Friendly (Only)**, an attack involving one friendly combatant still shows its full summary, and such a contest shows players only the friendly side's roll and outcome, without the enemy's ability or any margin. An enemy's failed Resistance opener then shows players nothing. It never reveals a private result. It also never starts, stops or hides a roll, prompt or follow-up step. A defense prompt leaves out the hit count when the attack's result is restricted.
 - Private names, scores, margins and conditions never appear in public chat, prompts or summaries.
 
-- When a connected player's option is **Off**, their injury checks and contest responses wait in the GM's combat tracker, whatever the GM's own option. The player gets no prompt. The GM can roll or discard them. The player's tracker shows nothing. The player settles a check by rolling the matching attribute or skill from the sheet. A consciousness check held this way never delays the action.
+- When a connected player's option is **Off**, their injury checks and contest responses wait in the GM's combat tracker, whatever the GM's own option. The player gets no prompt, even after changing the option. The GM can roll or discard them. The player's tracker shows nothing. The player settles a check by rolling the matching attribute or skill from the sheet. A consciousness check held this way never delays the action, even if the player has changed the option since. A contest held this way keeps waiting if the player disconnects or releases the PC, and whoever plays the PC next can answer it from the sheet. Dice thrown before the PC was released no longer count.
 - A chat request tells the GM and that player when a roll starts waiting this way. A contest waiting for the GM's own answer is announced to the GM only.
 - Every chat request and result has a sender line. Attacks and contests name both sides, with whoever began it first. Injury checks name only the injured combatant.
 - A request then gives its type and what to roll. A contest request names the ability used only in the GM's copy.
@@ -210,6 +212,8 @@ Closing or skipping a prompt has these results.
 | Damage | The request ends without a roll. |
 | Contest | The roll passes to the GM, as it does if the player disconnects. |
 | Injury | The roll waits in the GM's combat tracker, along with any held action. |
+
+An injury prompt still open when the player releases the PC opens again when they take it back. One they closed does not.
 
 ### Saved data and compatibility
 

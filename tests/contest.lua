@@ -89,6 +89,7 @@ print("PASS MOV amounts, rounding, caps and duration arithmetic distinguish zero
 -- A client advertises only its own roll preference. Changing scope or mode
 -- must leave other request types in the shared dialog untouched.
 Session = {IsHost=false, UserName="Jo"}
+User = {addEventHandler=function() end}
 local choices = {PROMPTCONTEST="off", AUTOCONTESTRES="all"}
 local callbacks, sent = {}, {}
 OptionsManager = {

@@ -6,7 +6,11 @@
 DICE_MARK = "#";
 MIN_EFFECTIVE_SKILL = 3;
 
+local _tPendingUses = {};
+local TOWER_USES = "gurpstoweruses";
+
 function onInit()
+	OOBManager.registerOOBMsgHandler(TOWER_USES, ActionsManagerGURPS4e.onTowerUses);
 	local fnGetGroups = ActionsManager.getTargetingGroups;
 	ActionsManager.getTargetingGroups = function(rSource, vPreTargeted, tRolls)
 		if tRolls and tRolls[1] and tRolls[1].sGurpsRun then
@@ -35,6 +39,11 @@ function registerRollHandlers(sType, fnMod, fnResult, fnPostRoll)
 		ActionsManager.registerPostRollHandler(sType, fnPostRoll);
 	end
 	ActionsManager.registerResultHandler(sType, fnResult);
+	ActionsManagerGURPS4e.addPostResolveHandler(sType, function(_, _, rRoll)
+		if not rRoll.sGurpsContest then
+			ActionsManagerGURPS4e.finishRollUses(rRoll, false);
+		end
+	end);
 end
 
 function buildApplyMessage(sType, rSource, rRoll)
@@ -446,6 +455,13 @@ function prepareTowerRolls(rActor, tRolls, tTargets)
 	tRolls = DisabledRollManager.removeDisabledRolls(rActor, tRolls, tTargets);
 	if #tRolls > 0 then
 		ActionsManagerGURPS4e.withLockedModifiers(ActionsManager.applyModifiersToRolls, rActor, tTargets, tRolls);
+		for _,rRoll in ipairs(tRolls) do
+			local tPending = _tPendingUses[rRoll.sGurpsEffectUse];
+			if tPending and not Session.IsHost then
+				tPending.bTower = true;
+				rRoll.sGurpsUseOwner = Session.UserName;
+			end
+		end
 	end
 	return tRolls;
 end
@@ -459,8 +475,12 @@ function sendRollsToTower(rActor, tRolls, rTarget)
 end
 
 function getTowerTarget(rSource, rTarget, rRoll)
-	if not rTarget and rRoll.bTower and rRoll.bGurpsTowerSelf then
-		return rSource;
+	if not rTarget and rRoll.bTower then
+		if rRoll.bGurpsTowerSelf then
+			return rSource;
+		elseif rRoll.sOriginalTargetID and (rRoll.sOriginalTarget or "") ~= "" then
+			return ActorManager.resolveActor(rRoll.sOriginalTarget);
+		end
 	end
 	return rTarget;
 end
@@ -473,7 +493,85 @@ function getRollQueryOptions(rRoll)
 	return rRoll and rRoll.bPreview and { bIgnoreExpire = true } or nil;
 end
 
-function getRollAmounts(rSource, rTarget, tSourceTags, tDescriptors, tTargetTags, tExtra)
+function discardRollUses(sId)
+	if RequestManager.take(_tPendingUses, sId) then
+		EffectUseManager.release(sId);
+	end
+end
+
+local function prepareRollUses(rRoll, rSource, rTarget, tUses, tCharges)
+	if not rRoll or not rRoll.sType then
+		EffectOngoingManager.applyRollCharges(rSource, rTarget, tCharges);
+		EffectManagerGURPS4e.spendUses(tUses);
+		return;
+	end
+	local tEffects = {};
+	local function remember(nodeEffect)
+		tEffects[nodeEffect] = { sPath = DB.getPath(nodeEffect), sLabel = DB.getValue(nodeEffect, "label", "") };
+	end
+	for nodeEffect in pairs(tUses) do
+		remember(nodeEffect);
+	end
+	for _,tCharge in ipairs(tCharges) do
+		remember(tCharge.nodeEffect);
+	end
+	rRoll.sGurpsEffectUse = RequestManager.nextId();
+	_tPendingUses[rRoll.sGurpsEffectUse] = {
+		rSource = rSource, rTarget = rTarget, tUses = tUses, tCharges = tCharges, tEffects = tEffects,
+	};
+	EffectUseManager.hold(rRoll.sGurpsEffectUse, tUses);
+end
+
+local function spendRollUses(sId)
+	local tPending = RequestManager.take(_tPendingUses, sId);
+	if not tPending then
+		return;
+	end
+	for nodeEffect,tEffect in pairs(tPending.tEffects) do
+		if DB.findNode(tEffect.sPath) ~= nodeEffect or DB.getValue(nodeEffect, "isactive", 0) == 0
+				or not EffectUseManager.followParts(nodeEffect, tPending.tUses[nodeEffect], tEffect.sLabel) then
+			tPending.tEffects[nodeEffect] = nil;
+			tPending.tUses[nodeEffect] = nil;
+		end
+	end
+	EffectOngoingManager.applyRollCharges(tPending.rSource, tPending.rTarget, tPending.tCharges, tPending.tEffects);
+	EffectManagerGURPS4e.spendUses(tPending.tUses);
+	EffectUseManager.release(sId);
+end
+
+local function settleRollUses(sId, bSpend)
+	if bSpend then
+		spendRollUses(sId);
+	else
+		ActionsManagerGURPS4e.discardRollUses(sId);
+	end
+end
+
+function onTowerUses(msg)
+	local tPending = _tPendingUses[msg.sId];
+	if not Session.IsHost and tPending and tPending.bTower then
+		settleRollUses(msg.sId, msg.sSpend == "1");
+	end
+end
+
+function finishRollUses(rRoll, bSpend)
+	local sId = rRoll.sGurpsEffectUse;
+	if not sId then
+		return;
+	end
+	rRoll.sGurpsEffectUse = nil;
+	if Session.IsHost and rRoll.bTower and rRoll.sGurpsUseOwner then
+		Comm.deliverOOBMessage({ type = TOWER_USES, sId = sId, sSpend = bSpend and "1" or "0" }, rRoll.sGurpsUseOwner);
+		return;
+	end
+	settleRollUses(sId, bSpend);
+end
+
+function commitRollUses(rRoll)
+	ActionsManagerGURPS4e.finishRollUses(rRoll, true);
+end
+
+function getRollAmounts(rSource, rTarget, tSourceTags, tDescriptors, tTargetTags, tExtra, rRoll)
 	local tQuery = { tUses = {} };
 	for k,v in pairs(tExtra or {}) do
 		tQuery[k] = v;
@@ -487,9 +585,12 @@ function getRollAmounts(rSource, rTarget, tSourceTags, tDescriptors, tTargetTags
 	addAmounts(rSource, tSourceTags, rTarget);
 	addAmounts(rTarget, tTargetTags, rSource);
 	if not tQuery.bIgnoreExpire and not (tAmounts and tAmounts.bDisabled) then
-		EffectOngoingManager.applyRollUses(rSource, rTarget, tQuery.tUses, tDescriptors, StringManager.contains(tSourceTags, EffectManagerGURPS4e.TAG_CHECK));
+		local tCharges = EffectOngoingManager.getRollCharges(rSource, rTarget, tQuery.tUses, tDescriptors,
+			StringManager.contains(tSourceTags, EffectManagerGURPS4e.TAG_CHECK));
+		if next(tQuery.tUses) or #tCharges > 0 then
+			prepareRollUses(rRoll, rSource, rTarget, tQuery.tUses, tCharges);
+		end
 	end
-	EffectManagerGURPS4e.spendUses(tQuery.tUses);
 	return tAmounts or EffectManagerGURPS4e.getEffectAmounts(nil, "", tDescriptors);
 end
 
@@ -520,7 +621,7 @@ function applyEffectModifiers(rSource, rTarget, rRoll, tSourceTags, tDescriptors
 		return;
 	end
 
-	local tAmounts = ActionsManagerGURPS4e.getRollAmounts(rSource, rTarget, tSourceTags, tDescriptors, tTargetTags, ActionsManagerGURPS4e.getRollQueryOptions(rRoll));
+	local tAmounts = ActionsManagerGURPS4e.getRollAmounts(rSource, rTarget, tSourceTags, tDescriptors, tTargetTags, ActionsManagerGURPS4e.getRollQueryOptions(rRoll), rRoll);
 	if tAmounts.nCount <= 0 then
 		return;
 	end
@@ -566,8 +667,29 @@ function applyRollEffectModifier(rRoll, nMod, nCount)
 	end
 end
 
-function modAttack(rSource, rTarget, rRoll, sType)
+local function combatantId(rActor)
+	return rActor and AbilitySequenceManager.getCombatantId(ActorManager.getCTNodeName(rActor)) or nil;
+end
+
+function prepareCombatRoll(rSource, rTarget, rRoll)
+	if not rRoll.bPreview and not rRoll.sGurpsStep and not rRoll.sDamageTargetID then
+		rRoll.sOriginalSourceID = rSource and (combatantId(rSource) or "");
+		rRoll.sOriginalTargetID = rTarget and (combatantId(rTarget) or "");
+		rRoll.sOriginalTarget = rTarget and ActorManager.getCTNodeName(rTarget) or nil;
+	end
+	if ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget) then
+		rRoll.bSecret = true;
+	end
 	ActionsManagerGURPS4e.markHiddenGMDice(rRoll);
+end
+
+function matchesCombatRoll(rSource, rTarget, rRoll)
+	return (not rRoll.sOriginalSourceID or rRoll.sOriginalSourceID == combatantId(rSource))
+		and (not rRoll.sOriginalTargetID or rRoll.sOriginalTargetID == combatantId(rTarget));
+end
+
+function modAttack(rSource, rTarget, rRoll, sType)
+	ActionsManagerGURPS4e.prepareCombatRoll(rSource, rTarget, rRoll);
 	ActionsManagerGURPS4e.applyAttackEffects(rSource, rTarget, rRoll, sType);
 	ActionsManagerGURPS4e.applyAttackSizeModifier(rSource, rTarget, rRoll, sType);
 end
@@ -804,6 +926,8 @@ end
 function outputRollMessage(rRoll, rMessage)
 	if rRoll and rRoll.bTower then
 		rMessage.secret = true;
+	end
+	if rMessage.secret then
 		Comm.deliverChatMessage(rMessage, "");
 	else
 		Comm.deliverChatMessage(rMessage);

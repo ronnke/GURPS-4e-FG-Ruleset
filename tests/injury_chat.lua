@@ -122,6 +122,44 @@ assert(not rows[manual.sPendingNode])
 print("PASS automatic and manual player replies produce one host summary despite duplicate delivery")
 
 do
+	for _,pending in ipairs({false,true}) do
+		local msg={sUser="Pat",sActor=actor.path,sKind="death",sTotal="18",sOutcome="death_success",sPrivate="0"}
+		if pending then
+			msg.sPendingNode=manual.sPendingNode
+			rows[msg.sPendingNode]={kind="death",path=msg.sPendingNode}
+		else
+			queue.throw(actor,roll("death",18))
+			msg.sThrownId=table.remove(wire).sId
+		end
+		injury.handleResult(msg)
+		assert(#chat==0)
+		msg.sTarget="11"
+		injury.handleResult(msg)
+		assert(#chat==1 and chat[1].msg.text:find("Dies!",1,true))
+		chat={}
+	end
+	print("PASS host derives pending and automatic death outcomes from valid numbers")
+end
+
+for _,hides in ipairs({true,false}) do
+	actor.hidden=not hides
+	local r=roll("death",7)
+	assert((r.bSecret==true)==not hides)
+	actor.hidden=hides
+	for _,host in ipairs({true,false}) do
+		if host or hides then
+			Session.IsHost=host
+			injury.onRoll(actor,nil,r)
+			Session.IsHost=true
+			assert(chat[1].msg.dice and chat[1].msg.secret and chat[1].user=="","dice in flight were shown for a hidden combatant")
+			chat,wire={},{}
+		end
+	end
+end
+actor.hidden=nil
+print("PASS dice in flight stay with the GM when their combatant was hidden at the throw or the landing")
+
+do
 	local mortal="[DEATH ROLL]\n[ Failure! ] by 1\nMortally Wounded: incapacitated and dying!"
 	local dead="[DEATH ROLL]\n[ Failure! ] by 1\nDies!"
 	local has,add,isDead=EffectManager.hasCondition,EffectManagerGURPS4e.addAutoCondition,injury.isDead

@@ -8,6 +8,7 @@ function toNumber(v, nDefault)
 end
 
 function containsAny(tWords, s)
+	s = s:gsub('"[^"]*"', " ");
 	for _,sWord in ipairs(tWords) do
 		local sEscaped = sWord:gsub("([^%w])", "%%%1");
 		if s:find("%f[%w%p]" .. sEscaped .. "%f[^%w%p]") then
@@ -17,13 +18,18 @@ function containsAny(tWords, s)
 	return false;
 end
 
-function splitDamageTypes(sDamageTypes)
+function getDamageKeywords(sDamageTypes)
 	local tTypes = {};
 	for sType in sDamageTypes:gsub('"[^"]*"', " "):gmatch("%S+") do
 		table.insert(tTypes, sType);
 	end
+	return tTypes;
+end
+
+function splitDamageTypes(sDamageTypes, tNames)
+	local tTypes = StringManagerGURPS4e.getDamageKeywords(sDamageTypes);
 	for sOwnType in sDamageTypes:gmatch('"([^"]+)"') do
-		table.insert(tTypes, sOwnType);
+		table.insert(tNames or tTypes, sOwnType);
 	end
 	return tTypes;
 end

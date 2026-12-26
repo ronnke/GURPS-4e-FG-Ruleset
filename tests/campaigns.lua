@@ -256,6 +256,19 @@ assert(#effects(pc) == 1 and effects(pc)[1] ~= bruise, "Shock added by hand is n
 assert(DB.getValue(effects(pc)[1], "label") == penalty(3) and DB.getValue(effects(pc)[1], "isgmonly", 0) == 0)
 DB.deleteNode(effects(pc)[1])
 
+local disabled = penalty(3)
+for _,active in ipairs({0, 1, 2}) do
+	shock(orc, 10)
+	local old = fill(DB.createChild(DB.createChild(orc, "effects")), {label=disabled, isactive=active})
+	InjuryManager.applyShock(orc, 3)
+	local list = effects(orc, "Shock")
+	assert(#list == (active == 0 and 2 or 1), "switched-off Shock was removed, or active Shock was not merged")
+	for _,v in ipairs(list) do
+		expect(v, v == old and {label=disabled, isactive=0} or {label=penalty(active == 0 and 3 or 4), isactive=1})
+	end
+end
+shock(orc, 14, 2)
+
 local immune = EffectManager.addEffectByTable(orc, {sName="High Pain Threshold; HT(knockdown): +3; IMMUNE(shock)", sExpiration="perm", bSkipAnnounce=true})
 InjuryManager.applyShock(orc, 3)
 assert(#effects(orc, "Shock") == 1, "existing Shock stays when immunity stops more")

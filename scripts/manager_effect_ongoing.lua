@@ -18,10 +18,6 @@ local function getAppliedEffectNodes(rActor)
 	return tNodes;
 end
 
-local function isGlobalEffect(nodeEffect)
-	return DB.getPath(DB.getParent(nodeEffect)) == CombatManager.CT_EFFECT_PARENT;
-end
-
 --
 -- Start of a turn
 --
@@ -132,10 +128,8 @@ end
 -- Each time an effect is used
 --
 
-local function sendParts(rActor, nodeEffect, tParts)
-	if #tParts == 0 then
-		return;
-	elseif Session.IsHost then
+local function sendParts(rSource, rTarget, rActor, nodeEffect, tParts)
+	if Session.IsHost then
 		EffectOngoingManager.performAction(buildAction(rActor, nodeEffect, tParts));
 		return;
 	end
@@ -143,23 +137,41 @@ local function sendParts(rActor, nodeEffect, tParts)
 	for _,tCompData in ipairs(tParts) do
 		table.insert(tText, tCompData.original);
 	end
-	Comm.deliverOOBMessage({ type = OOB_MSGTYPE_EFFECTPARTS, sActor = ActorManager.getCTNodeName(rActor), sEffect = DB.getPath(nodeEffect), sParts = table.concat(tText, ";") }, "");
+	RequestManager.sendApplication(rSource, rTarget, {
+		type = OOB_MSGTYPE_EFFECTPARTS, sActor = ActorManager.getCTNodeName(rActor),
+		sEffect = DB.getPath(nodeEffect), sParts = table.concat(tText, ";"),
+	});
 end
 
 function handleParts(msgOOB)
-	local nodeEffect = DB.findNode(msgOOB.sEffect or "");
-	if not nodeEffect then
+	local rSource, rTarget = RequestManager.acceptApplication(msgOOB);
+	if not rSource or type(msgOOB.sEffect) ~= "string" or type(msgOOB.sParts) ~= "string" then
+		return;
+	end
+	local rActor, rOther = rSource, rTarget;
+	if ActorManager.getCTNodeName(rSource) ~= msgOOB.sActor then
+		rActor, rOther = rTarget, rSource;
+	end
+	if not rActor or ActorManager.getCTNodeName(rActor) ~= msgOOB.sActor then
+		return;
+	end
+	local nodeEffect;
+	for _,node in ipairs(getAppliedEffectNodes(rActor)) do
+		if DB.getPath(node) == msgOOB.sEffect then
+			nodeEffect = node;
+			break;
+		end
+	end
+	if not nodeEffect or DB.getValue(nodeEffect, "isactive", 0) ~= 1 then
 		return;
 	end
 	local tUsed, tParts = EffectManager.parseEffect(msgOOB.sParts), {};
-	for _,sPart in ipairs(EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))) do
-		local tCompData = EffectManager.parseEffectCompSimple(sPart);
-		if (tCompData.sTiming == EffectSyntaxManager.TIMING_USE) and StringManager.contains(tUsed, tCompData.original) then
+	for _,tCompData in ipairs(getDueParts(rActor, nodeEffect, EffectSyntaxManager.TIMING_USE, rOther)) do
+		if StringManager.contains(tUsed, tCompData.original) then
 			table.insert(tParts, tCompData);
 		end
 	end
-	local nodeBearer = isGlobalEffect(nodeEffect) and CombatManager.getCTFromNode(msgOOB.sActor or "");
-	EffectOngoingManager.performAction(buildAction(ActorManager.resolveActor(nodeBearer or DB.getChild(nodeEffect, "...")), nodeEffect, tParts));
+	EffectOngoingManager.performAction(buildAction(rActor, nodeEffect, tParts));
 end
 
 local function isRollCounted(rActor, nodeEffect, tCompData, tRoll)
@@ -171,31 +183,43 @@ local function isRollCounted(rActor, nodeEffect, tCompData, tRoll)
 			EffectSyntaxManager.matchGroups(tCompData.tGroups, tRoll.tDescriptorSet, tRoll.bSelf);
 end
 
-local function applyUses(rActor, tRoll)
+local function collectUses(tCharges, rActor, tRoll)
 	for _,nodeEffect in ipairs(rActor and getAppliedEffectNodes(rActor) or {}) do
-		if DB.getValue(nodeEffect, "isactive", 0) == 1 then
+		if DB.getValue(nodeEffect, "isactive", 0) == 1 and not EffectUseManager.isHeld(nodeEffect) then
 			local tParts = {};
 			for _,tCompData in ipairs(getDueParts(rActor, nodeEffect, EffectSyntaxManager.TIMING_USE, tRoll.rOther)) do
 				if isRollCounted(rActor, nodeEffect, tCompData, tRoll) then
 					table.insert(tParts, tCompData);
 				end
 			end
-			sendParts(rActor, nodeEffect, tParts);
+			if #tParts > 0 then
+				table.insert(tCharges, { rActor = rActor, nodeEffect = nodeEffect, tParts = tParts });
+			end
 		end
 	end
 end
 
-function applyRollUses(rSource, rTarget, tUses, tDescriptors, bSuccessRoll)
+function getRollCharges(rSource, rTarget, tUses, tDescriptors, bSuccessRoll)
+	local tCharges = {};
 	local tDescriptorSet = EffectSyntaxManager.buildDescriptorSet(tDescriptors);
 	for _,sWord in ipairs(EffectSyntaxManager.HURT_WORDS) do
 		if tDescriptorSet.tKeywords[sWord] then
-			return;
+			return tCharges;
 		end
 	end
 	local bSelf = ActorManager.isEqual(rSource, rTarget);
-	applyUses(rSource, { rOther = rTarget, tUses = tUses, tDescriptorSet = tDescriptorSet, bSuccessRoll = bSuccessRoll, bSelf = bSelf });
+	collectUses(tCharges, rSource, { rOther = rTarget, tUses = tUses, tDescriptorSet = tDescriptorSet, bSuccessRoll = bSuccessRoll, bSelf = bSelf });
 	if not bSelf then
-		applyUses(rTarget, { rOther = rSource, tUses = tUses });
+		collectUses(tCharges, rTarget, { rOther = rSource, tUses = tUses });
+	end
+	return tCharges;
+end
+
+function applyRollCharges(rSource, rTarget, tCharges, tEffects)
+	for _,tCharge in ipairs(tCharges) do
+		if not tEffects or tEffects[tCharge.nodeEffect] then
+			sendParts(rSource, rTarget, tCharge.rActor, tCharge.nodeEffect, tCharge.tParts);
+		end
 	end
 end
 
@@ -206,8 +230,11 @@ end
 local function rollTotals(tAction, tParts, fnDone)
 	local tPending = { tAction = tAction, tParts = tParts, fnDone = fnDone, nWaiting = 0 };
 	for _,tPart in ipairs(tParts) do
-		tPart.nTotal = tPart.mod;
-		tPending.nWaiting = tPending.nWaiting + ((#tPart.dice > 0) and 1 or 0);
+		if #tPart.dice > 0 then
+			tPending.nWaiting = tPending.nWaiting + 1;
+		else
+			tPart.nTotal = tPart.mod;
+		end
 	end
 	if tPending.nWaiting == 0 then
 		fnDone(tAction);
@@ -230,10 +257,11 @@ end
 
 local function storePartTotal(sPending, nPart, nTotal)
 	local tPending = _tPendingTotals[sPending];
-	if not tPending then
+	local tPart = tPending and tPending.tParts[nPart];
+	if not tPart or tPart.nTotal ~= nil then
 		return;
 	end
-	tPending.tParts[nPart].nTotal = nTotal;
+	tPart.nTotal = nTotal;
 	tPending.nWaiting = tPending.nWaiting - 1;
 	if tPending.nWaiting <= 0 then
 		_tPendingTotals[sPending] = nil;
@@ -309,18 +337,18 @@ function onEffectDiceRoll(_, rTarget, rRoll)
 	RollPresentationManager.present("effect dice", outputEffectDiceMessage, rTarget, rRoll, bPrivateResult);
 
 	if rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_HIT then
-		EffectManagerGURPS4e.storeHitEffectDice(rRoll.sDamageNode or "", rRoll.sEffectKey or "", nTotal);
+		EffectManagerGURPS4e.storeHitEffectDice(rRoll.sDamageNode or "", rRoll.sEffectKey or "", nTotal, rRoll.sEffectAttempt);
 	elseif rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_PART then
 		storePartTotal(rRoll.sPending or "", tonumber(rRoll.nPart) or 0, nTotal);
 	end
 end
 
 local function isEffectDicePending(sPending)
-	local nSince = _tPendingEffectDice[sPending];
-	if not nSince then
+	local tAttempt = _tPendingEffectDice[sPending];
+	if not tAttempt then
 		return false;
 	end
-	if (os.time() - nSince) > EFFECTDICE_TIMEOUT then
+	if (os.time() - tAttempt.nAt) > EFFECTDICE_TIMEOUT then
 		_tPendingEffectDice[sPending] = nil;
 		return false;
 	end
@@ -336,8 +364,13 @@ local function getStoredEffectDice(nodeDamage, sKey)
 	return nil;
 end
 
-function storeHitEffectDice(sDamagePath, sKey, nRoll)
-	_tPendingEffectDice[sDamagePath .. "|" .. sKey] = nil;
+function storeHitEffectDice(sDamagePath, sKey, nRoll, sAttempt)
+	local sPending = sDamagePath .. "|" .. sKey;
+	local tAttempt = _tPendingEffectDice[sPending];
+	if not tAttempt or tAttempt.sId ~= sAttempt then
+		return;
+	end
+	_tPendingEffectDice[sPending] = nil;
 	local nodeDamage = (sDamagePath ~= "") and DB.findNode(sDamagePath) or nil;
 	if not nodeDamage or getStoredEffectDice(nodeDamage, sKey) then
 		return;
@@ -378,11 +411,13 @@ function requestHitEffectDice(nodeDamage, rTarget, tMissing)
 		local sKey = EffectManagerGURPS4e.getEffectCompKey(tComp);
 		local sPending = sDamagePath .. "|" .. sKey;
 		if not isEffectDicePending(sPending) and not getStoredEffectDice(nodeDamage, sKey) then
-			_tPendingEffectDice[sPending] = os.time();
+			local sAttempt = RequestManager.nextId();
+			_tPendingEffectDice[sPending] = { nAt = os.time(), sId = sAttempt };
 			EffectManagerGURPS4e.throwEffectDice(rTarget, tComp, 0, {
 				sEffectRoll = EffectManagerGURPS4e.EFFECTDICE_HIT,
 				sDamageNode = sDamagePath,
 				sEffectKey = sKey,
+				sEffectAttempt = sAttempt,
 				bPrivateResult = bPrivateDice,
 			});
 		end

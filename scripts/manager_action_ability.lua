@@ -115,6 +115,7 @@ function onRoll(rSource, rTarget, rRoll)
 	end
 
 	local nTotal, nTarget = RollPresentationManager.present("ability", outputAbilityMessage, rSource, rTarget, rRoll);
+	ActionsManagerGURPS4e.commitRollUses(rRoll);
 	if rRoll.sGurpsPartyCheck then
 		if not nTotal then
 			nTotal, nTarget = ActionsManagerGURPS4e.getCheckValues(rRoll);

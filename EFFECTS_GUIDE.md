@@ -349,7 +349,7 @@ Use `then` to name pools in order. `COST: 5 "Power Stone" then fp` empties the s
 
 Write the damage as you would on a weapon, including an armor divisor, as in `TAKEDMG: 1d(2) imp`. The hit waits in the CT like any other.
 
-- **Damage type.** One is required. Put your own damage word in quotes, as in `TAKEDMG: 1d "silver"` or `TAKEDMG: 1d burn "holy"`. `DR("silver")`, `VULN("silver")` and `IMMUNE("silver")` then match it. On its own, such a word does ordinary HP damage with no wounding modifier.
+- **Damage type.** One is required. Put your own damage word in quotes, as in `TAKEDMG: 1d "silver"` or `TAKEDMG: 1d burn "holy"`. `DR("silver")`, `VULN("silver")` and `IMMUNE("silver")` then match it. On its own, such a word does ordinary HP damage with no wounding modifier. Even `"cut"` is a name. Only unquoted `cut` gives cutting damage.
 - **Several hits.** Separate them with commas, as in `TAKEDMG: 1d cut, 1d burn on turn`. Each one is rolled and resisted on its own.
 
 `TAKEDMG: 1 fat on turn` is a fatigue attack that DR and immunity can stop. `COST: 1 fp on turn` is a loss that they cannot.
@@ -447,7 +447,7 @@ The **Apply** setting controls how often the effect can be used. An effect can r
 - **Apply Each Once** spends each matching part separately.
 - **Once per turn**, **Once per round** and **Twice per round** limit uses within that interval.
 
-Previewing a roll spends nothing, and one roll spends at most one use of each effect. In the CT damage window, limited-use effects are spent when you click **Apply**. Limited-use `@DMG` dice roll there for each affected hit. Other eligible `@DMG` dice can join the original damage roll.
+A roll spends at most one use of each effect when it resolves. The first roll reserves the use, so a second roll made before those dice land gets nothing from the effect. A contest waiting for an answer keeps its reservation too. Previews, cancelled manual rolls and dismissed contests spend no uses and trigger no `on use` parts, and cancelling frees the reserved use for the next roll. In the CT damage window, limited-use effects are spent when you click **Apply**. Limited-use `@DMG` dice roll there for each affected hit. Other eligible `@DMG` dice can join the original damage roll.
 
 ## Presets
 

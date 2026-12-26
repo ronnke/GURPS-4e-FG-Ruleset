@@ -139,29 +139,33 @@ function notifyApply(rSource, rTarget, rRoll, nTotal)
 	if not rTarget then
 		return;
 	end
-	Comm.deliverOOBMessage({
+	local sLabel = ActionsManagerGURPS4e.getRollLabel(rRoll);
+	local bPrivate = ActionsManagerGURPS4e.isRollSecret(rRoll);
+	if Session.IsHost then
+		ActionPool.apply(rSource, rTarget, rRoll.sType, nTotal, rRoll.sPools, sLabel, bPrivate);
+		return;
+	end
+	RequestManager.sendApplication(rSource, rTarget, {
 		type = ActionPool.OOB_MSGTYPE_APPLYPOOL,
-		sSourceNode = ActorManager.getCreatureNodeName(rSource),
-		sTargetNode = ActorManager.getCreatureNodeName(rTarget),
 		sKind = rRoll.sType,
 		nTotal = tostring(nTotal),
 		sPools = rRoll.sPools,
-		sLabel = ActionsManagerGURPS4e.getRollLabel(rRoll),
-		sPrivateResult = ActionsManagerGURPS4e.isRollSecret(rRoll) and "1" or "0",
-	}, "");
+		sLabel = sLabel,
+		sPrivateResult = bPrivate and "1" or "0",
+	});
 end
 
 function handleApply(msgOOB)
-	local rTarget = ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sTargetNode);
-	if rTarget and ActionPool.isPoolType(msgOOB.sKind) then
-		ActionPool.apply(ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sSourceNode), rTarget, msgOOB.sKind, msgOOB.nTotal,
-			msgOOB.sPools, msgOOB.sLabel, msgOOB.sPrivateResult == "1");
+	local rSource, rTarget = RequestManager.acceptApplication(msgOOB);
+	if rTarget and ActionPool.isPoolType(msgOOB.sKind) and type(msgOOB.sPools) == "string"
+			and type(msgOOB.sLabel) == "string" then
+		ActionPool.apply(rSource, rTarget, msgOOB.sKind, msgOOB.nTotal, msgOOB.sPools, msgOOB.sLabel, msgOOB.sPrivateResult ~= "0");
 	end
 end
 
 function apply(rSource, rTarget, sType, nTotal, sPools, sLabel, bPrivateResult)
 	nTotal = tonumber(nTotal) or -1;
-	if not (nTotal >= 0 and nTotal < math.huge) then
+	if not (nTotal >= 0 and nTotal % 1 == 0) then
 		return false;
 	end
 	local sText = string.format("%.0f %s", nTotal, sPools or "");

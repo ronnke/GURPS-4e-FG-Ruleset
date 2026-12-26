@@ -56,7 +56,7 @@ function getInjuryPools(sDamageType)
 	local tPools = { HP = false, FP = false, CP = false };
 	local bAffliction = false;
 
-	for _,sType in ipairs(StringManagerGURPS4e.splitDamageTypes(sDamageType or "")) do
+	for _,sType in ipairs(StringManagerGURPS4e.getDamageKeywords(sDamageType or "")) do
 		sType = sType:lower();
 		if sType == "fat" then
 			tPools.FP = true;
@@ -160,7 +160,7 @@ local function roundInjury(nInjury, sRound)
 end
 
 local function getKnockback(nDamage, bDouble, nST, nHP)
-	local nResistance = math.max(3, (nST > 0) and nST or nHP) - 2;
+	local nResistance = math.max(1, (nST or 0) > 0 and (nST - 2) or nHP);
 	return math.floor((bDouble and (nDamage * 2) or nDamage) / nResistance);
 end
 
@@ -202,7 +202,7 @@ end
 
 function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	local sHitLocation, sInjuryTolerance = tHit.sHitLocation, tHit.sInjuryTolerance;
-	local tTypes = StringManagerGURPS4e.splitDamageTypes(tHit.sDamageType);
+	local tTypes = StringManagerGURPS4e.getDamageKeywords(tHit.sDamageType);
 	local tIs = {};
 	for _,sType in ipairs(tTypes) do
 		tIs[sType] = true;
@@ -270,7 +270,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	end
 
 	local nKnockback = 0;
-	if not tIs.nkb and ((tIs.cr and (nDamage > 0)) or (tIs.cut and (not bInjured or (nBluntTrauma > 0)))) then
+	if not tIs.nkb and ((tIs.cr and (nDamage > 0)) or (tIs.cut and nPenetrating == 0)) then
 		nKnockback = getKnockback(nDamage, tIs.dkb, tHit.nST, tHit.nHP);
 	end
 
@@ -481,7 +481,7 @@ local function getDefenseDR(nodeDefense, sDamageType)
 		return nFirst, false;
 	end
 
-	local tDamageTypes = StringManagerGURPS4e.splitDamageTypes(sDamageType:lower());
+	local tDamageTypes = StringManagerGURPS4e.getDamageKeywords(sDamageType:lower());
 	local nOther = 0;
 	for i,tEntry in ipairs(tEntries) do
 		if coversDamageType(tEntry, tDamageTypes) then
@@ -543,9 +543,14 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, b
 		return tResult;
 	end
 
-	local tTypeDescriptors = StringManagerGURPS4e.splitDamageTypes(sDamageType or "");
+	local tNames = {};
+	local tTypeDescriptors = StringManagerGURPS4e.splitDamageTypes(sDamageType or "", tNames);
+	tTypeDescriptors.tNames = tNames;
 	tAttack = tAttack or {};
 	local tDescriptors = { sHitLocation or "", tAttack.sAttackType or "", tNames = { tAttack.sWeapon or "", tAttack.sMode or "" } };
+	for _,sName in ipairs(tNames) do
+		table.insert(tDescriptors.tNames, sName);
+	end
 	for _,sDescriptor in ipairs(tTypeDescriptors) do
 		table.insert(tDescriptors, sDescriptor);
 	end
@@ -936,7 +941,7 @@ function applyShock(rActor, nInjury)
 	end
 
 	local nGMOnly = 0;
-	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, InjuryManager.SHOCK_EFFECT)) do
+	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, InjuryManager.SHOCK_EFFECT, true)) do
 		for _,sComp in ipairs(EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))) do
 			local tCompData = EffectManager.parseEffectCompSimple(sComp);
 			if tCompData.type == EffectManagerGURPS4e.TAG_CHECK then
@@ -950,7 +955,7 @@ function applyShock(rActor, nInjury)
 	nShock = math.min(nShock, InjuryManager.SHOCK_MAX);
 
 	EffectManagerGURPS4e.addAutoEffect(rActor,
-		string.format("%s; %s-%d", InjuryManager.SHOCK_EFFECT, DataCommon.DX_IQ_PENALTY, nShock),
+		string.format("%s; %s-%d; STACK", InjuryManager.SHOCK_EFFECT, DataCommon.DX_IQ_PENALTY, nShock),
 		EffectManagerGURPS4e.EXPIRATION_DECENDNEXT, nGMOnly);
 end
 

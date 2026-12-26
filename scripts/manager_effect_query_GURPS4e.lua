@@ -76,6 +76,14 @@ function hasQueriedPart(tEffectData, tCheckData)
 	return false;
 end
 
+local function isIgnoringUses(tCheckData)
+	return tCheckData.bIgnoreExpire or (tCheckData.tTagOptions and tCheckData.tTagOptions.bIgnoreExpire);
+end
+
+function isPartHeld(tEffectData, tCheckData)
+	return not isIgnoringUses(tCheckData) and EffectUseManager.isHeld(tEffectData.node, tCheckData.nCompCheck);
+end
+
 function checkPartCondition(tCompData, tEffectData, tCheckData)
 	local tCondition = tCompData and tCompData.tCondition;
 	if not tCondition or not isQueriedPart(tCompData, tCheckData) then
@@ -158,7 +166,7 @@ end
 --
 
 function recordUses(tCheckData, tUses)
-	if tCheckData.bIgnoreExpire or (tCheckData.tTagOptions and tCheckData.tTagOptions.bIgnoreExpire) then
+	if isIgnoringUses(tCheckData) then
 		return;
 	end
 	local sActor = ActorManager.getCTNodeName(tCheckData.rActor);

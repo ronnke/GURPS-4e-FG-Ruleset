@@ -1184,12 +1184,32 @@ do
 	stale.roll.nTotal = 11
 	seq.onStepResolved(a, nil, stale.roll)
 	idle()
-	open(10)
-	local cancelled = table.remove(thrown, 1).roll
-	ActionContest.cancel(cancelled.sGurpsContest)
-	cancelled.nTotal = 12
-	seq.onStepResolved(a, nil, cancelled)
-	idle()
+	do
+		local effects = EffectManagerGURPS4e
+		local oldEffects, oldSpend, spent = effects.getEffectComps, effects.spendUses, 0
+		local ward = node(a.path .. ".effects.id-contest", {label="Ward", isactive=1})
+		effects.getEffectComps = function(actor, tag, descriptors, other, options)
+			if actor == a and options and options.tUses and not options.bIgnoreExpire then
+				options.tUses[ward] = {tParts={[1]=true}, tActors={[a.path]=true}}
+			end
+			return oldEffects(actor, tag, descriptors, other, options)
+		end
+		effects.spendUses = function(uses) if uses[ward] then spent = spent+1 end end
+		open(10)
+		local cancelled = table.remove(thrown, 1).roll
+		assert(cancelled.sGurpsEffectUse and spent==0)
+		ActionContest.cancel(cancelled.sGurpsContest)
+		cancelled.nTotal = 12
+		seq.onStepResolved(a, nil, cancelled)
+		ActionsManagerGURPS4e.commitRollUses(cancelled)
+		assert(spent==0, "cancelled contest spent a limited effect")
+		idle()
+		open(10)
+		oppose(12)
+		assert(spent==1, "accepted opposing dice did not spend the effect once")
+		finish("success", "Won; DX: -3; DR: 3", 3)
+		effects.getEffectComps, effects.spendUses = oldEffects, oldSpend
+	end
 	print("PASS contests reject wrong target counts, missing checks, branch and contest edits, deleted combatants and cancelled dice")
 	contest.expression, win.durationexpr = "mind shield", "[MOV^/2]"
 	local skill = node(a.path .. ".abilities.skilllist.id-resist", {name="Mind Shield", level=14})
@@ -1857,6 +1877,20 @@ do
 				assert(not response.secret and not summary.secret and not recipients[summary], "hidden GM dice hid the player's response")
 			end
 			OptionsManager.isOption = oldOption
+			do
+				contest.contestmod = -10
+				local msg = offer()
+				assert(msg.sScore=="2")
+				thrown[1].roll.aDice={{value=1},{value=1},{value=1}}
+				step("ability",defender,3)
+				gm()
+				deliver()
+				flush()
+				assert(messages[#messages-1].text:find("Critical Success",1,true), messages[#messages-1].text)
+				assert(finish("success","Won; DX: -5; DR: 5",3,nil,defender).tOpposing.bSuccess)
+				contest.contestmod = 0
+				print("PASS a player contest response below 3 is involuntary in chat")
+			end
 			print("PASS player On and Off control opposing rolls independently of GM dice visibility")
 			sync("off")
 			options.gm = "prompt"
@@ -1864,7 +1898,7 @@ do
 				local row = held()
 				local function ordinary(...)
 					local roll = rollSheet(...)
-					assert(#thrown==1 and not roll.sGurpsContest, "an unrelated roll answered the contest")
+					assert(#thrown==1 and not roll.sGurpsContest, "an ordinary roll answered the contest")
 					table.remove(thrown)
 				end
 				ordinary("ATTRIBUTE","HT",12)
@@ -1911,6 +1945,130 @@ do
 				assert(dismiss()==second.path)
 				hostRoll()
 				print("PASS held contests answer oldest first and stay with the GM when the player leaves")
+
+				do
+					local release
+					local addHandler, register = User.addEventHandler, OptionsManager.registerCallback
+					User.addEventHandler = function(event, fn)
+						assert(event=="onIdentityActivation")
+						release = fn
+					end
+					OptionsManager.registerCallback = noop
+					player()
+					ActionContest.onTabletopInit()
+					gm()
+					User.addEventHandler, OptionsManager.registerCallback = addHandler, register
+					assert(deliver().type=="gurpscontestuser")
+					local function identity(id, active, disconnect)
+						if id == "id-2" then identities.Jo = active and {id} or {} end
+						player()
+						release(id,"Jo",active)
+						gm()
+						if disconnect then userEvents.onLogin("Jo",active) end
+						userEvents.onIdentityActivation(id,"Jo",active)
+					end
+					for _,disconnect in ipairs({false,true}) do
+						local first, second = held(), held()
+						identity("id-9",false)
+						throwSheet(3,3,4)
+						assert(deliver().sId==first.path, "releasing another PC withdrew the offer")
+						flush()
+						finish("success","Won; DX: -3; DR: 5",2,nil,defender)
+
+						first = held()
+						identity("id-2",false,disconnect)
+						ordinary("ATTRIBUTE","Will",12)
+						assert(rows[first.path] and rows[second.path], "releasing the PC lost a waiting contest")
+						idle()
+						identity("id-9",true)
+						idle()
+						local offers = {}
+						local read = DB.getOwner
+						identity("id-2",true,disconnect)
+						if disconnect then DB.getOwner = function() return "" end end -- the PC reaches the client after the offer
+						player()
+						while outgoing[1] do
+							gm()
+							local msg = pop(ContestPromptManager.PROMPT,"Jo")
+							player()
+							assert(msg.sRollMode==ActionContest.MODE_HOLD and msg.sOpponent=="Mage" and msg.sScore=="12")
+							handlers[msg.type](msg)
+							handlers[msg.type](msg)
+							table.insert(offers,msg.sId)
+						end
+						gm()
+						DB.getOwner = read
+						assert(#offers==2 and offers[1]==second.path and offers[2]==first.path and not window)
+						for _,row in ipairs({second,first}) do
+							throwSheet(3,3,4)
+							assert(deliver().sId==row.path and not rows[row.path])
+							flush()
+							finish("success","Won; DX: -3; DR: 5",2,nil,defender)
+						end
+						ordinary("ATTRIBUTE","Will",12)
+						idle()
+					end
+					print("PASS releasing the PC or disconnecting leaves held contests waiting, and the player can answer them after coming back")
+
+					do
+						local pending = held()
+						identity("id-2",false)
+						records[pc.ct].hidden = true
+						identity("id-2",true)
+						assert(not next(outgoing) and rows[pending.path], "hidden opponent was offered to the player")
+						records[pc.ct].hidden = nil
+						clickRow(contest_tracker_clear,pending)
+						dismiss()
+						print("PASS a newly hidden opponent keeps a held contest with the GM")
+					end
+
+					local row = held()
+					throwSheet(3,3,4)
+					local delayed = pop(ContestPromptManager.REPLY,"")
+					identity("id-2",false)
+					identity("id-2",true)
+					local retry = pop(ContestPromptManager.PROMPT,"Jo")
+					assert(retry.sOffer and retry.sOffer ~= delayed.sOffer)
+					local sent = #outgoing
+					identity("id-2",true)
+					assert(#outgoing==sent, "duplicate activation replaced the live offer")
+					handlers[delayed.type](delayed)
+					assert(rows[row.path], "a delayed answer settled the reissued contest")
+					clickRow(contest_tracker_clear,row)
+					dismiss()
+					row = held()
+					local function launch()
+						assert(rollSheet("ATTRIBUTE","Will",12).sGurpsContest==row.path)
+						return table.remove(thrown).roll
+					end
+					local function land(roll, a, b, c)
+						roll.aDice = {{value=a},{value=b},{value=c}}
+						player()
+						ContestPromptManager.onResult(defender,roll)
+						gm()
+					end
+					local old = launch()
+					identity("id-2",false)
+					identity("id-2",true)
+					local offer = pop(ContestPromptManager.PROMPT,"Jo")
+					player()
+					handlers[offer.type](offer)
+					gm()
+					local new = launch()
+					player()
+					ActionContest.cancel(old.sGurpsContest,old.nGurpsOffer)
+					assert(ActionContest.isRolling(new.sGurpsContest,new.nGurpsOffer))
+					gm()
+					land(old,1,1,1)
+					assert(#outgoing==0 and rows[row.path], "dice thrown before releasing the PC answered the new offer")
+					land(new,3,3,4)
+					local answer = deliver()
+					assert(answer.sId==row.path and answer.sDice=="334" and not rows[row.path])
+					flush()
+					finish("success","Won; DX: -3; DR: 5",2,nil,defender)
+					idle()
+					print("PASS dice thrown before the player released the PC cannot answer the contest offered again")
+				end
 
 				local older, newer = held(), held()
 				local function drop(target, actor, ...)
@@ -3932,10 +4090,20 @@ do
 		entry.setData(roll, nil, {})
 		return entry
 	end
+	local actions, freed = ActionsManagerGURPS4e, 0
+	local discard = actions.discardRollUses
+	do
+		local discarded = {}
+		actions.discardRollUses = function(id) discarded[id] = true end
+		manualEntry({sType="ability", sGurpsEffectUse="cancelled"}).closeEntry()
+		manualEntry({sType="ability", sGurpsEffectUse="submitted"}).processOK()
+		assert(discarded.cancelled and not discarded.submitted)
+		actions.discardRollUses = function() freed = freed + 1 end
+	end
 	begin({restore, burn})
 	player(manualEntry(throw(request())).closeEntry)
 	answer(take("dice", ""))
-	assert(#log == 0)
+	assert(#log == 0 and freed == 1, "a stopped throw kept its effects reserved")
 	settled()
 	begin({restore})
 	local submitted = manualEntry(throw(request()))
@@ -3956,8 +4124,10 @@ do
 	begin({restore, burn})
 	local cleared = land(throw(request()), 3)
 	core.clearAllActionQueues()
+	freed = 0
 	answer(cleared)
-	assert(#log == 0)
+	assert(#log == 0 and freed == 1, "a cleared throw kept its effects reserved")
+	actions.discardRollUses = discard
 	settled()
 	begin({burn, restore}, {a, b})
 	local kept, gone = request(), request()
@@ -5039,20 +5209,26 @@ do
 	a.hidden = nil
 	assert(not ActionPool.apply(pc, b, "cost", 9, "cp", "Cast", false) and not notices[3].private)
 	assert(not ActionPool.apply(pc, b, "cost", 9, "cp", "Cast", true) and notices[4].private)
-	for _,change in ipairs({{"nTotal", "-3"}, {"nTotal", "nan"}, {"nTotal", "1e999"}, {"nTotal", "x"}, {"sPools", "mana"}, {"sPools", ""}, {"sPools", "fp on turn"}, {"sKind", "damage"}, {"sTargetNode", "gone"}}) do
-		local message = {type="applypool", sSourceNode=pc.path, sTargetNode=pc.path, sKind="cost", nTotal="2", sPools="fp", sLabel="Cast", sPrivateResult="0"}
+	local function poolMessage()
+		local id = seq.getCombatantId(ActorManager.getCTNodeName(pc))
+		return {type="applypool", sUser="Pat", sRequestID=RequestManager.nextId(), sSourceID=id, sTargetID=id,
+			sSourceNode=pc.path, sTargetNode=pc.path, sKind="cost", nTotal="2", sPools="fp", sLabel="Cast", sPrivateResult="0"}
+	end
+	for _,change in ipairs({{"sSourceNode", "gone"}, {"sUser", "Lee"}, {"sRequestID", ""}, {"sTargetID", "retired"}, {"nTotal", "1.2"}, {"nTotal", "-3"}, {"nTotal", "nan"}, {"nTotal", "1e999"}, {"nTotal", "x"}, {"sPools", "mana"}, {"sPools", ""}, {"sPools", "fp on turn"}, {"sKind", "damage"}, {"sTargetNode", "gone"}}) do
+		local message = poolMessage()
 		message[change[1]] = change[2]
 		reset()
 		handlers.applypool(message)
 		assert(levels[pc].FP == 10, change[1] .. " " .. change[2])
 	end
 	Session.IsHost = false
-	local message = {type="applypool", sSourceNode=pc.path, sTargetNode=pc.path, sKind="cost", nTotal="2", sPools="fp", sLabel="Cast", sPrivateResult="0"}
+	local message = poolMessage()
 	handlers.applypool(message)
 	assert(levels[pc].FP == 10)
 	Session.IsHost = true
 	handlers.applypool(message)
-	assert(levels[pc].FP == 8)
+	handlers.applypool(message)
+	assert(levels[pc].FP == 8, "manual cost must apply exactly once")
 	print("PASS pool changes stay private with hidden combatants and invalid or misdirected messages change nothing")
 
 	assert(not ActionPool.getRoll("gain", "New", "", "2"), "a gain names its pool")

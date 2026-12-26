@@ -26,7 +26,7 @@ Managers that extend a CoreRPG manager end in `GURPS4e`. Others have plain names
 | Rules data | DataCommon, GameSystem, LibraryDataGURPS4e, OptionsGURPS4e | Tables, constants, record types and options |
 | Effects | EffectManagerGURPS4e | Public entry point, CoreRPG registration, add and remove decisions, privacy |
 | | EffectSyntaxManager | Reading one part of an effect: tag, bracket filters, own condition, pools, timing and mistakes. Keyword lists and filter matching |
-| | EffectAmountManager, EffectQueryManagerGURPS4e, EffectDurationManager, EffectOngoingManager | Amounts and rounding, lookups and conditions, time units, `COST`, `GAIN` and `TAKEDMG` |
+| | EffectAmountManager, EffectQueryManagerGURPS4e, EffectDurationManager, EffectUseManager, EffectOngoingManager | Amounts and rounding, lookups and conditions, time units, reserved uses, `COST`, `GAIN` and `TAKEDMG` |
 | | EffectPresetManager, EffectBuilderManager | Built-in effects and the builder |
 | Rolls | ActionsManagerGURPS4e, RollableManager, RollPresentationManager, DisabledRollManager | Success rolls, targeting, controls and previews, safe chat output, disabled rolls |
 | | ActionGeneral, ActionAbility, ActionMelee, ActionRanged, ActionDefense, ActionDamage, ActionPool, ActionReaction, ActionInitiative | One roll type each |
@@ -127,12 +127,12 @@ A Contest makes one copy of the opening roll per opponent, each a separate use. 
 
 The GM answers in the combat tracker, and players answer in one shared dialog run by `ContestPromptManager`. It serves defenses, damage, injury rolls and contests, one at a time in arrival order.
 
-Every request has an ID that is used once. Clients remember answered and withdrawn IDs, so a repeated or late offer cannot reopen a prompt. The host withdraws requests when a combatant leaves, an owner disconnects or an option changes.
+Every request has an ID that is used once. Clients remember answered and withdrawn IDs, so a repeated or late offer cannot reopen a prompt. The exceptions are held contests and open injury prompts when the client releases the PC. `ContestPromptManager.releaseMatching` forgets their IDs so they can be offered again. The host withdraws requests when a combatant leaves, an owner disconnects or an option changes.
 
 When a connected player's option is Off, the roll mode is `hold`, and the host adds the tracker row without a prompt.
 
-- **Injury.** The row's data is shared, so the player's sheet roll and dialog can find it. Only the GM's tracker shows it, and only the host can remove it.
-- **Contest.** Rows are host-only, so the host also sends `gurpscontestprompt` with `sRollMode` set to `hold`, using the row's path as the ID.
+- **Injury.** The row's data is shared, so the player's sheet roll and dialog can find it. Only the GM's tracker shows it, and only the host can remove it. A row marked `held` never opens a dialog.
+- **Contest.** Rows are host-only, so the host also sends `gurpscontestprompt` with `sRollMode` set to `hold`, using the row's path as the ID. When a player releases the PC, the client forgets the offer and the host retires its `sOffer` token. On activation the host checks ownership, the original participants and visibility before sending a new token for the same row. The client checks `nGurpsOffer` on dice and manual cancellations. The host checks the echoed `sOffer` on replies.
 - **Sheet rolls.** `ActionsManagerGURPS4e.answerWaitingCheck` offers a single ability roll to `InjuryRollPendingManager.answerFromSheet`, then `ActionContest.answerFromSheet`. It skips party rolls and rolls that already belong to a sequence or contest. `onPostTargeting` calls it for every roll, and `AbilitySequenceManager.start` calls it before a sequence begins. A match replaces the roll with the waiting check's own roll before modifiers apply, so effects are never spent twice.
 - **Loose dice.** `ActionGeneral.onRoll` offers every `dice` roll to `ContestPromptManager.answerFromDice`, which sends a player's 3d6 and its modifier as the reply to a contest against a fixed number. The host adds the modifier to the score, recalculates the opening cap and the Regular Contest adjustment, then shows the check, so the loose roll is not shown as well.
 - **Drops.** The prompt list handles `onDrop` and passes the drop to the visible row. A handler returns nothing for a drop it does not want, so the tracker still receives attacks, damage and effects.
@@ -151,10 +151,15 @@ CoreRPG passes a message to its handler without a verified sender, so every fiel
 | `gurpsdefenseprompt`, `gurpsdamageprompt` | Host to player. Offers a defense or damage roll. |
 | `gurpsdamageresult` | Player to host. Damage for one component of one hit. |
 | `gurps_drop_attack_result` | Player to host. An attack result dropped on a defender. |
-| `injuryrollthrow`, `injuryrollresult` | Injury roll offer and answer |
+| `injuryrollthrow`, `injuryrollresult` | Injury roll offer and answer. The host derives the outcome from the kind, reported 3d6 total and effective score. |
 | `injuryrollfocus` | Offers a pending injury roll to the player's dialog |
 | `injuryrollaction`, `injuryrollrelease` | Holds a player's action for consciousness, then releases or cancels it |
 | `applydmg`, `applypool`, `applyinit` | Player to host. Ordinary damage, a Cost or Gain used outside a sequence, and initiative. |
+| `gurpseffectparts` | Player to host. Identifies the bearer and the active parts used on one roll. |
+| `gurpstoweruses` | Host to player. Reports whether a tower roll resolved so its originating client can spend or release the matching uses. |
+| `gurpseffecthold` | Reserves a limited effect for a roll in progress, or releases it when `sEffect` is missing. A player tells the host, and the host tells the other players. |
+
+Ordinary attacks and damage carry the original combatant IDs through the dice throw. The host checks these again on player submissions. For damage from outside the tracker or an NPC sheet, manual pool changes and effect charges, `RequestManager.acceptApplication` checks the participants and accepts each request ID once per user. A PC source must belong to the declared user. Any player can roll from an NPC sheet, as they do for an ally or mount.
 
 GM dice are secret when CoreRPG's `REVL` option is off. `bGurpsHiddenDice` marks those rolls before launch, so they can still lead to public prompts. `isPrivateCombatRoll` separates them from rolls the GM made secret. Check privacy again on the host at each delayed step, and never clear an earlier secret decision.
 
@@ -251,8 +256,9 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 - `nil` from `ActionInjury.getRollMode` means the GM's Off, which drops the check. A player's Off is `hold`. The two must stay distinct.
 - Condition group names are case-sensitive.
 - Names in a roll's descriptors go in `tNames`. A name left among the plain descriptors can match a keyword.
-- Work out an effect's `on use` parts before spending its use. A one-roll effect is deleted straight after.
-- Costs with dice wait for every cost die of that timing. Take nothing before then.
+- Keep the matched effects and `on use` parts locally under `sGurpsEffectUse` while the dice are pending. Discard them on cancellation. After the roll reaches chat, take the record once, skip deleted or replaced effects, and apply charges before expiry can delete the effect. A transferred contest keeps its original record.
+- Every pending record also holds its limited uses in `EffectUseManager`, so no other roll on any computer can take them. The holds are in memory only. `registerRollHandlers` releases whatever a result handler leaves unspent. Code that drops a prepared roll before its dice land must call `discardRollUses`, or the effect stays reserved until the campaign reloads.
+- Costs with dice wait for each part once. Only the current attempt can fill a pending hit die after a retry.
 - Never move or renumber damage rows. Waiting effect dice refer to their paths.
 - Apply uses the values from that click, never an earlier preview.
 - Entered injury that differs from the calculation is an override and must survive recalculation.

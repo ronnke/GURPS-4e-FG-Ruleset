@@ -232,6 +232,11 @@ function onPlayerAttackResult(nodeResult)
 	if not rAttacker or ActorManager.getCreatureNodeName(rAttacker) ~= sCharacter then
 		return;
 	end
+	if type(tResult.sDefender) ~= "string" or not tResult.sOriginalSourceID or not tResult.sOriginalTargetID
+			or tResult.sOriginalSourceID ~= AbilitySequenceManager.getCombatantId(ActorManager.getCTNodeName(rAttacker))
+			or tResult.sOriginalTargetID ~= AbilitySequenceManager.getCombatantId(tResult.sDefender) then
+		return;
+	end
 	local nHits;
 	if sType == "ranged" then
 		local tStats = ActionRanged.getRapidFireStats(nodeMode);
@@ -265,6 +270,8 @@ local function getPlayerAttackResult(sKey, tAttack, sDefender, rSource, rRoll)
 	local sData = Utility.encodeJSON({
 		sType = rRoll.sType, sModePath = rRoll.sNode, sAttacker = tAttack.sAttacker,
 		sDefender = sDefender, nTarget = tAttack.nTarget, tDice = tDice, bSecret = tAttack.bSecret,
+		sOriginalSourceID = rRoll.sOriginalSourceID or AbilitySequenceManager.getCombatantId(ActorManager.getCTNodeName(rSource)),
+		sOriginalTargetID = rRoll.sOriginalTargetID or AbilitySequenceManager.getCombatantId(sDefender),
 		nShotsFired = rRoll.nShotsFired,
 	});
 	if sData then
@@ -273,6 +280,14 @@ local function getPlayerAttackResult(sKey, tAttack, sDefender, rSource, rRoll)
 end
 
 function outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, nRapidFireHits)
+	rTarget = ActionsManagerGURPS4e.getTowerTarget(rSource, rTarget, rRoll);
+	if not ActionsManagerGURPS4e.matchesCombatRoll(rSource, rTarget, rRoll) then
+		return;
+	end
+	local bHidden = ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget);
+	if bHidden and rMessage then
+		rMessage.secret = true;
+	end
 	local tAttack = {
 		sAttacker = getAttackerPath(rSource),
 		sType = rRoll.sType, sModePath = rRoll.sNode,
@@ -282,8 +297,7 @@ function outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, 
 		nTarget = nTarget,
 		nRapidFireHits = nRapidFireHits,
 		bHiddenDice = Session.IsHost and rRoll.bGurpsHiddenDice,
-		bSecret = ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll, rMessage)
-			or CombatManager.isCTHidden(ActorManager.getCTNode(rSource)) or false,
+		bSecret = bHidden or ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll, rMessage) or false,
 	};
 	local sDefender = ActorManager.getCTNodeName(rTarget);
 	local bNeedsDefense, nFollowUp = getDefenseRequirement(tAttack);
@@ -300,6 +314,7 @@ function outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, 
 		rMessage.type = CHAT_ATTACK_PREFIX .. rRoll.sType .. ":" .. (bNeedsDefense and tAttack.sResult or "-");
 		RollPresentationManager.presentRoll(rRoll, rMessage);
 	end
+	ActionsManagerGURPS4e.commitRollUses(rRoll);
 	if sPlayerData then
 		DB.setValue(tAttack.sResult, "string", sPlayerData);
 	elseif Session.IsHost and tAttack.sResult then

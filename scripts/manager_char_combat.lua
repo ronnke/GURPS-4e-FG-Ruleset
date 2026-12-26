@@ -153,7 +153,17 @@ end
 
 function onWeaponAttributeChanged(nodeField)
 	local nodeActor = DB.getChild(nodeField, "...");
-	CharCombatManager.updateWeaponLevels(nodeActor);
+	local sAttribute = EffectManagerGURPS4e.getAttributeTag(DB.getName(nodeField));
+	local tStats = {};
+	CharCombatManager.forEachWeaponMode(nodeActor, function(nodeMode)
+		for _,sAlternative in ipairs(StringManager.split(DB.getValue(nodeMode, "skill", ""), ",", true)) do
+			local sName = CharAbilityManager.splitAbilityModifier(sAlternative);
+			if EffectManagerGURPS4e.getAttributeTag(sName) == sAttribute then
+				CharCombatManager.updateModeLevel(nodeMode, nodeActor, tStats);
+				break;
+			end
+		end
+	end);
 	if DB.getName(nodeField) == "strength" then
 		CharCombatManager.updateWeaponRanges(nodeActor);
 	end

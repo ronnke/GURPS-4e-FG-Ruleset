@@ -292,6 +292,12 @@ function applyAction(rActor, sUser, sId, fnDropped)
 		return;
 	end
 
+	local nodePending = InjuryRollPendingManager.getPendingNodes(rActor, ActionInjury.KIND_CONSCIOUSNESS)[1];
+	if nodePending and InjuryRollPendingManager.isHeldForGM(nodePending) then
+		ConsciousnessManager.release(sUser, sId, true);
+		return;
+	end
+
 	local sCT = ActorManager.getCTNodeName(rActor);
 	local tWaiter = _tWaiters[sCT];
 	if tWaiter then
@@ -307,7 +313,6 @@ function applyAction(rActor, sUser, sId, fnDropped)
 	tWaiter = { sUser = sUser, sId = sId, nAt = os.time(), fnDropped = fnDropped };
 	_tWaiters[sCT] = tWaiter;
 	local rRoll = ActionInjury.getRoll(rActor, ActionInjury.KIND_CONSCIOUSNESS, nMod);
-	local nodePending = InjuryRollPendingManager.getPendingNodes(rActor, ActionInjury.KIND_CONSCIOUSNESS)[1];
 	if nodePending then
 		tWaiter.sPendingNode = DB.getPath(nodePending);
 		return;

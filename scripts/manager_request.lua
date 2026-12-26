@@ -5,6 +5,7 @@
 
 local _nRequest = 0;
 local _nSession;
+local _tApplications = {};
 
 function nextId()
 	_nSession = _nSession or os.time();
@@ -46,6 +47,53 @@ end
 
 function matchesOwner(rActor, sUser)
 	return rActor and (sUser or "") ~= "" and ActorManager.getOwner(rActor) == sUser;
+end
+
+local function getApplicationID(rActor)
+	return rActor and AbilitySequenceManager.getCombatantId(ActorManager.getCTNodeName(rActor));
+end
+
+function sendApplication(rSource, rTarget, msg)
+	msg.sRequestID = RequestManager.nextId();
+	msg.sUser = Session.UserName;
+	msg.sSourceNode = ActorManager.getCreatureNodeName(rSource);
+	msg.sSourceID = getApplicationID(rSource);
+	if rTarget then
+		msg.sTargetNode = ActorManager.getCreatureNodeName(rTarget);
+		msg.sTargetID = getApplicationID(rTarget);
+	end
+	Comm.deliverOOBMessage(msg, "");
+end
+
+local function resolveParticipant(sPath, sID)
+	if type(sPath) ~= "string" or sPath == "" or not sID then
+		return;
+	end
+	local rActor = ActorManager.resolveActor(sPath);
+	if rActor and ActorManager.getCreatureNodeName(rActor) == sPath and getApplicationID(rActor) == sID then
+		return rActor;
+	end
+end
+
+function acceptApplication(msg)
+	if not Session.IsHost or type(msg.sRequestID) ~= "string" or not msg.sRequestID:match("^%d+$")
+			or type(msg.sUser) ~= "string" then
+		return;
+	end
+	local rSource = resolveParticipant(msg.sSourceNode, msg.sSourceID);
+	if not rSource or (ActorManager.isPC(rSource) and not RequestManager.matchesOwner(rSource, msg.sUser)) then
+		return;
+	end
+	local rTarget = resolveParticipant(msg.sTargetNode, msg.sTargetID);
+	if msg.sTargetNode and not rTarget then
+		return;
+	end
+	local sKey = msg.sUser .. ":" .. msg.sRequestID;
+	if _tApplications[sKey] then
+		return;
+	end
+	_tApplications[sKey] = true;
+	return rSource, rTarget;
 end
 
 function getActiveOwner(rActor)

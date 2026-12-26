@@ -68,7 +68,7 @@ function onTabletopInit()
 		if bActive then
 			checkExistingPrompts();
 		else
-			ContestPromptManager.dismissMatching(function(t) return t.bInjury and t.sTarget == "charsheet." .. sIdentity; end);
+			ContestPromptManager.releaseMatching(function(t) return t.bInjury and t.sTarget == "charsheet." .. sIdentity; end);
 		end
 	end);
 	checkExistingPrompts();
@@ -181,6 +181,7 @@ function getPromptNode(t)
 	if node and DB.getValue(node, "promptid", "") == t.sId and DB.getValue(node, "kind", "") == t.sKind
 			and StringManager.contains(User.getActiveIdentities(), DB.getName(ActorManager.getCreatureNode(rActor)))
 			and not InjuryRollPendingManager.isPendingPrivate(node) and DB.getValue(node, "malesonly", 0) ~= 1
+			and not InjuryRollPendingManager.isHeldForGM(node)
 			and not CombatManager.isCTHidden(ActorManager.getCTNode(rActor))
 			and ActionInjury.getRollMode(rActor, t.sKind) == ActionInjury.MODE_MANUAL then
 		return node, rActor;

@@ -66,4 +66,5 @@ function onRoll(rSource, rTarget, rRoll)
 	end
 
 	RollPresentationManager.presentRoll(rRoll, rMessage);
+	ActionsManagerGURPS4e.commitRollUses(rRoll);
 end

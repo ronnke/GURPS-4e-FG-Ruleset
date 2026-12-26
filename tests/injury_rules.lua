@@ -38,6 +38,31 @@ end
 assert(calculate({nDR=2, sDamageType="burn"}, -5).nInjury == 9)
 assert(calculate({nDR=2, sDamageType="burn"}, -1).nInjury == 8)
 assert(calculate({nDR=0, nDivisor=0.5, sDamageType="burn"}, -3).nInjury == 8)
+assert(calculate({sDamageType='pi "silver"', sInjuryTolerance="Diffuse"}).nInjury == 1)
+assert(calculate({sDamageType='"cut"', nDamage=8}).nInjury == 8)
+assert(injury.getInjuryPools('"fat"').HP and not injury.getInjuryPools('"fat"').FP)
+assert(DamageManager.limitDamage(0, '"red cr stone"') == 1)
+print("PASS custom damage names leave injury, minimum damage and pools unchanged")
+
+do
+	local hit = {sDamageType="cut", nDamage=10, nDR=0, nDivisor=1, nHP=10, nST=10, sHitLocation="Torso", sInjuryTolerance="None", tPools={HP=true}}
+	local effects = {nDR=0, nVuln=1, nReduce=1, bImmune=true, tNotes={}}
+	local result = injury.calculateInjury(hit, effects, function(n) return n end)
+	assert(result.nPenetrating == 10 and result.nInjury == 0 and result.nKnockback == 0)
+	assert(calculate({sDamageType="cut", nDamage=10, nDR=10}).nKnockback == 1)
+	print("PASS cutting knockback requires a nonpenetrating hit even with immunity")
+end
+case("knockback uses full HP when ST is absent and ST minus two otherwise (B378)", function()
+	local hit = {sDamageType="cr", nHP=10, nST=0, nDamage=9}
+	assert(calculate(hit).nKnockback == 0, "9 damage should not move a 10 HP target without ST")
+	hit.nDamage = 10
+	assert(calculate(hit).nKnockback == 1)
+	hit.nDamage = 16
+	assert(calculate(hit).nKnockback == 1)
+	hit.nST = 10
+	assert(calculate(hit).nKnockback == 2)
+end)
+
 print("PASS negative DR effects never add damage")
 
 for _,case in ipairs({

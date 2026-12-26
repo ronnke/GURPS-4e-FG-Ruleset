@@ -103,7 +103,7 @@ def load_suite(suite, repeat=False):
     if suite == "tests/record_visibility.lua":
         for source in core_records:
             load_manager(*source)
-    if suite in ("tests/effects.lua", "tests/effect_actions.lua"):
+    if suite in ("tests/effects.lua", "tests/effect_actions.lua", "tests/defense.lua", "tests/attack_result.lua"):
         load_manager(*core_tracker[-1])
     if suite == "tests/campaigns.lua":
         for source in core_tracker:
@@ -206,7 +206,7 @@ def load_suite(suite, repeat=False):
         runtime.globals().rollStrings = strings_for(
             runtime, "roll_result_", "attack_result_margin", "reaction_", "ranged_result_", "damage_result_", "init_label", "char_select_")
     if suite == "tests/injury_rules.lua":
-        runtime.globals().injuryStrings = strings_for(runtime, "injury_note_", "ct_damage_", "damage_note_")
+        runtime.globals().injuryStrings = strings_for(runtime, "injury_note_", "ct_damage_", "damage_note_", "damage_result_")
     if suite == "tests/effect_builder.lua":
         path = "utility/scripts/effect_builder_modifier_GURPS4e.lua"
         load_manager("modifierPanel", files[path], path)

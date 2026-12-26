@@ -71,6 +71,7 @@ function newDefenseWorld()
 
 	local pc, ct = create("charsheet.id-1"), create("combattracker.list.id-1")
 	local foe, other = create("combattracker.list.id-2"), create("combattracker.list.id-3")
+	AbilitySequenceManager.getCombatantId = function(s) return s == "" and "-" or s end
 	pc.owner = "Pat"
 	User = {getActiveUsers=function() return {} end}
 	DB.setValue(pc,"combat.dodge","number",11)
@@ -92,6 +93,8 @@ function newDefenseWorld()
 	TargetingManager = {getFullTargets=function() return world.selected end}
 	local feint = create(path(foe,"effects","id-1"))
 	feint.label = "Feint; @DEF: -2"
+	DB.setValue(feint,"label","string",feint.label)
+	DB.setValue(feint,"isactive","number",1)
 	local target = create(path(feint,"targets","id-1"))
 	DB.setValue(target,"noderef","string",ct.path)
 	local weapon = create(path(pc,"combat.meleecombatlist.id-1"))

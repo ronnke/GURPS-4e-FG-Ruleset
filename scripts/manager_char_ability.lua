@@ -7,7 +7,7 @@ DEFAULT_BASIS_NAME = "Attribute";
 TECHNIQUE_BASIS = "Tech";
 ATTRIBUTE_DEFAULT_MAX = 20;
 
-local MIN_ABILITY_NAME_LENGTH = 3;
+local MIN_ABILITY_NAME_LENGTH = 2;
 local DEFAULT_NEW_ABILITY_POINTS = 1;
 local MIN_WILDCARD_POINTS = 3;
 
@@ -307,6 +307,11 @@ function parseAbilityDefaultNames(sDefaults)
 	return tNames;
 end
 
+local function isTechnique(nodeAbility)
+	local tType = CharAbilityManager.getBasisAndDiffFromType(DB.getValue(nodeAbility, "type", ""));
+	return (tType ~= nil) and (tType.basis == TECHNIQUE_BASIS);
+end
+
 function parseAbilityDefaults(nodeActor, sDefaults)
 	local tStats = {};
 	if not nodeActor or not sDefaults then
@@ -324,7 +329,7 @@ function parseAbilityDefaults(nodeActor, sDefaults)
 			local tStat = ActorManagerGURPS4e.getStat(nodeActor, tDefault.name);
 			if tStat and tStat.level then
 				local bAttribute = (tStat.statType == "attribute");
-				if bAttribute or not bRequiresPoints or (tStat.points > 0) or (tStat.points_adj > 0) then
+				if bAttribute or not bRequiresPoints or (getTotalPoints(tStat.node) > 0) or isTechnique(tStat.node) then
 					local nLevel = bAttribute and math.min(tStat.level, CharAbilityManager.ATTRIBUTE_DEFAULT_MAX) or tStat.level;
 					tDefault.level = nLevel + (tDefault.modifier or 0);
 					tStat.defaultInfo = tDefault;

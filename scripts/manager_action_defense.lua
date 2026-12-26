@@ -134,5 +134,6 @@ function onRoll(rSource, rTarget, rRoll)
 	end
 
 	RollPresentationManager.present("defense", outputDefenseMessage, rSource, rTarget, rRoll);
+	ActionsManagerGURPS4e.commitRollUses(rRoll);
 	DefenseQueueManager.onDefenseResult(rSource, rRoll);
 end

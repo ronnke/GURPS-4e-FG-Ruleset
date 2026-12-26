@@ -55,7 +55,7 @@ ActorManager = {
 		if type(node) == "table" and node.pc then return node end
 	end,
 	getCreatureNode = identity,
-	getCreatureNodeName = DB.getPath,
+	getCreatureNodeName = DB.getPath, getCTNodeName = function() return "" end, getOwner = function() return "Pat" end,
 	getCTNode = identity,
 	isEqual = rawequal,
 	resolveDisplayName = DB.getName,
@@ -135,6 +135,7 @@ end
 local resolveGain = ActionsManager.getResultHandler("gain")
 resolveGain(a, nil, roll)
 assert(#messages == 0)
+Session.IsHost, Session.UserName = false, "Pat"
 resolveGain(a, b, roll)
 local msg = messages[1]
 assert(msg.nTotal == "4" and msg.sSourceNode == a.path and msg.sTargetNode == b.path and msg.sPrivateResult == "1")
@@ -153,17 +154,26 @@ apply(msg)
 Session.IsHost = true
 assert(applied == 0)
 apply(msg)
+apply(msg)
+assert(applied == 1, "a replayed gain healed twice")
+msg.sRequestID = RequestManager.nextId()
 dead = true
 apply(msg)
 dead = false
+msg.sRequestID = RequestManager.nextId()
 msg.sPools = "other"
 apply(msg)
+msg.sRequestID = RequestManager.nextId()
 msg.sPools, msg.nTotal = "FP", "-1"
 apply(msg)
 assert(applied == 1)
 OptionsManager.isOption = function(key, value) return key == "REVL" and value == "off" end
+local applyPool = ActionPool.apply
+local private
+ActionPool.apply = function(_, _, _, _, _, _, value) private = value end
 ActionPool.notifyApply(a, b, flat, 3)
-assert(messages[2].sPrivateResult == "1", "GM-only roll disclosed the applied amount")
+ActionPool.apply = applyPool
+assert(private, "GM-only roll disclosed the applied amount")
 OptionsManager.isOption = function() return false end
 print("PASS healing previews, recipient modifiers, caps, privacy and host validation")
 

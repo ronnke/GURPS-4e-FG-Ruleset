@@ -105,6 +105,7 @@ local function throwAsGM(rActor, rRoll)
 end
 
 function throw(rActor, rRoll)
+	rRoll.bSecret = rRoll.bSecret or ActionInjury.isSecret(rActor);
 	local sOwner = (not rRoll.bSecret) and ActionInjury.getActiveOwner(rActor) or nil;
 	if not sOwner then
 		throwAsGM(rActor, rRoll);
@@ -190,7 +191,7 @@ function handlePlayerResult(msg, tSummary)
 		InjuryRollQueueManager.rethrow(msg.sThrownId);
 		return;
 	end
-	InjuryRollQueueManager.onPlayerResult(msg.sThrownId, msg.sOutcome, msg.sDeclined == "1", tSummary);
+	InjuryRollQueueManager.onPlayerResult(msg.sThrownId, tSummary.sOutcome, msg.sDeclined == "1", tSummary);
 end
 
 function onPlayerResult(sId, sOutcome, bDeclined, tSummary)

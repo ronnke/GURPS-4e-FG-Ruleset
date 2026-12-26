@@ -23,15 +23,12 @@ local function queueDamage(rSource, rTarget, rRoll)
 end
 
 local function submitPlayerDamage(rSource, rTarget, rRoll)
-	if Session.IsHost or rRoll.sGurpsRecipient or not RequestManager.ownsPC(rSource) then
-		return false;
-	end
 	local sSource = ActorManager.getCTNodeName(rSource);
 	local sTarget = ActorManager.getCTNodeName(rTarget);
-	local sSourceID = rRoll.sDamageSourceID or AbilitySequenceManager.getCombatantId(sSource);
-	local sTargetID = rRoll.sDamageTargetID or AbilitySequenceManager.getCombatantId(sTarget);
+	local sSourceID = rRoll.sDamageSourceID or rRoll.sOriginalSourceID or AbilitySequenceManager.getCombatantId(sSource);
+	local sTargetID = rRoll.sDamageTargetID or rRoll.sOriginalTargetID or AbilitySequenceManager.getCombatantId(sTarget);
 	if sSource == "" or sTarget == "" or not sSourceID or not sTargetID then
-		return false;
+		return;
 	end
 	local sKey = rRoll.sDamageRollID or ("manual-" .. sSourceID .. "-" .. RequestManager.nextId());
 	local bPrivate = ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget,
@@ -45,7 +42,6 @@ local function submitPlayerDamage(rSource, rTarget, rRoll)
 		sWeapon = rRoll.sWeapon, sMode = rRoll.sMode, sAttackType = rRoll.sAttackType,
 		sTargetEffects = rRoll.sTargetEffects,
 	}, "");
-	return true;
 end
 
 function onPlayerDamageResult(msg)
@@ -85,25 +81,33 @@ function notifyApply(rSource, rTarget, rRoll)
 	if not rTarget then
 		return;
 	end
-	if Session.IsHost and not rRoll.sGurpsRecipient then
+	if rRoll.sGurpsRecipient then
+		local msgOOB = ActionsManagerGURPS4e.buildApplyMessage(ActionDamage.OOB_MSGTYPE_APPLYDMG, rSource, rRoll);
+		msgOOB.sTargetNode = ActorManager.getCreatureNodeName(rTarget);
+		AbilitySequenceManager.deliverApply(msgOOB);
+	elseif Session.IsHost then
 		queueDamage(rSource, rTarget, rRoll);
-		return;
+	elseif RequestManager.ownsPC(rSource) and ActorManager.getCTNodeName(rSource) ~= "" then
+		submitPlayerDamage(rSource, rTarget, rRoll);
+	elseif rSource then
+		RequestManager.sendApplication(rSource, rTarget, ActionsManagerGURPS4e.buildApplyMessage(ActionDamage.OOB_MSGTYPE_APPLYDMG, rSource, rRoll));
 	end
-	if submitPlayerDamage(rSource, rTarget, rRoll) then
-		return;
-	end
-	local msgOOB = ActionsManagerGURPS4e.buildApplyMessage(ActionDamage.OOB_MSGTYPE_APPLYDMG, rSource, rRoll);
-	msgOOB.sTargetNode = ActorManager.getCreatureNodeName(rTarget);
-	AbilitySequenceManager.deliverApply(msgOOB);
 end
 
 function handleApply(msgOOB)
-	local rTarget = ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sTargetNode);
-	if not rTarget or not AbilitySequenceManager.acceptApply(rTarget, msgOOB) then
-		return;
+	local rSource, rTarget;
+	if msgOOB.sGurpsRecipient then
+		rTarget = ActionsManagerGURPS4e.resolveApplyActor(msgOOB.sTargetNode);
+		if not rTarget or not AbilitySequenceManager.acceptApply(rTarget, msgOOB) then
+			return;
+		end
+		rSource = ActorManager.resolveActor(msgOOB.sSourceNode);
+	else
+		rSource, rTarget = RequestManager.acceptApplication(msgOOB);
+		if not rTarget then
+			return;
+		end
 	end
-
-	local rSource = ActorManager.resolveActor(msgOOB.sSourceNode);
 	local rRoll = UtilityManager.decodeRollFromOOB(msgOOB);
 	queueDamage(rSource, rTarget, rRoll);
 end
@@ -113,7 +117,7 @@ end
 --
 
 function modRoll(rSource, rTarget, rRoll)
-	ActionsManagerGURPS4e.markHiddenGMDice(rRoll);
+	ActionsManagerGURPS4e.prepareCombatRoll(rSource, rTarget, rRoll);
 	rRoll.bPrivateResult = rRoll.bPrivateResult or rRoll.bSecret or false;
 	if rRoll.aDice then
 		if rRoll.bDiceFormula then
@@ -131,7 +135,7 @@ end
 
 local function getDamageDescriptors(rRoll, sKind)
 	local tDescriptors = { sKind, rRoll.sAttackType or "", tNames = { rRoll.sWeapon or "", rRoll.sMode or "" } };
-	for _,sDamageType in ipairs(StringManagerGURPS4e.splitDamageTypes(rRoll.sDamageType or "")) do
+	for _,sDamageType in ipairs(StringManagerGURPS4e.splitDamageTypes(rRoll.sDamageType or "", tDescriptors.tNames)) do
 		table.insert(tDescriptors, sDamageType);
 	end
 	return tDescriptors;
@@ -160,7 +164,7 @@ function applyDamageEffects(rSource, rTarget, rRoll)
 	local bFormula = ((rRoll.aDice.expr or "") ~= "");
 
 	local tAmounts = ActionsManagerGURPS4e.getRollAmounts(rSource, rTarget, { EffectManagerGURPS4e.TAG_DAMAGE }, getDamageDescriptors(rRoll, "damage"), nil,
-			ActionsManagerGURPS4e.getRollQueryOptions(rRoll));
+			ActionsManagerGURPS4e.getRollQueryOptions(rRoll), rRoll);
 	if tAmounts.nCount <= 0 then
 		return;
 	end
@@ -420,6 +424,9 @@ end
 
 function onRoll(rSource, rTarget, rRoll)
 	rTarget = ActionsManagerGURPS4e.getTowerTarget(rSource, rTarget, rRoll);
+	if not ActionsManagerGURPS4e.matchesCombatRoll(rSource, rTarget, rRoll) then
+		return;
+	end
 	if rRoll.sDamageTargetID then
 		if rRoll.bTower and not rTarget then
 			rTarget = ActorManager.resolveActor(rRoll.sDamageTarget);
@@ -427,10 +434,10 @@ function onRoll(rSource, rTarget, rRoll)
 		if not DamagePromptManager.matchesRoll(rSource, rTarget, rRoll) then
 			return;
 		end
-		local bPrivate = rRoll.bPrivateResult or ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll);
-		if ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, bPrivate) then
-			rRoll.bSecret, rRoll.bPrivateResult = true, true;
-		end
+	end
+	local bPrivate = rRoll.bPrivateResult or ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll);
+	if ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, bPrivate) then
+		rRoll.bSecret, rRoll.bPrivateResult = true, true;
 	end
 	if (not rSource and not rTarget) or not AbilitySequenceManager.acceptResult(rSource, rTarget, rRoll) then
 		return;
@@ -460,6 +467,7 @@ function onRoll(rSource, rTarget, rRoll)
 
 	rRoll.nTotal = math.floor(ActionsManagerGURPS4e.total(rRoll));
 	RollPresentationManager.present("damage", outputDamageMessage, rSource, rTarget, rRoll, tAdjusted);
+	ActionsManagerGURPS4e.commitRollUses(rRoll);
 	ActionDamage.notifyApply(rSource, rTarget, rRoll);
 end
 

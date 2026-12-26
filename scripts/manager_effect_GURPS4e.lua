@@ -467,9 +467,11 @@ function registerEffectQueries()
 	-- Extends EffectQueryManager.checkConditional
 	local fnConditional = EffectQueryManager.checkConditional;
 	EffectQueryManager.checkConditional = function(tCompData, tEffectData, tCheckData)
+		local bRollQuery = tCheckData.tFilters and tCheckData.tFilters[FILTER_KEY];
 		return EffectQueryManagerGURPS4e.hasQueriedPart(tEffectData, tCheckData) and
 				fnConditional(tCompData, tEffectData, tCheckData) and
-				EffectManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData);
+				EffectManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData) and
+				not (bRollQuery and EffectQueryManagerGURPS4e.isPartHeld(tEffectData, tCheckData));
 	end;
 
 	local fnPrevCompFilter = GameManager.getFunction("onEffectCheckCompFilter");
@@ -817,8 +819,8 @@ end
 function onEffectDiceRoll(_, rTarget, rRoll)
 	return EffectOngoingManager.onEffectDiceRoll(_, rTarget, rRoll);
 end
-function storeHitEffectDice(sDamagePath, sKey, nRoll)
-	return EffectOngoingManager.storeHitEffectDice(sDamagePath, sKey, nRoll);
+function storeHitEffectDice(sDamagePath, sKey, nRoll, sAttempt)
+	return EffectOngoingManager.storeHitEffectDice(sDamagePath, sKey, nRoll, sAttempt);
 end
 function getHitEffectDiceTotal(nodeDamage, tDiceComps)
 	return EffectOngoingManager.getHitEffectDiceTotal(nodeDamage, tDiceComps);
