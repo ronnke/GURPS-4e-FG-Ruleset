@@ -497,6 +497,13 @@ case("conditions with brackets in their name work in IF, with every name an exte
 	end
 	expect("Cover (Heavy)", "Cover (Heavy)", "12+3")
 	expect("Cover (Heavy)", "cover (heavy)", "12+3")
+	expect("Cover (Heavy)", "Cover(Heavy)", "12+3")
+	expect("Cover (Heavy)", "cover  ( Heavy )", "12+3")
+	expect("Cover (Heavy)", "!Cover(Heavy)", "12")
+	expect("Cover (Light)", "!Cover(Heavy)", "12+3")
+	expect("Cover (Very Light)", "Cover(Very Light)", "12+3")
+	expect("On Fire (Partial)", "On Fire(Partial)", "12+3")
+	expect("All Out Attack (Strong)", "All Out Attack(Strong)", "12+3")
 	expect("Cover (Light)", "Cover (Heavy)", "12")
 	expect("Cover (Light)", "!Cover (Heavy)", "12+3")
 	expect("Cover (Heavy)", "Prone OR Cover (Heavy)", "12+3")
@@ -513,6 +520,7 @@ case("conditions with brackets in their name work in IF, with every name an exte
 	ActionCore.setConditions(more)
 	g.onTabletopInit()
 	expect("Stance (Low)", "Stance (Low)", "12+3")
+	expect("Stance (Low)", "stance(low)", "12+3")
 	ActionCore.setConditions(conditions)
 end)
 

@@ -9,6 +9,22 @@ function onInit()
 	TokenManager.addDefaultHealthFeatures(nil, { "injury", "hps", "fatigue", "fps" });
 	_fnGetEffectInfo = TokenManager.getDefaultEffectInfoFunction();
 	TokenManager.addDefaultEffectFeatures(TokenManagerGURPS4e.getEffectInfo);
+
+	CombatManager.addAllCombatantFieldChangeHandler("injury", "onUpdate", TokenManagerGURPS4e.onHitPointsChanged);
+	CombatManager.addAllCombatantFieldChangeHandler("attributes.hitpoints", "onUpdate", TokenManagerGURPS4e.onHitPointsChanged);
+	DB.addHandler("charsheet.*.attributes.injury", "onUpdate", TokenManagerGURPS4e.onHitPointsChanged);
+	DB.addHandler("charsheet.*.attributes.hitpoints", "onUpdate", TokenManagerGURPS4e.onHitPointsChanged);
+end
+
+function onHitPointsChanged(nodeField)
+	local nodeActor = DB.getParent(nodeField);
+	if DB.getName(nodeActor) == "attributes" then
+		nodeActor = DB.getParent(nodeActor);
+	end
+	local nodeCT = ActorManager.getCTNode(nodeActor);
+	if nodeCT and DB.getChildCount(nodeCT, "effects") > 0 then
+		ActorDisplayManager.updateCTEffects(nodeCT);
+	end
 end
 
 local function hasInlineCondition(nodeEffect)

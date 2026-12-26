@@ -20,7 +20,7 @@ local _fnEffectPreAdd = nil;
 local _fnEffectTextEncode = nil;
 local _fnEffectTextDecode = nil;
 
-local _bPrivateNotice = false;
+local _fnIsNoticePrivate;
 local _tConditionNames = {};
 local _tConditionButtons = {};
 local _tConditionGroups = {};
@@ -76,6 +76,10 @@ local function handleEffectPostAdd(rActor, nodeEffect, rEffect)
 	EffectOngoingManager.applyTiming(rActor, nodeEffect, EffectSyntaxManager.TIMING_ADD);
 end
 
+local function isAddNoticePrivate(rActor, rEffect)
+	return isEffectNoticePrivate(rActor, rEffect) or (not rEffect.bSkipAnnounce and hasPrivateDuplicate(rActor, rEffect));
+end
+
 local function handleEffectPreAdd(rActor, rEffect)
 	if not EffectManagerGURPS4e.onEffectPreAdd(rActor, rEffect) then
 		return false;
@@ -83,10 +87,13 @@ local function handleEffectPreAdd(rActor, rEffect)
 	if not _fnEffectPreAdd then
 		return true;
 	end
-	local bPrevious = _bPrivateNotice;
-	_bPrivateNotice = isEffectNoticePrivate(rActor, rEffect) or (not rEffect.bSkipAnnounce and hasPrivateDuplicate(rActor, rEffect));
+	local fnPrevious = _fnIsNoticePrivate;
+	local bPrivate = isAddNoticePrivate(rActor, rEffect);
+	_fnIsNoticePrivate = function()
+		return bPrivate or isAddNoticePrivate(rActor, rEffect);
+	end;
 	local bOK, bResult = pcall(_fnEffectPreAdd, rActor, rEffect);
-	_bPrivateNotice = bPrevious;
+	_fnIsNoticePrivate = fnPrevious;
 	if not bOK then
 		error(bResult, 0);
 	end
@@ -151,7 +158,10 @@ function onInit()
 	-- Extends EffectManager.message
 	local fnMessage = EffectManager.message;
 	EffectManager.message = function(sMsg, vActor, bGMOnly, ...)
-		return fnMessage(sMsg, vActor, bGMOnly or _bPrivateNotice, ...);
+		if not bGMOnly and _fnIsNoticePrivate and _fnIsNoticePrivate() then
+			bGMOnly = true;
+		end
+		return fnMessage(sMsg, vActor, bGMOnly, ...);
 	end;
 
 	_fnEffectPostAdd = GameManager.getFunction("onEffectPostAdd");
@@ -381,6 +391,13 @@ TAG_TAKE_DAMAGE = "TAKEDMG";
 local FILTER_KEY = "gurps";
 local QUERY_KEY = "gurpsquery";
 
+local function getRegisteredCondition(sName)
+	local sCondition = EffectManagerGURPS4e.getConditionName(sName);
+	if ActionCore.isCondition(sName:lower()) or ActionCore.isCondition(sCondition) then
+		return sCondition;
+	end
+end
+
 function registerEffectQueries()
 	EffectManager.registerBasicConditionals();
 	local tConditions = {};
@@ -432,13 +449,20 @@ function registerEffectQueries()
 	local fnParse = EffectQueryManager.checkConditionParse;
 	EffectQueryManager.checkConditionParse = function(s)
 		local sInvert, sName = StringManager.trim(s or ""):match("^(!?)%s*(.*)$");
-		local sCondition = EffectManagerGURPS4e.getConditionName(sName);
-		if ActionCore.isCondition(sName:lower()) or ActionCore.isCondition(sCondition) then
+		local sCondition = getRegisteredCondition(sName);
+		if sCondition then
 			return "CONDITION", sCondition, (sInvert == "!");
 		end
 		local sKey, sCheck, bInvert = fnParse(s);
-		if ((sKey or "") == "") and EffectManagerGURPS4e.getHitPointsMultiple(sCheck) then
-			return "HP", sCheck, bInvert;
+		if (sKey or "") == "" then
+			if EffectManagerGURPS4e.getHitPointsMultiple(sCheck) then
+				return "HP", sCheck, bInvert;
+			end
+		elseif not EffectQueryManager.hasConditionalCheck(sKey) then
+			sCondition = getRegisteredCondition(string.format("%s (%s)", sKey, sCheck));
+			if sCondition then
+				return "CONDITION", sCondition, bInvert;
+			end
 		end
 		return sKey, sCheck, bInvert;
 	end;

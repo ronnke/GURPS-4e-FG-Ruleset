@@ -690,6 +690,41 @@ case("private duplicate notices preserve the visibility chosen by another pre-ad
 	assert(duplicate.nGMOnly == 0 and #chat == 1 and chat[1] == "public")
 end)
 
+case("a pre-add handler can make a notice private without changing the next add", function()
+	reset()
+	ActorCommonManager.getEffectsConditionImmunities = function() return {} end
+	GameManager.setFunction("onEffectAddLegacy", function(r)
+		if r.sName == "Outer" then
+			r.nGMOnly = 1
+			EffectManager.message("first")
+			assert(GameManager.callFunction("onEffectPreAdd", foe, {sName="Inner"}))
+			EffectManager.message("second", hero, false)
+		else
+			EffectManager.message("inner", foe)
+		end
+	end)
+	local incoming = {sName="Outer", nGMOnly=0}
+	assert(GameManager.callFunction("onEffectPreAdd", hero, incoming) and incoming.nGMOnly == 1)
+	EffectManager.message("after")
+	assert(table.concat(chat, "|") == "private first|inner|private second|after", table.concat(chat, "|"))
+end)
+
+case("duplicate notices stay private before and after a pre-add handler renames the effect", function()
+	reset()
+	put(hero, "Ward", {isgmonly=1})
+	GameManager.setFunction("onEffectAddLegacy", function(r) r.sName = "Ward" end)
+	local incoming = {sName="Alias", nGMOnly=0}
+	assert(not GameManager.callFunction("onEffectPreAdd", hero, incoming))
+	assert(incoming.nGMOnly == 0 and chat[1]:match("^private "), chat[1])
+	GameManager.setFunction("onEffectAddLegacy", function(r)
+		r.sName = "Public"
+		EffectManager.message("renamed")
+	end)
+	ActorCommonManager.getEffectsConditionImmunities = function() return {} end
+	assert(GameManager.callFunction("onEffectPreAdd", hero, incoming))
+	assert(chat[2] == "private renamed" and incoming.nGMOnly == 0)
+end)
+
 case("an extension condition can share a name with a CoreRPG check", function()
 	reset()
 	ActionCore.addCondition("Name (Guard)")
@@ -724,4 +759,47 @@ case("token icons follow inline conditions, active branches and GM visibility", 
 	assert(#visible == 4 and visible[1].node == gated)
 	DB.setValue(prone, "isactive", "number", 0)
 	assert(#icons(hero, true) == 1 and #hero.effects == 5)
+end)
+
+case("health changes refresh conditional icons on the tracker and linked sheet", function()
+	reset()
+	local handlers, displayed = {}, {}
+	local function register(field, event, fn)
+		if event == "onUpdate" then handlers[field] = fn end
+	end
+	CombatManager.addAllCombatantFieldChangeHandler = register
+	DB.addHandler = register
+	DB.getName = function(node) return node.name end
+	UtilityManager.getSortedNodeList = identity
+	ActorDisplayManager.addDefaultHealthFeatures = function() end
+	ActorDisplayManager.addDefaultEffectFeatures = function() end
+	ActorDisplayManager.updateActorDisplayControls = function(kind, actor)
+		assert(kind == "effects" and actor == hero)
+	end
+	TokenManager.updateEffects = function(node)
+		assert(node == hero)
+		displayed = TokenManager.getDefaultEffectInfoFunction()(node)
+	end
+	TokenManagerGURPS4e.onInit()
+	local sheet = {path="charsheet.pc"}
+	ActorManager.getCTNode = function(node) return node == sheet and hero or node end
+	local wounded = put(hero, "ATK: +1 IF Wounded", {apply="roll"})
+	local fair = put(hero, "DEF: +1 IF Fair")
+	put(hero, "ATK: +2 IF Wounded", {isgmonly=1})
+	local function change(field, parent, key, value, count)
+		hero[key] = value
+		displayed = nil
+		local update = assert(handlers[field], field)
+		update({parent=parent})
+		assert(displayed and #displayed == count, field)
+	end
+	change("injury", hero, "injury", 5, 2)
+	assert(displayed[1].node == wounded)
+	change("attributes.hitpoints", {name="attributes", parent=hero}, "hitpoints", 10, 3)
+	assert(displayed[2].node == fair)
+	Session.IsHost = false
+	local attributes = {name="attributes", parent=sheet}
+	change("charsheet.*.attributes.hitpoints", attributes, "hitpoints", 12, 1)
+	change("charsheet.*.attributes.injury", attributes, "injury", 0, 0)
+	assert(#hero.effects == 3)
 end)

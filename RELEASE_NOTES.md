@@ -150,6 +150,9 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 ## Fixes
 
 ### Rolls and combat
+- Private effect notices stay private when an extension changes an effect's name or visibility during addition.
+- Conditions such as `Cover(Heavy)` and `!Cover(Heavy)` work again with or without spaces around the brackets.
+- Token icons for health conditions such as `IF Wounded` refresh when injury or maximum HP changes.
 - Cancelling manual dice or dismissing an opposing check preserves limited effects and avoids `on use` charges. Two rolls made at the same time, or a roll made while a contest is waiting, cannot share a one-use effect.
 - Damage, costs and gains a player rolls from an NPC sheet reach the GM.
 - Repeated messages no longer apply the same manual cost, gain or effect charge twice. Costs with several dice rolls wait for every part.

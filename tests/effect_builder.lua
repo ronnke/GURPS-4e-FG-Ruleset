@@ -84,6 +84,11 @@ for _,value in ipairs({ "-1HP", "-0HP", "-2 x HP" }) do
 end
 print("PASS an HP check without a multiple of HP shows a warning")
 
+local cover = part("IF: !Cover(Heavy)")
+assert(cover.tChecks[1].sCheck == "CONDITION" and cover.tChecks[1].bNot)
+assert(rebuild(cover) == "IF: !Cover (Heavy)")
+print("PASS the Effect Builder recognises compact condition names and preserves negation")
+
 assert(table.concat(builder.getAmountKinds("DMGRED"), ",") == "add,divide")
 assert(table.concat(builder.getAmountKinds("VULN"), ",") == "add,multiply")
 assert(table.concat(builder.getAmountKinds("ATK"), ",") == "add,multiply,divide,set,disabled")
