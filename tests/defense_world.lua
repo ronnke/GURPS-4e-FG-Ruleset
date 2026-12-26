@@ -81,7 +81,7 @@ function newDefenseWorld()
 			if type(v) == "string" then v = records[v] end
 			return v == ct and pc or v
 		end,
-		isPC=function(v) return v == pc end, isOwner=function(v) return v == pc end,
+		isPC=function(v) return v == pc or v == ct end, isOwner=function(v) return v == pc end,
 		isRecordType=function(v,k) return k=="npc" and (v==foe or v==other) end,
 		getCreatureNode=identity, getDisplayName=path, isEqual=rawequal,
 		getCreatureNodeName=function(v) return v and v.path or "" end,

@@ -63,6 +63,7 @@ ActorManager = {
 		if actor == pc and linked then return tracker end
 	end,
 	getRecordType = function() return "charsheet" end,
+	isPC = function() return true end,
 	getCreatureNodeName = DB.getPath,
 	isEqual = rawequal,
 	resolveActor = function(v) return type(v) == "table" and v or nodes[v] end,

@@ -168,7 +168,8 @@ local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 		AttackResolutionManager.begin(tAttack, rAttacker, sDefender, bPrivateDefense);
 		return;
 	end
-	local bSheet = not bPrivateDefense and ActorManager.isPC(rDefender) and ActorManager.getCTNode(rAttacker);
+	local bPC = ActorManager.isPC(rDefender);
+	local bSheet = not bPrivateDefense and ActorManager.getCTNode(rAttacker) and (bPC or AttackResolutionManager.isEnabled(rAttacker));
 	local bTracker = OptionsManager.isOption("PROMPTDEF", "prompt");
 	if not bTracker and not bSheet then
 		return;
@@ -179,7 +180,7 @@ local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 	tAttack.tDefenders[sDefender] = sDefenderID;
 	local nodePending, sKey = createPendingDefense(nodeDefender, tAttack, sAttacker, sWeapon, bPrivateDefense);
 	AttackResolutionManager.begin(tAttack, rAttacker, sDefender, bPrivateDefense, nodePending);
-	if bSheet then
+	if bSheet and bPC then
 		CharManager.setValueIfChanged(nodeDefender, SHEET_NEWEST_FIRST, "number", bTracker and 0 or 1);
 		DB.setValue(nodeDefender, DB.getPath(SHEET_ATTACKS, sKey), "string", tAttack.sAttacker);
 		DefensePromptManager.offer(rDefender, rAttacker, tAttack, sKey);
@@ -377,21 +378,43 @@ function getSheetAttackPath(sDefender, sKey)
 	return DB.getPath(sDefender, SHEET_ATTACKS, sKey);
 end
 
+-- A PC's public attacks are listed on its tracker entry for the player. The GM's queue lists those on anyone else.
+local function getSheetAttackers(nodeCT)
+	local tAttackers = {};
+	if ActorManager.isPC(nodeCT) then
+		for _,nodeAttack in ipairs(DB.getChildList(nodeCT, SHEET_ATTACKS)) do
+			tAttackers[DB.getName(nodeAttack)] = DB.getValue(nodeAttack, "");
+		end
+	elseif Session.IsHost then
+		for _,nodePending in ipairs(DB.getChildList(DefenseQueueManager.getQueuePath(nodeCT))) do
+			if DB.getValue(nodePending, "privatechat", 0) == 0 then
+				tAttackers[DB.getName(nodePending)] = DB.getValue(nodePending, "attacker", "");
+			end
+		end
+	end
+	return tAttackers;
+end
+
+local function isNewestFirst(nodeCT)
+	if ActorManager.isPC(nodeCT) then
+		return (DB.getValue(nodeCT, SHEET_NEWEST_FIRST, 0) == 1);
+	end
+	return not OptionsManager.isOption("PROMPTDEF", "prompt");
+end
+
 function getSheetAttack(rDefender, rTarget)
 	local nodeCT = ActorManager.getCTNode(rDefender);
 	if not nodeCT then
 		return;
 	end
 	local sTarget = rTarget and ActorManager.getCTNodeName(rTarget);
-	local bNewestFirst = (DB.getValue(nodeCT, SHEET_NEWEST_FIRST, 0) == 1);
+	local bNewestFirst = isNewestFirst(nodeCT);
 	local sAttacker, sKey;
-	for _,nodeAttack in ipairs(DB.getChildList(nodeCT, SHEET_ATTACKS)) do
-		local sPath = DB.getValue(nodeAttack, "");
+	for sName,sPath in pairs(getSheetAttackers(nodeCT)) do
 		if not sTarget or sTarget == sPath then
 			if not bNewestFirst and sAttacker and sAttacker ~= sPath then
 				return;
 			end
-			local sName = DB.getName(nodeAttack);
 			if not sKey or ((sName > sKey) == bNewestFirst) then
 				sAttacker, sKey = sPath, sName;
 			end
@@ -624,7 +647,7 @@ local function finishSheetDefense(nodeCT, sKey, rRoll)
 	end
 	local sPending = DB.getPath(DefenseQueueManager.getQueuePath(nodeCT), sKey);
 	local nodePending = DB.findNode(sPending);
-	local sAttacker = DB.getValue(nodeCT, DB.getPath(SHEET_ATTACKS, sKey), "");
+	local sAttacker = getSheetAttackers(nodeCT)[sKey] or "";
 	if nodePending and not _tRolling[sPending] and DB.getValue(nodePending, "privatechat", 0) == 0
 			and DB.getValue(nodePending, "defender", "") == DB.getPath(nodeCT)
 			and sAttacker ~= "" and sAttacker == DB.getValue(nodePending, "attacker", "") then

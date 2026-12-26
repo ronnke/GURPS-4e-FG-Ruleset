@@ -86,7 +86,7 @@ Older steps remain readable. A Roll without a selection uses its fixed level, or
 | `gurpscombatantid` on a tracker entry | Identifies one appearance in the tracker. The host sets it, and a combatant added again gets a new ID. |
 | `gurps_pendingdefenses`, `gurps_pendingdamagerolls`, `gurps_pendingcontestrolls` | Host-only rows for the GM's prompts |
 | `gurps_defense_results`, `gurps_defense_answers` on a PC | A player's attack results and defense answers, sent through a record the player owns |
-| `gurps_defense_attackers` on a tracker entry | Tells a player which public attacks are waiting |
+| `gurps_defense_attackers` on a tracker entry | Tells a player which public attacks are waiting on a PC. The host reads its own queue for other defenders. |
 
 Request details and running sequences live in host memory. Reloading drops them, and pending defenses can then be resolved by hand.
 

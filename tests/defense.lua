@@ -2080,6 +2080,88 @@ do
 		Session.IsHost=false
 		callbacks[offerDamage.type](offerDamage)
 		assert(not window)
+		-- The GM can defend an NPC from its own sheet, whether or not the tracker shows the attack.
+		do
+			local isOption, option = OptionsManager.isOption
+			OptionsManager.isOption=function(k,v)
+				if k=="PROMPTDEF" and Session.IsHost then return v==option end
+				return isOption(k,v)
+			end
+			local function waiting() return DB.getChildList(queue.getQueuePath(other)) end
+			local function sheetDefense(target,total,kind)
+				Session.IsHost=true
+				local roll=ActionDefense.getRoll(kind or "dodge",11)
+				local groups=ActionDefense.getTargeting(other,{target and {target} or {}},{roll})
+				ActionDefense.modRoll(other,groups[1] and groups[1][1],roll)
+				roll.nTotal=total
+				queue.onDefenseResult(other,roll)
+				return roll
+			end
+			local function expectPrompt()
+				deliver("gurpsdamageprompt")
+				assert(window)
+				answerDamage(false)
+			end
+			for _,setting in ipairs({"off","prompt"}) do
+				option=setting
+				playerAttack(3)
+				assert(#waiting()==1 and #DB.getChildList(other,"gurps_defense_attackers")==0, "players were told about an NPC's attack")
+				sheetDefense(nil,12)
+				take("hit",1)
+				assert(#waiting()==0)
+				expectPrompt()
+				playerAttack(3,burst)
+				sheetDefense(pc,9,"parry")
+				take("hit",2)
+				expectPrompt()
+				playerAttack(3)
+				sheetDefense(pc,10)
+				take("defended",0)
+				-- Defending against someone else leaves the attack alone.
+				playerAttack(3)
+				assert(not sheetDefense(foe,12).sDefenseAttack and #waiting()==1 and not next(resolved))
+				queue.removePending(waiting()[1])
+				take("cancelled")
+				-- A player who rolls from an NPC sheet answers nothing.
+				playerAttack(3)
+				Session.IsHost=false
+				assert(not queue.getSheetAttack(other) and not queue.getSheetAttack(other,pc))
+				Session.IsHost=true
+				queue.removePending(waiting()[1])
+				take("cancelled")
+			end
+			option="off"
+			playerAttack(3,nil,true)
+			assert(#waiting()==0, "a secret attack waited where nobody can answer it")
+			playerAttack(3)
+			playerAttack(3,burst)
+			local first, last = waiting()[1].path, waiting()[2].path
+			if first>last then first, last = last, first end
+			assert(sheetDefense(nil,10).sDefenseAttack==DB.getName({path=last}), "the latest attack goes first")
+			take("hit",3)
+			expectPrompt()
+			assert(waiting()[1].path==first)
+			Session.IsHost=true
+			queue.closeHiddenAttacks()
+			take("cancelled")
+			assert(#waiting()==0)
+			world.scope="pc"
+			playerAttack(3)
+			assert(#waiting()==1)
+			sheetDefense(nil,12)
+			take("hit",1)
+			expectPrompt()
+			for _,scope in ipairs({"npc","off"}) do
+				setScope(scope)
+				playerAttack(3)
+				assert(#waiting()==0 and not next(resolved), "an attack outside the automation waits for nobody")
+			end
+			setScope("all")
+			while next(packets) do table.remove(packets) end
+			OptionsManager.isOption=isOption
+			Session.IsHost=false
+			print("PASS the GM resolves an attack on an NPC by rolling its defense from the sheet, with the tracker prompt on or off")
+		end
 		-- A normal player hit waits for a failed defense, then shares the dialog queue.
 		playerAttack(3)
 		assert(not window and #packets==0)
