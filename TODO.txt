@@ -1,4 +1,3 @@
-- Pointer range not correct for SM. Computed to edge not center
 - Add "roll default" button from the skill/abilities panel
 - Add "add to character" button to the skill/abilities panel
 - Add Resource tracking to the NPC sheet.

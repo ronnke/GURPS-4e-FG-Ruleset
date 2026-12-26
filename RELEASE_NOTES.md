@@ -139,6 +139,8 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Basic damage between table rows and above ST 100 follows the Basic Set.
 - Ranges accept STx10, x10, ST*1.5 and ST+5.
 - CT space and reach follow SM and weapon reach.
+- Range to a large token is measured to its centre instead of its nearest square or hex. This applies to map pointers, automatic range penalties and `RANGE` checks.
+- Token height counts toward range. A pointer between two tokens shows the straight distance, and its range penalty follows Firing Upward and Downward (B407), as automatic range penalties do. Firing up at a target 40 yards away and 10 yards higher counts as 50 yards, and firing down as 35. Beam weapons ignore height, so adjust those rolls by hand.
 - Injury never skips a turn, and "skip dead enemies" has no effect. Use the CT skip button.
 - Condition buttons time their duration on the bearer's turn.
 - A Ctrl roll is secret for the GM. A player's goes to the dice tower when it is on.

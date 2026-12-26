@@ -153,6 +153,8 @@ def load_suite(suite, repeat=False):
     if suite == "tests/effect_actions.lua":
         load_manager("TokenManager", core_token, managers["TokenManager"])
         load_manager("ActorDisplayManager", core_actor_display, managers["ActorDisplayManager"])
+        path = "campaign/scripts/image_record.lua"
+        load_manager("mapImage", files[path], path)
     if suite == "tests/campaigns.lua":
         for source in core_tracker:
             load_manager(*source)

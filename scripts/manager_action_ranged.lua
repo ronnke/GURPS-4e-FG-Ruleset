@@ -40,20 +40,29 @@ function getRangePenalty(nYards)
 	end
 end
 
+-- Firing upward and downward (B407)
+function getEffectiveRange(nGround, nElevation)
+	if nElevation > 0 then
+		return nGround + nElevation;
+	end
+	return math.max(nGround + (nElevation / 2), nGround / 2);
+end
+
 function getYardsPerUnit(sUnits)
-	return _tYardsPerUnit[sUnits or ""];
+	return _tYardsPerUnit[StringManager.trim(sUnits or ""):lower()];
 end
 
 function applyRangeModifier(rSource, rTarget, rRoll)
 	if not rSource or not rTarget or (OptionsManager.getOption("AUTORANGE") ~= "on") then
 		return;
 	end
-	local nDistance, _, sUnits = TokenManagerGURPS4e.getDistanceBetween(rSource, rTarget);
-	if not nDistance or (nDistance <= 0) then
+	local _, nRange = TokenManagerGURPS4e.getDistanceBetween(rSource, rTarget);
+	if not nRange then
 		return;
 	end
 
-	local nPenalty = ActionRanged.getRangePenalty(nDistance * (ActionRanged.getYardsPerUnit(sUnits) or 1));
+	local _, sUnits = TokenManager.getImageGridUnits(ActorManager.getToken(rSource));
+	local nPenalty = ActionRanged.getRangePenalty(nRange * (ActionRanged.getYardsPerUnit(sUnits) or 1));
 	if nPenalty ~= 0 then
 		rRoll.nMod = (rRoll.nMod or 0) + nPenalty;
 		rRoll.sDesc = string.format("%s(%+d)", rRoll.sDesc or "", nPenalty);

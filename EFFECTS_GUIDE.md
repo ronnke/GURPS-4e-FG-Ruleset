@@ -421,7 +421,7 @@ Mental Stun; RECOVER: Will; SKIPTURN; DEF: -4 IF !Physical Stun
 | `IF: -0HP`, `IF: -2HP` | Current HP at or below zero, or at or below −2 times full HP. `-2xHP` also works. For full HP 12, `-2HP` starts at −24. |
 | `IFT: FACTION(foe)` | CT faction. Use `friend`, `neutral` or `foe`. Use `ally` or `enemy` for a comparison with the bearer. |
 | `IFT: NAME(Guard)` | The CT name contains “Guard”, ignoring case. |
-| `IFT: RANGE(2)` | Tokens are at most 2 map distance units apart. Both tokens must be on a map with a measurable distance. |
+| `IFT: RANGE(2)` | The centres of the tokens are at most 2 map distance units apart in a straight line, including any difference in height. Both tokens must be on a map with a measurable distance. |
 
 Join checks with `AND` and `OR`, with spaces around them, and put `!` before a check to reverse it. `AND` is evaluated first. For example, `IFT: Prone OR Supine` matches either posture. To choose between alternatives, use `ELSEIF:` for another bearer check, `ELSEIFT:` for another check of the other participant, or `ELSE` for the fallback. Only the first matching branch applies.
 

@@ -41,6 +41,11 @@ Run these checks with a GM and a connected player using the same build and a cop
 - Give a target torso armor with DR `15*` and apply 12 cr. Expand **Modifiers** at the minimum tracker width and check that **Flexible armor** is ticked, its label is not clipped and the hit does 2 HP of blunt trauma. Untick it and check for no injury. Change to an unarmored location and check that the box clears.
 - Discard a hit and check that nothing else changes. Apply a simple private hit. Check HP, shock, the manual knockdown row and chat visibility on both clients. Check that the next waiting hit then appears.
 
+### Range to large tokens
+
+- On a map with range modifiers on, target an SM 0 token and then an SM +4 token from ten squares away. Check that the pointer shows the distance to the centre of the large token and that a ranged roll with **GURPS: Apply Range Penalties** on takes the same penalty. Draw a circle and a cone from the large token and check that they keep the length you drew. Repeat on a hex map and as a player.
+- Raise the target with Alt and the mouse wheel to 44 yards at 6 yards over the ground. Check that the pointer shows 44.41yd (-8), then target the attacker from the raised token and check for 44.41yd (-1). Check that the ranged rolls match.
+
 ### Multiplayer and visibility
 
 - Release a PC with a held contest and an open manual roll. Reclaim it, start a fresh roll and close the old one. Only the new roll should settle the contest. Repeat after hiding the opponent and confirm that the GM alone sees the request.

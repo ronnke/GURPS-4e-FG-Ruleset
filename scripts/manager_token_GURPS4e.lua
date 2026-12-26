@@ -4,6 +4,8 @@
 --
 
 function onInit()
+	ActorManager.getDistanceBetween = TokenManagerGURPS4e.getDistanceBetween;
+
 	TokenManager.addDefaultHealthFeatures(nil, { "injury", "hps", "fatigue", "fps" });
 	TokenManager.addDefaultEffectFeatures(TokenManagerGURPS4e.getEffectInfo);
 
@@ -56,28 +58,28 @@ function getEffectInfo(nodeCT, ...)
 	return tIcons;
 end
 
-local function getDistance(tokenSource, tokenTarget)
-	if not tokenSource or not tokenTarget then
-		return nil;
-	end
-	if DB.getPath(tokenSource.getContainerNode()) ~= DB.getPath(tokenTarget.getContainerNode()) then
-		return nil;
-	end
-
-	local nDistance = Token.getDistanceBetween(tokenSource, tokenTarget);
-	if not nDistance then
-		return nil;
-	end
-	local nAdjacentThreshold = math.max(Interface.getDistanceDiagMult(), 1);
-	return nDistance, nDistance <= nAdjacentThreshold;
+function roundDistance(nDistance)
+	return math.floor((nDistance * 100) + 0.5) / 100;
 end
 
-function getDistanceBetween(rSource, rTarget)
-	local tokenSource = ActorManager.getToken(rSource);
-	local nDistance, bAdjacent = getDistance(tokenSource, ActorManager.getToken(rTarget));
-	if not nDistance then
+-- Returns the distance between two tokens, then the effective range of a shot from the first at the second
+function getTokenDistance(tokenSource, tokenTarget)
+	local nodeImage = tokenSource and tokenSource.getContainerNode();
+	if not nodeImage or not tokenTarget or (tokenTarget.getContainerNode() ~= nodeImage) then
 		return nil;
 	end
-	local _, sUnits = TokenManager.getImageGridUnits(tokenSource);
-	return nDistance, bAdjacent, StringManager.trim(sUnits or ""):lower();
+	local nSourceX, nSourceY = tokenSource.getPosition();
+	local nTargetX, nTargetY = tokenTarget.getPosition();
+	local nGround = Image.getDistanceBetween(nodeImage, { x = nSourceX, y = nSourceY }, { x = nTargetX, y = nTargetY });
+	local nElevation = tokenTarget.getHeight() - tokenSource.getHeight();
+	if nElevation ~= 0 then
+		nElevation = nElevation / Image.getGridSize(nodeImage) * Image.getDistanceBaseUnits(nodeImage);
+	end
+	return TokenManagerGURPS4e.roundDistance(math.sqrt((nGround * nGround) + (nElevation * nElevation))),
+			TokenManagerGURPS4e.roundDistance(ActionRanged.getEffectiveRange(nGround, nElevation));
+end
+
+-- Replaces ActorManager.getDistanceBetween
+function getDistanceBetween(rSource, rTarget)
+	return TokenManagerGURPS4e.getTokenDistance(ActorManager.getToken(rSource), ActorManager.getToken(rTarget));
 end

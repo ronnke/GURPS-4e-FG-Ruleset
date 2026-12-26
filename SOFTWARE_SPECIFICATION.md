@@ -57,7 +57,7 @@ The GM can also turn these on. Both are off by default.
 
 ### Attacks and defenses (B369–381)
 
-- Attacks roll against the weapon skill with the shared modifiers and effects. Range and target size modifiers apply only when their options are on.
+- Attacks roll against the weapon skill with the shared modifiers and effects. Range and target size modifiers apply only when their options are on. Range is measured between the centres of the two tokens. When their heights differ, the range penalty adds a yard for each yard the target is above the attacker, or takes off half a yard for each yard it is below, down to half the distance over the ground (B407).
 - A ranged attack scores one hit, plus one for each full multiple of Recoil in the margin of success. Hits cannot exceed the shots fired times the projectiles per shot.
 - Ammunition is spent when the dice are rolled. A blank ammunition field is not tracked.
 - A weapon parry is 3 plus half the skill, rounded down, plus the weapon's modifier. A fixed positive number in the Parry field replaces it.
@@ -110,6 +110,7 @@ The GM can also turn these on. Both are off by default.
 The ruleset does not automate the following. Use a modifier, an effect or a manual adjustment.
 
 - To-hit modifiers for hit location, Accuracy, rapid fire, Bulk and insufficient ST.
+- Beam weapons, whose range ignores height (B407).
 - Half damage range, malfunctions, explosions and the critical hit and miss tables.
 - Falls, where rigid armor also counts as flexible (B431).
 - Repeated parries, weapon breakage and the limits on which attacks can be parried or blocked.

@@ -845,3 +845,103 @@ do
 	assert(#notices == 0 and #lines == 0 and overlays == 0 and hero.effects[1].label == "Later")
 	print("PASS effect notices keep GM-only effects and hidden combatants private and can be silenced")
 end
+
+-- Three tokens in a row on a square grid of 50 pixels, one yard to a square. The client measures from the nearest square.
+local GRID = 50
+local function placeTokens(...)
+	local tokens = {}
+	for _,data in ipairs({...}) do
+		local token = {getPosition=function() return data.x * GRID, 25 end, getContainerNode=function() return "map" end}
+		token.actor, token.x = data.actor, data.x
+		token.getHeight = function() return (data.height or 0) * GRID end
+		data.actor.space = data.space
+		tokens[#tokens + 1] = token
+	end
+	local function find(actor)
+		for _,token in ipairs(tokens) do
+			if token.actor == actor then return token end
+		end
+	end
+	local function near(token, x)
+		local reach = (token.actor.space - 1) / 2
+		return token.x + math.max(-reach, math.min(reach, x - token.x))
+	end
+	Token = {getTokensWithinDistance=function(token, range)
+		local found = {}
+		for _,v in ipairs(tokens) do
+			if v ~= token and math.abs(near(token, v.x) - near(v, token.x)) <= range then table.insert(found, v) end
+		end
+		return found
+	end}
+	local function measure(a, b) return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y)) / GRID + 0.000001 end
+	Image = {getDistanceBetween=function(node, a, b) assert(node == "map") return measure(a, b) end,
+		getGridSize=function() return GRID end, getDistanceBaseUnits=function() return 1 end, getDistanceSuffix=function() return "yd" end}
+	GameSystem.getDistanceUnitsPerGrid = function() return 1 end
+	ActorDisplayManager = {addDefaultHealthFeatures=function() end, addDefaultEffectFeatures=function() end}
+	ActorManager.getToken = find
+	ActorManager.isInRange = function(a, b, range)
+		local distance = ActorManager.getDistanceBetween(a, b)
+		return distance ~= nil and distance <= range
+	end
+	local resolve = ActorManager.resolveActor
+	ActorManager.resolveActor = function(v) return type(v) == "table" and v.actor or resolve(v) end
+	ActorManager.getFaction = function(actor) return actor == hero and "friend" or "foe" end
+	ActorManager.isFaction = function(actor, faction) return ActorManager.getFaction(actor) == faction end
+	ActorCommonManager.getCreatureTypes = function() return {} end
+	ActorCommonManager.getCreatureSubtypes = function() return {} end
+	CombatManager.getCTFromToken = function(token) return token.actor end
+	mapImage.getTokens = function() return tokens end
+	mapImage.getGridSize = function() return GRID end
+	mapImage.getDistanceSuffix = function() return "yd" end
+	mapImage.getDatabaseNode = function() return {parent={rangemodifer=1}} end
+	mapImage.getDistanceBetween = measure
+	TokenManagerGURPS4e.onInit()
+	return function(kind, from, to) return mapImage.onMeasurePointer(0, kind, from * GRID, 25, to * GRID, 25) end
+end
+
+case("range to a large token is measured from its centre for pointers, attacks and RANGE", function()
+	reset()
+	local pointer = placeTokens({actor=hero, x=0, space=1}, {actor=foe, x=6, space=5}, {actor=other, x=9, space=1})
+	assert(ActorManager.getDistanceBetween(hero, foe) == 6 and ActorManager.getDistanceBetween(foe, hero) == 6)
+	-- The client points at the nearest square of the target.
+	assert(pointer("arrow", 0, 4) == "6yd (-3)", pointer("arrow", 0, 4))
+	assert(pointer("arrow", 0, 9) == "9yd (-4)" and pointer("arrow", 4, 0) == "6yd (-3)")
+	for _,shape in ipairs({"circle", "cone", "rectangle"}) do
+		assert(pointer(shape, 0, 4) == "4yd (-2)", shape)
+	end
+	assert(pointer("arrow", 0, 2) == "2yd (0)" and pointer("arrow", 5, 7) == "2yd (0)")
+
+	OptionsManager.getOption = function() return "on" end
+	local roll = {nMod=0, sDesc="Bow"}
+	ActionRanged.applyRangeModifier(hero, foe, roll)
+	assert(roll.nMod == -3 and roll.sDesc == "Bow(-3)", roll.sDesc)
+
+	local function check(text, target) return EffectQueryManager.getConditionalCheck("RANGE")(hero, text, {rCondTarget=target}) end
+	assert(not check("5", foe) and check("6", foe) and check("=6", foe) and check(">5", foe))
+	assert(not check("5,foe") and check("6,foe") and not check("6,friend"))
+end)
+
+case("range between heights uses the straight distance, and range penalties follow B407", function()
+	reset()
+	-- B407: a target 40 yards away and 10 yards above counts as 50 yards, and 35 yards when it is 10 yards below.
+	assert(ActionRanged.getEffectiveRange(40, 10) == 50 and ActionRanged.getEffectiveRange(40, -10) == 35)
+	assert(ActionRanged.getEffectiveRange(6, -44) == 3 and ActionRanged.getEffectiveRange(6, 0) == 6)
+
+	local pointer = placeTokens({actor=hero, x=0, space=1}, {actor=foe, x=6, space=3, height=44})
+	assert(ActorManager.getDistanceBetween(hero, foe) == 44.41, ActorManager.getDistanceBetween(hero, foe))
+	assert(ActorManager.getDistanceBetween(hero, other) == nil)
+	assert(pointer("arrow", 0, 5) == "44.41yd (-8)", pointer("arrow", 0, 5))
+	assert(pointer("arrow", 5, 0) == "44.41yd (-1)", pointer("arrow", 5, 0))
+	OptionsManager.getOption = function() return "on" end
+	for _,shot in ipairs({{hero, foe, -8}, {foe, hero, -1}, {hero, other, 0}}) do
+		local roll = {nMod=0, sDesc=""}
+		ActionRanged.applyRangeModifier(shot[1], shot[2], roll)
+		assert(roll.nMod == shot[3], roll.nMod)
+	end
+	local check = EffectQueryManager.getConditionalCheck("RANGE")
+	assert(not check(hero, "44", {rCondTarget=foe}) and check(foe, "45", {rCondTarget=hero}))
+	assert(not check(hero, "10,foe") and check(hero, "45,foe"))
+
+	foe.hidden, Session.IsHost = true, false
+	assert(pointer("arrow", 0, 5) == "5yd (-2)")
+end)

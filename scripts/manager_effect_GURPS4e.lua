@@ -413,6 +413,23 @@ local function extendConditionParse()
 	end;
 end
 
+-- Extends EffectQueryManager.onRangeCheckTargetMatch
+-- The client finds nearby tokens without their height, so measure each one again.
+local function extendRangeCheck()
+	local nRange;
+	local fnMatch = EffectQueryManager.onRangeCheckTargetMatch;
+	EffectQueryManager.onRangeCheckTargetMatch = function(rActor, rTarget, tFilters)
+		return ActorManager.isInRange(rActor, rTarget, nRange) and fnMatch(rActor, rTarget, tFilters);
+	end;
+	EffectManager.setConditionalCheck("RANGE", function(rActor, sCheck, tCheckData)
+		local nOuterRange = nRange;
+		nRange = tonumber((sCheck or ""):match("%d+"));
+		local bResult = EffectQueryManager.onRangeCheck(rActor, sCheck, tCheckData);
+		nRange = nOuterRange;
+		return bResult;
+	end);
+end
+
 local function onEffectCheckApply(tCheckData)
 	return EffectQueryManager.checkEffectApplyDefault(tCheckData) and EffectQueryManagerGURPS4e.hasQueriedPart(tCheckData);
 end
@@ -448,6 +465,7 @@ function registerEffectQueries()
 	registerStatusChecks();
 	EffectManager.setConditionalCheck("HP", EffectQueryManagerGURPS4e.onHitPointsCheck, {});
 	extendConditionParse();
+	extendRangeCheck();
 	GameManager.setFunction("onEffectCheckApply", onEffectCheckApply);
 	GameManager.setFunction("onEffectCheckCompFilter", onEffectCheckCompFilter);
 end
