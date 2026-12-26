@@ -655,6 +655,9 @@ def load_suite(suite, repeat=False):
             load_manager(name, files[path], path)
     runtime.execute((ROOT / "tests/presentation.lua").read_bytes(), name="@tests/presentation.lua")
     if suite == "tests/char_abilities.lua":
+        for name in ("skill", "spell", "power", "other"):
+            for window in (f"char_{name}", f"ability_{name}_main"):
+                assert read_window(windows, window).findtext("sheetdata/*[@name='points']/min") == "0", window
         record = ET.fromstring(files["campaign/record_ability.xml"])
         runtime.globals().abilityFields = runtime.table_from(
             {"name": True, **{e.get("name"): True for e in record.iter() if e.get("name")}})
