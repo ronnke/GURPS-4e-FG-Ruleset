@@ -1007,15 +1007,29 @@ local function newPresetItem(sName, sLabel)
 	return { sValue = sLabel, sText = sName, sTooltip = sLabel };
 end
 
+local function getCustomItems()
+	local tItems = {};
+	for _,nodeEffect in ipairs(DB.getChildrenGlobal("effects")) do
+		local sLabel = StringManager.trim(EffectVarManager.getEffectVarFromNode(nodeEffect, "sName", ""));
+		if sLabel ~= "" then
+			table.insert(tItems, newPresetItem(EffectManager.parseEffect(sLabel)[1] or sLabel, sLabel));
+		end
+	end
+	table.sort(tItems, function(a, b)
+		local sA, sB = a.sText:lower(), b.sText:lower();
+		if sA ~= sB then
+			return sA < sB;
+		end
+		return a.sValue < b.sValue;
+	end);
+	return tItems;
+end
+
+-- The combo box leaves out an item whose text is already listed
 function getPresetItems()
 	local tItems = {};
 	for _,sCondition in ipairs(DataCommon.conditionnames) do
 		table.insert(tItems, newPresetItem(sCondition, EffectManagerGURPS4e.getConditionEffect(sCondition).sName));
 	end
-	local tBuiltIns = {};
-	for _,tPreset in pairs(DataCommon.effectpresets) do
-		table.insert(tBuiltIns, newPresetItem(EffectManager.parseEffect(tPreset.sName)[1] or "", tPreset.sName));
-	end
-	table.sort(tBuiltIns, function(a, b) return a.sText < b.sText; end);
-	return joinLists(tItems, tBuiltIns);
+	return joinLists(tItems, getCustomItems());
 end

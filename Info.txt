@@ -58,7 +58,7 @@ Click the following link to have your input on future ruleset development/improv
 - Added: Combat action sequences for PCs and NPCs. NPC actions can also be run from the Combat Tracker.
 - Added: Collapsible sections on PC and NPC Combat tabs.
 - Added: Individual and group attribute and skill rolls on the Party Sheet.
-- Added: Effect Builder and new preset effects. Grouped condition buttons by type.
+- Added: Effect Builder. Grouped condition buttons by type.
 - Added: Automatic conditions and rolls for knockdown, stun recovery, consciousness and death.
 - Added: House rule options for target SM, graded knockdown and consciousness rolls.
 - Added: Combat tracker helpers for rolling defenses and other rolls. 

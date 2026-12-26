@@ -105,39 +105,24 @@ end
 EffectManager.applyEffectExpiration = expire
 print("PASS conditional aliases, literal names and posture groups")
 
-local presets = EffectBuilderManager.getPresetItems()
-for id,label in pairs({
-	bound = "Bound",
-	crippled = "Crippled",
-	disarmed = "Disarmed",
-	flying = "Flying",
-	supine = "Supine; ATK(melee): -4; DEF: -3; @ATK(ranged): -2; MOVE: =1",
-	surrendered = "Surrendered",
-	cover_very_light = "Cover (Very Light); @ATK(ranged): -1",
-	cover_light = "Cover (Light); @ATK(ranged): -2",
-	cover_medium = "Cover (Medium); @ATK(ranged): -3",
-	cover_heavy = "Cover (Heavy); @ATK(ranged): -4",
-	cover_full = "Cover (Full); @ATK: disabled",
-}) do
-	assert(DataCommon.effectpresets[id].sName == label, id)
-	local name = EffectManager.parseEffect(label)[1]
+DB.getChildrenGlobal = function() return {} end
+local presets, starters = EffectBuilderManager.getPresetItems(), {}
+for _,item in ipairs(presets) do starters[item.sText] = true end
+for id,effect in pairs(customEffects) do
+	local name = EffectManager.parseEffect(effect.sName)[1]
+	local groups = EffectManagerGURPS4e.getEffectConditionGroups(effect.sName)
+	assert(EffectQueryManager.checkConditionParse(name) == "CONDITION", name)
+	assert(EffectManagerGURPS4e.getConditionName(name:lower()) == name, name)
 	assert(not EffectManagerGURPS4e.hasConditionButton(name), name)
-	assert(DataCommon.condcomps[name], name)
-	if id:match("^cover_") then
-		assert(EffectManagerGURPS4e.getEffectConditionGroups(label).Cover, name)
-	elseif id == "supine" then
-		assert(EffectManagerGURPS4e.getEffectConditionGroups(label).Posture, name)
-	end
-	local matches = 0
-	for _,item in ipairs(presets) do
-		if item.sText == name then
-			assert(item.sValue == label, name)
-			matches = matches + 1
-		end
-	end
-	assert(matches == 1, name)
+	assert(not starters[name], name)
+	assert((groups.Cover ~= nil) == (id:match("^cover_") ~= nil), name)
+	assert((groups.Posture ~= nil) == (id == "supine"), name)
+	assert((groups.Maneuver ~= nil) == (id:match("^ao[ad]_") ~= nil or id:match("^committed_") ~= nil), name)
 end
-print("PASS built-in presets, condition checks, groups and token icons")
+for _,name in ipairs({"Bound", "Crippled", "Disarmed", "Flying", "Supine", "Surrendered", "Cover (Very Light)", "Cover (Light)", "Cover (Medium)", "Cover (Heavy)", "Cover (Full)"}) do
+	assert(DataCommon.condcomps[name], name)
+end
+print("PASS module effects keep their condition checks, groups and token icons without a button or preset")
 
 assert(not EffectManagerGURPS4e.hasConditionButton("Consciousness Roll"))
 assert(EffectManagerGURPS4e.hasConditionButton("Prone"))

@@ -343,10 +343,10 @@ local examples = {
 }
 
 local labels = {}
-for name in pairs(DataCommon.conditionpresets) do
+for _,name in ipairs(DataCommon.conditionnames) do
 	table.insert(labels, g.getConditionEffect(name).sName)
 end
-for _,preset in pairs(DataCommon.effectpresets) do
+for _,preset in pairs(customEffects) do
 	table.insert(labels, preset.sName)
 end
 for _,label in ipairs(labels) do
@@ -355,13 +355,13 @@ end
 for _,tag in ipairs({"HEAL", "@HEAL", "HEALO", "FATO", "FPCOST", "DMGO"}) do
 	assert(not g.getTagRules(tag), tag)
 end
-print("PASS " .. #labels .. " built-in effects change the recorded rolls, hits and Move")
+print("PASS " .. #labels .. " condition and module effects change the recorded rolls, hits and Move")
 
-local strong, committed = DataCommon.effectpresets.aoa_strong.sName, DataCommon.effectpresets.committed_strong.sName
+local strong, committed = customEffects.aoa_strong.sName, customEffects.committed_strong.sName
 for _,case in ipairs({
 	{strong, "1d-1 cut", "melee", 1}, {strong, "2d+1 cr", "melee", 3}, {strong, "3d-1 cut", "melee", 2}, {strong, "6d(2) imp", "melee", 6},
 	{strong, "8d(5) burn", "melee", 0}, {strong, "4d cut", "ranged", 0}, {strong, "4d cut", "", 0},
-	{DataCommon.effectpresets.mighty_blow.sName, "4d cr", "melee", 4},
+	{customEffects.mighty_blow.sName, "4d cr", "melee", 4},
 	{committed, "1d cut", "melee", 1}, {committed, "3d cut", "melee", 1}, {committed, "4d cut", "melee", 2}, {committed, "7d-1 cut", "melee", 2},
 	{'DMG("Sword"): 1 PER DIE', "3d+2 cut", "melee", 5}, {"DMG: -1 per die", "3d cut", "", -3}, {"DMG: 1 per 2 dice [up]", "3d cut", "", 2},
 	{"DMG: 1 or 2 or 1 per 3 dice", "9d cut", "", 3}, {"DMG: 2d; DMG: 1 per die; DMG: 1", "3d cut", "", 4}, {"DMG: 1 per die", "4 cut", "", 4},

@@ -4,11 +4,11 @@ An effect can change a roll, record a condition, or spend, restore or damage som
 
 This guide covers the GURPS 4e ruleset v3.20.0 for Fantasy Grounds Unity.
 
-[Write an effect](#write-an-effect) · [Rolls and Move](#rolls-and-move) · [Damage and injury](#damage-and-injury) · [Costs, gains and direct damage](#costs-gains-and-direct-damage) · [Conditions](#conditions) · [Timing](#timing) · [Presets](#presets) · [Injury rolls](#injury-rolls) · [Combat actions](#combat-actions) · [Effects from test builds](#effects-from-test-builds) · [Troubleshooting](#if-an-effect-seems-to-do-nothing)
+[Write an effect](#write-an-effect) · [Rolls and Move](#rolls-and-move) · [Damage and injury](#damage-and-injury) · [Costs, gains and direct damage](#costs-gains-and-direct-damage) · [Conditions](#conditions) · [Timing](#timing) · [Conditions and maneuvers](#conditions-and-maneuvers) · [Injury rolls](#injury-rolls) · [Combat actions](#combat-actions) · [Effects from test builds](#effects-from-test-builds) · [Troubleshooting](#if-an-effect-seems-to-do-nothing)
 
 ## Write an effect
 
-Suppose a fighter chooses All-Out Defense to improve Dodge. The **All Out Defense (Dodge)** preset uses this text.
+Suppose a fighter chooses All-Out Defense to improve Dodge. The **All Out Defense (Dodge)** effect in the **GURPS 4e Effects** module uses this text.
 
 ```text
 All Out Defense (Dodge); DEF(dodge): +2; ATK: disabled
@@ -18,11 +18,11 @@ All Out Defense (Dodge); DEF(dodge): +2; ATK: disabled
 2. **Choose a tag and an amount.** `DEF: +2` adds 2 to active defenses.
 3. **Narrow the bonus.** The filter `(dodge)` after the tag limits it to Dodge. Dodge 9 becomes 11. Parry and Block stay the same.
 4. **Separate each change with a semicolon.** `ATK: disabled` prevents the fighter from rolling attacks.
-5. **Set the duration separately.** To match the preset, choose the recipient's turn, duration **1**, and expiration at the **start** of the turn. Apply it to the fighter on their turn. It ends at the start of their next turn.
+5. **Set the duration separately.** To match the module, choose the recipient's turn, duration **1**, and expiration at the **start** of the turn. Apply it to the fighter on their turn. It ends at the start of their next turn.
 
-In **Effects → Custom**, drag the preset onto the fighter's CT entry or create your own effect and paste in the text above.
+With the module loaded, open **Effects → Custom** and drag the effect onto the fighter's CT entry. You can also create your own effect and paste in the text above.
 
-**Effect Builder.** The GM can open the builder with the edit button on an effect in the Effects window or CT. Choose a preset or add parts, hover over choices for help, and check the preview and warnings. Click **Apply** to save. The builder keeps unedited parts as written.
+**Effect Builder.** The GM can open the builder with the edit button on an effect in the Effects window or CT. Start from a condition or any effect in the Custom list, including those from loaded modules, or add parts. Starting from one copies its text, not its timing. Hover over choices for help, and check the preview and warnings. Click **Apply** to save. The builder keeps unedited parts as written.
 
 **Chat messages.** When an effect is added or expires, chat shows only its first part, with `*` if there are more, as in `Prone*`. To see the full text, set **Effect: Short summary display** to **Off** under **Per User - Settings**. Each user's setting changes only their own chat. A few messages, such as when an effect already exists, follow the GM's setting.
 
@@ -142,9 +142,9 @@ All tags in this table accept a number, `x`, `/` or `=`. All except `INIT` and `
 |---|---|
 | Direct DX rolls only | `DX: -2` |
 | DX-based skills only | `SKILL(dx): -2` |
-| Direct DX rolls, and abilities and attacks based on DX, as in the Grappled preset | `CHECK(dx): -4` |
+| Direct DX rolls, and abilities and attacks based on DX, as in the Grappled button | `CHECK(dx): -4` |
 | The same, plus every other attack | `CHECK(dx,attack): -2` |
-| Everything that depends on DX or IQ, as in the Shock preset | `CHECK(dx,iq,will,per,ability,!resistance,!recovery): -1` |
+| Everything that depends on DX or IQ, as in the Shock button | `CHECK(dx,iq,will,per,ability,!resistance,!recovery): -1` |
 
 Combining `DX: -2` and `CHECK(dx): -2` would give −4 on a direct DX roll.
 
@@ -415,7 +415,7 @@ Mental Stun; RECOVER: Will; SKIPTURN; DEF: -4 IF !Physical Stun
 
 | Check | What it tests |
 |---|---|
-| `IF: Prone`, `IFT: Stunned` | A recognized condition or preset. `Stunned` matches either kind of stun. `All Out Attack` and `All Out Defense` each match all their variants. |
+| `IF: Prone`, `IFT: Stunned` | A recognized condition or module effect, such as `Retreat`. `Stunned` matches either kind of stun. `All Out Attack` and `All Out Defense` each match all their variants. |
 | `IFT: CUSTOM(Undead)` | An active effect with a matching text part on the other combatant. Use `CUSTOM(...)` for your own labels. A trait on the sheet alone will not match. |
 | `IF: Wounded` | Any HP injury. For a particular health status use `Healthy`, `Good`, `Fair`, `Serious`, `Critical`, `Dead` or `Destroyed`. The last two also match active conditions of those names. |
 | `IF: -0HP`, `IF: -2HP` | Current HP at or below zero, or at or below −2 times full HP. `-2xHP` also works. For full HP 12, `-2HP` starts at −24. |
@@ -435,9 +435,9 @@ A condition can also control a plain name. With `Fragile (Unnatural); IF: -1HP; 
 
 ## Timing
 
-Set timing on the effect record. Copying a line of text from a preset only copies its parts.
+Set timing on the effect record. Copying a line of text from another effect only copies its parts.
 
-**Duration** uses one second per GURPS turn. For countdowns, choose whose turn to count. **Self** follows the source, **Target** follows the recipient and **Current Turn** uses the turn on which the effect was applied, even when the turn order changes. Built-in presets use the recipient.
+**Duration** uses one second per GURPS turn. For countdowns, choose whose turn to count. **Self** follows the source, **Target** follows the recipient and **Current Turn** uses the turn on which the effect was applied, even when the turn order changes. Condition buttons and module effects use the recipient.
 
 | Expiration | Behavior |
 |---|---|
@@ -455,7 +455,7 @@ The **Apply** setting controls how often the effect can be used. An effect can r
 
 A roll spends at most one use of each effect when it resolves. The first roll reserves the use, so a second roll made before those dice land gets nothing from the effect. A contest waiting for an answer keeps its reservation too. Previews, cancelled manual rolls and dismissed contests spend no uses and trigger no `on use` parts, and cancelling frees the reserved use for the next roll. In the CT damage window, limited-use effects are spent when you click **Apply**. Limited-use `@DMG` dice roll there for each affected hit. Other eligible `@DMG` dice can join the original damage roll.
 
-## Presets
+## Conditions and maneuvers
 
 Use the condition buttons under **Posture**, **Health & Injury**, **Hazards** and **Other** to apply the supplied modifiers and timing. Typing `Prone` alone creates a label. The **Prone** button supplies the whole effect.
 
@@ -476,9 +476,11 @@ The prone fighter takes −4 on melee attacks and −3 on active defenses. Range
 
 **Repeated uses.** Add `STACK` as a separate part to allow duplicate copies. The ruleset removes that instruction as it adds the effect. For example, apply `Spell On; SPELL: -1; STACK` once per spell being maintained. Two copies give −2 to spell rolls. Aim, Deceptive Attack and manual Shock also use `STACK`.
 
-### Using the Custom list
+### Using the GURPS 4e Effects module
 
-| Preset | What the ruleset handles |
+The ruleset does not add effects to the Custom list. Load the **GURPS 4e Effects** module in the campaign to see these under **Effects → Custom**.
+
+| Effect | What the ruleset handles |
 |---|---|
 | Aim | Each copy adds +1 to ranged attacks. Add copies for the allowed Acc and extra aiming bonuses. Remove them when aim ends. |
 | Deceptive Attack | Each copy gives −2 to the bearer's next melee attack and −1 to the next defense against the bearer, until the end of the turn. If nobody defends, remove the effect before the next attack. |
@@ -487,13 +489,13 @@ The prone fighter takes −4 on melee attacks and −3 on active defenses. Range
 | Committed Attack | Determined adds +2 to melee attacks. Strong adds +1 melee damage, or +1 per two full dice if better (B575). Both give −2 to defenses. |
 | Extra Effort | Each costs 1 FP when used (B357). An unused one ends with the bearer's turn at no cost. Feverish Defense adds +2 to one defense. Mighty Blow adds +2 to one melee damage roll, or +1 per die if better. Flurry of Blows halves the Rapid Strike penalty, giving −3 to two melee attacks at 1 FP each. Do not enter the −6 as well. Edit the −3 if Weapon Master or Trained by a Master already halves the penalty. Flurry of Blows and Mighty Blow cannot be combined. |
 | Retreat | +3 Dodge, +1 Block and +1 Parry for one defense. An unused one ends with the bearer's turn. Add it again for each further defense against the same attacker (B377). Weapon parries with fencing, Boxing, Judo or Karate get another +2. |
-| Cover | The four partial cover presets penalize incoming ranged attacks by −1 through −4. Full disables all attacks against the bearer, including melee. These levels are a [house rule](SOFTWARE_SPECIFICATION.md#house-rules). |
+| Cover | The four partial cover effects penalize incoming ranged attacks by −1 through −4. Full disables all attacks against the bearer, including melee. These levels are a [house rule](SOFTWARE_SPECIFICATION.md#house-rules). |
 | Supine | Uses the Prone modifiers |
 | Bound, Crippled, Disarmed, Flying, Reloading, Surrendered, Unready | Reminders without roll modifiers. |
 
 The Strong attacks and Mighty Blow raise only crushing, cutting and impaling melee damage, so a force sword gets no bonus. Damage with no type, such as `3d`, gets none either, so write `3d cut`. A weapon that does one of these types without using ST still gets it, so remove the effect for that roll.
 
-The GM can edit a preset. When the campaign reopens, the ruleset keeps the edited copy and restores the original. Deleted presets also return. Your own effects and module entries are preserved.
+The names matter. Condition checks, replacement and token icons look for them, so keep the name when you write your own version of one.
 
 ## Injury rolls
 
@@ -743,6 +745,8 @@ Choose **Self** or **Targets** separately for each Cost, Gain, Damage or Effect 
 ## Effects from test builds
 
 Test builds of v3.20.0 wrote filters after the amount and used some tags that have been removed. These no longer work, and opening a campaign does not change them. Rewrite them by hand.
+
+Test builds also added the effects now in the **GURPS 4e Effects** module to every campaign. Those copies stay in the campaign, so each effect appears twice when the module is loaded. Delete the copies you have not edited.
 
 | Earlier form | Write instead |
 |---|---|

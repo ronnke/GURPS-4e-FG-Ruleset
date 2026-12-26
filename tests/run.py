@@ -143,6 +143,8 @@ def load_suite(suite, repeat=False):
 
     if suite in ("tests/ability_sequence.lua", "tests/defense.lua", "tests/attack_result.lua", "tests/ct_damage.lua"):
         runtime.execute((ROOT / "tests/prompt_paths.lua").read_bytes(), name="@tests/prompt_paths.lua")
+    if suite in ("tests/regression.lua", "tests/effect_builder.lua", "tests/effect_syntax.lua", "tests/effect_actions.lua"):
+        runtime.execute((ROOT / "tests/custom_effects.lua").read_bytes(), name="@tests/custom_effects.lua")
     if suite == "tests/injury_chat.lua":
         runtime.globals().injuryStrings = strings_for(runtime, "injuryroll_", "attack_result_", "damage_message_", "roll_result_")
     if suite == "tests/record_visibility.lua":

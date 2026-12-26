@@ -28,7 +28,7 @@ Managers that extend a CoreRPG manager end in `GURPS4e`. Others have plain names
 | | EffectSyntaxManager | Reading one part of an effect: tag, bracket filters, own condition, pools, timing and mistakes. Keyword lists and filter matching |
 | | EffectAmountManager, EffectQueryManagerGURPS4e, EffectDurationManager, EffectUseManager, EffectOngoingManager | Amounts and rounding, lookups and conditions, time units, reserved uses, `COST`, `GAIN` and `TAKEDMG` |
 | | EffectNoticeManager | Chat messages for effects that are added, refused, changed over or expired |
-| | EffectPresetManager, EffectBuilderManager | Built-in effects and the builder |
+| | EffectBuilderManager | The Effect Builder |
 | Rolls | ActionsManagerGURPS4e, RollableManager, RollPresentationManager, DisabledRollManager | Success rolls, targeting, controls and previews, safe chat output, disabled rolls |
 | | ActionGeneral, ActionAbility, ActionMelee, ActionRanged, ActionDefense, ActionDamage, ActionPool, ActionReaction, ActionInitiative | One roll type each |
 | Pools | PoolManager | Paying costs and giving gains in priority order, for effects and action steps |

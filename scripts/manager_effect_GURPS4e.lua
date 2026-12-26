@@ -371,9 +371,6 @@ local function registerConditions()
 	for sName in pairs(DataCommon.condcomps) do
 		addCondition(sName, true);
 	end
-	for _,tPreset in pairs(DataCommon.effectpresets) do
-		addCondition(EffectManager.parseEffect(tPreset.sName)[1] or "", true);
-	end
 	ActionCore.setConditions(tConditions);
 	EffectManager.setConditionalCheck("CONDITION", EffectManagerGURPS4e.onConditionCheck, tConditions);
 end

@@ -525,7 +525,7 @@ assert(prepare().nMod == 0, "the next action used a reserved effect")
 print("PASS twice per round, Apply Each Once and one-action effects reserve only what each roll uses")
 
 reset()
-local flurry = DataCommon.effectpresets.flurry_of_blows
+local flurry = customEffects.flurry_of_blows
 put(hero, flurry.sName, {apply=flurry.sApply, remaininguses=2})
 check("HP 12 FP 10")
 for nAttack,case in ipairs({{-3, "HP 12 FP 9"}, {-3, "HP 12 FP 8"}, {0, "HP 12 FP 8"}}) do
@@ -536,7 +536,7 @@ end
 print("PASS Flurry of Blows covers both Rapid Strike attacks and costs 1 FP for each")
 
 reset()
-local deceptive = DataCommon.effectpresets.deceptive_attack
+local deceptive = customEffects.deceptive_attack
 for _ = 1,2 do put(hero, saved(deceptive.sName), {apply=deceptive.sApply}) end
 assert(attack(hero, foe).nMod == -4)
 assert(attack(hero, foe).nMod == 0, "Deceptive Attack lowered a second attack")

@@ -245,8 +245,26 @@ for _,text in ipairs({
 end
 print("PASS filters, own conditions, costs and timings rebuild unchanged")
 
--- Built-in effects open and save unchanged, with and without editing, and show no warnings
-for _,item in ipairs(builder.getPresetItems()) do
+-- Conditions and module effects open and save unchanged, with and without editing, and show no warnings
+local custom = { { label = " " }, { label = "zeal; ATK: +1" }, { label = "Aim; ATK(ranged): +3" }, {} }
+for _,effect in pairs(customEffects) do table.insert(custom, { label = effect.sName }) end
+DB.getValue = function(node, field, default) return node[field] or default end
+DB.getChildrenGlobal = function(path) assert(path == "effects") return custom end
+EffectVarManager.type = function(v) return (type(v) == "table") and "databasenode" or type(v) end
+local starters = builder.getPresetItems()
+local conditions = #DataCommon.conditionnames
+assert(#starters == conditions + #custom - 2, "the blank effects were listed")
+for i,name in ipairs(DataCommon.conditionnames) do assert(starters[i].sText == name, name) end
+for i = conditions + 2,#starters do assert(starters[i - 1].sText:lower() <= starters[i].sText:lower(), starters[i].sText) end
+assert(starters[conditions + 1].sText == "Aim" and starters[conditions + 1].sTooltip == "Aim; ATK(ranged): +1; STACK")
+assert(starters[conditions + 2].sText == "Aim" and starters[conditions + 2].sTooltip == "Aim; ATK(ranged): +3")
+assert(starters[#starters].sText == "zeal" and starters[#starters].sValue == "zeal; ATK: +1")
+custom = {}
+assert(#builder.getPresetItems() == conditions)
+EffectVarManager.type = type
+print("PASS the builder offers the conditions, then the campaign and module effects by name")
+
+for _,item in ipairs(starters) do
 	local model = builder.parseLabel(item.sValue)
 	assert(builder.buildLabel(model) == item.sValue, item.sValue)
 	for _,tPart in ipairs(model.tParts) do tPart.bEdited = true end
@@ -254,7 +272,7 @@ for _,item in ipairs(builder.getPresetItems()) do
 	local text = table.concat(builder.getWarnings(model, true, ""), "\n")
 	assert(text == "", item.sValue .. ": " .. text)
 end
-print("PASS every built-in effect opens and saves unchanged without warnings")
+print("PASS every condition and module effect opens and saves unchanged without warnings")
 
 for text,words in pairs({
 	["ATK(mele): +2"] = "does nothing", ["ATK: +2 melee"] = "does nothing", ["IMMUNE: tox"] = "does nothing", ["ATK[melee]: +2"] = "only a note", ["ATT(melee): +2"] = "only a note", ["HEALO: 1 fp"] = "only a note",

@@ -357,40 +357,12 @@ conditionpresets = {
 	["Shock"] = { nDuration = 0, sExpiration = "endnext", sTags = DX_IQ_PENALTY .. "-1; STACK" },
 	["Spell On"] = { nDuration = 0, sExpiration = "incend", sTags = "SPELL: -1; STACK" },
 	["Surprised"] = { nDuration = 0, sExpiration = "incend" },
-};
-
--- Built-in effects
-STRONG_DAMAGE = "DMG(melee)(cr,cut,imp): ";
-
-effectpresets = {
-	["aoa_determined"] = { sName = "All Out Attack (Determined); DEF: disabled; ATK(melee): +4; ATK(ranged): +1", nDuration = 1, sExpiration = "" },
-	["aoa_double"] = { sName = "All Out Attack (Double); DEF: disabled", nDuration = 1, sExpiration = "" },
-	["aoa_strong"] = { sName = "All Out Attack (Strong); DEF: disabled; " .. STRONG_DAMAGE .. "+2 or +1 per die", nDuration = 1, sExpiration = "" },
-	["aod_block"] = { sName = "All Out Defense (Block); DEF(block): +2; ATK: disabled", nDuration = 1, sExpiration = "" },
-	["aod_dodge"] = { sName = "All Out Defense (Dodge); DEF(dodge): +2; ATK: disabled", nDuration = 1, sExpiration = "" },
-	["aod_double"] = { sName = "All Out Defense (Double); ATK: disabled", nDuration = 1, sExpiration = "" },
-	["aod_parry"] = { sName = "All Out Defense (Parry); DEF(parry): +2; ATK: disabled", nDuration = 1, sExpiration = "" },
-	["bound"] = { sName = "Bound" },
-	["committed_determined"] = { sName = "Committed Attack (Determined); ATK(melee): +2; DEF: -2", nDuration = 1, sExpiration = "" },
-	["committed_strong"] = { sName = "Committed Attack (Strong); " .. STRONG_DAMAGE .. "+1 or +1 per 2 dice; DEF: -2", nDuration = 1, sExpiration = "" },
-	["cover_very_light"] = { sName = "Cover (Very Light); @ATK(ranged): -1" },
-	["cover_light"] = { sName = "Cover (Light); @ATK(ranged): -2" },
-	["cover_medium"] = { sName = "Cover (Medium); @ATK(ranged): -3" },
-	["cover_heavy"] = { sName = "Cover (Heavy); @ATK(ranged): -4" },
-	["cover_full"] = { sName = "Cover (Full); @ATK: disabled" },
-	["crippled"] = { sName = "Crippled" },
-	["deceptive_attack"] = { sName = "Deceptive Attack; ATK(melee): -2; @DEF: -1; STACK", sApply = "single", nDuration = 1, sExpiration = "end" },
-	["disarmed"] = { sName = "Disarmed" },
-	["feverish_defense"] = { sName = "Extra Effort (Feverish Defense); DEF: +2; COST: 1 fp on use", sApply = "roll", nDuration = 1, sExpiration = "end" },
-	["flurry_of_blows"] = { sName = "Extra Effort (Flurry of Blows); ATK(melee): -3; COST: 1 fp on use", sApply = "twiceperround", nDuration = 1, sExpiration = "end" },
-	["flying"] = { sName = "Flying" },
-	["retreat"] = { sName = "Retreat; DEF(dodge): +3; DEF(parry,block): +1; DEF(fencing,\"Boxing\",\"Judo\",\"Karate\"): +2", sApply = "roll", nDuration = 1, sExpiration = "end" },
-	["mighty_blow"] = { sName = "Extra Effort (Mighty Blow); " .. STRONG_DAMAGE .. "+2 or +1 per die; COST: 1 fp on use", sApply = "roll", nDuration = 1, sExpiration = "end" },
-	["aim"] = { sName = "Aim; ATK(ranged): +1; STACK", sExpiration = "incend" },
-	["reloading"] = { sName = "Reloading" },
-	["supine"] = { sName = "Supine; ATK(melee): -4; DEF: -3; @ATK(ranged): -2; MOVE: =1" },
-	["surrendered"] = { sName = "Surrendered" },
-	["unready"] = { sName = "Unready" },
+	-- Names of effects in the GURPS 4e Effects module
+	["Deceptive Attack"] = { bNoButton = true },
+	["Extra Effort (Feverish Defense)"] = { bNoButton = true },
+	["Extra Effort (Flurry of Blows)"] = { bNoButton = true },
+	["Extra Effort (Mighty Blow)"] = { bNoButton = true },
+	["Retreat"] = { bNoButton = true },
 };
 
 conditionaliases = {
