@@ -23,10 +23,10 @@ function onTabletopInit()
 	end
 end
 
-local function registerResolutionOption(sKey, sDefault)
+local function registerResolutionOption(sKey)
 	OptionsManager.registerOptionData({
 		sKey = sKey, sGroupRes = "option_header_combat",
-		tCustom = { labelsres = "option_val_all|option_val_pcs_only|option_val_npcs_only", values = "all|pc|npc", baselabelres = "option_val_off", baseval = "off", default = sDefault },
+		tCustom = { labelsres = "option_val_all|option_val_pcs_only|option_val_npcs_only", values = "all|pc|npc", baselabelres = "option_val_off", baseval = "off", default = "off" },
 	});
 end
 
@@ -48,19 +48,19 @@ function registerOptions()
 		tCustom = { labelsres = "option_val_on", values = "on", baselabelres = "option_val_off", baseval = "off", default = "off" },
 	});
 
-	registerResolutionOption("AUTOATTACKRES", "off");
-	registerResolutionOption("AUTOCONTESTRES", "all");
+	registerResolutionOption("AUTOATTACKRES");
+	registerResolutionOption("AUTOCONTESTRES");
 
 	OptionsManager.registerOptionData({
 		sKey = "AUTOSHOCK", sGroupRes = "option_header_combat",
 		tCustom = { labelsres = "option_val_on", values = "on", baselabelres = "option_val_off", baseval = "off", default = "on" },
 	});
 
-	registerResolutionOption("AUTOINJROLL", "all");
+	registerResolutionOption("AUTOINJROLL");
 
 	OptionsManager.registerOptionData({
 		sKey = "PROMPTDEF", sGroupRes = "option_header_client", bLocal = true,
-		tCustom = { labelsres = "option_val_gurps_prompt", values = "prompt", baselabelres = "option_val_off", baseval = "off", default = Session.IsHost and "prompt" or "off" },
+		tCustom = { labelsres = "option_val_gurps_prompt", values = "prompt", baselabelres = "option_val_off", baseval = "off", default = "off" },
 	});
 
 	for _,sKey in ipairs({ "PROMPTDMG", "PROMPTCONTEST", "INJROLLKD", "INJROLLCONSC", "INJROLLDEATH", "INJROLLSTUN" }) do

@@ -173,7 +173,7 @@ For **weapon parries**, roll from the weapon to supply its name, mode, skill and
 
 Under **Options → Per User - Settings**, the GM and each player set **GURPS: Automate Active Defense Rolls** independently. The choices are **Prompt** and **Off**. Defense prompts work even when automatic attack resolution is off.
 
-- **GM** — **Prompt** (default) opens the defense helper under the defender in the Combat Tracker. **Off** shows nothing there. A defense rolled from a PC's sheet answers the latest attack on that PC, or the latest from the selected target. Attacks still undefended when a turn ends are closed without a result, along with any prompt a player still has open for them.
+- **GM** — **Prompt** opens the defense helper under the defender in the Combat Tracker. **Off** (default) shows nothing there. A defense rolled from a PC's sheet answers the latest attack on that PC, or the latest from the selected target. Attacks still undefended when a turn ends are closed without a result, along with any prompt a player still has open for them.
 - **Player** — **Prompt** opens the defense chooser for public attacks against a PC you control. **Off** (default) leaves you free to roll from the sheet. Secret attacks and hidden combatants stay with the GM.
 
 While **GURPS: Automate Attack Resolution** covers the attacker and an attack allows a defense, chat says who can respond and to what. The sender line reads **Orc ► Knight**, followed by "[DEFENSE]" and "May defend against Orc: Sword (Swung)". The GM and the PC's player see it. Only the GM sees it for NPCs, secret attacks and hidden combatants. With the GM's setting **Off**, NPC defenses and private attacks get no message.
@@ -543,7 +543,7 @@ Recovery clears the effects tied to those HP and FP thresholds. A Dead effect fr
 
 ### Follow-up settings and outcomes
 
-**GURPS: Automate Injury Resolution** applies to the injured character. Choose **All** (default), **PCs Only**, **NPCs Only** or **Off** independently of automatic conditions.
+**GURPS: Automate Injury Resolution** applies to the injured character. Choose **All**, **PCs Only**, **NPCs Only** or **Off** (default) independently of automatic conditions.
 
 Under **Per User – Settings**, choose a mode separately for death, knockdown, stun recovery and consciousness. The active player's settings apply to their PCs. The GM's settings apply to everyone else.
 
@@ -601,7 +601,7 @@ If both the opening Roll and the Contest have caps, the lower limit applies. A C
 
 ### Let one or more targets oppose a roll
 
-**Opposing rolls default to Off for everyone.** To have the GM roll for NPCs and ask players to roll for their PCs, leave **Automate Contest Resolution** at **All**. Under **Per User - Settings**, the GM chooses **On** for **Automate Contest Rolls** and each player chooses **Prompt**.
+**Contests are left to the table by default.** To have the GM roll for NPCs and ask players to roll for their PCs, set **Automate Contest Resolution** under **Combat** to **All**. Under **Per User - Settings**, the GM chooses **On** for **Automate Contest Rolls** and each player chooses **Prompt**.
 
 1. Open a linked skill, spell, power or ability. For a standalone action or trait, add a **Roll** first.
 2. Add **Contest** immediately after the opening check. Under **Against**, choose **Attributes** or **Skills**, then select the opponent's roll, such as **Will** or **Mind Shield**. Choose **Custom** to type an exact ability name or a fixed level such as `12`. The modifier adjusts the target's score. A spell with a recognised resistance attribute fills in the attribute and selects **Resistance**.
@@ -654,7 +654,7 @@ Use `[MOS]` and `[MOF]` for the actor's adjusted roll, including on a tie. For e
 
 ### Respond to a contest
 
-Under **Options → Combat**, the GM sets **GURPS: Automate Contest Resolution** for Resistance Rolls, Quick Contests and Regular Contests. **All** is the default. **PCs Only** and **NPCs Only** apply to the character starting the contest. For example, PCs Only includes a PC casting against an NPC. With **Off** or an excluded initiator, the opening check still rolls and the table handles the rest.
+Under **Options → Combat**, the GM sets **GURPS: Automate Contest Resolution** for Resistance Rolls, Quick Contests and Regular Contests. **Off** is the default. **PCs Only** and **NPCs Only** apply to the character starting the contest. For example, PCs Only includes a PC casting against an NPC. With **Off** or an excluded initiator, the opening check still rolls and the table handles the rest.
 
 Under **Options → Per User - Settings**, the GM and each player choose **GURPS: Automate Contest Rolls** independently. The active owner handles ordinary responses for their PC. The GM handles NPCs, inactive or unowned PCs, explicitly secret rolls, dice tower rolls and contests with a hidden participant.
 

@@ -228,8 +228,8 @@ The GM sets these for the campaign.
 | Option | Choices | Default |
 |---|---|---|
 | Automate Attack Resolution | Off, All, PCs Only, NPCs Only (by attacker) | Off |
-| Automate Contest Resolution | Off, All, PCs Only, NPCs Only (by initiator) | All |
-| Automate Injury Resolution | Off, All, PCs Only, NPCs Only (by injured character) | All |
+| Automate Contest Resolution | Off, All, PCs Only, NPCs Only (by initiator) | Off |
+| Automate Injury Resolution | Off, All, PCs Only, NPCs Only (by injured character) | Off |
 | Apply Automatic Conditions | Off, On | On |
 | Roll for Consciousness | Before Action, After Action | Before Action |
 | Target SM on Attacks | Off, Standard, Relative | Off |
@@ -242,7 +242,7 @@ The GM and each player set these for themselves.
 | Option | Choices | Default |
 |---|---|---|
 | Apply Range Penalties | Off, On | Off |
-| Automate Active Defense Rolls | Off, Prompt | Prompt for the GM, Off for players |
+| Automate Active Defense Rolls | Off, Prompt | Off |
 | Automate Damage Rolls | Off, On, Prompt | Off |
 | Automate Contest Rolls | Off, On, Prompt | Off |
 | Automate Death, Knockdown, Consciousness and Stun Recovery Rolls (one each) | Off, On, Prompt | Off |

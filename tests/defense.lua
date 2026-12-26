@@ -46,7 +46,7 @@ do
 	DB.setValue=function(k,t,v) assert(k=="options.AUTOATTACKRES" and t=="string"); scope=v end
 	OptionsGURPS4e.onTabletopInit()
 	assert(scope=="all")
-	assert(OptionsManager.isOption("PROMPTDEF","prompt") and OptionsManager.isOption("PROMPTDMG","off"))
+	assert(OptionsManager.isOption("PROMPTDEF","off") and OptionsManager.isOption("PROMPTDMG","off"))
 	OptionsManager.setOption("PROMPTDEF","off")
 	assert(pat.OptPROMPTDEF=="prompt")
 	CampaignRegistry=nil
@@ -114,7 +114,7 @@ do
 		OptionsGURPS4e.onInit()
 		local defense = settings.PROMPTDEF
 		assert(defense.bLocal and defense.sGroupRes=="option_header_client")
-		assert(defense.tCustom.default==(host and "prompt" or "off"))
+		assert(defense.tCustom.default=="off")
 		assert(defense.tCustom.baseval=="off" and defense.tCustom.values=="prompt")
 		for _,key in ipairs({"PROMPTDMG","PROMPTCONTEST","INJROLLDEATH","INJROLLKD","INJROLLSTUN","INJROLLCONSC"}) do
 			local data=assert(settings[key])
@@ -133,14 +133,11 @@ do
 	assert(defenseStrings.option_label_AUTOATTACKRES=="GURPS: Automate Attack Resolution")
 	assert(defenseStrings.option_label_AUTOINJROLL=="GURPS: Automate Injury Resolution")
 	assert(defenseStrings.option_label_AUTOCONTESTRES=="GURPS: Automate Contest Resolution")
-	assert(settings.AUTOCONTESTRES.tCustom.default=="all")
 	for _,data in ipairs({option,settings.AUTOCONTESTRES,assert(settings.AUTOINJROLL)}) do
 		assert(not data.bLocal and data.sGroupRes=="option_header_combat")
-		assert(data.tCustom.values=="all|pc|npc" and data.tCustom.baseval=="off")
+		assert(data.tCustom.values=="all|pc|npc" and data.tCustom.baseval=="off" and data.tCustom.default=="off")
 		assert(data.tCustom.labelsres=="option_val_all|option_val_pcs_only|option_val_npcs_only")
 	end
-	assert(settings.AUTOINJROLL.tCustom.default=="all")
-	assert(not option.bLocal and option.sGroupRes == "option_header_combat" and option.tCustom.default == "off")
 	assert(standard=="SHRR" and not settings.SHRR and not settings.SHOWATTACKRES)
 	assert(not settings.AUTORAPIDDEF)
 	open(foe,10)
