@@ -10,6 +10,31 @@ local _bUpdating = false;
 local _bReady = false;
 local _tWatched = {};
 
+local function watch(tHandlers)
+	_tWatched = WindowManagerGURPS4e.replaceHandlers(_tWatched, tHandlers);
+end
+
+local function watchDefense()
+	local nodePending = _wCurrent and _wCurrent.getDatabaseNode();
+	if not nodePending then
+		watch({});
+		return;
+	end
+	local fn = self.refreshPrompt;
+	local rDefender = DefenseQueueManager.getDefender(nodePending);
+	watch(DefenseQueueManager.getScoreHandlers(rDefender, DB.getValue(nodePending, "attacker", ""), fn, fn, fn));
+end
+
+local function watchScores()
+	local nodeCT = window.getDatabaseNode();
+	local sAttributes = DB.getPath(ActorManager.getCreatureNode(nodeCT) or nodeCT, "attributes");
+	watch({
+		{ DB.getPath(nodeCT, "effects"), "onChildUpdate", self.refreshPrompt },
+		{ DB.getPath(nodeCT, "effects"), "onChildDeleted", self.refreshPrompt },
+		{ sAttributes, "onChildUpdate", self.refreshPrompt },
+	});
+end
+
 local function eligible(node)
 	if not node then
 		return false;
@@ -69,6 +94,9 @@ function selectPrompt(nStep)
 		if w then
 			w.updatePrompt();
 		end
+		if promptkind[1] == "defense" then
+			watchDefense();
+		end
 		applyFilter();
 	end
 	if w then
@@ -127,18 +155,6 @@ function onDrop(_, _, draginfo)
 	end
 end
 
-local function watchScores()
-	local nodeCT = window.getDatabaseNode();
-	_tWatched = {
-		{ DB.getPath(nodeCT, "effects"), "onChildUpdate" },
-		{ DB.getPath(nodeCT, "effects"), "onChildDeleted" },
-		{ DB.getPath(ActorManager.getCreatureNode(nodeCT) or nodeCT, "attributes"), "onChildUpdate" },
-	};
-	for _,t in ipairs(_tWatched) do
-		DB.addHandler(t[1], t[2], self.refreshPrompt);
-	end
-end
-
 function updateVisibility()
 	setVisible(OptionsManager.isOption("PROMPTDEF", "prompt"));
 end
@@ -164,7 +180,5 @@ function onClose()
 	if promptkind[1] == "defense" then
 		OptionsManager.unregisterCallback("PROMPTDEF", self.updateVisibility);
 	end
-	for _,t in ipairs(_tWatched) do
-		DB.removeHandler(t[1], t[2], self.refreshPrompt);
-	end
+	watch({});
 end

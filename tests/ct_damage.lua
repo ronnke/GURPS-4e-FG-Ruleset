@@ -4,7 +4,7 @@ local function identity(x) return x end
 local actor = {path="combattracker.list.id-1",hitpoints=14,injury=0,fatiguepoints=11,fatigue=1,controlpoints=2}
 local hit = {path="hit.1", weapon="Broadsword", mode="Swing", sourcenode="Mira", damagetype="cut",
 	damage=10,dr=4,hitlocation="Torso",hardened="None",injurytolerance="None", privatechat=1}
-local hits, saved, errors, handlers = {}, nil, {}, {}
+local hits, errors, handlers = {}, {}, {}
 Session = { IsHost=true }
 Interface = {getString=function(k) assert(damageStrings[k],k) return damageStrings[k] end}
 ChatManager = {SystemMessage=function(s) table.insert(errors,s) end}
@@ -22,16 +22,7 @@ DB = {
 		n[k]=v
 	end,
 	getPath=function(n,k) return k and n.path.."."..k or n.path end,
-	getChildList=function(n,k)
-		if k then return n[k] or {} end
-		local fields={}
-		for key,v in pairs(n) do
-			if key~="path" then table.insert(fields,{key=key,value=v}) end
-		end
-		return fields
-	end,
-	getType=function(f) return type(f.value) end,
-	getName=function(f) return f.key end,
+	getChildList=function(n,k) return n[k] or {} end,
 	getChild=function(n,k) assert(k=="...") return actor end,
 	addHandler=function(p,e,f)
 		local key=p..":"..e
@@ -50,29 +41,12 @@ DB = {
 		end
 		queue.onListChanged()
 	end,
-	createChild=function(n,k)
-		if k then
-			assertPromptPath(k)
-			n[k]=n[k] or {}
-			return n[k]
-		end
-		local child={}
-		table.insert(n,child)
-		if n==actor.damage then
-			saved=child
-			child.path="hit.3"
-			hit=child
-			table.insert(hits,review)
-			queue.onListChanged()
-		end
-		return child
-	end,
 }
 GameManager.getRecordFieldValue, GameManager.setRecordFieldValue = DB.getValue, DB.setValue
 local injury=InjuryManager
 injury.getDamageTarget=function() return actor end
 injury.getLocationDR=function(_,s) return s=="Arm" and 3 or 4 end
-local pending,spent,shock,manual,reported,undone,queued
+local pending,spent,shock,manual,reported,queued
 local effectDR,scope,calculations,knockdown=0,"all",0,"prompt"
 injury.getTakenEffects=function(_,_,_,_,_,track)
 	calculations=calculations+1
@@ -83,7 +57,6 @@ end
 EffectOngoingManager.getHitEffectDiceTotal=function() return 0,{} end
 EffectOngoingManager.requestHitEffectDice=noop
 EffectManagerGURPS4e.getEffectNodesByName=function() return {shock} end
-EffectManager.removeEffectByNode=function(_,n) assert(n==shock) shock=nil end
 EffectVarManager.getEffectVarFromNode=function() return "single" end
 local expirations=0
 EffectManager.applyEffectExpiration=function(node,index)
@@ -117,8 +90,6 @@ InjuryRollQueueManager.startQueue=noop
 InjuryRollQueueManager.enqueue=function(_,roll) queued=roll end
 InjuryRollPendingManager.addPending=function(_,roll) manual=roll return manual end
 InjuryRollPendingManager.getPendingNodes=function() return {manual} end
-InjuryRollPendingManager.removePending=function(n) assert(n==manual) manual=nil end
-ActionInjury.deliverMessage=function(_,_,private) assert(private) undone=true end
 
 local function control(k)
 	local c={}
@@ -180,9 +151,8 @@ initModifier(hardened_combo,"hardened",DataCommon.aHardenedData)
 initModifier(injurytolerance_combo,"injurytolerance",DataCommon.aInjuryToleranceData)
 assert(hit.hardened=="None" and hit.injurytolerance=="None")
 assert(not actor.damage_hardened and not actor.damage_injurytolerance)
-local undo=control()
 for button,c in pairs({[apply_button]=review.apply, [discard_button]=review.discard, [restore_button]=review.restore,
-		[modifiers_button]=review.modifiers, [damage_undo_button]=undo}) do
+		[modifiers_button]=review.modifiers}) do
 	button.self=button
 	button.addTextWidget=function(opts)
 		assert(opts.font=="button-white")
@@ -196,17 +166,17 @@ for button,c in pairs({[apply_button]=review.apply, [discard_button]=review.disc
 	button.onInit()
 	c.setCaption=button.setCaption
 end
-assert(undo.caption=="UNDO" and review.discard.caption=="Discard" and review.apply.caption=="Apply")
+assert(review.discard.caption=="Discard" and review.apply.caption=="Apply")
 assert(review.modifiers.caption=="Modifiers")
 review.modifiers.setIcons=function(normal,pressed)
 	assert(pressed==normal.."_down")
 	review.modifiers.icon=normal
 end
-queue.window={getDatabaseNode=function() return actor end, damage_undo=undo}
+queue.window={getDatabaseNode=function() return actor end}
 local reveals = 0
 queue.window.windowlist={scrollToWindow=function(w, target)
 	assert(w == queue.window)
-	assert(target == (undo.visible and undo or queue), "reveal the damage controls even on oversized rows")
+	assert(target == queue, "reveal the damage controls even on oversized rows")
 	reveals = reveals + 1
 end}
 queue.self=queue
@@ -461,52 +431,46 @@ do
 	assert(calculations==before+1 and projections==1 and classifications==1,
 		"Apply must use one fresh effect evaluation, projection and pool classification")
 end
-assert(actor.injury==9 and reported.bPrivateResult and shock and manual and undo.visible)
-assert(undo.tooltip=="Undo hit (HP 14 ► 5)" and not undo.text)
+assert(actor.injury==9 and reported.bPrivateResult and shock and manual)
 assert(#hits==1 and queue.getWindows(true)[1]==other)
 assert(reveals==1)
-queue.undoHit()
-assert(reveals==2)
-print("PASS tracker reveals the affected combatant on expansion, apply and undo")
-assert(undone and actor.injury==0 and not shock and not manual and not undo.visible)
-assert(saved.effectdice[1].roll==4 and saved.effectdice[1].key=="test" and saved.privatechat==1)
-assert(queue.getWindows(true)[1]==review and review.hitcount.value=="Hit 2 of 2")
-assert(projectionText()=="HP 14 ► 5")
+print("PASS tracker reveals the affected combatant on expansion and apply")
+local function requeue()
+	actor.injury,shock,manual=0,nil,nil
+	hits={review}
+	queue.onListChanged()
+end
+requeue()
 withDisplayFailure(ActionsManagerGURPS4e,"outputInjuryResult",{"injury result","injury result"},function()
 	injury.applyToPools(nil,actor,"cut fat",3,"test")
 end)
 assert(actor.injury==3 and actor.fatigue==4)
-actor.injury,actor.fatigue,shock=0,1,nil
+actor.fatigue=1
 print("PASS failed HP output does not interrupt FP application")
+requeue()
 withDisplayFailure(ActionsManagerGURPS4e,"outputInjuryResult",{"injury result"},review.applyDamage)
-assert(actor.injury==9 and shock and manual and undo.visible and #hits==1)
-queue.undoHit()
-assert(actor.injury==0 and not shock and not manual and not undo.visible and #hits==2)
-print("PASS failed injury chat still completes the review, follow-up and undo")
+assert(actor.injury==9 and shock and manual and #hits==0 and reveals==1)
+print("PASS failed injury chat still completes the review and follow-up")
 for cycle=1,(stressTest and 5000 or 1) do
 	for _,settings in ipairs({{"off","prompt"},{"all","off"}}) do
 		scope,knockdown=unpack(settings)
+		requeue()
 		review.applyDamage()
-		assert(actor.injury==9 and shock and not manual and not queued and undo.visible)
-		queue.undoHit()
-		assert(actor.injury==0 and not shock and not undo.visible and queue.getWindows(true)[1]==review)
+		assert(actor.injury==9 and shock and not manual and not queued and #hits==0)
 	end
 end
-if stressTest then print("PASS 10000 damage and undo cycles") end
+if stressTest then print("PASS 10000 damage cycles") end
 scope,knockdown="all","prompt"
-print("PASS major wound undo when injury rolls are disabled")
+print("PASS major wound when injury rolls are disabled")
+requeue()
 review.injury.setValue(2)
 review.removeEntry()
-assert(#hits==1 and actor.injury==0 and undo.visible)
-assert(undo.tooltip=="Undo discard" and not undo.text)
-queue.undoHit()
-assert(saved.injury==2 and saved.calculatedinjury==9)
+assert(#hits==0 and actor.injury==0 and not shock and not manual, "discarding a hit applied it")
+requeue()
 review.applyDamage()
-assert(actor.injury==2 and undo.visible)
+assert(actor.injury==2 and #hits==0)
 actor.injury=5
-queue.undoHit()
-assert(actor.injury==5 and not undo.visible and #hits==1)
-print("PASS pending dice and stale preview guards, private apply, safe undo and discard")
+print("PASS pending dice and stale preview guards, private apply, overrides and discard")
 
 hit={path="hit.4",damagetype="fat",damage=10,dr=4,hitlocation="Torso",armordivisor=2,
 	hardened="1",injurytolerance="None",privatechat=1}
@@ -550,8 +514,8 @@ review.applyDamage()
 assert(errors[#errors]==damageStrings.ct_damage_changed and review.effective_dr.value=="51")
 assert(expirations==0 and #hits==1 and actor.injury==5)
 review.applyDamage()
-assert(expirations==1 and not undo.visible and actor.injury==5)
-print("PASS Apply shares one fresh calculation with Undo and consumes single-use effects once")
+assert(expirations==1 and actor.injury==5)
+print("PASS Apply uses one fresh calculation and consumes single-use effects once")
 spent,effectDR=false,0
 knockdown="on"
 actor.injury=0
@@ -560,42 +524,20 @@ hit.dr=4
 hits={review}
 queue.onListChanged()
 review.applyDamage()
-assert(actor.injury==9 and queued and not manual and not undo.visible)
+assert(actor.injury==9 and queued and not manual)
 hit.path="hit.6"
 hit.damagetype="con"
 hits={review}
 queue.onListChanged()
 review.applyDamage()
-assert(actor.controlpoints==8 and undo.visible)
-queue.undoHit()
-assert(actor.controlpoints==2 and not undo.visible)
-review.removeEntry()
-assert(undo.visible)
-handlers[CombatManager.CT_ROUND..":onUpdate"]()
-queue.undoHit()
-assert(not undo.visible and #hits==0)
-print("PASS automatic roll and turn-change guards, control point undo")
-for _,event in ipairs({"hps:onUpdate","fps:onUpdate","controlpoints:onUpdate",
-		"effects:onChildUpdate","effects:onChildDeleted","injuryrolls:onChildDeleted"}) do
-	hits={review}
-	queue.onListChanged()
-	review.removeEntry()
-	assert(undo.visible)
-	handlers[actor.path.."."..event]()
-	assert(not undo.visible and not handlers[CombatManager.CT_ROUND..":onUpdate"])
-end
-print("PASS pool, effect and injury roll changes invalidate undo and release temporary handlers")
+assert(actor.controlpoints==8)
+print("PASS automatic knockdown rolls and control point damage")
 pending=true
 hits={review}
 queue.onListChanged()
 review.removeEntry()
-assert(#hits==0 and not undo.visible)
-pending=false
-hits={review}
-queue.onListChanged()
-review.removeEntry()
-assert(undo.visible)
+assert(#hits==0)
 review.onClose()
 queue.onClose()
 assert(not next(handlers))
-print("PASS pending dice block discard undo and closing the tracker releases active undo handlers")
+print("PASS a hit waiting for dice can be discarded and closing the tracker releases its handlers")

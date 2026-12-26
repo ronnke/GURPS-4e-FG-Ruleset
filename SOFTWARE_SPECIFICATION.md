@@ -131,7 +131,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 
 ### Rolls and chat
 
-- A tooltip or preview shows the score the roll will use. The attack, damage, half damage and parry buttons of a weapon mode always show it. Other rolls show it when effects change it. Previewing never spends effects, ammunition or modifiers.
+- A tooltip or preview shows the score the roll will use. The attack, damage, half damage and parry buttons of a weapon mode always show it. Other rolls show it when effects change it. The defenses offered against a waiting attack show it to the GM and the player alike, and leave out any that cannot be rolled. Previewing never spends effects, ammunition or modifiers.
 - A roll appears in chat before anything it causes, on the GM's and players' screens.
 - A disabled roll throws no dice and spends nothing.
 - A player can roll from an NPC sheet they have open. Its damage, pool changes and `on use` charges reach the GM as they do from their own PC. Another player's PC is refused.
@@ -140,7 +140,6 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 ### Combat automation
 
 - Rolling damage never changes HP. The GM reviews each hit, with its location, DR and injury, and then applies or discards it.
-- Undo restores a hit until something that cannot be reversed has happened, such as a spent effect, an automatic knockdown roll or a change of turn.
 - An attack resolved automatically adds one summary to chat. An undefended attack is reported only there.
 - A resolved attack reports how many hits remain. Each remaining hit gets its own damage roll for every damage component, against the original defender.
 - A defense rolled from the sheet answers the oldest waiting public attack from the targeted attacker. A target is needed only when several attackers are waiting. With the GM's defense helper off, it answers the latest attack instead.
@@ -188,7 +187,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - Follow-up rolls, costs, gains, damage and effects in a sequence belong to whoever started it. A contest's opposing roll belongs to whoever answers for the opponent.
 - When a player starts a sequence, their computer throws the dice for its follow-up rolls, costs, gains and damage as soon as each step is due. Their roll automation options do not apply. The GM's computer prepares each roll, checks the dice and applies the result. It throws the same prepared roll itself if the player disconnects or releases the PC, or if the roll is secret.
 - Closing the manual dice window for a follow-up roll stops the remaining steps.
-- Hiding the GM's dice never hides a player's rolls, and players still get their public prompts. The prompt never shows the GM's result. Attack and contest summaries are still sent.
+- Hiding the GM's dice also hides the follow-up rolls, costs, gains and damage of a sequence the GM starts, but not the effects it adds. A visible PC's player sees an effect that a visible NPC's sequence or contest adds, unless it was secret. Hiding the dice never hides a player's rolls, and players still get their public prompts. The prompt never shows the GM's result. Attack and contest summaries are still sent.
 - CoreRPG's **Chat: Show results to players** option decides who sees a public attack, contest or injury summary. On **Friendly (Only)**, an attack involving one friendly combatant still shows its full summary, and such a contest shows players only the friendly side's roll and outcome, without the enemy's ability or any margin. An enemy's failed Resistance opener then shows players nothing. It never reveals a private result. It also never starts, stops or hides a roll, prompt or follow-up step. A defense prompt leaves out the hit count when the attack's result is restricted.
 - Private names, scores, margins and conditions never appear in public chat, prompts or summaries.
 

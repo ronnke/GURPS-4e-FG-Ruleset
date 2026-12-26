@@ -38,8 +38,9 @@ Managers that extend a CoreRPG manager end in `GURPS4e`. Others have plain names
 | Injury | DamageManager, InjuryManager | Damage text and types, DR, wounding, damage review, HP and FP changes |
 | | ActionInjury, InjuryRollQueueManager, InjuryRollPendingManager, ConsciousnessManager | Follow-up rolls, their routing, and actions held for consciousness |
 | Actions | AbilityActionManager, AbilitySequenceManager, SequenceThrowManager | Steps and their editor, running sequences, and follow-up dice thrown by players |
-| Contests | ContestManager, ActionContest, ContestPromptManager | Contest rules, contest rolls, and the shared player prompt dialog |
-| Support | RequestManager, VersionManagerGURPS4e, RecordShareManagerGURPS4e, PartyManagerGURPS4e and small helpers | Request IDs and ownership, migrations, sharing, party sheet |
+| Contests | ContestManager, ActionContest, ContestPromptManager | Contest rules, contest rolls, and the player's answers |
+| Requests | RequestManager, PromptManager | Request IDs, ownership, players who leave and the GM's waiting rows, and the shared player prompt dialog |
+| Support | VersionManagerGURPS4e, RecordShareManagerGURPS4e, PartyManagerGURPS4e and small helpers | Migrations, sharing, party sheet |
 
 ## Data model
 
@@ -126,9 +127,9 @@ A Contest makes one copy of the opening roll per opponent, each a separate use. 
 
 ### Prompts
 
-The GM answers in the combat tracker, and players answer in one shared dialog run by `ContestPromptManager`. It serves defenses, damage, injury rolls and contests, one at a time in arrival order.
+The GM answers in the combat tracker, and players answer in one shared dialog run by `PromptManager`. It serves defenses, damage, injury rolls and contests, one at a time in arrival order. Each kind registers with `PromptManager.registerKind`, which takes one function that describes the page and one that makes the roll. A prompt names its roller (`sRoller`, `sRollerCT`, `sRollerID`) and any opponent (`sOpponentCT`, `sOpponentID`) in the same fields for every kind.
 
-Every request has an ID that is used once. Clients remember answered and withdrawn IDs, so a repeated or late offer cannot reopen a prompt. The exceptions are held contests and open injury prompts when the client releases the PC. `ContestPromptManager.releaseMatching` forgets their IDs so they can be offered again. The host withdraws requests when a combatant leaves, an owner disconnects or an option changes.
+Every request has an ID that is used once. Clients remember answered and withdrawn IDs, so a repeated or late offer cannot reopen a prompt. The client drops its own prompts when either combatant is deleted, the player releases the PC or an option changes. Releasing the PC also forgets their IDs, so they can be offered again. The host sends `gurpspromptwithdraw` when it closes a request that a player still has. `RequestManager.onPlayerLeft` tells a manager which of its requests belonged to a player who disconnected or released the PC, so the host can take them over. `RequestManager.addHostRow` adds the GM's damage and contest rows.
 
 When a connected player's option is Off, the roll mode is `hold`, and the host adds the tracker row without a prompt.
 
@@ -148,7 +149,8 @@ CoreRPG passes a message to its handler without a verified sender, so every fiel
 | `gurpssequencebegin`, `gurpssequence` | Player to host. Starts a sequence and reports the opening result. |
 | `gurpssequencethrow`, `gurpssequencedice`, `gurpssequencewithdraw` | Follow-up dice request, answer and withdrawal. The answer can also stop the sequence. |
 | `gurpscontestuser`, `injuryrolluser` | Player to host. The player's roll preferences. |
-| `gurpscontestprompt`, `gurpscontestreply`, `gurpscontestdismiss` | Contest offer, answer and withdrawal. Dismiss also withdraws other shared prompts. |
+| `gurpscontestprompt`, `gurpscontestreply` | Contest offer and answer. |
+| `gurpspromptwithdraw` | Host to player. Closes a prompt of any kind in the player's dialog. |
 | `gurpsdefenseprompt`, `gurpsdamageprompt` | Host to player. Offers a defense or damage roll. |
 | `gurpsdamageresult` | Player to host. Damage for one component of one hit. |
 | `gurps_drop_attack_result` | Player to host. An attack result dropped on a defender. |
@@ -163,7 +165,7 @@ CoreRPG passes a message to its handler without a verified sender, so every fiel
 
 Ordinary attacks and damage carry the original combatant IDs through the dice throw. The host checks these again on player submissions. For damage from outside the tracker or an NPC sheet, manual pool changes and effect charges, `RequestManager.acceptApplication` checks the participants and accepts each request ID once per user. A PC source must belong to the declared user. Any player can roll from an NPC sheet, as they do for an ally or mount.
 
-GM dice are secret when CoreRPG's `REVL` option is off. `bGurpsHiddenDice` marks those rolls before launch, so they can still lead to public prompts. `isPrivateCombatRoll` separates them from rolls the GM made secret. Check privacy again on the host at each delayed step, and never clear an earlier secret decision.
+GM dice are secret when CoreRPG's `REVL` option is off. `bGurpsHiddenDice` marks those rolls before launch, so they can still lead to public prompts. `isPrivateCombatRoll` separates them from rolls the GM made secret. In a sequence, only a secret opening or a hidden combatant makes an effect step GM-only, because an effect has no dice to hide. Check privacy again on the host at each delayed step, and never clear an earlier secret decision.
 
 The host resolves the follow-up steps of a sequence a player started, and throws them when the player cannot. `bGurpsPlayerDice` marks those rolls, and a player's answer to a contest, so `REVL` does not hide them. A roll that must be secret loses the marker.
 
@@ -226,7 +228,7 @@ Wrap the function only if none of these will do, and record the reason under [Wr
 | Identify combatants by ID as well as path | Fantasy Grounds can reuse a path, which would apply an old result to a new combatant. |
 | Send player attacks and defenses through records the player owns | Fantasy Grounds enforces who can write to them, unlike a message field. |
 | Keep results and margins in host memory, off rolls | Chat drags and hotkeys would carry secrets to players. |
-| Review all damage before applying it | The GM can correct location, DR and special cases, and undo stays possible. |
+| Review all damage before applying it | The GM can correct location, DR and special cases. |
 | Send chat before applying a result | The host may respond at once, which would put consequences above the roll that caused them. |
 | Send rolls and summaries with `Comm.deliverChatMessage` | Local messages can appear above a roll that has been sent. |
 | Use `ActionsManager.getShowResultToPlayer`, and `isMixedFriendlyResult` for its Friendly (Only) exception, only for chat summaries and result details, and `isInjuryResultPrivate` for prompts and dice | `SHRR` is a chat preference, so restricting it must not stop damage prompts or make rolls secret. |

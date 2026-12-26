@@ -125,7 +125,7 @@
 	<includefile source="utility/templates_GURPS4e.xml" />
 	<includefile source="utility/utility_effects_GURPS4e.xml" />
 	<includefile source="utility/utility_effect_builder_GURPS4e.xml" />
-	<includefile source="utility/utility_contest.xml" />
+	<includefile source="utility/utility_prompt.xml" />
 
 	<!-- Rules, record definitions and options -->
 	<script name="DataCommon" file="scripts/data_common.lua" />
@@ -193,6 +193,7 @@
 	<script name="ActionPool" file="scripts/manager_action_pool.lua" />
 	<script name="AbilityActionManager" file="scripts/manager_ability_action.lua" />
 	<script name="ContestManager" file="scripts/manager_contest.lua" />
+	<script name="PromptManager" file="scripts/manager_prompt.lua" />
 	<script name="ContestPromptManager" file="scripts/manager_contest_prompt.lua" />
 	<script name="DefensePromptManager" file="scripts/manager_defense_prompt.lua" />
 	<script name="DamagePromptManager" file="scripts/manager_damage_prompt.lua" />

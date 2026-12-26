@@ -20,7 +20,7 @@ SUITES = (
 parser = argparse.ArgumentParser()
 parser.add_argument("core", type=Path, nargs="?", default=ROOT.parent / "CoreRPG.pak")
 parser.add_argument("--package", type=Path, help="Test runtime code directly from a GURPS.pak")
-parser.add_argument("--stress", action="store_true", help="Repeat queue, request, and undo checks in the same Lua sessions")
+parser.add_argument("--stress", action="store_true", help="Repeat queue, request, and damage checks in the same Lua sessions")
 parser.add_argument("--suite", action="append", choices=[Path(suite).stem for suite in SUITES], metavar="NAME",
                     help="Run one suite, such as defense. Repeat it to run several")
 args = parser.parse_args()
@@ -91,6 +91,17 @@ def strings_for(runtime, *prefixes):
     return runtime.table_from({name: text.replace("\\n", "\n") for name, text in strings.items() if name.startswith(prefixes)})
 
 
+def check_defense_buttons(row, buttons):
+    # Hidden controls take no room in a relative row, so the visible buttons close up.
+    gap, width = 8, 90
+    assert row.get("width") == "0" and row.find("left").get("anchor") == "center"
+    assert int(row.find("left").get("offset")) + gap == -(3 * width + 2 * gap) // 2
+    for button in buttons:
+        anchor = button.find("anchored")
+        assert anchor.get("to") == "defense_row" and anchor.find("top") is not None, button.get("name")
+        assert anchor.find("left").attrib == {"anchor": "right", "relation": "relative", "offset": str(gap)}
+
+
 def load_suite(suite, repeat=False):
     # Each suite replaces different FG services and needs fresh callback lists.
     runtime = LuaRuntime()
@@ -130,14 +141,14 @@ def load_suite(suite, repeat=False):
             code = row.findtext(f"*[@name='{button}']/script")
             load_manager("contest_tracker_" + button, code, path)
     if suite in ("tests/ability_sequence.lua", "tests/defense.lua"):
-        prompt = ET.fromstring(files["utility/utility_contest.xml"]).find("windowclass[@name='gurps_contest_prompt']")
+        prompt = ET.fromstring(files["utility/utility_prompt.xml"]).find("windowclass[@name='gurps_prompt']")
         runtime.globals().promptControls = runtime.table_from([c.get("name") for c in prompt.find("sheetdata")])
         templates = ET.fromstring(files["ct/template_ct_prompt.xml"])
         for name in ("previous", "next"):
             code = templates.findtext(f"template[@name='{name}_ct_prompt']/buttoncontrol/script")
             load_manager("prompt_" + name, code, "ct/template_ct_prompt.xml")
         buttons = prompt.findall("sheetdata/button_ct_prompt_defense")
-        assert [b.get("name") for b in buttons] == ["parry", "dodge", "block"]
+        assert [b.get("name") for b in buttons] == ["dodge", "parry", "block"]
         assert all(b.find("invisible") is not None for b in buttons)
         assert prompt.findtext("sheetdata/windowlist[@name='weaponparries']/class") == "ct_listitem_weaponparry"
         assert prompt.findtext("sheetdata/scrollbar/target") == "weaponparries"
@@ -159,13 +170,11 @@ def load_suite(suite, repeat=False):
         defense_height = maximum - 6 * 22
         assert defense_height + end_y >= y
         band_bottom = 46 + 28 + 1 + 8 + 44
-        parry = prompt.find("sheetdata/button_ct_prompt_defense[@name='parry']/anchored")
+        button_row = prompt.find("sheetdata/genericcontrol[@name='defense_row']/anchored")
         label_top = int(prompt.findtext("sheetdata/label[@name='label_parries']/bounds").split(",")[1])
-        assert parry.find("left").get("anchor") == "center" and int(parry.find("left").get("offset")) == -90 // 2
-        assert band_bottom + int(parry.find("top").get("offset")) + 20 < label_top < y
-        for name, side in (("dodge", "lefthigh"), ("block", "righthigh")):
-            anchor = prompt.find(f"sheetdata/button_ct_prompt_defense[@name='{name}']/anchored")
-            assert anchor.get("to") == "parry" and anchor.get("position") == side
+        assert button_row.get("to") == "breakdown" and button_row.get("height") == "20"
+        check_defense_buttons(button_row, buttons)
+        assert band_bottom + int(button_row.find("top").get("offset")) + 20 < label_top < y
         runtime.globals().promptLayout = runtime.table_from(dict(
             width=width, height=height, defenseHeight=defense_height, maximum=maximum, listTop=y, listBottom=end_y))
         tracker = ET.fromstring(files["ct/ct_entry_defense.xml"])
@@ -196,17 +205,18 @@ def load_suite(suite, repeat=False):
             assert -int(actors.find("anchored/right").get("offset")) == 5 + 82 + 132 + 2 * 8
             path = templates.find("template[@name='list_ct_roll_prompts']/list_ct_pending_actions/script").get("file")
             load_manager("tracker_defenses", files[path], path)
+            load_manager("trackerDefense", files["ct/scripts/ct_defense.lua"], "ct/scripts/ct_defense.lua")
             runtime.globals().tracker_defenses.promptkind = runtime.table_from(["defense"])
         row = tracker.find("windowclass[@name='ct_listitem_weaponparry']")
         runtime.globals().parryRowScript = row.findtext("script")
         load_manager("parryButton", row.findtext("sheetdata/buttoncontrol[@name='roll']/script"), "ct/ct_entry_defense.xml")
         load_manager("defenseButton", tracker.findtext("template[@name='button_ct_prompt_defense']/button_ct_damage_action/script"), "ct/ct_entry_defense.xml")
         runtime.globals().contestDialog = files[prompt.find("script").get("file")]
-        load_manager("prompt_undefended", prompt.findtext("sheetdata/undefended_ct_prompt/script"), "utility/utility_contest.xml")
+        load_manager("prompt_undefended", prompt.findtext("sheetdata/undefended_ct_prompt/script"), "utility/utility_prompt.xml")
         load_manager("trackerUndefended", tracker.findtext(".//undefended_ct_prompt[@name='undefended']/script"), "ct/ct_entry_defense.xml")
         for button in ("roll", "pass"):
             code = prompt.findtext(f"sheetdata/button_ct_damage_action[@name='{button}']/script")
-            load_manager("prompt_" + button, code, "utility/utility_contest.xml")
+            load_manager("prompt_" + button, code, "utility/utility_prompt.xml")
     if suite == "tests/actions.lua":
         runtime.globals().rollStrings = strings_for(
             runtime, "roll_result_", "attack_result_margin", "reaction_", "ranged_result_", "damage_result_", "init_label", "char_select_")
@@ -270,18 +280,17 @@ def load_suite(suite, repeat=False):
                 sheet = row.find("sheetdata")
                 names = [c.get("name") for c in sheet]
                 assert "parry_toggle" not in names
-                assert names.index("parry") < names.index("weaponparries") < names.index("undefended") < names.index("spacer")
-                for name in ("parry", "weaponparries", "undefended"):
+                assert names.index("defense_row") < names.index("dodge") < names.index("weaponparries") < names.index("undefended") < names.index("spacer")
+                for name in ("defense_row", "weaponparries", "undefended"):
                     anchor = sheet.find(f"*[@name='{name}']/anchored")
                     assert anchor.get("to") == "anchor_section" and anchor.find("top").get("relation") == "relative"
-                assert int(sheet.find("*[@name='parry']/anchored/left").get("offset")) == -90 // 2
-                for name, target, side in (("dodge", "parry", "lefthigh"), ("block", "parry", "righthigh"), ("clear", "undefended", "lefthigh")):
-                    anchor = sheet.find(f"*[@name='{name}']/anchored")
-                    assert anchor.get("to") == target and anchor.get("position") == side
+                check_defense_buttons(sheet.find("*[@name='defense_row']/anchored"), sheet.findall("button_ct_prompt_defense"))
+                anchor = sheet.find("*[@name='clear']/anchored")
+                assert anchor.get("to") == "undefended" and anchor.get("position") == "lefthigh"
             row_path = row.find("script").get("file")
             load_manager(kind + "Row", files[row_path], row_path)
             runtime.globals()[kind + "Row"].names = runtime.table_from([e.get("name") for e in row.find("sheetdata")])
-        dialog = ET.fromstring(files["utility/utility_contest.xml"]).find("windowclass[@name='gurps_contest_prompt']")
+        dialog = ET.fromstring(files["utility/utility_prompt.xml"]).find("windowclass[@name='gurps_prompt']")
         check_prompt_anchors(dialog, shared)
         print("PASS tracker and player prompt controls anchor only to previously declared controls")
         for name in ("previous", "next"):
@@ -296,7 +305,7 @@ def load_suite(suite, repeat=False):
     if suite == "tests/ct_damage.lua":
         tracker = ET.fromstring(files["ct/ct_host.xml"]).find("windowclass[@name='combattracker_host']")
         for size in ("placement/size", "sizelimits/minimum"):
-            assert int(tracker.find(size).get("height")) >= 520, "Allow room for modifiers, injury override and undo"
+            assert int(tracker.find(size).get("height")) >= 520, "Allow room for modifiers and injury override"
         runtime.globals().damageStrings = strings_for(runtime, "ct_damage_", "injury_note_", "button_apply")
         damage = ET.fromstring(files["ct/ct_entry_damage.xml"])
         row = damage.find("windowclass[@name='ct_section_damage']")
@@ -332,7 +341,7 @@ def load_suite(suite, repeat=False):
             assert button.find("icon").get("pressed") == "button_action_" + key + "_down"
             check_damage_icons(button, key)
             load_manager(key + "_button", button.findtext("script"), "ct/ct_entry_damage.xml")
-        for key, parent in (("apply", row), ("discard", row), ("modifiers", row), ("restore", row), ("damage_undo", host)):
+        for key, parent in (("apply", row), ("discard", row), ("modifiers", row), ("restore", row)):
             button = parent.find(f".//button_ct_damage_action[@name='{key}']")
             check_damage_icons(button, key)
             load_manager(key + "_button", caption, "ct/ct_entry_damage.xml")

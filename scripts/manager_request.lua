@@ -4,6 +4,7 @@
 --
 
 local _nRequest = 0;
+local _nRow = 0;
 local _nSession;
 local _tApplications = {};
 
@@ -39,6 +40,23 @@ function getHostList(sRoot, nodeCT, tPending)
 		end
 	end
 	return nodeList;
+end
+
+function addHostRow(sRoot, sCombatant, sId, sSection, tValues)
+	local node = DB.createChild(DB.createNode(DB.getPath(sRoot, sCombatant)), sId);
+	for sName,vValue in pairs(tValues) do
+		DB.setValue(node, sName, type(vValue), vValue);
+	end
+	_nRow = _nRow + 1;
+	DB.setValue(node, "order", "number", _nRow);
+	WindowManagerGURPS4e.showPendingAction(DB.getPath(node), sCombatant, sSection);
+end
+
+function getCombatant(sPath, sId)
+	local rActor = sId and ActorManager.resolveActor(sPath);
+	if rActor and ActorManager.getCTNodeName(rActor) == sPath and AbilitySequenceManager.getCombatantId(sPath) == sId then
+		return rActor;
+	end
 end
 
 function ownsPC(rActor)
@@ -107,4 +125,20 @@ function getActiveOwner(rActor)
 		return sOwner;
 	end
 	return nil;
+end
+
+-- Calls fnLeft(fnOwned, sUser, sCharacter) when a player releases a PC, or disconnects (no sCharacter).
+-- fnOwned(sOwner, sCreature) tells whether a request belonged to that player.
+function onPlayerLeft(fnLeft)
+	User.addEventHandler("onLogin", function(sUser, bActivated)
+		if not bActivated then
+			fnLeft(function(sOwner) return sOwner == sUser; end, sUser);
+		end
+	end);
+	User.addEventHandler("onIdentityActivation", function(sIdentity, sUser, bActivated)
+		if not bActivated then
+			local sCharacter = "charsheet." .. sIdentity;
+			fnLeft(function(sOwner, sCreature) return sOwner == sUser and sCreature == sCharacter; end, sUser, sCharacter);
+		end
+	end);
 end

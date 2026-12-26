@@ -133,8 +133,8 @@ function sendUserChoices()
 		msgOOB[sOption] = OptionsManager.getOption(sOption);
 	end
 	Comm.deliverOOBMessage(msgOOB, "");
-	ContestPromptManager.dismissMatching(function(t)
-		return t.bInjury and msgOOB[_tKinds[t.sKind].sOption] ~= "prompt";
+	PromptManager.dismissMatching(function(t)
+		return t.sRollKind and msgOOB[_tKinds[t.sRollKind].sOption] ~= "prompt";
 	end);
 end
 
@@ -359,7 +359,7 @@ function onInjury(rActor, nLostBefore, nInjury, tWound, bPrivateResult)
 			nHP = nHP,
 		});
 		if tWoundEffects.nKnockdown then
-			tWound.sKnockdownMode = ActionInjury.request(rActor, ActionInjury.KIND_KNOCKDOWN,
+			ActionInjury.request(rActor, ActionInjury.KIND_KNOCKDOWN,
 				tWoundEffects.nKnockdown, tWoundEffects.sLocation, tWoundEffects.bMalesOnly, bPrivateResult);
 		end
 	end
@@ -492,11 +492,10 @@ function request(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
 	local rRoll = ActionInjury.getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult);
 	if (sMode == ActionInjury.MODE_ROLL) and (rRoll.nTarget > 0) and not bMalesOnly then
 		InjuryRollQueueManager.enqueue(rActor, rRoll);
-		return ActionInjury.MODE_ROLL;
+		return;
 	end
 	InjuryRollPendingManager.addPending(rActor, rRoll);
 	RollPresentationManager.present("injury reminder", ActionInjury.remind, rActor, rRoll);
-	return ActionInjury.MODE_MANUAL;
 end
 
 function deliverMessage(rActor, sText, bPrivateResult, sUser, sUserText, sSender)

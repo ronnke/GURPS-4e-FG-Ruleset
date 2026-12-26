@@ -39,7 +39,6 @@ end
 
 function onCombatantDeleted(nodeCT)
 	local sCombatant = DB.getPath(nodeCT);
-	DefensePromptManager.withdrawCombatant(sCombatant);
 	AttackResolutionManager.onCombatantDeleted(sCombatant);
 	local tResults = RequestManager.take(_tResultsByAttacker, sCombatant);
 	if tResults then
@@ -400,6 +399,10 @@ function getDefender(nodePending)
 	return ActorManager.resolveActor(DB.getValue(nodePending, "defender", ""));
 end
 
+function getParticipants(nodePending)
+	return DefenseQueueManager.getDefender(nodePending), ActorManager.resolveActor(DB.getValue(nodePending, "attacker", ""));
+end
+
 function getCombatNode(rDefender)
 	if ActorManager.isPC(rDefender) then
 		return ActorManager.getCreatureNode(rDefender);
@@ -411,54 +414,82 @@ function canOfferWeaponParry(nodeCombatant, nodeWeapon)
 	return not ActorManager.isPC(nodeCombatant) or CharCombatManager.isEntryVisible(nodeCombatant, nodeWeapon);
 end
 
-function setParryHandlers(fnHandler, sCombatant, fnUpdate)
+-- The database handlers for everything that can change the defender's scores
+function getScoreHandlers(rDefender, sAttacker, fnScores, fnParries, fnEffects)
+	local nodeCombatant = DefenseQueueManager.getCombatNode(rDefender);
+	if not nodeCombatant then
+		return {};
+	end
+	local sCombatant = DB.getPath(nodeCombatant);
 	local sWeapons = sCombatant .. ".combat.meleecombatlist";
 	local sModes = sWeapons .. ".*.meleemodelist";
+	local tHandlers = {
+		{ ActorManager.isRecordType(rDefender, "vehicle") and sCombatant or sCombatant .. ".combat", "onChildUpdate", fnScores },
+		{ sWeapons, "onChildDeleted", fnParries },
+		{ sModes, "onChildDeleted", fnParries },
+		{ sCombatant .. ".inventorylist.*.carried", "onUpdate", fnParries },
+	};
 	for _,sPath in ipairs({ sWeapons, sWeapons .. ".*", sModes, sModes .. ".*" }) do
-		fnHandler(sPath, "onChildUpdate", fnUpdate);
+		table.insert(tHandlers, { sPath, "onChildUpdate", fnParries });
 	end
-	fnHandler(sWeapons, "onChildDeleted", fnUpdate);
-	fnHandler(sModes, "onChildDeleted", fnUpdate);
-	fnHandler(sCombatant .. ".inventorylist.*.carried", "onUpdate", fnUpdate);
-end
-
-local function getParryDisplay(nodeMode, sWeapon, fnScore)
-	local sScore, sMode;
-	if fnScore then
-		local rRoll = ActionDefense.getWeaponParryRoll(nodeMode, sWeapon);
-		if not rRoll then
-			return;
+	for _,sCT in ipairs({ ActorManager.getCTNodeName(rDefender), sAttacker }) do
+		if sCT ~= "" then
+			table.insert(tHandlers, { sCT .. ".effects", "onChildUpdate", fnEffects });
+			table.insert(tHandlers, { sCT .. ".effects", "onChildDeleted", fnEffects });
 		end
-		sScore, sMode = fnScore(rRoll), rRoll.sMode;
-	else
-		sScore = ActionDefense.getWeaponParryScore(nodeMode);
 	end
-	if sScore then
-		return sScore, ActionsManagerGURPS4e.getWeaponLabel(sWeapon, sMode or DB.getValue(nodeMode, "name", ""));
+	return tHandlers;
+end
+
+local function getScoreText(rDefender, rRoll, rAttacker)
+	if not rRoll then
+		return;
+	end
+	-- The attack is known, so the preview must not pick one from the sheet
+	rRoll.sPendingDefense = "";
+	local nScore = ActionsManagerGURPS4e.getRollPreview(rDefender, rRoll, rAttacker);
+	if nScore and not DisabledRollManager.isDisabledAfterEffects(rRoll) then
+		return tostring(nScore) .. (rRoll.sParryFlags or "");
 	end
 end
 
-function updateParryList(nodeCombatant, list, tRows, fnScore)
+function updateButtons(w, rDefender, rAttacker)
+	local bShown = false;
+	for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
+		local sScore = getScoreText(rDefender, DefenseQueueManager.getDefenseRoll(rDefender, sDefense), rAttacker);
+		w[sDefense].setVisible(sScore ~= nil);
+		if sScore then
+			w[sDefense].setCaption(string.format(Interface.getString("ct_defense_button_score"), Interface.getString("ct_label_" .. sDefense), sScore));
+			bShown = true;
+		end
+	end
+	w.defense_row.setVisible(bShown);
+end
+
+function updateParryList(w, tRows, rDefender, rAttacker)
+	local nodeCombatant = DefenseQueueManager.getCombatNode(rDefender);
+	local list = w.weaponparries;
 	local tActive, nCount, bSort = {}, 0, false;
 	local tWeapons = nodeCombatant and DB.getChildList(nodeCombatant, "combat.meleecombatlist") or {};
 	for _,nodeWeapon in ipairs(tWeapons) do
 		if DefenseQueueManager.canOfferWeaponParry(nodeCombatant, nodeWeapon) then
 			local sWeapon = DB.getValue(nodeWeapon, "name", "");
 			for _,nodeMode in ipairs(DB.getChildList(nodeWeapon, "meleemodelist")) do
-				local sScore, sLabel = getParryDisplay(nodeMode, sWeapon, fnScore);
+				local rRoll = ActionDefense.getWeaponParryRoll(nodeMode, sWeapon);
+				local sScore = getScoreText(rDefender, rRoll, rAttacker);
 				if sScore then
 					local sPath = DB.getPath(nodeMode);
-					local w = tRows[sPath] or list.createWindow();
-					tRows[sPath], tActive[sPath] = w, true;
-					bSort = w.setMode(sPath, sLabel, sScore) or bSort;
+					local wRow = tRows[sPath] or list.createWindow();
+					tRows[sPath], tActive[sPath] = wRow, true;
+					bSort = wRow.setMode(sPath, ActionsManagerGURPS4e.getWeaponLabel(sWeapon, rRoll.sMode), sScore) or bSort;
 					nCount = nCount + 1;
 				end
 			end
 		end
 	end
-	for sPath,w in pairs(tRows) do
+	for sPath,wRow in pairs(tRows) do
 		if not tActive[sPath] then
-			w.close();
+			wRow.close();
 			tRows[sPath] = nil;
 		end
 	end
@@ -466,6 +497,7 @@ function updateParryList(nodeCombatant, list, tRows, fnScore)
 		list.applySort();
 	end
 	list.setVisible(nCount > 0);
+	w.label_parries.setVisible(nCount > 0);
 	return nCount;
 end
 
@@ -493,9 +525,8 @@ function getDefenseRoll(rDefender, sDefense, sModePath)
 end
 
 local function getPendingRoll(nodePending, sDefense, sModePath)
-	local rDefender = DefenseQueueManager.getDefender(nodePending);
+	local rDefender, rAttacker = DefenseQueueManager.getParticipants(nodePending);
 	local rRoll = DefenseQueueManager.getDefenseRoll(rDefender, sDefense, sModePath);
-	local rAttacker = ActorManager.resolveActor(DB.getValue(nodePending, "attacker", ""));
 	if rRoll then
 		rRoll.sPendingDefense = DB.getPath(nodePending);
 	end
@@ -505,6 +536,14 @@ end
 function getPreview(nodePending, sDefense, sModePath)
 	local rRoll, rDefender, rAttacker = getPendingRoll(nodePending, sDefense, sModePath);
 	return ActionsManagerGURPS4e.getRollPreviewText(rDefender, rRoll, rAttacker);
+end
+
+local function withdrawOffer(nodePending)
+	local rDefender = DefenseQueueManager.getDefender(nodePending);
+	local sKey = DB.getName(nodePending);
+	if DB.findNode(DefenseQueueManager.getSheetAttackPath(DB.getValue(nodePending, "defender", ""), sKey)) then
+		DefensePromptManager.withdraw(rDefender, sKey);
+	end
 end
 
 function performPending(nodePending, sDefense, sModePath)
@@ -522,7 +561,7 @@ function performPending(nodePending, sDefense, sModePath)
 	rRoll.bSecret = Input.isControlPressed()
 		or ActionsManagerGURPS4e.isInjuryResultPrivate(rDefender, rAttacker, DB.getValue(nodePending, "privatechat", 0) == 1);
 	ActionsManagerGURPS4e.prepareRollTarget(rRoll);
-	DefensePromptManager.withdraw(DB.getName(nodePending));
+	withdrawOffer(nodePending);
 	_tRolling[sPending] = true;
 	local bOK, sError = pcall(ActionsManager.actionDirect, rDefender, rRoll.sType, { rRoll }, { { rAttacker } });
 	if not bOK then
@@ -540,12 +579,9 @@ end
 local function closePending(nodePending, rRoll, bAnswered)
 	if Session.IsHost and nodePending then
 		local sPending = DB.getPath(nodePending);
-		DefensePromptManager.withdraw(DB.getName(nodePending));
+		withdrawOffer(nodePending);
 		DefenseQueueManager.cancelPendingRoll(sPending);
-		local nodeCT = ActorManager.getCTNode(DefenseQueueManager.getDefender(nodePending));
-		if nodeCT then
-			DB.deleteChild(nodeCT, DB.getPath(SHEET_ATTACKS, DB.getName(nodePending)));
-		end
+		DB.deleteNode(DefenseQueueManager.getSheetAttackPath(DB.getValue(nodePending, "defender", ""), DB.getName(nodePending)));
 		DB.deleteNode(nodePending);
 		AttackResolutionManager.finish(sPending, rRoll, bAnswered);
 	end

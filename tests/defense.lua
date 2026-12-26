@@ -718,7 +718,10 @@ do
 	User = {
 		getActiveUsers=function() return online and {"Pat"} or {} end,
 		getActiveIdentities=function(user) assert(user=="Pat" or (not Session.IsHost and not user)); return {"id-1"} end,
-		addEventHandler=function(event,fn) events[event]=fn end,
+		addEventHandler=function(event,fn)
+			local prior=events[event]
+			events[event]=prior and function(...) prior(...) fn(...) end or fn
+		end,
 	}
 	local ids = {[ct.path]="ct1",[foe.path]="ct2",[other.path]="ct3"}
 	AbilitySequenceManager.getCombatantId = function(s) return ids[s] end
@@ -777,7 +780,6 @@ do
 	local function field()
 		local f = {}
 		f.setVisible=function(b) f.visible=b end
-		f.setEnabled=function(b) f.enabled=b end
 		f.setAnchor=noop
 		f.getValue=function() return f.text end
 		f.setValue=function(v) f.text=v end
@@ -786,10 +788,27 @@ do
 		f.setTooltipText=function(s) f.tooltip=s end
 		return f
 	end
+	local function parryList(w)
+		local list=w.weaponparries
+		list.window,list.rows,list.applySort=w,{},noop
+		list.createWindow=function()
+			local row=setmetatable({windowlist=list,weaponmode=field(),score=field(),roll=field()},{__index=_G})
+			setfenv(assert(loadstring(parryRowScript)),row)()
+			local setMode=row.setMode
+			local key
+			row.setMode=function(modePath,...)
+				key=modePath
+				list.rows[key]=row
+				return setMode(modePath,...)
+			end
+			row.close=function() list.rows[key]=nil end
+			return row
+		end
+	end
 	Interface = {
 		getString=function(k) return defenseStrings[k] or k end,
 		addKeyedEventHandler=function(event,class,fn)
-			assert(event=="onWindowClosed" and class=="gurps_contest_prompt")
+			assert(event=="onWindowClosed" and class=="gurps_prompt")
 			onClosed=fn
 		end,
 		findWindow=function() return window end,
@@ -805,20 +824,7 @@ do
 				w.height=height
 				list.height=height+promptLayout.listBottom-promptLayout.listTop
 			end
-			list.window,list.rows,list.applySort=w,{},noop
-			list.createWindow=function()
-				local row=setmetatable({windowlist=list,weaponmode=field(),score=field(),roll=field()},{__index=_G})
-				setfenv(assert(loadstring(parryRowScript)),row)()
-				local setMode=row.setMode
-				local key
-				row.setMode=function(modePath,...)
-					key=modePath
-					list.rows[key]=row
-					return setMode(modePath,...)
-				end
-				row.close=function() list.rows[key]=nil end
-				return row
-			end
+			parryList(w)
 			w.close=function()
 				assert(w==window)
 				w.onClose()
@@ -829,11 +835,13 @@ do
 			return w
 		end,
 	}
+	PromptManager.onInit()
 	ContestPromptManager.onInit()
 	DefensePromptManager.onInit()
 	Session.IsHost=true
 	DefensePromptManager.onTabletopInit()
 	Session.IsHost=false
+	PromptManager.onTabletopInit()
 	DefensePromptManager.onTabletopInit()
 	local function deliver(kind)
 		local msg=assert(table.remove(packets,1))
@@ -859,7 +867,7 @@ do
 			parryButton.window=window.weaponparries.rows[choice]
 			parryButton.onButtonPress()
 		elseif choice then
-			assert(window[choice].visible and window[choice].enabled)
+			assert(window[choice].visible)
 			defenseButton.window=window
 			defenseButton.getName=function() return choice end
 			defenseButton.onButtonPress()
@@ -872,7 +880,7 @@ do
 		Session.IsHost=true
 		queue.removePending(row or pending()[1])
 	end
-	local dismiss=ContestPromptManager.DISMISS
+	local dismiss=PromptManager.WITHDRAW
 	DB.setValue(pc,"combat.block","number",10)
 	DB.setValue(pc,"combat.parry","number",12)
 	local requests, deliverChat = {}, Comm.deliverChatMessage
@@ -1088,7 +1096,7 @@ do
 		assert(not window.parryscroll.visible and not list.rows[valid.path] and list.height>=22 and list.height<44)
 		DB.setValue(mode,"parry","string","-")
 		handlers[refreshed]()
-		assert(not list.visible and not next(list.rows) and window.height==promptLayout.defenseHeight and window.parry.enabled)
+		assert(not list.visible and not next(list.rows) and window.height==promptLayout.defenseHeight and window.parry.visible)
 		DB.setValue(mode,"parry","string","11F")
 		DB.setValue(item,"carried","number",2)
 		handlers[carried]()
@@ -1104,7 +1112,7 @@ do
 		queue.updateParryList=function() error("base defense update rescanned weapon modes") end
 		handlers[path(pc,"combat").."onChildUpdate"]()
 		queue.updateParryList=updateParries
-		assert(window.block.visible and not window.block.enabled and window.parry.enabled)
+		assert(not window.block.visible and window.parry.visible)
 		DB.setValue(pc,"combat.block","number",10)
 		local scores=queue.getDefenseRoll
 		queue.getDefenseRoll=function() error("equipment update rebuilt unrelated defense buttons") end
@@ -1113,7 +1121,42 @@ do
 		feint.label="Feint; @DEF: -1"
 		handlers[path(foe,"effects").."onChildUpdate"]()
 		assert(window.block.text=="Block 9" and window.weaponparries.rows[mode.path].score.text=="10F")
+		-- The GM's tracker row shows the same scores as the player's prompt.
+		local row=trackerDefense
+		for _,name in ipairs({"type_display","attackername","weapon","mode","hits","label_hits","label_parries","defense_row","dodge","parry","block","weaponparries"}) do
+			row[name]=field()
+		end
+		parryList(row)
+		row.self,row.getDatabaseNode=row,function() return pending()[1] end
+		local function matchesPlayer()
+			Session.IsHost=true
+			row.updatePrompt()
+			Session.IsHost=false
+			for _,name in ipairs({"dodge","parry","block"}) do
+				local gm,player=row[name],window[name]
+				assert(gm.visible==player.visible and (not gm.visible or gm.text==player.text),
+					"the GM and the player saw a different "..name)
+			end
+			local parries=window.weaponparries.rows
+			for key in pairs(row.weaponparries.rows) do assert(parries[key], "the GM was offered another parry") end
+			for key,w in pairs(parries) do assert(row.weaponparries.rows[key].score.text==w.score.text) end
+		end
+		matchesPlayer()
+		assert(row.block.text=="Block 9" and row.weaponparries.rows[mode.path].score.text=="10F")
+		feint.label="Feint; @DEF(dodge): disabled"
+		handlers[path(foe,"effects").."onChildUpdate"]()
+		matchesPlayer()
+		assert(not row.dodge.visible and row.parry.visible and row.block.visible and row.defense_row.visible)
+		feint.label="Feint; @DEF(dodge,parry): disabled"
+		handlers[path(foe,"effects").."onChildUpdate"]()
+		matchesPlayer()
+		assert(row.block.visible and not row.parry.visible and not next(row.weaponparries.rows))
+		feint.label="Feint; @DEF: disabled"
+		handlers[path(foe,"effects").."onChildUpdate"]()
+		matchesPlayer()
+		assert(not row.block.visible and not row.defense_row.visible and window.undefended.visible)
 		feint.label="Feint; @DEF: -2"
+		handlers[path(foe,"effects").."onChildUpdate"]()
 		click("parry")
 		assert(world.thrown.sType=="parry" and not world.thrown.sWeapon)
 		finish()
@@ -1183,7 +1226,7 @@ do
 		take("cancelled")
 		deliver(dismiss)
 		callbacks[request.type](request)
-		assert(not ContestPromptManager.getPrompt(request.sId), "cancelled defense left a waiting prompt")
+		assert(not PromptManager.getPrompt(request.sId), "cancelled defense left a waiting prompt")
 
 		open(other,10)
 		local delayed=assert(table.remove(packets,1))
@@ -1191,7 +1234,7 @@ do
 		take("cancelled")
 		deliver(dismiss)
 		callbacks[delayed.type](delayed)
-		assert(not window and not ContestPromptManager.getPrompt(delayed.sId), "late offer survived withdrawal")
+		assert(not window and not PromptManager.getPrompt(delayed.sId), "late offer survived withdrawal")
 		print("PASS duplicate and out-of-order offers cannot reopen or queue deferred and cancelled defenses")
 	end
 
@@ -1243,8 +1286,8 @@ do
 	print("PASS Later retains original attack and a second prompt ignores sheet targets and resolves its own attack key")
 
 	-- A defense queued behind a contest must not replace its controls or answer it.
-	ContestPromptManager.handlePrompt({sId="contest1",sUser="Pat",sTarget=pc.path,sTargetCT=ct.path,sRollMode="prompt",sSourceKind="pc",
-		sTargetID=ids[ct.path],sScore="12",sOpponent="Goblin",sCheck="Will",sMode="resist"})
+	ContestPromptManager.handlePrompt({sId="contest1",sUser="Pat",sRoller=pc.path,sRollerCT=ct.path,sRollMode="prompt",sSourceKind="pc",
+		sRollerID=ids[ct.path],sScore="12",sOpponent="Goblin",sCheck="Will",sMode="resist"})
 	assert(window.title.text=="Resistance")
 	local waiting=offer(other)
 	local withdrawn=offer(other)
@@ -1265,7 +1308,7 @@ do
 	assert(window.position.text=="Roll 1 of 2")
 	page(prompt_previous,"Roll 2 of 2")
 	local activeWindow=window
-	ContestPromptManager.handleDismiss({sId="contest1"})
+	PromptManager.handleWithdraw({sId="contest1"})
 	assert(window==activeWindow and not window.position.visible and not window.previous.visible)
 	assert(window and window.title.text:find("Active Defense"))
 	click("block")
@@ -1718,7 +1761,7 @@ do
 	local link=queue.getSheetAttackPath(ct.path,msg.sId)
 	DB.deleteNode(link)
 	deliver("gurpsdefenseprompt")
-	assert(not window and not ContestPromptManager.getPage(msg.sId,0))
+	assert(not window and not PromptManager.getPage(msg.sId,0))
 	DB.setValue(link,"string",other.path)
 	handlers[queue.getSheetAttackPath(CombatManager.CT_COMBATANT_PATH,"*").."onUpdate"](DB.findNode(link))
 	assert(window)
@@ -1729,18 +1772,21 @@ do
 	Session.IsHost=true
 	finish()
 	take("defended",0)
-	offer(other)
-	Session.IsHost=true
-	events.onIdentityActivation("id-1","Pat",false)
 	deliver(dismiss)
+	offer(other)
+	Session.IsHost=false
+	events.onIdentityActivation("id-1","Pat",false)
 	assert(not window and #pending()==1 and not world.thrown)
+	online=false
 	clear()
+	online=true
 	take("cancelled")
+	assert(#packets==0)
 	do
 		local active,queued=offer(other),offer(foe)
 		local close=window.close
 		window.close=function()
-			assert(not ContestPromptManager.getPrompt(active.sId) and not ContestPromptManager.getPrompt(queued.sId),
+			assert(not PromptManager.getPrompt(active.sId) and not PromptManager.getPrompt(queued.sId),
 				"closing the active prompt before withdrawing its queued siblings")
 			close()
 		end
@@ -1756,7 +1802,7 @@ do
 	prompts="prompt"
 	feint.label="Feint; @DEF(dodge): disabled"
 	offer(foe)
-	assert(window.dodge.visible and not window.dodge.enabled and window.block.enabled)
+	assert(not window.dodge.visible and window.block.visible)
 	ids[foe.path]="replaced"
 	click("block")
 	assert(not world.thrown and #pending()==1)
@@ -1782,12 +1828,11 @@ do
 	deliver(dismiss)
 	assert(not window and #pending()==0)
 	offer(other)
-	Session.IsHost=true
-	events.onLogin("Pat",false)
-	Session.IsHost=false
+	online=false
 	window.close()
 	assert(not world.thrown and #pending()==1)
 	clear()
+	online=true
 	take("cancelled")
 	assert(#packets==0)
 	print("PASS withdrawn weapon parry stays pending, sheet defense dismisses prompt and disconnect preserves GM control")
@@ -1964,7 +2009,7 @@ do
 		answerDamage(true)
 		world.selected={}
 		assert(window and not window.position.visible and window.weapon.text=="Rapier")
-		assert(ContestPromptManager.getPrompt(single.sId) and not ContestPromptManager.getPrompt(multi.sId))
+		assert(PromptManager.getPrompt(single.sId) and not PromptManager.getPrompt(multi.sId))
 		answerDamage(false)
 		assert(not window and #rolls==2 and rolls[1].roll~=rolls[2].roll)
 		print("PASS player damage pager counts requests, rolls the selected burst and preserves the other weapon")
@@ -2044,8 +2089,8 @@ do
 		defend(12)
 		take("hit",1)
 		Session.IsHost=false
-		ContestPromptManager.handlePrompt({sId="contest2",sUser="Pat",sTarget=pc.path,sTargetCT=ct.path,sRollMode="prompt",sSourceKind="pc",
-			sTargetID=ids[ct.path],sScore="12",sOpponent="Goblin",sCheck="Will",sMode="resist"})
+		ContestPromptManager.handlePrompt({sId="contest2",sUser="Pat",sRoller=pc.path,sRollerCT=ct.path,sRollMode="prompt",sSourceKind="pc",
+			sRollerID=ids[ct.path],sScore="12",sOpponent="Goblin",sCheck="Will",sMode="resist"})
 		deliver("gurpsdamageprompt")
 		assert(window.title.text=="Resistance")
 		page(prompt_next,"Roll 2 of 2")
@@ -2054,7 +2099,7 @@ do
 		page(prompt_next,"Roll 1 of 2")
 		assert(window.title.text=="Resistance" and window.check.text=="Will" and window.result.text=="12")
 		assert(window.pass.text=="Let GM roll" and window.roll.text=="Roll 3d6" and #rolls==0)
-		ContestPromptManager.handleDismiss({sId="contest2"})
+		PromptManager.handleWithdraw({sId="contest2"})
 		assert(window.title.text=="Roll Damage — 1 hit")
 		events.onIdentityActivation("id-1","Pat",false)
 		assert(not window and #rolls==0)

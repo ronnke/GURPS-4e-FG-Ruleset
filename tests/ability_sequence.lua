@@ -7,7 +7,7 @@ Session = {IsHost = false, UserName = "GM"}
 local userEvents, activeUsers, identities = {}, {}, {}
 User = {
 	getActiveUsers = function() return activeUsers end,
-	getActiveIdentities = function(user) return identities[user] or {} end,
+	getActiveIdentities = function(user) return identities[user or Session.UserName] or {} end,
 	addEventHandler = function(event, fn)
 		local previous = userEvents[event]
 		userEvents[event] = function(...)
@@ -72,9 +72,8 @@ local function rollStep(actor, list, ref, name, level, fields)
 	return fields
 end
 DB = {
-	getPath = function(v, key)
-		local path = type(v) == "string" and v or v.path
-		return key and path .. "." .. key or path
+	getPath = function(v, ...)
+		return table.concat({type(v) == "string" and v or v.path, ...}, ".")
 	end,
 	addHandler = function(path, event, fn) dbHandlers[path .. ":" .. event] = fn end,
 	getChildren = function(path)
@@ -155,6 +154,7 @@ ConsciousnessManager.onInit()
 seq.onInit()
 ActionContest.onInit()
 ActionContest.onTabletopInit()
+PromptManager.onInit()
 ContestPromptManager.onInit()
 SequenceThrowManager.onInit()
 SequenceThrowManager.onTabletopInit()
@@ -579,10 +579,12 @@ do
 		local data = EffectManager.decodeEffect(effectRoll.roll)
 		assert(data.sName == name and data.nDuration == duration, data.sName)
 		assert(effectRoll.targets[1] == (outcome == "failure" and pc or recipient or a))
-		assert((not not effectRoll.roll.bSecret) == (not not secret))
+		-- "dice" means only the GM's dice are hidden, so the effect stays public.
+		assert((effectRoll.roll.bSecret or false) == (secret == true), "wrong effect privacy")
 		flush()
 		assert(currentContext() == context)
-		assert(step("gain", pc).targets[1] == pc)
+		local gain = step("gain", pc)
+		assert(gain.targets[1] == pc and (gain.roll.bSecret or false) == (secret ~= nil and secret ~= false), "wrong gain privacy")
 		flush()
 		if not more then idle() end
 		return context
@@ -1563,7 +1565,7 @@ do
 		flush()
 		offer.sPass = "1"
 		handlers[ContestPromptManager.REPLY](offer)
-		assert(table.remove(outgoing,1).msg.type==ContestPromptManager.DISMISS)
+		assert(table.remove(outgoing,1).msg.type==PromptManager.WITHDRAW)
 		assert(shown and shown.score==12 and #thrown==0)
 		click(contest_tracker_roll,shown)
 		step("ability",defender,10)
@@ -1588,7 +1590,7 @@ do
 		click(contest_tracker_roll,shown)
 		assert(not next(queue) and #thrown == 0)
 		offer = table.remove(outgoing,1).msg
-		assert(offer.type == ContestPromptManager.PROMPT and offer.sUser == "Jo" and offer.sTargetCT == a.path)
+		assert(offer.type == ContestPromptManager.PROMPT and offer.sUser == "Jo" and offer.sRollerCT == a.path)
 		offer.sDecline = "1"
 		handlers[ContestPromptManager.REPLY](offer)
 		flush()
@@ -1628,7 +1630,7 @@ do
 		Interface = {
 			getString = oldInterface.getString,
 			addKeyedEventHandler = function(event, class, fn)
-				assert(event == "onWindowClosed" and class == "gurps_contest_prompt")
+				assert(event == "onWindowClosed" and class == "gurps_prompt")
 				onClosed = fn
 			end,
 			findWindow = function() return window end,
@@ -1662,7 +1664,7 @@ do
 		end
 		local function receivePrompt()
 			local msg = pop(ContestPromptManager.PROMPT, "Jo")
-			assert(msg.sTarget == defender.path and msg.sTargetCT == a.path and msg.sTargetID == a.gurpscombatantid)
+			assert(msg.sRoller == defender.path and msg.sRollerCT == a.path and msg.sRollerID == a.gurpscombatantid)
 			assert(not msg.sTotal and not msg.sOutcome and not msg.tOpening and not msg.tContext)
 			flush()
 			idle()
@@ -1679,7 +1681,7 @@ do
 			return receivePrompt()
 		end
 		local function roll(msg, x, y, z)
-			local roller = assert(records[msg.sTarget])
+			local roller = assert(records[msg.sRoller])
 			player(roller.owner)
 			prompt_roll.window = window
 			prompt_roll.onButtonPress()
@@ -1697,7 +1699,7 @@ do
 			return reply
 		end
 		local function dismiss(user)
-			local msg = pop(ContestPromptManager.DISMISS, user or "Jo")
+			local msg = pop(PromptManager.WITHDRAW, user or "Jo")
 			player(user)
 			handlers[msg.type](msg)
 			gm()
@@ -1740,7 +1742,7 @@ do
 			end
 			step("ability", defender, 10)
 			flush()
-			finish("success", "Won; DX: -3; DR: 5", 2, secret, defender)
+			finish("success", "Won; DX: -3; DR: 5", 2, hiddenDice and "dice" or secret, defender)
 		end
 		do
 			local options = contestOptions
@@ -1851,13 +1853,13 @@ do
 					handlers[answer.type](answer)
 					assert(not rows[row.path], "the player's roll left the row behind")
 					flush()
-					finish("success","Won; DX: -3; DR: 5",2,hidden,defender)
+					finish("success","Won; DX: -3; DR: 5",2,hidden and "dice",defender)
 					assert(not messages[#messages-1].secret, "hidden GM dice hid the player's response")
 				end
 				sync("on")
 				options.gm = "off"
 				local msg = offer()
-				assert(msg.sRollMode=="on" and not window and not ContestPromptManager.getPage(msg.sId,0))
+				assert(msg.sRollMode=="on" and not window and not PromptManager.getPage(msg.sId,0))
 				assert(#thrown==1 and thrown[1].roll.sGurpsContest==msg.sId)
 				thrown[1].roll.aDice = {{value=3},{value=3},{value=4}}
 				step("ability",defender,10)
@@ -1867,7 +1869,7 @@ do
 				handlers[answer.type](answer)
 				handlers[answer.type](answer)
 				flush()
-				finish("success","Won; DX: -3; DR: 5",2,hidden,defender)
+				finish("success","Won; DX: -3; DR: 5",2,hidden and "dice",defender)
 				local response, summary = messages[#messages-1], messages[#messages]
 				assert(not response.secret and not summary.secret and not recipients[summary], "hidden GM dice hid the player's response")
 			end
@@ -1950,6 +1952,7 @@ do
 					end
 					OptionsManager.registerCallback = noop
 					player()
+					PromptManager.onTabletopInit()
 					ActionContest.onTabletopInit()
 					gm()
 					User.addEventHandler, OptionsManager.registerCallback = addHandler, register
@@ -2429,7 +2432,7 @@ do
 		assert(not window, "duplicate offer reopened an answered contest")
 		gm()
 		ModifierStack.reset()
-		for field,bad in pairs({sUser="Pat", sTargetCT=b.path, sTargetID="old", sTarget=pc.path, sId="stale"}) do
+		for field,bad in pairs({sUser="Pat", sRollerCT=b.path, sRollerID="old", sRoller=pc.path, sId="stale"}) do
 			local copy = UtilityManager.copyDeep(response)
 			copy[field] = bad
 			handlers[copy.type](copy)
@@ -2461,7 +2464,7 @@ do
 			step("ability",pc,8)
 			step("ability",pc,11)
 			local jo, lee = pop(ContestPromptManager.PROMPT,"Jo"), pop(ContestPromptManager.PROMPT,"Lee")
-			assert(jo.sId ~= lee.sId and jo.sTarget == defender.path and lee.sTarget == scout.path)
+			assert(jo.sId ~= lee.sId and jo.sRoller == defender.path and lee.sRoller == scout.path)
 			assert(jo.sScore == "12" and lee.sScore == "14")
 			flush()
 			player("Lee")
@@ -2675,9 +2678,9 @@ do
 				local restricted = mode == "regular"
 				assert(summary.secret == restricted and (recipients[summary] == "") == restricted, "contest summary ignored result sharing")
 				if mode == "regular" then
-					finish("tie","Draw",0,true,defender)
+					finish("tie","Draw",0,"dice",defender)
 				else
-					finish("success","Won; DX: -3; DR: 5",2,true,defender)
+					finish("success","Won; DX: -3; DR: 5",2,"dice",defender)
 				end
 				hideDice = true
 			end
@@ -3197,7 +3200,7 @@ do
 		ActionsManager.roll = nativeRoll
 		print("PASS cancelling one manual contest opener leaves the other opponent and sequence intact")
 		local oldDialog, oldFind = DialogManager.openDialog, Interface.findWindow
-		DialogManager.openDialog = function(_, data) ContestPromptManager.answer(data.sId, true) end
+		DialogManager.openDialog = function(_, data) PromptManager.answer(data.sId, true) end
 		Interface.findWindow = noop
 		Session.IsHost, Session.UserName = false, "Pat"
 		targets = {a}
@@ -3214,15 +3217,17 @@ do
 		idle()
 		print("PASS a cancelled player opening retires its host snapshot before late dice arrive")
 		Session.IsHost, Session.UserName = false, "Pat"
+		local controlled = identities.Pat
+		identities.Pat = {DB.getName(pc)}
 		local function manualPrompt(id)
-			ContestPromptManager.handlePrompt({sId=id, sTarget=pc.path, sTargetCT=pc.ct, sUser="Pat", sRollMode="prompt", sSourceKind="pc",
-				sTargetID=AbilitySequenceManager.getCombatantId(pc.ct), sScore="12", sCheck="Will", sOpponent="Mage"})
+			ContestPromptManager.handlePrompt({sId=id, sRoller=pc.path, sRollerCT=pc.ct, sUser="Pat", sRollMode="prompt", sSourceKind="pc",
+				sRollerID=AbilitySequenceManager.getCombatantId(pc.ct), sScore="12", sCheck="Will", sOpponent="Mage"})
 			return nextEntry()
 		end
 		manualPrompt("player-cancel").processCancel()
 		assert(#outgoing == 1 and table.remove(outgoing, 1).msg.sPass == "1")
 		local obsolete = manualPrompt("taken-over")
-		ContestPromptManager.handleDismiss({sId="taken-over"})
+		PromptManager.handleWithdraw({sId="taken-over"})
 		obsolete.processOK()
 		idle()
 		manualPrompt("player-ok").processOK()
@@ -3230,6 +3235,7 @@ do
 		assert(reply.type == ContestPromptManager.REPLY and reply.sId == "player-ok" and reply.sDice == "333")
 		Session.IsHost, Session.UserName = true, "GM"
 		DialogManager.openDialog, Interface.findWindow = oldDialog, oldFind
+		identities.Pat = controlled
 		flush()
 		idle()
 		print("PASS manual player dice send three faces, cancellation passes and withdrawn prompts cannot submit")
@@ -3809,7 +3815,10 @@ do
 		for _,kind in ipairs({"ability", "gain", "damage", "effect"}) do
 			local before = #messages
 			local target = thrown[1].targets and thrown[1].targets[1]
-			thrown[1].roll = hiddenThrow(pc, target, thrown[1].roll, 4)
+			-- An effect has no dice, so CoreRPG applies it without a throw.
+			if kind ~= "effect" then
+				thrown[1].roll = hiddenThrow(pc, target, thrown[1].roll, 4)
+			end
 			a.hidden = hideTargetFrom ~= nil
 			step(kind, pc, 4)
 			if kind ~= "effect" then
@@ -3825,7 +3834,10 @@ do
 	end
 	local shown = run(true)
 	assert(shown.gain == false and shown.damage == false and shown.effect == false, "GM dice hid a player's follow-up")
-	for _,hidden in ipairs({run(false), run(true, "opening"), run(true, "second")}) do
+	local dice = run(false)
+	assert(dice.gain == true and dice.damage == true, "hidden GM dice leaked")
+	assert(dice.effect == false, "hiding the GM's dice hid an effect")
+	for _,hidden in ipairs({run(false, "opening"), run(false, "second"), run(true, "opening"), run(true, "second")}) do
 		assert(hidden.gain == true and hidden.damage == true and hidden.effect == true, "private follow-up leaked")
 	end
 	OptionsManager.isOption = no

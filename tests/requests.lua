@@ -8,7 +8,7 @@ local messages, thrown, applied, deleted = {}, {}, {}, 0
 ActorManager = {
 	getOwner = ActorManager.getOwner, isOwner = ActorManager.isOwner,
 	resolveActor=function(v) if v==actor or v==actor.path then return actor end end,
-	getCreatureNode=identity, getCTNode=identity, getCTNodeName=function(a) return a.path end,
+	getCreatureNode=identity, getCreatureNodeName=function() return "charsheet."..actor.name end, getCTNode=identity, getCTNodeName=function(a) return a.path end,
 	isPC=function(v) return v==actor end,
 }
 DB = {
@@ -17,7 +17,8 @@ DB = {
 	getChild=function() return actor end, isOwner=function(n) return n.owner == Session.UserName end,
 	deleteNode=function() deleted = deleted + 1 end,
 }
-User = {getActiveUsers=function() return {"Pat","Jo"} end, getActiveIdentities=function() return {actor.name} end}
+local events = {}
+User = {addEventHandler=function(event,fn) events[event]=fn end, getActiveUsers=function() return {"Pat","Jo"} end, getActiveIdentities=function() return {actor.name} end}
 Comm = {deliverOOBMessage=function(m,who) m.recipient=who table.insert(messages,m) end, registerSlashHandler=noop}
 Interface = {getString=identity}
 CombatManager.isCTHidden = function(a) return a.hidden end
@@ -26,6 +27,7 @@ local queue, injury, manual = InjuryRollQueueManager, ActionInjury, InjuryRollPe
 local consciousness = ConsciousnessManager
 injury.onInit()
 queue.onInit()
+queue.onTabletopInit()
 manual.onInit()
 injury.isRollNeeded = function() return true end
 injury.resolveCombatant = ActorManager.resolveActor
@@ -85,9 +87,9 @@ assert(not request(true) and #thrown==1 and thrown[1].bSecret)
 queue.onThrownResult(thrown[1].sThrownId,"valid")
 assert(#applied==2)
 req = request(false)
-queue.onIdentityActivation("other","Pat",false)
+events.onIdentityActivation("other","Pat",false)
 assert(queue.isThrown(req.sId))
-queue.onIdentityActivation(actor.name,"Pat",false)
+events.onIdentityActivation(actor.name,"Pat",false)
 assert(not queue.isThrown(req.sId) and #thrown==2)
 send(reply(req,"Pat"))
 assert(#applied==2)
@@ -116,7 +118,7 @@ assert(declined.sDeclined=="1" and declined.sUser=="Jo")
 Session.IsHost, Session.UserName=true,"GM"
 send(declined)
 assert(queue.isThrown(req.sId))
-queue.onUserLogin("Pat",false)
+events.onLogin("Pat",false)
 assert(not queue.isThrown(req.sId) and #thrown==4)
 print("PASS wrong injury replies, changed ownership, cancellation and disconnect cleanup")
 
@@ -236,17 +238,21 @@ do
 	manual.addPending = function(target,roll) assert(target==actor) table.insert(held,roll.sKind) end
 	injury.remind = function() reminded = reminded + 1 end
 	for i,kind in ipairs({"death","knockdown","stun","mentalstun"}) do
-		assert(injury.request(actor,kind,0)==injury.MODE_MANUAL and held[i]==kind and reminded==i)
+		injury.request(actor,kind,0)
+		assert(held[i]==kind and reminded==i)
 	end
 	assert(#thrown==before)
 	actor.owner = ""
 	OptionsManager.getOption = function(key) return key=="AUTOINJROLL" and "all" or "off" end
-	assert(not injury.request(actor,"death",0) and #held==4, "the GM's own Off queued a check")
+	injury.request(actor,"death",0)
+	assert(#held==4, "the GM's own Off queued a check")
 	actor.owner = "Pat"
 	OptionsManager.getOption = function() return "off" end
-	assert(not injury.request(actor,"death",0) and #held==4, "a check was held with injury resolution off")
+	injury.request(actor,"death",0)
+	assert(#held==4, "a check was held with injury resolution off")
 	OptionsManager.getOption = function(key) return key=="AUTOINJROLL" and "all" or "off" end
-	assert(injury.request(actor,"death",0) and #held==5, "the GM's Off dropped a player's check")
+	injury.request(actor,"death",0)
+	assert(#held==5, "the GM's Off dropped a player's check")
 	OptionsManager.getOption = function(key) return key=="AUTOINJROLL" and "all" or "on" end
 	manual.addPending, injury.remind, DB.getChildList = add, remind, nil
 end

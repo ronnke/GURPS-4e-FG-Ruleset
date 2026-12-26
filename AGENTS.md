@@ -56,7 +56,7 @@ Read the sections that cover the task before changing code.
    ```powershell
    python tests/run.py             # after any runtime change
    python tests/run.py --suite defense   # one suite while you work on it
-   python tests/run.py --stress    # also for sequences, injury requests, damage or undo
+   python tests/run.py --stress    # also for sequences, injury requests or damage
    ```
 
 5. Review the diff for correctness, simplicity and unrelated edits.

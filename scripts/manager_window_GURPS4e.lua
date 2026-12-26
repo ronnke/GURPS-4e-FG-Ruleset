@@ -52,6 +52,17 @@ function showPendingAction(sActionPath, sCombatantPath, sSection)
 	end
 end
 
+-- Each handler is { sPath, sEvent, fn }
+function replaceHandlers(tOld, tNew)
+	for _,t in ipairs(tOld) do
+		DB.removeHandler(t[1], t[2], t[3]);
+	end
+	for _,t in ipairs(tNew) do
+		DB.addHandler(t[1], t[2], t[3]);
+	end
+	return tNew;
+end
+
 function updateControls(w, tControls, bReadOnly, bForceHide)
 	local bAnyVisible = false;
 	for _,sControl in ipairs(tControls) do

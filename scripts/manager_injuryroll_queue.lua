@@ -19,8 +19,7 @@ end
 
 function onTabletopInit()
 	if Session.IsHost then
-		User.addEventHandler("onLogin", InjuryRollQueueManager.onUserLogin);
-		User.addEventHandler("onIdentityActivation", InjuryRollQueueManager.onIdentityActivation);
+		RequestManager.onPlayerLeft(InjuryRollQueueManager.onPlayerLeft);
 	end
 end
 
@@ -329,34 +328,15 @@ end
 -- Players who leave
 --
 
-local function rethrowMatching(fnMatch)
-	for _,sId in ipairs(RequestManager.matchingKeys(_tThrown, fnMatch)) do
+function onPlayerLeft(fnOwned, sUser, sCharacter)
+	if not sCharacter then
+		ConsciousnessManager.onUserLeft(sUser);
+	end
+	for _,sId in ipairs(RequestManager.matchingKeys(_tThrown, function(t)
+		return fnOwned(t.sUser, ActorManager.getCreatureNodeName(t.sActor));
+	end)) do
 		InjuryRollQueueManager.rethrow(sId);
 	end
-end
-
-function onUserLogin(sUser, bActivated)
-	if bActivated then
-		return;
-	end
-	ConsciousnessManager.onUserLeft(sUser);
-	rethrowMatching(function(tThrown)
-		return (tThrown.sUser == sUser);
-	end);
-end
-
-function onIdentityActivation(sIdentity, sUser, bActivated)
-	if bActivated then
-		return;
-	end
-	rethrowMatching(function(tThrown)
-		if tThrown.sUser ~= sUser then
-			return false;
-		end
-		local rActor = ActorManager.resolveActor(tThrown.sActor);
-		local nodeChar = rActor and ActorManager.getCreatureNode(rActor);
-		return nodeChar and (DB.getName(nodeChar) == sIdentity);
-	end);
 end
 
 function onCombatantDeleted(nodeCT)

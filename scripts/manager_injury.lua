@@ -3,13 +3,14 @@
 -- attribution and copyright information.
 --
 
+local SHOCK_EFFECT = "Shock";
+
 OPTION_AUTO_CONDITIONS = "AUTOSHOCK";
 OPTION_FATIGUE_INJURY = "FPINJURY";
 
 DEATH_MULTIPLE = 5;
 DESTROYED_MULTIPLE = 10;
 SHOCK_MAX = 4;
-SHOCK_EFFECT = "Shock";
 
 function onTabletopInit()
 	if not Session.IsHost then
@@ -709,7 +710,6 @@ end
 
 local function consumeDamageEffects(tUsed)
 	local tEffects = {};
-	local bConsumed = false;
 	for _,tComp in ipairs(tUsed) do
 		local sPath = DB.getPath(tComp.node);
 		local tIndices = tEffects[sPath] or {};
@@ -719,12 +719,10 @@ local function consumeDamageEffects(tUsed)
 	for sPath,tIndices in pairs(tEffects) do
 		local nodeEffect = DB.findNode(sPath);
 		local sApply = EffectVarManager.getEffectVarFromNode(nodeEffect, "sApply", "");
-		bConsumed = bConsumed or sApply ~= "";
 		if sApply ~= "" then
 			EffectQueryManagerGURPS4e.spendEffectParts(nodeEffect, tIndices);
 		end
 	end
-	return bConsumed;
 end
 
 function queueDamageEntry(rSource, rTarget, rRoll)
@@ -841,9 +839,8 @@ function applyDamageEntry(nodeDamage, tEntry)
 	end
 	local sMessage = InjuryManager.getInjuryMessage(tHit, tResult.sNotes);
 	DB.deleteNode(nodeDamage);
-	local bConsumed = consumeDamageEffects(tUsed);
+	consumeDamageEffects(tUsed);
 	InjuryManager.applyToPools(tEntry.rSource, rTarget, tHit.sDamageType, tHit.nInjury, sMessage, tHit);
-	return tHit, bConsumed;
 end
 
 --
@@ -931,7 +928,7 @@ function applyShock(rActor, nInjury)
 	if not InjuryManager.hasAutoConditions() or not ActorManager.getCTNode(rActor) then
 		return;
 	end
-	if EffectQueryManagerGURPS4e.hasImmunity(rActor, { InjuryManager.SHOCK_EFFECT }) then
+	if EffectQueryManagerGURPS4e.hasImmunity(rActor, { SHOCK_EFFECT }) then
 		return;
 	end
 
@@ -941,7 +938,7 @@ function applyShock(rActor, nInjury)
 	end
 
 	local nGMOnly = 0;
-	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, InjuryManager.SHOCK_EFFECT, true)) do
+	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, SHOCK_EFFECT, true)) do
 		for _,sComp in ipairs(EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))) do
 			local tCompData = EffectManager.parseEffectCompSimple(sComp);
 			if tCompData.type == EffectManagerGURPS4e.TAG_CHECK then
@@ -955,7 +952,7 @@ function applyShock(rActor, nInjury)
 	nShock = math.min(nShock, InjuryManager.SHOCK_MAX);
 
 	EffectManagerGURPS4e.addAutoEffect(rActor,
-		string.format("%s; %s-%d; STACK", InjuryManager.SHOCK_EFFECT, DataCommon.DX_IQ_PENALTY, nShock),
+		string.format("%s; %s-%d; STACK", SHOCK_EFFECT, DataCommon.DX_IQ_PENALTY, nShock),
 		EffectManagerGURPS4e.EXPIRATION_DECENDNEXT, nGMOnly);
 end
 

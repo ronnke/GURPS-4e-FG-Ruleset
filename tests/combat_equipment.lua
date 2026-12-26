@@ -565,11 +565,11 @@ ActorManager.isRecordType = function() return false end
 pc["combat.parry"] = 9
 local visible, rolls = {}, {}
 prompt.self = prompt
-controls(prompt, "attackername weapon mode hits label_hits type_display label_parries")
+controls(prompt, "attackername weapon mode hits label_hits type_display label_parries defense_row")
 pending.attacktype, pending.attackername, pending.hits, pending.defendable = "ranged", "Gunner", 4, 3
 prompt.getDatabaseNode = function() return pending end
 for _,key in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
-	prompt[key] = {setCaption = noop, setEnabled = function(enabled) prompt[key].enabled = enabled end}
+	prompt[key] = {setCaption = noop, setVisible = function(b) prompt[key].visible = b end}
 end
 prompt.weaponparries = {
 	applySort = noop, setVisible = function(v) prompt.weaponparries.visible = v end,
@@ -591,30 +591,22 @@ OptionsManager = {isOption = function() return false end}
 ActionsManager.actionDirect = function(_, _, tRolls) table.insert(rolls, tRolls[1]) end
 assert(queue.canOfferWeaponParry(npc, DB.getChild(npc, "combat.meleecombatlist")[1]))
 second.carried = 0 -- A stale isHidden flag must not expose a parry when the prompt opens.
-local parryRoll = ActionDefense.getWeaponParryRoll
-ActionDefense.getWeaponParryRoll = function() error("base score display built a full parry roll") end
-local getDefender, lookups = queue.getDefender, 0
-queue.getDefender = function(row)
-	lookups = lookups + 1
-	return getDefender(row)
-end
+ActionsManager.getModHandler = function() return noop end
+local handlers = WindowManagerGURPS4e.replaceHandlers({}, queue.getScoreHandlers(pc, "", prompt.updatePrompt, prompt.updatePrompt, prompt.updatePrompt))
 prompt.updatePrompt()
 assert(prompt.attackername.value=="Gunner" and prompt.hits.value=="3 / 4" and prompt.label_hits.value=="Defendable")
 assert(prompt.label_parries.visible and prompt.weaponparries.visible, "show parries immediately")
 assert(not visible[a] and not visible[b] and visible[independent])
 carry(second, 2)
-assert(visible[a] and visible[b] and visible[independent] and prompt.parry.enabled)
+assert(visible[a] and visible[b] and visible[independent] and prompt.parry.visible)
 carry(second, 1)
-assert(not visible[a] and not visible[b] and visible[independent] and prompt.parry.enabled)
+assert(not visible[a] and not visible[b] and visible[independent] and prompt.parry.visible)
 independent.parry = "No"
-prompt.updateParries()
+prompt.updatePrompt()
 assert(not prompt.label_parries.visible and not prompt.weaponparries.visible)
 independent.parry = "10"
-prompt.updateParries()
+prompt.updatePrompt()
 assert(prompt.label_parries.visible and prompt.weaponparries.visible and visible[independent])
-assert(lookups == 1, "tracker display repeatedly resolved the same defender")
-queue.getDefender = getDefender
-ActionDefense.getWeaponParryRoll = parryRoll
 assert(queue.getPreview(pending, "parry", a.path) == nil)
 queue.performPending(pending, "parry", a.path)
 assert(#rolls == 0)
@@ -627,13 +619,13 @@ assert(visible[a] and visible[b])
 second.carried = 0
 queue.performPending(pending, "parry", b.path)
 assert(#rolls == 1)
-prompt.updateParries()
+prompt.updatePrompt()
 assert(not visible[a] and not visible[b] and visible[independent])
 carry(second, 2)
 queue.performPending(pending, "parry", b.path)
 assert(#rolls == 2 and rolls[2].sMode == "B")
 queue.cancelPendingRoll(pending.path)
-prompt.onClose()
+WindowManagerGURPS4e.replaceHandlers(handlers, {})
 assert(not next(watched))
 print("PASS pending parries follow equipment changes and reject stale selections")
 

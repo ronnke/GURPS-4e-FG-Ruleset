@@ -6,7 +6,7 @@
 -->
 
 <root>
-	<windowclass name="gurps_contest_prompt">
+	<windowclass name="gurps_prompt">
 		<frame>utilitybox</frame>
 		<placement>
 			<size width="580" height="206" />
@@ -17,7 +17,7 @@
 			<maximum width="580" height="373" />
 			<dynamic resize="vertical" />
 		</sizelimits>
-		<script file="utility/scripts/contest_prompt.lua" />
+		<script file="utility/scripts/prompt.lua" />
 		<sheetdata>
 			<windowtitlebar_utilitybox name="title" />
 			<windowmenubar_utilitybox name="menubar" />
@@ -104,21 +104,34 @@
 			<divider_ct_prompt name="divider_mode"><anchored to="context" /></divider_ct_prompt>
 			<divider_ct_prompt name="divider_result"><anchored to="result" /></divider_ct_prompt>
 
+			<genericcontrol name="defense_row">
+				<anchored to="breakdown" width="0" height="20">
+					<top anchor="bottom" offset="10" />
+					<left anchor="center" offset="-151" />
+				</anchored>
+				<disabled />
+			</genericcontrol>
+			<button_ct_prompt_defense name="dodge">
+				<anchored to="defense_row">
+					<top />
+					<left anchor="right" relation="relative" offset="8" />
+				</anchored>
+				<labelres>ct_label_dodge</labelres>
+				<invisible />
+			</button_ct_prompt_defense>
 			<button_ct_prompt_defense name="parry">
-				<anchored>
-					<top parent="breakdown" anchor="bottom" offset="10" />
-					<left parent="breakdown" anchor="center" offset="-45" />
+				<anchored to="defense_row">
+					<top />
+					<left anchor="right" relation="relative" offset="8" />
 				</anchored>
 				<labelres>ct_label_parry</labelres>
 				<invisible />
 			</button_ct_prompt_defense>
-			<button_ct_prompt_defense name="dodge">
-				<anchored to="parry" position="lefthigh" offset="8" />
-				<labelres>ct_label_dodge</labelres>
-				<invisible />
-			</button_ct_prompt_defense>
 			<button_ct_prompt_defense name="block">
-				<anchored to="parry" position="righthigh" offset="8" />
+				<anchored to="defense_row">
+					<top />
+					<left anchor="right" relation="relative" offset="8" />
+				</anchored>
 				<labelres>ct_label_block</labelres>
 				<invisible />
 			</button_ct_prompt_defense>

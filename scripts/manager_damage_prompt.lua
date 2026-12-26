@@ -4,10 +4,10 @@
 --
 
 local PROMPT = "gurpsdamageprompt";
+local KIND = "damage";
 local HOST_QUEUE = "gurps_pendingdamagerolls";
 local _tHostPending = {};
 local _tAppliedByTarget = {};
-local _nOrder = 0;
 
 local function playerEnabled()
 	return not Session.IsHost and AttackResolutionManager.isPCEnabled()
@@ -20,6 +20,7 @@ function onInit()
 		CombatManager.setCustomDeleteCombatantHandler(DamagePromptManager.onCombatantDeleted);
 	else
 		OOBManager.registerOOBMsgHandler(PROMPT, DamagePromptManager.handlePrompt);
+		PromptManager.registerKind(KIND, { fnGetPage = DamagePromptManager.getPage, fnPerform = DamagePromptManager.perform });
 	end
 end
 
@@ -27,23 +28,25 @@ function getHostList(nodeCT)
 	return RequestManager.getHostList(HOST_QUEUE, nodeCT, _tHostPending);
 end
 
-local function combatant(sPath)
-	local rActor = ActorManager.resolveActor(sPath);
-	if rActor and ActorManager.getCTNodeName(rActor) == sPath then
-		return rActor;
+local function resolveParticipants(t)
+	local rAttacker = RequestManager.getCombatant(t.sRollerCT, t.sRollerID);
+	local rDefender = rAttacker and RequestManager.getCombatant(t.sOpponentCT, t.sOpponentID);
+	if rDefender then
+		return rAttacker, rDefender;
 	end
 end
 
 local function sendToOwner(t, rAttacker, sOwner)
-	t.type, t.sUser = PROMPT, sOwner;
-	t.sCharacter = ActorManager.getCreatureNodeName(rAttacker);
-	t.bSecret, t.sShownDamage = nil, nil;
-	Comm.deliverOOBMessage(t, sOwner);
+	Comm.deliverOOBMessage({
+		type = PROMPT, sId = t.sId, sUser = sOwner, sHits = t.sHits, sRoller = ActorManager.getCreatureNodeName(rAttacker),
+		sRollerCT = t.sRollerCT, sRollerID = t.sRollerID, sOpponentCT = t.sOpponentCT, sOpponentID = t.sOpponentID,
+		sAttackType = t.sAttackType, sModePath = t.sModePath, sWeapon = t.sWeapon, sMode = t.sMode,
+	}, sOwner);
 end
 
 local function returnToOwner(t)
-	local rAttacker, rDefender = combatant(t.sAttacker), combatant(t.sDefender);
-	local sOwner = rAttacker and rDefender and RequestManager.getActiveOwner(rAttacker);
+	local rAttacker, rDefender = resolveParticipants(t);
+	local sOwner = rAttacker and RequestManager.getActiveOwner(rAttacker);
 	if not sOwner then
 		return false;
 	end
@@ -78,7 +81,7 @@ end
 function onCombatantDeleted(nodeCT)
 	local sPath = DB.getPath(nodeCT);
 	_tAppliedByTarget[sPath] = nil;
-	dismissHost(function(t) return t.sAttacker == sPath or t.sDefender == sPath; end);
+	dismissHost(function(t) return t.sRollerCT == sPath or t.sOpponentCT == sPath; end);
 	DB.deleteNode(DB.getPath(HOST_QUEUE, sPath));
 end
 
@@ -90,7 +93,7 @@ function onTabletopInit()
 				if not bPrompt then
 					return true;
 				end
-				local rAttacker = ActorManager.resolveActor(t.sAttacker);
+				local rAttacker = ActorManager.resolveActor(t.sRollerCT);
 				return not rAttacker or not AttackResolutionManager.isEnabled(rAttacker);
 			end);
 		end
@@ -100,22 +103,11 @@ function onTabletopInit()
 	end
 	local function onOptionChanged()
 		if not AttackResolutionManager.isPCEnabled() or not OptionsManager.isOption("PROMPTDMG", "prompt") then
-			ContestPromptManager.dismissMatching(function(t) return t.bDamage; end);
+			PromptManager.dismissKind(KIND);
 		end
 	end
 	OptionsManager.registerCallback("PROMPTDMG", onOptionChanged);
 	OptionsManager.registerCallback("AUTOATTACKRES", onOptionChanged);
-	DB.addHandler(CombatManager.CT_COMBATANT_PATH, "onDelete", function(node)
-		local sPath = DB.getPath(node);
-		ContestPromptManager.dismissMatching(function(t)
-			return t.bDamage and (t.sAttacker == sPath or t.sDefender == sPath);
-		end);
-	end);
-	User.addEventHandler("onIdentityActivation", function(sIdentity, sUser, bActive)
-		if not bActive and sUser == Session.UserName then
-			ContestPromptManager.dismissMatching(function(t) return t.bDamage and t.sCharacter == "charsheet." .. sIdentity; end);
-		end
-	end);
 end
 
 local function getMode(rAttacker, t)
@@ -128,53 +120,32 @@ local function getMode(rAttacker, t)
 	end
 end
 
-function handlePrompt(msg)
-	if not playerEnabled() or msg.sUser ~= Session.UserName
-			or type(msg.sId) ~= "string" or not msg.sId:match("^damage%-%d+$")
-			or type(msg.sAttacker) ~= "string" or not UtilityManager.isPathMatch(msg.sAttacker, CombatManager.CT_COMBATANT_PATH)
-			or type(msg.sDefender) ~= "string" or not UtilityManager.isPathMatch(msg.sDefender, CombatManager.CT_COMBATANT_PATH)
-			or type(msg.sModePath) ~= "string" or (msg.sAttackType ~= "melee" and msg.sAttackType ~= "ranged")
-			or type(msg.sHits) ~= "string" or not msg.sHits:match("^[1-9]%d*$")
-			or not ContestPromptManager.acceptRequest(msg.sId) then
+function handlePrompt(t)
+	if t.sUser ~= Session.UserName or not playerEnabled() or not PromptManager.acceptRequest(t.sId) then
 		return;
 	end
-	local t = {
-		bDamage = true, sId = msg.sId, sHits = msg.sHits, sCharacter = msg.sCharacter,
-		sAttacker = msg.sAttacker, sAttackerID = msg.sAttackerID,
-		sDefender = msg.sDefender, sDefenderID = msg.sDefenderID,
-		sAttackType = msg.sAttackType, sModePath = msg.sModePath, sWeapon = msg.sWeapon or "", sMode = msg.sMode or "",
-	};
+	t.sKind = KIND;
 	if OptionsManager.isOption("PROMPTDMG", "on") then
 		DamagePromptManager.perform(t);
 	else
-		ContestPromptManager.queuePrompt(t);
+		PromptManager.addPrompt(t, true);
 	end
 end
 
+local function canHostRoll(rAttacker)
+	return AttackResolutionManager.isEnabled(rAttacker) and not RequestManager.getActiveOwner(rAttacker)
+		and not OptionsManager.isOption("PROMPTDMG", "off");
+end
+
+local function canPlayerRoll(t, rAttacker, rDefender)
+	return playerEnabled() and PromptManager.getRoller(t) and not ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender);
+end
+
 local function getParticipants(t)
-	if (not Session.IsHost and not playerEnabled())
-			or not t.sAttackerID or AbilitySequenceManager.getCombatantId(t.sAttacker) ~= t.sAttackerID
-			or not t.sDefenderID or AbilitySequenceManager.getCombatantId(t.sDefender) ~= t.sDefenderID then
-		return;
+	local rAttacker, rDefender = resolveParticipants(t);
+	if rAttacker and (Session.IsHost and canHostRoll(rAttacker) or not Session.IsHost and canPlayerRoll(t, rAttacker, rDefender)) then
+		return rAttacker, rDefender;
 	end
-	local rAttacker = combatant(t.sAttacker);
-	local rDefender = combatant(t.sDefender);
-	if not rAttacker or not rDefender then
-		return;
-	end
-	if Session.IsHost then
-		if not AttackResolutionManager.isEnabled(rAttacker) or RequestManager.getActiveOwner(rAttacker)
-				or OptionsManager.isOption("PROMPTDMG", "off") then
-			return;
-		end
-	elseif not RequestManager.ownsPC(rAttacker)
-			or not RequestManager.matchesOwner(rAttacker, Session.UserName)
-			or ActorManager.getCreatureNodeName(rAttacker) ~= t.sCharacter
-			or not StringManager.contains(User.getActiveIdentities(), DB.getName(ActorManager.getCreatureNode(rAttacker)))
-			or ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender) then
-		return;
-	end
-	return rAttacker, rDefender;
 end
 
 local function prepareRolls(t, rAttacker, rDefender)
@@ -211,33 +182,40 @@ local function damageFormula(tRolls)
 	return table.concat(tParts, ", ");
 end
 
+local function getTypeLabel(tRolls)
+	local sType = tRolls[1].sDamageType or "";
+	for _,rRoll in ipairs(tRolls) do
+		if (rRoll.sDamageType or "") ~= sType then
+			return Interface.getString("ct_prompt_multiple_types");
+		end
+	end
+	return DamageManager.getTypeLabel(sType);
+end
+
 local function describeDamage(t, rAttacker, rDefender)
 	local tRolls, nHits = prepareRolls(t, rAttacker, rDefender);
 	if not tRolls then
 		return;
 	end
-	local sTitle = Interface.getString("damage_prompt_title");
-	local sActors = string.format(Interface.getString("attack_result_sender"),
-		ActorManager.resolveDisplayName(rAttacker), ActorManager.resolveDisplayName(rDefender));
-	local sWeapon = ActionsManagerGURPS4e.getWeaponLabel(t.sWeapon, t.sMode);
-	local sDamage = damageFormula(tRolls);
-	t.sShownDamage = sDamage;
-	if nHits > 1 then
-		sTitle = string.format(Interface.getString("damage_prompt_multiple"), nHits);
-		sDamage = string.format(Interface.getString("damage_prompt_per_hit"), sDamage);
-	end
-	if Session.IsHost then
-		local sType = tRolls[1].sDamageType or "";
-		local sLabel = DamageManager.getTypeLabel(sType);
-		for _,rRoll in ipairs(tRolls) do
-			if (rRoll.sDamageType or "") ~= sType then
-				sLabel = Interface.getString("ct_prompt_multiple_types");
-				break;
-			end
-		end
-		return sTitle, sActors, sDamage, sWeapon, sLabel;
-	end
-	return sTitle, sActors, sDamage;
+	t.sShownDamage = damageFormula(tRolls);
+	local bMultiple = nHits > 1;
+	return {
+		tRolls = tRolls,
+		sTitle = bMultiple and string.format(Interface.getString("damage_prompt_multiple"), nHits) or Interface.getString("damage_prompt_title"),
+		sParticipants = string.format(Interface.getString("attack_result_sender"),
+			ActorManager.resolveDisplayName(rAttacker), ActorManager.resolveDisplayName(rDefender)),
+		sDamage = bMultiple and string.format(Interface.getString("damage_prompt_per_hit"), t.sShownDamage) or t.sShownDamage,
+	};
+end
+
+function getPage(t)
+	local tInfo = describeDamage(t, getParticipants(t));
+	return tInfo and {
+		sTitle = tInfo.sTitle, sParticipants = tInfo.sParticipants, sWeapon = t.sWeapon, sMode = t.sMode,
+		sContext = t.sHits, sContextLabel = Interface.getString("ct_prompt_hits"),
+		sResult = t.sShownDamage, sResultTooltip = tInfo.sDamage,
+		sResultLabel = Interface.getString(tonumber(t.sHits) > 1 and "ct_prompt_per_hit" or "ct_damage_label_damage"),
+	};
 end
 
 function matchesRoll(rSource, rTarget, rRoll)
@@ -282,16 +260,12 @@ local function rollDamage(t, rAttacker, rDefender)
 		if t.bSecret then
 			rRoll.bSecret, rRoll.bPrivateResult = true, true;
 		end
-		rRoll.sDamageTarget = t.sDefender;
-		rRoll.sDamageTargetID = t.sDefenderID;
-		rRoll.sDamageSourceID = t.sAttackerID;
+		rRoll.sDamageTarget = t.sOpponentCT;
+		rRoll.sDamageTargetID = t.sOpponentID;
+		rRoll.sDamageSourceID = t.sRollerID;
 		rRoll.sDamageRollID = t.sId .. "-" .. i;
 	end
 	ActionsManagerGURPS4e.performMultiAction(nil, rAttacker, "damage", tParts, rDefender);
-end
-
-function getDetails(t)
-	return describeDamage(t, getParticipants(t));
 end
 
 function perform(t)
@@ -299,63 +273,41 @@ function perform(t)
 end
 
 local function queueHost(t, rAttacker, rDefender)
-	local sTitle, sActors, sDamage, sWeapon, sLabel = describeDamage(t, rAttacker, rDefender);
-	if not sTitle then
+	local tInfo = describeDamage(t, rAttacker, rDefender);
+	if not tInfo then
 		return;
 	end
-	local nodeList = DB.createNode(DB.getPath(HOST_QUEUE, t.sAttacker));
-	local sPath = DB.getPath(nodeList, t.sId);
-	_tHostPending[sPath] = t;
-	local node = DB.createChild(nodeList, t.sId);
-	_nOrder = _nOrder + 1;
-	DB.setValue(node, "summary", "string", sTitle .. "  " .. sActors);
-	DB.setValue(node, "details", "string", StringManager.append(sWeapon, sDamage, "  "));
-	DB.setValue(node, "actors", "string", sActors);
-	DB.setValue(node, "weapon", "string", t.sWeapon);
-	DB.setValue(node, "mode", "string", t.sMode);
-	DB.setValue(node, "hits", "number", tonumber(t.sHits));
-	DB.setValue(node, "formula", "string", t.sShownDamage);
-	DB.setValue(node, "typelabel", "string", sLabel);
-	DB.setValue(node, "order", "number", _nOrder);
-	WindowManagerGURPS4e.showPendingAction(sPath, t.sAttacker, "sub_damagerolls");
+	_tHostPending[DB.getPath(HOST_QUEUE, t.sRollerCT, t.sId)] = t;
+	RequestManager.addHostRow(HOST_QUEUE, t.sRollerCT, t.sId, "sub_damagerolls", {
+		summary = tInfo.sTitle .. "  " .. tInfo.sParticipants,
+		details = StringManager.append(ActionsManagerGURPS4e.getWeaponLabel(t.sWeapon, t.sMode), tInfo.sDamage, "  "),
+		actors = tInfo.sParticipants, weapon = t.sWeapon, mode = t.sMode, hits = tonumber(t.sHits),
+		formula = t.sShownDamage, typelabel = getTypeLabel(tInfo.tRolls),
+	});
 end
 
 function onResolved(tContext)
-	if not Session.IsHost or (tContext.nRemainingHits or 0) < 1
-			or (tContext.sOutcome ~= "hit" and tContext.sOutcome ~= "criticalhit")
-			or (tContext.sModePath or "") == "" then
-		return;
-	end
-	local rAttacker = combatant(tContext.sAttacker);
-	if not rAttacker or not AttackResolutionManager.isEnabled(rAttacker) then
-		return;
-	end
-	local sOwner = RequestManager.getActiveOwner(rAttacker);
-	if not sOwner and OptionsManager.isOption("PROMPTDMG", "off") then
-		return;
-	end
-	local rDefender = combatant(tContext.sDefender);
-	if not rDefender or (sOwner and ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender, tContext.bSecret)) then
+	if (tContext.nRemainingHits or 0) < 1 or (tContext.sModePath or "") == ""
+			or (tContext.sOutcome ~= "hit" and tContext.sOutcome ~= "criticalhit") then
 		return;
 	end
 	local t = {
 		sId = "damage-" .. RequestManager.nextId(), sHits = tostring(tContext.nRemainingHits),
-		sAttacker = tContext.sAttacker, sAttackerID = AbilitySequenceManager.getCombatantId(tContext.sAttacker),
-		sDefender = tContext.sDefender, sDefenderID = AbilitySequenceManager.getCombatantId(tContext.sDefender),
+		sRollerCT = tContext.sAttacker, sRollerID = AbilitySequenceManager.getCombatantId(tContext.sAttacker),
+		sOpponentCT = tContext.sDefender, sOpponentID = AbilitySequenceManager.getCombatantId(tContext.sDefender),
 		sAttackType = tContext.sType, sModePath = tContext.sModePath,
-		sWeapon = tContext.sWeapon or "", sMode = tContext.sMode or "",
+		sWeapon = tContext.sWeapon or "", sMode = tContext.sMode or "", bSecret = tContext.bSecret,
 	};
-	if not t.sAttackerID or not t.sDefenderID then
+	local rAttacker, rDefender = resolveParticipants(t);
+	if not rAttacker or not AttackResolutionManager.isEnabled(rAttacker) then
 		return;
 	end
+	local sOwner = RequestManager.getActiveOwner(rAttacker);
 	if sOwner then
-		if getMode(rAttacker, t) then
+		if getMode(rAttacker, t) and not ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender, t.bSecret) then
 			sendToOwner(t, rAttacker, sOwner);
 		end
-		return;
-	end
-	t.bSecret = tContext.bSecret;
-	if OptionsManager.isOption("PROMPTDMG", "prompt") then
+	elseif OptionsManager.isOption("PROMPTDMG", "prompt") then
 		queueHost(t, rAttacker, rDefender);
 	elseif OptionsManager.isOption("PROMPTDMG", "on") then
 		rollDamage(t, rAttacker, rDefender);

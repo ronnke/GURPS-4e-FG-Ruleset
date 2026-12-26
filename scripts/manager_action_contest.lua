@@ -9,7 +9,6 @@ local _tPending = {};
 local _tUserModes = {};
 local HOST_QUEUE = "gurps_pendingcontestrolls";
 local USER_MODE = "gurpscontestuser";
-local _nOrder = 0;
 
 local function sourceKind(rSource)
 	if ActorManager.isPC(rSource) then
@@ -63,7 +62,7 @@ function sendUserMode()
 	local sMode = rollMode(OptionsManager.getOption("PROMPTCONTEST"));
 	Comm.deliverOOBMessage({ type = USER_MODE, sUser = Session.UserName, sRollMode = sMode }, "");
 	ContestPromptManager.dismissMatching(function(t)
-		return t.sRollMode and t.sRollMode ~= ActionContest.MODE_HOLD and t.sRollMode ~= sMode;
+		return t.sRollMode ~= ActionContest.MODE_HOLD and t.sRollMode ~= sMode;
 	end);
 end
 
@@ -77,7 +76,7 @@ end
 
 function onTabletopInit()
 	if Session.IsHost then
-		User.addEventHandler("onLogin", ActionContest.onUserLogin);
+		RequestManager.onPlayerLeft(ActionContest.onPlayerLeft);
 		User.addEventHandler("onIdentityActivation", ActionContest.onIdentityActivation);
 		OptionsManager.registerCallback("AUTOCONTESTRES", function()
 			cancelMatching(function(t) return not ActionContest.inScope(t.sSourceKind); end);
@@ -90,16 +89,7 @@ function onTabletopInit()
 	else
 		OptionsManager.registerCallback("PROMPTCONTEST", ActionContest.sendUserMode);
 		OptionsManager.registerCallback("AUTOCONTESTRES", function()
-			ContestPromptManager.dismissMatching(function(t)
-				return t.sRollMode and not ActionContest.inScope(t.sSourceKind);
-			end);
-		end);
-		User.addEventHandler("onIdentityActivation", function(sIdentity, sUser, bActivated)
-			if not bActivated and sUser == Session.UserName then
-				ContestPromptManager.releaseMatching(function(t)
-					return t.sRollMode == ActionContest.MODE_HOLD and t.sTarget == "charsheet." .. sIdentity;
-				end);
-			end
+			ContestPromptManager.dismissMatching(function(t) return not ActionContest.inScope(t.sSourceKind); end);
 		end);
 		ActionContest.sendUserMode();
 	end
@@ -112,7 +102,7 @@ local function detachRequest(sId)
 	end
 	local sUser = t.sOwner or t.sSheetUser;
 	if sUser then
-		Comm.deliverOOBMessage({ type = ContestPromptManager.DISMISS, sId = sId }, sUser);
+		Comm.deliverOOBMessage({ type = PromptManager.WITHDRAW, sId = sId }, sUser);
 	end
 	if t.sHostPath then
 		closeHostRow(t);
@@ -132,13 +122,12 @@ function cancel(sId, nOffer)
 end
 
 function onCombatantDeleted(sPath)
-	cancelMatching(function(t) return t.sOtherCT == sPath or t.sTargetCT == sPath; end);
+	cancelMatching(function(t) return t.sOpponentCT == sPath or t.sRollerCT == sPath; end);
 end
 
 function isRolling(sId, nOffer)
 	if not Session.IsHost then
-		local t = ContestPromptManager.getPrompt(sId);
-		return t and t.bRolling and (not nOffer or nOffer == t.nOrder);
+		return ContestPromptManager.isRolling(sId, nOffer);
 	end
 	local t = _tPending[sId];
 	return t and not t.sOwner and not t.sHostPath;
@@ -179,18 +168,14 @@ local function remind(t, rSource, rTarget, sUser)
 end
 
 local function queueHost(t, rSource, rTarget, sUser)
-	local nodeList = DB.createNode(DB.getPath(HOST_QUEUE, t.sTargetCT));
-	local node = DB.createChild(nodeList, "contest-" .. RequestManager.nextId());
-	t.sHostPath = DB.getPath(node);
+	local sId = "contest-" .. RequestManager.nextId();
+	t.sHostPath = DB.getPath(HOST_QUEUE, t.sRollerCT, sId);
 	_tPending[t.sHostPath] = t;
-	_nOrder = _nOrder + 1;
-	DB.setValue(node, "typelabel", "string", ContestManager.getModeLabel(t.sMode));
-	DB.setValue(node, "actors", "string", string.format(Interface.getString("gurps_action_contest_prompt"),
-		ActorManager.resolveDisplayName(rTarget), ActorManager.resolveDisplayName(rSource)));
-	DB.setValue(node, "checklabel", "string", t.sCheck);
-	DB.setValue(node, "score", "number", t.nTarget);
-	DB.setValue(node, "order", "number", _nOrder);
-	WindowManagerGURPS4e.showPendingAction(t.sHostPath, t.sTargetCT, "sub_contestrolls");
+	RequestManager.addHostRow(HOST_QUEUE, t.sRollerCT, sId, "sub_contestrolls", {
+		typelabel = ContestManager.getModeLabel(t.sMode), checklabel = t.sCheck, score = t.nTarget,
+		actors = string.format(Interface.getString("gurps_action_contest_prompt"),
+			ActorManager.resolveDisplayName(rTarget), ActorManager.resolveDisplayName(rSource)),
+	});
 	RollPresentationManager.present("contest request", remind, t, rSource, rTarget, sUser);
 end
 
@@ -199,12 +184,12 @@ local function showNotice(sKey, ...)
 end
 
 local function offerRoll(sId, t, rSource, sUser)
-	t.sTargetID = AbilitySequenceManager.getCombatantId(t.sTargetCT);
+	t.sRollerID = AbilitySequenceManager.getCombatantId(t.sRollerCT);
 	t.rRoll.bGurpsPlayerDice = true;
 	Comm.deliverOOBMessage({
 		type = ContestPromptManager.PROMPT, sId = sId, sUser = sUser, sMode = t.sMode, sOffer = t.sOffer,
 		sRollMode = t.sRollMode, sSourceKind = t.sSourceKind,
-		sTarget = t.sTarget, sTargetCT = t.sTargetCT, sTargetID = t.sTargetID,
+		sRoller = t.sRoller, sRollerCT = t.sRollerCT, sRollerID = t.sRollerID,
 		sOpponent = ActorManager.resolveDisplayName(rSource), sCheck = t.rRoll.sTargetDesc, sScore = tostring(t.nTarget),
 		sAbility = t.sAbility,
 	}, sUser);
@@ -234,9 +219,9 @@ local function holdForGM(t, rSource, rTarget)
 	end
 end
 
-local function offerHeldAgain(sTarget, sUser)
+local function offerHeldAgain(sRoller, sUser)
 	local tPaths = RequestManager.matchingKeys(_tPending, function(t)
-		return t.sHostPath and t.sRollMode == ActionContest.MODE_HOLD and t.sTarget == sTarget and not t.rRoll.bSecret
+		return t.sHostPath and t.sRollMode == ActionContest.MODE_HOLD and t.sRoller == sRoller and not t.rRoll.bSecret
 			and (not t.sOffer or t.sSheetUser ~= sUser);
 	end);
 	table.sort(tPaths);
@@ -286,7 +271,7 @@ function answerFromSheet(rActor, rRoll)
 	end
 	local sCreature = ActorManager.getCreatureNodeName(rActor);
 	local tPaths = RequestManager.matchingKeys(_tPending, function(t)
-		return t.sHostPath and t.sTarget == sCreature and ContestPromptManager.matchesCheck(t.sAbility, t.sCheck, rRoll);
+		return t.sHostPath and t.sRoller == sCreature and ContestPromptManager.matchesCheck(t.sAbility, t.sCheck, rRoll);
 	end);
 	table.sort(tPaths);
 	if not tPaths[1] then
@@ -299,7 +284,7 @@ end
 function handleDrop(sPath, draginfo)
 	local t = Session.IsHost and _tPending[sPath];
 	local rSource, rDropped = ActionsManagerGURPS4e.getDroppedCheck(draginfo);
-	if not t or not rSource or ActorManager.getCreatureNodeName(rSource) ~= t.sTarget then
+	if not t or not rSource or ActorManager.getCreatureNodeName(rSource) ~= t.sRoller then
 		return;
 	end
 	if ContestPromptManager.matchesCheck(t.sAbility, t.sCheck, rDropped) then
@@ -330,9 +315,9 @@ local function routeHost(t, rSource, rTarget)
 end
 
 local function requestRoll(t, rRoller, rOther, rRoll)
-	t.sOtherCT = ActorManager.getCTNodeName(rOther);
-	t.sTargetCT = ActorManager.getCTNodeName(rRoller);
-	t.sTarget = ActorManager.getCreatureNodeName(rRoller);
+	t.sOpponentCT = ActorManager.getCTNodeName(rOther);
+	t.sRollerCT = ActorManager.getCTNodeName(rRoller);
+	t.sRoller = ActorManager.getCreatureNodeName(rRoller);
 	t.rRoll = rRoll;
 	t.nTarget = ActionsManagerGURPS4e.getRollTargetNumber(rRoll) + rRoll.nMod;
 	if t.sOwner and t.sRollMode ~= ActionContest.MODE_HOLD then
@@ -451,8 +436,8 @@ function onResult(rActor, rRoll)
 	end
 	local tRequest = _tPending[rRoll.sGurpsContest];
 	if not tRequest or tRequest.sOwner or tRequest.sHostPath or not rActor or rRoll.bPreview
-			or ActorManager.getCreatureNodeName(rActor) ~= tRequest.sTarget
-			or ActorManager.getCTNodeName(rActor) ~= tRequest.sTargetCT then
+			or ActorManager.getCreatureNodeName(rActor) ~= tRequest.sRoller
+			or ActorManager.getCTNodeName(rActor) ~= tRequest.sRollerCT then
 		return;
 	end
 	local nTotal, nTarget = ActionsManagerGURPS4e.getCheckValues(rRoll);
@@ -476,7 +461,7 @@ local function takeOverRequest(sId, sMode)
 	detachRequest(sId);
 	local rActor, _, tTargets, _, bPrivate = t.fnValidate(t.sAbility, t.rRoll.bSecret);
 	local rTarget = rActor and tTargets[1];
-	if rTarget and ActorManager.getCreatureNodeName(rTarget) == t.sTarget then
+	if rTarget and ActorManager.getCreatureNodeName(rTarget) == t.sRoller then
 		t.rRoll.bSecret = bPrivate;
 		t.bTransferred = true;
 		t.sRollMode = sMode or rollMode(OptionsManager.getOption("PROMPTCONTEST"));
@@ -497,13 +482,13 @@ end
 function handleReply(msg)
 	local t = Session.IsHost and _tPending[msg.sId or ""];
 	local sUser = t and (t.sOwner or t.sSheetUser);
-	if not sUser or msg.sUser ~= sUser or msg.sTarget ~= t.sTarget or t.sOffer == false or msg.sOffer ~= t.sOffer
-			or msg.sTargetCT ~= t.sTargetCT or msg.sTargetID ~= t.sTargetID then
+	if not sUser or msg.sUser ~= sUser or msg.sRoller ~= t.sRoller or t.sOffer == false or msg.sOffer ~= t.sOffer
+			or msg.sRollerCT ~= t.sRollerCT or msg.sRollerID ~= t.sRollerID then
 		return;
 	end
-	local rTarget = ActorManager.resolveActor(t.sTargetCT);
-	if not rTarget or ActorManager.getCreatureNodeName(rTarget) ~= t.sTarget
-			or not AbilitySequenceManager.matchesRecipient(rTarget, t.sTargetID) then
+	local rTarget = ActorManager.resolveActor(t.sRollerCT);
+	if not rTarget or ActorManager.getCreatureNodeName(rTarget) ~= t.sRoller
+			or not AbilitySequenceManager.matchesRecipient(rTarget, t.sRollerID) then
 		ActionContest.cancel(msg.sId);
 		return;
 	end
@@ -557,35 +542,23 @@ function takeOver()
 	end
 end
 
-local function retireOffers(sUser, sTarget)
+function onPlayerLeft(fnOwned, sUser, sCharacter)
 	for _,t in pairs(_tPending) do
-		if t.sSheetUser == sUser and (not sTarget or t.sTarget == sTarget) then
+		if fnOwned(t.sSheetUser, t.sRoller) then
 			t.sOffer = false;
 		end
 	end
-end
-
-function onUserLogin(sUser, bActivated)
-	if not bActivated then
-		retireOffers(sUser);
+	if not sCharacter then
 		_tUserModes[sUser] = nil;
-		for _,sId in ipairs(RequestManager.matchingKeys(_tPending, function(t) return t.sOwner == sUser; end)) do
-			takeOverRequest(sId);
-		end
+	end
+	for _,sId in ipairs(RequestManager.matchingKeys(_tPending, function(t) return fnOwned(t.sOwner, t.sRoller); end)) do
+		takeOverRequest(sId);
 	end
 end
 
 function onIdentityActivation(sIdentity, sUser, bActivated)
-	local sTarget = "charsheet." .. sIdentity;
 	if bActivated then
-		offerHeldAgain(sTarget, sUser);
-		return;
-	end
-	retireOffers(sUser, sTarget);
-	for _,sId in ipairs(RequestManager.matchingKeys(_tPending, function(t)
-		return t.sOwner == sUser and t.sTarget == sTarget;
-	end)) do
-		takeOverRequest(sId);
+		offerHeldAgain("charsheet." .. sIdentity, sUser);
 	end
 end
 

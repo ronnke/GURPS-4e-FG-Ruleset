@@ -14,6 +14,8 @@ DB = {
 Interface = {getString = function(k) return assert(promptStrings[k], k) end}
 OptionsManager = {registerCallback = noop, unregisterCallback = noop, isOption = function() return true end}
 DefenseQueueManager.getQueuePath = noop
+DefenseQueueManager.getDefender = function(n) return n end
+DefenseQueueManager.getScoreHandlers = function(n, _, fn) return {{n.path .. ".scores", "onChildUpdate", fn}} end
 DamagePromptManager.getHostList = noop
 ActionContest.getHostList = noop
 
@@ -105,6 +107,12 @@ click(damage,nextButton)
 check(damage,first,"Roll 2 of 2")
 click(defense,nextButton)
 check(defense,b,"Attack 1 of 3")
+do -- Only the attack on screen follows score and effect changes.
+	local before = {a.visits, b.visits, c.visits}
+	assert(watched["b.scores:onChildUpdate"] and not watched["a.scores:onChildUpdate"] and not watched["c.scores:onChildUpdate"])
+	watched["b.scores:onChildUpdate"]()
+	assert(a.visits==before[1] and b.visits==before[2]+1 and c.visits==before[3])
+end
 click(defense,nextButton)
 table.remove(attacks,2)
 defense.onListChanged()
@@ -115,6 +123,7 @@ check(defense,a)
 table.remove(attacks)
 defense.onListChanged()
 check(defense)
+for key in pairs(watched) do assert(not key:find(".scores:",1,true), "a closed attack is still watched") end
 check(damage,first,"Roll 2 of 2")
 
 local pending = row("new",0)
@@ -135,6 +144,8 @@ defense.onListChanged()
 WindowManagerGURPS4e.showPendingAction("newer",actor.path,"sub_defenses")
 assert(revealed==1)
 check(defense,pending,"Attack 1 of 2")
+defense.onClose()
+for key in pairs(watched) do assert(not key:find(".scores:",1,true), "a closed tracker still watches its attack") end
 print("PASS independent prompt pages, wraparound, removal, deferred creation and focus")
 
 local hidden = row("secret",1,"death",1)

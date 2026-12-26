@@ -84,19 +84,32 @@
 			<divider_ct_prompt name="divider_mode"><anchored to="mode" /></divider_ct_prompt>
 			<divider_ct_prompt name="divider_hits"><anchored to="hits" /></divider_ct_prompt>
 
-			<button_ct_prompt_defense name="parry">
-				<anchored to="anchor_section">
+			<genericcontrol name="defense_row">
+				<anchored to="anchor_section" width="0" height="20">
 					<top anchor="bottom" relation="relative" offset="10" />
-					<left anchor="center" offset="-45" />
+					<left anchor="center" offset="-151" />
+				</anchored>
+				<disabled />
+			</genericcontrol>
+			<button_ct_prompt_defense name="dodge">
+				<anchored to="defense_row">
+					<top />
+					<left anchor="right" relation="relative" offset="8" />
+				</anchored>
+				<labelres>ct_label_dodge</labelres>
+			</button_ct_prompt_defense>
+			<button_ct_prompt_defense name="parry">
+				<anchored to="defense_row">
+					<top />
+					<left anchor="right" relation="relative" offset="8" />
 				</anchored>
 				<labelres>ct_label_parry</labelres>
 			</button_ct_prompt_defense>
-			<button_ct_prompt_defense name="dodge">
-				<anchored to="parry" position="lefthigh" offset="8" />
-				<labelres>ct_label_dodge</labelres>
-			</button_ct_prompt_defense>
 			<button_ct_prompt_defense name="block">
-				<anchored to="parry" position="righthigh" offset="8" />
+				<anchored to="defense_row">
+					<top />
+					<left anchor="right" relation="relative" offset="8" />
+				</anchored>
 				<labelres>ct_label_block</labelres>
 			</button_ct_prompt_defense>
 

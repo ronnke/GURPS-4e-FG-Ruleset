@@ -585,10 +585,6 @@
 	<string name="ct_damage_apply_pool">Apply %g %s</string>
 	<string name="ct_damage_resolve">Resolve hit</string>
 	<string name="ct_damage_discard">Discard</string>
-	<string name="ct_damage_undo_label">UNDO</string>
-	<string name="ct_damage_undo_discard">Undo discard</string>
-	<string name="ct_damage_undo">Undo hit (%s)</string>
-	<string name="ct_damage_undone">[DAMAGE]\n[ Undone! ] Last hit removed</string>
 	<string name="ct_damage_override_tooltip">Edit to override the calculated injury for this hit.</string>
 	<string name="ct_damage_restore">Use calculated injury (%g)</string>
 	<string name="ct_damage_changed">[DAMAGE] The preview changed. Review the new values before applying.</string>

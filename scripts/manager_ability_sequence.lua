@@ -242,9 +242,13 @@ function holdLinkedCheck(rSource, tRolls, fnResume)
 	end, cancel);
 end
 
+local function hideRoll(rRoll)
+	rRoll.bSecret, rRoll.bPrivateResult, rRoll.bGurpsPlayerDice = true, true, nil;
+end
+
 local function makeSecret(tQueue, rRoll)
 	tQueue.bGurpsSecret = true;
-	rRoll.bSecret, rRoll.bPrivateResult, rRoll.bGurpsPlayerDice = true, true, nil;
+	hideRoll(rRoll);
 end
 
 function setStepTargets(rSource, rRoll, tGroups)
@@ -875,8 +879,11 @@ end
 
 function updateStepSecrecy(rSource, rRoll)
 	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
-	if tQueue.bGurpsSecret or ActionsManagerGURPS4e.isRollSecret(rRoll) or hasHiddenParticipant(rSource, tQueue.tTargets) then
+	if tQueue.bGurpsSecret or ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll) or hasHiddenParticipant(rSource, tQueue.tTargets) then
 		makeSecret(tQueue, rRoll);
+	-- An effect has no dice of the GM's to hide
+	elseif rRoll.sType ~= "effect" and (tQueue.tSet[1].tGurpsContext.bHiddenDice or ActionsManagerGURPS4e.isRollSecret(rRoll)) then
+		hideRoll(rRoll);
 	end
 end
 
@@ -903,7 +910,7 @@ local function validateUse(tUse, msg, rSource, node)
 	return rSource, tAction, tTargets;
 end
 
-local function dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bSecret)
+local function dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bPrivate)
 	local node = tAction.node;
 	local tBranches, tRows = getBranches(tAction, rSource, tContext.sOutcome);
 	if tUse.tBranches[tContext.sOutcome] ~= tBranches[tContext.sOutcome] then
@@ -936,7 +943,7 @@ local function dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bSecre
 		tEntry.tGurpsContext = tContext;
 		tEntry.sGurpsCaster = sCasterID;
 		tEntry.tGurpsCombatants = tUse.tGurpsCombatants;
-		if bSecret then
+		if bPrivate then
 			tEntry.rGurpsRoll.bSecret = true;
 		elseif tUse.sOwner then
 			tEntry.rGurpsRoll.bGurpsPlayerDice = true;
@@ -985,14 +992,14 @@ function handleResult(msg, bLocal, rOpening)
 		return;
 	end
 	ActionsManagerGURPS4e.applyOpeningCap(tContext, tUse.nCap);
-	local bSecretOpening = msg.sSecret == "1";
-	local bPrivateOpening = bSecretOpening;
+	tContext.bHiddenDice = msg.sSecret == "1";
+	local bPrivateOpening = tContext.bHiddenDice;
 	if rOpening then
 		bPrivateOpening = ActionsManagerGURPS4e.isPrivateCombatRoll(rOpening);
 	end
 	local bPrivate = bPrivateOpening or hasHiddenParticipant(rSource, tTargets);
 	if tUse.sTargetMode ~= "contest" then
-		dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bPrivate or bSecretOpening);
+		dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bPrivate);
 		return;
 	end
 	if not ActionContest.isEnabled(rSource) then
@@ -1022,7 +1029,7 @@ function handleResult(msg, bLocal, rOpening)
 		return rActor, tCurrent.node, tCurrentTargets, nodeStep, bPrivate;
 	end
 	local function finishContest(rActor, nodeAction, tCurrentTargets)
-		dispatchBranch(tUse, tContext, rActor, readAction(nodeAction), tCurrentTargets, bPrivate or bSecretOpening);
+		dispatchBranch(tUse, tContext, rActor, readAction(nodeAction), tCurrentTargets, bPrivate);
 	end
 	local rOpeningRoll = getOpeningRoll(tAction, rSource);
 	local sAction = rOpeningRoll and rOpeningRoll.sTargetDesc or AbilityActionManager.getActionName(tAction.node);

@@ -107,10 +107,10 @@ assert(#sent==1 and sent[1]=="off")
 choices.PROMPTCONTEST="prompt"
 callbacks.PROMPTCONTEST()
 assert(sent[2]=="prompt")
-local prompts = ContestPromptManager
-prompts.queuePrompt({sId="defense",bDefense=true})
-prompts.queuePrompt({sId="first",sSourceKind="pc",sRollMode="prompt"})
-prompts.queuePrompt({sId="second",sSourceKind="npc",sRollMode="prompt"})
+local prompts = PromptManager
+prompts.addPrompt({sId="defense",sKind="defense"},true)
+prompts.addPrompt({sId="first",sKind="contest",sSourceKind="pc",sRollMode="prompt"},true)
+prompts.addPrompt({sId="second",sKind="contest",sSourceKind="npc",sRollMode="prompt"},true)
 choices.AUTOCONTESTRES="npc"
 callbacks.AUTOCONTESTRES()
 assert(not prompts.getPrompt("first") and prompts.getPrompt("second") and #sent==2)
@@ -121,12 +121,57 @@ assert(select(3,prompts.getPage("defense",0))==1)
 print("PASS client sync on join and option changes withdraws only affected contest pages without rolling")
 
 for i=1,8 do
-	prompts.queuePrompt({sId="page"..i, bDamage=i%2==1, bWaiting=i==4})
+	prompts.addPrompt({sId="page"..i, sKind=i%2==1 and "damage" or "defense"}, i~=4)
 end
-prompts.dismissMatching(function(t) return t.bDamage or t.bWaiting end)
+assert(prompts.getPrompt("page4") and not prompts.getPage("page4",0))
+prompts.dismissMatching(function(t) return t.sKind=="damage" or t.sId=="page4" end)
 assert(not prompts.getPrompt("page4"))
 for i,id in ipairs({"defense","page2","page6","page8"}) do
 	local current, index, count = prompts.getPage("defense",i-1)
 	assert(current == id and index == i and count == 4)
 end
 print("PASS bulk prompt withdrawal preserves remaining page order and clears waiting requests")
+
+-- Every kind of request follows the same rules when its PC or a combatant leaves.
+do
+	local released, deleted
+	User.addEventHandler = function(event,fn) assert(event=="onIdentityActivation") released=fn end
+	DB = {
+		getPath = function(v) return v end,
+		addHandler = function(path,event,fn) assert(path==CombatManager.CT_COMBATANT_PATH and event=="onDelete") deleted=fn end,
+	}
+	prompts.onTabletopInit()
+	prompts.dismissMatching(function() return true end)
+	local kinds = {"defense","damage","injury","contest"}
+	local function add(roller, opponent)
+		for _,kind in ipairs(kinds) do
+			local id = kind..roller
+			assert(prompts.acceptRequest(id))
+			prompts.addPrompt({sId=id, sKind=kind, sRoller="charsheet."..roller, sRollerCT="ct."..roller, sOpponentCT=opponent}, true)
+		end
+	end
+	local function count(roller)
+		local n = 0
+		for _,kind in ipairs(kinds) do n = n + (prompts.getPrompt(kind..roller) and 1 or 0) end
+		return n
+	end
+	add("ann","ct.orc") add("bob","ct.elf")
+	released("ann","Someone",false)
+	released("ann","Jo",true)
+	assert(count("ann")==4 and count("bob")==4)
+	released("ann","Jo",false)
+	assert(count("ann")==0 and count("bob")==4 and select(3,prompts.getPage("defensebob",0))==4)
+	add("ann","ct.orc")
+	assert(count("ann")==4, "a request could not be offered again after the PC came back")
+	deleted("ct.orc")
+	assert(count("ann")==0 and count("bob")==4)
+	deleted("ct.bob")
+	assert(count("bob")==0 and not prompts.getPage("defensebob",0))
+	for _,kind in ipairs(kinds) do
+		assert(not prompts.acceptRequest(kind.."ann") and not prompts.acceptRequest(kind.."bob"),
+			"a late offer reopened a request for a deleted combatant")
+	end
+	prompts.handleWithdraw({sId="early"})
+	assert(not prompts.acceptRequest("early"), "an offer that arrived after its withdrawal was accepted")
+end
+print("PASS every kind of prompt closes with its PC or combatant, and only a released PC can be offered it again")

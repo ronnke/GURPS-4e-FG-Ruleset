@@ -22,8 +22,7 @@ end
 
 function onTabletopInit()
 	if Session.IsHost then
-		User.addEventHandler("onLogin", SequenceThrowManager.onUserLogin);
-		User.addEventHandler("onIdentityActivation", SequenceThrowManager.onIdentityActivation);
+		RequestManager.onPlayerLeft(SequenceThrowManager.onPlayerLeft);
 	end
 end
 
@@ -199,21 +198,9 @@ function takeOverOldest()
 	end
 end
 
-function onUserLogin(sUser, bActivated)
-	if not bActivated then
-		for _,sId in ipairs(getWaitingIds(function(t) return t.sOwner == sUser; end)) do
-			takeOver(sId);
-		end
-	end
-end
-
-function onIdentityActivation(sIdentity, sUser, bActivated)
-	if not bActivated then
-		for _,sId in ipairs(getWaitingIds(function(t)
-			return t.sOwner == sUser and ActorManager.getCreatureNodeName(t.rSource) == "charsheet." .. sIdentity;
-		end)) do
-			takeOver(sId);
-		end
+function onPlayerLeft(fnOwned)
+	for _,sId in ipairs(getWaitingIds(function(t) return fnOwned(t.sOwner, ActorManager.getCreatureNodeName(t.rSource)); end)) do
+		takeOver(sId);
 	end
 end
 

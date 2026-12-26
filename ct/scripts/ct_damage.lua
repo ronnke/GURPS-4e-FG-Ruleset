@@ -96,7 +96,7 @@ function toggleModifiers()
 end
 
 function onHitLocationChanged()
-	if not _bReady or windowlist.isRestoring() then
+	if not _bReady then
 		return;
 	end
 	local node = getDatabaseNode();
@@ -113,7 +113,7 @@ function onHitLocationChanged()
 end
 
 function onModifierChanged(sField, sValue)
-	if not _bReady or windowlist.isRestoring() then
+	if not _bReady then
 		return;
 	end
 	local nodeCT = windowlist.window.getDatabaseNode();
@@ -209,7 +209,7 @@ local function getApplyCaption(nInjury, sProjection, sPool)
 end
 
 function updateInjuryMessage(tEntry)
-	if not _bReady or not _tResult or _bUpdating or windowlist.isRestoring() then
+	if not _bReady or not _tResult or _bUpdating then
 		return;
 	end
 	local node = getDatabaseNode();
@@ -321,7 +321,7 @@ local function updatePreview(bApplying)
 end
 
 local function refreshInjury(bApplying)
-	if not _bReady or windowlist.isRestoring() then
+	if not _bReady then
 		return;
 	end
 	if _bUpdating then
@@ -367,5 +367,5 @@ function applyDamage()
 end
 
 function removeEntry()
-	windowlist.resolveHit(getDatabaseNode(), nil, _tResult and _tResult.bDicePending);
+	windowlist.resolveHit(getDatabaseNode());
 end

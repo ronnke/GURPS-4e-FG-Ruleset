@@ -6,50 +6,28 @@
 UNDEFENDED = "undefended";
 
 local PROMPT = "gurpsdefenseprompt";
-local _tOffered = {};
+local KIND = "defense";
 
 function onInit()
 	OOBManager.registerOOBMsgHandler(PROMPT, DefensePromptManager.handlePrompt);
-end
-
-local function withdrawMatching(fn)
-	for _,sKey in ipairs(RequestManager.matchingKeys(_tOffered, fn)) do
-		DefensePromptManager.withdraw(sKey);
-	end
+	PromptManager.registerKind(KIND, { fnGetPage = DefensePromptManager.getPage, fnPerform = DefensePromptManager.perform });
 end
 
 function onTabletopInit()
 	if Session.IsHost then
-		User.addEventHandler("onIdentityActivation", function(sIdentity, sUser, bActive)
-			if not bActive then
-				withdrawMatching(function(t) return t.sUser == sUser and t.sTarget == "charsheet." .. sIdentity; end);
-			end
-		end);
-		User.addEventHandler("onLogin", function(sUser, bActive)
-			if not bActive then
-				for sKey,t in pairs(_tOffered) do
-					if t.sUser == sUser then
-						_tOffered[sKey] = nil;
-					end
-				end
-			end
-		end);
-	else
-		OptionsManager.registerCallback("PROMPTDEF", function()
-			if not OptionsManager.isOption("PROMPTDEF", "prompt") then
-				ContestPromptManager.dismissMatching(function(t) return t.bDefense; end);
-			end
-		end);
-		local sPath = DefenseQueueManager.getSheetAttackPath(CombatManager.CT_COMBATANT_PATH, "*");
-		DB.addHandler(sPath, "onAdd", DefensePromptManager.onAttackAvailable);
-		DB.addHandler(sPath, "onUpdate", DefensePromptManager.onAttackAvailable);
+		return;
 	end
+	OptionsManager.registerCallback("PROMPTDEF", function()
+		if not OptionsManager.isOption("PROMPTDEF", "prompt") then
+			PromptManager.dismissKind(KIND);
+		end
+	end);
+	local sPath = DefenseQueueManager.getSheetAttackPath(CombatManager.CT_COMBATANT_PATH, "*");
+	DB.addHandler(sPath, "onAdd", DefensePromptManager.onAttackAvailable);
+	DB.addHandler(sPath, "onUpdate", DefensePromptManager.onAttackAvailable);
 end
 
 function offer(rDefender, rAttacker, tAttack, sKey)
-	if not Session.IsHost then
-		return;
-	end
 	local sOwner = RequestManager.getActiveOwner(rDefender);
 	if not sOwner then
 		return;
@@ -58,9 +36,9 @@ function offer(rDefender, rAttacker, tAttack, sKey)
 	local t = {
 		type = PROMPT, sId = sKey, sUser = sOwner,
 		sWeapon = tAttack.sWeapon or "", sMode = tAttack.sMode or "", sAttackType = tAttack.sType,
-		sTarget = ActorManager.getCreatureNodeName(rDefender), sTargetCT = sCT,
-		sTargetID = AbilitySequenceManager.getCombatantId(sCT),
-		sAttacker = tAttack.sAttacker, sAttackerID = AbilitySequenceManager.getCombatantId(tAttack.sAttacker),
+		sRoller = ActorManager.getCreatureNodeName(rDefender), sRollerCT = sCT,
+		sRollerID = AbilitySequenceManager.getCombatantId(sCT),
+		sOpponentCT = tAttack.sAttacker, sOpponentID = AbilitySequenceManager.getCombatantId(tAttack.sAttacker),
 	};
 	if AttackResolutionManager.isPublic(rAttacker, rDefender, tAttack.bSecret) then
 		t.sHits = tostring(math.max(1, math.floor(tAttack.nRapidFireHits or 0)));
@@ -68,65 +46,66 @@ function offer(rDefender, rAttacker, tAttack, sKey)
 			t.sDefendable = tostring(tAttack.nCriticalFollowUpHits);
 		end
 	end
-	if t.sTargetID and t.sAttackerID then
-		_tOffered[sKey] = t;
+	if t.sRollerID and t.sOpponentID then
 		Comm.deliverOOBMessage(t, sOwner);
 	end
 end
 
-function withdraw(sKey)
-	local t = RequestManager.take(_tOffered, sKey);
-	if t then
-		Comm.deliverOOBMessage({ type = ContestPromptManager.DISMISS, sId = sKey }, t.sUser);
+function withdraw(rDefender, sKey)
+	local sOwner = RequestManager.getActiveOwner(rDefender);
+	if sOwner then
+		Comm.deliverOOBMessage({ type = PromptManager.WITHDRAW, sId = sKey }, sOwner);
 	end
-end
-
-function withdrawCombatant(sPath)
-	withdrawMatching(function(t) return t.sTargetCT == sPath or t.sAttacker == sPath; end);
 end
 
 local function matchesAttack(t)
-	return DB.getValue(DefenseQueueManager.getSheetAttackPath(t.sTargetCT, t.sId), "") == t.sAttacker;
+	return DB.getValue(DefenseQueueManager.getSheetAttackPath(t.sRollerCT, t.sId), "") == t.sOpponentCT;
+end
+
+local function showIfAvailable(t)
+	if matchesAttack(t) then
+		PromptManager.showPrompt(t.sId);
+	end
 end
 
 function onAttackAvailable(node)
-	local t = ContestPromptManager.getPrompt(DB.getName(node));
-	if t and t.bDefense and t.bWaiting and matchesAttack(t) then
-		ContestPromptManager.releasePrompt(t.sId);
+	local t = PromptManager.getPrompt(DB.getName(node));
+	if t and t.sKind == KIND then
+		showIfAvailable(t);
 	end
 end
 
-function handlePrompt(msg)
-	if Session.IsHost or msg.sUser ~= Session.UserName or not OptionsManager.isOption("PROMPTDEF", "prompt")
-			or type(msg.sId) ~= "string" or not msg.sId:match("^attack%-%d+$")
-			or type(msg.sTargetCT) ~= "string" or not UtilityManager.isPathMatch(msg.sTargetCT, CombatManager.CT_COMBATANT_PATH)
-			or type(msg.sAttacker) ~= "string" or not UtilityManager.isPathMatch(msg.sAttacker, CombatManager.CT_COMBATANT_PATH)
-			or not msg.sTargetID or not msg.sAttackerID or not msg.sTarget
-			or (msg.sWeapon and type(msg.sWeapon) ~= "string") or (msg.sMode and type(msg.sMode) ~= "string")
-			or (msg.sHits and (type(msg.sHits) ~= "string" or not msg.sHits:match("^[1-9]%d*$")))
-			or (msg.sDefendable and (not msg.sHits or type(msg.sDefendable) ~= "string" or not msg.sDefendable:match("^[1-9]%d*$")))
-			or not ContestPromptManager.getRoller(msg) or not ContestPromptManager.acceptRequest(msg.sId) then
+function handlePrompt(t)
+	if t.sUser ~= Session.UserName or not OptionsManager.isOption("PROMPTDEF", "prompt")
+			or not PromptManager.getRoller(t) or not PromptManager.acceptRequest(t.sId) then
 		return;
 	end
-	ContestPromptManager.queuePrompt({
-		bDefense = true, bWaiting = not matchesAttack(msg), sId = msg.sId, sWeapon = msg.sWeapon,
-		sMode = msg.sMode, sAttackType = msg.sAttackType, sHits = msg.sHits, sDefendable = msg.sDefendable,
-		sTarget = msg.sTarget, sTargetCT = msg.sTargetCT, sTargetID = msg.sTargetID,
-		sAttacker = msg.sAttacker, sAttackerID = msg.sAttackerID,
-	});
+	t.sKind = KIND;
+	PromptManager.addPrompt(t);
+	showIfAvailable(t);
 end
 
 function getParticipants(t)
-	if Session.IsHost or not OptionsManager.isOption("PROMPTDEF", "prompt") or not matchesAttack(t)
-			or AbilitySequenceManager.getCombatantId(t.sAttacker) ~= t.sAttackerID then
-		return;
-	end
-	local rDefender = ContestPromptManager.getRoller(t);
-	local rAttacker = ActorManager.resolveActor(t.sAttacker);
-	if rDefender and rAttacker and ActorManager.getCTNodeName(rAttacker) == t.sAttacker
-			and not ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender) then
+	local rDefender = OptionsManager.isOption("PROMPTDEF", "prompt") and matchesAttack(t) and PromptManager.getRoller(t);
+	local rAttacker = rDefender and RequestManager.getCombatant(t.sOpponentCT, t.sOpponentID);
+	if rAttacker and not ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender) then
 		return rDefender, rAttacker;
 	end
+end
+
+function getPage(t)
+	local rDefender, rAttacker = DefensePromptManager.getParticipants(t);
+	return rDefender and {
+		sTitle = Interface.getString("defense_prompt_title"),
+		sParticipants = string.format(Interface.getString("defense_prompt_participants"),
+			ActorManager.resolveDisplayName(rAttacker), ActorManager.resolveDisplayName(rDefender)),
+		sWeapon = t.sWeapon, sMode = t.sMode,
+		sContext = t.sAttackType == "ranged" and Interface.getString("ct_label_rangedcombat")
+			or t.sAttackType == "melee" and Interface.getString("ct_label_meleecombat"),
+		sContextLabel = Interface.getString("ct_prompt_attack_type"),
+		sResult = t.sDefendable and (t.sDefendable .. " / " .. t.sHits) or t.sHits,
+		sResultLabel = Interface.getString(t.sDefendable and "ct_prompt_defendable" or "ct_prompt_hits"),
+	};
 end
 
 function perform(t, sChoice)

@@ -374,6 +374,7 @@ local function attack(a, b, weapon, preview)
 	local roll = {sType="melee", sNode="hero." .. (weapon or "sword") .. ".mode", nTarget=12, nMod=0, bPreview=preview}
 	ActionsManagerGURPS4e.applyAttackEffects(a, b, roll, "melee")
 	ActionsManagerGURPS4e.commitRollUses(roll)
+	return roll
 end
 local function test(kind, name, attribute)
 	return function(a, b)
@@ -488,6 +489,12 @@ put(hero, "Shield; DEF: +2")
 assert(prepare().nMod == 2 and prepare().nMod == 2, "an unlimited effect was reserved")
 print("PASS the first roll reserves a one-use effect, and cancelling it frees the use")
 
+local function countUses()
+	for _,msg in ipairs(sent) do
+		if msg.type == EffectManager.OOB_MSGTYPE_EFFECT_ADD_USE then EffectManager.handleAddUseEffect(msg) end
+	end
+	sent = {}
+end
 reset()
 local twice = put(hero, "Twice; DEF: +2", {apply="twiceperround", remaininguses=2})
 held = prepare()
@@ -495,9 +502,7 @@ late = prepare()
 assert(held.nMod == 2 and late.nMod == 2 and prepare().nMod == 0)
 drop(held)
 ActionsManagerGURPS4e.commitRollUses(late)
-for _,msg in ipairs(sent) do
-	if msg.type == EffectManager.OOB_MSGTYPE_EFFECT_ADD_USE then EffectManager.handleAddUseEffect(msg) end
-end
+countUses()
 assert(twice.remaininguses == 1 and prepare().nMod == 2 and prepare().nMod == 0)
 reset()
 local each = put(hero, "DEF(dodge): +2; ATK: +3; DEF(!dodge): +5", {apply="single"})
@@ -518,6 +523,26 @@ assert(held.nMod == 2 and late.nMod == 2, "rolls of one action did not share its
 GameManager.callEventFunctions("onEffectDelayedUpdateComplete")
 assert(prepare().nMod == 0, "the next action used a reserved effect")
 print("PASS twice per round, Apply Each Once and one-action effects reserve only what each roll uses")
+
+reset()
+local flurry = DataCommon.effectpresets.flurry_of_blows
+put(hero, flurry.sName, {apply=flurry.sApply, remaininguses=2})
+check("HP 12 FP 10")
+for nAttack,case in ipairs({{-3, "HP 12 FP 9"}, {-3, "HP 12 FP 8"}, {0, "HP 12 FP 8"}}) do
+	assert(attack(hero, foe).nMod == case[1], "attack " .. nAttack)
+	countUses()
+	check(case[2])
+end
+print("PASS Flurry of Blows covers both Rapid Strike attacks and costs 1 FP for each")
+
+reset()
+local deceptive = DataCommon.effectpresets.deceptive_attack
+for _ = 1,2 do put(hero, saved(deceptive.sName), {apply=deceptive.sApply}) end
+assert(attack(hero, foe).nMod == -4)
+assert(attack(hero, foe).nMod == 0, "Deceptive Attack lowered a second attack")
+assert(defend(foe, hero).nMod == -2, "the attack spent the penalty to defend against it")
+assert(defend(foe, hero).nMod == 0, "Deceptive Attack lowered a second defense")
+print("PASS each Deceptive Attack lowers one attack, then one defense against it")
 
 reset()
 put(hero, "Bless; DEF: +2", {apply="roll"})

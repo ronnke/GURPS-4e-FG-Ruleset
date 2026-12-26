@@ -178,7 +178,7 @@ Under **Options → Per User - Settings**, the GM and each player set **GURPS: A
 
 While **GURPS: Automate Attack Resolution** covers the attacker and an attack allows a defense, chat says who can respond and to what. The sender line reads **Orc ► Knight**, followed by "[DEFENSE]" and "May defend against Orc: Sword (Swung)". The GM and the PC's player see it. Only the GM sees it for NPCs, secret attacks and hidden combatants. With the GM's setting **Off**, NPC defenses and private attacks get no message.
 
-Click **Dodge**, **Block** or **Parry** to roll immediately. Unavailable defenses are disabled. Below the buttons, each available melee weapon mode with a valid parry shows its name, adjusted score and parry icon. Click the icon to roll that mode. Weapons linked to inventory appear only while equipped. Manually entered weapons without an inventory link work as they do in the GM's Combat Tracker. Scroll to see more than six modes.
+Click **Dodge**, **Block** or **Parry** to roll immediately. The GM's helper and the player's prompt show the same scores, after the effects on both combatants. A defense the character does not have, or that an effect disables, is not shown. Below the buttons, each available melee weapon mode with a valid parry shows its name, adjusted score and parry icon. Click the icon to roll that mode. Weapons linked to inventory appear only while equipped. Manually entered weapons without an inventory link work as they do in the GM's Combat Tracker. Scroll to see more than six modes.
 
 Click **No Defense** in the player's prompt or the Combat Tracker to make no defense. Every potential hit lands. With automatic resolution on, the attack summary says "Not defended" and a damage prompt follows as for a failed defense. **Discard** in the Combat Tracker removes the entry without an outcome.
 
@@ -321,7 +321,7 @@ The amount is a positive number, dice or a value such as `[IQ/2]`. A total of 0 
 
 | What you want | Write |
 |---|---|
-| Pay 1 FP for one better defense, with **One Roll** | `Feverish Defense; DEF: +2; COST: 1 fp` |
+| Pay 1 FP for one better defense, with **One Roll** | `Extra Effort (Feverish Defense); DEF: +2; COST: 1 fp on use` |
 | Pay 1 FP for every defense | `Guarded; DEF: +2; COST: 1 fp on use` |
 | Pay to start, then every second | `Costly Shield; DR: 3; COST: 3 fp; COST: 1 fp on turn` |
 | Pay when it finishes | `Great Haste; COST: 5 fp on expire` |
@@ -481,12 +481,12 @@ The prone fighter takes −4 on melee attacks and −3 on active defenses. Range
 | Preset | What the ruleset handles |
 |---|---|
 | Aim | Each copy adds +1 to ranged attacks. Add copies for the allowed Acc and extra aiming bonuses. Remove them when aim ends. |
-| Deceptive Attack | Each copy gives −2 to melee attacks and −1 to defenses against the attacker until turn end. Roll the defense against that attacker. |
+| Deceptive Attack | Each copy gives −2 to the bearer's next melee attack and −1 to the next defense against the bearer, until the end of the turn. If nobody defends, remove the effect before the next attack. |
 | All Out Attack | All variants disable defenses. Determined adds +4 melee or +1 ranged. Strong adds +2 melee damage, or +1 per die if better (B365). Make the second attack for Double yourself. |
 | All Out Defense | All variants disable attacks. Dodge, Parry and Block give +2 to the chosen defense. Roll the second defense for Double yourself. |
 | Committed Attack | Determined adds +2 to melee attacks. Strong adds +1 melee damage, or +1 per two full dice if better (B575). Both give −2 to defenses. |
-| Feverish Defense, Mighty Blow | Each costs 1 FP. Feverish Defense adds +2 to one defense. Mighty Blow adds +2 to one melee damage roll, or +1 per die if better (B357), and expires at turn end if unused. |
-| Retreat | +3 Dodge, +1 Block and +1 Parry until the bearer's next turn. Weapon parries with fencing, Boxing, Judo or Karate get another +2. |
+| Extra Effort | Each costs 1 FP when used (B357). An unused one ends with the bearer's turn at no cost. Feverish Defense adds +2 to one defense. Mighty Blow adds +2 to one melee damage roll, or +1 per die if better. Flurry of Blows halves the Rapid Strike penalty, giving −3 to two melee attacks at 1 FP each. Do not enter the −6 as well. Edit the −3 if Weapon Master or Trained by a Master already halves the penalty. Flurry of Blows and Mighty Blow cannot be combined. |
+| Retreat | +3 Dodge, +1 Block and +1 Parry for one defense. An unused one ends with the bearer's turn. Add it again for each further defense against the same attacker (B377). Weapon parries with fencing, Boxing, Judo or Karate get another +2. |
 | Cover | The four partial cover presets penalize incoming ranged attacks by −1 through −4. Full disables all attacks against the bearer, including melee. These levels are a [house rule](SOFTWARE_SPECIFICATION.md#house-rules). |
 | Supine | Uses the Prone modifiers |
 | Bound, Crippled, Disarmed, Flying, Reloading, Surrendered, Unready | Reminders without roll modifiers. |
@@ -658,7 +658,7 @@ Under **Options → Combat**, the GM sets **GURPS: Automate Contest Resolution**
 
 Under **Options → Per User - Settings**, the GM and each player choose **GURPS: Automate Contest Rolls** independently. The active owner handles ordinary responses for their PC. The GM handles NPCs, inactive or unowned PCs, explicitly secret rolls, dice tower rolls and contests with a hidden participant.
 
-With **Chat: Show GM rolls** set to **Off**, a visible NPC can still prompt a player to roll for a visible PC. The player sees the participants, contest type, their own check and the score to roll against. The GM's opening roll and its linked follow-up rolls stay private. The contest summary follows **Chat: Show results to players**, as attack summaries do. Hold **Ctrl** when rolling as GM to keep the entire contest on the host.
+With **Chat: Show GM rolls** set to **Off**, a visible NPC can still prompt a player to roll for a visible PC. The player sees the participants, contest type, their own check and the score to roll against. The GM's opening roll and its linked follow-up rolls, costs, gains and damage stay private, but the player sees any effect added to their PC. The contest summary follows **Chat: Show results to players**, as attack summaries do. Hold **Ctrl** when rolling as GM to keep the entire contest on the host.
 
 Every follow-up roll, cost, gain, damage roll and effect belongs to whoever started the sequence. When a player starts it, everyone sees those rolls even with **Chat: Show GM rolls** off. The opposing roll belongs to the opponent, so a player's answer is public and an NPC's answer is a GM roll.
 

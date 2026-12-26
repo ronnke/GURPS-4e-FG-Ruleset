@@ -59,8 +59,6 @@
 	<icon name="button_action_roll132" file="graphics/buttons/button_action_roll132.png" />
 	<icon name="button_action_roll132_down" file="graphics/buttons/button_action_roll132_down.png" />
 
-	<icon name="button_action_undo" file="graphics/buttons/button_action_undo.png" />
-	<icon name="button_action_undo_down" file="graphics/buttons/button_action_undo_down.png" />
 	<icon name="button_action_apply" file="graphics/buttons/button_action_apply.png" />
 	<icon name="button_action_apply_down" file="graphics/buttons/button_action_apply_down.png" />
 	<icon name="button_action_discard" file="graphics/buttons/button_action_discard.png" />
