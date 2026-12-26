@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="iso-8859-1"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <!--
 	Please see the license.html file included with this distribution for
@@ -6,49 +6,23 @@
 -->
 
 <root>
-	<windowclass name="common_list_meleeweapon">
+	<windowclass name="common_list_meleeweapon" copy="common_list_combat">
 		<script>
-			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-			end
-			function onLockModeChanged(bReadOnly)
-				section_toggle.updateAddButton(bReadOnly);
-			end
 			function onDrop(_, _, draginfo)
 				return CharDropManager.handleDrop(getDatabaseNode(), draginfo, "melee");
 			end
 		</script>
 		<sheetdata>
-			<anchor_content_top />
-			<anchor_content_bottom />
-
 			<label_combat_section name="header">
 				<static textres="char_label_combat_melee" />
 				<icons>char_combat_melee</icons>
 			</label_combat_section>
-			<button_combat_section_toggle name="section_toggle" />
-
-			<button_iadd name="list_iadd">
-				<anchored to="header" position="insidetopright" offset="5,0" />
-				<target>list</target>
-			</button_iadd>
 
 			<list_content_labeled_alternating_top name="list">
-				<anchored>
-					<left offset="5" />
-					<right offset="-5" />
-				</anchored>
 				<datasource>.combat.meleecombatlist</datasource>
 				<class>common_listitem_meleeweapon</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
 			</list_content_labeled_alternating_top>
 			<scrollbar_list name="list_scrollbar" />
-
-			<anchor_list_content_label_left />
-			<anchor_list_content_label_right />
-			<spacer_list_content_idelete_label_left name="idelete_header" />
-			<spacer_list_content_link_label_left name="spacer_shortcut" />
 
 			<label_list_content_string_right name="label_tl">
 				<anchored width="20" />
@@ -84,92 +58,43 @@
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="common_listitem_meleeweapon">
+	<windowclass name="common_listitem_meleeweapon" copy="common_listitem_weapon">
 		<script>
-			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "name", "st", "weight", "cost", "tl", "shortcut", "idelete" }, bReadOnly);
-				if windowlist.updateLinkMenu then
-					windowlist.updateLinkMenu(self, bReadOnly);
-				end
-			end
-			function onMenuSelection(selection)
-				if windowlist.onLinkMenuSelection then
-					windowlist.onLinkMenuSelection(self, selection);
-				end
+				super.onLockModeChanged(bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "weight", "cost", "tl" }, bReadOnly);
 			end
 		</script>
 		<sheetdata>
-			<anchor_content_top />
-			<anchor_listitem_left_sm />
-			<anchor_listitem_right_sm />
-
-			<button_listitem_idelete_left name="idelete" />
-
 			<link_listitem_left name="shortcut">
 				<tabtarget prev="tl" />
 			</link_listitem_left>
 
-			<string_listitem_right name="tl">
+			<string_listitem_right name="tl" insertbefore="st">
 				<anchored width="20" />
 				<center />
 				<tabtarget next="shortcut" prev="cost" />
 			</string_listitem_right>
 
-			<string_listitem_right name="cost">
+			<string_listitem_right name="cost" insertbefore="st">
 				<anchored width="40" />
 				<center />
 				<tabtarget next="tl" prev="weight" />
 			</string_listitem_right>
 
-			<string_listitem_right name="weight">
+			<string_listitem_right name="weight" insertbefore="st">
 				<anchored width="50" />
 				<center />
 				<tabtarget next="cost" prev="st" />
 			</string_listitem_right>
 
 			<string_listitem_right name="st">
-				<anchored width="20" />
-				<center />
 				<tabtarget next="weight" prev="imodifier" />
 			</string_listitem_right>
 
-			<button_listitem_isection_right name="imodifier">
-				<state icon="modifiers" tooltipres="char_tooltip_modifiers" merge="resetandadd" />
-				<state icon="modifiers_down" merge="add" />
-				<target>modifiers</target>
-				<tabtarget next="st" prev="imodes" />
-			</button_listitem_isection_right>
-
-			<button_listitem_isection_right name="imodes">
-				<state icon="weapon_modes" tooltipres="char_tooltip_weaponmodes" merge="resetandadd" />
-				<state icon="weapon_modes_down" merge="add" />
-				<target>modes</target>
-				<tabtarget next="imodifier" prev="name" />
-			</button_listitem_isection_right>
-
-			<string_listitem_narrow_center name="name">
-				<delaykeyupdate />
-				<tabtarget next="imodes" />
-			</string_listitem_narrow_center>
-
-			<spacer_content_top name="spacer_section">
-				<anchored height="20" />
-			</spacer_content_top>
-
-			<!-- Modes Section -->
 			<sub_content_section_top name="modes">
 				<class>common_list_meleeweaponmode</class>
 			</sub_content_section_top>
-
-			<!-- Modifiers Section -->
-			<sub_content_section_top name="modifiers">
-				<class>common_list_modifier</class>
-			</sub_content_section_top>
-
-			<spacer_content_top name="spacer_bottom" />
 		</sheetdata>
 	</windowclass>
 
@@ -258,10 +183,8 @@
 			</button_listitem_rollable_right>
 
 			<sub_content_top name="details">
-				<class>common_meleeweaponmode_detail</class>
+				<class>common_weaponmode_detail</class>
 			</sub_content_top>
 		</sheetdata>
 	</windowclass>
-
-	<windowclass name="common_meleeweaponmode_detail" copy="common_weaponmode_detail" />
 </root>

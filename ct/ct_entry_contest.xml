@@ -49,17 +49,7 @@
 				<color>#800000</color>
 			</caption_ct_damage>
 			<divider_ct_prompt name="divider_score"><anchored to="score" /></divider_ct_prompt>
-			<stringcontrol name="actors">
-				<anchored to="anchor_section">
-					<top anchor="bottom" relation="relative" offset="10" />
-					<left offset="5" />
-					<right offset="-235" />
-				</anchored>
-				<multilinespacing>20</multilinespacing>
-				<font>sheetlabel</font>
-				<color>#075864</color>
-				<readonly />
-			</stringcontrol>
+			<actors_ct_prompt name="actors" />
 			<discard_ct_prompt name="clear">
 				<anchored to="actors" position="righthigh" offset="8" />
 				<tooltip textres="ct_contestroll_tooltip_clear" />
@@ -69,18 +59,17 @@
 					end
 				</script>
 			</discard_ct_prompt>
-			<button_ct_damage_action name="roll">
-				<anchored to="clear" position="righthigh" offset="8" width="132" />
-				<icon normal="button_action_roll132" pressed="button_action_roll132_down" />
+			<roll_ct_prompt name="roll">
+				<anchored to="clear" position="righthigh" offset="8" />
 				<labelres>gurps_action_contest_roll</labelres>
 				<script>
 					function onButtonPress()
 						ActionContest.answerHost(DB.getPath(window.getDatabaseNode()), true);
 					end
 				</script>
-			</button_ct_damage_action>
-			<spacer_ct_prompt name="spacer" />
-			<frame_ct_prompt name="frame_section" />
+			</roll_ct_prompt>
+			<spacer_ct_section name="spacer" />
+			<frame_ct_section_content name="frame_section" />
 		</sheetdata>
 	</windowclass>
 </root>

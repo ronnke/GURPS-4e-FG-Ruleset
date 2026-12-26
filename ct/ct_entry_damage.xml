@@ -65,17 +65,7 @@
 			<divider_ct_prompt name="divider_hits"><anchored to="hits" /></divider_ct_prompt>
 			<divider_ct_prompt name="divider_formula"><anchored to="formula" /></divider_ct_prompt>
 
-			<stringcontrol name="actors">
-				<anchored to="anchor_section">
-					<top anchor="bottom" relation="relative" offset="10" />
-					<left offset="5" />
-					<right offset="-235" />
-				</anchored>
-				<multilinespacing>20</multilinespacing>
-				<font>sheetlabel</font>
-				<color>#075864</color>
-				<readonly />
-			</stringcontrol>
+			<actors_ct_prompt name="actors" />
 			<discard_ct_prompt name="clear">
 				<anchored to="actors" position="righthigh" offset="8" />
 				<tooltip textres="ct_damageroll_tooltip_clear" />
@@ -85,18 +75,17 @@
 					end
 				</script>
 			</discard_ct_prompt>
-			<button_ct_damage_action name="roll">
-				<anchored to="clear" position="righthigh" offset="8" width="132" />
-				<icon normal="button_action_roll132" pressed="button_action_roll132_down" />
+			<roll_ct_prompt name="roll">
+				<anchored to="clear" position="righthigh" offset="8" />
 				<labelres>damage_prompt_roll</labelres>
 				<script>
 					function onButtonPress()
 						DamagePromptManager.answerHost(DB.getPath(window.getDatabaseNode()), true);
 					end
 				</script>
-			</button_ct_damage_action>
-			<spacer_ct_prompt name="spacer" />
-			<frame_ct_prompt name="frame_section" />
+			</roll_ct_prompt>
+			<spacer_ct_section name="spacer" />
+			<frame_ct_section_content name="frame_section" />
 		</sheetdata>
 	</windowclass>
 
@@ -445,17 +434,15 @@
 					end
 				</script>
 			</button_ct_damage_action>
-			<button_ct_damage_action name="discard">
-				<anchored to="apply" position="lefthigh" offset="8" width="82" />
-				<icon normal="button_action_discard" pressed="button_action_discard_down" />
-				<labelres>ct_damage_discard</labelres>
+			<discard_ct_prompt name="discard">
+				<anchored to="apply" position="lefthigh" offset="8" />
 				<tooltip textres="ct_toolip_damage_clear" />
 				<script>
 					function onButtonPress()
 						window.removeEntry();
 					end
 				</script>
-			</button_ct_damage_action>
+			</discard_ct_prompt>
 			<genericcontrol name="projection">
 				<anchored height="20">
 					<top parent="apply" />
@@ -479,8 +466,8 @@
 				<disabled />
 			</genericcontrol>
 
-			<spacer_ct_prompt name="spacer" />
-			<frame_ct_prompt name="frame_section" />
+			<spacer_ct_section name="spacer" />
+			<frame_ct_section_content name="frame_section" />
 		</sheetdata>
 	</windowclass>
 </root>

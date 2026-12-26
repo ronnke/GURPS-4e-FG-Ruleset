@@ -238,7 +238,8 @@ Wrap the function only if none of these will do, and record the reason under [Wr
 | Send the GM one message per effect used on a player's roll | A player cannot change another combatant, and one roll must charge once. |
 | Record who used an effect, not only which effect | Both sides of a roll share a global effect, and only the one who used it pays. |
 | Store the current ability by row, not by copied score | An action always uses the current level. |
-| When sibling windows share a layout, put it in one window with a generic name and have each sibling copy that, never each other. `trait_typed_main` and `common_listitem_weaponmode` do this. Each sibling keeps its own class name | A change to one sibling cannot carry over to another by accident, and saved links open windows by class name. |
+| When sibling windows share a layout, put it in one window with a generic name and have each sibling copy that, never each other. `trait_typed_main`, `ability_typed_main` and the `common_` classes do this. Each record window keeps its own class name. A list or row that would change nothing uses the shared class itself | A change to one sibling cannot carry over to another by accident, and saved links open windows by class name. |
+| If a copy must move part of a shared control's anchor, set that anchor in the control's template, not in the shared window | Fantasy Grounds merges a template's anchor piece by piece. CoreRPG has no example of a copied window doing the same. |
 
 Two cases do not follow the chat order. Injury summaries come before their effects so that effect notices appear below them. Initiative from the combat tracker sets the value first, as CoreRPG does. Every new roll type needs a test of its chat order.
 

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="iso-8859-1"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <!--
 	Please see the license.html file included with this distribution for
@@ -41,22 +41,9 @@
 			<label_column name="type_label">
 				<static textres="item_label_type" />
 			</label_column>
-			<combobox_columnh name="type">
-				<delaykeyupdate />
-				<script>
-					function onInit()
-						if super and super.onInit then
-							super.onInit();
-						end
-						addItems(DataCommon.aVehicleTypeData);
-					end
-					function onValueChanged()
-						window.update();
-					end
-				</script>
-				<unsorted />
-				<listmaxsize>6</listmaxsize>
-			</combobox_columnh>
+			<combobox_column_recordtype name="type">
+				<choicefield>aVehicleTypeData</choicefield>
+			</combobox_column_recordtype>
 
 			<label_column name="subtype_label">
 				<static textres="vehicle_label_subtype" />

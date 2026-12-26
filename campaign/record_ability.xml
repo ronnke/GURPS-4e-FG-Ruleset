@@ -18,22 +18,9 @@
 			<label_column name="type_label">
 				<static textres="ability_type_label" />
 			</label_column>
-			<combobox_columnh name="type">
-				<delaykeyupdate />
-				<script>
-					function onInit()
-						if super and super.onInit then
-							super.onInit();
-						end
-						addItems(DataCommon.aAbilityTypeData);
-					end
-					function onValueChanged()
-						window.update();
-					end
-				</script>
-				<unsorted />
-				<listmaxsize>6</listmaxsize>
-			</combobox_columnh>
+			<combobox_column_recordtype name="type">
+				<choicefield>aAbilityTypeData</choicefield>
+			</combobox_column_recordtype>
 
 			<label_column name="subtype_label">
 				<static textres="ability_subtype_label" />
@@ -51,18 +38,9 @@
 			<label_column name="skilltype_label">
 				<static textres="ability_skilltype_label" />
 			</label_column>
-			<combobox_columnh name="skilltype">
-				<script>
-					function onInit()
-						if super and super.onInit then
-							super.onInit();
-						end
-						addItems(DataCommon.aSkillTypeData);
-					end
-				</script>
-				<unsorted />
-				<listmaxsize>6</listmaxsize>
-			</combobox_columnh>
+			<combobox_column_choices name="skilltype">
+				<choicefield>aSkillTypeData</choicefield>
+			</combobox_column_choices>
 
 			<label_column name="skilldefault_label">
 				<static textres="ability_skilldefault_label" />
@@ -84,34 +62,16 @@
 			<label_column name="spellclass_label">
 				<static textres="ability_spellclass_label" />
 			</label_column>
-			<combobox_columnh name="spellclass">
-				<script>
-					function onInit()
-						if super and super.onInit then
-							super.onInit();
-						end
-						addItems(DataCommon.aSpellClassData);
-					end
-				</script>
-				<unsorted />
-				<listmaxsize>6</listmaxsize>
-			</combobox_columnh>
+			<combobox_column_choices name="spellclass">
+				<choicefield>aSpellClassData</choicefield>
+			</combobox_column_choices>
 
 			<label_column name="spelltype_label">
 				<static textres="ability_spelltype_label" />
 			</label_column>
-			<combobox_columnh name="spelltype">
-				<script>
-					function onInit()
-						if super and super.onInit then
-							super.onInit();
-						end
-						addItems(DataCommon.aSpellTypeData);
-					end
-				</script>
-				<unsorted />
-				<listmaxsize>6</listmaxsize>
-			</combobox_columnh>
+			<combobox_column_choices name="spelltype">
+				<choicefield>aSpellTypeData</choicefield>
+			</combobox_column_choices>
 
 			<label_column name="spellresist_label">
 				<static textres="ability_spellresist_label" />
@@ -144,18 +104,9 @@
 			<label_column name="powerskill_label">
 				<static textres="ability_powerskill_label" />
 			</label_column>
-			<combobox_columnh name="powerskill">
-				<script>
-					function onInit()
-						if super and super.onInit then
-							super.onInit();
-						end
-						addItems(DataCommon.aSkillTypeData);
-					end
-				</script>
-				<unsorted />
-				<listmaxsize>6</listmaxsize>
-			</combobox_columnh>
+			<combobox_column_choices name="powerskill">
+				<choicefield>aSkillTypeData</choicefield>
+			</combobox_column_choices>
 
 			<label_column name="powerdefault_label">
 				<static textres="ability_powerdefault_label" />
@@ -187,6 +138,61 @@
 			<string_columnh name="otherdefault" />
 
 			<line_column name="divider5" />
+
+			<ft_columnh name="text">
+				<empty textres="ft_empty" hidereadonly="true" />
+			</ft_columnh>
+		</sheetdata>
+	</windowclass>
+
+	<!-- A skill, spell, power or other ability on a character -->
+	<windowclass name="ability_typed" copy="record_window">
+		<windowmenu>
+			<showlock />
+			<right>chat_output</right>
+		</windowmenu>
+	</windowclass>
+
+	<windowclass name="ability_typed_main">
+		<margins control="0,0,0,2" />
+		<script file="campaign/scripts/ability_typed_main.lua" />
+		<sheetdata>
+			<anchor_column name="columnanchor" />
+
+			<label_column name="points_label">
+				<static textres="ability_points_label" />
+			</label_column>
+			<number_columnh name="points">
+				<min>0</min>
+			</number_columnh>
+
+			<label_column name="page_label">
+				<static textres="ability_page_label" />
+			</label_column>
+			<string_columnh name="page" />
+
+			<label_column name="level_adj_label">
+				<static textres="ability_level_adjustment_label" />
+			</label_column>
+			<number_columnh name="level_adj" />
+
+			<label_column name="points_adj_label">
+				<static textres="ability_points_adjustment_label" />
+			</label_column>
+			<number_columnh name="points_adj" />
+
+			<label_column name="level_label">
+				<static textres="ability_level_label" />
+			</label_column>
+			<simplenumber name="level">
+				<anchored width="40" height="20">
+					<top parent="columnanchor" anchor="bottom" relation="relative" offset="7" />
+					<left offset="97" />
+				</anchored>
+				<readonly />
+			</simplenumber>
+
+			<line_column name="divider1" />
 
 			<ft_columnh name="text">
 				<empty textres="ft_empty" hidereadonly="true" />

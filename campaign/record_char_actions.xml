@@ -67,11 +67,9 @@
 				<icons>char_combat_defense</icons>
 			</label_combat_section>
 			<button_combat_section_toggle name="section_toggle" />
-			<button_iadd name="list_iadd">
-				<anchored to="header" position="insidetopright" offset="5,0" />
-				<target>list</target>
+			<button_iadd_header name="list_iadd">
 				<tooltip textres="gurps_add_action" />
-			</button_iadd>
+			</button_iadd_header>
 			<list_content_labeled_alternating_top name="list">
 				<anchored>
 					<left offset="5" />
@@ -278,9 +276,7 @@
 		<sheetdata>
 			<anchor_content_top />
 			<anchor_content_bottom />
-			<frame_char name="frame">
-				<anchored position="over" />
-			</frame_char>
+			<frame_char_content name="frame" />
 			<list_gurps_action_parts name="list">
 				<anchored to="contentanchor">
 					<top relation="relative" offset="18" />

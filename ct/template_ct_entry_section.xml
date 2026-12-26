@@ -21,6 +21,26 @@
 		</windowlist>
 	</template>
 
+	<!-- The bottom margin and the frame that close a section -->
+	<template name="spacer_ct_section">
+		<genericcontrol>
+			<anchored to="anchor_section" height="10">
+				<top anchor="bottom" relation="relative" />
+				<left />
+				<right />
+			</anchored>
+			<disabled />
+		</genericcontrol>
+	</template>
+	<template name="frame_ct_section_content">
+		<frame_ct_section>
+			<anchored>
+				<left parent="icon_section" anchor="right" offset="0" />
+				<bottom parent="spacer" />
+			</anchored>
+		</frame_ct_section>
+	</template>
+
 	<template name="label_ct_ability">
 		<label_fieldtop>
 			<anchored offset="0,-5" height="13" />
@@ -35,6 +55,12 @@
 			<default>0</default>
 			<script file="campaign/scripts/campaign_rollable.lua" />
 		</number_ct>
+	</template>
+	<template name="number_ct_attribute">
+		<number_ct_ability>
+			<rollable />
+			<rollable_attribute />
+		</number_ct_ability>
 	</template>
 	<template name="number_ct_defense_aftereffects">
 		<number_ct_ability>

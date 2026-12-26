@@ -29,101 +29,71 @@
 
 			<line_content_top name="divider1" />
 
-			<number_attribute name="strength" source="attributes.strength">
-				<rollable />
-				<rollable_attribute />
+			<number_attribute_roll name="strength" source="attributes.strength">
 				<stat>ST</stat>
 				<anchored>
 					<top parent="contentanchor" anchor="bottom" relation="relative" offset="15" />
 					<left anchor="center" offset="-210" />
 				</anchored>
 				<tabtarget prev="type" next="dexterity" />
-			</number_attribute>
+			</number_attribute_roll>
 			<label_attribute>
 				<anchored to="strength" />
 				<static textres="char_label_strength" />
 			</label_attribute>
 
-			<number_attribute name="dexterity" source="attributes.dexterity">
-				<rollable />
-				<rollable_attribute />
+			<number_attribute_roll name="dexterity" source="attributes.dexterity">
 				<stat>DX</stat>
-				<anchored to="strength">
-					<top />
-					<left anchor="right" relation="relative" offset="15" />
-				</anchored>
+				<anchored to="strength" position="righthigh" offset="15,0" />
 				<tabtarget prev="strength" next="intelligence" />
-			</number_attribute>
+			</number_attribute_roll>
 			<label_attribute>
 				<anchored to="dexterity" />
 				<static textres="char_label_dexterity" />
 			</label_attribute>
 
-			<number_attribute name="intelligence" source="attributes.intelligence">
-				<rollable />
-				<rollable_attribute />
+			<number_attribute_roll name="intelligence" source="attributes.intelligence">
 				<stat>IQ</stat>
-				<anchored to="dexterity">
-					<top />
-					<left anchor="right" relation="relative" offset="15" />
-				</anchored>
+				<anchored to="dexterity" position="righthigh" offset="15,0" />
 				<tabtarget prev="dexterity" next="health" />
-			</number_attribute>
+			</number_attribute_roll>
 			<label_attribute>
 				<anchored to="intelligence" />
 				<static textres="char_label_intelligence" />
 			</label_attribute>
 
-			<number_attribute name="health" source="attributes.health">
-				<rollable />
-				<rollable_attribute />
+			<number_attribute_roll name="health" source="attributes.health">
 				<stat>HT</stat>
-				<anchored to="intelligence">
-					<top />
-					<left anchor="right" relation="relative" offset="15" />
-				</anchored>
+				<anchored to="intelligence" position="righthigh" offset="15,0" />
 				<tabtarget prev="intelligence" next="will" />
-			</number_attribute>
+			</number_attribute_roll>
 			<label_attribute>
 				<anchored to="health" />
 				<static textres="char_label_health" />
 			</label_attribute>
 
-			<number_attribute name="will" source="attributes.will">
-				<rollable />
-				<rollable_attribute />
+			<number_attribute_roll name="will" source="attributes.will">
 				<stat>WILL</stat>
-				<anchored to="health">
-					<top />
-					<left anchor="right" relation="relative" offset="15" />
-				</anchored>
+				<anchored to="health" position="righthigh" offset="15,0" />
 				<tabtarget prev="health" next="perception" />
-			</number_attribute>
+			</number_attribute_roll>
 			<label_attribute>
 				<anchored to="will" />
 				<static textres="char_label_will" />
 			</label_attribute>
 
-			<number_attribute name="perception" source="attributes.perception">
-				<rollable />
-				<rollable_attribute />
+			<number_attribute_roll name="perception" source="attributes.perception">
 				<stat>PER</stat>
-				<anchored to="will">
-					<top />
-					<left anchor="right" relation="relative" offset="15" />
-				</anchored>
+				<anchored to="will" position="righthigh" offset="15,0" />
 				<tabtarget prev="will" next="hitpoints" />
-			</number_attribute>
+			</number_attribute_roll>
 			<label_attribute>
 				<anchored to="perception" />
 				<static textres="char_label_perception" />
 			</label_attribute>
 
 			<number_attribute name="hitpoints" source="attributes.hitpoints">
-				<anchored to="perception">
-					<top />
-					<left anchor="right" relation="relative" offset="15" />
-				</anchored>
+				<anchored to="perception" position="righthigh" offset="15,0" />
 				<tabtarget prev="perception" next="fatiguepoints" />
 			</number_attribute>
 			<label_attribute>
@@ -132,10 +102,7 @@
 			</label_attribute>
 
 			<number_attribute name="fatiguepoints" source="attributes.fatiguepoints">
-				<anchored to="hitpoints">
-					<top />
-					<left anchor="right" relation="relative" offset="15" />
-				</anchored>
+				<anchored to="hitpoints" position="righthigh" offset="15,0" />
 				<tabtarget prev="hitpoints" next="basicspeed" />
 			</number_attribute>
 			<label_attribute>

@@ -6,29 +6,14 @@
 -->
 
 <root>
-	<windowclass name="charsheet_sub_ability_skills">
+	<windowclass name="charsheet_sub_ability_skills" copy="common_list_ability">
 		<script>
-			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-			end
-			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
-			end
 			function onDrop(_, _, draginfo)
 				return CharDropManager.handleDrop(getDatabaseNode(), draginfo, "skill");
 			end
 		</script>
 		<sheetdata>
-			<anchor_content_top />
-			<anchor_content_bottom />
-
-			<frame_char name="frame">
-				<anchored position="over" />
-			</frame_char>
-
-			<number_attribute name="strength" source="attributes.strength">
-				<rollable />
-				<rollable_attribute />
+			<number_attribute_roll name="strength" source="attributes.strength">
 				<stat>ST</stat>
 				<anchored position="insidetopleft">
 					<top offset="35" />
@@ -36,233 +21,119 @@
 				</anchored>
 				<tabtarget next="dexterity" />
 				<readonly />
-			</number_attribute>
+			</number_attribute_roll>
 			<label_attribute>
 				<anchored to="strength" />
 				<static textres="char_label_strength" />
 			</label_attribute>
 
-			<number_attribute name="dexterity" source="attributes.dexterity">
-				<rollable />
-				<rollable_attribute />
+			<number_attribute_roll name="dexterity" source="attributes.dexterity">
 				<stat>DX</stat>
-				<anchored position="insidetopleft">
-					<top offset="35" />
-					<left anchor="center" offset="-110" />
-				</anchored>
+				<anchored to="strength" position="righthigh" offset="20,0" />
 				<tabtarget prev="strength" next="intelligence" />
 				<readonly />
-			</number_attribute>
+			</number_attribute_roll>
 			<label_attribute>
 				<anchored to="dexterity" />
 				<static textres="char_label_dexterity" />
 			</label_attribute>
 
-			<number_attribute name="intelligence" source="attributes.intelligence">
-				<rollable />
-				<rollable_attribute />
+			<number_attribute_roll name="intelligence" source="attributes.intelligence">
 				<stat>IQ</stat>
-				<anchored position="insidetopleft">
-					<top offset="35" />
-					<left anchor="center" offset="-50" />
-				</anchored>
+				<anchored to="dexterity" position="righthigh" offset="20,0" />
 				<tabtarget prev="dexterity" next="health" />
 				<readonly />
-			</number_attribute>
+			</number_attribute_roll>
 			<label_attribute>
 				<anchored to="intelligence" />
 				<static textres="char_label_intelligence" />
 			</label_attribute>
 
-			<number_attribute name="health" source="attributes.health">
-				<rollable />
-				<rollable_attribute />
+			<number_attribute_roll name="health" source="attributes.health">
 				<stat>HT</stat>
-				<anchored position="insidetopleft">
-					<top offset="35" />
-					<left anchor="center" offset="10" />
-				</anchored>
+				<anchored to="intelligence" position="righthigh" offset="20,0" />
 				<tabtarget prev="intelligence" next="will" />
 				<readonly />
-			</number_attribute>
+			</number_attribute_roll>
 			<label_attribute>
 				<anchored to="health" />
 				<static textres="char_label_health" />
 			</label_attribute>
 
-			<number_attribute name="will" source="attributes.will">
-				<rollable />
-				<rollable_attribute />
+			<number_attribute_roll name="will" source="attributes.will">
 				<stat>WILL</stat>
-				<anchored position="insidetopleft">
-					<top offset="35" />
-					<left anchor="center" offset="70" />
-				</anchored>
+				<anchored to="health" position="righthigh" offset="20,0" />
 				<tabtarget prev="health" next="perception" />
 				<readonly />
-			</number_attribute>
+			</number_attribute_roll>
 			<label_attribute>
 				<anchored to="will" />
 				<static textres="char_label_will" />
 			</label_attribute>
 
-			<number_attribute name="perception" source="attributes.perception">
-				<rollable />
-				<rollable_attribute />
+			<number_attribute_roll name="perception" source="attributes.perception">
 				<stat>PER</stat>
-				<anchored position="insidetopleft">
-					<top offset="35" />
-					<left anchor="center" offset="130" />
-				</anchored>
+				<anchored to="will" position="righthigh" offset="20,0" />
 				<tabtarget prev="will" />
 				<readonly />
-			</number_attribute>
+			</number_attribute_roll>
 			<label_attribute>
 				<anchored to="perception" />
 				<static textres="char_label_perception" />
 			</label_attribute>
 
-			<label_charframetop name="header">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="70" postoffset="2" />
-					<left offset="10" />
-					<right offset="-10" />
-				</anchored>
+			<label_char_header name="header">
+				<anchored><top offset="70" /></anchored>
 				<static textres="char_label_abilities_skills" />
 				<icons>char_abilities_skills</icons>
-			</label_charframetop>
+			</label_char_header>
 
-			<button_iadd name="list_iadd">
-				<anchored to="header" position="insidetopright" offset="5,0" />
-				<target>list</target>
-			</button_iadd>
-
-			<list_content_labeled_alternating name="list">
-				<anchored>
-					<left offset="15" />
-					<right offset="-15" />
-					<bottom offset="-10" />
-				</anchored>
+			<list_char_content name="list">
 				<datasource>.abilities.skilllist</datasource>
 				<class>char_skill</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
-			</list_content_labeled_alternating>
-			<scrollbar_list />
+			</list_char_content>
 
-			<anchor_list_content_label_left />
-			<anchor_list_content_label_right />
-			<spacer_list_content_idelete_label_left name="idelete_header" />
-			<spacer_list_content_button_label_left name="spacer_shortcut" />
-
-			<label_list_content_number_right name="label_points">
-				<anchored width="25" />
-				<center />
-				<static textres="char_label_abilities_points" />
-			</label_list_content_number_right>
-
-			<label_list_content_number_right name="label_relative_level">
+			<label_list_content_number_right name="label_relative_level" insertbefore="label_level">
 				<anchored width="50" />
 				<center />
 				<static textres="char_label_abilities_relativelevel" />
 			</label_list_content_number_right>
 
-			<label_list_content_number_right name="label_type">
+			<label_list_content_number_right name="label_type" insertbefore="label_level">
 				<anchored width="40" />
 				<center />
 				<static textres="char_label_abilities_type" />
 			</label_list_content_number_right>
-
-			<label_list_content_number_right name="label_level">
-				<anchored width="25" />
-				<center />
-				<static textres="char_label_abilities_level" />
-			</label_list_content_number_right>
-
-			<spacer_list_content_button_label_right name="spacer_modifier" />
-			<spacer_list_content_button_label_right name="spacer_roll" />
-			<spacer_list_content_button_label_right name="spacer_actions" />
-
-			<label_list_content_noframe name="label_name">
-				<center />
-				<static textres="char_label_abilities_name" />
-			</label_list_content_noframe>
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="char_skill">
-		<margins control="0,0,0,2" />
-		<script file="campaign/scripts/char_sheet_action_row.lua" />
+	<windowclass name="char_skill" copy="charsheet_ability_item">
 		<sheetdata>
-			<anchor_content_top />
-			<anchor_listitem_left_sm />
-			<anchor_listitem_right_sm />
-
-			<button_listitem_idelete_left name="idelete" />
-
 			<linkc_listitem_left name="shortcut">
 				<class>ability_skill</class>
 			</linkc_listitem_left>
 
 			<number_listitem_right name="points">
-				<anchored width="25" />
-				<frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
-				<color>#808080</color>
 				<tabtarget prev="relativelevel" />
 			</number_listitem_right>
-
-			<string_listitem_right_noframe_static name="relativelevel">
+			<string_listitem_right_noframe_static name="relativelevel" insertbefore="level">
 				<anchored width="50" />
 				<center />
 				<tabtarget next="points" prev="type" />
 			</string_listitem_right_noframe_static>
-
-			<string_listitem_right_noframe_static name="type">
+			<string_listitem_right_noframe_static name="type" insertbefore="level">
 				<anchored width="40" />
 				<center />
 				<tabtarget next="relativelevel" prev="level" />
 			</string_listitem_right_noframe_static>
-
 			<number_listitem_right_noframe_static name="level">
-				<anchored width="25" />
 				<tabtarget next="type" prev="imodifier" />
 			</number_listitem_right_noframe_static>
-
-			<button_listitem_isection_right name="imodifier">
-				<state icon="modifiers" tooltipres="char_tooltip_modifiers" merge="resetandadd" />
-				<state icon="modifiers_down" merge="add" />
-				<target>modifiers</target>
-				<tabtarget next="level" prev="button_roll" />
-			</button_listitem_isection_right>
 
 			<button_listitem_rollable_right name="button_roll">
 				<rollable_button_skill />
 				<tooltip textres="char_tooltip_skill" />
-				<tabtarget next="imodifier" prev="iactions" />
 			</button_listitem_rollable_right>
-
-			<button_sheet_actions name="iactions">
-				<tabtarget next="button_roll" prev="name" />
-			</button_sheet_actions>
-
-			<string_listitem_center name="name">
-				<delaykeyupdate />
-				<tabtarget next="iactions" />
-			</string_listitem_center>
-
-			<spacer_content_top name="spacer_section">
-				<anchored height="20" />
-			</spacer_content_top>
-
-			<!-- Modifiers Section -->
-			<sub_content_section_top name="modifiers">
-				<class>common_list_modifier</class>
-			</sub_content_section_top>
-
-			<sub_content_section_top name="actioneditor">
-				<invisible />
-			</sub_content_section_top>
-			<spacer_content_top name="spacer_bottom" />
 		</sheetdata>
 	</windowclass>
 </root>

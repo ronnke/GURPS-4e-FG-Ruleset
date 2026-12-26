@@ -18,18 +18,12 @@
 		<sheetdata>
 			<anchor_content_top />
 
-			<frame_char name="frame">
-				<anchored position="over" />
-			</frame_char>
+			<frame_char_content name="frame" />
 
-			<label_charframetop name="header">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="25" postoffset="2" />
-					<left offset="10" />
-					<right offset="-10" />
-				</anchored>
+			<label_char_header name="header">
+				<anchored><top offset="25" /></anchored>
 				<static textres="char_label_miscellaneous" />
-			</label_charframetop>
+			</label_char_header>
 
 			<label name="tl_label">
 				<anchored to="contentanchor" width="70" height="20">

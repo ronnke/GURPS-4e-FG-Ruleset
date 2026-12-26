@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 from lupa.lua51 import LuaError, LuaRuntime
 
-from validate import ROOT_FILES, RUNTIME_DIRS, validate
+from validate import ROOT_FILES, RUNTIME_DIRS, documents, read_window, validate, window_classes
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = (
@@ -47,6 +47,28 @@ function(name, code, file)
     setmetatable(env, { __index = _G })
 end
 """
+# A copied window adds its script over the ones it inherits. Each reaches the one below as super.
+layered_loader = """
+function(load, name, codes, file)
+    local layers = {}
+    for i, code in ipairs(codes) do
+        load(name, code, file)
+        layers[i] = _G[name]
+        layers[i].super = layers[i - 1]
+    end
+    for i, env in ipairs(layers) do
+        setmetatable(env, { __index = function(_, key)
+            if key == "super" then return nil end
+            for j = i - 1, 1, -1 do
+                if rawget(layers[j], key) ~= nil then return rawget(layers[j], key) end
+            end
+            local value = rawget(layers[#layers], key)
+            if value ~= nil then return value end
+            return _G[key]
+        end })
+    end
+end
+"""
 
 sources = []
 # Use the installed CoreRPG implementation for dispatch, targeting and effect queries.
@@ -64,6 +86,7 @@ with ZipFile(args.core) as core:
         sources.append((name, core.read(file), file))
 
     print("PASS", validate(files, core, compile_lua), flush=True)
+    windows = window_classes([*documents(core.read).values(), *documents(files.__getitem__).values()])
     layout = ET.fromstring(core.read("layout/template_layout_content_misc.xml"))
     spacer_height = int(layout.find("template[@name='spacer_content_top']/genericcontrol/anchored").get("height"))
     manual_entry = core.read("utility/scripts/manualroll_entry.lua")
@@ -91,6 +114,10 @@ def strings_for(runtime, *prefixes):
     return runtime.table_from({name: text.replace("\\n", "\n") for name, text in strings.items() if name.startswith(prefixes)})
 
 
+def script_text(script):
+    return files[script.get("file")] if script.get("file") else script.text.encode()
+
+
 def check_defense_buttons(row, buttons):
     # Hidden controls take no room in a relative row, so the visible buttons close up.
     gap, width = 8, 90
@@ -109,6 +136,11 @@ def load_suite(suite, repeat=False):
     load_manager = runtime.eval(loader)
     for source in sources:
         load_manager(*source)
+
+    def load_window(name, window):
+        codes = runtime.table_from([script_text(script) for script in window.findall("script")])
+        runtime.eval(layered_loader)(load_manager, name, codes, window.get("name"))
+
     if suite in ("tests/ability_sequence.lua", "tests/defense.lua", "tests/attack_result.lua", "tests/ct_damage.lua"):
         runtime.execute((ROOT / "tests/prompt_paths.lua").read_bytes(), name="@tests/prompt_paths.lua")
     if suite == "tests/injury_chat.lua":
@@ -190,17 +222,18 @@ def load_suite(suite, repeat=False):
             damage_row = damage.find("windowclass[@name='ct_section_damageroll']/sheetdata")
             defense_row = tracker.find("windowclass[@name='ct_section_defense']/sheetdata")
             for row in (damage_row, defense_row, contest_row):
-                for tag in ("frame_ct_prompt", "band_ct_prompt", "spacer_ct_prompt", "discard_ct_prompt",
+                for tag in ("frame_ct_section_content", "band_ct_prompt", "spacer_ct_section", "discard_ct_prompt",
                             "previous_ct_prompt", "position_ct_prompt", "next_ct_prompt"):
                     assert row.find(tag) is not None, tag
-            for button, field in (("button_ct_damage_action[@name='roll']", "clear"),
+            for button, field in (("roll_ct_prompt[@name='roll']", "clear"),
                                   ("discard_ct_prompt[@name='clear']", "actors")):
                 control = damage_row.find(button)
                 anchor = control.find("anchored")
                 assert anchor.get("to") == field and anchor.get("position") == "righthigh"
                 assert int(anchor.get("offset")) == 8
                 load_manager("tracker_" + control.get("name"), control.findtext("script"), "ct/ct_entry_damage.xml")
-            actors = damage_row.find("stringcontrol[@name='actors']")
+            assert damage_row.find("actors_ct_prompt[@name='actors']") is not None
+            actors = templates.find("template[@name='actors_ct_prompt']/stringcontrol")
             assert actors.findtext("multilinespacing") == "20"
             assert -int(actors.find("anchored/right").get("offset")) == 5 + 82 + 132 + 2 * 8
             path = templates.find("template[@name='list_ct_roll_prompts']/list_ct_pending_actions/script").get("file")
@@ -248,7 +281,8 @@ def load_suite(suite, repeat=False):
         assert b"sub_injuryrolls" not in files["ct/ct_client_entry.xml"], "a player's tracker shows waiting injury checks"
         # Fantasy Grounds calculates controls in declaration order, including
         # anchor targets inherited from the shared prompt templates.
-        shared = {t.get("name"): t[0] for t in templates.findall("template")}
+        sections = ET.fromstring(files["ct/template_ct_entry_section.xml"])
+        shared = {t.get("name"): t[0] for t in [*templates.findall("template"), *sections.findall("template")]}
 
         def check_prompt_anchors(row, controls):
             seen = set()
@@ -341,8 +375,10 @@ def load_suite(suite, repeat=False):
             assert button.find("icon").get("pressed") == "button_action_" + key + "_down"
             check_damage_icons(button, key)
             load_manager(key + "_button", button.findtext("script"), "ct/ct_entry_damage.xml")
-        for key, parent in (("apply", row), ("discard", row), ("modifiers", row), ("restore", row)):
-            button = parent.find(f".//button_ct_damage_action[@name='{key}']")
+        for key in ("apply", "discard", "modifiers", "restore"):
+            button = row.find(f"sheetdata/*[@name='{key}']")
+            if button.tag != "button_ct_damage_action":
+                button = templates.find(f"template[@name='{button.tag}']/button_ct_damage_action")
             check_damage_icons(button, key)
             load_manager(key + "_button", caption, "ct/ct_entry_damage.xml")
             runtime.globals()[key + "_button"].labelres = runtime.table_from([button.findtext("labelres")])
@@ -380,22 +416,15 @@ def load_suite(suite, repeat=False):
         for name in ("combat_contents", "combat_equipment_filter"):
             path = f"campaign/scripts/{name}.lua"
             load_manager(name, files[path], path)
-        def load_section(name, section, path):
+        for name, row_name in (("actions", None), ("meleecombat", "meleeweapon"), ("rangedcombat", "rangedweapon"), ("defenses", "defense")):
+            section = read_window(windows, f"common_list_{row_name or name}")
             assert section.find("sheetdata/label_combat_section[@name='header']") is not None
             assert section.find("sheetdata/button_combat_section_toggle[@name='section_toggle']") is not None
-            script = section.find("script")
-            load_manager(name, files[script.get("file")] if script.get("file") else script.text, path)
-            runtime.globals()[name].control_names = runtime.table_from(
+            load_window("section_" + name, section)
+            runtime.globals()["section_" + name].control_names = runtime.table_from(
                 [c.get("name") for c in section.find("sheetdata") if c.get("name")])
-
-        path = "campaign/record_char_actions.xml"
-        load_section("section_actions", ET.fromstring(files[path]).find("windowclass[@name='common_list_actions']"), path)
-        for category, row_name in (("meleecombat", "meleeweapon"), ("rangedcombat", "rangedweapon"), ("defenses", "defense")):
-            path = f"campaign/record_common_{category}.xml"
-            common = ET.fromstring(files[path])
-            load_section("section_" + category, common.find(f"windowclass[@name='common_list_{row_name}']"), path)
-            row_script = common.find(f"windowclass[@name='common_listitem_{row_name}']/script")
-            load_manager("row_" + category, row_script.text, path)
+            if row_name:
+                load_window("row_" + name, read_window(windows, "common_listitem_" + row_name))
         for sheet, prefix in (("char", "charsheet"), ("npc", "npc")):
             combat = ET.fromstring(files[f"campaign/record_{sheet}_combat.xml"])
             contents = combat.find(f"windowclass[@name='{prefix}_combat_contents']/sheetdata")
@@ -455,37 +484,29 @@ def load_suite(suite, repeat=False):
             names = [c.get("name") for c in item]
             assert names.index("actioneditor") < names.index("spacer_bottom")
 
-        for path, name in (("traits", "charsheet_trait_item"), ("sub_ability_skills", "char_skill"),
-                           ("sub_ability_powers", "char_power"), ("sub_ability_other", "char_other")):
-            sheet = ET.fromstring(files[f"campaign/record_char_{path}.xml"])
-            item = sheet.find(f"windowclass[@name='{name}']/sheetdata")
-            assert item.find("button_sheet_actions") is not None
+        for name in ("charsheet_trait_item", "char_skill", "char_power", "char_other", "npc_listitem_ability"):
+            window = read_window(windows, name)
+            item = window.find("sheetdata")
+            assert item.find("button_sheet_actions[@name='iactions']") is not None
             check_framed_action_dropdown(item)
             assert item.find("*[@name='actionicons']") is None
-            assert sheet.find(f"windowclass[@name='{name}']/script").get("file") == sheet_row
-            if path != "traits":
+            assert window.find("script").get("file") == sheet_row
+            if name != "charsheet_trait_item":
                 check_ability_buttons(item, "iactions")
         spell_path = "campaign/record_char_sub_ability_spells.xml"
         spells = ET.fromstring(files[spell_path])
-        spell = spells.find("windowclass[@name='char_spell']/sheetdata")
-        assert spells.find("windowclass[@name='char_spell']/script").get("file") == sheet_row
-        assert spell.find("button_sheet_actions") is None and spells.find(".//*[@name='spacer_actions']") is None
+        window = read_window(windows, "char_spell")
+        spell = window.find("sheetdata")
+        assert window.find("script").get("file") == sheet_row
+        assert spell.find("button_sheet_actions") is None
         assert spell.findtext("*[@name='idetails']/target") == "details"
         check_ability_buttons(spell, "idetails")
         assert spell.find("*[@name='actionicons']") is None
-        for tab, name in (("main", "npc_main"), ("abilities", "npc_listitem_ability")):
-            window = ET.fromstring(files[f"campaign/record_npc_{tab}.xml"]).find(f"windowclass[@name='{name}']")
-            script = window.find("script").get("file")
-            item = window.find("sheetdata")
-            if tab == "main":
-                load_manager("npc_main", files[script], script)
-                assert item.find("sub_sheet_actions[@name='actioneditor']") is not None
-            else:
-                assert script == sheet_row
-                check_ability_buttons(item, "iactions")
-                check_framed_action_dropdown(item)
-            assert item.find("button_sheet_actions[@name='iactions']") is not None
-            assert item.find("*[@name='actionicons']") is None
+        npc = read_window(windows, "npc_main")
+        load_window("npc_main", npc)
+        for control in ("sub_sheet_actions[@name='actioneditor']", "button_sheet_actions[@name='iactions']"):
+            assert npc.find("sheetdata/" + control) is not None
+        assert npc.find("sheetdata/*[@name='actionicons']") is None
         details = spell.find("sub_content_section_top[@name='details']")
         panel = spells.find(f"windowclass[@name='{details.findtext('class')}']")
         assert panel.find("sheetdata/sub_content_top[@name='actioneditor']") is not None
@@ -539,8 +560,7 @@ def load_suite(suite, repeat=False):
         minimum = int(icons.find("anchored/sizelimits/minimum").get("height"))
         row_height = max(minimum, top + height + bottom) + int(controls.find("*[@name='spacer_bottom']/anchored").get("height"))
         for kind in ("melee", "ranged"):
-            weapon = ET.fromstring(files[f"campaign/record_common_{kind}combat.xml"])
-            parts = weapon.find(f"windowclass[@name='common_listitem_{kind}weapon']/sheetdata")
+            parts = read_window(windows, f"common_listitem_{kind}weapon").find("sheetdata")
             assert row_height == int(parts.find("*[@name='spacer_section']/anchored").get("height")) + spacer_height
         panel = controls.find("sub_content_section_top[@name='editor']")
         assert panel.find("invisible") is not None

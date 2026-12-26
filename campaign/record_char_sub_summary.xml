@@ -6,15 +6,6 @@
 -->
 
 <root>
-	<template name="charsheet_sub_summary">
-		<subwindow name="content">
-			<anchored position="insidetopleft" offset="0,0,0,0" />
-			<class>charsheet_summary</class>
-			<activate />
-			<noscroll />
-		</subwindow>
-	</template>
-
 	<!-- Summary -->
 	<windowclass name="charsheet_summary">
 		<script>
@@ -29,18 +20,11 @@
 			<anchor_content_top />
 			<anchor_content_bottom />
 
-			<frame_char name="frame">
-				<anchored position="over" />
-			</frame_char>
+			<frame_char_content name="frame" />
 
-			<label_charframetop name="header">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="2" postoffset="2" />
-					<left offset="10" />
-					<right offset="-10" />
-				</anchored>
+			<label_char_header name="header">
 				<static textres="char_label_summary" />
-			</label_charframetop>
+			</label_char_header>
 
 			<number_charpointtotals name="total_attributes_points" source="pointtotals.attributes">
 				<anchored to="contentanchor" width="50" height="20">

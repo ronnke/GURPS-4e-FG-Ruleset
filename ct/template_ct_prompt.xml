@@ -175,6 +175,25 @@
 			</script>
 		</hn>
 	</template>
+	<template name="actors_ct_prompt">
+		<stringcontrol>
+			<anchored to="anchor_section">
+				<top anchor="bottom" relation="relative" offset="10" />
+				<left offset="5" />
+				<right offset="-235" />
+			</anchored>
+			<multilinespacing>20</multilinespacing>
+			<font>sheetlabel</font>
+			<color>#075864</color>
+			<readonly />
+		</stringcontrol>
+	</template>
+	<template name="roll_ct_prompt">
+		<button_ct_damage_action>
+			<anchored width="132" />
+			<icon normal="button_action_roll132" pressed="button_action_roll132_down" />
+		</button_ct_damage_action>
+	</template>
 	<template name="discard_ct_prompt">
 		<button_ct_damage_action>
 			<anchored width="82" />
@@ -189,23 +208,5 @@
 			<labelres>ct_defense_undefended</labelres>
 			<tooltip textres="ct_defense_tooltip_undefended" />
 		</button_ct_damage_action>
-	</template>
-	<template name="spacer_ct_prompt">
-		<genericcontrol>
-			<anchored to="anchor_section" height="10">
-				<top anchor="bottom" relation="relative" />
-				<left />
-				<right />
-			</anchored>
-			<disabled />
-		</genericcontrol>
-	</template>
-	<template name="frame_ct_prompt">
-		<frame_ct_section>
-			<anchored>
-				<left parent="icon_section" anchor="right" offset="0" />
-				<bottom parent="spacer" />
-			</anchored>
-		</frame_ct_section>
 	</template>
 </root>

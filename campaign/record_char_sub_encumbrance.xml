@@ -27,6 +27,57 @@
 		</string_listitem_right>
 	</template>
 
+	<!-- Encumbrance table. The rightmost cell sets the row, and each cell after it sits to its left. -->
+	<template name="button_enc_level">
+		<button_checkbox>
+			<anchored width="35" height="20">
+				<top />
+				<right anchor="left" relation="relative" offset="-5" />
+			</anchored>
+			<readonly />
+		</button_checkbox>
+	</template>
+	<template name="label_enc_level">
+		<label_columntop>
+			<anchored width="35" height="20">
+				<top />
+				<right anchor="left" relation="relative" offset="-5" />
+			</anchored>
+		</label_columntop>
+	</template>
+	<template name="string_enc_level">
+		<string_enc_right>
+			<anchored width="25" height="20">
+				<top />
+				<right anchor="left" relation="relative" offset="-15" />
+			</anchored>
+		</string_enc_right>
+	</template>
+	<template name="number_enc_dodge">
+		<number_charfield>
+			<rollable />
+			<rollable_dodge />
+		</number_charfield>
+	</template>
+	<template name="number_enc_dodge_level">
+		<number_enc_dodge>
+			<anchored width="25" height="20">
+				<top />
+				<right anchor="left" relation="relative" offset="-15" />
+			</anchored>
+		</number_enc_dodge>
+	</template>
+	<template name="label_enc_row">
+		<stringcontrol>
+			<anchored height="20">
+				<top />
+				<left parent="contentanchor" offset="15" />
+				<right anchor="left" relation="relative" offset="-15" />
+			</anchored>
+			<font>sheetlabel</font>
+		</stringcontrol>
+	</template>
+
 	<windowclass name="charsheet_sub_encumbrance">
 		<script>
 			function onInit()
@@ -34,37 +85,23 @@
 			end
 			function onLockModeChanged(bReadOnly)
 				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
-				WindowManager.callSafeControlsSetLockMode(self, { "enc_xhvy", "enc_hvy", "enc_medium", "enc_light", "enc_none" }, bReadOnly);
-				WindowManager.callSafeControlsSetLockMode(self, { "enc_move_xhvy", "enc_move_hvy", "enc_move_medium", "enc_move_light", "enc_move_none" }, bReadOnly);
-				WindowManager.callSafeControlsSetLockMode(self, { "enc_dodge_xhvy", "enc_dodge_hvy", "enc_dodge_medium", "enc_dodge_light", "enc_dodge_none" }, bReadOnly);
+				for _,sLevel in ipairs({ "none", "light", "medium", "hvy", "xhvy" }) do
+					WindowManager.callSafeControlsSetLockMode(self, { "enc_" .. sLevel, "enc_move_" .. sLevel, "enc_dodge_" .. sLevel }, bReadOnly);
+				end
 			end
 		</script>
 		<sheetdata>
 			<anchor_content_top />
 			<anchor_content_bottom />
 
-			<!-- Move and Encumbrance -->
-
-			<frame_char name="frame">
-				<anchored position="over" />
-			</frame_char>
-
-			<label_charframetop name="header">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="25" postoffset="2" />
-					<left offset="10" />
-					<right offset="-10" />
-				</anchored>
+			<frame_char_content name="frame" />
+			<label_char_header name="header">
+				<anchored><top offset="25" /></anchored>
 				<static textres="char_label_encumbrance" />
-			</label_charframetop>
+			</label_char_header>
+			<button_iadd_header name="list_iadd" />
 
-			<button_iadd name="list_iadd">
-				<anchored to="header" position="insidetopright" offset="5,0" />
-				<target>list</target>
-			</button_iadd>
-
-			<!-- Encumbrance Table -->
-
+			<!-- Encumbrance level -->
 			<button_checkbox name="enc_4" source="encumbrance.enc_4">
 				<anchored to="contentanchor" width="35" height="20">
 					<top relation="relative" offset="2" postoffset="0" />
@@ -72,34 +109,18 @@
 				</anchored>
 				<readonly />
 			</button_checkbox>
-			<button_checkbox name="enc_3" source="encumbrance.enc_3">
-				<anchored to="enc_4" width="35" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-5" />
-				</anchored>
-				<readonly />
-			</button_checkbox>
-			<button_checkbox name="enc_2" source="encumbrance.enc_2">
-				<anchored to="enc_4" width="35" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-5" />
-				</anchored>
-				<readonly />
-			</button_checkbox>
-			<button_checkbox name="enc_1" source="encumbrance.enc_1">
-				<anchored to="enc_4" width="35" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-5" />
-				</anchored>
-				<readonly />
-			</button_checkbox>
-			<button_checkbox name="enc_0" source="encumbrance.enc_0">
-				<anchored to="enc_4" width="35" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-5" />
-				</anchored>
-				<readonly />
-			</button_checkbox>
+			<button_enc_level name="enc_3" source="encumbrance.enc_3">
+				<anchored to="enc_4" />
+			</button_enc_level>
+			<button_enc_level name="enc_2" source="encumbrance.enc_2">
+				<anchored to="enc_4" />
+			</button_enc_level>
+			<button_enc_level name="enc_1" source="encumbrance.enc_1">
+				<anchored to="enc_4" />
+			</button_enc_level>
+			<button_enc_level name="enc_0" source="encumbrance.enc_0">
+				<anchored to="enc_4" />
+			</button_enc_level>
 
 			<label_columntop name="enc_xheavy_label">
 				<anchored to="contentanchor" position="insidetopright" width="35" height="20">
@@ -108,34 +129,22 @@
 				</anchored>
 				<static textres="char_label_encumbrance_xheavy" />
 			</label_columntop>
-			<label_columntop name="enc_heavy_label">
-				<anchored to="enc_xheavy_label" width="35" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-5" />
-				</anchored>
+			<label_enc_level name="enc_heavy_label">
+				<anchored to="enc_xheavy_label" />
 				<static textres="char_label_encumbrance_heavy" />
-			</label_columntop>
-			<label_columntop name="enc_medium_label">
-				<anchored to="enc_xheavy_label" width="35" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-5" />
-				</anchored>
+			</label_enc_level>
+			<label_enc_level name="enc_medium_label">
+				<anchored to="enc_xheavy_label" />
 				<static textres="char_label_encumbrance_medium" />
-			</label_columntop>
-			<label_columntop name="enc_light_label">
-				<anchored to="enc_xheavy_label" width="35" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-5" />
-				</anchored>
+			</label_enc_level>
+			<label_enc_level name="enc_light_label">
+				<anchored to="enc_xheavy_label" />
 				<static textres="char_label_encumbrance_light" />
-			</label_columntop>
-			<label_columntop name="enc_none_label">
-				<anchored to="enc_xheavy_label" width="35" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-5" />
-				</anchored>
+			</label_enc_level>
+			<label_enc_level name="enc_none_label">
+				<anchored to="enc_xheavy_label" />
 				<static textres="char_label_encumbrance_none" />
-			</label_columntop>
+			</label_enc_level>
 
 			<!-- Weight -->
 			<string_enc_right name="enc_xhvy" source="encumbrance.enc4_weight">
@@ -145,43 +154,26 @@
 				</anchored>
 				<tabtarget next="enc_move_none" prev="enc_hvy" />
 			</string_enc_right>
-			<string_enc_right name="enc_hvy" source="encumbrance.enc3_weight">
-				<anchored to="enc_xhvy" width="25" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-15" />
-				</anchored>
+			<string_enc_level name="enc_hvy" source="encumbrance.enc3_weight">
+				<anchored to="enc_xhvy" />
 				<tabtarget next="enc_xhvy" prev="enc_medium" />
-			</string_enc_right>
-			<string_enc_right name="enc_medium" source="encumbrance.enc2_weight">
-				<anchored to="enc_xhvy" width="25" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-15" />
-				</anchored>
+			</string_enc_level>
+			<string_enc_level name="enc_medium" source="encumbrance.enc2_weight">
+				<anchored to="enc_xhvy" />
 				<tabtarget next="enc_hvy" prev="enc_light" />
-			</string_enc_right>
-			<string_enc_right name="enc_light" source="encumbrance.enc1_weight">
-				<anchored to="enc_xhvy" width="25" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-15" />
-				</anchored>
+			</string_enc_level>
+			<string_enc_level name="enc_light" source="encumbrance.enc1_weight">
+				<anchored to="enc_xhvy" />
 				<tabtarget next="enc_medium" prev="enc_none" />
-			</string_enc_right>
-			<string_enc_right name="enc_none" source="encumbrance.enc0_weight">
-				<anchored to="enc_xhvy" width="25" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-15" />
-				</anchored>
+			</string_enc_level>
+			<string_enc_level name="enc_none" source="encumbrance.enc0_weight">
+				<anchored to="enc_xhvy" />
 				<tabtarget next="enc_light" />
-			</string_enc_right>
-			<stringcontrol>
-				<anchored to="enc_xhvy" height="20">
-					<top />
-					<left parent="contentanchor" offset="15" />
-					<right anchor="left" relation="relative" offset="-15" />
-				</anchored>
-				<font>sheetlabel</font>
+			</string_enc_level>
+			<label_enc_row>
+				<anchored to="enc_xhvy" />
 				<static textres="char_label_weight" />
-			</stringcontrol>
+			</label_enc_row>
 
 			<!-- Move -->
 			<string_enc_right name="enc_move_xhvy" source="encumbrance.enc4_move">
@@ -191,120 +183,63 @@
 				</anchored>
 				<tabtarget next="enc_dodge_none" prev="enc_move_hvy" />
 			</string_enc_right>
-			<string_enc_right name="enc_move_hvy" source="encumbrance.enc3_move">
-				<anchored to="enc_move_xhvy" width="25" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-15" />
-				</anchored>
+			<string_enc_level name="enc_move_hvy" source="encumbrance.enc3_move">
+				<anchored to="enc_move_xhvy" />
 				<tabtarget next="enc_move_xhvy" prev="enc_move_medium" />
-			</string_enc_right>
-			<string_enc_right name="enc_move_medium" source="encumbrance.enc2_move">
-				<anchored to="enc_move_xhvy" width="25" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-15" />
-				</anchored>
+			</string_enc_level>
+			<string_enc_level name="enc_move_medium" source="encumbrance.enc2_move">
+				<anchored to="enc_move_xhvy" />
 				<tabtarget next="enc_move_hvy" prev="enc_move_light" />
-			</string_enc_right>
-			<string_enc_right name="enc_move_light" source="encumbrance.enc1_move">
-				<anchored to="enc_move_xhvy" width="25" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-15" />
-				</anchored>
+			</string_enc_level>
+			<string_enc_level name="enc_move_light" source="encumbrance.enc1_move">
+				<anchored to="enc_move_xhvy" />
 				<tabtarget next="enc_move_medium" prev="enc_move_none" />
-			</string_enc_right>
-			<string_enc_right name="enc_move_none" source="encumbrance.enc0_move">
-				<anchored to="enc_move_xhvy" width="25" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-15" />
-				</anchored>
+			</string_enc_level>
+			<string_enc_level name="enc_move_none" source="encumbrance.enc0_move">
+				<anchored to="enc_move_xhvy" />
 				<tabtarget next="enc_move_light" prev="enc_xhvy" />
-			</string_enc_right>
-			<stringcontrol>
-				<anchored to="enc_move_xhvy" height="20">
-					<top />
-					<left parent="contentanchor" offset="15" />
-					<right anchor="left" relation="relative" offset="-15" />
-				</anchored>
-				<font>sheetlabel</font>
+			</string_enc_level>
+			<label_enc_row>
+				<anchored to="enc_move_xhvy" />
 				<static textres="char_label_move" />
-			</stringcontrol>
+			</label_enc_row>
 
 			<!-- Dodge -->
-			<number_charfield name="enc_dodge_xhvy" source="encumbrance.enc4_dodge">
-				<rollable />
-				<rollable_dodge />
+			<number_enc_dodge name="enc_dodge_xhvy" source="encumbrance.enc4_dodge">
 				<anchored to="contentanchor" width="25" height="20">
 					<top relation="relative" offset="2" postoffset="2" />
 					<right offset="-20" />
 				</anchored>
-				<center />
 				<tabtarget next="list" prev="enc_dodge_hvy" />
-			</number_charfield>
-			<number_charfield name="enc_dodge_hvy" source="encumbrance.enc3_dodge">
-				<rollable />
-				<rollable_dodge />
-				<anchored to="enc_dodge_xhvy" width="25" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-15" />
-				</anchored>
-				<center />
+			</number_enc_dodge>
+			<number_enc_dodge_level name="enc_dodge_hvy" source="encumbrance.enc3_dodge">
+				<anchored to="enc_dodge_xhvy" />
 				<tabtarget next="enc_dodge_xhvy" prev="enc_dodge_medium" />
-			</number_charfield>
-			<number_charfield name="enc_dodge_medium" source="encumbrance.enc2_dodge">
-				<rollable />
-				<rollable_dodge />
-				<anchored to="enc_dodge_xhvy" width="25" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-15" />
-				</anchored>
-				<center />
+			</number_enc_dodge_level>
+			<number_enc_dodge_level name="enc_dodge_medium" source="encumbrance.enc2_dodge">
+				<anchored to="enc_dodge_xhvy" />
 				<tabtarget next="enc_dodge_hvy" prev="enc_dodge_light" />
-			</number_charfield>
-			<number_charfield name="enc_dodge_light" source="encumbrance.enc1_dodge">
-				<rollable />
-				<rollable_dodge />
-				<anchored to="enc_dodge_xhvy" width="25" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-15" />
-				</anchored>
-				<center />
+			</number_enc_dodge_level>
+			<number_enc_dodge_level name="enc_dodge_light" source="encumbrance.enc1_dodge">
+				<anchored to="enc_dodge_xhvy" />
 				<tabtarget next="enc_dodge_medium" prev="enc_dodge_none" />
-			</number_charfield>
-			<number_charfield name="enc_dodge_none" source="encumbrance.enc0_dodge">
-				<rollable />
-				<rollable_dodge />
-				<anchored to="enc_dodge_xhvy" width="25" height="20">
-					<top />
-					<right anchor="left" relation="relative" offset="-15" />
-				</anchored>
-				<center />
+			</number_enc_dodge_level>
+			<number_enc_dodge_level name="enc_dodge_none" source="encumbrance.enc0_dodge">
+				<anchored to="enc_dodge_xhvy" />
 				<tabtarget next="enc_dodge_light" prev="enc_move_xhvy" />
-			</number_charfield>
-			<stringcontrol>
-				<anchored to="enc_dodge_xhvy" width="60" height="20">
-					<top />
-					<left parent="contentanchor" offset="15" />
-				</anchored>
-				<font>sheetlabel</font>
+			</number_enc_dodge_level>
+			<label_enc_row>
+				<anchored to="enc_dodge_xhvy" />
 				<static textres="char_label_dodge" />
-			</stringcontrol>
+			</label_enc_row>
 
-			<!-- Encumbrance List -->
-
-			<list_content_alternating name="list">
-				<anchored>
-					<top relation="relative" offset="5" postoffset="2" />
-					<left offset="15" />
-					<right offset="-15" />
-					<bottom offset="-10" />
-				</anchored>
+			<list_char_content name="list">
+				<anchored><top relation="relative" offset="5" postoffset="2" /></anchored>
 				<datasource>.encumbrance.encumbrancelist</datasource>
 				<class>char_encumbrance</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
 				<tabtarget prev="enc_dodge_xhvy" />
-			</list_content_alternating>
-			<scrollbar_list />
+			</list_char_content>
+			<scrollbar_list name="list_scrollbar" />
 		</sheetdata>
 	</windowclass>
 

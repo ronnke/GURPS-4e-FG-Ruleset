@@ -92,48 +92,22 @@
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="common_list_defense">
+	<windowclass name="common_list_defense" copy="common_list_combat">
 		<script>
-			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-			end
-			function onLockModeChanged(bReadOnly)
-				section_toggle.updateAddButton(bReadOnly);
-			end
 			function onDrop(_, _, draginfo)
 				return CharDropManager.handleDrop(getDatabaseNode(), draginfo, "defense");
 			end
 		</script>
 		<sheetdata>
-			<anchor_content_top />
-			<anchor_content_bottom />
-
 			<label_combat_section name="header">
 				<static textres="char_label_combat_defenses" />
 				<icons>char_combat_defense</icons>
 			</label_combat_section>
-			<button_combat_section_toggle name="section_toggle" />
-
-			<button_iadd name="list_iadd">
-				<anchored to="header" position="insidetopright" offset="5,0" />
-				<target>list</target>
-			</button_iadd>
 
 			<list_content_labeled_alternating_top name="list">
-				<anchored>
-					<left offset="5" />
-					<right offset="-5" />
-				</anchored>
 				<datasource>.combat.defenseslist</datasource>
 				<class>common_listitem_defense</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
 			</list_content_labeled_alternating_top>
-
-			<anchor_list_content_label_left />
-			<anchor_list_content_label_right />
-			<spacer_list_content_idelete_label_left name="idelete_header" />
-			<spacer_list_content_link_label_left name="spacer_shortcut" />
 
 			<label_list_content_string_right name="label_dr">
 				<anchored width="50" />

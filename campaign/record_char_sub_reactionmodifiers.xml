@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="iso-8859-1"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <!--
 	Please see the license.html file included with this distribution for
@@ -6,53 +6,31 @@
 -->
 
 <root>
-	<windowclass name="charsheet_sub_reactionmodifiers">
+	<windowclass name="charsheet_sub_reactionmodifiers" copy="common_list_framed">
 		<script>
-			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "reactionmodifiers", "list_iadd" }, bReadOnly);
+				super.onLockModeChanged(bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "reactionmodifiers" }, bReadOnly);
 			end
 		</script>
 		<sheetdata>
-			<anchor_content_top />
-			<anchor_content_bottom />
-
-			<!-- Reaction Modifiers -->
-
-			<frame_char name="frame">
-				<anchored position="over" />
-			</frame_char>
-
-			<label_charframetop name="header">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="25" postoffset="2" />
-					<left offset="10" />
-					<right offset="-10" />
-				</anchored>
+			<label_char_header name="header">
+				<anchored><top offset="25" /></anchored>
 				<static textres="char_label_reactionmodifiers" />
-			</label_charframetop>
+			</label_char_header>
 
-			<button_iadd name="list_iadd">
-				<anchored to="header" position="insidetopright" offset="5,0" />
-				<target>list</target>
-			</button_iadd>
-
-			<label_charframetop name="roll">
+			<label_charframetop name="roll" insertbefore="list">
 				<anchored to="contentanchor" height="20" width="40">
 					<top relation="relative" offset="2" postoffset="2" />
 					<left offset="20" />
 				</anchored>
 				<static textres="char_label_roll" />
 			</label_charframetop>
-
 			<button_charroll>
 				<rollable_button_reaction />
 				<anchored to="roll" position="insidetopleft" offset="10,30" />
 				<tooltip textres="char_tooltip_reaction" />
 			</button_charroll>
-
 			<basicstring name="reactionmodifiers" source="traits.reactionmodifiers">
 				<anchored height="60">
 					<top offset="50" />
@@ -62,23 +40,11 @@
 				<multilinespacing>15</multilinespacing>
 			</basicstring>
 
-			<list_content_alternating name="list">
-				<anchored>
-					<top offset="50" />
-					<left offset="15" />
-					<right offset="-15" />
-					<bottom offset="-10" />
-				</anchored>
+			<list_char_content name="list">
+				<anchored><top offset="50" /></anchored>
 				<datasource>.traits.reactionmodifierlist</datasource>
 				<class>char_reactionmodifier</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
-			</list_content_alternating>
-			<scrollbar_list />
-
-			<anchor_list_content_label_left />
-			<anchor_list_content_label_right />
-			<spacer_list_content_idelete_label_left name="idelete_header" />
+			</list_char_content>
 		</sheetdata>
 	</windowclass>
 

@@ -6,12 +6,29 @@
 -->
 
 <root>
-	<template name="charsheet_sub_attributes">
-		<subwindow>
-			<anchored position="insidetopleft" offset="0,0,0,0" />
-			<class>char_attributes</class>
-			<activate />
-		</subwindow>
+	<!-- An attribute, the one derived from it and the points spent on each -->
+	<template name="number_char_primary">
+		<number_attribute_roll>
+			<anchored to="contentanchor" position="insidetopleft" offset="20,0">
+				<top relation="relative" offset="10" postoffset="5" />
+			</anchored>
+		</number_attribute_roll>
+	</template>
+	<template name="number_char_secondary">
+		<number_attribute>
+			<anchored offset="0,0">
+				<top />
+				<left relation="relative" offset="40" postoffset="-10" />
+			</anchored>
+		</number_attribute>
+	</template>
+	<template name="number_char_attribute_points">
+		<number_charpointfield>
+			<anchored width="20">
+				<top offset="5" />
+				<left anchor="right" offset="7" />
+			</anchored>
+		</number_charpointfield>
 	</template>
 
 	<!-- Attributes -->
@@ -29,168 +46,106 @@
 		<sheetdata>
 			<anchor_content_top />
 
-			<frame_char name="frame">
-				<anchored position="over" />
-			</frame_char>
+			<frame_char_content name="frame" />
 
-			<label_charframetop name="header">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="2" postoffset="7" />
-					<left offset="10" />
-					<right offset="-10" />
-				</anchored>
+			<label_char_header name="header">
+				<anchored><top postoffset="7" /></anchored>
 				<static textres="char_label_basicattributes" />
-			</label_charframetop>
+			</label_char_header>
 
-			<number_attribute name="strength" source="attributes.strength">
-				<rollable />
-				<rollable_attribute />
+			<number_char_primary name="strength" source="attributes.strength">
 				<stat>ST</stat>
-				<anchored to="contentanchor" position="insidetopleft" offset="20,0" width="40">
-					<top relation="relative" offset="10" postoffset="5" />
-				</anchored>
-			</number_attribute>
+			</number_char_primary>
 			<label_attribute>
 				<anchored to="strength" />
 				<static textres="char_label_strength" />
 			</label_attribute>
-			<number_charpointfield name="strength_points" source="attributes.strength_points">
-				<anchored to="strength" width="20">
-					<top offset="5" />
-					<left anchor="right" offset="7" />
-				</anchored>
-			</number_charpointfield>
+			<number_char_attribute_points name="strength_points" source="attributes.strength_points">
+				<anchored to="strength" />
+			</number_char_attribute_points>
 
-			<number_attribute name="hitpoints" source="attributes.hitpoints">
-				<anchored to="strength" offset="0,0" width="40">
-					<top />
-					<left relation="relative" offset="40" postoffset="-10" />
-				</anchored>
-			</number_attribute>
+			<number_char_secondary name="hitpoints" source="attributes.hitpoints">
+				<anchored to="strength" />
+			</number_char_secondary>
 			<label_attribute>
 				<anchored to="hitpoints" />
 				<static textres="char_label_hitpoints" />
 			</label_attribute>
-			<number_charpointfield name="hitpoints_points" source="attributes.hitpoints_points">
-				<anchored to="hitpoints" width="20">
-					<top offset="5" />
-					<left anchor="right" offset="7" />
-				</anchored>
-			</number_charpointfield>
+			<number_char_attribute_points name="hitpoints_points" source="attributes.hitpoints_points">
+				<anchored to="hitpoints" />
+			</number_char_attribute_points>
 
-			<number_attribute name="dexterity" source="attributes.dexterity">
-				<rollable />
-				<rollable_attribute />
+			<number_char_primary name="dexterity" source="attributes.dexterity">
 				<stat>DX</stat>
-				<anchored to="contentanchor" position="insidetopleft" offset="20,0" width="40">
-					<top relation="relative" offset="10" postoffset="5" />
-				</anchored>
-			</number_attribute>
+			</number_char_primary>
 			<label_attribute>
 				<anchored to="dexterity" />
 				<static textres="char_label_dexterity" />
 			</label_attribute>
-			<number_charpointfield name="dexterity_points" source="attributes.dexterity_points">
-				<anchored to="dexterity" width="20">
-					<top offset="5" />
-					<left anchor="right" offset="7" />
-				</anchored>
-			</number_charpointfield>
+			<number_char_attribute_points name="dexterity_points" source="attributes.dexterity_points">
+				<anchored to="dexterity" />
+			</number_char_attribute_points>
 
-			<number_attribute name="will" source="attributes.will">
+			<number_char_secondary name="will" source="attributes.will">
 				<rollable />
 				<rollable_attribute />
 				<stat>WILL</stat>
-				<anchored to="dexterity" offset="0,0" width="40">
-					<top />
-					<left relation="relative" offset="40" postoffset="-10" />
-				</anchored>
-			</number_attribute>
+				<anchored to="dexterity" />
+			</number_char_secondary>
 			<label_attribute>
 				<anchored to="will" />
 				<static textres="char_label_will" />
 			</label_attribute>
-			<number_charpointfield name="will_points" source="attributes.will_points">
-				<anchored to="will" width="20">
-					<top offset="5" />
-					<left anchor="right" offset="7" />
-				</anchored>
-			</number_charpointfield>
+			<number_char_attribute_points name="will_points" source="attributes.will_points">
+				<anchored to="will" />
+			</number_char_attribute_points>
 
-			<number_attribute name="intelligence" source="attributes.intelligence">
-				<rollable />
-				<rollable_attribute />
+			<number_char_primary name="intelligence" source="attributes.intelligence">
 				<stat>IQ</stat>
-				<anchored to="contentanchor" position="insidetopleft" offset="20,0" width="40">
-					<top relation="relative" offset="10" postoffset="5" />
-				</anchored>
-			</number_attribute>
+			</number_char_primary>
 			<label_attribute>
 				<anchored to="intelligence" />
 				<static textres="char_label_intelligence" />
 			</label_attribute>
-			<number_charpointfield name="intelligence_points" source="attributes.intelligence_points">
-				<anchored to="intelligence" width="20">
-					<top offset="5" />
-					<left anchor="right" offset="7" />
-				</anchored>
-			</number_charpointfield>
+			<number_char_attribute_points name="intelligence_points" source="attributes.intelligence_points">
+				<anchored to="intelligence" />
+			</number_char_attribute_points>
 
-			<number_attribute name="perception" source="attributes.perception">
+			<number_char_secondary name="perception" source="attributes.perception">
 				<rollable />
 				<rollable_attribute />
 				<stat>PER</stat>
-				<anchored to="intelligence" offset="0,0" width="40">
-					<top />
-					<left relation="relative" offset="40" postoffset="-10" />
-				</anchored>
-			</number_attribute>
+				<anchored to="intelligence" />
+			</number_char_secondary>
 			<label_attribute>
 				<anchored to="perception" />
 				<static textres="char_label_perception" />
 			</label_attribute>
-			<number_charpointfield name="perception_points" source="attributes.perception_points">
-				<anchored to="perception" width="20">
-					<top offset="5" />
-					<left anchor="right" offset="7" />
-				</anchored>
-			</number_charpointfield>
+			<number_char_attribute_points name="perception_points" source="attributes.perception_points">
+				<anchored to="perception" />
+			</number_char_attribute_points>
 
-			<number_attribute name="health" source="attributes.health">
-				<rollable />
-				<rollable_attribute />
+			<number_char_primary name="health" source="attributes.health">
 				<stat>HT</stat>
-				<anchored to="contentanchor" position="insidetopleft" offset="20,0" width="40">
-					<top relation="relative" offset="10" postoffset="5" />
-				</anchored>
-			</number_attribute>
+			</number_char_primary>
 			<label_attribute>
 				<anchored to="health" />
 				<static textres="char_label_health" />
 			</label_attribute>
-			<number_charpointfield name="health_points" source="attributes.health_points">
-				<anchored to="health" width="20">
-					<top offset="5" />
-					<left anchor="right" offset="7" />
-				</anchored>
-			</number_charpointfield>
+			<number_char_attribute_points name="health_points" source="attributes.health_points">
+				<anchored to="health" />
+			</number_char_attribute_points>
 
-			<number_attribute name="fatiguepoints" source="attributes.fatiguepoints">
-				<anchored to="health" offset="0,0" width="40">
-					<top />
-					<left relation="relative" offset="40" postoffset="-10" />
-				</anchored>
-			</number_attribute>
+			<number_char_secondary name="fatiguepoints" source="attributes.fatiguepoints">
+				<anchored to="health" />
+			</number_char_secondary>
 			<label_attribute>
 				<anchored to="fatiguepoints" />
 				<static textres="char_label_fatiguepoints" />
 			</label_attribute>
-			<number_charpointfield name="fatiguepoints_points" source="attributes.fatiguepoints_points">
-				<anchored to="fatiguepoints" width="20">
-					<top offset="5" />
-					<left anchor="right" offset="7" />
-				</anchored>
-			</number_charpointfield>
+			<number_char_attribute_points name="fatiguepoints_points" source="attributes.fatiguepoints_points">
+				<anchored to="fatiguepoints" />
+			</number_char_attribute_points>
 		</sheetdata>
 	</windowclass>
 </root>

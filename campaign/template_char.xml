@@ -6,13 +6,35 @@
 -->
 
 <root>
-	<template name="label_combat_section">
+	<!-- Framed sections -->
+	<template name="frame_char_content">
+		<frame_char>
+			<anchored position="over" />
+		</frame_char>
+	</template>
+	<template name="label_char_header">
 		<label_charframetop>
 			<anchored to="contentanchor" height="20">
 				<top relation="relative" offset="2" postoffset="2" />
 				<left offset="10" />
 				<right offset="-10" />
 			</anchored>
+		</label_charframetop>
+	</template>
+	<template name="list_char_content">
+		<list_content_labeled_alternating>
+			<anchored>
+				<left offset="15" />
+				<right offset="-15" />
+				<bottom offset="-10" />
+			</anchored>
+			<sortby><control>name</control></sortby>
+			<newfocus>name</newfocus>
+		</list_content_labeled_alternating>
+	</template>
+
+	<template name="label_combat_section">
+		<label_char_header>
 			<script>
 				function onClickDown(button)
 					return button == 1;
@@ -24,7 +46,7 @@
 					end
 				end
 			</script>
-		</label_charframetop>
+		</label_char_header>
 	</template>
 	<template name="button_combat_section_toggle">
 		<button_collapse_expand_toggle>
@@ -107,6 +129,13 @@
 			<default>10</default>
 			<min>0</min>
 		</number_charfield>
+	</template>
+
+	<template name="number_attribute_roll">
+		<number_attribute>
+			<rollable />
+			<rollable_attribute />
+		</number_attribute>
 	</template>
 
 	<template name="number_charcontrol">

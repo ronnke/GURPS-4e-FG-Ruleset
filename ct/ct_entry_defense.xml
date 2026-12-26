@@ -155,8 +155,8 @@
 				</script>
 			</discard_ct_prompt>
 
-			<spacer_ct_prompt name="spacer" />
-			<frame_ct_prompt name="frame_section" />
+			<spacer_ct_section name="spacer" />
+			<frame_ct_section_content name="frame_section" />
 		</sheetdata>
 	</windowclass>
 

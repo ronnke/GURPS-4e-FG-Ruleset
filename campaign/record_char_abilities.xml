@@ -62,4 +62,23 @@
 			</tabs_char_h>
 		</sheetdata>
 	</windowclass>
+
+	<!-- A skill, spell, power or other ability in its list -->
+	<windowclass name="charsheet_ability_item" copy="common_listitem_ability">
+		<sheetdata>
+			<linkc_listitem_left name="shortcut" insertbefore="imodifier" />
+
+			<number_listitem_right name="points" insertbefore="imodifier">
+				<anchored width="25" />
+				<frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
+				<color>#808080</color>
+				<tabtarget prev="level" />
+			</number_listitem_right>
+
+			<number_listitem_right_noframe_static name="level" insertbefore="imodifier">
+				<anchored width="25" />
+				<tabtarget next="points" prev="imodifier" />
+			</number_listitem_right_noframe_static>
+		</sheetdata>
+	</windowclass>
 </root>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="iso-8859-1"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <!--
 	Please see the license.html file included with this distribution for
@@ -6,6 +6,71 @@
 -->
 
 <root>
+	<windowclass name="common_listitem_weapon">
+		<script>
+			function onInit()
+				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+			end
+			function onLockModeChanged(bReadOnly)
+				WindowManager.callSafeControlsSetLockMode(self, { "name", "st", "shortcut", "idelete" }, bReadOnly);
+				if windowlist.updateLinkMenu then
+					windowlist.updateLinkMenu(self, bReadOnly);
+				end
+			end
+			function onMenuSelection(selection)
+				if windowlist.onLinkMenuSelection then
+					windowlist.onLinkMenuSelection(self, selection);
+				end
+			end
+		</script>
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_listitem_left_sm />
+			<anchor_listitem_right_sm />
+
+			<button_listitem_idelete_left name="idelete" />
+			<link_listitem_left name="shortcut" />
+
+			<string_listitem_right name="st">
+				<anchored width="20" />
+				<center />
+			</string_listitem_right>
+
+			<button_listitem_isection_right name="imodifier">
+				<state icon="modifiers" tooltipres="char_tooltip_modifiers" merge="resetandadd" />
+				<state icon="modifiers_down" merge="add" />
+				<target>modifiers</target>
+				<tabtarget next="st" prev="imodes" />
+			</button_listitem_isection_right>
+
+			<button_listitem_isection_right name="imodes">
+				<state icon="weapon_modes" tooltipres="char_tooltip_weaponmodes" merge="resetandadd" />
+				<state icon="weapon_modes_down" merge="add" />
+				<target>modes</target>
+				<tabtarget next="imodifier" prev="name" />
+			</button_listitem_isection_right>
+
+			<string_listitem_narrow_center name="name">
+				<delaykeyupdate />
+				<tabtarget next="imodes" />
+			</string_listitem_narrow_center>
+
+			<spacer_content_top name="spacer_section">
+				<anchored height="20" />
+			</spacer_content_top>
+
+			<!-- Modes Section -->
+			<sub_content_section_top name="modes" />
+
+			<!-- Modifiers Section -->
+			<sub_content_section_top name="modifiers">
+				<class>common_list_modifier</class>
+			</sub_content_section_top>
+
+			<spacer_content_top name="spacer_bottom" />
+		</sheetdata>
+	</windowclass>
+
 	<windowclass name="common_list_weaponmode">
 		<script>
 			function onInit()
@@ -19,9 +84,7 @@
 			<anchor_content_top />
 			<anchor_content_bottom />
 
-			<frame_char name="frame">
-				<anchored position="over" />
-			</frame_char>
+			<frame_char_content name="frame" />
 
 			<list_content_noscroll_top name="list">
 				<anchored>

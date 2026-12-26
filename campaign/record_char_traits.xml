@@ -102,26 +102,20 @@
 		<sheetdata>
 			<anchor_content_top />
 
-			<label_charframetop name="header">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="2" postoffset="2" />
-					<left offset="10" />
-					<right offset="-10" />
-				</anchored>
+			<label_char_header name="header">
 				<icons>char_traits</icons>
-			</label_charframetop>
+			</label_char_header>
 
-			<button_iadd name="list_iadd">
-				<anchored to="header" position="insidetopright" offset="5,0" />
-				<target>list</target>
-			</button_iadd>
+			<button_iadd_header name="list_iadd" />
 
 			<list_content_labeled_alternating_top name="list">
 				<anchored>
 					<left offset="5" />
 					<right offset="-5" />
 				</anchored>
+				<sortby><control>name</control></sortby>
 				<noscroll />
+				<newfocus>name</newfocus>
 			</list_content_labeled_alternating_top>
 
 			<anchor_list_content_label_left />
@@ -145,80 +139,70 @@
 
 	<windowclass name="charsheet_traits_advantages" copy="charsheet_traits_list">
 		<sheetdata>
-			<label_charframetop name="header">
+			<label_char_header name="header">
 				<static textres="char_label_traits_advantages" />
 				<icons>char_traits_advantages</icons>
-			</label_charframetop>
+			</label_char_header>
 
 			<list_content_labeled_alternating_top name="list">
 				<datasource>.traits.adslist</datasource>
 				<class>char_trait_advantage</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
 			</list_content_labeled_alternating_top>
 		</sheetdata>
 	</windowclass>
 
 	<windowclass name="charsheet_traits_perks" copy="charsheet_traits_list">
 		<sheetdata>
-			<label_charframetop name="header">
+			<label_char_header name="header">
 				<static textres="char_label_traits_perks" />
 				<icons>char_traits_perks</icons>
-			</label_charframetop>
+			</label_char_header>
 
 			<list_content_labeled_alternating_top name="list">
 				<datasource>.traits.perkslist</datasource>
 				<class>char_trait_advantage</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
 			</list_content_labeled_alternating_top>
 		</sheetdata>
 	</windowclass>
 
 	<windowclass name="charsheet_traits_disadvantages" copy="charsheet_traits_list">
 		<sheetdata>
-			<label_charframetop name="header">
+			<label_char_header name="header">
 				<static textres="char_label_traits_disadvantages" />
 				<icons>char_traits_disadvantages</icons>
-			</label_charframetop>
+			</label_char_header>
 
 			<list_content_labeled_alternating_top name="list">
 				<datasource>.traits.disadslist</datasource>
 				<class>char_trait_disadvantage</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
 			</list_content_labeled_alternating_top>
 		</sheetdata>
 	</windowclass>
 
 	<windowclass name="charsheet_traits_quirks" copy="charsheet_traits_list">
 		<sheetdata>
-			<label_charframetop name="header">
+			<label_char_header name="header">
 				<static textres="char_label_traits_quirks" />
 				<icons>char_traits_quirks</icons>
-			</label_charframetop>
+			</label_char_header>
 
 			<list_content_labeled_alternating_top name="list">
 				<datasource>.traits.quirkslist</datasource>
 				<class>char_trait_disadvantage</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
 			</list_content_labeled_alternating_top>
 		</sheetdata>
 	</windowclass>
 
 	<windowclass name="charsheet_traits_features" copy="charsheet_traits_list">
 		<sheetdata>
-			<label_charframetop name="header">
+			<label_char_header name="header">
 				<static textres="char_label_traits_features" />
 				<icons>char_traits_features</icons>
-			</label_charframetop>
+			</label_char_header>
 
 			<list_content_labeled_alternating_top name="list">
 				<datasource>.traits.featureslist</datasource>
 				<class>char_trait_feature</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
 			</list_content_labeled_alternating_top>
 		</sheetdata>
 	</windowclass>

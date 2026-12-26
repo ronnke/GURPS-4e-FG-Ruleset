@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="iso-8859-1"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <!--
 	Please see the license.html file included with this distribution for
@@ -9,30 +9,38 @@
 	<windowclass name="charsheet_notes">
 		<sheetdata>
 			<!-- Notes -->
-			<charsheet_sub_notes name="notes">
+			<subwindow name="notes">
 				<anchored position="insidetopleft" offset="0,0" height="245">
 					<right offset="-165" />
 				</anchored>
+				<class>charsheet_notes_list</class>
+				<activate />
 				<tabtarget prev="summary" />
-			</charsheet_sub_notes>
+			</subwindow>
 
 			<!-- Point Summary -->
-			<charsheet_sub_summary name="summary">
+			<subwindow name="summary">
 				<anchored position="insidetopright" width="165" height="245">
 					<right />
 				</anchored>
+				<class>charsheet_summary</class>
+				<activate />
+				<noscroll />
 				<tabtarget next="notes" prev="description" />
-			</charsheet_sub_summary>
+			</subwindow>
 
 			<!-- Description -->
-			<charsheet_sub_description name="description">
+			<subwindow name="description">
 				<anchored position="insidetopleft" offset="0,245">
 					<left />
 					<right />
 					<bottom />
 				</anchored>
+				<class>charsheet_description</class>
+				<activate />
+				<noscroll />
 				<tabtarget next="summary" />
-			</charsheet_sub_description>
+			</subwindow>
 		</sheetdata>
 	</windowclass>
 </root>

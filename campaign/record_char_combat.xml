@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="iso-8859-1"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <!--
 	Please see the license.html file included with this distribution for
@@ -16,15 +16,19 @@
 			<anchor_content_top />
 			<anchor_content_bottom />
 
-			<charsheet_sub_injuryandfatigue name="injuryandfatigue">
-				<anchored position="insidetopleft" offset="0,0" />
+			<subwindow name="injuryandfatigue">
+				<anchored position="insidetopleft" width="220" height="90" />
+				<class>char_header_injuryandfatigue</class>
+				<activate />
 				<tabtarget next="defenses" />
-			</charsheet_sub_injuryandfatigue>
+			</subwindow>
 
-			<charsheet_sub_defenses name="defenses">
-				<anchored to="injuryandfatigue" position="righthigh" />
+			<subwindow name="defenses">
+				<anchored to="injuryandfatigue" position="righthigh" width="270" height="90" />
+				<class>char_header_defenses</class>
+				<activate />
 				<tabtarget next="combat" prev="injuryandfatigue" />
-			</charsheet_sub_defenses>
+			</subwindow>
 
 			<sub_content_framed_groupbox name="combat">
 				<anchored>
@@ -72,100 +76,23 @@
 		<sheetdata>
 			<list_content_labeled_alternating_top name="list">
 				<script file="campaign/scripts/combat_equipment_filter.lua" />
-				<datasource>.combat.meleecombatlist</datasource>
-				<class>char_listitem_meleeweapon</class>
-				<sortby>
-					<control>name</control>
-				</sortby>
-				<newfocus>name</newfocus>
 			</list_content_labeled_alternating_top>
 		</sheetdata>
 	</windowclass>
-
-	<windowclass name="char_listitem_meleeweapon" copy="common_listitem_meleeweapon">
-		<sheetdata>
-			<!-- Modes Section -->
-			<sub_content_section_top name="modes">
-				<class>char_list_meleeweaponmode</class>
-			</sub_content_section_top>
-		</sheetdata>
-	</windowclass>
-
-	<windowclass name="char_list_meleeweaponmode" copy="common_list_meleeweaponmode">
-		<sheetdata>
-			<list_content_noscroll_top name="list">
-				<datasource>.meleemodelist</datasource>
-				<class>char_listitem_meleeweaponmode</class>
-				<sortby>
-					<control>name</control>
-				</sortby>
-				<newfocus>name</newfocus>
-			</list_content_noscroll_top>
-		</sheetdata>
-	</windowclass>
-
-	<windowclass name="char_listitem_meleeweaponmode" copy="common_listitem_meleeweaponmode" />
 
 	<windowclass name="char_list_rangedweapon" copy="common_list_rangedweapon">
 		<sheetdata>
 			<list_content_labeled_alternating_top name="list">
 				<script file="campaign/scripts/combat_equipment_filter.lua" />
-				<datasource>.combat.rangedcombatlist</datasource>
-				<class>char_listitem_rangedweapon</class>
-				<sortby>
-					<control>name</control>
-				</sortby>
-				<newfocus>name</newfocus>
 			</list_content_labeled_alternating_top>
 		</sheetdata>
 	</windowclass>
-
-	<windowclass name="char_listitem_rangedweapon" copy="common_listitem_rangedweapon">
-		<sheetdata>
-			<!-- Modes Section -->
-			<sub_content_section_top name="modes">
-				<class>char_list_rangedweaponmode</class>
-			</sub_content_section_top>
-		</sheetdata>
-	</windowclass>
-
-	<windowclass name="char_list_rangedweaponmode" copy="common_list_rangedweaponmode">
-		<sheetdata>
-			<list_content_noscroll_top name="list">
-				<datasource>.rangedmodelist</datasource>
-				<class>char_listitem_rangedweaponmode</class>
-				<sortby>
-					<control>name</control>
-				</sortby>
-				<newfocus>name</newfocus>
-			</list_content_noscroll_top>
-		</sheetdata>
-	</windowclass>
-
-	<windowclass name="char_listitem_rangedweaponmode" copy="common_listitem_rangedweaponmode">
-		<sheetdata>
-			<!-- Details Section -->
-			<sub_content_top name="details">
-				<class>char_rangedweaponmode_detail</class>
-			</sub_content_top>
-		</sheetdata>
-	</windowclass>
-
-	<windowclass name="char_rangedweaponmode_detail" copy="common_rangedweaponmode_detail" />
 
 	<windowclass name="char_list_defense" copy="common_list_defense">
 		<sheetdata>
 			<list_content_labeled_alternating_top name="list">
 				<script file="campaign/scripts/combat_equipment_filter.lua" />
-				<datasource>.combat.defenseslist</datasource>
-				<class>char_listitem_defense</class>
-				<sortby>
-					<control>name</control>
-				</sortby>
-				<newfocus>name</newfocus>
 			</list_content_labeled_alternating_top>
 		</sheetdata>
 	</windowclass>
-
-	<windowclass name="char_listitem_defense" copy="common_listitem_defense" />
 </root>

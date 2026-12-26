@@ -112,12 +112,11 @@
 				<color>#800000</color>
 				<readonly />
 			</stringcontrol>
-			<button_ct_damage_action name="roll">
-				<anchored width="132">
+			<roll_ct_prompt name="roll">
+				<anchored>
 					<top parent="clear" />
 					<right parent="breakdown" />
 				</anchored>
-				<icon normal="button_action_roll132" pressed="button_action_roll132_down" />
 				<tooltip textres="ct_injuryroll_tooltip_roll" />
 				<labelres>ct_injuryroll_button_roll</labelres>
 				<script>
@@ -125,7 +124,7 @@
 						window.performRoll(false);
 					end
 				</script>
-			</button_ct_damage_action>
+			</roll_ct_prompt>
 			<button_ct_damage_action name="roll_groin_penalty">
 				<anchored to="roll" position="lefthigh" offset="8" width="90" />
 				<icon normal="button_action_roll90" pressed="button_action_roll90_down" />
@@ -137,8 +136,8 @@
 					end
 				</script>
 			</button_ct_damage_action>
-			<spacer_ct_prompt name="spacer" />
-			<frame_ct_prompt name="frame_section" />
+			<spacer_ct_section name="spacer" />
+			<frame_ct_section_content name="frame_section" />
 		</sheetdata>
 	</windowclass>
 </root>

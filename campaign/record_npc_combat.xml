@@ -57,9 +57,6 @@
 
 	<windowclass name="npc_content_defenses" copy="common_content_defenses">
 		<script>
-			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-			end
 			function onLockModeChanged(bReadOnly)
 				WindowManager.callSafeControlsSetLockMode(self, { "dodge", "parry", "block", "dr" }, bReadOnly);
 			end
@@ -69,10 +66,7 @@
 	<windowclass name="npc_list_meleeweapon" copy="common_list_meleeweapon">
 		<sheetdata>
 			<list_content_labeled_alternating_top name="list">
-				<datasource>.combat.meleecombatlist</datasource>
 				<class>npc_listitem_meleeweapon</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
 			</list_content_labeled_alternating_top>
 
 			<spacer_list_content_link_label_left name="spacer_shortcut" merge="delete" />
@@ -86,34 +80,13 @@
 			<link_listitem_left name="shortcut" merge="delete" />
 			<string_listitem_right name="tl" merge="delete" />
 			<string_listitem_right name="cost" merge="delete" />
-
-			<!-- Modes Section -->
-			<sub_content_section_top name="modes">
-				<class>npc_list_meleeweaponmode</class>
-			</sub_content_section_top>
 		</sheetdata>
 	</windowclass>
-
-	<windowclass name="npc_list_meleeweaponmode" copy="common_list_meleeweaponmode">
-		<sheetdata>
-			<list_content_noscroll_top name="list">
-				<datasource>.meleemodelist</datasource>
-				<class>npc_listitem_meleeweaponmode</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
-			</list_content_noscroll_top>
-		</sheetdata>
-	</windowclass>
-
-	<windowclass name="npc_listitem_meleeweaponmode" copy="common_listitem_meleeweaponmode" />
 
 	<windowclass name="npc_list_rangedweapon" copy="common_list_rangedweapon">
 		<sheetdata>
 			<list_content_labeled_alternating_top name="list">
-				<datasource>.combat.rangedcombatlist</datasource>
 				<class>npc_listitem_rangedweapon</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
 			</list_content_labeled_alternating_top>
 
 			<spacer_list_content_link_label_left name="spacer_shortcut" merge="delete" />
@@ -134,43 +107,13 @@
 			<number_listitem_right name="bulk">
 				<tabtarget next="ammo" prev="button_bulk" />
 			</number_listitem_right>
-
-			<!-- Modes Section -->
-			<sub_content_section_top name="modes">
-				<class>npc_list_rangedweaponmode</class>
-			</sub_content_section_top>
 		</sheetdata>
 	</windowclass>
-
-	<windowclass name="npc_list_rangedweaponmode" copy="common_list_rangedweaponmode">
-		<sheetdata>
-			<list_content_noscroll_top name="list">
-				<datasource>.rangedmodelist</datasource>
-				<class>npc_listitem_rangedweaponmode</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
-			</list_content_noscroll_top>
-		</sheetdata>
-	</windowclass>
-
-	<windowclass name="npc_listitem_rangedweaponmode" copy="common_listitem_rangedweaponmode">
-		<sheetdata>
-			<!-- Details Section -->
-			<sub_content_top name="details">
-				<class>npc_rangedweaponmode_detail</class>
-			</sub_content_top>
-		</sheetdata>
-	</windowclass>
-
-	<windowclass name="npc_rangedweaponmode_detail" copy="common_rangedweaponmode_detail" />
 
 	<windowclass name="npc_list_defense" copy="common_list_defense">
 		<sheetdata>
 			<list_content_labeled_alternating_top name="list">
-				<datasource>.combat.defenseslist</datasource>
 				<class>npc_listitem_defense</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
 			</list_content_labeled_alternating_top>
 
 			<spacer_list_content_link_label_left name="spacer_shortcut" merge="delete" />

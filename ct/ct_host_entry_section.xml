@@ -27,88 +27,70 @@
 
 			<anchor_ct_section name="anchor_section" />
 
-			<number_ct_ability name="strength" source="attributes.strength">
-				<rollable />
-				<rollable_attribute />
+			<number_ct_attribute name="strength" source="attributes.strength">
 				<stat>ST</stat>
 				<anchored to="anchor_section">
 					<top anchor="bottom" relation="relative" offset="15" />
 					<left offset="5" />
 				</anchored>
 				<description textres="ct_label_strength" />
-				<default>0</default>
 				<readonly />
-			</number_ct_ability>
+			</number_ct_attribute>
 			<label_ct_ability name="label_strength">
 				<anchored to="strength" />
 				<static textres="ct_label_strength" />
 			</label_ct_ability>
 
-			<number_ct_ability name="dexterity" source="attributes.dexterity">
-				<rollable />
-				<rollable_attribute />
+			<number_ct_attribute name="dexterity" source="attributes.dexterity">
 				<stat>DX</stat>
 				<anchored to="strength" position="righthigh" offset="15,0" />
 				<description textres="ct_label_dexterity" />
-				<default>0</default>
 				<readonly />
-			</number_ct_ability>
+			</number_ct_attribute>
 			<label_ct_ability name="label_dexterity">
 				<anchored to="dexterity" />
 				<static textres="ct_label_dexterity" />
 			</label_ct_ability>
 
-			<number_ct_ability name="intelligence" source="attributes.intelligence">
-				<rollable />
-				<rollable_attribute />
+			<number_ct_attribute name="intelligence" source="attributes.intelligence">
 				<stat>IQ</stat>
 				<anchored to="dexterity" position="righthigh" offset="15,0" />
 				<description textres="ct_label_intelligence" />
-				<default>0</default>
 				<readonly />
-			</number_ct_ability>
+			</number_ct_attribute>
 			<label_ct_ability name="label_intelligence">
 				<anchored to="intelligence" />
 				<static textres="ct_label_intelligence" />
 			</label_ct_ability>
 
-			<number_ct_ability name="health" source="attributes.health">
-				<rollable />
-				<rollable_attribute />
+			<number_ct_attribute name="health" source="attributes.health">
 				<stat>HT</stat>
 				<anchored to="intelligence" position="righthigh" offset="15,0" />
 				<description textres="ct_label_health" />
-				<default>0</default>
 				<readonly />
-			</number_ct_ability>
+			</number_ct_attribute>
 			<label_ct_ability name="label_health">
 				<anchored to="health" />
 				<static textres="ct_label_health" />
 			</label_ct_ability>
 
-			<number_ct_ability name="will" source="attributes.will">
-				<rollable />
-				<rollable_attribute />
+			<number_ct_attribute name="will" source="attributes.will">
 				<stat>WILL</stat>
 				<anchored to="health" position="righthigh" offset="15,0" />
 				<description textres="ct_label_will" />
-				<default>0</default>
 				<readonly />
-			</number_ct_ability>
+			</number_ct_attribute>
 			<label_ct_ability name="label_will">
 				<anchored to="will" />
 				<static textres="ct_label_will" />
 			</label_ct_ability>
 
-			<number_ct_ability name="perception" source="attributes.perception">
-				<rollable />
-				<rollable_attribute />
+			<number_ct_attribute name="perception" source="attributes.perception">
 				<stat>PER</stat>
 				<anchored to="will" position="righthigh" offset="15,0" />
 				<description textres="ct_label_perception" />
-				<default>0</default>
 				<readonly />
-			</number_ct_ability>
+			</number_ct_attribute>
 			<label_ct_ability name="label_perception">
 				<anchored to="perception" />
 				<static textres="ct_label_perception" />
@@ -118,7 +100,6 @@
 				<anchored to="perception" position="righthigh" offset="15,0" />
 				<description textres="ct_label_hitpoints" />
 				<hideonvalue value="0" />
-				<default>0</default>
 				<readonly />
 			</number_ct_ability>
 			<label_ct_ability name="label_hitpoints">
@@ -130,7 +111,6 @@
 				<anchored to="hitpoints" position="righthigh" offset="15,0" />
 				<description textres="ct_label_fatiguepoints" />
 				<hideonvalue value="0" />
-				<default>0</default>
 				<readonly />
 			</number_ct_ability>
 			<label_ct_ability name="label_fatiguepoints">
@@ -138,33 +118,20 @@
 				<static textres="ct_label_fatiguepoints" />
 			</label_ct_ability>
 
-			<genericcontrol name="spacer">
-				<anchored to="anchor_section" height="10">
-					<top anchor="bottom" relation="relative" />
-					<left />
-					<right />
-				</anchored>
-				<disabled />
-			</genericcontrol>
-
-			<frame_ct_section name="frame_section">
-				<anchored>
-					<left parent="icon_section" anchor="right" offset="0" />
-					<bottom parent="spacer" />
-				</anchored>
-			</frame_ct_section>
+			<spacer_ct_section name="spacer" />
+			<frame_ct_section_content name="frame_section" />
 		</sheetdata>
 	</windowclass>
 
 	<!-- NPC stats section -->
 	<windowclass name="ct_section_stats_npc" copy="ct_section_stats">
 		<sheetdata>
-			<number_ct_ability name="strength"><readonly merge="delete" /></number_ct_ability>
-			<number_ct_ability name="dexterity"><readonly merge="delete" /></number_ct_ability>
-			<number_ct_ability name="intelligence"><readonly merge="delete" /></number_ct_ability>
-			<number_ct_ability name="health"><readonly merge="delete" /></number_ct_ability>
-			<number_ct_ability name="will"><readonly merge="delete" /></number_ct_ability>
-			<number_ct_ability name="perception"><readonly merge="delete" /></number_ct_ability>
+			<number_ct_attribute name="strength"><readonly merge="delete" /></number_ct_attribute>
+			<number_ct_attribute name="dexterity"><readonly merge="delete" /></number_ct_attribute>
+			<number_ct_attribute name="intelligence"><readonly merge="delete" /></number_ct_attribute>
+			<number_ct_attribute name="health"><readonly merge="delete" /></number_ct_attribute>
+			<number_ct_attribute name="will"><readonly merge="delete" /></number_ct_attribute>
+			<number_ct_attribute name="perception"><readonly merge="delete" /></number_ct_attribute>
 			<number_ct_ability name="hitpoints"><readonly merge="delete" /></number_ct_ability>
 			<number_ct_ability name="fatiguepoints"><readonly merge="delete" /></number_ct_ability>
 		</sheetdata>
@@ -217,21 +184,8 @@
 				<static textres="ct_label_health" />
 			</label_ct_ability>
 
-			<genericcontrol name="spacer">
-				<anchored to="anchor_section" height="10">
-					<top anchor="bottom" relation="relative" />
-					<left />
-					<right />
-				</anchored>
-				<disabled />
-			</genericcontrol>
-
-			<frame_ct_section name="frame_section">
-				<anchored>
-					<left parent="icon_section" anchor="right" offset="0" />
-					<bottom parent="spacer" />
-				</anchored>
-			</frame_ct_section>
+			<spacer_ct_section name="spacer" />
+			<frame_ct_section_content name="frame_section" />
 		</sheetdata>
 	</windowclass>
 
@@ -308,7 +262,6 @@
 				<anchored to="anchor_dodge" position="insidetopleft" />
 				<description textres="ct_label_dodge" />
 				<hideonvalue value="0" />
-				<default>0</default>
 				<readonly />
 			</number_ct_ability>
 			<number_ct_defense_aftereffects name="dodge_aftereffects" source="effdodge">
@@ -331,7 +284,6 @@
 				<anchored to="anchor_parry" position="insidetopleft" />
 				<description textres="ct_label_parry" />
 				<hideonvalue value="0" />
-				<default>0</default>
 				<readonly />
 			</number_ct_ability>
 			<number_ct_defense_aftereffects name="parry_aftereffects" source="effparry">
@@ -354,7 +306,6 @@
 				<anchored to="anchor_block" position="insidetopleft" />
 				<description textres="ct_label_block" />
 				<hideonvalue value="0" />
-				<default>0</default>
 				<readonly />
 			</number_ct_ability>
 			<number_ct_defense_aftereffects name="block_aftereffects" source="effblock">
@@ -379,21 +330,8 @@
 				<static textres="ct_label_dr" />
 			</label_ct_ability>
 
-			<genericcontrol name="spacer">
-				<anchored to="anchor_section" height="10">
-					<top anchor="bottom" relation="relative" />
-					<left />
-					<right />
-				</anchored>
-				<disabled />
-			</genericcontrol>
-
-			<frame_ct_section name="frame_section">
-				<anchored>
-					<left parent="icon_section" anchor="right" offset="0" />
-					<bottom parent="spacer" />
-				</anchored>
-			</frame_ct_section>
+			<spacer_ct_section name="spacer" />
+			<frame_ct_section_content name="frame_section" />
 		</sheetdata>
 	</windowclass>
 
@@ -506,9 +444,7 @@
 		<sheetdata>
 			<anchor_content_top />
 			<anchor_content_bottom />
-			<frame_char name="frame">
-				<anchored position="over" />
-			</frame_char>
+			<frame_char_content name="frame" />
 			<list_gurps_configured_steps name="list">
 				<anchored to="contentanchor">
 					<top relation="relative" offset="18" />
@@ -570,7 +506,6 @@
 				<anchored to="anchor_dodge" position="insidetopleft" />
 				<description textres="ct_label_dodge" />
 				<hideonvalue value="0" />
-				<default>0</default>
 			</number_ct_ability>
 			<number_ct_defense_aftereffects name="dodge_aftereffects" source="effdodge">
 				<rollable_dodge />
@@ -592,30 +527,13 @@
 				<static textres="ct_label_dr" />
 			</label_ct_ability>
 
-			<genericcontrol name="spacer">
-				<anchored to="anchor_section" height="10">
-					<top anchor="bottom" relation="relative" />
-					<left />
-					<right />
-				</anchored>
-				<disabled />
-			</genericcontrol>
-
-			<frame_ct_section name="frame_section">
-				<anchored>
-					<left parent="icon_section" anchor="right" offset="0" />
-					<bottom parent="spacer" />
-				</anchored>
-			</frame_ct_section>
+			<spacer_ct_section name="spacer" />
+			<frame_ct_section_content name="frame_section" />
 		</sheetdata>
 	</windowclass>
 
 	<windowclass name="ct_listitem_meleeweapon" copy="common_listitem_meleeweapon">
-		<script>
-			function onInit()
-				self.onLockModeChanged(true);
-			end
-		</script>
+		<script file="ct/scripts/ct_readonly.lua" />
 		<sheetdata>
 			<link_listitem_left name="shortcut" merge="delete" />
 			<string_listitem_right name="tl" merge="delete" />
@@ -649,11 +567,7 @@
 	</windowclass>
 
 	<windowclass name="ct_list_meleeweaponmode" copy="common_list_meleeweaponmode">
-		<script>
-			function onInit()
-				self.onLockModeChanged(true);
-			end
-		</script>
+		<script file="ct/scripts/ct_readonly.lua" />
 		<sheetdata>
 			<list_content_noscroll_top name="list">
 				<class>ct_listitem_meleeweaponmode</class>
@@ -662,11 +576,7 @@
 	</windowclass>
 
 	<windowclass name="ct_listitem_meleeweaponmode" copy="common_listitem_meleeweaponmode">
-		<script>
-			function onInit()
-				self.onLockModeChanged(true);
-			end
-		</script>
+		<script file="ct/scripts/ct_readonly.lua" />
 		<sheetdata>
 			<!-- Details Section -->
 			<sub_content_top name="details">
@@ -675,12 +585,8 @@
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="ct_meleeweaponmode_detail" copy="common_meleeweaponmode_detail">
-		<script>
-			function onInit()
-				self.onLockModeChanged(true);
-			end
-		</script>
+	<windowclass name="ct_meleeweaponmode_detail" copy="common_weaponmode_detail">
+		<script file="ct/scripts/ct_readonly.lua" />
 	</windowclass>
 
 	<windowclass name="ct_listitem_rangedweapon" copy="common_listitem_rangedweapon">
@@ -736,11 +642,7 @@
 	</windowclass>
 
 	<windowclass name="ct_list_rangedweaponmode" copy="common_list_rangedweaponmode">
-		<script>
-			function onInit()
-				self.onLockModeChanged(true);
-			end
-		</script>
+		<script file="ct/scripts/ct_readonly.lua" />
 		<sheetdata>
 			<list_content_noscroll_top name="list">
 				<class>ct_listitem_rangedweaponmode</class>
@@ -764,19 +666,11 @@
 	</windowclass>
 
 	<windowclass name="ct_rangedweaponmode_detail" copy="common_rangedweaponmode_detail">
-		<script>
-			function onInit()
-				self.onLockModeChanged(true);
-			end
-		</script>
+		<script file="ct/scripts/ct_readonly.lua" />
 	</windowclass>
 
 	<windowclass name="ct_list_modifier" copy="common_list_modifier">
-		<script>
-			function onInit()
-				self.onLockModeChanged(true);
-			end
-		</script>
+		<script file="ct/scripts/ct_readonly.lua" />
 		<sheetdata>
 			<list_content_noscroll_alternating_top name="list">
 				<class>ct_listitem_modifier</class>
@@ -785,10 +679,6 @@
 	</windowclass>
 
 	<windowclass name="ct_listitem_modifier" copy="common_listitem_modifier">
-		<script>
-			function onInit()
-				self.onLockModeChanged(true);
-			end
-		</script>
+		<script file="ct/scripts/ct_readonly.lua" />
 	</windowclass>
 </root>

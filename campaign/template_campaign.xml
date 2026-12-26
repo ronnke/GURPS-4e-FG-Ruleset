@@ -154,9 +154,43 @@
 		</button_masterindex_option_view>
 	</template>
 
+	<!-- A dropdown of the choices in a DataCommon table -->
+	<template name="combobox_column_choices">
+		<combobox_columnh>
+			<script>
+				function onInit()
+					if super and super.onInit then
+						super.onInit();
+					end
+					addItems(DataCommon[choicefield[1]]);
+				end
+			</script>
+			<unsorted />
+			<listmaxsize>6</listmaxsize>
+		</combobox_columnh>
+	</template>
+	<template name="combobox_column_recordtype">
+		<combobox_column_choices>
+			<delaykeyupdate />
+			<script>
+				function onValueChanged()
+					window.update();
+				end
+			</script>
+		</combobox_column_choices>
+	</template>
+
 	<template name="sub_content_section_top">
 		<sub_content_framed_groupbox_top>
 		</sub_content_framed_groupbox_top>
+	</template>
+
+	<!-- The add button in a list's header -->
+	<template name="button_iadd_header">
+		<button_iadd>
+			<anchored to="header" position="insidetopright" offset="5,0" />
+			<target>list</target>
+		</button_iadd>
 	</template>
 
 	<!-- Anchors and spacers for listitems -->

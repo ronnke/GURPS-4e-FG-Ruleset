@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="iso-8859-1"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <!--
 	Please see the license.html file included with this distribution for
@@ -6,6 +6,140 @@
 -->
 
 <root>
+	<!-- A framed list. Each copy sets the title, the records and its own columns. -->
+	<windowclass name="common_list_framed">
+		<script>
+			function onInit()
+				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+			end
+			function onLockModeChanged(bReadOnly)
+				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
+			end
+		</script>
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_content_bottom />
+
+			<frame_char_content name="frame" />
+			<label_char_header name="header" />
+			<button_iadd_header name="list_iadd" />
+
+			<list_char_content name="list" />
+			<scrollbar_list name="list_scrollbar" />
+		</sheetdata>
+	</windowclass>
+
+	<!-- Skills, spells, powers and other abilities -->
+	<windowclass name="common_list_ability" copy="common_list_framed">
+		<sheetdata>
+			<anchor_list_content_label_left />
+			<anchor_list_content_label_right />
+			<spacer_list_content_idelete_label_left name="idelete_header" />
+			<spacer_list_content_button_label_left name="spacer_shortcut" />
+
+			<label_list_content_number_right name="label_points">
+				<anchored width="25" />
+				<center />
+				<static textres="char_label_abilities_points" />
+			</label_list_content_number_right>
+			<label_list_content_number_right name="label_level">
+				<anchored width="25" />
+				<center />
+				<static textres="char_label_abilities_level" />
+			</label_list_content_number_right>
+
+			<spacer_list_content_button_label_right name="spacer_modifier" />
+			<spacer_list_content_button_label_right name="spacer_roll" />
+			<spacer_list_content_button_label_right name="spacer_actions" />
+
+			<label_list_content_noframe name="label_name">
+				<center />
+				<static textres="char_label_abilities_name" />
+			</label_list_content_noframe>
+		</sheetdata>
+	</windowclass>
+
+	<windowclass name="common_listitem_ability">
+		<margins control="0,0,0,2" />
+		<script file="campaign/scripts/char_sheet_action_row.lua" />
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_listitem_left_sm />
+			<anchor_listitem_right_sm />
+
+			<button_listitem_idelete_left name="idelete" />
+
+			<button_listitem_isection_right name="imodifier">
+				<state icon="modifiers" tooltipres="char_tooltip_modifiers" merge="resetandadd" />
+				<state icon="modifiers_down" merge="add" />
+				<target>modifiers</target>
+				<tabtarget next="level" prev="button_roll" />
+			</button_listitem_isection_right>
+
+			<button_listitem_rollable_right name="button_roll">
+				<tabtarget next="imodifier" prev="iactions" />
+			</button_listitem_rollable_right>
+
+			<button_sheet_actions name="iactions">
+				<tabtarget next="button_roll" prev="name" />
+			</button_sheet_actions>
+
+			<string_listitem_center name="name">
+				<delaykeyupdate />
+				<tabtarget next="iactions" />
+			</string_listitem_center>
+
+			<spacer_content_top name="spacer_section">
+				<anchored height="20" />
+			</spacer_content_top>
+
+			<!-- Modifiers Section -->
+			<sub_content_section_top name="modifiers">
+				<class>common_list_modifier</class>
+			</sub_content_section_top>
+
+			<sub_content_section_top name="actioneditor">
+				<invisible />
+			</sub_content_section_top>
+			<spacer_content_top name="spacer_bottom" />
+		</sheetdata>
+	</windowclass>
+
+	<!-- Combat tab sections that open and close: weapons and defenses -->
+	<windowclass name="common_list_combat">
+		<script>
+			function onInit()
+				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+			end
+			function onLockModeChanged(bReadOnly)
+				section_toggle.updateAddButton(bReadOnly);
+			end
+		</script>
+		<sheetdata>
+			<anchor_content_top />
+			<anchor_content_bottom />
+
+			<label_combat_section name="header" />
+			<button_combat_section_toggle name="section_toggle" />
+			<button_iadd_header name="list_iadd" />
+
+			<list_content_labeled_alternating_top name="list">
+				<anchored>
+					<left offset="5" />
+					<right offset="-5" />
+				</anchored>
+				<sortby><control>name</control></sortby>
+				<newfocus>name</newfocus>
+			</list_content_labeled_alternating_top>
+
+			<anchor_list_content_label_left />
+			<anchor_list_content_label_right />
+			<spacer_list_content_idelete_label_left name="idelete_header" />
+			<spacer_list_content_link_label_left name="spacer_shortcut" />
+		</sheetdata>
+	</windowclass>
+
+	<!-- Modifiers -->
 	<windowclass name="common_list_modifier">
 		<script>
 			function onInit()
@@ -26,10 +160,7 @@
 				<static textres="char_label_modifier" />
 			</header_content_framed_headersimple>
 
-			<button_iadd name="list_iadd">
-				<anchored to="header" position="insidetopright" offset="5,0" />
-				<target>list</target>
-			</button_iadd>
+			<button_iadd_header name="list_iadd" />
 
 			<list_content_noscroll_alternating_top name="list">
 				<datasource>.modifierlist</datasource>

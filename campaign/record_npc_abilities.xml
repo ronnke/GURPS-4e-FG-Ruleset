@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="iso-8859-1"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <!--
 	Please see the license.html file included with this distribution for
@@ -28,125 +28,56 @@
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="npc_list_abilities">
+	<windowclass name="npc_list_abilities" copy="common_list_ability">
 		<script>
-			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-			end
-			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
-			end
 			function onDrop(_, _, draginfo)
 				return CharDropManager.handleNPCDrop(getDatabaseNode(), draginfo, "abilities", WindowManager.getWindowReadOnlyState(self));
 			end
 		</script>
 		<sheetdata>
-			<anchor_content_top />
-			<anchor_content_bottom />
-
-			<label_charframetop name="header">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="2" postoffset="2" />
-					<left offset="10" />
-					<right offset="-10" />
-				</anchored>
+			<frame_char_content name="frame" merge="delete" />
+			<label_char_header name="header">
 				<static textres="npc_label_abilities" />
 				<icons>char_abilities</icons>
-			</label_charframetop>
+			</label_char_header>
 
-			<button_iadd name="list_iadd">
-				<anchored to="header" position="insidetopright" offset="5,0" />
-				<target>list</target>
-			</button_iadd>
-
-			<list_content_labeled_alternating name="list">
+			<list_char_content name="list">
 				<anchored>
 					<left offset="10" />
 					<right offset="-10" />
-					<bottom offset="-10" />
 				</anchored>
 				<datasource>.abilities.abilitieslist</datasource>
 				<class>npc_listitem_ability</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
-			</list_content_labeled_alternating>
-			<scrollbar_list>
+			</list_char_content>
+			<scrollbar_list name="list_scrollbar">
 				<anchored offset="-10,0" />
 			</scrollbar_list>
 
-			<anchor_list_content_label_left />
-			<anchor_list_content_label_right />
-			<spacer_list_content_idelete_label_left name="idelete_header" />
-
-			<label_list_content_number_right name="label_level">
-				<anchored width="25" />
-				<center />
-				<static textres="char_label_abilities_level" />
-			</label_list_content_number_right>
-
-			<spacer_list_content_button_label_right name="spacer_modifier" />
-			<spacer_list_content_button_label_right name="spacer_roll" />
-			<spacer_list_content_button_label_right name="spacer_actions" />
-
-			<label_list_content_noframe name="label_name">
-				<center />
-				<static textres="char_label_abilities_name" />
-			</label_list_content_noframe>
+			<spacer_list_content_button_label_left name="spacer_shortcut" merge="delete" />
+			<label_list_content_number_right name="label_points" merge="delete" />
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="npc_listitem_ability">
-		<margins control="0,0,0,2" />
-		<script file="campaign/scripts/char_sheet_action_row.lua" />
+	<windowclass name="npc_listitem_ability" copy="common_listitem_ability">
 		<sheetdata>
-			<anchor_content_top />
-			<anchor_listitem_left_sm />
-			<anchor_listitem_right_sm />
-
-			<button_listitem_idelete_left name="idelete" />
-
-			<number_listitem_right name="level">
+			<number_listitem_right name="level" insertbefore="imodifier">
 				<anchored width="25" />
 				<frame mergerule="replace" name="fielddark" offset="5,5,5,5" hidereadonly="true" />
 				<center />
 				<tabtarget prev="imodifier" />
 			</number_listitem_right>
 
-			<button_listitem_isection_right name="imodifier">
-				<state icon="modifiers" tooltipres="char_tooltip_modifiers" merge="resetandadd" />
-				<state icon="modifiers_down" merge="add" />
-				<target>modifiers</target>
-				<tabtarget next="level" prev="button_roll" />
-			</button_listitem_isection_right>
-
 			<button_listitem_rollable_right name="button_roll">
 				<rollable_button_ability />
 				<tooltip textres="npc_tooltip_ability" />
-				<tabtarget next="imodifier" prev="iactions" />
 			</button_listitem_rollable_right>
 
-			<button_sheet_actions name="iactions">
-				<tabtarget next="button_roll" prev="name" />
-			</button_sheet_actions>
-
-			<string_listitem_narrow_center name="name">
-				<delaykeyupdate />
-				<tabtarget next="iactions" />
-			</string_listitem_narrow_center>
-
-			<spacer_content_top name="spacer_section">
-				<anchored height="20" />
-			</spacer_content_top>
-
-			<!-- Modifiers Section -->
-			<sub_content_section_top name="modifiers">
-				<class>common_list_modifier</class>
-			</sub_content_section_top>
-
-			<sub_content_section_top name="actioneditor">
-				<invisible />
-			</sub_content_section_top>
-			<spacer_content_top name="spacer_bottom" />
+			<string_listitem_center name="name">
+				<anchored>
+					<left offset="5" />
+					<right offset="-5" />
+				</anchored>
+			</string_listitem_center>
 		</sheetdata>
 	</windowclass>
 </root>

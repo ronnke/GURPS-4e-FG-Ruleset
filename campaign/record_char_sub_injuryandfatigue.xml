@@ -6,30 +6,16 @@
 -->
 
 <root>
-	<template name="charsheet_sub_injuryandfatigue">
-		<subwindow>
-			<anchored position="insidetopleft" width="220" height="90" />
-			<class>char_header_injuryandfatigue</class>
-			<activate />
-		</subwindow>
-	</template>
-
 	<windowclass name="char_header_injuryandfatigue">
 		<sheetdata>
 			<anchor_content_top />
 
-			<frame_char name="frame">
-				<anchored position="over" />
-			</frame_char>
+			<frame_char_content name="frame" />
 
-			<label_charframetop name="header">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="2" postoffset="7" />
-					<left offset="10" />
-					<right offset="-10" />
-				</anchored>
+			<label_char_header name="header">
+				<anchored><top postoffset="7" /></anchored>
 				<static textres="char_label_combat_injuryandfatigue" />
-			</label_charframetop>
+			</label_char_header>
 
 			<sub_content_top name="defenses">
 				<anchored to="header" position="below">

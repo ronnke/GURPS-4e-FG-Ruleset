@@ -24,6 +24,55 @@ def documents(read):
     return docs
 
 
+def window_classes(docs):
+    """List every definition of each window class. A joined class adds to the one before it."""
+    classes = {}
+    for root in docs:
+        for e in root.findall("windowclass"):
+            if e.get("merge") != "join":
+                classes[e.get("name")] = []
+            classes.setdefault(e.get("name"), []).append(e)
+    return classes
+
+
+def read_window(classes, name):
+    """Return a window with the scripts and controls of the windows it copies, the first copied one first."""
+    window = ET.Element("windowclass", name=name)
+    controls = []
+    for source in classes[name]:
+        if source.get("copy"):
+            base = read_window(classes, source.get("copy"))
+            controls = list(base.find("sheetdata"))
+            window.extend(e for e in base if e.tag != "sheetdata")
+        window.extend(e for e in source if e.tag != "sheetdata")
+        for control in source.findall("sheetdata/*"):
+            names = [c.get("name") for c in controls]
+            key, before = control.get("name"), control.get("insertbefore")
+            if key and key in names:
+                index = names.index(key)
+                inherited = controls[index]
+                if inherited.tag != control.tag:
+                    raise AssertionError(f"{name}: {key} is a {inherited.tag} in the window it copies, not a {control.tag}")
+                if control.get("merge") == "delete":
+                    del controls[index]
+                    continue
+                merged = ET.Element(control.tag, {**inherited.attrib, **control.attrib})
+                changed = {e.tag for e in control}
+                merged.extend([e for e in inherited if e.tag not in changed])
+                merged.extend(control)
+                controls[index] = merged
+            elif control.get("merge") == "delete":
+                raise AssertionError(f"{name}: nothing to delete named {key}")
+            elif before:
+                if before not in names:
+                    raise AssertionError(f"{name}: {key} goes before the missing control {before}")
+                controls.insert(names.index(before), control)
+            else:
+                controls.append(control)
+    ET.SubElement(window, "sheetdata").extend(controls)
+    return window
+
+
 def validate(files, core, compile_lua):
     """Use case-sensitive paths even when checking a Windows checkout."""
     read = files.__getitem__
@@ -80,6 +129,10 @@ def validate(files, core, compile_lua):
                 compile_lua(e.text, path)
                 used_strings.update(literal_strings(e.text))
 
+    windows = window_classes(layers)
+    for root in docs.values():
+        for e in root.findall("windowclass"):
+            read_window(windows, e.get("name"))
     check_rollable_cursors(layers, docs)
 
     for path in files:

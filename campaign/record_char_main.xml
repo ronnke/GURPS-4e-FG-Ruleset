@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="iso-8859-1"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <!-- Please see the license.html file included with this distribution for
 	attribution and copyright information. -->
@@ -66,47 +66,57 @@
 
 			<!-- Attributes -->
 
-			<charsheet_sub_attributes name="attributes">
+			<subwindow name="attributes">
 				<anchored position="insidetopleft" offset="0,75" width="180" height="220" />
+				<class>char_attributes</class>
+				<activate />
 				<tabtarget next="currentattributes" prev="senses" />
-			</charsheet_sub_attributes>
+			</subwindow>
 
 			<!-- Current Attributes -->
 
-			<charsheet_sub_currentattributes name="currentattributes">
+			<subwindow name="currentattributes">
 				<anchored position="insidetopleft" offset="0,295" width="180" height="100" />
+				<class>char_currentattributes</class>
+				<activate />
 				<tabtarget next="secondarycharacteristics" prev="attributes" />
-			</charsheet_sub_currentattributes>
+			</subwindow>
 
 			<!-- Secondary Characteristics -->
 
-			<charsheet_sub_secondarycharacteristics name="secondarycharacteristics">
+			<subwindow name="secondarycharacteristics">
 				<anchored position="insidetopleft" offset="180,75" height="100">
 					<right />
 				</anchored>
+				<class>char_secondarycharacteristics</class>
+				<activate />
 				<tabtarget next="encumbrance" prev="currentattributes" />
-			</charsheet_sub_secondarycharacteristics>
+			</subwindow>
 
 			<!-- Languages -->
 
-			<charsheet_sub_languages name="languages">
+			<subwindow name="languages">
 				<anchored position="insidetopleft" offset="0,395">
 					<right anchor="center" offset="60" />
 					<bottom />
 				</anchored>
+				<class>charsheet_languages_list</class>
+				<activate />
 				<tabtarget next="culturalfamiliarities" prev="misc" />
-			</charsheet_sub_languages>
+			</subwindow>
 
 			<!-- Cultural Familiarity -->
 
-			<charsheet_sub_culturalfamiliarities name="culturalfamiliarities">
+			<subwindow name="culturalfamiliarities">
 				<anchored position="insidetopleft" offset="0,395">
 					<left anchor="center" offset="60" />
 					<right />
 					<bottom />
 				</anchored>
+				<class>charsheet_culturalfamiliarities_list</class>
+				<activate />
 				<tabtarget prev="languages" />
-			</charsheet_sub_culturalfamiliarities>
+			</subwindow>
 
 			<!-- Tabs -->
 

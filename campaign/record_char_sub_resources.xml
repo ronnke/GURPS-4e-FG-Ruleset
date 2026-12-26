@@ -6,55 +6,19 @@
 -->
 
 <root>
-	<windowclass name="charsheet_sub_resources">
-		<script>
-			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-			end
-			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
-			end
-		</script>
+	<windowclass name="charsheet_sub_resources" copy="common_list_framed">
 		<sheetdata>
-			<anchor_content_top />
-			<anchor_content_bottom />
-
-			<frame_char name="frame">
-				<anchored position="over" />
-			</frame_char>
-
-			<label_charframetop name="header">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="25" postoffset="2" />
-					<left offset="10" />
-					<right offset="-10" />
-				</anchored>
+			<label_char_header name="header">
+				<anchored><top offset="25" /></anchored>
 				<static textres="char_label_resources" />
-			</label_charframetop>
-
-			<button_iadd name="list_iadd">
-				<anchored to="header" position="insidetopright" offset="5,0" />
-				<target>list</target>
-			</button_iadd>
+			</label_char_header>
 
 			<!-- Resources -->
-			<list_content_alternating name="list">
-				<anchored>
-					<top offset="5" />
-					<left offset="15" />
-					<right offset="-15" />
-					<bottom offset="-10" />
-				</anchored>
+			<list_char_content name="list">
+				<anchored><top offset="5" /></anchored>
 				<datasource>.traits.resourcelist</datasource>
 				<class>char_resource</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
-			</list_content_alternating>
-			<scrollbar_list />
-
-			<anchor_list_content_label_left />
-			<anchor_list_content_label_right />
-			<spacer_list_content_idelete_label_left name="idelete_header" />
+			</list_char_content>
 		</sheetdata>
 	</windowclass>
 

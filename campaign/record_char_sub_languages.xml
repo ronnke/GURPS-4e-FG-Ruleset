@@ -6,59 +6,18 @@
 -->
 
 <root>
-	<template name="charsheet_sub_languages">
-		<subwindow name="content">
-			<anchored position="insidetopleft" offset="0,0,0,0" />
-			<class>charsheet_languages_list</class>
-			<activate />
-		</subwindow>
-	</template>
-
 	<!-- Languages -->
 
-	<windowclass name="charsheet_languages_list">
-		<script>
-			function onInit()
-				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
-			end
-			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
-			end
-		</script>
+	<windowclass name="charsheet_languages_list" copy="common_list_framed">
 		<sheetdata>
-			<anchor_content_top />
-			<anchor_content_bottom />
-
-			<frame_char name="frame">
-				<anchored position="over" />
-			</frame_char>
-
-			<label_charframetop name="header">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="2" postoffset="2" />
-					<left offset="10" />
-					<right offset="-10" />
-				</anchored>
+			<label_char_header name="header">
 				<static textres="char_label_languages" />
-			</label_charframetop>
+			</label_char_header>
 
-			<button_iadd name="list_iadd">
-				<anchored to="header" position="insidetopright" offset="5,0" />
-				<target>list</target>
-			</button_iadd>
-
-			<list_content_labeled_alternating name="list">
-				<anchored>
-					<left offset="15" />
-					<right offset="-15" />
-					<bottom offset="-10" />
-				</anchored>
+			<list_char_content name="list">
 				<datasource>.traits.languagelist</datasource>
 				<class>char_language</class>
-				<sortby><control>name</control></sortby>
-				<newfocus>name</newfocus>
-			</list_content_labeled_alternating>
-			<scrollbar_list />
+			</list_char_content>
 
 			<anchor_list_content_label_left />
 			<anchor_list_content_label_right />

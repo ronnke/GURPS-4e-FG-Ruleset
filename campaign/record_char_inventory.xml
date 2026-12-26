@@ -102,21 +102,14 @@
 		<sheetdata>
 			<anchor_content_top />
 
-			<label_charframetop name="header">
-				<anchored to="contentanchor" height="20">
-					<top relation="relative" offset="2" postoffset="2" />
-					<left offset="10" />
-					<right offset="-10" />
-				</anchored>
+			<label_char_header name="header">
 				<icons>char_inventory</icons>
 				<static textres="char_label_inventory" />
-			</label_charframetop>
+			</label_char_header>
 
-			<button_iadd name="list_iadd">
-				<anchored to="header" position="insidetopright" offset="5,0" />
-				<target>list</target>
+			<button_iadd_header name="list_iadd">
 				<recordtype>item</recordtype>
-			</button_iadd>
+			</button_iadd_header>
 
 			<list_content_labeled_alternating_top name="list">
 				<datasource>.inventorylist</datasource>
