@@ -100,7 +100,8 @@ function actionDrag(draginfo)
 end
 
 function updateDisplay()
-	if not condition then
+	-- Removing another step can close the linked row before this runs
+	if not condition or not WindowManager.getTopWindow(self) then
 		return;
 	end
 	local node = getDatabaseNode();

@@ -244,7 +244,7 @@ print("PASS deferred party member keeps the shared modifier")
 local locked = false
 local topClass = "charsheet"
 WindowManager = {
-	getTopWindow = function() return {getClass = function() return topClass end} end,
+	getTopWindow = function() return topClass and {getClass = function() return topClass end} end,
 	getWindowReadOnlyState = function() return locked end,
 	getReadOnlyState = function() return locked end,
 	callSafeControlsSetVisible = function(w, names, visible)
@@ -1593,7 +1593,17 @@ do
 		row.onInit()
 		assert(row.run.visible and row.run.after=="isteps" and row.abilityroll.visible)
 		assert(row.abilityroll.after=="run" and row.icons.after=="abilityroll")
+		-- Fantasy Grounds still calls a closed row's handlers for the change that closed it.
+		local removed = watches[link.path..".gurpsactions:onChildDeleted"]
 		row.onClose()
+		topClass = nil
+		local closedFilters = filters
+		removed()
+		assert(filters==closedFilters and row.run.visible, "updated a closed row")
+		fields.expression.left = nil
+		fields.updateDisplay()
+		assert(not fields.expression.left, "updated a step on a closed row")
+		print("PASS removing the last step of a linked action leaves its closed row alone")
 		row.isteps, row.editor, source = oldArrow, oldEditor, oldSource
 		topClass = "charsheet"
 		traits.showincombat=0

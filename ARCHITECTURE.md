@@ -250,6 +250,7 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 **Database and handlers**
 
 - Never start a database path component with a digit. Fantasy Grounds renames it on save.
+- A database event can still call the handlers of a window that another handler for the same event has just closed. `WindowManager.getTopWindow` returns nothing for that window, so a handler that needs the outer window must check for it.
 - Register one database handler per path and event in each manager. Put both updates in it if a change needs two.
 - CoreRPG keeps the roll handler it was given in `onInit`. Wrapping it later needs a new registration.
 - A field on another player's sheet or in `partyinformation` is shared data. Never put private values there.

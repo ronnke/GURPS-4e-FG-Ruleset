@@ -46,6 +46,10 @@ function updateName()
 end
 
 function updateRun()
+	-- Removing the last configured step closes a linked row before this runs
+	if not WindowManager.getTopWindow(self) then
+		return;
+	end
 	if AbilityActionManager.isTrackerAction(self) then
 		icons.applyFilter();
 		if editor.subwindow then
