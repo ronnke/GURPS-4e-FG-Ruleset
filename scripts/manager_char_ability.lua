@@ -78,23 +78,17 @@ function initAbilityNames()
 	end
 end
 
-local function defaultsAffected(sDefaults, sOldName, sNewName)
-	if not sOldName then
-		return true;
-	end
-	for _,sName in ipairs(CharAbilityManager.parseAbilityDefaultNames(sDefaults)) do
-		if sName == sOldName or sName == sNewName then
-			return true;
-		end
-	end
-	return false;
+local function hasDefault(sDefaults, sName)
+	return sName and sDefaults:find(sName, 1, true)
+			and StringManager.contains(CharAbilityManager.parseAbilityDefaultNames(sDefaults), sName);
 end
 
 local function updateDefaults(nodeAbilities, nodeChanged, sOldName, sNewName)
 	for _,sList in ipairs(_tAbilityLists) do
 		for _,nodeAbility in ipairs(DB.getChildList(nodeAbilities, sList)) do
 			local sDefaults = DB.getValue(nodeAbility, "defaults", "");
-			if nodeAbility ~= nodeChanged and sDefaults ~= "" and defaultsAffected(sDefaults, sOldName, sNewName) then
+			if nodeAbility ~= nodeChanged and sDefaults ~= ""
+					and (not sOldName or hasDefault(sDefaults, sOldName) or hasDefault(sDefaults, sNewName)) then
 				CharAbilityManager.reconcileAbility(nodeAbility);
 			end
 		end
@@ -312,42 +306,55 @@ local function isTechnique(nodeAbility)
 	return (tType ~= nil) and (tType.basis == TECHNIQUE_BASIS);
 end
 
-local function parseAbilityDefaults(nodeActor, sDefaults)
-	local tStats = {};
-	if not nodeActor or not sDefaults then
-		return tStats;
-	end
-
-	local bRequiresPoints = ActorManager.isPC(nodeActor);
-	for _,sDefault in ipairs(StringManager.split(sDefaults, ",", true)) do
-		local tDefault = parseAbilityExpression(sDefault);
-		if tDefault then
-			if tDefault.name == "None" then
-				return {};
-			end
-
-			local tStat = ActorManagerGURPS4e.getStat(nodeActor, tDefault.name);
-			if tStat and tStat.level then
-				local bAttribute = (tStat.statType == "attribute");
-				if bAttribute or not bRequiresPoints or (getTotalPoints(tStat.node) > 0) or isTechnique(tStat.node) then
-					local nLevel = bAttribute and math.min(tStat.level, CharAbilityManager.ATTRIBUTE_DEFAULT_MAX) or tStat.level;
-					tDefault.level = nLevel + (tDefault.modifier or 0);
-					tStat.defaultInfo = tDefault;
-					tStats[sDefault] = tStat;
-				end
-			end
+-- Follows the defaults that the ability's level builds on
+local function isBasedOnAbility(rActor, tStat, sNameToFind)
+	local tVisited = {};
+	while tStat do
+		if tStat.name == sNameToFind then
+			return true;
 		end
+		if tVisited[tStat.name] or not tStat.basis or (tStat.basis == CharAbilityManager.DEFAULT_BASIS_NAME) then
+			return false;
+		end
+		tVisited[tStat.name] = true;
+		tStat = ActorManagerGURPS4e.getStat(rActor, tStat.basis);
 	end
-	return tStats;
+	return false;
 end
 
-local function getBestDefaultStat(nodeChar, sName, sDefaults)
-	local nBest, tBest = 0, nil;
-	local tStats = parseAbilityDefaults(nodeChar, sDefaults);
+local function getDefaultLevel(tStat, nModifier, bRequiresPoints)
+	if tStat.statType == "attribute" then
+		return math.min(tStat.level, CharAbilityManager.ATTRIBUTE_DEFAULT_MAX) + nModifier;
+	end
+	if bRequiresPoints and (getTotalPoints(tStat.node) <= 0) and not isTechnique(tStat.node) then
+		return 0;
+	end
+	return tStat.level + nModifier;
+end
+
+local function getBestDefaultStat(vActor, sName, sDefaults)
+	local tNames, tModifiers = {}, {};
 	for _,sDefault in ipairs(StringManager.split(sDefaults or "", ",", true)) do
-		local tStat = tStats[sDefault];
-		if tStat and (tStat.defaultInfo.level > nBest) and not CharAbilityManager.isBasedOnAbility(nodeChar, tStat.name, sName) then
-			nBest, tBest = tStat.defaultInfo.level, tStat;
+		local sDefaultName, nModifier = CharAbilityManager.splitAbilityModifier(sDefault);
+		if sDefaultName == "None" then
+			return 0, nil;
+		end
+		table.insert(tNames, sDefaultName);
+		table.insert(tModifiers, nModifier or 0);
+	end
+	if #tNames == 0 then
+		return 0, nil;
+	end
+
+	local rActor = ActorManager.resolveActor(vActor);
+	local bRequiresPoints = ActorManager.isPC(rActor);
+	local tStats = ActorManagerGURPS4e.getStats(rActor, tNames);
+	local nBest, tBest = 0, nil;
+	for i,sDefaultName in ipairs(tNames) do
+		local tStat = tStats[sDefaultName];
+		local nLevel = tStat and getDefaultLevel(tStat, tModifiers[i], bRequiresPoints) or 0;
+		if (nLevel > nBest) and not isBasedOnAbility(rActor, tStat, sName) then
+			nBest, tBest = nLevel, tStat;
 		end
 	end
 	return nBest, tBest;
@@ -381,27 +388,6 @@ end
 
 function getAbilityAttribute(nodeAbility)
 	return CharAbilityManager.getStatAttribute({ node = nodeAbility });
-end
-
-function isBasedOnAbility(nodeChar, sName, sNameToFind, tVisited)
-	if not nodeChar or ((sName or "") == "") or ((sNameToFind or "") == "") then
-		return false;
-	end
-	if sName == sNameToFind then
-		return true;
-	end
-
-	tVisited = tVisited or {};
-	if tVisited[sName] then
-		return false;
-	end
-	tVisited[sName] = true;
-
-	local tStat = ActorManagerGURPS4e.getStat(nodeChar, sName);
-	if not tStat or (tStat.statType == "attribute") or not tStat.basis or (tStat.basis == CharAbilityManager.DEFAULT_BASIS_NAME) then
-		return false;
-	end
-	return CharAbilityManager.isBasedOnAbility(nodeChar, tStat.basis, sNameToFind, tVisited);
 end
 
 --
@@ -528,7 +514,8 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 		return nil;
 	end
 
-	local nDefault, sDefaultBasis = CharAbilityManager.getBestDefault(nodeChar, tName.name, sDefaults);
+	local rActor = ActorManager.resolveActor(nodeChar);
+	local nDefault, sDefaultBasis = CharAbilityManager.getBestDefault(rActor, tName.name, sDefaults);
 	local nLevel, sRelative, bUsesDefault = nLevelAdj, "", false;
 	if tType.basis == TECHNIQUE_BASIS then
 		if nDefault > 0 then
@@ -536,7 +523,7 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 			bUsesDefault = true;
 		end
 	else
-		local tBaseStat = ActorManagerGURPS4e.getStat(nodeChar, tType.basis);
+		local tBaseStat = ActorManagerGURPS4e.getStat(rActor, tType.basis);
 		if tBaseStat and not tName.wild then
 			nLevel, sRelative, bUsesDefault = getSkillLevel(tType, tBaseStat.level, nPoints, nDefault, nLevelAdj);
 		elseif tBaseStat and (tBaseStat.statType == "attribute") then

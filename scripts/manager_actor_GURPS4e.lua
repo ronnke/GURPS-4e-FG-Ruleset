@@ -36,15 +36,19 @@ HALF_MOVE_DODGE_EFFECT_TEXT = "Half Move & Dodge; MOVE: /2 [up]; DEF(dodge): /2 
 LOW_FATIGUE_EFFECT = "Fatigued";
 LOW_FATIGUE_EFFECT_TEXT = "Fatigued; ST: /2 [up]";
 
+local MIN_STAT_NAME_LENGTH = 2;
+
 local _tAttributeNames = { ["st"] = "strength", ["dx"] = "dexterity", ["iq"] = "intelligence", ["ht"] = "health", ["per"] = "perception" };
-local _tPCAbilityLists = {
-	{ sList = "abilities.skilllist", sStatType = "skill" },
-	{ sList = "abilities.spelllist", sStatType = "spell" },
-	{ sList = "abilities.powerlist", sStatType = "power" },
-	{ sList = "abilities.otherlist", sStatType = "ability" },
-};
-local _tNPCAbilityLists = {
-	{ sList = "abilities.abilitieslist", sStatType = "ability" },
+local _tAbilityLists = {
+	["charsheet"] = {
+		{ sList = "abilities.skilllist", sStatType = "skill" },
+		{ sList = "abilities.spelllist", sStatType = "spell" },
+		{ sList = "abilities.powerlist", sStatType = "power" },
+		{ sList = "abilities.otherlist", sStatType = "ability" },
+	},
+	["npc"] = {
+		{ sList = "abilities.abilitieslist", sStatType = "ability" },
+	},
 };
 
 local _bApplyingMove = false;
@@ -456,67 +460,61 @@ end
 -- Attributes and abilities by name
 --
 
-function getStat(rActor, sName)
-	local nodeActor = ActorManager.getCreatureNode(rActor);
-	if not nodeActor or not sName or (#sName < 2) then
-		return nil;
-	end
-
-	local tAbilityLists;
-	if ActorManager.isPC(rActor) then
-		tAbilityLists = _tPCAbilityLists;
-	elseif ActorManager.isRecordType(rActor, "npc") then
-		tAbilityLists = _tNPCAbilityLists;
-	else
-		return nil;
-	end
-
-	local tStat = ActorManagerGURPS4e.getAttributeStatFromList(DB.getChild(nodeActor, "attributes"), sName);
-	if tStat then
-		return tStat;
-	end
-	for _,tList in ipairs(tAbilityLists) do
-		tStat = ActorManagerGURPS4e.getAbilityStatFromList(DB.getChild(nodeActor, tList.sList), sName, tList.sStatType);
-		if tStat then
-			return tStat;
-		end
-	end
-	return nil;
-end
-
-function getAttributeStatFromList(nodeAttributes, sName)
-	if not nodeAttributes then
-		return nil;
-	end
-
+local function getAttributeStat(nodeActor, sName)
 	local sAttribute = StringManager.trim(sName:lower());
 	sAttribute = _tAttributeNames[sAttribute] or sAttribute;
-	if not DB.getChild(nodeAttributes, sAttribute) then
+	local nodeAttribute = DB.getChild(nodeActor, "attributes." .. sAttribute);
+	if not nodeAttribute then
 		return nil;
 	end
-
-	return {
-		name = sAttribute,
-		statType = "attribute",
-		level = DB.getValue(nodeAttributes, sAttribute, 0),
-	};
+	return { name = sAttribute, statType = "attribute", level = DB.getValue(nodeAttribute, "", 0) };
 end
 
-function getAbilityStatFromList(nodeList, sName, sStatType)
-	if not nodeList then
-		return nil;
-	end
-
-	for _,nodeAbility in ipairs(DB.getChildList(nodeList)) do
-		if DB.getValue(nodeAbility, "name", "") == sName then
-			return {
-				node = nodeAbility,
-				name = sName,
-				statType = sStatType,
-				level = DB.getValue(nodeAbility, "level", 0),
-				basis = DB.getValue(nodeAbility, "basis", CharAbilityManager.DEFAULT_BASIS_NAME),
-			};
+-- Clears each name it finds from tNames
+local function addAbilityStats(tStats, nodeActor, tAbilityLists, tNames)
+	for _,tList in ipairs(tAbilityLists) do
+		for _,nodeAbility in ipairs(DB.getChildList(nodeActor, tList.sList)) do
+			local sName = DB.getValue(nodeAbility, "name", "");
+			if tNames[sName] then
+				tStats[sName] = {
+					node = nodeAbility,
+					name = sName,
+					statType = tList.sStatType,
+					level = DB.getValue(nodeAbility, "level", 0),
+					basis = DB.getValue(nodeAbility, "basis", CharAbilityManager.DEFAULT_BASIS_NAME),
+				};
+				tNames[sName] = nil;
+				if not next(tNames) then
+					return;
+				end
+			end
 		end
 	end
-	return nil;
+end
+
+function getStat(v, sName)
+	return ActorManagerGURPS4e.getStats(v, { sName })[sName];
+end
+
+-- Finds several names in one pass over the character's abilities
+function getStats(v, tNames)
+	local tStats = {};
+	local rActor = ActorManager.resolveActor(v);
+	local nodeActor = ActorManager.getCreatureNode(rActor);
+	local tAbilityLists = rActor and _tAbilityLists[rActor.sType];
+	if not nodeActor or not tAbilityLists then
+		return tStats;
+	end
+
+	local tAbilityNames = {};
+	for _,sName in ipairs(tNames) do
+		if #sName >= MIN_STAT_NAME_LENGTH then
+			tStats[sName] = getAttributeStat(nodeActor, sName);
+			tAbilityNames[sName] = not tStats[sName] or nil;
+		end
+	end
+	if next(tAbilityNames) then
+		addAbilityStats(tStats, nodeActor, tAbilityLists, tAbilityNames);
+	end
+	return tStats;
 end

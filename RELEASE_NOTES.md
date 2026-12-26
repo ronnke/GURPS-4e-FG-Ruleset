@@ -205,6 +205,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Skills, powers and other abilities that default to an attribute or another ability recalculate when it changes, including when it gains or loses its first point. A skill whose points are adjusted down to 0 no longer gives a default (B173).
 - A technique can default to another technique that is itself at default, as Finger Lock does from Arm Lock (B232).
 - The points of a skill, spell, power or other ability can no longer go below 0 on the character sheet.
+- Changing an attribute or adding a skill is faster on a character with many skills.
 - Points spent on a skill count from its best default, whether that comes from an attribute or a skill, and never lower it (B173).
 - Characters from older versions keep their power levels, and the levels of skills and spells without a usable type, when their points change.
 - Library skills, powers and other abilities dropped on an NPC use their defaults, including the NPC's own abilities. Techniques no longer arrive at level 0.

@@ -19,8 +19,19 @@ end
 -- Built-in effects
 --
 
-local function getSignature(nodeEffect)
-	local rEffect = EffectManager.getEffect(nodeEffect);
+local function getPresetEffect(tPreset)
+	return {
+		sName = tPreset.sName,
+		nDuration = tPreset.nDuration or 0,
+		sUnits = "",
+		sExpiration = tPreset.sExpiration or "",
+		sInitSource = "target",
+		sApply = tPreset.sApply or "",
+		nGMOnly = 0,
+	};
+end
+
+local function getSignature(rEffect)
 	local tValues = {};
 	for _,sVar in ipairs(_tEffectVars) do
 		table.insert(tValues, tostring(rEffect[sVar]));
@@ -39,17 +50,11 @@ local function clearEffect(nodeEffect)
 	end
 end
 
-local function writeEffect(nodeEffect, sKey, tPreset)
+local function writeEffect(nodeEffect, sKey, rEffect)
 	clearEffect(nodeEffect);
-	EffectManager.setEffect(nodeEffect, {
-		sName = tPreset.sName,
-		nDuration = tPreset.nDuration,
-		sExpiration = tPreset.sExpiration,
-		sApply = tPreset.sApply,
-		sInitSource = "target",
-	});
+	EffectManager.setEffect(nodeEffect, rEffect);
 	DB.setValue(nodeEffect, FIELD_KEY, "string", sKey);
-	DB.setValue(nodeEffect, FIELD_SIGNATURE, "string", getSignature(nodeEffect));
+	DB.setValue(nodeEffect, FIELD_SIGNATURE, "string", getSignature(EffectManager.getEffect(nodeEffect)));
 end
 
 local function releaseChangedEffects()
@@ -57,7 +62,7 @@ local function releaseChangedEffects()
 	for _,nodeEffect in ipairs(DB.getChildList(EFFECT_LIST)) do
 		local sKey = DB.getValue(nodeEffect, FIELD_KEY, "");
 		if sKey ~= "" then
-			if tUnchanged[sKey] or (getSignature(nodeEffect) ~= DB.getValue(nodeEffect, FIELD_SIGNATURE, "")) then
+			if tUnchanged[sKey] or (getSignature(EffectManager.getEffect(nodeEffect)) ~= DB.getValue(nodeEffect, FIELD_SIGNATURE, "")) then
 				releaseEffect(nodeEffect);
 			else
 				tUnchanged[sKey] = nodeEffect;
@@ -76,6 +81,9 @@ function refreshEffects()
 		end
 	end
 	for sKey,tPreset in pairs(tPresets) do
-		writeEffect(tUnchanged[sKey] or DB.createChild(EFFECT_LIST), sKey, tPreset);
+		local nodeEffect, rEffect = tUnchanged[sKey], getPresetEffect(tPreset);
+		if not nodeEffect or (getSignature(rEffect) ~= DB.getValue(nodeEffect, FIELD_SIGNATURE, "")) then
+			writeEffect(nodeEffect or DB.createChild(EFFECT_LIST), sKey, rEffect);
+		end
 	end
 end

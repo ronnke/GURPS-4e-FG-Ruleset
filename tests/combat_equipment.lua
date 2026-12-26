@@ -630,6 +630,7 @@ assert(not next(watched))
 print("PASS pending parries follow equipment changes and reject stale selections")
 
 do
+	pc.sType = "charsheet"
 	local skill = DB.createChild(pc, "abilities.skilllist.id-001")
 	skill.name, skill.level = "Spear", 14
 	local field = DB.createChild(skill, "level")

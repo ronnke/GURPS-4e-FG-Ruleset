@@ -66,9 +66,7 @@ local function delete(node)
 end
 
 Session = { IsHost = true }
-ActorManager.isPC = function(node) return node.path:match("^charsheet") ~= nil end
-ActorManager.isRecordType = function(node, kind) return node.path:match("^" .. kind) ~= nil end
-ActorManager.getCreatureNode = function(node) return node end
+ActorManager.resolveActor = function(v) return v.sType and v or { sType = v.path:match("^%a+"), sCreatureNode = v.path } end
 CombatManager.resolveNode = function(node) return node end
 resolve("charsheet", nil, true)
 local function start(manager)
@@ -118,6 +116,17 @@ do
 	print("PASS techniques follow two-letter base skills")
 	expect(manual, 14)
 	print("PASS attribute changes refresh abilities that default to the attribute and leave manual levels alone")
+
+	local getValue, reads = DB.getValue, 0
+	DB.getValue = function(node, path, ...)
+		if path == "name" then reads = reads + 1 end
+		return getValue(node, path, ...)
+	end
+	DB.setValue(named, "defaults", "string", "Judo-1, Boxing-2, Brawling-3, TK-1, Karate-4, DX-3")
+	DB.getValue = getValue
+	expect(named, 14)
+	assert(reads < 20, "the names of the 8 abilities were read again for each default: " .. reads)
+	print("PASS the defaults of an ability are found in one pass over the character's abilities")
 end
 
 do
