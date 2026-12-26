@@ -414,7 +414,7 @@ local function getContext(nodeAction)
 end
 
 local function findNamedRoll(rActor, sText, bSkillOnly)
-	local sTag = not bSkillOnly and EffectManagerGURPS4e.getAttributeTag(sText);
+	local sTag = not bSkillOnly and EffectQueryManagerGURPS4e.getAttributeTag(sText);
 	if sTag then
 		return "attribute", sTag;
 	end
@@ -460,9 +460,9 @@ function getSelectedCheck(rActor, sList, sRef)
 		return;
 	end
 	if sList == "attribute" then
-		local sTag = EffectManagerGURPS4e.getAttributeTag(sRef);
+		local sTag = EffectQueryManagerGURPS4e.getAttributeTag(sRef);
 		if sTag then
-			return ActionAbility.getRoll("ATTRIBUTE", sTag, EffectManagerGURPS4e.getAttributeScore(nodeSheet, sTag));
+			return ActionAbility.getRoll("ATTRIBUTE", sTag, EffectAmountManager.getAttributeScore(nodeSheet, sTag));
 		end
 		return;
 	end

@@ -149,7 +149,7 @@ local rolls = {
 		ActionInitiative.modRoll(a, nil, roll)
 		return roll.nMod .. (roll.sDiceWork or "")
 	end},
-	{"Move", function(a) return (g.getEffectMove(a, "6")) end},
+	{"Move", function(a) return (EffectQueryManagerGURPS4e.getEffectMove(a, "6")) end},
 	{"sword damage", damage("melee", "Broadsword", "Swung", "cut")}, {"pistol damage", damage("ranged", "Auto Pistol, 9mm", "Aimed", "pi")},
 	{"fire damage", damage(nil, "Flame", nil, "burn")},
 	{"cut torso", hit("cut", "Torso", "melee", "Broadsword", "Swung")}, {"silver torso", hit("cut silver", "Torso", "melee")},

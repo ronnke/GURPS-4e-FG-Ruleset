@@ -65,7 +65,7 @@ function applyEffects(rSource, rTarget, rRoll)
 
 	if sKind == "ATTRIBUTE" then
 		table.insert(tDescriptors, rRoll.sTargetDesc);
-		local sTag = EffectManagerGURPS4e.getAttributeTag(rRoll.sTargetDesc);
+		local sTag = EffectQueryManagerGURPS4e.getAttributeTag(rRoll.sTargetDesc);
 		if sTag then
 			table.insert(tTags, sTag);
 		end

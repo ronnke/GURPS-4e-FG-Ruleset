@@ -206,7 +206,7 @@ function matchesCheck(sAbility, sCheckLabel, rRoll)
 	if sAbility then
 		return rRoll.sAbilityNode == sAbility and rRoll.sKind ~= "RELATIVE SKILL";
 	end
-	return rRoll.sKind == "ATTRIBUTE" and EffectManagerGURPS4e.getAttributeTag(rRoll.sTargetDesc) == sCheckLabel;
+	return rRoll.sKind == "ATTRIBUTE" and EffectQueryManagerGURPS4e.getAttributeTag(rRoll.sTargetDesc) == sCheckLabel;
 end
 
 function isFixedNumber(sAbility, sCheckLabel)

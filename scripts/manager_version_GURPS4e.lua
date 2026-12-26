@@ -608,7 +608,7 @@ function convertEffects11()
 		if DB.getValue(nodeEffect, "duration", 0) ~= 0 then
 			return;
 		end
-		if not EffectManagerGURPS4e.isCountDownExpiration(DB.getValue(nodeEffect, "expiration", "")) then
+		if not EffectDurationManager.isCountDownExpiration(DB.getValue(nodeEffect, "expiration", "")) then
 			return;
 		end
 		DB.setValue(nodeEffect, "expiration", "string", EffectManagerGURPS4e.EXPIRATION_PERM);

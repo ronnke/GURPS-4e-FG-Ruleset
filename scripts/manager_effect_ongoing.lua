@@ -84,7 +84,7 @@ local function getDueParts(rActor, nodeEffect, sTiming, rTarget)
 	local tCheckData = { rActor = rActor, rTarget = rTarget };
 	for _,tCompData in ipairs(EffectQueryManager.getActiveEffectCompsData(rActor, nodeEffect, tCheckData)) do
 		if (tCompData.sTiming == sTiming) and not tCompData.bUnresolved and
-				EffectManagerGURPS4e.checkPartCondition(tCompData, EffectIndexManager.getEffectData(nodeEffect), tCheckData) then
+				EffectQueryManagerGURPS4e.checkPartCondition(tCompData, EffectIndexManager.getEffectData(nodeEffect), tCheckData) then
 			table.insert(tParts, tCompData);
 		end
 	end
@@ -247,7 +247,7 @@ local function rollTotals(tAction, tParts, fnDone)
 	_tPendingTotals[sPending] = tPending;
 	for nPart,tPart in ipairs(tParts) do
 		if #tPart.dice > 0 then
-			EffectManagerGURPS4e.throwEffectDice(tAction.rActor, { dice = tPart.dice, original = tPart.sText }, tPart.mod, {
+			EffectOngoingManager.throwEffectDice(tAction.rActor, { dice = tPart.dice, original = tPart.sText }, tPart.mod, {
 				sEffectRoll = EffectManagerGURPS4e.EFFECTDICE_PART,
 				sPending = sPending,
 				nPart = nPart,
@@ -317,7 +317,7 @@ function throwEffectDice(rTarget, tCompData, nMod, tRoll)
 		rRoll[k] = v;
 	end
 	rRoll.bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(nil, rTarget,
-		rRoll.bPrivateResult or EffectManagerGURPS4e.isEffectCompSecret(tCompData));
+		rRoll.bPrivateResult or EffectOngoingManager.isEffectCompSecret(tCompData));
 	rRoll.bSecret = rRoll.bPrivateResult or rRoll.bSecret;
 	DiceRollManager.addRollEffectDice(nil, rRoll, tCompData.dice, {});
 	ActionsManager.actionDirect(nil, "effectdice", { rRoll }, rTarget);
@@ -339,7 +339,7 @@ function onEffectDiceRoll(_, rTarget, rRoll)
 	RollPresentationManager.present("effect dice", outputEffectDiceMessage, rTarget, rRoll, bPrivateResult);
 
 	if rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_HIT then
-		EffectManagerGURPS4e.storeHitEffectDice(rRoll.sDamageNode or "", rRoll.sEffectKey or "", nTotal, rRoll.sEffectAttempt);
+		EffectOngoingManager.storeHitEffectDice(rRoll.sDamageNode or "", rRoll.sEffectKey or "", nTotal, rRoll.sEffectAttempt);
 	elseif rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_PART then
 		storePartTotal(rRoll.sPending or "", tonumber(rRoll.nPart) or 0, nTotal);
 	end
@@ -389,7 +389,7 @@ function getHitEffectDiceTotal(nodeDamage, tDiceComps)
 	local nTotal = 0;
 	local tMissing;
 	for _,tComp in ipairs(tDiceComps or {}) do
-		local sKey = EffectManagerGURPS4e.getEffectCompKey(tComp);
+		local sKey = EffectOngoingManager.getEffectCompKey(tComp);
 		local nRoll = getStoredEffectDice(nodeDamage, sKey);
 		if nRoll then
 			nTotal = nTotal + nRoll;
@@ -410,12 +410,12 @@ function requestHitEffectDice(nodeDamage, rTarget, tMissing)
 	local tPools = InjuryManager.getInjuryPools(DB.getValue(nodeDamage, "damagetype", ""));
 	local bPrivateDice = bPrivateResult or ((tPools.HP or tPools.FP) and ActionsManagerGURPS4e.hideInjuryDetails(rTarget));
 	for _,tComp in ipairs(tMissing) do
-		local sKey = EffectManagerGURPS4e.getEffectCompKey(tComp);
+		local sKey = EffectOngoingManager.getEffectCompKey(tComp);
 		local sPending = sDamagePath .. "|" .. sKey;
 		if not isEffectDicePending(sPending) and not getStoredEffectDice(nodeDamage, sKey) then
 			local sAttempt = RequestManager.nextId();
 			_tPendingEffectDice[sPending] = { nAt = os.time(), sId = sAttempt };
-			EffectManagerGURPS4e.throwEffectDice(rTarget, tComp, 0, {
+			EffectOngoingManager.throwEffectDice(rTarget, tComp, 0, {
 				sEffectRoll = EffectManagerGURPS4e.EFFECTDICE_HIT,
 				sDamageNode = sDamagePath,
 				sEffectKey = sKey,

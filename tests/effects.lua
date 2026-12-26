@@ -59,8 +59,8 @@ for _,s in ipairs({"DEF(dodge): /2 [up]", "DMG: x2.5", "ATK(ranged): disabled", 
 end
 assert(#parse("DMG: 4d+2").dice == 4 and parse("DMG: 4d+2").mod == 2)
 assert(parse("INJ: 1d4+2").dice[1] == "d4")
-assert(g.evalSetValue("Wrestling+2", {wrestling=11}, {"wrestling"}) == 13)
-assert(g.roundValue(2.5, "nearest") == 3 and g.roundValue(2.9) == 2)
+assert(EffectAmountManager.evalSetValue("Wrestling+2", {wrestling=11}, {"wrestling"}) == 13)
+assert(EffectAmountManager.roundValue(2.5, "nearest") == 3 and EffectAmountManager.roundValue(2.9) == 2)
 for text,expected in pairs({["DR: [HT]"]="DR: 12", ["DR: [HP]; DX: [-HT5]"]="DR: 13; DX: -5", ["DR: [ST/5]"]="DR: 3", ["Ward [HP]"]="Ward 13",
 		["DEF: /[HT] [up]"]="DEF: /12 [up]", ["DEF: /2 [UP]"]="DEF: /2 [UP]", ["Ward [other]"]="Ward [other]"}) do
 	local effect = {sName=text}
@@ -89,17 +89,17 @@ do
 		scans = scans + 1
 		return k == "abilities.skilllist" and skills or {}
 	end
-	assert(g.getScoreBonus(sheet, "DX") == 12 and g.getScoreBonus(sheet, "SPEED") == 6.25)
-	assert(g.getScoreBonus(sheet, "MOVE") == 5 and g.getScoreBonus(sheet, "unknown") == 0)
-	assert(g.getScoreBonus(nil, "HT") == 0)
+	assert(EffectAmountManager.getScoreBonus(sheet, "DX") == 12 and EffectAmountManager.getScoreBonus(sheet, "SPEED") == 6.25)
+	assert(EffectAmountManager.getScoreBonus(sheet, "MOVE") == 5 and EffectAmountManager.getScoreBonus(sheet, "unknown") == 0)
+	assert(EffectAmountManager.getScoreBonus(nil, "HT") == 0)
 	assert(scans == 0 and reads["attributes.dexterity"] == 1 and not reads["attributes.health"])
 	sheet["attributes.dexterity"], sheet["attributes.basicmove"] = 15, 0
-	assert(g.getScoreBonus(sheet, "DX") == 15 and g.getScoreBonus(sheet, "MOVE") == 0 and scans == 0)
+	assert(EffectAmountManager.getScoreBonus(sheet, "DX") == 15 and EffectAmountManager.getScoreBonus(sheet, "MOVE") == 0 and scans == 0)
 	reads = {}
-	assert(g.getCompSetValue({sSet="Brawl II+Dexterity-DX"}, sheet) == 14)
+	assert(EffectAmountManager.getCompSetValue({sSet="Brawl II+Dexterity-DX"}, sheet) == 14)
 	assert(reads["attributes.dexterity"] == 1)
 	sheet["attributes.basicmove"], sheet.basemove = nil, nil
-	assert(g.getScoreBonus(sheet, "MOVE") == 8)
+	assert(EffectAmountManager.getScoreBonus(sheet, "MOVE") == 8)
 	DB.getValue, DB.getChildList = getValue, getChildList
 	print("PASS bracket scores avoid ability scans, read live values and preserve set expression precedence")
 end
@@ -196,7 +196,7 @@ do
 	assert(mod == 3 and expired == "")
 	nodes = {{label='Focus; SKILL: +2; SKILL("stealth"): +1', apply="single", isactive=1}}
 	tExpired = {}
-	assert(g.getEffectAmounts(actor, "SKILL", {"stealth"}).nAdd == 3)
+	assert(EffectQueryManagerGURPS4e.getEffectAmounts(actor, "SKILL", {"stealth"}).nAdd == 3)
 	assert(table.concat(tExpired, "|"):gsub("Focus[^#]*", "") == "#3|#2")
 	EffectManager.applyEffectExpiration = original
 	print("PASS one roll reads every tag, then spends each limited effect once")
@@ -204,15 +204,15 @@ end
 do
 	local function matches(filters, name)
 		nodes = {{label="ATK(" .. filters .. "): +1"}}
-		return g.getEffectAmounts(actor, "ATK", {"attack", name}, nil, {bIgnoreExpire=true}).nAdd == 1
+		return EffectQueryManagerGURPS4e.getEffectAmounts(actor, "ATK", {"attack", name}, nil, {bIgnoreExpire=true}).nAdd == 1
 	end
 	for _,filters in ipairs({'"Auto Pistol, 9mm"', '"Rifle","Auto Pistol, 9mm"'}) do
 		assert(matches(filters, "Auto Pistol, 9mm") and not matches(filters, "Auto Pistol, .45"), filters)
 	end
 	assert(not matches('!"Auto Pistol, 9mm"', "Auto Pistol, 9mm") and matches('!"Auto Pistol, 9mm"', "Broadsword") and not matches('"Auto Pistol"', "Auto Pistol, 9mm"))
 	nodes = {{label='SKILL("Guns (Pistol, Rifle)"): =12'}}
-	assert(g.getEffectAmounts(actor, "SKILL", {"Guns (Pistol, Rifle)"}).nSet == 12)
-	assert(g.getEffectAmounts(actor, "SKILL", {"Rifle)"}).nCount == 0)
+	assert(EffectQueryManagerGURPS4e.getEffectAmounts(actor, "SKILL", {"Guns (Pistol, Rifle)"}).nSet == 12)
+	assert(EffectQueryManagerGURPS4e.getEffectAmounts(actor, "SKILL", {"Rifle)"}).nCount == 0)
 	print("PASS filters match names that contain commas")
 end
 assert(#GameManager.callFunction("onActorEffectConditionImmune", actor, nil, {}) == 0)
@@ -220,20 +220,20 @@ assert(#GameManager.callFunction("onActorEffectConditionImmune", actor, nil, {})
 local spent = 0
 EffectManager.applyEffectExpiration = function() spent = spent + 1 end
 nodes = {{label="MOVE: /2 [up]"}, {label="MOVE: 1"}, {label="MOVE: 2"}, {label="DEF(dodge): 2"}}
-assert(g.getEffectMove(actor, "7") == "7")
-assert(g.getEffectDefense(actor, "dodge", 9) == 11)
+assert(EffectQueryManagerGURPS4e.getEffectMove(actor, "7") == "7")
+assert(EffectQueryManagerGURPS4e.getEffectDefense(actor, "dodge", 9) == 11)
 assert(spent == 0)
 nodes = {{label='ATK(ranged,!"bow"): 2'}, {label="ATK(self): 1"}}
-assert(g.getEffectAmounts(actor, "ATK", {"ranged"}, target).nAdd == 2)
-assert(g.getEffectAmounts(actor, "ATK", {"ranged", "bow"}, actor).nAdd == 1)
+assert(EffectQueryManagerGURPS4e.getEffectAmounts(actor, "ATK", {"ranged"}, target).nAdd == 2)
+assert(EffectQueryManagerGURPS4e.getEffectAmounts(actor, "ATK", {"ranged", "bow"}, actor).nAdd == 1)
 assert(spent == 2)
 nodes = {{label="IMMUNE(stunned)"}}
-assert(g.isImmuneToEffect(actor, {sName="Physical Stun; SKIPTURN"}))
-assert(not g.isImmuneToEffect(actor, {sName="Prone"}))
+assert(EffectQueryManagerGURPS4e.isImmuneToEffect(actor, {sName="Physical Stun; SKIPTURN"}))
+assert(not EffectQueryManagerGURPS4e.isImmuneToEffect(actor, {sName="Prone"}))
 nodes = {{label='IMMUNE(!"silver")'}}
-assert(not g.hasImmunity(actor, {"death", "dead"}) and #g.getEffectComps(actor, "IMMUNE", {"cut"}, nil, {bIgnoreExpire=true}) == 1)
+assert(not EffectQueryManagerGURPS4e.hasImmunity(actor, {"death", "dead"}) and #EffectQueryManagerGURPS4e.getEffectComps(actor, "IMMUNE", {"cut"}, nil, {bIgnoreExpire=true}) == 1)
 nodes = {{label='IMMUNE(death,!"silver")'}}
-assert(g.hasImmunity(actor, {"death", "dead"}))
+assert(EffectQueryManagerGURPS4e.hasImmunity(actor, {"death", "dead"}))
 nodes = {{label="IMMUNE(stunned)"}}
 assert(spent == 2)
 -- IMMUNE uses the source as the opposing actor for targeted effects.
@@ -241,8 +241,8 @@ local targeted, matches = EffectManager.isTargetedEffect, EffectManager.isEffect
 EffectManager.isTargetedEffect = function() return true end
 EffectManager.isEffectTarget = function(_, a) return a == target end
 EffectManager.getSourceActor = function(r) return r.sSource == "caster" and target or actor end
-assert(g.isImmuneToEffect(actor, {sName="Mental Stun", sSource="caster"}))
-assert(not g.isImmuneToEffect(actor, {sName="Mental Stun", sSource="other"}))
+assert(EffectQueryManagerGURPS4e.isImmuneToEffect(actor, {sName="Mental Stun", sSource="caster"}))
+assert(not EffectQueryManagerGURPS4e.isImmuneToEffect(actor, {sName="Mental Stun", sSource="other"}))
 EffectManager.isTargetedEffect, EffectManager.isEffectTarget = targeted, matches
 local removed
 EffectManager.removeEffectByNode = function(_, n) removed = n.path end
@@ -335,7 +335,7 @@ for _,unit in ipairs({"hour","day","minute"}) do
 end
 for _,exp in ipairs({"incstart","incend","hour","day","perm"}) do
 	local r = {}
-	g.onEffectTextDecode(g.onEffectTextEncode({sExpiration=exp}), r)
+	EffectDurationManager.onEffectTextDecode(EffectDurationManager.onEffectTextEncode({sExpiration=exp}), r)
 	assert((r.sUnits or r.sExpiration) == exp)
 end
 do
@@ -351,7 +351,7 @@ do
 	print("PASS reapplied effects compare hours, days, counters and seconds")
 end
 local counter = {duration=2}
-g.incrementCounter(counter)
+EffectDurationManager.incrementCounter(counter)
 assert(counter.duration == 3)
 local hidden = {label="Prone", isgmonly=1, isactive=1}
 nodes = {hidden}

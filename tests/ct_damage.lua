@@ -80,8 +80,8 @@ injury.getTakenEffects=function(_,_,_,_,_,track)
 	return {nDR=effectDR,nVuln=1,nReduce=1,tNotes={},tUsed=used,
 		tDamage=pending and {tAdd={{dice={"d6"}}},tMult={},nAdd=0} or nil}
 end
-EffectManagerGURPS4e.getHitEffectDiceTotal=function() return 0,{} end
-EffectManagerGURPS4e.requestHitEffectDice=noop
+EffectOngoingManager.getHitEffectDiceTotal=function() return 0,{} end
+EffectOngoingManager.requestHitEffectDice=noop
 EffectManagerGURPS4e.getEffectNodesByName=function() return {shock} end
 EffectManager.removeEffectByNode=function(_,n) assert(n==shock) shock=nil end
 EffectVarManager.getEffectVarFromNode=function() return "single" end

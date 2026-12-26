@@ -236,7 +236,7 @@ function updateEncumbranceLevel(nodeChar)
 		nDodge = 3;
 	end
 
-	sMove = EffectManagerGURPS4e.getEffectMove(ActorManager.resolveActor(nodeChar), sMove);
+	sMove = EffectQueryManagerGURPS4e.getEffectMove(ActorManager.resolveActor(nodeChar), sMove);
 
 	local setValueIfChanged = CharManager.setValueIfChanged;
 	setValueIfChanged(nodeEnc, "level", "string", _tEncumbranceLevelNames[nLevel or 5]);

@@ -179,7 +179,7 @@ function applyDamageEffects(rSource, rTarget, rRoll)
 				table.insert(tDice, sDie);
 			end
 		end
-		local nMod = EffectManagerGURPS4e.roundValue(nAdd, tAmounts.sAddRound);
+		local nMod = EffectAmountManager.roundValue(nAdd, tAmounts.sAddRound);
 		if bFormula then
 			rRoll.aDice.expr = rRoll.aDice.expr .. ActionDamage.getFormulaEffectBonus(tDice, nMod);
 		else
@@ -196,7 +196,7 @@ function applyDamageEffects(rSource, rTarget, rRoll)
 
 	if #tAmounts.tMult > 0 then
 		rRoll.nMultiplier = tAmounts.nMult;
-		rRoll.sMultiplier = EffectManagerGURPS4e.getAmountsMultiplierText(tAmounts);
+		rRoll.sMultiplier = EffectAmountManager.getAmountsMultiplierText(tAmounts);
 		rRoll.sMultRound = tAmounts.sMultRound or "down";
 		if rRoll.tNotifications then
 			table.insert(rRoll.tNotifications, EffectManager.buildEffectOutput(rRoll.sMultiplier));
@@ -232,7 +232,7 @@ function applyTargetDamageDice(rSource, rTarget, rRoll)
 	local bFormula = ((rRoll.aDice.expr or "") ~= "");
 
 	local tDice, nMod, tKeys = {}, 0, {};
-	local tComps = EffectManagerGURPS4e.getEffectComps(rTarget, EffectManagerGURPS4e.TAG_DAMAGE_AGAINST, getDamageDescriptors(rRoll, ""), rSource, { bIgnoreExpire = true });
+	local tComps = EffectQueryManagerGURPS4e.getEffectComps(rTarget, EffectManagerGURPS4e.TAG_DAMAGE_AGAINST, getDamageDescriptors(rRoll, ""), rSource, { bIgnoreExpire = true });
 	for _,tComp in ipairs(tComps) do
 		local nCompMod = tComp.mod or 0;
 		local bJoins = (EffectVarManager.getEffectVarFromNode(tComp.node, "sApply", "") == "")
@@ -248,7 +248,7 @@ function applyTargetDamageDice(rSource, rTarget, rRoll)
 				table.insert(tDice, sDie);
 			end
 			nMod = nMod + nCompMod;
-			table.insert(tKeys, EffectManagerGURPS4e.getEffectCompKey(tComp));
+			table.insert(tKeys, EffectOngoingManager.getEffectCompKey(tComp));
 		end
 	end
 	if #tKeys == 0 then
@@ -310,7 +310,7 @@ function getAdjustedDamage(rRoll)
 	tAdjusted.nHalf = tAdjusted.bHalfDamage and math.floor(tAdjusted.nBase / 2) or tAdjusted.nBase;
 	tAdjusted.nTotal = tAdjusted.nHalf;
 	if tAdjusted.nMult then
-		tAdjusted.nTotal = EffectManagerGURPS4e.roundValue(tAdjusted.nHalf * tAdjusted.nMult, tAdjusted.sRound);
+		tAdjusted.nTotal = EffectAmountManager.roundValue(tAdjusted.nHalf * tAdjusted.nMult, tAdjusted.sRound);
 	end
 	return tAdjusted;
 end

@@ -69,8 +69,8 @@ local function getChoices(sList)
 	end
 	if sList == "attribute" then
 		for _,sName in ipairs(PartyManagerGURPS4e.ATTRIBUTES) do
-			local sTag = EffectManagerGURPS4e.getAttributeTag(sName);
-			add(sTag, sName, EffectManagerGURPS4e.getAttributeScore(nodeSheet, sTag));
+			local sTag = EffectQueryManagerGURPS4e.getAttributeTag(sName);
+			add(sTag, sName, EffectAmountManager.getAttributeScore(nodeSheet, sTag));
 		end
 	elseif sList ~= "" then
 		for _,node in ipairs(DB.getChildList(nodeSheet, "abilities." .. sList)) do

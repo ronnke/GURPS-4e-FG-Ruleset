@@ -45,7 +45,7 @@ local function hasPrivateDuplicate(rActor, rEffect)
 end
 
 local function setupEffectDuration(rActor, rEffect)
-	if not EffectManagerGURPS4e.setupNoTickUnits(rEffect) then
+	if not EffectDurationManager.setupNoTickUnits(rEffect) then
 		_fnSetupDuration(rActor, rEffect);
 	end
 end
@@ -110,7 +110,7 @@ local function handleEffectTextEncode(rEffect)
 	if sPrevious ~= "" then
 		table.insert(tOutput, sPrevious);
 	end
-	local sGURPS = EffectManagerGURPS4e.onEffectTextEncode(rEffect) or "";
+	local sGURPS = EffectDurationManager.onEffectTextEncode(rEffect) or "";
 	if sGURPS ~= "" then
 		table.insert(tOutput, sGURPS);
 	end
@@ -119,7 +119,7 @@ end
 
 local function handleEffectTextDecode(sEffect, rEffect)
 	local s = _fnEffectTextDecode and _fnEffectTextDecode(sEffect, rEffect) or sEffect;
-	return EffectManagerGURPS4e.onEffectTextDecode(s, rEffect);
+	return EffectDurationManager.onEffectTextDecode(s, rEffect);
 end
 
 function onInit()
@@ -137,8 +137,8 @@ function onInit()
 	EffectManagerGURPS4e.registerEffectQueries();
 	EffectManagerGURPS4e.registerConditionGroups();
 	EffectOngoingManager.registerTimings();
-	GameManager.setFunction("onActorGetBonus", EffectManagerGURPS4e.getScoreBonus);
-	ActionsManager.registerResultHandler("effectdice", EffectManagerGURPS4e.onEffectDiceRoll);
+	GameManager.setFunction("onActorGetBonus", EffectAmountManager.getScoreBonus);
+	ActionsManager.registerResultHandler("effectdice", EffectOngoingManager.onEffectDiceRoll);
 
 	-- Extends EffectManager.getEffectStringConditions
 	_fnGetEffectStringConditions = EffectManager.getEffectStringConditions;
@@ -147,12 +147,12 @@ function onInit()
 	-- Extends EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger
 	local fnIsNewEffectLonger = EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger;
 	EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger = function(rEffect, nodeEffect)
-		return EffectManagerGURPS4e.isNewEffectLonger(rEffect, nodeEffect, fnIsNewEffectLonger);
+		return EffectDurationManager.isNewEffectLonger(rEffect, nodeEffect, fnIsNewEffectLonger);
 	end;
 
 	local tExpirationVar = EffectVarManager.getEffectVar("sExpiration");
 	if tExpirationVar then
-		tExpirationVar.fDisplay = EffectManagerGURPS4e.getExpirationSummary;
+		tExpirationVar.fDisplay = EffectDurationManager.getExpirationSummary;
 	end
 
 	-- Extends EffectManager.message
@@ -260,7 +260,7 @@ local function announceNotAdded(rActor, rEffect, sStatusRes, nodeEffect)
 end
 
 function reactivateEffect(rActor, nodeEffect, rEffect)
-	if EffectManagerGURPS4e.isImmuneToEffect(rActor, rEffect) then
+	if EffectQueryManagerGURPS4e.isImmuneToEffect(rActor, rEffect) then
 		announceNotAdded(rActor, rEffect, "effect_status_targetimmune", nodeEffect);
 		return;
 	end
@@ -277,14 +277,14 @@ function onEffectPreAdd(rActor, rEffect)
 			isEffectNoticePrivate(rActor, rEffect), rEffect.sUser);
 		return false;
 	end
-	if EffectManagerGURPS4e.isImmuneToEffect(rActor, rEffect) then
+	if EffectQueryManagerGURPS4e.isImmuneToEffect(rActor, rEffect) then
 		announceNotAdded(rActor, rEffect, "effect_status_targetimmune");
 		return false;
 	end
 
 	if rEffect.sExpiration == EXPIRATION_PERM then
 		rEffect.nDuration = 0;
-	elseif EffectManagerGURPS4e.isCountDownExpiration(rEffect.sExpiration) and ((rEffect.nDuration or 0) <= 0) then
+	elseif EffectDurationManager.isCountDownExpiration(rEffect.sExpiration) and ((rEffect.nDuration or 0) <= 0) then
 		rEffect.sExpiration = EXPIRATION_PERM;
 		rEffect.nDuration = 0;
 	end
@@ -299,12 +299,12 @@ function onEffectPreAdd(rActor, rEffect)
 		end
 	end
 
-	if not EffectManagerGURPS4e.isCounterExpiration(rEffect.sExpiration) then
+	if not EffectDurationManager.isCounterExpiration(rEffect.sExpiration) then
 		return true;
 	end
 	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
 		if (EffectVarManager.getEffectVarFromNode(nodeEffect, "sName", "") == (rEffect.sName or "")) and
-				EffectManagerGURPS4e.isCounterEffect(nodeEffect) then
+				EffectDurationManager.isCounterEffect(nodeEffect) then
 			announceNotAdded(rActor, rEffect, "effect_status_exists", nodeEffect);
 			return false;
 		end
@@ -329,7 +329,7 @@ end
 
 function getEffectConditionGroups(sEffect)
 	local tGroups = {};
-	for _,sName in ipairs(EffectManagerGURPS4e.getEffectNames(sEffect)) do
+	for _,sName in ipairs(EffectQueryManagerGURPS4e.getEffectNames(sEffect)) do
 		local sGroup = _tConditionGroups[sName];
 		if sGroup then
 			tGroups[sGroup] = true;
@@ -435,15 +435,15 @@ function registerEffectQueries()
 	EffectManager.setConditionalCheck("CONDITION", EffectManagerGURPS4e.onConditionCheck, tConditions);
 
 	local tStatus = {};
-	for _,s in ipairs(EffectManagerGURPS4e.getHealthStatusNames()) do
+	for _,s in ipairs(EffectQueryManagerGURPS4e.getHealthStatusNames()) do
 		if not _tConditionNames[s:lower()] then
 			table.insert(tStatus, s:lower());
 		end
 	end
 	table.insert(tStatus, "wounded");
-	EffectManager.setConditionalCheck("STATUS", EffectManagerGURPS4e.onStatusCheck, tStatus);
+	EffectManager.setConditionalCheck("STATUS", EffectQueryManagerGURPS4e.onStatusCheck, tStatus);
 
-	EffectManager.setConditionalCheck("HP", EffectManagerGURPS4e.onHitPointsCheck, {});
+	EffectManager.setConditionalCheck("HP", EffectQueryManagerGURPS4e.onHitPointsCheck, {});
 
 	-- Extends EffectQueryManager.checkConditionParse
 	local fnParse = EffectQueryManager.checkConditionParse;
@@ -455,7 +455,7 @@ function registerEffectQueries()
 		end
 		local sKey, sCheck, bInvert = fnParse(s);
 		if (sKey or "") == "" then
-			if EffectManagerGURPS4e.getHitPointsMultiple(sCheck) then
+			if EffectQueryManagerGURPS4e.getHitPointsMultiple(sCheck) then
 				return "HP", sCheck, bInvert;
 			end
 		elseif not EffectQueryManager.hasConditionalCheck(sKey) then
@@ -479,14 +479,14 @@ function registerEffectQueries()
 	GameManager.setFunction("onEffectCheckCompFilter", function(tCompData, tCheckData)
 		local tFilters = tCheckData and tCheckData.tFilters or {};
 		if tFilters[FILTER_KEY] then
-			if not EffectManagerGURPS4e.checkCompDescriptors(tCompData, tCheckData, tFilters[FILTER_KEY]) then
+			if not EffectQueryManagerGURPS4e.checkCompDescriptors(tCompData, tCheckData, tFilters[FILTER_KEY]) then
 				return false;
 			end
 		elseif fnPrevCompFilter and not fnPrevCompFilter(tCompData, tCheckData) then
 			return false;
 		end
 		local tEffectData = tCheckData.tEffectsData[tCheckData.nEffectCheck];
-		if not EffectManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData) then
+		if not EffectQueryManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData) then
 			return false;
 		end
 		local tQuery = tFilters[QUERY_KEY];
@@ -514,9 +514,9 @@ function onConditionCheck(rActor, sCheck, ...)
 	if EffectQueryManager.onConditionCheck(rActor, _tConditionNames[sLower] or sCheck, ...) then
 		return true;
 	end
-	for _,s in ipairs(EffectManagerGURPS4e.getHealthStatusNames()) do
+	for _,s in ipairs(EffectQueryManagerGURPS4e.getHealthStatusNames()) do
 		if s:lower() == sLower then
-			return EffectManagerGURPS4e.onStatusCheck(rActor, sCheck);
+			return EffectQueryManagerGURPS4e.onStatusCheck(rActor, sCheck);
 		end
 	end
 	return false;
@@ -634,7 +634,7 @@ function buildQueryData(tDescriptors, rTarget, tExtra)
 	local tData = {
 		rTarget = rTarget,
 		tFilter = {
-			[FILTER_KEY] = EffectManagerGURPS4e.buildDescriptorSet(tDescriptors),
+			[FILTER_KEY] = EffectSyntaxManager.buildDescriptorSet(tDescriptors),
 		},
 	};
 	for k,v in pairs(tExtra or {}) do
@@ -655,108 +655,19 @@ function spendQueryUses(tData)
 	local tUses = tData.tUses or {};
 	EffectQueryManagerGURPS4e.recordUses(tQuery, tUses);
 	if not tData.tUses then
-		EffectManagerGURPS4e.spendUses(tUses);
+		EffectQueryManagerGURPS4e.spendUses(tUses);
 	end
 end
 
 EFFECTDICE_HIT = "hit";
 EFFECTDICE_PART = "part";
 
--- Duration
-function isCounterExpiration(sExpiration)
-	return EffectDurationManager.isCounterExpiration(sExpiration);
-end
-function isCounterEffect(nodeEffect)
-	return EffectDurationManager.isCounterEffect(nodeEffect);
-end
-function isCountDownExpiration(sExpiration)
-	return EffectDurationManager.isCountDownExpiration(sExpiration);
-end
-function isNoTickExpiration(sExpiration)
-	return EffectDurationManager.isNoTickExpiration(sExpiration);
-end
-function isNoTickEffect(nodeEffect)
-	return EffectDurationManager.isNoTickEffect(nodeEffect);
-end
-function updatePermControls(w)
-	return EffectDurationManager.updatePermControls(w);
-end
-function onActorStartTurn(rActor)
-	return EffectDurationManager.onActorStartTurn(rActor);
-end
-function onActorEndTurn(rActor)
-	return EffectDurationManager.onActorEndTurn(rActor);
-end
-function incrementCounters(rActor, sExpiration)
-	return EffectDurationManager.incrementCounters(rActor, sExpiration);
-end
-function isGlobalCounterTurn(nodeEffect, sPathCT, nPosition, fnIsRoundTurn)
-	return EffectDurationManager.isGlobalCounterTurn(nodeEffect, sPathCT, nPosition, fnIsRoundTurn);
-end
-function isActiveCounter(nodeEffect, sExpiration)
-	return EffectDurationManager.isActiveCounter(nodeEffect, sExpiration);
-end
-function incrementCounter(nodeEffect)
-	return EffectDurationManager.incrementCounter(nodeEffect);
-end
-function isNewEffectLonger(rEffect, nodeEffect, fnNative)
-	return EffectDurationManager.isNewEffectLonger(rEffect, nodeEffect, fnNative);
-end
-function setupNoTickUnits(rEffect)
-	return EffectDurationManager.setupNoTickUnits(rEffect);
-end
-function onEffectTextEncode(rEffect)
-	return EffectDurationManager.onEffectTextEncode(rEffect);
-end
-function getExpirationSummary(nodeEffect)
-	return EffectDurationManager.getExpirationSummary(nodeEffect);
-end
-function getExpirationTag(rEffect)
-	return EffectDurationManager.getExpirationTag(rEffect);
-end
-function onEffectTextDecode(sEffect, rEffect)
-	return EffectDurationManager.onEffectTextDecode(sEffect, rEffect);
-end
+--
+-- Amounts
+--
 
--- Amount
-function normalizeEffectDice(s)
-	return EffectAmountManager.normalizeEffectDice(s);
-end
-function splitEffectAmount(s)
-	return EffectAmountManager.splitEffectAmount(s);
-end
 function parseEffectCompSimple(s)
 	return EffectAmountManager.parseEffectCompSimple(s, _fnParseEffectCompSimple);
-end
-function roundValue(n, sRound)
-	return EffectAmountManager.roundValue(n, sRound);
-end
-function pickRounding(sRound1, sRound2)
-	return EffectAmountManager.pickRounding(sRound1, sRound2);
-end
-function getAttributeScore(nodeChar, sTag)
-	return EffectAmountManager.getAttributeScore(nodeChar, sTag);
-end
-function getScoreNames()
-	return EffectAmountManager.getScoreNames();
-end
-function getSetActor(sTag, rActor, rTarget)
-	return EffectAmountManager.getSetActor(sTag, rActor, rTarget);
-end
-function getScoreValues(rActor, sOnly)
-	return EffectAmountManager.getScoreValues(rActor, sOnly);
-end
-function evalSetValue(sText, tValues, tNames)
-	return EffectAmountManager.evalSetValue(sText, tValues, tNames);
-end
-function getCompSetValue(tCompData, rActor)
-	return EffectAmountManager.getCompSetValue(tCompData, rActor);
-end
-function hasBracketScore(s)
-	return EffectAmountManager.hasBracketScore(s);
-end
-function getScoreBonus(rActor, sKey)
-	return EffectAmountManager.getScoreBonus(rActor, sKey);
 end
 
 function resolveRollMargins(sText, tOpening)
@@ -765,102 +676,4 @@ function resolveRollMargins(sText, tOpening)
 		ChatManager.SystemMessage(Interface.getString(sError));
 	end
 	return sResolved;
-end
-
-function getAmountsMultiplierText(tAmounts)
-	return EffectAmountManager.getAmountsMultiplierText(tAmounts);
-end
-function getAmountsValue(nBase, tAmounts, bNoAdd)
-	return EffectAmountManager.getAmountsValue(nBase, tAmounts, bNoAdd);
-end
-function getAmountsValueText(tAmounts)
-	return EffectAmountManager.getAmountsValueText(tAmounts);
-end
-function getAmountsWorkText(sBase, tAmounts)
-	return EffectAmountManager.getAmountsWorkText(sBase, tAmounts);
-end
-
--- Query
-function getHealthStatusNames()
-	return EffectQueryManagerGURPS4e.getHealthStatusNames();
-end
-function getHitPointsMultiple(s)
-	return EffectQueryManagerGURPS4e.getHitPointsMultiple(s);
-end
-function onHitPointsCheck(rActor, sCheck)
-	return EffectQueryManagerGURPS4e.onHitPointsCheck(rActor, sCheck);
-end
-function onStatusCheck(rActor, sCheck)
-	return EffectQueryManagerGURPS4e.onStatusCheck(rActor, sCheck);
-end
-function getAttributeTag(sAttribute)
-	return EffectQueryManagerGURPS4e.getAttributeTag(sAttribute);
-end
-function buildDescriptorSet(tDescriptors)
-	return EffectSyntaxManager.buildDescriptorSet(tDescriptors);
-end
-function checkPartCondition(tCompData, tEffectData, tCheckData)
-	return EffectQueryManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData);
-end
-function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
-	return EffectQueryManagerGURPS4e.checkCompDescriptors(tCompData, tCheckData, tDescriptors);
-end
-function getEffectModifier(rActor, sTag, tDescriptors, rTarget, tExtra)
-	return EffectQueryManagerGURPS4e.getEffectModifier(rActor, sTag, tDescriptors, rTarget, tExtra);
-end
-function getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra)
-	return EffectQueryManagerGURPS4e.getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra);
-end
-function getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts, fnSkip)
-	return EffectQueryManagerGURPS4e.getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts, fnSkip);
-end
-function spendUses(tUses)
-	return EffectQueryManagerGURPS4e.spendUses(tUses);
-end
-function spendEffectParts(nodeEffect, tParts)
-	return EffectQueryManagerGURPS4e.spendEffectParts(nodeEffect, tParts);
-end
-function getEffectMove(rActor, sMove)
-	return EffectQueryManagerGURPS4e.getEffectMove(rActor, sMove);
-end
-function getEffectDefense(rActor, sDefense, nValue)
-	return EffectQueryManagerGURPS4e.getEffectDefense(rActor, sDefense, nValue);
-end
-function getEffectMoveText(rActor, sMove)
-	return EffectQueryManagerGURPS4e.getEffectMoveText(rActor, sMove);
-end
-function hasImmunity(rActor, tDescriptors, rSource)
-	return EffectQueryManagerGURPS4e.hasImmunity(rActor, tDescriptors, rSource);
-end
-function getEffectNames(sEffect)
-	return EffectQueryManagerGURPS4e.getEffectNames(sEffect);
-end
-function isImmuneToEffect(rActor, rEffect)
-	return EffectQueryManagerGURPS4e.isImmuneToEffect(rActor, rEffect);
-end
-
--- Ongoing
-function applyOngoingEffects(rActor)
-	return EffectOngoingManager.applyOngoingEffects(rActor);
-end
-function isEffectCompSecret(tCompData)
-	return EffectOngoingManager.isEffectCompSecret(tCompData);
-end
-function getEffectCompKey(tComp)
-	return EffectOngoingManager.getEffectCompKey(tComp);
-end
-function throwEffectDice(rTarget, tCompData, nMod, tRoll)
-	return EffectOngoingManager.throwEffectDice(rTarget, tCompData, nMod, tRoll);
-end
-function onEffectDiceRoll(_, rTarget, rRoll)
-	return EffectOngoingManager.onEffectDiceRoll(_, rTarget, rRoll);
-end
-function storeHitEffectDice(sDamagePath, sKey, nRoll, sAttempt)
-	return EffectOngoingManager.storeHitEffectDice(sDamagePath, sKey, nRoll, sAttempt);
-end
-function getHitEffectDiceTotal(nodeDamage, tDiceComps)
-	return EffectOngoingManager.getHitEffectDiceTotal(nodeDamage, tDiceComps);
-end
-function requestHitEffectDice(nodeDamage, rTarget, tMissing)
-	return EffectOngoingManager.requestHitEffectDice(nodeDamage, rTarget, tMissing);
 end

@@ -393,7 +393,7 @@ EffectManager.resetActorPerRoundUses = noop
 EffectManager.processActorEffectsExpire = noop
 TableManager = { applyOngoingTable = noop }
 EffectManager.applyTurnChangeEffect = noop
-EffectManagerGURPS4e.incrementCounters = noop
+EffectDurationManager.incrementCounters = noop
 local startConsciousnessTurn = cm.onActorStartTurn
 cm.onActorStartTurn = noop
 InjuryRollQueueManager.recoverLostRolls = noop

@@ -130,7 +130,7 @@ ActionInjury.isCombatant = no
 ActionInjury.getActiveOwner = function(v) return v.owner end
 DiceRollManager.resolveAction = noop
 DiceRollManager.getActorDiceSkin = noop
-EffectManagerGURPS4e.getEffectComps = function() return {} end
+EffectQueryManagerGURPS4e.getEffectComps = function() return {} end
 EffectVarManager.onInit()
 Session.IsHost = true
 local seq = AbilitySequenceManager
@@ -719,12 +719,12 @@ do
 		assert(won.sUse == first.sGurpsUse and won.sTargets == a.path and failed ~= won)
 		print("PASS multi-target Run gives each distinct opponent its own player opener and branch despite retargeting and reversed replies")
 
-		local steps, oldEffects = spellAction.gurpsactions, EffectManagerGURPS4e.getEffectComps
+		local steps, oldEffects = spellAction.gurpsactions, EffectQueryManagerGURPS4e.getEffectComps
 		local reward = {path="id-3", type="effect", expression="Edge; DR: [MOV]", durationexpr="[MOS]", condition="success", seqtarget="self"}
 		local follow = {path="id-4", type="roll", level=11, condition="success"}
 		local damage = {path="id-6", type="damage", expression="1d burn", condition="success"}
 		spellAction.gurpsactions = {contest,win,reward,follow,always,damage}
-		EffectManagerGURPS4e.getEffectComps = function(actor, tag, _, other)
+		EffectQueryManagerGURPS4e.getEffectComps = function(actor, tag, _, other)
 			if actor == pc and tag == "SPELL" and other == a then return {{mod=1}} end
 			return {}
 		end
@@ -803,7 +803,7 @@ do
 			pool.resource_level, EffectManager.message, results.cost = level, message, nil
 			print("PASS each opponent of a contest charges the caster once and an unpaid cost stops only that contest")
 		end
-		spellAction.gurpsactions, EffectManagerGURPS4e.getEffectComps = steps, oldEffects
+		spellAction.gurpsactions, EffectQueryManagerGURPS4e.getEffectComps = steps, oldEffects
 
 		contest.contestmode, contest.contestcapenabled, contest.contestcap = "resist", 1, 16
 		spell.level, contest.contestmod, b.hidden = 22, 4, true
@@ -879,7 +879,7 @@ do
 		finish("success","Won; DX: -3; DR: 5",2)
 		print("PASS a failed resistance opener skips only its own opposing throw and runs its own Self steps")
 
-		EffectManagerGURPS4e.getEffectComps = function(actor, tag, _, other)
+		EffectQueryManagerGURPS4e.getEffectComps = function(actor, tag, _, other)
 			if actor == pc and tag == "SPELL" and other == a then return {{bDisabled=true}} end
 			return {}
 		end
@@ -889,7 +889,7 @@ do
 		step("ability",b,12)
 		flush()
 		finish("success","Won; DX: -1; DR: 3",1,nil,b)
-		EffectManagerGURPS4e.getEffectComps = oldEffects
+		EffectQueryManagerGURPS4e.getEffectComps = oldEffects
 		local previous = a["attributes.will"]
 		a["attributes.will"] = nil
 		seq.start(spellAction)
@@ -1019,8 +1019,8 @@ do
 	assert(messages[#messages].text == "[RESISTANCE]\nRestore vs WILL\n[ Failure! ] No resistance roll needed")
 	print("PASS a capped Resistance failure skips the opposing roll, and the summary gives the final score when a player rolled")
 	do
-		local oldEffects, spent = EffectManagerGURPS4e.getEffectComps, 0
-		EffectManagerGURPS4e.getEffectComps = function(actor, tag, descriptors, other, options)
+		local oldEffects, spent = EffectQueryManagerGURPS4e.getEffectComps, 0
+		EffectQueryManagerGURPS4e.getEffectComps = function(actor, tag, descriptors, other, options)
 			if actor ~= a or other ~= pc or tag ~= "WILL" or not StringManager.contains(descriptors, "resistance") then return {} end
 			if not (options and options.bIgnoreExpire) then spent = spent + 1 end
 			return {{mod=2}}
@@ -1033,7 +1033,7 @@ do
 		assert(messages[#messages].text:find("Restore (21) -> (15)\n[ Success! ] by 1", 1, true))
 		oppose(15)
 		assert(finish("success", "Won; DX: -1; DR: 1", 1).tOpening.nTarget == 15 and spent == 1)
-		EffectManagerGURPS4e.getEffectComps = oldEffects
+		EffectQueryManagerGURPS4e.getEffectComps = oldEffects
 		print("PASS an opponent's modifier and effects raise the contest cap without spending the effect early")
 	end
 	spell.level, contest.contestmod = 11, 0
@@ -1105,8 +1105,8 @@ do
 		assert(finish("failure", "Fatigue; DX: -2", 4).tMargins.nMOF == 2)
 		print("PASS Regular Contest rolls after a failed opener and uses only decisive MOF for the failure effect and duration")
 
-		local prevEffects, spent = EffectManagerGURPS4e.getEffectComps, 0
-		EffectManagerGURPS4e.getEffectComps = function(actor, tag, _, other, options)
+		local prevEffects, spent = EffectQueryManagerGURPS4e.getEffectComps, 0
+		EffectQueryManagerGURPS4e.getEffectComps = function(actor, tag, _, other, options)
 			if (actor == pc and other == a and tag == "SPELL") or (actor == a and other == pc and tag == "WILL") then
 				if not (options and options.bIgnoreExpire) then spent = spent+1 end
 				return {{mod=2}}
@@ -1123,7 +1123,7 @@ do
 		a.hidden = nil
 		finish("success", "Edge; DR: 4", 1, true)
 		assert(spent == 2 and ModifierStack.getSum() == 4)
-		EffectManagerGURPS4e.getEffectComps, spell.level, contest.contestmod = prevEffects, 13, 0
+		EffectQueryManagerGURPS4e.getEffectComps, spell.level, contest.contestmod = prevEffects, 13, 0
 		ModifierStack.reset()
 		print("PASS Regular Contest normalizes modified scores once, keeps hidden results private and preserves the modifier stack")
 
@@ -1185,16 +1185,15 @@ do
 	seq.onStepResolved(a, nil, stale.roll)
 	idle()
 	do
-		local effects = EffectManagerGURPS4e
-		local oldEffects, oldSpend, spent = effects.getEffectComps, effects.spendUses, 0
+		local oldEffects, oldSpend, spent = EffectQueryManagerGURPS4e.getEffectComps, EffectQueryManagerGURPS4e.spendUses, 0
 		local ward = node(a.path .. ".effects.id-contest", {label="Ward", isactive=1})
-		effects.getEffectComps = function(actor, tag, descriptors, other, options)
+		EffectQueryManagerGURPS4e.getEffectComps = function(actor, tag, descriptors, other, options)
 			if actor == a and options and options.tUses and not options.bIgnoreExpire then
 				options.tUses[ward] = {tParts={[1]=true}, tActors={[a.path]=true}}
 			end
 			return oldEffects(actor, tag, descriptors, other, options)
 		end
-		effects.spendUses = function(uses) if uses[ward] then spent = spent+1 end end
+		EffectQueryManagerGURPS4e.spendUses = function(uses) if uses[ward] then spent = spent+1 end end
 		open(10)
 		local cancelled = table.remove(thrown, 1).roll
 		assert(cancelled.sGurpsEffectUse and spent==0)
@@ -1208,7 +1207,7 @@ do
 		oppose(12)
 		assert(spent==1, "accepted opposing dice did not spend the effect once")
 		finish("success", "Won; DX: -3; DR: 3", 3)
-		effects.getEffectComps, effects.spendUses = oldEffects, oldSpend
+		EffectQueryManagerGURPS4e.getEffectComps, EffectQueryManagerGURPS4e.spendUses = oldEffects, oldSpend
 	end
 	print("PASS contests reject wrong target counts, missing checks, branch and contest edits, deleted combatants and cancelled dice")
 	contest.expression, win.durationexpr = "mind shield", "[MOV^/2]"
@@ -1284,8 +1283,8 @@ do
 	oppose(10)
 	finish("success", "Won; DX: -3; DR: 5", 2)
 	print("PASS overlapping contests resolved in reverse order retain separate opponents, victory margins and durations")
-	local oldEffects = EffectManagerGURPS4e.getEffectComps
-	EffectManagerGURPS4e.getEffectComps = function(actor, tag, _, other)
+	local oldEffects = EffectQueryManagerGURPS4e.getEffectComps
+	EffectQueryManagerGURPS4e.getEffectComps = function(actor, tag, _, other)
 		if actor == pc and other == a and tag == "SPELL" then return {{mod=1}} end
 		if actor == a and other == pc and tag == "WILL" then return {{mod=2}} end
 		return {}
@@ -1306,7 +1305,7 @@ do
 	assert(ModifierStack.getSum() == 4)
 	ModifierStack.reset()
 	finish("success", "Won; DX: -3; DR: 4", 2)
-	results.ability, EffectManagerGURPS4e.getEffectComps = nil, oldEffects
+	results.ability, EffectQueryManagerGURPS4e.getEffectComps = nil, oldEffects
 	print("PASS effects on each participant use their opponent, the response preserves the GM stack and chat shows one decision")
 
 	local action = node(pc.path .. ".combat.actionlist.id-contest", {name="Contest only", parent=pc,
@@ -1437,7 +1436,7 @@ do
 		finish("success", "Won; DX: -3; DR: 5", 2)
 		targets, ActorManager.getRecordType = {b}, recordType
 	end
-	EffectManagerGURPS4e.getEffectComps = function(actor, tag)
+	EffectQueryManagerGURPS4e.getEffectComps = function(actor, tag)
 		if actor == a and tag == "WILL" then return {{bDisabled=true}} end
 		return {}
 	end
@@ -1451,7 +1450,7 @@ do
 		idle()
 	end
 	OptionsManager.isOption, Comm.addChatMessage = no, oldAdd
-	EffectManagerGURPS4e.getEffectComps = oldEffects
+	EffectQueryManagerGURPS4e.getEffectComps = oldEffects
 	print("PASS original sheet drops capture the opponent and disabled opposing checks stop the sequence")
 	do
 		local oldPC, oldType, oldFocus = ActorManager.isPC, ActorManager.isRecordType, WindowManagerGURPS4e.showPendingAction
@@ -2615,7 +2614,7 @@ do
 		print("PASS passing, disconnect, identity loss and GM takeover retire the correct prompt and ignore late dice")
 
 		local spent = 0
-		EffectManagerGURPS4e.getEffectComps = function(actor, tag, _, opponent, options)
+		EffectQueryManagerGURPS4e.getEffectComps = function(actor, tag, _, opponent, options)
 			if actor == defender and opponent == pc and tag == "WILL" then
 				if not (options and options.bIgnoreExpire) then spent = spent + 1 end
 				return {{mod=2}}
@@ -2633,7 +2632,7 @@ do
 		flush()
 		finish("success", "Won; DX: -2; DR: 5", 1, nil, defender)
 		assert(spent == 1)
-		defender.owner, contest.contestmod, EffectManagerGURPS4e.getEffectComps = "Jo", 0, oldEffects
+		defender.owner, contest.contestmod, EffectQueryManagerGURPS4e.getEffectComps = "Jo", 0, oldEffects
 		print("PASS owner changes discard player dice and GM fallback reuses the modified score without spending effects twice")
 
 		do
@@ -3582,7 +3581,7 @@ local damage = {path = "id-0", type = "damage", expression = "1d burn", conditio
 spellAction.gurpsactions = {damage, effect}
 local disabled = 0
 DisabledRollManager.outputNotice = function() disabled = disabled + 1 end
-EffectManagerGURPS4e.getEffectComps = function(_, tag)
+EffectQueryManagerGURPS4e.getEffectComps = function(_, tag)
 	if tag == "DMG" then return {{bDisabled = true}} end
 	return {}
 end
@@ -3593,7 +3592,7 @@ assert(disabled == 1)
 step("effect", pc)
 flush()
 idle()
-EffectManagerGURPS4e.getEffectComps = function() return {} end
+EffectQueryManagerGURPS4e.getEffectComps = function() return {} end
 seq.start(spellAction)
 step("ability", pc, 7)
 flush()
@@ -3645,7 +3644,7 @@ print("PASS GM stack preservation and invalid expressions")
 
 heal.expression = "2 HP"
 local blocked = "SPELL"
-EffectManagerGURPS4e.getEffectComps = function(_, tag, _, _, extra)
+EffectQueryManagerGURPS4e.getEffectComps = function(_, tag, _, _, extra)
 	if tag == blocked then
 		assert(extra.bIgnoreExpire)
 		return {{bDisabled = true}}

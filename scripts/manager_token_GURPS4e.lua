@@ -40,7 +40,7 @@ local function hasVisiblePart(rActor, nodeEffect)
 	local tEffectData = EffectIndexManager.getEffectData(nodeEffect);
 	local tCheckData = { rActor = rActor, bIgnoreExpire = true };
 	for _,tCompData in ipairs(EffectQueryManager.getActiveEffectCompsData(rActor, nodeEffect)) do
-		if EffectManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData) then
+		if EffectQueryManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData) then
 			return true;
 		end
 	end

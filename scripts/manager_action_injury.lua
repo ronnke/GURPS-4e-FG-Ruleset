@@ -227,11 +227,11 @@ end
 
 function isImmune(rActor, sKind)
 	local tWords = _tKinds[sKind].tImmune;
-	return (tWords ~= nil) and EffectManagerGURPS4e.hasImmunity(rActor, tWords);
+	return (tWords ~= nil) and EffectQueryManagerGURPS4e.hasImmunity(rActor, tWords);
 end
 
 local function isImmuneToCondition(rActor, sCondition)
-	return EffectManagerGURPS4e.isImmuneToEffect(rActor, { sName = sCondition });
+	return EffectQueryManagerGURPS4e.isImmuneToEffect(rActor, { sName = sCondition });
 end
 
 local function hasConditionEffect(rActor, sEffect)
@@ -538,7 +538,7 @@ function modRoll(rSource, rTarget, rRoll)
 	ActionsManagerGURPS4e.markHiddenGMDice(rRoll);
 	local tKind = _tKinds[rRoll.sKind or ""] or {};
 	local sAttribute = rRoll.sTargetDesc or tKind.sAttribute or "HT";
-	local tTags = { EffectManagerGURPS4e.TAG_CHECK, EffectManagerGURPS4e.getAttributeTag(sAttribute) };
+	local tTags = { EffectManagerGURPS4e.TAG_CHECK, EffectQueryManagerGURPS4e.getAttributeTag(sAttribute) };
 	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, tTags, { "attribute", sAttribute, tKind.sFilter or rRoll.sKind, rRoll.sLocation, tKind.sStun and "recovery" });
 end
 

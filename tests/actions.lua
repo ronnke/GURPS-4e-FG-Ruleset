@@ -25,7 +25,7 @@ assert(not GameSystem.actions.resistance and not GameSystem.actions.gurpsresistr
 for kind in pairs(GameSystem.actions) do
 	-- Core owns table and effect. Effect dice only register a result callback.
 	if kind == "effectdice" then
-		assert(ActionsManager.getResultHandler(kind) == EffectManagerGURPS4e.onEffectDiceRoll)
+		assert(ActionsManager.getResultHandler(kind) == EffectOngoingManager.onEffectDiceRoll)
 	elseif kind == "followup" then
 		assert(ActionsManager.getResultHandler(kind) == SequenceThrowManager.onThrown)
 	elseif ActionPool.isPoolType(kind) then

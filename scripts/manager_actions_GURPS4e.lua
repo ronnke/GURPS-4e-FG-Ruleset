@@ -502,7 +502,7 @@ end
 local function prepareRollUses(rRoll, rSource, rTarget, tUses, tCharges)
 	if not rRoll or not rRoll.sType then
 		EffectOngoingManager.applyRollCharges(rSource, rTarget, tCharges);
-		EffectManagerGURPS4e.spendUses(tUses);
+		EffectQueryManagerGURPS4e.spendUses(tUses);
 		return;
 	end
 	local tEffects = {};
@@ -535,7 +535,7 @@ local function spendRollUses(sId)
 		end
 	end
 	EffectOngoingManager.applyRollCharges(tPending.rSource, tPending.rTarget, tPending.tCharges, tPending.tEffects);
-	EffectManagerGURPS4e.spendUses(tPending.tUses);
+	EffectQueryManagerGURPS4e.spendUses(tPending.tUses);
 	EffectUseManager.release(sId);
 end
 
@@ -579,7 +579,7 @@ function getRollAmounts(rSource, rTarget, tSourceTags, tDescriptors, tTargetTags
 	local tAmounts = nil;
 	local function addAmounts(rActor, tTags, rOther)
 		for _,sTag in ipairs(rActor and tTags or {}) do
-			tAmounts = EffectManagerGURPS4e.getEffectAmounts(rActor, sTag, tDescriptors, rOther, tQuery, tAmounts);
+			tAmounts = EffectQueryManagerGURPS4e.getEffectAmounts(rActor, sTag, tDescriptors, rOther, tQuery, tAmounts);
 		end
 	end
 	addAmounts(rSource, tSourceTags, rTarget);
@@ -591,15 +591,15 @@ function getRollAmounts(rSource, rTarget, tSourceTags, tDescriptors, tTargetTags
 			prepareRollUses(rRoll, rSource, rTarget, tQuery.tUses, tCharges);
 		end
 	end
-	return tAmounts or EffectManagerGURPS4e.getEffectAmounts(nil, "", tDescriptors);
+	return tAmounts or EffectQueryManagerGURPS4e.getEffectAmounts(nil, "", tDescriptors);
 end
 
 local function applyAmountsToTarget(rRoll, tAmounts)
 	local vBase = rRoll.vTargetSheet or rRoll.nTarget;
 	rRoll.vTargetSheet = vBase;
 	local nBase = ActionsManagerGURPS4e.getRollTargetNumber({ nTarget = vBase });
-	local nValue = EffectManagerGURPS4e.getAmountsValue(nBase, tAmounts, true);
-	rRoll.sTargetWork = EffectManagerGURPS4e.getAmountsWorkText(nBase, tAmounts);
+	local nValue = EffectAmountManager.getAmountsValue(nBase, tAmounts, true);
+	rRoll.sTargetWork = EffectAmountManager.getAmountsWorkText(nBase, tAmounts);
 	if (type(vBase) == "number") or not tostring(vBase):match("%d") then
 		rRoll.nTarget = nValue;
 	else
@@ -613,7 +613,7 @@ local function applyAmountsToDice(rRoll, tAmounts)
 		rRoll.nDiceMult = tAmounts.nMult;
 		rRoll.sDiceRound = tAmounts.sMultRound or "down";
 	end
-	rRoll.sDiceWork = EffectManagerGURPS4e.getAmountsWorkText(DICE_MARK, tAmounts);
+	rRoll.sDiceWork = EffectAmountManager.getAmountsWorkText(DICE_MARK, tAmounts);
 end
 
 function applyEffectModifiers(rSource, rTarget, rRoll, tSourceTags, tDescriptors, tTargetTags)
@@ -627,7 +627,7 @@ function applyEffectModifiers(rSource, rTarget, rRoll, tSourceTags, tDescriptors
 	end
 	rRoll.bDisabled = tAmounts.bDisabled;
 
-	local sValueText = EffectManagerGURPS4e.getAmountsValueText(tAmounts);
+	local sValueText = EffectAmountManager.getAmountsValueText(tAmounts);
 	if sValueText ~= "" then
 		if rRoll.nTarget ~= nil then
 			applyAmountsToTarget(rRoll, tAmounts);
@@ -635,7 +635,7 @@ function applyEffectModifiers(rSource, rTarget, rRoll, tSourceTags, tDescriptors
 			applyAmountsToDice(rRoll, tAmounts);
 		end
 	end
-	ActionsManagerGURPS4e.applyRollEffectNote(rRoll, sValueText, EffectManagerGURPS4e.roundValue(tAmounts.nAdd, tAmounts.sAddRound), #tAmounts.tAdd);
+	ActionsManagerGURPS4e.applyRollEffectNote(rRoll, sValueText, EffectAmountManager.roundValue(tAmounts.nAdd, tAmounts.sAddRound), #tAmounts.tAdd);
 end
 
 function applyRollEffectNote(rRoll, sValueText, nAdd, nAddCount)
@@ -716,7 +716,7 @@ function applyDiceAmounts(nDice, rRoll)
 	local nValue = tonumber(rRoll and rRoll.nDiceSet) or nDice or 0;
 	local nMult = tonumber(rRoll and rRoll.nDiceMult);
 	if nMult then
-		nValue = EffectManagerGURPS4e.roundValue(nValue * nMult, rRoll.sDiceRound);
+		nValue = EffectAmountManager.roundValue(nValue * nMult, rRoll.sDiceRound);
 	end
 	return nValue;
 end

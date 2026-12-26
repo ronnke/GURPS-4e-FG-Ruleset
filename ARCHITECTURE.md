@@ -24,7 +24,7 @@ Managers that extend a CoreRPG manager end in `GURPS4e`. Others have plain names
 | Area | Managers | Responsibility |
 |---|---|---|
 | Rules data | DataCommon, GameSystem, LibraryDataGURPS4e, OptionsGURPS4e | Tables, constants, record types and options |
-| Effects | EffectManagerGURPS4e | Public entry point, CoreRPG registration, add and remove decisions, privacy |
+| Effects | EffectManagerGURPS4e | CoreRPG registration, tags and conditions, add and remove decisions, privacy. Other code calls the managers below directly |
 | | EffectSyntaxManager | Reading one part of an effect: tag, bracket filters, own condition, pools, timing and mistakes. Keyword lists and filter matching |
 | | EffectAmountManager, EffectQueryManagerGURPS4e, EffectDurationManager, EffectUseManager, EffectOngoingManager | Amounts and rounding, lookups and conditions, time units, reserved uses, `COST`, `GAIN` and `TAKEDMG` |
 | | EffectPresetManager, EffectBuilderManager | Built-in effects and the builder |

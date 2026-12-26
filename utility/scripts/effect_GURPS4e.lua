@@ -7,12 +7,12 @@ function onInit()
 	if super and super.onInit then
 		super.onInit();
 	end
-	EffectManagerGURPS4e.updatePermControls(self);
+	EffectDurationManager.updatePermControls(self);
 end
 
 function onExpirationChanged()
 	if super and super.onExpirationChanged then
 		super.onExpirationChanged();
 	end
-	EffectManagerGURPS4e.updatePermControls(self);
+	EffectDurationManager.updatePermControls(self);
 end

@@ -185,7 +185,7 @@ ActionsManager.roll = function(actor, _, r)
 	assert(not r.bPreview)
 	table.insert(checks, r)
 end
-effects.getEffectComps = function(actor, tag)
+EffectQueryManagerGURPS4e.getEffectComps = function(actor, tag)
 	if actor == a and tag == "PER" then return { {mod = 2} } end
 	return {}
 end
@@ -213,7 +213,7 @@ assert(ps.getPreview(a, "Stealth") == "gurps_party_ambiguous")
 ModifierStack.setFreeAdjustment(2)
 ps.rollParty("Stealth", false)
 assert(#checks == 3 and ModifierStack.getSum() == 2 and not ModifierManager.isLocked())
-effects.getEffectComps = function() return { {bDisabled = true} } end
+EffectQueryManagerGURPS4e.getEffectComps = function() return { {bDisabled = true} } end
 local skipped = 0
 DisabledRollManager.outputNotice = function(_, _, _, secret)
 	assert(secret)
@@ -225,7 +225,7 @@ assert(skipped == 2 and #checks == 3 and ModifierStack.getSum() == 2)
 print("PASS party checks, actor effects, shared modifiers, missing and ambiguous skills")
 
 -- One party member waits for consciousness while the second rolls immediately.
-effects.getEffectComps = function() return {} end
+EffectQueryManagerGURPS4e.getEffectComps = function() return {} end
 local cm = ConsciousnessManager
 local waitID
 ActionInjury.isCombatant = function(actor) return actor == a end

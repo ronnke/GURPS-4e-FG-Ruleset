@@ -12,10 +12,10 @@ function getRoll(rActor, sQuery, bSkill)
 		return nil, "gurps_party_missing";
 	end
 
-	local sTag = not bSkill and EffectManagerGURPS4e.getAttributeTag(sName);
+	local sTag = not bSkill and EffectQueryManagerGURPS4e.getAttributeTag(sName);
 	local rRoll;
 	if sTag then
-		local nScore = EffectManagerGURPS4e.getAttributeScore(nodeChar, sTag);
+		local nScore = EffectAmountManager.getAttributeScore(nodeChar, sTag);
 		rRoll = ActionAbility.getRoll("ATTRIBUTE", sTag, nScore);
 	else
 		for _,node in ipairs(DB.getChildList(nodeChar, "abilities.skilllist")) do

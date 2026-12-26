@@ -116,7 +116,7 @@ local function land(...)
 	thrown = {}
 	for i,total in ipairs({...}) do
 		dice[i][1].nTotal = total
-		g.onEffectDiceRoll(nil, dice[i][2], dice[i][1])
+		EffectOngoingManager.onEffectDiceRoll(nil, dice[i][2], dice[i][1])
 	end
 end
 local function pools(actor)
@@ -232,13 +232,13 @@ do
 		return child
 	end
 	local parts = {{original="@DMG: 1d", dice={"d6"}, kComp=1, node=hero}}
-	g.requestHitEffectDice(hit, hero, parts)
+	EffectOngoingManager.requestHitEffectDice(hit, hero, parts)
 	os.time = function() return clock()+61 end
-	g.requestHitEffectDice(hit, hero, parts)
+	EffectOngoingManager.requestHitEffectDice(hit, hero, parts)
 	os.time = clock
 	assert(#thrown == 2)
 	land(1, 6)
-	assert(g.getHitEffectDiceTotal(hit, parts) == 6)
+	assert(EffectOngoingManager.getHitEffectDiceTotal(hit, parts) == 6)
 	DB.createChild = create
 	print("PASS a retired damage effect die cannot replace the retry")
 end
@@ -246,14 +246,14 @@ end
 reset()
 add(hero, "Fire; TAKEDMG: 1d-1 burn on turn; TAKEDMG: 6d cr ex on expire; COST: 1 fp on turn; COST: 3 fp on expire", {targets={{noderef="foe"}}})
 assert(#hits == 0)
-g.applyOngoingEffects(hero)
+EffectOngoingManager.applyOngoingEffects(hero)
 assert(#hits == 1 and hits[1][2] == hero and hits[1][1].sDamageType == "burn" and hits[1][1].sWeapon == "Fire")
 check("HP 12 FP 9")
 hero.effects[1].isactive = 2
-g.applyOngoingEffects(hero)
+EffectOngoingManager.applyOngoingEffects(hero)
 assert(#hits == 1 and hero.effects[1].isactive == 1)
 DB.setValue(hero.effects[1], "isactive", "number", 0)
-g.applyOngoingEffects(hero)
+EffectOngoingManager.applyOngoingEffects(hero)
 EffectManager.expireEffectByNode(hero, hero.effects[1])
 check("HP 12 FP 9")
 assert(#hits == 1 and #hero.effects == 0, "a switched-off effect does nothing")
@@ -316,10 +316,10 @@ for text,immune in pairs({
 	put(hero, "Ward; " .. text)
 	local found = {}
 	for _,name in ipairs({"Shock", "Physical Stun", "Mental Stun", "Poison Cloud", "Prone", "Parry", "Blinded"}) do
-		if g.isImmuneToEffect(hero, {sName=name .. "; DEF: -1"}) then table.insert(found, name) end
+		if EffectQueryManagerGURPS4e.isImmuneToEffect(hero, {sName=name .. "; DEF: -1"}) then table.insert(found, name) end
 	end
 	assert(table.concat(found, "|") == immune, text .. ": " .. table.concat(found, "|"))
-	assert(g.hasImmunity(hero, {"shock"}) == (immune == "Shock"), text)
+	assert(EffectQueryManagerGURPS4e.hasImmunity(hero, {"shock"}) == (immune == "Shock"), text)
 end
 print("PASS IMMUNE stops a condition or effect by name, with or without quotes")
 
@@ -328,13 +328,13 @@ local fog = put(everyone, "Burning Fog; TAKEDMG: 1 burn on turn IF !Prone; COST:
 put(foe, "Prone")
 other.hidden = true
 for _,actor in ipairs({hero, foe}) do
-	g.applyOngoingEffects(actor)
+	EffectOngoingManager.applyOngoingEffects(actor)
 end
 assert(#hits == 1 and hits[1][2] == hero and pools(hero) == "HP 12 FP 9" and pools(foe) == "HP 12 FP 9" and pools(other) == "HP 12 FP 10")
-g.applyOngoingEffects(other)
+EffectOngoingManager.applyOngoingEffects(other)
 assert(#hits == 2 and hits[2][2] == other and hits[2][1].bPrivateResult and not hits[1][1].bPrivateResult, "a hidden combatant's damage stays hidden")
 fog.isactive = 0
-g.applyOngoingEffects(hero)
+EffectOngoingManager.applyOngoingEffects(hero)
 fog.isactive = 1
 EffectManager.expireEffectByNode(nil, fog)
 check("HP 12 FP 9")
@@ -638,7 +638,7 @@ case("CUSTOM matches only active text parts and never spends the referenced effe
 	put(hero, label, {apply="roll"})
 	put(hero, "IF: CUSTOM(" .. label .. "); ATK: +1")
 	local function bonus()
-		return g.getEffectAmounts(hero, "ATK", {}, foe, {bIgnoreExpire=true}).nAdd
+		return EffectQueryManagerGURPS4e.getEffectAmounts(hero, "ATK", {}, foe, {bIgnoreExpire=true}).nAdd
 	end
 	assert(bonus() == 0)
 	put(hero, "Prone")
@@ -657,9 +657,9 @@ case("a rejected part spends no use and never charges its bearer", function()
 	assert(roll.nMod == 0 and not roll.sGurpsEffectUse)
 	ActionsManagerGURPS4e.commitRollUses(roll)
 	check("HP 12 FP 10")
-	assert(g.getEffectModifier(hero, "DEF", {}, foe) == 0 and hero.effects[1] == ward)
+	assert(EffectQueryManagerGURPS4e.getEffectModifier(hero, "DEF", {}, foe) == 0 and hero.effects[1] == ward)
 	local each = put(hero, "Focus; DEF: +2; DEF: +1", {apply="single"})
-	assert(g.getEffectAmounts(hero, "DEF", {}, foe).nAdd == 1)
+	assert(EffectQueryManagerGURPS4e.getEffectAmounts(hero, "DEF", {}, foe).nAdd == 1)
 	assert(each.label == "Focus; DEF: +2" and hero.effects[1] == ward)
 end)
 
@@ -733,7 +733,7 @@ case("an extension condition can share a name with a CoreRPG check", function()
 	put(hero, "IF: name (guard); ATK: +1")
 	put(hero, "ATK: +2 IF NAME(Guard)")
 	local function bonus()
-		return g.getEffectAmounts(hero, "ATK", {}, foe, {bIgnoreExpire=true}).nAdd
+		return EffectQueryManagerGURPS4e.getEffectAmounts(hero, "ATK", {}, foe, {bIgnoreExpire=true}).nAdd
 	end
 	assert(bonus() == 1)
 	hero.name = "City Guard"

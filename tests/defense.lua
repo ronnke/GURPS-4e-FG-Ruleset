@@ -80,15 +80,15 @@ do
 end
 do
 	local effects=EffectManagerGURPS4e
-	local store,hit=effects.storeHitEffectDice,0
-	effects.storeHitEffectDice=function(node,key,total)
+	local store,hit=EffectOngoingManager.storeHitEffectDice,0
+	EffectOngoingManager.storeHitEffectDice=function(node,key,total)
 		assert(node=="damage" and key=="test")
 		hit=hit+total
 	end
 	withDisplayFailure(ActionsManagerGURPS4e,"createActionMessage",{"effect dice"},function()
-		effects.onEffectDiceRoll(nil,pc,{sEffectRoll=effects.EFFECTDICE_HIT,nTotal=3,sDamageNode="damage",sEffectKey="test"})
+		EffectOngoingManager.onEffectDiceRoll(nil,pc,{sEffectRoll=effects.EFFECTDICE_HIT,nTotal=3,sDamageNode="damage",sEffectKey="test"})
 	end)
-	effects.storeHitEffectDice=store
+	EffectOngoingManager.storeHitEffectDice=store
 	assert(hit==3)
 	print("PASS failed effect messages still store hit dice exactly once")
 end

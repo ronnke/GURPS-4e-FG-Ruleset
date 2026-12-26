@@ -200,13 +200,13 @@ function updateEffectMove(nodeCT)
 	end
 
 	applyEffectMove(nodeCT, "attributes.move", "0", function(sBase)
-		return EffectManagerGURPS4e.getEffectMove(rActor, string.match(sBase, "%d+") or "0");
+		return EffectQueryManagerGURPS4e.getEffectMove(rActor, string.match(sBase, "%d+") or "0");
 	end);
 end
 
 function updateVehicleEffectMove(nodeCT, rActor)
 	applyEffectMove(nodeCT, "move", "", function(sBase)
-		return EffectManagerGURPS4e.getEffectMoveText(rActor, sBase);
+		return EffectQueryManagerGURPS4e.getEffectMoveText(rActor, sBase);
 	end);
 end
 
@@ -229,7 +229,7 @@ function updateEffectDefenses(nodeCT)
 	end
 	for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
 		local nBase = ActorManagerGURPS4e.getBaseDefense(nodeCT, sDefense, rActor);
-		local nValue, bEffects = EffectManagerGURPS4e.getEffectDefense(rActor, sDefense, nBase);
+		local nValue, bEffects = EffectQueryManagerGURPS4e.getEffectDefense(rActor, sDefense, nBase);
 		local bChanged = bEffects and (nBase ~= 0) and (nValue ~= nBase);
 		if bChanged or (DB.getValue(nodeCT, sDefense .. "effects", 0) == 1) then
 			CharManager.setValueIfChanged(nodeCT, "eff" .. sDefense, "number", nValue);

@@ -411,7 +411,7 @@ function start(rSource, rTarget, nodeStep, tContext, bPrivate, fnValidate, fnFin
 		nCap = ContestManager.getCap(nodeStep) };
 	if ContestManager.isResistance(sMode) and not tContext.tOpening.bSuccess then
 		local sName = AbilityActionManager.getText(nodeStep);
-		t.sCheck = DB.getValue(nodeStep, "contestkind", "") == "skill" and sName or EffectManagerGURPS4e.getAttributeTag(sName) or sName;
+		t.sCheck = DB.getValue(nodeStep, "contestkind", "") == "skill" and sName or EffectQueryManagerGURPS4e.getAttributeTag(sName) or sName;
 		finish(t);
 		return;
 	end

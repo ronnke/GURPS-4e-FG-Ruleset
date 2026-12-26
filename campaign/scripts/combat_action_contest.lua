@@ -68,7 +68,7 @@ local function populate(sValue, bLoadSkills)
 	local tItems = {};
 	if sKind == "attribute" then
 		for _,sName in ipairs(PartyManagerGURPS4e.ATTRIBUTES) do
-			table.insert(tItems, { sValue = EffectManagerGURPS4e.getAttributeTag(sName), sText = sName });
+			table.insert(tItems, { sValue = EffectQueryManagerGURPS4e.getAttributeTag(sName), sText = sName });
 		end
 	elseif sKind == "skill" then
 		if bLoadSkills then
@@ -107,7 +107,7 @@ function refreshSelection()
 		else
 			_nodeDraft = node;
 			local nodeAbility = AbilityActionManager.getOpeningAbility(node);
-			local sTag = nodeAbility and EffectManagerGURPS4e.getAttributeTag(DB.getValue(nodeAbility, "resist", ""));
+			local sTag = nodeAbility and EffectQueryManagerGURPS4e.getAttributeTag(DB.getValue(nodeAbility, "resist", ""));
 			sKind, sValue = "attribute", sTag or "";
 			if sTag then
 				window.contestmode.setValue("resist");
@@ -116,7 +116,7 @@ function refreshSelection()
 	else
 		sKind = DB.getValue(node, "contestkind", "");
 		sValue = AbilityActionManager.getText(node);
-		local sTag = EffectManagerGURPS4e.getAttributeTag(sValue);
+		local sTag = EffectQueryManagerGURPS4e.getAttributeTag(sValue);
 		if sKind == "" then
 			sKind = sTag and "attribute" or "custom";
 		end

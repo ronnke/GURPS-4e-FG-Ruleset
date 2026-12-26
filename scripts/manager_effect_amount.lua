@@ -66,7 +66,7 @@ end
 function getPerDiceAmount(tCompData, nDice)
 	local nBest = nil;
 	for _,tAmount in ipairs(tCompData.tPerDice or {}) do
-		local nSteps = tAmount.nPer and EffectManagerGURPS4e.roundValue(nDice / tAmount.nPer, tCompData.sRound) or 1;
+		local nSteps = tAmount.nPer and EffectAmountManager.roundValue(nDice / tAmount.nPer, tCompData.sRound) or 1;
 		nBest = math.max(nBest or -math.huge, tAmount.nAmount * nSteps);
 	end
 	return nBest or 0;
@@ -122,8 +122,8 @@ function parseEffectCompSimple(s, fnParse)
 	end
 	local tPart = EffectSyntaxManager.readPart(s);
 	local sText = StringManager.trim(s);
-	local sParse, tAmount = EffectManagerGURPS4e.splitEffectAmount(tPart.sText);
-	local tCompData = fnParse(EffectManagerGURPS4e.normalizeEffectDice(joinNumbers(sParse)));
+	local sParse, tAmount = EffectAmountManager.splitEffectAmount(tPart.sText);
+	local tCompData = fnParse(EffectAmountManager.normalizeEffectDice(joinNumbers(sParse)));
 	tCompData.original = tPart.bInstruction and tPart.sText or sText;
 	tCompData.bKeepText = (tPart.sText ~= sText) or ((tAmount ~= nil) and (next(tAmount) ~= nil)) or nil;
 	for k,v in pairs(tAmount or {}) do
@@ -170,14 +170,6 @@ local _tAbilityLists = { "abilities.skilllist", "abilities.spelllist", "abilitie
 
 function getAttributeScore(nodeChar, sTag)
 	return DB.getValue(nodeChar, _tScoreFields[sTag:lower()], 0);
-end
-
-function getScoreNames()
-	local tNames = { "basic move" };
-	for sName in pairs(_tScoreFields) do
-		table.insert(tNames, sName);
-	end
-	return tNames;
 end
 
 function getSetActor(sTag, rActor, rTarget)
@@ -344,7 +336,7 @@ function getCompSetValue(tCompData, rActor)
 	if not tCompData or not tCompData.sSet then
 		return nil, nil;
 	end
-	local nValue, sRest = EffectManagerGURPS4e.evalSetValue(tCompData.sSet, EffectManagerGURPS4e.getScoreValues(rActor));
+	local nValue, sRest = EffectAmountManager.evalSetValue(tCompData.sSet, EffectAmountManager.getScoreValues(rActor));
 	if not nValue or (sRest ~= "") then
 		return nil, nil;
 	end
@@ -374,7 +366,7 @@ function getScoreBonus(rActor, sKey)
 	if not sName then
 		return 0;
 	end
-	local tValues = EffectManagerGURPS4e.getScoreValues(rActor, sName);
+	local tValues = EffectAmountManager.getScoreValues(rActor, sName);
 	return tValues[sName] or 0;
 end
 
@@ -461,10 +453,10 @@ end
 function getAmountsValue(nBase, tAmounts, bNoAdd)
 	local nValue = tAmounts.nSet or nBase or 0;
 	if #tAmounts.tMult > 0 then
-		nValue = EffectManagerGURPS4e.roundValue(nValue * tAmounts.nMult, tAmounts.sMultRound);
+		nValue = EffectAmountManager.roundValue(nValue * tAmounts.nMult, tAmounts.sMultRound);
 	end
 	if not bNoAdd then
-		nValue = nValue + EffectManagerGURPS4e.roundValue(tAmounts.nAdd, tAmounts.sAddRound);
+		nValue = nValue + EffectAmountManager.roundValue(tAmounts.nAdd, tAmounts.sAddRound);
 	end
 	return nValue;
 end

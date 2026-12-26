@@ -60,7 +60,7 @@ function onActorStartTurn(rActor)
 	if _fnActorStartTurn then
 		_fnActorStartTurn(rActor);
 	end
-	EffectManagerGURPS4e.onActorStartTurn(rActor);
+	EffectDurationManager.onActorStartTurn(rActor);
 	ConsciousnessManager.onActorStartTurn(rActor);
 end
 
@@ -68,7 +68,7 @@ function onActorEndTurn(rActor)
 	if _fnActorEndTurn then
 		_fnActorEndTurn(rActor);
 	end
-	EffectManagerGURPS4e.onActorEndTurn(rActor);
+	EffectDurationManager.onActorEndTurn(rActor);
 	ActionInjury.onActorEndTurn(rActor);
 	DefenseQueueManager.closeHiddenAttacks();
 end
@@ -402,8 +402,8 @@ end
 
 function clearExpiringEffects()
 	CombatManager.callForEachCombatantEffect(function(nodeEffect)
-		if EffectManagerGURPS4e.isCounterEffect(nodeEffect)
-				or (EffectManager.hasDuration(nodeEffect) and not EffectManagerGURPS4e.isNoTickEffect(nodeEffect)) then
+		if EffectDurationManager.isCounterEffect(nodeEffect)
+				or (EffectManager.hasDuration(nodeEffect) and not EffectDurationManager.isNoTickEffect(nodeEffect)) then
 			DB.deleteNode(nodeEffect);
 		end
 	end);

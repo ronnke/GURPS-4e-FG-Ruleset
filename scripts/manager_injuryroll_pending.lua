@@ -299,7 +299,7 @@ function cancelRoll(sPath)
 end
 
 local function matchesAttribute(rRoll, rCheck)
-	return EffectManagerGURPS4e.getAttributeTag(rRoll.sTargetDesc) == EffectManagerGURPS4e.getAttributeTag(rCheck.sTargetDesc);
+	return EffectQueryManagerGURPS4e.getAttributeTag(rRoll.sTargetDesc) == EffectQueryManagerGURPS4e.getAttributeTag(rCheck.sTargetDesc);
 end
 
 function answerFromSheet(rActor, rRoll, bAgain)

@@ -47,7 +47,7 @@ function isCounterExpiration(sExpiration)
 end
 
 function isCounterEffect(nodeEffect)
-	return EffectManagerGURPS4e.isCounterExpiration(EffectVarManager.getEffectVarFromNode(nodeEffect, "sExpiration", ""));
+	return EffectDurationManager.isCounterExpiration(EffectVarManager.getEffectVarFromNode(nodeEffect, "sExpiration", ""));
 end
 
 function isCountDownExpiration(sExpiration)
@@ -59,7 +59,7 @@ function isNoTickExpiration(sExpiration)
 end
 
 function isNoTickEffect(nodeEffect)
-	return EffectManagerGURPS4e.isNoTickExpiration(EffectVarManager.getEffectVarFromNode(nodeEffect, "sExpiration", ""));
+	return EffectDurationManager.isNoTickExpiration(EffectVarManager.getEffectVarFromNode(nodeEffect, "sExpiration", ""));
 end
 
 function updatePermControls(w)
@@ -78,12 +78,12 @@ function updatePermControls(w)
 end
 
 function onActorStartTurn(rActor)
-	EffectManagerGURPS4e.incrementCounters(rActor, EffectManagerGURPS4e.EXPIRATION_INCSTART);
-	EffectManagerGURPS4e.applyOngoingEffects(rActor);
+	EffectDurationManager.incrementCounters(rActor, EffectManagerGURPS4e.EXPIRATION_INCSTART);
+	EffectOngoingManager.applyOngoingEffects(rActor);
 end
 
 function onActorEndTurn(rActor)
-	EffectManagerGURPS4e.incrementCounters(rActor, EffectManagerGURPS4e.EXPIRATION_INCEND);
+	EffectDurationManager.incrementCounters(rActor, EffectManagerGURPS4e.EXPIRATION_INCEND);
 end
 
 function incrementCounters(rActor, sExpiration)
@@ -93,8 +93,8 @@ function incrementCounters(rActor, sExpiration)
 	end
 
 	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
-		if EffectManagerGURPS4e.isActiveCounter(nodeEffect, sExpiration) then
-			EffectManagerGURPS4e.incrementCounter(nodeEffect);
+		if EffectDurationManager.isActiveCounter(nodeEffect, sExpiration) then
+			EffectDurationManager.incrementCounter(nodeEffect);
 		end
 	end
 
@@ -116,9 +116,9 @@ function incrementCounters(rActor, sExpiration)
 		return bRoundTurn;
 	end
 	CombatManager.callForEachGlobalEffect(function(nodeEffect)
-		if EffectManagerGURPS4e.isActiveCounter(nodeEffect, sExpiration) and
-				EffectManagerGURPS4e.isGlobalCounterTurn(nodeEffect, sPathCT, nPosition, isRoundTurn) then
-			EffectManagerGURPS4e.incrementCounter(nodeEffect);
+		if EffectDurationManager.isActiveCounter(nodeEffect, sExpiration) and
+				EffectDurationManager.isGlobalCounterTurn(nodeEffect, sPathCT, nPosition, isRoundTurn) then
+			EffectDurationManager.incrementCounter(nodeEffect);
 		end
 	end);
 end
@@ -157,7 +157,7 @@ function setupNoTickUnits(rEffect)
 	if sExpiration ~= EffectManagerGURPS4e.EXPIRATION_HOUR and sExpiration ~= EffectManagerGURPS4e.EXPIRATION_DAY then
 		return false;
 	end
-	if EffectManagerGURPS4e.isCounterExpiration(rEffect.sExpiration) or (rEffect.sExpiration == EffectManagerGURPS4e.EXPIRATION_PERM) then
+	if EffectDurationManager.isCounterExpiration(rEffect.sExpiration) or (rEffect.sExpiration == EffectManagerGURPS4e.EXPIRATION_PERM) then
 		rEffect.sUnits = "";
 		return false;
 	end
@@ -173,11 +173,11 @@ local _tExpirationSeconds = {
 };
 
 local function hasGURPSDuration(sExpiration)
-	return _tExpirationSeconds[sExpiration] ~= nil or EffectManagerGURPS4e.isCounterExpiration(sExpiration);
+	return _tExpirationSeconds[sExpiration] ~= nil or EffectDurationManager.isCounterExpiration(sExpiration);
 end
 
 local function getDurationSeconds(sExpiration, nDuration)
-	if ((nDuration or 0) <= 0) or EffectManagerGURPS4e.isCounterExpiration(sExpiration) then
+	if ((nDuration or 0) <= 0) or EffectDurationManager.isCounterExpiration(sExpiration) then
 		return math.huge;
 	end
 	return nDuration * (_tExpirationSeconds[sExpiration] or 1);
@@ -205,7 +205,7 @@ local _tExpirationTags = {
 };
 
 function onEffectTextEncode(rEffect)
-	return EffectManagerGURPS4e.getExpirationTag(rEffect);
+	return EffectDurationManager.getExpirationTag(rEffect);
 end
 
 function getExpirationSummary(nodeEffect)
@@ -213,7 +213,7 @@ function getExpirationSummary(nodeEffect)
 	if (s or "") ~= "" then
 		return s;
 	end
-	return EffectManagerGURPS4e.getExpirationTag({ sExpiration = EffectVarManager.getEffectVarFromNode(nodeEffect, "sExpiration", "") });
+	return EffectDurationManager.getExpirationTag({ sExpiration = EffectVarManager.getEffectVarFromNode(nodeEffect, "sExpiration", "") });
 end
 
 function getExpirationTag(rEffect)

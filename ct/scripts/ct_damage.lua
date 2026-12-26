@@ -316,7 +316,7 @@ local function updatePreview(bApplying)
 		c.setTooltipText(_sCalculation);
 	end
 	InjuryManager.updateCalculatedInjury(node, tResult.nInjury);
-	EffectManagerGURPS4e.requestHitEffectDice(node, rActor, tResult.tMissingEffectDice);
+	EffectOngoingManager.requestHitEffectDice(node, rActor, tResult.tMissingEffectDice);
 	return tEntry;
 end
 

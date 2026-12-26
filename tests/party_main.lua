@@ -81,7 +81,7 @@ ActionDefense.onInit()
 local effects = {PER = {{mod = 2}}, dodge = {{mod = -2}}}
 local queries = 0
 local previewOnly = true
-EffectManagerGURPS4e.getEffectComps = function(actor, tag, descriptors, _, options)
+EffectQueryManagerGURPS4e.getEffectComps = function(actor, tag, descriptors, _, options)
 	if actor == pc then
 		queries = queries + 1
 		if previewOnly then assert(options and options.bIgnoreExpire) end
@@ -245,7 +245,7 @@ end
 print("PASS Main keeps base attributes and defences visible and previews adjusted scores without expiring effects")
 for _,case in ipairs({{"3", red}, {"0", red}, {"7", green}, {"5", nil}}) do
 	effects.MOVE = {{mod = tonumber(case[1]) - 5}}
-	pc["attributes.move"] = EffectManagerGURPS4e.getEffectMove(pc, pc["encumbrance.enc1_move"])
+	pc["attributes.move"] = EffectQueryManagerGURPS4e.getEffectMove(pc, pc["encumbrance.enc1_move"])
 	callbacks[pc.path .. ".attributesonChildUpdate"]()
 	assert(row.move.value == "5" and row.move.color == case[2] and not row.basicspeed.color)
 	assert(row.move.tip == (case[2] and "Move: " .. case[1] .. " after effects" or case[1]))

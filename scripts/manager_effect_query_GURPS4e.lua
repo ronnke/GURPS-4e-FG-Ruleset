@@ -31,7 +31,7 @@ function getHitPointsMultiple(s)
 end
 
 function onHitPointsCheck(rActor, sCheck)
-	local nMultiple = EffectManagerGURPS4e.getHitPointsMultiple(sCheck);
+	local nMultiple = EffectQueryManagerGURPS4e.getHitPointsMultiple(sCheck);
 	if not rActor or not nMultiple then
 		return false;
 	end
@@ -64,7 +64,7 @@ function hasQueriedPart(tCheckData)
 	for _,tCompData in ipairs(EffectManager.parseEffectComps(tEffectData)) do
 		if tCheckData.bFullText then
 			if tCompData.original:lower() == sText then
-				return EffectManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData);
+				return EffectQueryManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData);
 			end
 		elseif tCompData.type == tCheckData.sEffectTag then
 			return true;
@@ -97,7 +97,7 @@ function checkCompDescriptors(tCompData, tCheckData, tDescriptors)
 	if not tCompData or tCompData.bUnresolved then
 		return false;
 	end
-	if tCompData.sSet and not EffectManagerGURPS4e.getCompSetValue(tCompData, EffectManagerGURPS4e.getSetActor(tCompData.type, tCheckData.rActor, tCheckData.rTarget)) then
+	if tCompData.sSet and not EffectAmountManager.getCompSetValue(tCompData, EffectAmountManager.getSetActor(tCompData.type, tCheckData.rActor, tCheckData.rTarget)) then
 		return false;
 	end
 	return EffectSyntaxManager.matchGroups(tCompData.tGroups or {}, tDescriptors, ActorManager.isEqual(tCheckData.rActor, tCheckData.rTarget));
@@ -125,15 +125,15 @@ end
 
 function getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts, fnSkip)
 	tAmounts = tAmounts or { tSet = {}, tAdd = {}, nAdd = 0, tMult = {}, nMult = 1, nCount = 0 };
-	for _,tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra)) do
+	for _,tComp in ipairs(EffectQueryManagerGURPS4e.getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra)) do
 		if not (fnSkip and fnSkip(tComp)) then
 			if tComp.bDisabled then
 				tAmounts.nCount = tAmounts.nCount + 1;
 				tAmounts.bDisabled = true;
 			elseif tComp.sSet then
-				local nSet, sSum = EffectManagerGURPS4e.getCompSetValue(tComp, EffectManagerGURPS4e.getSetActor(sTag, rActor, rTarget));
+				local nSet, sSum = EffectAmountManager.getCompSetValue(tComp, EffectAmountManager.getSetActor(sTag, rActor, rTarget));
 				if nSet then
-					nSet = EffectManagerGURPS4e.roundValue(nSet, tComp.sRound);
+					nSet = EffectAmountManager.roundValue(nSet, tComp.sRound);
 					tAmounts.nCount = tAmounts.nCount + 1;
 					table.insert(tAmounts.tSet, tComp);
 					if not tAmounts.nSet or (nSet < tAmounts.nSet) then
@@ -144,12 +144,12 @@ function getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts,
 				tAmounts.nCount = tAmounts.nCount + 1;
 				table.insert(tAmounts.tMult, tComp);
 				tAmounts.nMult = tAmounts.nMult * tComp.nMult;
-				tAmounts.sMultRound = EffectManagerGURPS4e.pickRounding(tAmounts.sMultRound, tComp.sRound);
+				tAmounts.sMultRound = EffectAmountManager.pickRounding(tAmounts.sMultRound, tComp.sRound);
 			else
 				tAmounts.nCount = tAmounts.nCount + 1;
 				table.insert(tAmounts.tAdd, tComp);
 				tAmounts.nAdd = tAmounts.nAdd + (tComp.mod or 0);
-				tAmounts.sAddRound = EffectManagerGURPS4e.pickRounding(tAmounts.sAddRound, tComp.sRound);
+				tAmounts.sAddRound = EffectAmountManager.pickRounding(tAmounts.sAddRound, tComp.sRound);
 			end
 		end
 	end
@@ -177,7 +177,7 @@ end
 
 function spendUses(tUses)
 	for nodeEffect,tUse in pairs(tUses) do
-		EffectManagerGURPS4e.spendEffectParts(nodeEffect, tUse.tParts);
+		EffectQueryManagerGURPS4e.spendEffectParts(nodeEffect, tUse.tParts);
 	end
 end
 
@@ -203,7 +203,7 @@ local function getMoveAmounts(rActor)
 	if not rActor or not ActorManager.getCTNode(rActor) then
 		return nil;
 	end
-	local tAmounts = EffectManagerGURPS4e.getEffectAmounts(rActor, EffectManagerGURPS4e.TAG_MOVE, { "move" }, nil, { bIgnoreExpire = true });
+	local tAmounts = EffectQueryManagerGURPS4e.getEffectAmounts(rActor, EffectManagerGURPS4e.TAG_MOVE, { "move" }, nil, { bIgnoreExpire = true });
 	if tAmounts.nCount <= 0 then
 		return nil;
 	end
@@ -215,7 +215,7 @@ function getEffectMove(rActor, sMove)
 	if not tAmounts then
 		return sMove, false;
 	end
-	return tostring(math.max(0, EffectManagerGURPS4e.getAmountsValue(StringManagerGURPS4e.toNumber(sMove, 0), tAmounts))), true;
+	return tostring(math.max(0, EffectAmountManager.getAmountsValue(StringManagerGURPS4e.toNumber(sMove, 0), tAmounts))), true;
 end
 
 function getEffectDefense(rActor, sDefense, nValue)
@@ -225,12 +225,12 @@ function getEffectDefense(rActor, sDefense, nValue)
 	local tTags, tDescriptors = ActionDefense.getEffectQuery(sDefense);
 	local tAmounts = nil;
 	for _,sTag in ipairs(tTags) do
-		tAmounts = EffectManagerGURPS4e.getEffectAmounts(rActor, sTag, tDescriptors, nil, { bIgnoreExpire = true }, tAmounts);
+		tAmounts = EffectQueryManagerGURPS4e.getEffectAmounts(rActor, sTag, tDescriptors, nil, { bIgnoreExpire = true }, tAmounts);
 	end
 	if tAmounts.nCount <= 0 then
 		return nValue, false;
 	end
-	return EffectManagerGURPS4e.getAmountsValue(nValue, tAmounts), true;
+	return EffectAmountManager.getAmountsValue(nValue, tAmounts), true;
 end
 
 function getEffectMoveText(rActor, sMove)
@@ -241,7 +241,7 @@ function getEffectMoveText(rActor, sMove)
 	local sResult = tostring(sMove or ""):gsub("%d+%.?%d*", function(sNumber)
 		local sWhole, sAfter = sNumber:match("^(%d+)(%.?)$");
 		if sWhole then
-			return tostring(math.max(0, EffectManagerGURPS4e.getAmountsValue(tonumber(sWhole) or 0, tAmounts))) .. sAfter;
+			return tostring(math.max(0, EffectAmountManager.getAmountsValue(tonumber(sWhole) or 0, tAmounts))) .. sAfter;
 		end
 		local nValue = (tAmounts.nSet or tonumber(sNumber) or 0) * tAmounts.nMult + tAmounts.nAdd;
 		return string.format("%g", math.floor(math.max(0, nValue) * 1000 + 0.5) / 1000);
@@ -263,7 +263,7 @@ local function hasOnlyExclusions(tFilters)
 end
 
 function hasImmunity(rActor, tDescriptors, rSource)
-	for _,tComp in ipairs(EffectManagerGURPS4e.getEffectComps(rActor, EffectManagerGURPS4e.TAG_IMMUNE, tDescriptors, rSource, { bIgnoreExpire = true })) do
+	for _,tComp in ipairs(EffectQueryManagerGURPS4e.getEffectComps(rActor, EffectManagerGURPS4e.TAG_IMMUNE, tDescriptors, rSource, { bIgnoreExpire = true })) do
 		if not hasOnlyExclusions(tComp.remainder or {}) then
 			return true;
 		end
@@ -289,11 +289,11 @@ function isImmuneToEffect(rActor, rEffect)
 	if not rActor or not rEffect then
 		return false;
 	end
-	local tNames = EffectManagerGURPS4e.getEffectNames(rEffect.sName);
+	local tNames = EffectQueryManagerGURPS4e.getEffectNames(rEffect.sName);
 	if #tNames == 0 then
 		return false;
 	end
-	local tNameSet = EffectManagerGURPS4e.buildDescriptorSet(tNames).tAll;
+	local tNameSet = EffectSyntaxManager.buildDescriptorSet(tNames).tAll;
 	for sAlias,tAliased in pairs(DataCommon.conditionaliases or {}) do
 		for _,s in ipairs(tAliased) do
 			if tNameSet[s:lower()] then
@@ -304,7 +304,7 @@ function isImmuneToEffect(rActor, rEffect)
 		end
 	end
 	local rSource = ((rEffect.sSource or "") ~= "") and EffectManager.getSourceActor(rEffect) or nil;
-	for _,tCompData in ipairs(EffectManagerGURPS4e.getEffectComps(rActor, EffectManagerGURPS4e.TAG_IMMUNE, tNames, rSource, { bIgnoreExpire = true })) do
+	for _,tCompData in ipairs(EffectQueryManagerGURPS4e.getEffectComps(rActor, EffectManagerGURPS4e.TAG_IMMUNE, tNames, rSource, { bIgnoreExpire = true })) do
 		for _,s in ipairs(tCompData.remainder or {}) do
 			if tNameSet[StringManager.trim(s):lower()] then
 				return true;

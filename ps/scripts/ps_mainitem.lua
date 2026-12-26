@@ -236,7 +236,7 @@ function refreshMember()
 	updatePool(rActor, "fp", "fps", "fatiguepoints", ActorManagerGURPS4e.getFatigueStatus);
 	for _,s in ipairs(PartyManagerGURPS4e.ATTRIBUTES) do
 		local c = self[s:lower()];
-		local nBase = _nodeChar and EffectManagerGURPS4e.getAttributeScore(_nodeChar, s);
+		local nBase = _nodeChar and EffectAmountManager.getAttributeScore(_nodeChar, s);
 		local nValue = nBase;
 		if nBase and (nBase > 0) then
 			local rRoll = ActionAbility.getRoll("ATTRIBUTE", s:upper(), nBase);

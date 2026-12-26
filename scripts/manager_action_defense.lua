@@ -60,7 +60,7 @@ end
 
 local function getParrySkill(nodeMode)
 	local _, sSkill = CharCombatManager.getWeaponSkillLevel(CharCombatManager.getModeActor(nodeMode), DB.getValue(nodeMode, "skill", ""));
-	if EffectManagerGURPS4e.getAttributeTag(sSkill) then
+	if EffectQueryManagerGURPS4e.getAttributeTag(sSkill) then
 		return nil;
 	end
 	return sSkill;

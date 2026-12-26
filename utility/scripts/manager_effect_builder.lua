@@ -422,7 +422,7 @@ local function isScoreAmount(s)
 	if s:find("{_", 1, true) then
 		return s:match("{_[^_]+_}") ~= nil;
 	end
-	return EffectManagerGURPS4e.hasBracketScore(s) or EffectAmountManager.isMarginTag(s:match("%[.*"));
+	return EffectAmountManager.hasBracketScore(s) or EffectAmountManager.isMarginTag(s:match("%[.*"));
 end
 
 local function parseScoreModifier(sPhrase)
@@ -900,7 +900,7 @@ local function addModifierWarnings(tWarnings, tPart, tModel, tTags, bApplied, sA
 	if tRules.sFactorOp and ((tonumber(sValue) or math.huge) <= 1) then
 		addWarning(tWarnings, "effect_builder_warn_factor", tPart.sTag);
 	end
-	if bApplied and EffectManagerGURPS4e.hasBracketScore(sValue) then
+	if bApplied and EffectAmountManager.hasBracketScore(sValue) then
 		addWarning(tWarnings, "effect_builder_warn_brackets", tPart.sTag);
 	end
 	if (tPart.sAmount == AMOUNT_ADD) and sValue:match("%d[dD]") and not tRules.bDice then
@@ -920,7 +920,7 @@ local function addCheckWarnings(tWarnings, tPart)
 	for _,tCheck in ipairs(tPart.tChecks) do
 		if StringManager.trim(tCheck.sValue or "") == "" then
 			addWarning(tWarnings, "effect_builder_warn_emptycheck");
-		elseif (tCheck.sCheck == CHECK_HP) and not EffectManagerGURPS4e.getHitPointsMultiple(tCheck.sValue) then
+		elseif (tCheck.sCheck == CHECK_HP) and not EffectQueryManagerGURPS4e.getHitPointsMultiple(tCheck.sValue) then
 			addWarning(tWarnings, "effect_builder_warn_hp", tCheck.sValue);
 		elseif isUnknownCheck(tCheck) then
 			if tCheck.sValue:find("[()]") then

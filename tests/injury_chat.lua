@@ -38,7 +38,7 @@ queue.onInit()
 InjuryRollPendingManager.findPendingNode=function(path) return rows[path] end
 InjuryRollPendingManager.getPendingNodes=function() return {} end
 EffectManagerGURPS4e.getEffectNodesByName=function() return {} end
-EffectManagerGURPS4e.isImmuneToEffect=function() return immune end
+EffectQueryManagerGURPS4e.isImmuneToEffect=function() return immune end
 EffectManagerGURPS4e.addAutoCondition=noop
 EffectManagerGURPS4e.removeEffectsByName=noop
 injury.removeUnneededPending=noop

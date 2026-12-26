@@ -176,11 +176,11 @@ print("PASS location knockdown penalties apply only to major wounds")
 
 do
 	local effects = EffectManagerGURPS4e
-	local comps, modifier, amounts = effects.getEffectComps, effects.getEffectModifier, effects.getEffectAmounts
+	local comps, modifier, amounts = EffectQueryManagerGURPS4e.getEffectComps, EffectQueryManagerGURPS4e.getEffectModifier, EffectQueryManagerGURPS4e.getEffectAmounts
 	local tags = {}
-	effects.getEffectComps = function(_, tag) return tags[tag] or {} end
-	effects.getEffectModifier = function() return 3 end
-	effects.getEffectAmounts = function() return {} end
+	EffectQueryManagerGURPS4e.getEffectComps = function(_, tag) return tags[tag] or {} end
+	EffectQueryManagerGURPS4e.getEffectModifier = function() return 3 end
+	EffectQueryManagerGURPS4e.getEffectAmounts = function() return {} end
 	local function notes()
 		return table.concat(injury.getTakenEffects({}, nil, "cut", "Torso", nil, false).tNotes, "; ")
 	end
@@ -188,7 +188,7 @@ do
 	assert(notes() == "DR +3 (effect); Vulnerable x2 (effect); Damage Reduction /2.5 (effect)", notes())
 	tags[effects.TAG_VULN][1].sRound, tags[effects.TAG_DMGRED][1].sRound = "up", "down"
 	assert(notes() == "DR +3 (effect); Vulnerable x2 up (effect); Damage Reduction /2.5 down (effect)", notes())
-	effects.getEffectModifier = function() return 0 end
+	EffectQueryManagerGURPS4e.getEffectModifier = function() return 0 end
 	for _,case in ipairs({
 		-- B325: damage, divisor, rounding of each effect, injury
 		{9, 2, {}, 5}, {8, 2, {}, 4}, {1, 5, {}, 1}, {9, 2, {"down"}, 4}, {1, 5, {"down"}, 1}, {10, 3, {"nearest"}, 3}, {9, 2, {"down", false}, 5},
@@ -207,7 +207,7 @@ do
 	print("PASS Damage Reduction rounds up unless the effect says otherwise")
 	tags = {[effects.TAG_IMMUNE] = {{}}}
 	assert(notes() == "Immune (effect)")
-	effects.getEffectComps, effects.getEffectModifier, effects.getEffectAmounts = comps, modifier, amounts
+	EffectQueryManagerGURPS4e.getEffectComps, EffectQueryManagerGURPS4e.getEffectModifier, EffectQueryManagerGURPS4e.getEffectAmounts = comps, modifier, amounts
 
 	local amount = {nDR = 0, nVuln = 1, nReduce = 1, tNotes = {}}
 	local result = injury.calculateInjury({

@@ -507,7 +507,7 @@ do
 	local ct, bHalved = resolve("combattracker.list.id-1", nil, true), true
 	local move = resolve(ct, "attributes.move", true)
 	ActorManager.resolveActor = function(node) return node end
-	EffectManagerGURPS4e.getEffectMove = function(_, base) return tostring(math.ceil(base / 2)), bHalved end
+	EffectQueryManagerGURPS4e.getEffectMove = function(_, base) return tostring(math.ceil(base / 2)), bHalved end
 	DB.addHandler("combattracker.list.*.attributes.move", "onUpdate", actors.onCTMoveChanged)
 	DB.setValue(move, "", "string", "5")
 	assert(DB.getValue(ct, "attributes.move") == "3" and DB.getValue(ct, "basemove") == "5")
