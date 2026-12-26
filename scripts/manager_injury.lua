@@ -126,6 +126,19 @@ local function getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance)
 	return nHighest or 1;
 end
 
+-- Toxic and fatigue damage treat the skull and eyes like the torso (B398-399)
+local function ignoresSkullAndEye(tTypes)
+	local bIgnores = false;
+	for _,sType in ipairs(tTypes) do
+		if (sType == "tox") or (sType == "fat") then
+			bIgnores = true;
+		elseif DataCommon.aWoundsData[sType] then
+			return false;
+		end
+	end
+	return bIgnores;
+end
+
 local function getEffectiveDR(nDR, nDivisor)
 	if nDivisor == 0 then
 		return 0;
@@ -257,7 +270,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	local nDamage, bDicePending = applyDamageAmounts(tHit.nDamage, tEffects, tIs.cr and 0 or 1, fnApplyAmounts);
 
 	local nDivisor = applyHardened(tHit.nDivisor, tHit.sHardened);
-	local nSkullDR = ((sHitLocation == "Skull") and not _tNoHeadOrVitals[sInjuryTolerance]) and 2 or 0;
+	local nSkullDR = ((sHitLocation == "Skull") and not _tNoHeadOrVitals[sInjuryTolerance] and not ignoresSkullAndEye(tTypes)) and 2 or 0;
 	local nDR = getEffectiveDR(math.max(0, tHit.nDR + tEffects.nDR + nSkullDR), nDivisor);
 
 	local nPenetrating = math.max(0, nDamage - nDR);
@@ -306,6 +319,9 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 end
 
 local function getWoundLocation(sHitLocation, sInjuryTolerance, sDamageType)
+	if ((sHitLocation == "Skull") or (sHitLocation == "Eye")) and ignoresSkullAndEye(StringManagerGURPS4e.getDamageKeywords(sDamageType)) then
+		return "Torso";
+	end
 	local bDiffuse = (sInjuryTolerance == "Diffuse");
 	if bDiffuse or (sInjuryTolerance == "Homogeneous") then
 		if sHitLocation == "Skull" then

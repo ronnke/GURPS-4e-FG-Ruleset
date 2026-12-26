@@ -181,6 +181,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 
 ### Damage window
 - Quoted damage names still match effect filters and leave injury multipliers, Diffuse limits, damage pools and split DR unchanged.
+- Toxic and fatigue damage ignores the extra DR 2 of the skull and no longer blinds an eye (B398-399).
 - Cutting damage causes knockback only when it fails to penetrate DR.
 - Targets without ST now take 1 yard of knockback per full multiple of HP (B378).
 - Retrying a delayed hit die ignores the old result.

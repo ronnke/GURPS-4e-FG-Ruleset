@@ -71,7 +71,7 @@ The GM can also turn these on. Both are off by default.
 - Armor with `*` after its DR is flexible. When it stops a hit completely, the target takes blunt trauma: 1 HP for each full 5 points of crushing damage stopped, or 10 points of cutting, impaling or piercing. No wounding multiplier or vulnerability applies.
 - Double Blunt Trauma (`dbt`, B104) makes that 5 points for cutting, impaling and piercing, and gives burning and corrosion 1 HP for each full 10 points. No Blunt Trauma (`nbt`, B111) causes none.
 - Rigid armor at the same location is worn over flexible armor, so only the damage that gets past it counts. A hit that gets through the flexible armor causes no blunt trauma, even if natural DR, the skull or a `DR` effect stops the rest.
-- The skull adds DR 2. Injury over HP/10 to an eye blinds it. A limb is crippled by injury over HP/2, and a hand or foot by injury over HP/3. Injury beyond the amount needed to cripple is lost.
+- The skull adds DR 2. Toxic damage has no special effect on the skull or eyes, and fatigue damage ignores hit location, so both treat those as the torso. Injury over HP/10 to an eye blinds it. A limb is crippled by injury over HP/2, and a hand or foot by injury over HP/3. Injury beyond the amount needed to cripple is lost.
 - Injury over HP/2 is a major wound, as is a crippling injury or a blinded eye.
 - Crushing damage, and cutting damage that fails to penetrate, knocks the target back 1 yard for each full multiple of ST − 2, or of HP for a target without ST.
 - FP and Control Points have their own damage pools and never reduce HP directly.

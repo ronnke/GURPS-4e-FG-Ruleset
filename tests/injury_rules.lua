@@ -174,6 +174,17 @@ print("PASS 0.1 armor divisors and compact thrust and swing damage")
 
 print("PASS location knockdown penalties apply only to major wounds")
 
+case("toxic and fatigue damage treat the skull and eyes like the torso (B398-399)", function()
+	for _,types in ipairs({"tox", "fat", "tox fat"}) do
+		assert(calculate({nDamage=5, nDR=1, sDamageType=types, sHitLocation="Skull", nHP=30}).nInjury == 4, types .. " meets skull DR")
+		for _,location in ipairs({"Skull", "Eye"}) do
+			local wound = injury.getWoundEffects({sHitLocation=location, sDamageType=types, sInjuryTolerance="None", nInjury=6, nHP=10, tPools={HP=true}})
+			assert(wound.sLocation == "Torso" and wound.nKnockdown == 0 and wound.bMajorWound and not wound.sBlinded, types .. " " .. location)
+		end
+	end
+	assert(calculate({nDamage=5, nDR=1, sDamageType="cr tox", sHitLocation="Skull", nHP=30}).nInjury == 8)
+end)
+
 do
 	local effects = EffectManagerGURPS4e
 	local comps, modifier, amounts = EffectQueryManagerGURPS4e.getEffectComps, EffectQueryManagerGURPS4e.getEffectModifier, EffectQueryManagerGURPS4e.getEffectAmounts
