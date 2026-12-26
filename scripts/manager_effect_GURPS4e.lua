@@ -15,14 +15,13 @@ EXPIRATION_PERM = "perm";
 local _fnParseEffectCompSimple = nil;
 local _fnGetEffectStringConditions = nil;
 local _fnSetupDuration = nil;
-local _fnMessage = nil;
 local _fnEffectPostAdd = nil;
 local _fnEffectPreAdd = nil;
 local _fnEffectTextEncode = nil;
 local _fnEffectTextDecode = nil;
 
-local _bPrivatePreAddNotice = nil;
 local _tConditionNames = {};
+local _tBracketConditions = {};
 local _tConditionButtons = {};
 local _tConditionGroups = {};
 
@@ -49,10 +48,6 @@ local function setupEffectDuration(rActor, rEffect)
 	if not EffectManagerGURPS4e.setupNoTickUnits(rEffect) then
 		_fnSetupDuration(rActor, rEffect);
 	end
-end
-
-local function sendEffectMessage(sMsg, vActor, bGMOnly, sUser)
-	_fnMessage(sMsg, vActor, bGMOnly or _bPrivatePreAddNotice, sUser);
 end
 
 local function reportMistakes(rActor, nodeEffect, rEffect)
@@ -88,14 +83,15 @@ local function handleEffectPreAdd(rActor, rEffect)
 	if not _fnEffectPreAdd then
 		return true;
 	end
-	local bPrevious = _bPrivatePreAddNotice;
-	_bPrivatePreAddNotice = isEffectNoticePrivate(rActor, rEffect) or (not rEffect.bSkipAnnounce and hasPrivateDuplicate(rActor, rEffect));
-	local bOK, vResult = pcall(_fnEffectPreAdd, rActor, rEffect);
-	_bPrivatePreAddNotice = bPrevious;
-	if not bOK then
-		error(vResult, 0);
+	local bPrivateNotice = EffectManager.isGMEffect(rActor) or (not rEffect.bSkipAnnounce and hasPrivateDuplicate(rActor, rEffect));
+	if not bPrivateNotice or (rEffect.nGMOnly == 1) then
+		return _fnEffectPreAdd(rActor, rEffect);
 	end
-	return vResult;
+	local nGMOnly = rEffect.nGMOnly;
+	rEffect.nGMOnly = 1;
+	local bResult = _fnEffectPreAdd(rActor, rEffect);
+	rEffect.nGMOnly = nGMOnly;
+	return bResult;
 end
 
 local function getRemainingConditionImmunities()
@@ -152,10 +148,6 @@ function onInit()
 	if tExpirationVar then
 		tExpirationVar.fDisplay = EffectManagerGURPS4e.getExpirationSummary;
 	end
-
-	-- Extends EffectManager.message
-	_fnMessage = EffectManager.message;
-	EffectManager.message = sendEffectMessage;
 
 	_fnEffectPostAdd = GameManager.getFunction("onEffectPostAdd");
 	_fnEffectPreAdd = GameManager.getFunction("onEffectPreAdd");
@@ -433,6 +425,10 @@ function registerEffectQueries()
 	EffectManager.setConditionalCheck("HP", EffectManagerGURPS4e.onHitPointsCheck, {});
 	local fnFromDescriptor = EffectQueryManager.getConditionalCheckFromDescriptor;
 	EffectQueryManager.getConditionalCheckFromDescriptor = function(s)
+		local sInvert, sName = StringManager.trim(s or ""):match("^(!?)%s*(.*)$");
+		if ActionCore.isCondition(sName:lower()) then
+			return "CONDITION", sName, (sInvert == "!");
+		end
 		local sKey, sCheck, bInvert = fnFromDescriptor(s);
 		if ((sKey or "") == "") and EffectManagerGURPS4e.getHitPointsMultiple(sCheck) then
 			return "HP", sCheck, bInvert;
@@ -440,51 +436,73 @@ function registerEffectQueries()
 		return sKey, sCheck, bInvert;
 	end;
 
-	-- Extends EffectQueryManager.checkConditionParse
-	local fnConditionParse = EffectQueryManager.checkConditionParse;
-	EffectQueryManager.checkConditionParse = function(s)
-		local sInvert, sName = StringManager.trim(s or ""):match("^(!?)%s*(.*)$");
-		if ActionCore.isCondition(sName:lower()) then
-			return "CONDITION", sName, (sInvert == "!");
-		end
-		return fnConditionParse(s);
-	end;
+	EffectManagerGURPS4e.registerBracketConditions();
 
-	-- Extends EffectQueryManager.checkEffectsExpiration
-	local fnEffectsExpiration = EffectQueryManager.checkEffectsExpiration;
-	EffectQueryManager.checkEffectsExpiration = function(tCheckData)
-		local tFilters = tCheckData and tCheckData.tFilters;
-		if not (tFilters and tFilters[FILTER_KEY]) then
-			return fnEffectsExpiration(tCheckData);
+	local fnPrevApply = GameManager.getFunction("onEffectCheckApply");
+	GameManager.setFunction("onEffectCheckApply", function(tCheckData)
+		if fnPrevApply and not fnPrevApply(tCheckData) then
+			return false;
 		end
-		local tUses = tFilters[USES_KEY] or {};
-		EffectManagerGURPS4e.recordUses(tCheckData, tUses);
-		if not tFilters[USES_KEY] then
-			EffectManagerGURPS4e.spendUses(tUses);
-		end
-	end;
-
-	-- Extends EffectQueryManager.checkConditional
-	local fnConditional = EffectQueryManager.checkConditional;
-	EffectQueryManager.checkConditional = function(tCompData, tEffectData, tCheckData)
-		local bRollQuery = tCheckData.tFilters and tCheckData.tFilters[FILTER_KEY];
-		return EffectQueryManagerGURPS4e.hasQueriedPart(tEffectData, tCheckData) and
-				fnConditional(tCompData, tEffectData, tCheckData) and
-				EffectManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData) and
-				not (bRollQuery and EffectQueryManagerGURPS4e.isPartHeld(tEffectData, tCheckData));
-	end;
+		return EffectQueryManagerGURPS4e.hasQueriedPart(tCheckData);
+	end);
 
 	local fnPrevCompFilter = GameManager.getFunction("onEffectCheckCompFilter");
 	GameManager.setFunction("onEffectCheckCompFilter", function(tCompData, tCheckData)
-		local tDescriptors = tCheckData and tCheckData.tFilters and tCheckData.tFilters[FILTER_KEY];
-		if tDescriptors then
-			return EffectManagerGURPS4e.checkCompDescriptors(tCompData, tCheckData, tDescriptors);
+		local tFilters = tCheckData and tCheckData.tFilters or {};
+		if tFilters[FILTER_KEY] then
+			if not EffectManagerGURPS4e.checkCompDescriptors(tCompData, tCheckData, tFilters[FILTER_KEY]) then
+				return false;
+			end
+		elseif fnPrevCompFilter and not fnPrevCompFilter(tCompData, tCheckData) then
+			return false;
 		end
-		if fnPrevCompFilter then
-			return fnPrevCompFilter(tCompData, tCheckData);
+		if not EffectManagerGURPS4e.checkPartCondition(tCompData, tCheckData.tEffectsData[tCheckData.nEffectCheck], tCheckData) then
+			return false;
 		end
-		return true;
+		return not tFilters[USES_KEY] or EffectManagerGURPS4e.recordUse(tCheckData, tFilters[USES_KEY]);
 	end);
+end
+
+function onTabletopInit()
+	EffectManagerGURPS4e.registerBracketConditions();
+end
+
+local function registerBracketCondition(sCondition)
+	local sBase, sDetail = sCondition:match("^([^(]+)%(([^)]+)%)$");
+	if not sBase then
+		return;
+	end
+	sBase = StringManager.trim(sBase):upper();
+	if not _tBracketConditions[sBase] then
+		if EffectQueryManager.hasConditionalCheck(sBase) then
+			return;
+		end
+		_tBracketConditions[sBase] = {};
+		EffectManager.setConditionalCheck(sBase, function(rActor, sCheck, ...)
+			local sName = _tBracketConditions[sBase][(sCheck or ""):lower()];
+			return (sName ~= nil) and EffectManagerGURPS4e.onConditionCheck(rActor, sName, ...);
+		end);
+	end
+	_tBracketConditions[sBase][StringManager.trim(sDetail):lower()] = sCondition;
+end
+
+function registerBracketConditions()
+	for _,sCondition in ipairs(ActionCore.getConditions()) do
+		registerBracketCondition(sCondition);
+	end
+end
+
+function parseCondition(s)
+	local sKey, sCheck, bInvert = EffectQueryManager.checkConditionParse(s);
+	local tDetails = _tBracketConditions[(sKey or ""):upper()];
+	if not tDetails then
+		return sKey, sCheck, bInvert;
+	end
+	local sName = tDetails[(sCheck or ""):lower()];
+	if not sName then
+		return "", sCheck, bInvert;
+	end
+	return "CONDITION", EffectManagerGURPS4e.getConditionName(sName), bInvert;
 end
 
 function onConditionCheck(rActor, sCheck, ...)
@@ -562,12 +580,21 @@ function getTags()
 	return tTags;
 end
 
-local function bypassHalfPrefix(sTag)
-	local sSign, sScore = (sTag or ""):match("^%[([%+%-]?)(H[TP]%d*)%]$");
-	return sScore and string.format("[%s1%s]", sSign, sScore) or sTag;
+local MARK_OPEN = "\1";
+local MARK_CLOSE = "\2";
+
+local function prepareBracketValue(sTag, rEffect)
+	if EffectAmountManager.isMarginTag(sTag) then
+		rEffect.sGurpsMarginError = EffectAmountManager.getMarginError(EffectAmountManager.parseMarginTag(sTag))
+				or "gurps_action_margin_invalid";
+	elseif not EffectAmountManager.isRoundingTag(sTag) then
+		local sSign, sScore = sTag:match("^%[([%+%-]?)(H[TP]%d*)%]$");
+		return sScore and string.format("[%s1%s]", sSign, sScore) or sTag;
+	end
+	return MARK_OPEN .. sTag:sub(2, -2) .. MARK_CLOSE;
 end
 
--- Extends EffectManager.rebuildParsedEffectCompSimple, ActorEffectManager.evalEffectTags and ActorEffectManager.evalEffectTagsBonus
+-- Extends EffectManager.rebuildParsedEffectCompSimple and ActorEffectManager.evalEffectTags
 function keepAmountText()
 	local fnRebuild = EffectManager.rebuildParsedEffectCompSimple;
 	EffectManager.rebuildParsedEffectCompSimple = function(tCompData)
@@ -582,23 +609,16 @@ function keepAmountText()
 		if rEffect and rEffect.sName then
 			rEffect.sName = EffectSyntaxManager.capitalizeEffectValues(rEffect.sName);
 		end
-		return fnEffectTags(rActor, rEffect, ...);
-	end;
-
-	local fnTagBonus = ActorEffectManager.evalEffectTagsBonus;
-	ActorEffectManager.evalEffectTagsBonus = function(rActor, sTag, ...)
-		if EffectAmountManager.isMarginTag(sTag) then
-			local rEffect = ...;
-			if type(rEffect) == "table" then
-				rEffect.sGurpsMarginError = EffectAmountManager.getMarginError(EffectAmountManager.parseMarginTag(sTag))
-						or "gurps_action_margin_invalid";
-			end
-			return nil;
+		if not rActor or not rEffect or not rEffect.sName then
+			return;
 		end
-		if EffectAmountManager.isRoundingTag(sTag) then
-			return nil;
-		end
-		return fnTagBonus(rActor, bypassHalfPrefix(sTag), ...);
+		rEffect.sName = rEffect.sName:gsub("[^;]+", function(sPart)
+			return (sPart:gsub("%[[^%]]+%]", function(sTag)
+				return prepareBracketValue(sTag, rEffect);
+			end));
+		end);
+		fnEffectTags(rActor, rEffect, ...);
+		rEffect.sName = rEffect.sName:gsub(MARK_OPEN, "["):gsub(MARK_CLOSE, "]");
 	end;
 end
 
@@ -611,13 +631,22 @@ function buildQueryData(tDescriptors, rTarget, tExtra)
 		rTarget = rTarget,
 		tFilter = {
 			[FILTER_KEY] = EffectManagerGURPS4e.buildDescriptorSet(tDescriptors),
-			[USES_KEY] = tExtra and tExtra.tUses,
 		},
 	};
 	for k,v in pairs(tExtra or {}) do
 		tData[k] = v;
 	end
+	if not tData.bIgnoreExpire then
+		tData.tFilter[USES_KEY] = tData.tUses or {};
+		tData.bIgnoreExpire = true;
+	end
 	return tData;
+end
+
+function spendQueryUses(tData)
+	if tData.tFilter[USES_KEY] and not tData.tUses then
+		EffectManagerGURPS4e.spendUses(tData.tFilter[USES_KEY]);
+	end
 end
 
 EFFECTDICE_HIT = "hit";
@@ -775,8 +804,8 @@ end
 function getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts, fnSkip)
 	return EffectQueryManagerGURPS4e.getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts, fnSkip);
 end
-function recordUses(tCheckData, tUses)
-	return EffectQueryManagerGURPS4e.recordUses(tCheckData, tUses);
+function recordUse(tCheckData, tUses)
+	return EffectQueryManagerGURPS4e.recordUse(tCheckData, tUses);
 end
 function spendUses(tUses)
 	return EffectQueryManagerGURPS4e.spendUses(tUses);

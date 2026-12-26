@@ -175,12 +175,19 @@ Checked against CoreRPG dated 2026-12-01 and 5E dated 2026-10-06. Check this sec
 |---|---|
 | Rolls | Modifier, post-roll, targeting and result handlers, `onActionPostResolve` |
 | Queue | `onActionGetRoll`, PowerActionManagerCore action types, `onEffectDelayedUpdateComplete` |
-| Effects | `onEffectPreAdd`, `onEffectPostAdd`, `onEffectTextEncode`, `onEffectTextDecode`, `onEffectCheckCompFilter`, conditional checks, condition groups, unit multiplier |
+| Effects | `onEffectPreAdd`, `onEffectPostAdd`, `onEffectTextEncode`, `onEffectTextDecode`, `onEffectCheckApply`, `onEffectCheckCompFilter`, conditional checks, condition groups, unit multiplier |
 | Combat | Sort, reset, turn start and end, combatant add and delete, space and reach callbacks |
 | Records | Record types, item add and remove, import, sharing, combat tracker post-add |
 | Clients | OOB handlers, login and identity events |
 
 `onActorGetBonus`, `onActorGetHealthStatus`, `onActorGetHealthSummary` and `onActorEffectConditionImmune` replace any earlier function because GURPS supplies the whole result. Other callbacks call the earlier one as well.
+
+Effect lookups go through these hooks instead of wrappers:
+
+- `onEffectCheckApply` skips effects without a part the lookup asks for. Checking a name reads the conditions of every other effect, so without the skip the time for one roll multiplies with each effect that has a condition.
+- `onEffectCheckCompFilter` tests a part's filters, its own `IF` or `IFT`, and whether a waiting roll holds it. It then records the use. GURPS lookups tell CoreRPG to ignore expiry, because CoreRPG spends an effect on each tag instead of once per roll. `getActiveEffectCompsData` skips both hooks, so its callers must call `checkPartCondition`. CoreRPG's token icons use it too, so an unnamed effect keeps its icon while its own `IF` fails.
+- CoreRPG reads `Cover (Heavy)` as the check `Cover` with the value `Heavy`. `registerBracketConditions` registers a check for each such name. It runs again in `onTabletopInit` to include conditions that extensions add.
+- `handleEffectPreAdd` marks an effect as GM only while CoreRPG sends its duplicate notices, then restores it.
 
 ### Wrapped functions
 
@@ -190,15 +197,10 @@ Checked against CoreRPG dated 2026-12-01 and 5E dated 2026-10-06. Check this sec
 | EffectManager.rebuildParsedEffectCompSimple | The native rebuild loses that notation. |
 | EffectManager.getEffectStringConditions | Its capitalisation changes condition names. Native public filtering still runs first. |
 | EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger | It compares durations without their units. |
-| EffectManager.message | Duplicate notices are sent before a private effect can be recognised. |
-| ActorEffectManager.evalEffectTags | CoreRPG recognises scores in square brackets only in capitals. |
-| ActorEffectManager.evalEffectTagsBonus | CoreRPG reads H as half, which breaks HT and HP. |
+| ActorEffectManager.evalEffectTags | CoreRPG recognises scores in square brackets only in capitals, reads the H of HT and HP as half, and turns `[MOS]` and `[UP]` into 0. |
 | EffectVarManager.onEffectAddSetupDuration | It clears hours and days before `onEffectPreAdd`. |
-| EffectQueryManager.getConditionalCheckFromDescriptor | Descriptors come from a fixed list, which cannot match HP multiples. |
-| EffectQueryManager.checkConditionParse | Names with parentheses are read as function calls. |
-| EffectQueryManager.checkConditional | Every effect lookup passes through it, and there is no hook to test a part's own `IF` or `IFT`. It also skips effects without a part the lookup asks for. Checking a name reads the conditions of every other effect, so without the skip the time for one roll multiplies with each effect that has a condition. |
+| EffectQueryManager.getConditionalCheckFromDescriptor | Descriptors come from a fixed list, which cannot match HP multiples. A condition such as On Fire would also be read as the check that On Fire (Partial) registers. |
 | EffectManager.handleEffectAfter | It changes an effect over at `AFTER` without calling `onEffectExpire`. |
-| EffectQueryManager.checkEffectsExpiration | It spends an effect on each tag instead of once per roll. |
 | ActorHealthManager.isDyingOrDead | Health hooks cannot show a combatant as down apart from HP. |
 | CombatManager.isActorToSkipTurn | No event can skip a turn for the tracker's skip flag. |
 | ActionsManager.roll | Dice tower throws bypass targeting and cannot be held for consciousness. |

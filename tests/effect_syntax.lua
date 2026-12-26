@@ -487,3 +487,42 @@ case("conditions are checked once each, and only in effects with a part the roll
 	expect(1, "12+1", "A; ATK: +1 IF Drunk", "Drunk; DEF: -1 IF !Tipsy", "B; DR: 1 IF Drunk")
 	expect(0, "12", "A; DEF: +1 IF !Drunk", "Drunk; DEF: -1 IF !Tipsy", "B; DR: 1 IF Drunk")
 end)
+
+case("conditions with brackets in their name work in IF, with every name an extension adds", function()
+	local melee = attack("sword", "melee")
+	local function expect(active, check, result)
+		nodes[bearer] = {effect(active, {path="active"}), effect("Rage; ATK: +1 IF " .. check, {path="part"}), effect("Rage; IF: " .. check .. "; ATK: +2", {path="line"})}
+		local text = melee(bearer, other)
+		assert(text == result, active .. " with " .. check .. " gave " .. text)
+	end
+	expect("Cover (Heavy)", "Cover (Heavy)", "12+3")
+	expect("Cover (Heavy)", "cover (heavy)", "12+3")
+	expect("Cover (Light)", "Cover (Heavy)", "12")
+	expect("Cover (Light)", "!Cover (Heavy)", "12+3")
+	expect("Cover (Heavy)", "Prone OR Cover (Heavy)", "12+3")
+	expect("Cover (Paper)", "Cover (Paper)", "12")
+	expect("Cover (Heavy)", "Cover", "12")
+	expect("On Fire (Partial)", "On Fire (Partial)", "12+3")
+	expect("On Fire (Partial)", "On Fire", "12")
+	expect("On Fire", "On Fire", "12+3")
+	expect("All Out Defense (Dodge)", "All Out Defense", "12+3")
+	expect("Stance (Low)", "Stance (Low)", "12")
+	local conditions = ActionCore.getConditions()
+	local more = {unpack(conditions)}
+	table.insert(more, "stance (low)")
+	ActionCore.setConditions(more)
+	g.onTabletopInit()
+	expect("Stance (Low)", "Stance (Low)", "12+3")
+	ActionCore.setConditions(conditions)
+end)
+
+case("an extension's own effect check still decides which effects apply", function()
+	local melee, previous, seen = attack("sword", "melee"), GameManager.getFunction("onEffectCheckApply"), 0
+	GameManager.setFunction("onEffectCheckApply", function(data)
+		seen = seen + 1
+		return data.tEffectsData[data.nEffectCheck].node.path ~= "blocked" and previous(data)
+	end)
+	nodes[bearer] = {effect("Rage; ATK: +1", {path="blocked"}), effect("Focus; ATK: +2", {path="allowed"})}
+	assert(melee(bearer, other) == "12+2" and seen > 0)
+	GameManager.setFunction("onEffectCheckApply", previous)
+end)

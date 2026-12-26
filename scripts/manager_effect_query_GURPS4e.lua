@@ -58,35 +58,23 @@ function getAttributeTag(sAttribute)
 	return _tAttributeTags[StringManager.trim(sAttribute or ""):lower()];
 end
 
-local function isQueriedPart(tCompData, tCheckData)
-	if not tCheckData.tEffectsData then
-		return true;
-	elseif tCheckData.bFullText then
-		return tCompData.original:lower() == tCheckData.sEffectTag:lower();
-	end
-	return tCompData.type == tCheckData.sEffectTag;
-end
-
-function hasQueriedPart(tEffectData, tCheckData)
-	for _,tCompData in ipairs(EffectManager.parseEffectComps(tEffectData)) do
-		if isQueriedPart(tCompData, tCheckData) then
+function hasQueriedPart(tCheckData)
+	local sText = tCheckData.sEffectTag:lower();
+	for _,tCompData in ipairs(EffectManager.parseEffectComps(tCheckData.tEffectsData[tCheckData.nEffectCheck])) do
+		if tCheckData.bFullText then
+			if tCompData.original:lower() == sText then
+				return true;
+			end
+		elseif tCompData.type == tCheckData.sEffectTag then
 			return true;
 		end
 	end
 	return false;
 end
 
-local function isIgnoringUses(tCheckData)
-	return tCheckData.bIgnoreExpire or (tCheckData.tTagOptions and tCheckData.tTagOptions.bIgnoreExpire);
-end
-
-function isPartHeld(tEffectData, tCheckData)
-	return not isIgnoringUses(tCheckData) and EffectUseManager.isHeld(tEffectData.node, tCheckData.nCompCheck);
-end
-
 function checkPartCondition(tCompData, tEffectData, tCheckData)
 	local tCondition = tCompData and tCompData.tCondition;
-	if not tCondition or not isQueriedPart(tCompData, tCheckData) then
+	if not tCondition then
 		return true;
 	elseif tCheckData.bSkipConditionals then
 		return false;
@@ -118,14 +106,20 @@ function getEffectModifier(rActor, sTag, tDescriptors, rTarget, tExtra)
 	if not rActor or ((sTag or "") == "") then
 		return 0, 0;
 	end
-	return EffectManager.getBonusMod(rActor, sTag, EffectManagerGURPS4e.buildQueryData(tDescriptors, rTarget, tExtra));
+	local tData = EffectManagerGURPS4e.buildQueryData(tDescriptors, rTarget, tExtra);
+	local nMod, nCount = EffectManager.getBonusMod(rActor, sTag, tData);
+	EffectManagerGURPS4e.spendQueryUses(tData);
+	return nMod, nCount;
 end
 
 function getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra)
 	if not rActor or ((sTag or "") == "") then
 		return {};
 	end
-	return EffectManager.getCompsDataByTag(rActor, sTag, EffectManagerGURPS4e.buildQueryData(tDescriptors, rTarget, tExtra));
+	local tData = EffectManagerGURPS4e.buildQueryData(tDescriptors, rTarget, tExtra);
+	local tComps = EffectManager.getCompsDataByTag(rActor, sTag, tData);
+	EffectManagerGURPS4e.spendQueryUses(tData);
+	return tComps;
 end
 
 function getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts, fnSkip)
@@ -165,19 +159,18 @@ end
 -- Limited uses
 --
 
-function recordUses(tCheckData, tUses)
-	if isIgnoringUses(tCheckData) then
-		return;
+function recordUse(tCheckData, tUses)
+	if tCheckData.tTagOptions.bIgnoreExpire then
+		return true;
 	end
-	local sActor = ActorManager.getCTNodeName(tCheckData.rActor);
-	for nEffect,tMatch in pairs(tCheckData.tMatch) do
-		local nodeEffect = tCheckData.tEffectsData[nEffect].node;
-		for _,nPart in ipairs(tMatch) do
-			tUses[nodeEffect] = tUses[nodeEffect] or { tParts = {}, tActors = {} };
-			tUses[nodeEffect].tParts[nPart] = true;
-			tUses[nodeEffect].tActors[sActor] = true;
-		end
+	local nodeEffect = tCheckData.tEffectsData[tCheckData.nEffectCheck].node;
+	if EffectUseManager.isHeld(nodeEffect, tCheckData.nCompCheck) then
+		return false;
 	end
+	tUses[nodeEffect] = tUses[nodeEffect] or { tParts = {}, tActors = {} };
+	tUses[nodeEffect].tParts[tCheckData.nCompCheck] = true;
+	tUses[nodeEffect].tActors[ActorManager.getCTNodeName(tCheckData.rActor)] = true;
+	return true;
 end
 
 function spendUses(tUses)

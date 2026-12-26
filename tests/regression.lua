@@ -95,8 +95,13 @@ for alias, members in pairs(DataCommon.conditionaliases) do
 end
 assert(EffectManagerGURPS4e.getEffectConditionGroups("Fall; Prone").Posture)
 assert(not EffectManager.getConditionGroup("Posture"))
-local key, name, inverted = EffectQueryManager.checkConditionParse("!All Out Defense (Dodge)")
+local key, name, inverted = EffectManagerGURPS4e.parseCondition("!All Out Defense (Dodge)")
 assert(key == "CONDITION" and name == "All Out Defense (Dodge)" and inverted)
+key, name = EffectManagerGURPS4e.parseCondition("NAME(Orc)")
+assert(key == "NAME" and name == "Orc")
+for _,unknown in ipairs({"Cover (Paper)", "Cover"}) do
+	assert(not EffectQueryManager.hasConditionalCheck((EffectManagerGURPS4e.parseCondition(unknown))), unknown)
+end
 EffectManager.applyEffectExpiration = expire
 print("PASS conditional aliases, literal names and posture groups")
 

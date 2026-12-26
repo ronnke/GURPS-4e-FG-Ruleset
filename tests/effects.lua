@@ -27,8 +27,9 @@ ActorEffectManager.getEffectsData = function()
 end
 local private, added, cancel
 EffectManager.message = function(_, _, gm) private = gm end
-GameManager.setFunction("onEffectPreAdd", function(a)
-	EffectManager.message("notice", a)
+-- CoreRPG sends its notices with the effect's own GM flag.
+GameManager.setFunction("onEffectPreAdd", function(a, r)
+	EffectManager.message("notice", a, r.nGMOnly == 1)
 	return not cancel
 end)
 GameManager.setFunction("onEffectPostAdd", function(_, _, r) added = r.sSource end)
@@ -37,7 +38,13 @@ EffectVarManager.type = function(n) return type(n) == "table" and "databasenode"
 EffectVarManager.onInit()
 Session.IsHost = true
 local g = EffectManagerGURPS4e
+local native = {}
+for manager,names in pairs({EffectManager={"message"}, ActorEffectManager={"evalEffectTagsBonus"},
+		EffectQueryManager={"checkConditional", "checkConditionParse", "checkEffectsExpiration"}}) do
+	for _,name in ipairs(names) do native[manager .. "." .. name] = {_G[manager], name, _G[manager][name]} end
+end
 g.onInit()
+for name,entry in pairs(native) do assert(entry[1][entry[2]] == entry[3], name .. " is wrapped although hooks cover it") end
 local parse = EffectManager.parseEffectCompSimple
 for _,tag in ipairs(g.getTags()) do
 	local action = {COST=": 2 fp", GAIN=": 2 fp", TAKEDMG=": 2 burn"}
@@ -54,10 +61,15 @@ assert(#parse("DMG: 4d+2").dice == 4 and parse("DMG: 4d+2").mod == 2)
 assert(parse("INJ: 1d4+2").dice[1] == "d4")
 assert(g.evalSetValue("Wrestling+2", {wrestling=11}, {"wrestling"}) == 13)
 assert(g.roundValue(2.5, "nearest") == 3 and g.roundValue(2.9) == 2)
-for tag,value in pairs({["[HT]"]=12, ["[HP]"]=13, ["[ST/5]"]=3}) do
-	assert(ActorEffectManager.evalEffectTagsBonus(actor, tag) == value, tag)
+for text,expected in pairs({["DR: [HT]"]="DR: 12", ["DR: [HP]; DX: [-HT5]"]="DR: 13; DX: -5", ["DR: [ST/5]"]="DR: 3", ["Ward [HP]"]="Ward 13",
+		["DEF: /[HT] [up]"]="DEF: /12 [up]", ["DEF: /2 [UP]"]="DEF: /2 [UP]", ["Ward [other]"]="Ward [other]"}) do
+	local effect = {sName=text}
+	ActorEffectManager.evalEffectTags(actor, effect)
+	assert(effect.sName == expected and not effect.sGurpsMarginError, text .. " -> " .. effect.sName)
 end
-assert(ActorEffectManager.evalEffectTagsBonus(actor, "[up]") == nil)
+local unowned = {sName="DR: [HT]"}
+ActorEffectManager.evalEffectTags(nil, unowned)
+assert(unowned.sName == "DR: [HT]")
 local key, name, neg = EffectQueryManager.checkConditionParse("!-2.5xHP")
 assert(key == "HP" and name == "-2.5xHP" and neg)
 assert(EffectQueryManager.checkConditionParse("NAME(Orc)") == "NAME")
@@ -346,9 +358,14 @@ nodes = {hidden}
 assert(EffectManager.getEffectStringConditions(hidden, true) == "")
 assert(EffectManager.getEffectStringConditions(hidden, false) == "(Prone)")
 cancel = true
-assert(not GameManager.callFunction("onEffectPreAdd", actor, {sName="Prone"}) and private)
-EffectManager.message("public", actor)
+for _,flag in ipairs({0, false}) do
+	local effect = {sName="Prone", nGMOnly=flag or nil}
+	assert(not GameManager.callFunction("onEffectPreAdd", actor, effect) and private and effect.nGMOnly == (flag or nil))
+end
+GameManager.callFunction("onEffectPreAdd", actor, {sName="Kneeling"})
 assert(not private)
+GameManager.callFunction("onEffectPreAdd", {hidden=true}, {sName="Kneeling"})
+assert(private)
 EffectManager.getSourceActor = function() return {hidden=true} end
 local r = {sSource="hidden"}
 GameManager.callFunction("onEffectPostAdd", actor, hidden, r)

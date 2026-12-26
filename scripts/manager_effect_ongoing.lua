@@ -81,8 +81,10 @@ local function getDueParts(rActor, nodeEffect, sTiming, rTarget)
 	if not rActor or (DB.getValue(nodeEffect, "isactive", 0) == 0) then
 		return tParts;
 	end
-	for _,tCompData in ipairs(EffectQueryManager.getActiveEffectCompsData(rActor, nodeEffect, { rTarget = rTarget })) do
-		if (tCompData.sTiming == sTiming) and not tCompData.bUnresolved then
+	local tCheckData = { rActor = rActor, rTarget = rTarget };
+	for _,tCompData in ipairs(EffectQueryManager.getActiveEffectCompsData(rActor, nodeEffect, tCheckData)) do
+		if (tCompData.sTiming == sTiming) and not tCompData.bUnresolved and
+				EffectManagerGURPS4e.checkPartCondition(tCompData, EffectIndexManager.getEffectData(nodeEffect), tCheckData) then
 			table.insert(tParts, tCompData);
 		end
 	end
