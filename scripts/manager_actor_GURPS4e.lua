@@ -38,7 +38,11 @@ LOW_FATIGUE_EFFECT_TEXT = "Fatigued; ST: /2 [up]";
 
 local MIN_STAT_NAME_LENGTH = 2;
 
-local _tAttributeNames = { ["st"] = "strength", ["dx"] = "dexterity", ["iq"] = "intelligence", ["ht"] = "health", ["per"] = "perception" };
+local _tAttributeNames = {
+	["st"] = "strength", ["dx"] = "dexterity", ["iq"] = "intelligence", ["ht"] = "health", ["per"] = "perception",
+	["strength"] = "strength", ["dexterity"] = "dexterity", ["intelligence"] = "intelligence", ["health"] = "health",
+	["will"] = "will", ["perception"] = "perception",
+};
 local _tAbilityLists = {
 	["charsheet"] = {
 		{ sList = "abilities.skilllist", sStatType = "skill" },
@@ -505,9 +509,8 @@ end
 --
 
 local function getAttributeStat(nodeActor, sName)
-	local sAttribute = StringManager.trim(sName:lower());
-	sAttribute = _tAttributeNames[sAttribute] or sAttribute;
-	local nodeAttribute = DB.getChild(nodeActor, "attributes." .. sAttribute);
+	local sAttribute = _tAttributeNames[StringManager.trim(sName:lower())];
+	local nodeAttribute = sAttribute and DB.getChild(nodeActor, "attributes." .. sAttribute);
 	if not nodeAttribute then
 		return nil;
 	end

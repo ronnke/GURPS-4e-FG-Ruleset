@@ -256,6 +256,19 @@ do
 end
 
 do
+	local pc = actor("charsheet.id-16", 12)
+	record(pc, { ["attributes.swing"] = "1d", ["attributes.move"] = "5" })
+	local dodge = add(pc, "skilllist", { name = "Sidestep", type = "DX/A", defaults = "Move-2, Swing-2, DX-5" })
+	expect(dodge, 7)
+	assert(CharCombatManager.getWeaponSkillLevel(pc, "Swing") == nil and CharCombatManager.getWeaponSkillLevel(pc, "Move") == nil)
+	add(pc, "skilllist", { name = "Swing", type = "DX/E", points = 4 })
+	assert(CharCombatManager.getWeaponSkillLevel(pc, "Swing") == 14)
+	DB.setValue(dodge, "defaults", "string", "Swing-2")
+	expect(dodge, 12)
+	print("PASS a default or weapon skill named Swing or Move is an ability and not a field of the sheet")
+end
+
+do
 	local pc = actor("charsheet.id-5", 10)
 	local karate = add(pc, "skilllist", { name = "Karate", type = "DX/H", defaults = "DX-1", points = 4 })
 	local kick = add(pc, "skilllist", { name = "Kicking", type = "Tech/H", defaults = "Karate-2" })
