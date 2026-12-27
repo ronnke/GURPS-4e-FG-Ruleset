@@ -903,9 +903,9 @@ function updateStepSecrecy(rSource, rRoll)
 	end
 end
 
-local function validateUse(tUse, msg, rSource, node)
-	rSource = rSource or ActorManager.resolveActor(msg.sSource);
-	node = node or DB.findNode(tUse.sAbility);
+local function validateUse(tUse, msg)
+	local rSource = ActorManager.resolveActor(msg.sSource);
+	local node = DB.findNode(tUse.sAbility);
 	if not rSource or not node or ActorManager.getCreatureNodeName(rSource) ~= msg.sSource
 			or (tUse.sOwner and not RequestManager.matchesOwner(rSource, tUse.sOwner))
 			or (tUse.sSourceCT ~= "" and (ActorManager.getCTNodeName(rSource) ~= tUse.sSourceCT or isRemoved(tUse, rSource)))
@@ -991,7 +991,7 @@ local function findReportedUse(msg, bLocal)
 	if not bLocal and (not ActorManager.isPC(rSource) or not RequestManager.matchesOwner(rSource, msg.sUser)) then
 		return;
 	end
-	return tUse, sKey, rSource, node;
+	return tUse, sKey;
 end
 
 local function startContest(tUse, msg, tContext, rSource, tAction, tTargets, bPrivate)
@@ -1028,7 +1028,7 @@ function handleResult(msg, bLocal, rOpening)
 	if not Session.IsHost then
 		return;
 	end
-	local tUse, sKey, rSource, node = findReportedUse(msg, bLocal);
+	local tUse, sKey = findReportedUse(msg, bLocal);
 	if not tUse then
 		return;
 	end
@@ -1043,8 +1043,7 @@ function handleResult(msg, bLocal, rOpening)
 		return;
 	end
 	_tUses[sKey] = true;
-	local tAction, tTargets;
-	rSource, tAction, tTargets = validateUse(tUse, msg, rSource, node);
+	local rSource, tAction, tTargets = validateUse(tUse, msg);
 	if not rSource then
 		return;
 	end
