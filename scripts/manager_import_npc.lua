@@ -676,6 +676,12 @@ end
 -- Other sections
 --
 
+-- Separates the abilities from a sentence after them, as in "Brawling-14; Tactics-10. A pack leader has Tactics-14."
+local function splitAbilities(sText)
+	local sAbilities, sRest = sText:match("^(.-[%-–]%s*%d+[^;,%.]*%.)%s+(%u.*)$");
+	return sAbilities or sText, sRest;
+end
+
 -- Returns whether the text is a skill or spell with a level
 local function parseAbility(tBlock, sText)
 	local s = normalizeSymbols(sText):gsub("^and%s+", ""):gsub("^or%s+", "");
@@ -699,7 +705,8 @@ local function parseAbilities(tBlock, tSection)
 	if _tBlankValues[trimSentence(normalizeSymbols(tSection.sText)):lower()] then
 		return;
 	end
-	local tItems, sSeparator = splitList(trimSentence(tSection.sText));
+	local sAbilities, sRest = splitAbilities(tSection.sText);
+	local tItems, sSeparator = splitList(trimSentence(sAbilities));
 	local tUnread = {};
 	for _,sItem in ipairs(tItems) do
 		local sChoice = sItem:match("^one of%s+(.*)$") or sItem:match("^.*%d,? or %u.*$");
@@ -714,10 +721,13 @@ local function parseAbilities(tBlock, tSection)
 	end
 	-- Commas in plain text are not a list
 	if sSeparator == "," and #tUnread == #tItems then
-		tUnread = { tSection.sText };
+		tUnread = { sAbilities };
 	end
 	for _,sItem in ipairs(tUnread) do
 		addUnplaced(tBlock, sItem, tSection.sName);
+	end
+	if sRest then
+		addNote(tBlock, sRest, tSection.sName);
 	end
 end
 
@@ -745,7 +755,7 @@ end
 -- "As black bear, plus Swimming-13" is mostly traits, but can add skills
 local function parseTraitsAndSkills(tBlock, tSection)
 	parseTraits(tBlock, tSection);
-	for _,sItem in ipairs(splitList(trimSentence(tSection.sText))) do
+	for _,sItem in ipairs(splitList(trimSentence((splitAbilities(tSection.sText))))) do
 		parseAbility(tBlock, (sItem:gsub("^plus%s+", "")));
 	end
 end

@@ -457,6 +457,12 @@ local kid = import("Kid\nST 4; DX 12; IQ 3; HT 11.\nWill 10; Per 11.\nSM ‑3; 2
 expect(kid, {["attributes.hitpoints"]=4, ["traits.description"]="As crag goat, but DR 1 (Skull only), plus Climbing-13"})
 assert(DB.getValue(kid, "combat.dr", "") == "" and #messages == 0)
 expectList(kid, "abilities.abilitieslist", {{name="Climbing", level=13}})
+for label,note in pairs({Skills="<p><b>Skills:</b> A pack leader has Leadership-12, and Tactics-14.</p>", ["Traits and Skills"]=""}) do
+	local wolf = import(stats .. label .. ": Brawling-14; Tactics-10. A pack leader has Leadership-12, and Tactics-14.")
+	expectList(wolf, "abilities.abilitieslist", {{name="Brawling", level=14}, {name="Tactics", level=10}})
+	assert(DB.getValue(wolf, "text", "") == note and #messages == 0, DB.getValue(wolf, "text", ""))
+end
+print("PASS a sentence after the skills does not become part of a skill's name")
 expect(import("Ghost\nST: 0 HP: N/A\nHT: 10 FP: N/A\nTraits: DR 3."), {["attributes.hitpoints"]=nil, ["combat.dr"]="3"})
 print("PASS the short form without colons fills in HP, FP and DR that it leaves out")
 
