@@ -265,7 +265,7 @@ function performPendingRoll(nodePending, bApplyGroinPenalty, bSecret)
 	end
 	if rRoll then
 		if Session.IsHost and (bSecret or Input.isControlPressed()) then
-			rRoll.sHidden = "1";
+			rRoll.sHidden, rRoll.bSecret = "1", true;
 		elseif not Session.IsHost then
 			dismissPrompt(nodePending);
 		end

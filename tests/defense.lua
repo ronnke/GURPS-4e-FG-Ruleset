@@ -2620,6 +2620,67 @@ do
 	OptionsManager.isOption,Comm.deliverOOBMessage,Interface=isOption,send,originalInterface
 end
 
+do
+	-- Real injury rolls for the PC, thrown by the GM or by an online player. Opens each manual entry in turn.
+	local function injuryRolls(options, online)
+		local entries, throws, wire, notices = {}, {}, {}, {}
+		OptionsManager.getOption = function(k) return k == "AUTOINJROLL" and "all" or options[k] or options.INJROLL end
+		OptionsManager.isOption = function(k, v) return options[k] == v end
+		User = {getActiveUsers=function() return {online and "Pat"} end, getActiveIdentities=function() return {"id-1"} end}
+		ActorManager.getRecordType = function() return "charsheet" end
+		WindowManagerGURPS4e.showPendingAction = noop
+		ActionInjury.isCombatant = function(actor) return actor == pc end
+		ActionsManager.roll = coreRoll
+		ActionInjury.onInit()
+		InjuryRollQueueManager.onInit()
+		ChatManager.SystemMessage = function(s) table.insert(notices, s) end
+		Comm = {
+			throwDice=function(throw) table.insert(throws, throw) end, deliverChatMessage=noop,
+			deliverOOBMessage=function(msg) table.insert(wire, msg) end,
+		}
+		ManualRollManager = {addRoll=function(roll, source, targets)
+			local entry
+			entry = setmetatable({}, {__index=_G})
+			entry.self, entry.close = entry, function() entry.onClose() end
+			entry.closeEntry = entry.close
+			entry.super = {setData=noop, onClose=noop, processOK=function()
+				for i,face in ipairs(entry.faces) do roll.aDice[i] = {type="d6", result=face, value=face} end
+				ActionsManager.handleResolution(roll, source, targets)
+				entry.closeEntry()
+			end}
+			setfenv(assert(loadstring(gurpsManualEntry)), entry)()
+			entry.setData(roll, source, targets)
+			table.insert(entries, entry)
+		end}
+		DB.setValue(pc, "attributes.health", "number", 12)
+		ActionInjury.handleUserChoices({user="Pat", INJROLLDEATH=options.INJROLL, INJROLLCONSC=options.INJROLL})
+		return entries, throws, wire, notices
+	end
+	local function waiting() return InjuryRollPendingManager.getPendingNodes(pc) end
+
+	case("the GM keeps the dice of a secret injury check secret", function()
+		local _, throws = injuryRolls({INJROLL="prompt"})
+		local drag = newDragData()
+		Input.isControlPressed = function() return true end
+		ActionsManagerGURPS4e.performAction(drag, pc, ActionAbility.getRoll("ATTRIBUTE", "HT", 12))
+		drag.setSecret(true)
+		Input.isControlPressed = no
+		local quick = ActionAbility.getRoll("ATTRIBUTE", "HT", 12)
+		quick.bSecret = true
+		for _,answer in ipairs({
+			function(row) assert(InjuryRollPendingManager.handleDrop(row, drag)) end,
+			function() assert(InjuryRollPendingManager.answerFromSheet(pc, quick, true)) end,
+		}) do
+			local row = InjuryRollPendingManager.addPending(pc, ActionInjury.getRoll(pc, "death", 0))
+			answer(row)
+			local throw = table.remove(throws)
+			assert(#throws == 0 and throw.type == ActionInjury.ACTION_TYPE_MANUAL)
+			assert(throw.secret, "the players see the dice of a secret injury check")
+			DB.deleteNode(row)
+		end
+	end)
+end
+
 Interface.getString = function(k) return defenseStrings[k] or k end
 for _,kind in ipairs({"dodge","parry","block","weaponparry"}) do
 	attack(foe)
