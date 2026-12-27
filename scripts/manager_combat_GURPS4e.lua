@@ -179,13 +179,25 @@ function onVehicleFieldChanged(nodeField)
 	end
 end
 
+local function readVehicleSTHP(nodeVehicle)
+	local sSTHP = tostring(DB.getValue(nodeVehicle, "sthp", "0/0")):gsub("%f[%D],(%d%d%d)%f[%D]", "%1");
+	local sST, sHP = sSTHP:match("^%s*(%d+)[%s\\/|,]*(%d*)");
+	local nST = tonumber(sST) or 0;
+	local bUnpowered = sSTHP:find("†", 1, true);
+	return bUnpowered and 0 or nST, tonumber(sHP) or nST;
+end
+
+-- An unpowered vehicle, marked with a dagger, has no ST (B462)
+function getVehicleST(nodeVehicle)
+	return (readVehicleSTHP(nodeVehicle));
+end
+
 function getVehicleHP(nodeVehicle)
 	if not nodeVehicle then
 		return 0;
 	end
-	local sSTHP = tostring(DB.getValue(nodeVehicle, "sthp", "0/0")):gsub("%f[%D],(%d%d%d)%f[%D]", "%1");
-	local sST, sHP = sSTHP:match("^%s*(%d+)[%s\\/|,]*(%d*)");
-	return tonumber(sHP) or tonumber(sST) or 0;
+	local _, nHP = readVehicleSTHP(nodeVehicle);
+	return nHP;
 end
 
 --

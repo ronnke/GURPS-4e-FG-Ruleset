@@ -1222,6 +1222,20 @@ end
 RollPresentationManager.present, ActionsManagerGURPS4e.outputInjuryResult = present, output
 print("PASS a hit that cannot hurt the target still reports its result")
 
+-- The tracker shows a vehicle an empty ST field.
+fill(truck, {["attributes.strength"]=0})
+for _,case in ipairs({
+	-- ST/HP, crushing damage, yards of knockback: ST - 2 for a powered vehicle, HP for an unpowered one
+	{"50", 48, 1}, {"50", 47, 0}, {"50/60", 48, 1}, {"1,200/1,500", 1197, 0}, {"1,200/1,500", 1198, 1},
+	{"50†", 49, 0}, {"50†", 50, 1}, {"0/50", 49, 0}, {"0/50", 50, 1},
+}) do
+	DB.setValue(truck, "sthp", "string", case[1])
+	local target = ActorManager.resolveActor(truck)
+	local yards = InjuryManager.prepareDamageEntry(queue(truck, case[2], "cr"), target).tResult.nKnockback
+	assert(yards == case[3], string.format("%d cr against ST/HP %s knocks it back %d yards", case[2], case[1], yards))
+end
+print("PASS knockback on a vehicle uses its ST, or its HP when it is unpowered (B378, B462)")
+
 --
 -- Campaigns saved by older versions
 --

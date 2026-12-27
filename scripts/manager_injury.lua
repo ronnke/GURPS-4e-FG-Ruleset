@@ -999,6 +999,11 @@ local function getBurnDR(nodeDamage, nDR)
 	return DB.getValue(nodeDamage, "burndr", nDR);
 end
 
+local function getStrength(nodeActor)
+	local nST = DB.getValue(nodeActor, "attributes.strength", 0);
+	return (nST > 0) and nST or CombatManagerGURPS4e.getVehicleST(nodeActor);
+end
+
 local function calculateHit(nodeDamage, rTarget, tChoices, bTrackEffects)
 	tChoices = tChoices or {
 		sHitLocation = DB.getValue(nodeDamage, "hitlocation", "Torso"),
@@ -1014,7 +1019,7 @@ local function calculateHit(nodeDamage, rTarget, tChoices, bTrackEffects)
 		sHardened = tChoices.sHardened,
 		sInjuryTolerance = tChoices.sInjuryTolerance,
 		nHP = ActorManagerGURPS4e.getHitPoints(rTarget),
-		nST = DB.getValue(ActorManager.getCreatureNode(rTarget), "attributes.strength", 0),
+		nST = getStrength(ActorManager.getCreatureNode(rTarget)),
 	};
 	tHit.sBurnLocation = tHit.sHitLocation;
 	tHit.sHitLocation = getStruckLocation(tHit.sHitLocation, tHit.sDamageType);
