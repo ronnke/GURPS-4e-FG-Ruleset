@@ -19,9 +19,6 @@ local function getTraitList(nodeTrait)
 end
 
 function addTrait(nodeChar, nodeTrait)
-	if not nodeChar or not nodeTrait then
-		return false;
-	end
 	local sList = getTraitList(nodeTrait);
 	if not sList or not ActorManager.getCreatureNode(nodeChar) then
 		return false;

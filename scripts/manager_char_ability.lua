@@ -194,20 +194,12 @@ function getLevelInfo(nodeAbility, nLevelAdj)
 end
 
 function reconcileSkill(nodeSkill)
-	if not nodeSkill then
-		return;
-	end
-
 	local tInfo = CharAbilityManager.getLevelInfo(nodeSkill, DB.getValue(nodeSkill, "level_adj", 0));
 	setIfChanged(nodeSkill, "relativelevel", "string", tInfo.relativelevel);
 	setBasisAndLevel(nodeSkill, tInfo.basis, tInfo.level);
 end
 
 function reconcileSpell(nodeSpell)
-	if not nodeSpell then
-		return;
-	end
-
 	local nLevelAdj = DB.getValue(nodeSpell, "level_adj", 0);
 	local tInfo = CharAbilityManager.calculateAbilityInfo(DB.getChild(nodeSpell, "...."), DB.getValue(nodeSpell, "type", ""), getTotalPoints(nodeSpell),
 			DB.getValue(nodeSpell, "name", ""), "", nLevelAdj);
@@ -215,10 +207,6 @@ function reconcileSpell(nodeSpell)
 end
 
 function reconcileOther(nodeOther)
-	if not nodeOther then
-		return;
-	end
-
 	local nLevel = DB.getValue(nodeOther, "otherlevel", 0);
 	local nBestDefault, sBasis = CharAbilityManager.getBestDefault(DB.getChild(nodeOther, "...."),
 			DB.getValue(nodeOther, "name", ""), DB.getValue(nodeOther, "defaults", ""));
@@ -477,10 +465,7 @@ function makeRelativeLevelString(sBasis, nRelative)
 	if #sBasis > 4 then
 		sBasis = "Base";
 	end
-	if nRelative >= 0 then
-		return sBasis .. "+" .. tostring(nRelative);
-	end
-	return sBasis .. tostring(nRelative);
+	return sBasis .. ((nRelative >= 0) and "+" or "") .. nRelative;
 end
 
 local function getTechniqueLevel(sDifficulty, nPoints, nDefault, nLevelAdj)
@@ -535,9 +520,6 @@ local function getSkillLevel(tType, nStat, nPoints, nDefault, nLevelAdj)
 end
 
 function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevelAdj)
-	if not nodeChar then
-		return nil;
-	end
 	local tType = CharAbilityManager.getBasisAndDiffFromType(sType);
 	if not tType or (sName == "") then
 		return nil;
@@ -644,11 +626,11 @@ local function getAbilityKind(nodeAbility)
 	elseif LibraryDataGURPS4e.isOther(nodeAbility) then
 		return addOther, nil, "otherdefault";
 	end
-	return nil, nil, nil;
+	return nil;
 end
 
 function addAbility(nodeChar, nodeAbility)
-	if not nodeChar or not nodeAbility or not ActorManager.getCreatureNode(nodeChar) then
+	if not ActorManager.getCreatureNode(nodeChar) then
 		return false;
 	end
 	local fnAddToPC, sTypeField, sDefaultField = getAbilityKind(nodeAbility);

@@ -129,7 +129,7 @@ end
 --
 
 local function setBasicDamageFromST(nodeActor, nST)
-	if (nST or 0) <= 0 then
+	if nST <= 0 then
 		return false;
 	end
 	CharCombatManager.setBasicDamage(nodeActor, DamageManager.getThrust(nST), DamageManager.getSwing(nST));
@@ -176,13 +176,8 @@ function registerPointHandlers()
 	end
 end
 
-local function getCharNodeFromChild(node)
-	local sCharPath = DB.getPath(node):match("^(charsheet%.[^%.]+)");
-	return sCharPath and DB.findNode(sCharPath);
-end
-
 function onPointsChanged(node)
-	local nodeChar = getCharNodeFromChild(node);
+	local nodeChar = DB.findNode(DB.getPath(node):match("^charsheet%.[^%.]+"));
 	if nodeChar then
 		CharManager.updatePointsTotal(nodeChar);
 	end
