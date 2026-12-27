@@ -617,6 +617,19 @@ local function getNamedModes(tItemModes)
 	return tNamed;
 end
 
+-- An item without a mode list holds the values of all its modes in each field, separated by |
+local function getFieldModes(nodeItem, tFields)
+	local tModes = {};
+	for i = 1, math.max(1, #StringManager.split(DB.getValue(nodeItem, "damage", ""), "|")) do
+		tModes[i] = {};
+		for _,sField in ipairs(tFields) do
+			local sValue = DB.getValue(nodeItem, sField, "");
+			tModes[i][sField] = StringManager.trim(StringManager.split(sValue, "|")[i] or sValue);
+		end
+	end
+	return tModes;
+end
+
 function addDefenseEntry(nodeActor, nodeItem, bPC)
 	local nodeEntry = createEntry(nodeActor, nodeItem, "combat.defenseslist", bPC);
 	if not nodeEntry then
@@ -639,9 +652,6 @@ function addMeleeEntry(nodeActor, nodeItem, bPC)
 	DB.setValue(nodeEntry, "tl", "string", DB.getValue(nodeItem, "tl", ""));
 
 	local nodeModeList = DB.createChild(nodeEntry, "meleemodelist");
-	local sItemSkill = DB.getValue(nodeItem, "skill", "");
-	local tItemSkill = StringManager.split(sItemSkill, "|");
-
 	local function addMode(sName, sDamage, sReach, sParry, nLevel, sSkill)
 		local nodeMode = DB.createChild(nodeModeList);
 		DB.setValue(nodeMode, "name", "string", (sName ~= "") and sName or getModeName(sDamage));
@@ -657,15 +667,12 @@ function addMeleeEntry(nodeActor, nodeItem, bPC)
 
 	local tItemModes = DB.getChildList(nodeItem, "meleemodelist");
 	if #tItemModes == 0 then
-		local sReach = DB.getValue(nodeItem, "reach", "");
-		local sParry = DB.getValue(nodeItem, "parry", "");
-		local tReach = StringManager.split(sReach, "|");
-		local tParry = StringManager.split(sParry, "|");
-		for i,sDamage in ipairs(StringManager.split(DB.getValue(nodeItem, "damage", ""), "|")) do
-			addMode("", StringManager.trim(sDamage), StringManager.trim(tReach[i] or sReach), tParry[i] or sParry, 0,
-					StringManager.trim(tItemSkill[i] or sItemSkill));
+		for _,tMode in ipairs(getFieldModes(nodeItem, { "damage", "reach", "parry", "skill" })) do
+			addMode("", tMode.damage, tMode.reach, tMode.parry, 0, tMode.skill);
 		end
 	else
+		local sItemSkill = DB.getValue(nodeItem, "skill", "");
+		local tItemSkill = StringManager.split(sItemSkill, "|");
 		local tNamedModes = getNamedModes(tItemModes);
 		for i,nodeItemMode in ipairs(tNamedModes) do
 			addMode(DB.getValue(nodeItemMode, "modename", ""), DB.getValue(nodeItemMode, "damage", ""), DB.getValue(nodeItemMode, "reach", ""),
@@ -676,30 +683,19 @@ function addMeleeEntry(nodeActor, nodeItem, bPC)
 	return true;
 end
 
--- An item without a mode list holds the values of all its modes in each field, separated by |
 local function getFieldRangedModes(nodeItem)
-	local tFields = {};
-	for _,sField in ipairs({ "damage", "acc", "range", "rof", "shots", "rcl", "skill" }) do
-		local sValue = DB.getValue(nodeItem, sField, "");
-		tFields[sField] = { sAll = sValue, tParts = StringManager.split(sValue, "|") };
-	end
-	local function getPart(sField, i)
-		return StringManager.trim(tFields[sField].tParts[i] or tFields[sField].sAll);
-	end
-
 	local tModes = {};
-	for i in ipairs(tFields.damage.tParts) do
-		local sDamage = getPart("damage", i);
+	for _,tMode in ipairs(getFieldModes(nodeItem, { "damage", "acc", "range", "rof", "shots", "rcl", "skill" })) do
 		table.insert(tModes, {
-			sName = getModeName(sDamage),
-			sSkill = getPart("skill", i),
+			sName = getModeName(tMode.damage),
+			sSkill = tMode.skill,
 			nLevel = 0,
-			sDamage = sDamage,
-			sAcc = getPart("acc", i),
-			sRange = getPart("range", i),
-			sRoF = getPart("rof", i),
-			sShots = getPart("shots", i),
-			sRcl = getPart("rcl", i),
+			sDamage = tMode.damage,
+			sAcc = tMode.acc,
+			sRange = tMode.range,
+			sRoF = tMode.rof,
+			sShots = tMode.shots,
+			sRcl = tMode.rcl,
 		});
 	end
 	return tModes;

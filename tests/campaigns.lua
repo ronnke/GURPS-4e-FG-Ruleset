@@ -688,6 +688,29 @@ do
 	print("PASS an item dropped on its own section of the Combat tab is added to a PC and to an NPC")
 end
 
+do
+	local knight = newCharacter()
+	addItem(knight, {name="Spear", type="Melee Weapon", skill="Spear", damage="thr+2 imp| thr+3 imp", reach="1|1, 2", parry="0|-1"})
+	expectList(DB.getChildList(knight, "combat.meleecombatlist")[1], "meleemodelist", {
+		{name="Thrust", skill="Spear", damage="1d+1 imp", reach="1", parry="0"}, {name="Thrust", skill="Spear", damage="1d+2 imp", reach="1, 2", parry="-1"},
+	})
+	addItem(knight, {name="Shotgun", type="Ranged Weapon", skill="Guns (Shotgun)|Guns (Rifle)", damage="1d+1 pi|4d pi+", acc="3|4", range="50/125", rof="2x9|2"})
+	expectList(DB.getChildList(knight, "combat.rangedcombatlist")[1], "rangedmodelist", {
+		{name="", skill="Guns (Shotgun)", damage="1d+1 pi", acc=3, range="50/125", rof="2x9"}, {skill="Guns (Rifle)", damage="4d pi+", acc=4, range="50/125", rof="2"},
+	})
+	print("PASS an item's values separated by | make one mode for each Damage")
+end
+
+do
+	local knight = newCharacter()
+	addSkill(knight, {name="Net", type="DX/H", points=8})
+	addItem(knight, {name="Cloak", type="Melee Weapon", skill="Net", reach="1", parry="No", damage=""})
+	expect(getOnlyMode(knight, "melee"), {name="", skill="Net", level=13, damage="", reach="1", parry="No"})
+	addItem(knight, {name="Large Net", type="Ranged Weapon", skill="Net", acc="1", range="5", shots="T(1)", bulk="-4"})
+	expect(getOnlyMode(knight, "ranged"), {name="", skill="Net", level=13, damage="", acc=1, range="5", shots="T(1)"})
+	print("PASS a weapon without Damage gets one mode with its other values")
+end
+
 --
 -- Shock
 --
