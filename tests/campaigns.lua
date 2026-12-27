@@ -105,7 +105,12 @@ DB = {
 	end,
 	addHandler = function(path, event, fn)
 		assert(fn, event .. " handler missing for " .. path)
-		table.insert(handlers, {event = event, fn = fn, pattern = "^" .. path:gsub("[%-%.]", "%%%0"):gsub("%*", "[^.]+") .. "$"})
+		table.insert(handlers, {path = path, event = event, fn = fn, pattern = "^" .. path:gsub("[%-%.]", "%%%0"):gsub("%*", "[^.]+") .. "$"})
+	end,
+	removeHandler = function(path, event, fn)
+		for i,handler in ipairs(handlers) do
+			if handler.path == path and handler.event == event and handler.fn == fn then table.remove(handlers, i) return end
+		end
 	end,
 	addEventHandler = function() end,
 	isOwner = function() return true end,
@@ -1184,6 +1189,21 @@ case("copying a combatant leaves effects timed on Current Turn with the original
 	DB.setValue(other, "speed", "number", 8)
 	expect(orc, {initresult=3})
 	expect(effect, {init=3})
+end)
+
+case("a new turn order searches the effects once, however many combatants move", function()
+	local archer, orc, troll = newTracker()
+	addEffect(archer, {sName="Slowed; MOVE: -2", nDuration=2, sExpiration="end", nInit=1, sSource=troll.path})
+	local searches, search = 0, CombatManager.callForEachCombatantEffect
+	CombatManager.callForEachCombatantEffect = function(...) searches = searches + 1 return search(...) end
+	DB.setValue(troll, "speed", "number", 9)
+	expect(troll, {initresult=1})
+	expect(archer, {initresult=2})
+	expect(orc, {initresult=3})
+	expect(effects(archer, "Slowed")[1], {init=1})
+	DB.setValue(troll, "speed", "number", 5)
+	expect(effects(archer, "Slowed")[1], {init=3})
+	assert(searches == 2, "searched " .. searches .. " times")
 end)
 
 case("effects timed on Current Turn follow their combatant when a campaign loads in another order", function()

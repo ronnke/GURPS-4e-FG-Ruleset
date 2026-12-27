@@ -45,6 +45,9 @@ end
 function onTabletopInit()
 	CombatManagerGURPS4e.syncTurnOrder(true);
 	if Session.IsHost then
+		-- It searches every effect for each combatant that moves
+		CombatManager.removeCombatantFieldChangeHandler("initresult", "onUpdate", ActorEffectManager.onInitResultUpdate);
+		CombatManager.addCombatantFieldChangeHandler("initresult", "onUpdate", CombatManagerGURPS4e.onInitResultUpdate);
 		for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
 			local sClass = DB.getValue(nodeCT, "link", "", "");
 			if (sClass == "npc" or sClass == "vehicle") and DB.getValue(nodeCT, "isidentified", 0) == 0
@@ -264,14 +267,25 @@ function syncTurnOrder(bForce)
 	end
 end
 
--- CoreRPG moves the effects that have a duration and count on the source's or bearer's turn
-local function moveOtherEffects(tMoved)
-	local function moveEffect(nodeEffect)
-		if (EffectVarManager.getEffectVarFromNode(nodeEffect, "sInitSource", "") == "turn") or not EffectManager.hasDuration(nodeEffect) then
-			local nPosition = tMoved[EffectVarManager.getEffectVarFromNode(nodeEffect, "nInit", 0)];
-			if nPosition then
-				EffectVarManager.setEffectVarToNode(nodeEffect, "nInit", nPosition);
-			end
+function onInitResultUpdate(nodeField)
+	if not _bSyncing then
+		ActorEffectManager.onInitResultUpdate(nodeField);
+	end
+end
+
+-- An effect with a duration follows the combatant whose turn it counts on, any other effect its place in the turn order
+local function moveEffects(tNewPositions, tMoved)
+	local function moveEffect(nodeEffect, nodeCT)
+		local sInitSource = EffectVarManager.getEffectVarFromNode(nodeEffect, "sInitSource", "");
+		local nPosition;
+		if (sInitSource == "turn") or not EffectManager.hasDuration(nodeEffect) then
+			nPosition = tMoved[EffectVarManager.getEffectVarFromNode(nodeEffect, "nInit", 0)];
+		else
+			local rSource = (sInitSource == "") and EffectManager.getSourceActor(nodeEffect);
+			nPosition = tNewPositions[rSource and ActorManager.getCTNodeName(rSource) or nodeCT and DB.getPath(nodeCT) or ""];
+		end
+		if nPosition then
+			EffectVarManager.setEffectVarToNode(nodeEffect, "nInit", nPosition);
 		end
 	end
 	CombatManager.callForEachCombatantEffect(moveEffect);
@@ -305,7 +319,7 @@ function syncTurnOrderMain(bForce)
 	end
 	table.sort(tEntries, function(a, b) return CombatManagerGURPS4e.sortfuncGURPS(a, b, getKey); end);
 	-- A copied combatant has the original's position in the database, which only counts when the campaign loads
-	local tMoved, tPositions = {}, {};
+	local tMoved, tPositions, tNewPositions = {}, {}, {};
 	for nPosition,nodeCT in ipairs(tEntries) do
 		local sPath = DB.getPath(nodeCT);
 		local nPrevious = bForce and DB.getValue(nodeCT, "initresult", 0) or _tPositions[sPath] or 0;
@@ -313,11 +327,14 @@ function syncTurnOrderMain(bForce)
 			tMoved[nPrevious] = nPosition;
 		end
 		tPositions[sPath] = nPosition;
-		CharManager.setValueIfChanged(nodeCT, "initresult", "number", nPosition);
+		if DB.getValue(nodeCT, "initresult", 0) ~= nPosition then
+			tNewPositions[sPath] = nPosition;
+			DB.setValue(nodeCT, "initresult", "number", nPosition);
+		end
 	end
 	_tPositions = tPositions;
-	if next(tMoved) then
-		moveOtherEffects(tMoved);
+	if next(tNewPositions) or next(tMoved) then
+		moveEffects(tNewPositions, tMoved);
 	end
 
 	if bForce then
@@ -358,6 +375,14 @@ local function isInitShown(sFaction, sOptCTSI)
 end
 
 function sortfuncGURPS(node1, node2, getKey)
+	if Session.IsHost and not getKey then
+		local nPosition1 = DB.getValue(node1, "initresult", 0);
+		local nPosition2 = DB.getValue(node2, "initresult", 0);
+		if nPosition1 ~= nPosition2 then
+			return nPosition1 < nPosition2;
+		end
+	end
+
 	getKey = getKey or getSortKey;
 	local sOptCTSI = not Session.IsHost and OptionsManager.getOption("CTSI");
 	local sFaction1 = getKey(node1, "friendfoe", "");

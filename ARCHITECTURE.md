@@ -244,6 +244,7 @@ Wrap the function only if none of these will do, and record the reason under [Wr
 | Keep a flat list of filters in `remainder` beside the bracket groups | Code that does not know about brackets sees a filtered part, never a bonus without limits. |
 | Send the GM one message per effect used on a player's roll | A player cannot change another combatant, and one roll must charge once. |
 | Record who used an effect, not only which effect | Both sides of a roll share a global effect, and only the one who used it pays. |
+| Replace CoreRPG's `initresult` handler in the tracker, and move the effects once after sorting | CoreRPG's handler searches every effect for each combatant that moves, which holds up a large fight. It still runs for any other change of the turn order. |
 | Store the current ability by row, not by copied score | An action always uses the current level. |
 | When sibling windows share a layout, put it in one window with a generic name and have each sibling copy that, never each other. `trait_typed_main`, `ability_typed_main` and the `common_` classes do this. Each record window keeps its own class name. A list or row that would change nothing uses the shared class itself | A change to one sibling cannot carry over to another by accident, and saved links open windows by class name. |
 | Build the NPC text import on CoreRPG's button template and `ImportUtilityManager.showRecord`, with its own paste window and no import mode | CoreRPG has no NPC paste window, and its import modes choose between formats. There is one GURPS format. |
