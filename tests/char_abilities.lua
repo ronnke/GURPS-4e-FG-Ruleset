@@ -276,6 +276,30 @@ do
 end
 
 do
+	local pc = actor("charsheet.id-14", 12)
+	add(pc, "skilllist", { name = "Broadsword", type = "DX/A", points = 8 })
+	add(pc, "skilllist", { name = "Swimming", type = "HT/E", points = 8 })
+	local field, desc, target = campaign_rollable, nil, nil
+	field.rollable_attribute, field.stat, field.getValue = true, { "IQ" }, function() return 10 end
+	local oldRoll = ActionAbility.performRelativeSkillRoll
+	ActionAbility.performRelativeSkillRoll = function(_, _, sDesc, nTarget) desc, target = sDesc, nTarget end
+	for _,case in ipairs({
+		-- Broadsword is DX+2, Swimming is HT+3. Type, defaults, points, level and the roll on IQ 10
+		{ "DX/A", "", 8, 14, "IQ+2", 12 }, { "DX/A", "Broadsword-4", 0, 10, "IQ-2", 8 }, { "DX/H", "", 1, 10, "IQ-2", 8 },
+		{ "Tech/H", "Broadsword", 4, 17, "IQ+5", 15 }, { "Tech/H", "Broadsword-1", 0, 13, "IQ+1", 11 }, { "Tech/A", "Swimming-1, DX-5", 1, 13, "IQ+3", 13 },
+		{ "Tech/A", "DX-2", 1, 11, "IQ-1", 9 }, { "Tech/A", "Unknown", 1, 0, "IQ+0", 10 }, { "", "DX-2", 0, 10, "IQ+0", 10 },
+	}) do
+		local node = add(pc, "skilllist", { name = "Any", type = case[1], defaults = case[2], points = case[3] })
+		expect(node, case[4])
+		field.onDrop(0, 0, { getDescription = function() return "[SKILL]" end, getDatabaseNode = function() return node end })
+		assert(desc == "Any [" .. case[5] .. "]" and target == case[6], string.format("%s %s: %s against %d", case[1], case[2], desc, target))
+		delete(node)
+	end
+	ActionAbility.performRelativeSkillRoll = oldRoll
+	print("PASS a skill or technique dropped on another attribute adds its level above its controlling attribute (B172)")
+end
+
+do
 	local pc = actor("charsheet.id-5", 10)
 	DB.setValue(pc, "attributes.intelligence", "number", 16)
 	local driving = add(pc, "skilllist", { name = "Driving", type = "DX/A", defaults = "DX-5, IQ-5" })

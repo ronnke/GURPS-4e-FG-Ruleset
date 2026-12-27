@@ -409,6 +409,13 @@ function getAbilityAttribute(nodeAbility)
 	return CharAbilityManager.getStatAttribute({ node = nodeAbility });
 end
 
+-- The level above the controlling attribute (B171). A technique's own text gives the level above its default
+function getRelativeLevel(nodeAbility)
+	local sAttribute = CharAbilityManager.getAbilityAttribute(nodeAbility);
+	local tAttribute = sAttribute and ActorManagerGURPS4e.getStat(DB.getChild(nodeAbility, "...."), sAttribute);
+	return tAttribute and (DB.getValue(nodeAbility, "level", 0) - tAttribute.level) or 0;
+end
+
 --
 -- Types
 --

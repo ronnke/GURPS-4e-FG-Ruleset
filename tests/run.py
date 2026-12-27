@@ -669,6 +669,8 @@ def load_suite(suite, repeat=False):
         runtime.eval(layered_loader)(load_manager, "tracker_number", codes, "ct/template_ct_entry_section.xml")
     runtime.execute((ROOT / "tests/presentation.lua").read_bytes(), name="@tests/presentation.lua")
     if suite == "tests/char_abilities.lua":
+        path = "campaign/scripts/campaign_rollable.lua"
+        load_manager("campaign_rollable", files[path], path)
         for name in ("skill", "spell", "power", "other"):
             for window in (f"char_{name}", f"ability_{name}_main"):
                 assert read_window(windows, window).findtext("sheetdata/*[@name='points']/min") == "0", window

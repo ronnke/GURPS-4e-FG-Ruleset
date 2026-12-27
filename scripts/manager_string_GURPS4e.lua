@@ -38,15 +38,3 @@ function splitDamageTypes(sDamageTypes, tNames)
 	end
 	return tTypes;
 end
-
-function convertRelativeLevel(s)
-	if not s then
-		return "+", 0;
-	end
-
-	local sOperator, sNumber = s:match("%a+([+-])%s*([%dF]*)%s*$");
-	if not sOperator then
-		return "+", 0;
-	end
-	return sOperator, tonumber(sNumber) or 0;
-end

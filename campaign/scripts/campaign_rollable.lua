@@ -109,10 +109,9 @@ end
 function onDrop(x, y, draginfo)
 	if draginfo.getDescription() == "[SKILL]" and rollable_attribute then
 		local node = draginfo.getDatabaseNode();
-		local sOperator, nNum = StringManagerGURPS4e.convertRelativeLevel(DB.getValue(node, "relativelevel", ""));
+		local nRelativeLevel = CharAbilityManager.getRelativeLevel(node);
 		local rActor = ActorManagerGURPS4e.resolveActor(node);
-		local sTargetDesc = string.format("%s [%s%s%s]", DB.getValue(node, "name", ""), stat[1], sOperator, nNum);
-		local nRelativeLevel = (sOperator == "-") and -nNum or nNum;
+		local sTargetDesc = string.format("%s [%s%+d]", DB.getValue(node, "name", ""), stat[1], nRelativeLevel);
 		local nTarget = ActionsManagerGURPS4e.getRollTargetNumber({ nTarget = getValue() }) + nRelativeLevel;
 
 		ActionAbility.performRelativeSkillRoll(nil, rActor, sTargetDesc, nTarget, DB.getPath(node), stat[1]);
