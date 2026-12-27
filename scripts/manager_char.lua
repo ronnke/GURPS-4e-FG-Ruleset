@@ -108,8 +108,14 @@ function hasDefenses(nodeChar)
 	return hasCombatEntries(nodeChar, "combat.defenseslist");
 end
 
+-- CoreRPG also calls this for an item added to a treasure parcel
 function onCharItemAdd(nodeItem)
-	local bCombat = CharCombatManager.addItem(DB.getChild(nodeItem, "..."), nodeItem, true);
+	local nodeChar = DB.getChild(nodeItem, "...");
+	if not ActorManager.isPC(nodeChar) then
+		return;
+	end
+
+	local bCombat = CharCombatManager.addItem(nodeChar, nodeItem, true);
 	DB.setValue(nodeItem, "carried", "number", bCombat and 2 or 1);
 	CharCombatManager.onCarriedChanged(nodeItem);
 end

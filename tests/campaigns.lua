@@ -882,6 +882,30 @@ expect(hero, {["encumbrance.enc0_weight"]="0.5", ["encumbrance.enc4_weight"]="5"
 DB.setValue(hero, "attributes.basiclift", "string", "20")
 carry(40, "Light", "4", 7)
 print("PASS Basic Lift and encumbrance limits accept thousands separators and a leading decimal point")
+do
+	local parcel = DB.createNode("treasureparcels.id-00001")
+	local function addSword(record, list)
+		return fill(DB.createChild(DB.createChild(record, list)), {name="Sword", type="Melee Weapon", damage="1d cut", count=1, weight=3})
+	end
+	local sword = addSword(parcel, "itemlist")
+	local before = dump(parcel)
+	CharManager.onCharItemAdd(sword)
+	assert(dump(parcel) == before, "a weapon dropped into a parcel adds more than the item:\n" .. dump(parcel))
+	CharEncumbranceManager.onCharItemFieldUpdate(DB.getChild(sword, "count"))
+	CharEncumbranceManager.onCharItemDelete(DB.getChild(parcel, "itemlist"))
+	assert(dump(parcel) == before, "an edited parcel got the fields of a character:\n" .. dump(parcel))
+
+	local owned = addSword(hero, "inventorylist")
+	CharManager.onCharItemAdd(owned)
+	CharEncumbranceManager.onCharItemFieldUpdate(DB.getChild(owned, "carried"))
+	assert(CharManager.hasMeleeWeapons(hero))
+	expect(hero, {["encumbrance.load"]=43})
+	CharManager.onCharItemDelete(owned)
+	DB.deleteNode(owned)
+	CharEncumbranceManager.onCharItemDelete(DB.getChild(hero, "inventorylist"))
+	expect(hero, {["encumbrance.load"]=40})
+	print("PASS items in a treasure parcel add no combat entries or encumbrance to it")
+end
 
 --
 -- Half Move & Dodge and Fatigued

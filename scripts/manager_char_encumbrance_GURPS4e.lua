@@ -203,7 +203,12 @@ end
 -- Current encumbrance
 --
 
+-- CoreRPG also calls this for a treasure parcel, which holds items and money too
 function calcEncumbrance(nodeChar)
+	if not ActorManager.isPC(nodeChar) then
+		return;
+	end
+
 	local nEncumbrance = CharEncumbranceManager.calcDefaultInventoryEncumbrance(nodeChar);
 	nEncumbrance = nEncumbrance + CharEncumbranceManager.calcDefaultCurrencyEncumbrance(nodeChar);
 	CharEncumbranceManager.setDefaultEncumbranceValue(nodeChar, math.floor(nEncumbrance * 100 + 0.5) / 100);
