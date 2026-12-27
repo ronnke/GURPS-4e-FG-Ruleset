@@ -843,6 +843,34 @@ local function copy(kind, node)
 	return custom.nodeCT
 end
 
+case("a copy of an NPC or vehicle has its own Move without the original's effects", function()
+	local _, orc, troll = newTracker()
+	addEffect(orc, {sName="Slowed; MOVE: -2", nDuration=2, sExpiration="end"})
+	expect(orc, {["attributes.move"]="3", basemove="5"})
+	local other = copy("npc", orc)
+	assert(#effects(other) == 0)
+	expect(other, {["attributes.move"]="5", basemove="5"})
+
+	fill(troll, {injury=7})
+	expect(troll, {["attributes.move"]="3", basemove="5"})
+	other = copy("npc", troll)
+	expect(other, {["attributes.move"]="3", basemove="5"})
+	fill(other, {injury=0})
+	expect(other, {["attributes.move"]="5", basemove="5"})
+
+	local van = add("vehicle", {name="Van", sthp="75", move="4/30"})
+	addEffect(van, {sName="Mud; MOVE: /2"})
+	expect(van, {move="2/15", basemove="4/30"})
+	expect(copy("vehicle", van), {move="4/30", basemove="4/30"})
+end)
+
+case("a Global Effect on Move also applies to combatants added later", function()
+	local _, _, _, npc = newTracker()
+	fill(DB.createChild(DB.createNode(CombatManager.CT_EFFECT_PARENT)), {label="Mud; MOVE: /2", isactive=1})
+	expect(npc("Scout", "9"), {["attributes.move"]="2", basemove="5"})
+	expect(add("vehicle", {name="Van", sthp="75", move="4/30"}), {move="2/15", basemove="4/30"})
+end)
+
 case("a copy of a combatant does not take over the damage and injury checks that wait for the original", function()
 	local _, orc = newTracker()
 	local van = add("vehicle", {name="Van", sthp="75"})

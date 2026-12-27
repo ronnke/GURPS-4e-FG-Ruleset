@@ -464,6 +464,19 @@ local function resetCopiedCombatant(nodeCT)
 	CombatManagerGURPS4e.syncTurnOrder(false);
 end
 
+-- The Move shown for a combatant in the tracker can include effects
+local function setNewMove(tCustom, sField, sDefault)
+	local nodeRecord = tCustom.nodeRecord;
+	local bEffects = CombatManager.isTrackerCT(nodeRecord) and (DB.getValue(nodeRecord, "moveeffects", 0) == 1);
+	local sMove = tostring(DB.getValue(nodeRecord, bEffects and "basemove" or sField, sDefault));
+	if bEffects then
+		DB.setValue(tCustom.nodeCT, "moveeffects", "number", 0);
+		DB.setValue(tCustom.nodeCT, sField, "string", sMove);
+	end
+	DB.setValue(tCustom.nodeCT, "basemove", "string", sMove);
+	ActorManagerGURPS4e.updateEffectMove(tCustom.nodeCT);
+end
+
 function onNPCPostAdd(tCustom)
 	if not tCustom.nodeRecord or not tCustom.nodeCT then
 		return;
@@ -472,7 +485,7 @@ function onNPCPostAdd(tCustom)
 	resetCopiedCombatant(tCustom.nodeCT);
 	DB.setValue(tCustom.nodeCT, "skip", "number", 0);
 	DB.setValue(tCustom.nodeCT, "speed", "number", getNewNPCSpeed(tCustom));
-	DB.setValue(tCustom.nodeCT, "basemove", "string", DB.getValue(tCustom.nodeRecord, "attributes.move", "0"));
+	setNewMove(tCustom, "attributes.move", "0");
 	DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hitpoints", 0));
 	DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fatiguepoints", 0));
 
@@ -488,7 +501,7 @@ function onVehiclePostAdd(tCustom)
 	resetCopiedCombatant(tCustom.nodeCT);
 	DB.setValue(tCustom.nodeCT, "skip", "number", 0);
 	DB.setValue(tCustom.nodeCT, "speed", "number", 0);
-	DB.setValue(tCustom.nodeCT, "basemove", "string", tostring(DB.getValue(tCustom.nodeRecord, "move", "")));
+	setNewMove(tCustom, "move", "");
 	DB.setValue(tCustom.nodeCT, "hps", "number", nHP);
 	DB.setValue(tCustom.nodeCT, "fps", "number", 0);
 	DB.setValue(tCustom.nodeCT, "attributes.hitpoints", "number", nHP);
