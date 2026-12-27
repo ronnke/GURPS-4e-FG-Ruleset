@@ -672,8 +672,13 @@ end
 
 -- Separates the abilities from a sentence after them, as in "Brawling-14; Tactics-10. A pack leader has Tactics-14."
 local function splitAbilities(sText)
-	local sAbilities, sRest = sText:match("^(.-[%-–]%s*%d+[^;,%.]*%.)%s+(%u.*)$");
-	return sAbilities or sText, sRest;
+	-- A full stop in brackets, as in "Savoir-Faire-12 (16 vs. Nobles)", does not end the list
+	local sOutside = sText:gsub("%b()", function(sGroup) return string.rep("_", #sGroup); end);
+	local nEnd, nRest = sOutside:match("^.-[%-–]%s*%d+[^;,%.]*%.()%s+()%u");
+	if not nEnd then
+		return sText, nil;
+	end
+	return sText:sub(1, nEnd - 1), sText:sub(nRest);
 end
 
 -- Returns whether the text is a skill or spell with a level

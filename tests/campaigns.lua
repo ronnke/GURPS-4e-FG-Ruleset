@@ -464,6 +464,12 @@ for label,note in pairs({Skills="<p><b>Skills:</b> A pack leader has Leadership-
 	assert(DB.getValue(wolf, "text", "") == note and #messages == 0, DB.getValue(wolf, "text", ""))
 end
 print("PASS a sentence after the skills does not become part of a skill's name")
+for _,label in ipairs({"Skills", "Traits and Skills"}) do
+	local courtier = import(stats .. label .. ": Savoir-Faire-12 (16 vs. Nobles); Broadsword-15 (St. George school); Knife-12 (14, thrown). A guard has Knife-13.")
+	expectList(courtier, "abilities.abilitieslist", {{name="Savoir-Faire", level=12}, {name="Broadsword", level=15}, {name="Knife", level=12}})
+	assert(#messages == 0, label .. " left text over")
+end
+print("PASS an abbreviation in brackets does not end the skill list")
 expect(import("Ghost\nST: 0 HP: N/A\nHT: 10 FP: N/A\nTraits: DR 3."), {["attributes.hitpoints"]=nil, ["combat.dr"]="3"})
 print("PASS the short form without colons fills in HP, FP and DR that it leaves out")
 
