@@ -186,10 +186,11 @@ Wrap the function only if none of these will do, and record the reason under [Wr
 
 | Area | Hooks used |
 |---|---|
-| Rolls | Modifier, post-roll, targeting and result handlers, `onActionPostResolve` |
+| Rolls | Modifier, post-roll, targeting and result handlers, post-decode handler, `onActionPostResolve` |
 | Queue | `onActionGetRoll`, PowerActionManagerCore action types, `onEffectDelayedUpdateComplete` |
-| Effects | `onEffectPreAdd`, `onEffectPostAdd`, `onEffectExpire`, `onEffectTextEncode`, `onEffectTextDecode`, `onEffectCheckApply`, `onEffectCheckCompFilter`, conditional checks, condition groups, unit multiplier |
-| Combat | Sort, reset, turn start and end, combatant add and delete, space and reach callbacks |
+| Effects | `onEffectPreAdd`, `onEffectPostAdd`, `onEffectAdd`, `onEffectExpire`, `onEffectTextEncode`, `onEffectTextDecode`, `onEffectCheckApply`, `onEffectCheckCompFilter`, `onActorEffectConditionImmune`, `onActorGetBonus`, conditional checks, condition groups, unit multiplier |
+| Health | `onActorGetHealthStatus`, `onActorGetHealthSummary`, status colours, death markers |
+| Combat | Sort, reset, `onActorStartTurn`, `onActorEndTurn`, combatant add and delete, space and reach callbacks, drag type callback, display callback for the initiative result |
 | Records | Record types, item add and remove, import, sharing, combat tracker post-add |
 | Clients | OOB handlers, login and identity events |
 
