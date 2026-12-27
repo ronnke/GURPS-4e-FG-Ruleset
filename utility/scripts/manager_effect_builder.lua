@@ -909,7 +909,7 @@ local function looksLikeRule(sText)
 		return false;
 	end
 	return (EffectManagerGURPS4e.getTagRules(sWord) ~= nil) or
-			((sWord == sWord:upper()) and (next(EffectQueryManager.getTagOptions(sWord)) == nil));
+			((sWord == sWord:upper()) and (next(EffectQueryManager.getTagOptions(sWord)) == nil) and not EffectQueryManager.isFollowOnTag(sWord));
 end
 
 local function addTextWarnings(tWarnings, tPart)
@@ -950,7 +950,8 @@ function getWarnings(tModel, bApplied, sApply)
 				addCheckWarnings(tWarnings, tPart);
 			end
 			local tNext = tModel.tParts[nIndex + 1];
-			if not tNext or (tNext.sKind == PART_CONDITIONAL) then
+			local bNested = tNext and ((tNext.sKeyword == KEYWORD_IF) or (tNext.sKeyword == KEYWORD_IFT));
+			if not tNext or ((tNext.sKind == PART_CONDITIONAL) and not bNested) then
 				addWarning(tWarnings, "effect_builder_warn_emptycondition");
 			end
 		end

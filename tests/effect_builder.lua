@@ -299,3 +299,20 @@ local onUse = { sName = "Test", tParts = { part("ATK: +2"), part("COST: 1 fp on 
 assert(#builder.getWarnings(onUse) == 0 and table.concat(builder.getWarnings(onUse, false, "single")):find("may never expire", 1, true))
 assert(#builder.getWarnings({ sName = "Test", tParts = { part("ATK: +2"), part("COST(attack): 1 fp on use") } }, false, "single") == 0)
 print("PASS mistakes, notes, unused costs and unknown conditions show warnings")
+
+case("AFTER and conditions in a row are rules, not notes or empty conditions", function()
+	local function labelWarnings(label)
+		return table.concat(builder.getWarnings(builder.parseLabel(label), true, ""), "\n")
+	end
+	for _,label in ipairs({
+		"Battle Draught; ST: +3; CHECK: +1; AFTER: 10 end; Exhausted; ST: -2", "Haste; MOVE: +2; AFTER: 10; Tired; MOVE: -1",
+		"Brawler; IF: Prone; IFT: Stunned; ATK: +2", "Brawler; IF: Prone; ATK: +2; ELSE; IF: Shock; ATK: +1",
+	}) do
+		assert(labelWarnings(label) == "", label .. ": " .. labelWarnings(label))
+	end
+	for _,label in ipairs({
+		"Brawler; ATK: +2; IF: Prone; IFT: Stunned", "Brawler; IF: Prone; ELSE; ATK: +2", "Brawler; IF: Prone; IFT: Stunned; ELSEIF: Shock; ATK: +2",
+	}) do
+		assert(labelWarnings(label) == builderStrings.effect_builder_warn_emptycondition, label .. ": " .. labelWarnings(label))
+	end
+end)
