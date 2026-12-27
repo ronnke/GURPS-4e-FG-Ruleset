@@ -14,7 +14,7 @@ function setCheck(nIndex, tCheck)
 
 	local tItems = { { sValue = "", sText = Interface.getString("effect_builder_check_raw"), sTooltip = Interface.getString("effect_builder_tooltip_check_raw") } };
 	local tChecks = EffectBuilderManager.getConditionalChecks();
-	if ((tCheck.sCheck or "") ~= "") and not StringManager.contains(tChecks, tCheck.sCheck) then
+	if (tCheck.sCheck ~= "") and not StringManager.contains(tChecks, tCheck.sCheck) then
 		table.insert(tChecks, tCheck.sCheck);
 	end
 	for _,sCheck in ipairs(tChecks) do
@@ -25,7 +25,7 @@ function setCheck(nIndex, tCheck)
 	join.setVisible(nIndex > 1);
 	join.setValue((tCheck.sJoin == EffectBuilderManager.JOIN_OR) and EffectBuilderManager.JOIN_OR or "");
 	negate.setValue(tCheck.bNot and "!" or "");
-	check.setValue(tCheck.sCheck or "");
+	check.setValue(tCheck.sCheck);
 	_bLoading = false;
 	self.refreshValueField();
 end
@@ -35,7 +35,7 @@ function getIndex()
 end
 
 local function findSuggestion(tSuggestions, sValue)
-	local sLower = (sValue or ""):lower();
+	local sLower = sValue:lower();
 	for _,s in ipairs(tSuggestions) do
 		if s:lower() == sLower then
 			return s;
@@ -45,7 +45,7 @@ local function findSuggestion(tSuggestions, sValue)
 end
 
 function refreshValueField()
-	local sValue = _tCheck.sValue or "";
+	local sValue = _tCheck.sValue;
 	local tSuggestions = EffectBuilderManager.getCheckSuggestions(check.getValue());
 	local bList = (#tSuggestions > 0);
 

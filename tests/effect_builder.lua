@@ -155,7 +155,7 @@ do
 		end
 		return c
 	end
-	for sName,sHandler in pairs({ category = "onCategoryChanged", tag = "onTagChanged", amount = "onAmountChanged", applies = "onLayoutChanged", timing = "onLayoutChanged", onlyif = "onLayoutChanged",
+	for sName,sHandler in pairs({ category = "onCategoryChanged", tag = "onTagChanged", amount = "onLayoutChanged", applies = "onLayoutChanged", timing = "onLayoutChanged", onlyif = "onLayoutChanged",
 			value = "onFieldChanged", round = "onFieldChanged", words = "onFieldChanged", also = "onFieldChanged", selftarget = "onFieldChanged",
 			what = "onFieldChanged", onlyif_text = "onFieldChanged" }) do
 		panel[sName] = control(sHandler)

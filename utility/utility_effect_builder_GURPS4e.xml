@@ -352,7 +352,7 @@
 				<unsorted />
 				<script>
 					function onValueChanged()
-						window.onAmountChanged();
+						window.onLayoutChanged();
 					end
 				</script>
 			</comboboxc_content_column>

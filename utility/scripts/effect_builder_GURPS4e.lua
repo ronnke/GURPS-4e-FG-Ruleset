@@ -59,10 +59,8 @@ end
 --
 
 function initPresets()
-	local tItems = { { sValue = "", sText = Interface.getString("effect_builder_preset_choose") } };
-	for _,tItem in ipairs(EffectBuilderManager.getPresetItems()) do
-		table.insert(tItems, tItem);
-	end
+	local tItems = EffectBuilderManager.getPresetItems();
+	table.insert(tItems, 1, { sValue = "", sText = Interface.getString("effect_builder_preset_choose") });
 	preset.setItems(tItems);
 end
 
@@ -163,7 +161,7 @@ function rebuildParts(nSelect)
 		cList.createWindow().setPart(nIndex, tPart);
 	end
 	cList.applySort();
-	self.selectPart(math.min(nSelect or _nSelected, #_tModel.tParts));
+	self.selectPart(math.min(nSelect, #_tModel.tParts));
 end
 
 function refreshPartRows()

@@ -11,9 +11,9 @@ function setPart(tPart)
 	local bFlag = (tPart.sKind == EffectBuilderManager.PART_FLAG);
 	_bLoading = true;
 	text_label.setValue(Interface.getString("effect_builder_label_" .. tPart.sKind));
-	text.setValue(tPart.sText or "");
+	text.setValue(tPart.sText);
 	if bFlag then
-		local tFlags = UtilityManager.copyDeep(EffectBuilderManager.getFlags());
+		local tFlags = EffectBuilderManager.getFlags();
 		if not StringManager.contains(tFlags, tPart.sText) then
 			table.insert(tFlags, tPart.sText);
 		end
@@ -22,7 +22,7 @@ function setPart(tPart)
 			table.insert(tItems, { sValue = sFlag, sText = EffectBuilderManager.getFlagLabel(sFlag), sTooltip = EffectBuilderManager.getFlagTooltip(sFlag) });
 		end
 		flag.setItems(tItems);
-		flag.setValue(tPart.sText or "");
+		flag.setValue(tPart.sText);
 	end
 	_bLoading = false;
 	text_label.setVisible(not bFlag);

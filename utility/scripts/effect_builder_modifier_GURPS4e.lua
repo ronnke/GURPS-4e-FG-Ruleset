@@ -31,9 +31,9 @@ end
 --
 
 local function getAppliesMode(tPart)
-	if #(tPart.tOnly or {}) > 0 then
+	if #tPart.tOnly > 0 then
 		return APPLIES_ONLY;
-	elseif #(tPart.tExcept or {}) > 0 then
+	elseif #tPart.tExcept > 0 then
 		return APPLIES_EXCEPT;
 	end
 	return APPLIES_ALL;
@@ -44,10 +44,10 @@ local function getWordsText(tPart, sMode)
 		return table.concat(tPart.tExcept, ", ");
 	end
 	local tWords = {};
-	for _,s in ipairs(tPart.tOnly or {}) do
+	for _,s in ipairs(tPart.tOnly) do
 		table.insert(tWords, s);
 	end
-	for _,s in ipairs(tPart.tExcept or {}) do
+	for _,s in ipairs(tPart.tExcept) do
 		table.insert(tWords, "!" .. s);
 	end
 	return table.concat(tWords, ", ");
@@ -79,20 +79,19 @@ function setPart(tPart)
 	_tPart = tPart;
 	local sMode = getAppliesMode(tPart);
 	_bLoading = true;
-	local tCategory = EffectBuilderManager.getTagCategory(tPart.sTag);
-	category.setValue(tCategory and tCategory.sKey or "");
+	category.setValue(EffectBuilderManager.getTagCategory(tPart.sTag) or "");
 	self.refreshTagChoices();
 	tag.setValue(tPart.sTag);
 	self.refreshTagOptions();
 	amount.setValue(tPart.sAmount);
-	value.setValue(tPart.sValue or "");
-	round.setValue(tPart.sRound or "");
+	value.setValue(tPart.sValue);
+	round.setValue(tPart.sRound);
 	what.setValue(tPart.sWhat or "");
 	timing.setValue(tPart.sTiming or EffectSyntaxManager.TIMING_ADD);
 	applies.setValue(sMode);
 	words.setValue(getWordsText(tPart, sMode));
-	also.setValue(table.concat(tPart.tAlso or {}, ", "));
-	selftarget.setValue(tPart.sSelf or "");
+	also.setValue(table.concat(tPart.tAlso, ", "));
+	selftarget.setValue(tPart.sSelf);
 	onlyif.setValue(tPart.sIf or "");
 	onlyif_text.setValue(tPart.sIfText or "");
 	_bLoading = false;
@@ -195,15 +194,7 @@ function onTagChanged()
 		amount.setValue(amount.getValues()[1]);
 	end
 	_bLoading = false;
-	self.onAmountChanged();
-end
-
-function onAmountChanged()
-	if _bLoading then
-		return;
-	end
-	self.refreshFields();
-	self.onFieldChanged();
+	self.onLayoutChanged();
 end
 
 function onLayoutChanged()

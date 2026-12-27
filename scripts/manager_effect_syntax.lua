@@ -47,11 +47,11 @@ local function getTagKeywords()
 	if _tTagKeywords then
 		return _tTagKeywords;
 	end
-	local tDamageTypes = DataCommon.aDamageTypeData or {};
-	local tLocations = DataCommon.aHitLocationData or {};
+	local tDamageTypes = DataCommon.aDamageTypeData;
+	local tLocations = DataCommon.aHitLocationData;
 	local tRollWords = joinLists(ATTRIBUTE_WORDS, { "attribute", "skill", "ability", "tech", "spell", "power", "other" },
 			ATTACK_WORDS, DEFENSE_WORDS, { "stun" }, RESIST_WORDS);
-	local tTagWords = {
+	_tTagKeywords = {
 		["CHECK"] = joinLists(tRollWords, HURT_WORDS),
 		["SKILL"] = joinLists({ "skill", "ability" }, ATTRIBUTE_WORDS),
 		["SPELL"] = joinLists({ "spell" }, ATTRIBUTE_WORDS),
@@ -65,12 +65,11 @@ local function getTagKeywords()
 		["COST"] = tRollWords, ["GAIN"] = tRollWords, ["TAKEDMG"] = tRollWords,
 	};
 	for _,s in ipairs(ATTRIBUTE_WORDS) do
-		tTagWords[s:upper()] = joinLists(INJURY_ROLL_WORDS, RESIST_WORDS, tLocations);
+		_tTagKeywords[s:upper()] = joinLists(INJURY_ROLL_WORDS, RESIST_WORDS, tLocations);
 	end
 	for _,s in ipairs({ "@DMG", "DR", "VULN", "DMGRED", "INJ", "@INJ" }) do
-		tTagWords[s] = joinLists(tLocations, { "melee", "ranged" }, tDamageTypes);
+		_tTagKeywords[s] = joinLists(tLocations, { "melee", "ranged" }, tDamageTypes);
 	end
-	_tTagKeywords = tTagWords;
 	return _tTagKeywords;
 end
 
