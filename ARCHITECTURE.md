@@ -155,7 +155,7 @@ CoreRPG passes a message to its handler without a verified sender, so every fiel
 | `gurpsdefenseprompt`, `gurpsdamageprompt` | Host to player. Offers a defense or damage roll. |
 | `gurpsdamageresult` | Player to host. Damage for one component of one hit. |
 | `gurps_drop_attack_result` | Player to host. An attack result dropped on a defender. |
-| `injuryrollthrow`, `injuryrollresult` | Injury roll offer and answer. The host derives the outcome from the kind, reported 3d6 total and effective score. |
+| `injuryrollthrow`, `injuryrollresult` | Injury roll offer and answer. The host derives the outcome from the kind, reported 3d6 total and effective score. `sDeclined` has the host throw instead, and `sCancelled` moves the roll to the tracker. |
 | `injuryrollfocus` | Offers a pending injury roll to the player's dialog |
 | `injuryrollaction`, `injuryrollrelease` | Holds a player's action for consciousness, then releases or cancels it |
 | `applydmg`, `applypool`, `applyinit` | Player to host. Ordinary damage, a Cost or Gain used outside a sequence, and initiative. |

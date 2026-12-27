@@ -2628,6 +2628,7 @@ do
 		OptionsManager.isOption = function(k, v) return options[k] == v end
 		User = {getActiveUsers=function() return {online and "Pat"} end, getActiveIdentities=function() return {"id-1"} end}
 		ActorManager.getRecordType = function() return "charsheet" end
+		CombatManager.isTrackerCT = function() return true end
 		WindowManagerGURPS4e.showPendingAction = noop
 		ActionInjury.isCombatant = function(actor) return actor == pc end
 		ActionsManager.roll = coreRoll
@@ -2657,6 +2658,15 @@ do
 		return entries, throws, wire, notices
 	end
 	local function waiting() return InjuryRollPendingManager.getPendingNodes(pc) end
+	-- Hands each message to the other computer, then returns to the one that throws the next roll.
+	local function deliver(wire, online)
+		while wire[1] do
+			local msg = table.remove(wire, 1)
+			Session.IsHost = msg.type == ActionInjury.OOB_MSGTYPE_RESULT
+			assert(OOBManager.processOOBMessage(msg))
+		end
+		Session.IsHost = not online
+	end
 
 	case("the GM keeps the dice of a secret injury check secret", function()
 		local _, throws = injuryRolls({INJROLL="prompt"})
@@ -2677,6 +2687,48 @@ do
 			assert(#throws == 0 and throw.type == ActionInjury.ACTION_TYPE_MANUAL)
 			assert(throw.secret, "the players see the dice of a secret injury check")
 			DB.deleteNode(row)
+		end
+	end)
+
+	case("closing the manual dice window of an automatic injury check leaves it waiting in the tracker", function()
+		for _,online in ipairs({false, true}) do
+			local entries, _, wire = injuryRolls({INJROLL="on", MANUALROLL="on"}, online)
+			local function throw(fn, ...)
+				Session.IsHost = true
+				fn(...)
+				deliver(wire, online)
+				return table.remove(entries)
+			end
+			local function close(entry)
+				entry.close()
+				deliver(wire, online)
+			end
+			ActionInjury.request(pc, "death", 0)
+			ActionInjury.request(pc, "death", 0)
+			close(throw(InjuryRollQueueManager.startQueue, pc))
+			assert(#waiting() == 1 and DB.getValue(waiting()[1], "kind", "") == "death", "the death check was lost")
+			local second = assert(table.remove(entries), "the next queued check was held back")
+			second.faces = {3, 3, 3}
+			second.processOK()
+			deliver(wire, online)
+			assert(#waiting() == 1 and #entries == 0)
+			DB.deleteNode(waiting()[1])
+
+			ConsciousnessManager.getActiveEffect = function() return {} end
+			ConsciousnessManager.isAtZeroOrBelow = function() return true end
+			ConsciousnessManager.getRollModifier = function() return 0 end
+			ConsciousnessManager.useEffect = noop
+			local resumed, cancelled = 0, 0
+			local action = {{sType="ability"}}
+			close(throw(ConsciousnessManager.holdIfRequired, pc, action,
+				function() resumed = resumed + 1 end, function() cancelled = cancelled + 1 end))
+			assert(#waiting() == 1 and resumed == 0 and cancelled == 0, "the held action did not wait for its check")
+			Session.IsHost = true
+			InjuryRollPendingManager.performPendingRoll(waiting()[1])
+			local check = table.remove(entries)
+			check.faces = {3, 3, 3}
+			check.processOK()
+			assert(#waiting() == 0 and resumed == 1 and cancelled == 0, "the check did not release the action")
 		end
 	end)
 end

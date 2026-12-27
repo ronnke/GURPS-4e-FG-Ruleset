@@ -190,6 +190,10 @@ function handlePlayerResult(msg, tSummary)
 		InjuryRollQueueManager.rethrow(msg.sThrownId);
 		return;
 	end
+	if msg.sCancelled == "1" then
+		InjuryRollQueueManager.setAside(msg.sThrownId);
+		return;
+	end
 	InjuryRollQueueManager.onPlayerResult(msg.sThrownId, tSummary.sOutcome, msg.sDeclined == "1", tSummary);
 end
 
@@ -250,9 +254,9 @@ function rethrow(sId)
 	throwAsGM(rActor, rRoll);
 end
 
-local function setAside(sId)
+function setAside(sId)
 	local tThrown = _tThrown[sId];
-	if not tThrown then
+	if not tThrown or tThrown.sPendingNode then
 		return;
 	end
 	local rActor = ActionInjury.resolveCombatant(tThrown.sActor);
@@ -284,6 +288,15 @@ local function setAside(sId)
 	letGo(rActor, tThrown);
 end
 
+function cancelThrow(rActor, rRoll)
+	if Session.IsHost then
+		InjuryRollQueueManager.setAside(rRoll.sThrownId);
+	else
+		Comm.deliverOOBMessage({ type = ActionInjury.OOB_MSGTYPE_RESULT, sThrownId = rRoll.sThrownId,
+			sActor = ActorManager.getCTNodeName(rActor), sKind = rRoll.sKind, sUser = Session.UserName, sCancelled = "1" }, "");
+	end
+end
+
 local function setAsideOverdueThrows()
 	local tIds = {};
 	for sId,tThrown in pairs(_tThrown) do
@@ -297,7 +310,7 @@ local function setAsideOverdueThrows()
 	end
 	table.sort(tIds, function(a, b) return (tonumber(a) or 0) < (tonumber(b) or 0); end);
 	for _,sId in ipairs(tIds) do
-		setAside(sId);
+		InjuryRollQueueManager.setAside(sId);
 	end
 end
 

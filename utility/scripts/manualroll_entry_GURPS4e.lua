@@ -3,7 +3,7 @@
 -- attribution and copyright information.
 --
 
-local _rSource, _rOpening, _sStep, _sContest, _sThrow, _sPendingDefense, _rDefender, _sSheetAttack, _sPendingInjury;
+local _rSource, _rOpening, _sStep, _sContest, _sThrow, _sPendingDefense, _rDefender, _sSheetAttack, _rInjury;
 local _nOffer, _sEffectUse;
 local _bSubmitted = false;
 
@@ -12,7 +12,7 @@ function setData(rRoll, rSource, aTargets)
 	_sThrow = rRoll.sGurpsThrow;
 	_sEffectUse = rRoll.sGurpsEffectUse;
 	_sPendingDefense = Session.IsHost and rRoll.sPendingDefense;
-	_sPendingInjury = rRoll.sPendingNode;
+	_rInjury = ActionInjury.isKind(rRoll.sKind) and rRoll;
 	_rDefender, _sSheetAttack = rSource, rRoll.sDefenseAttack;
 	if rRoll.sGurpsStep and AbilitySequenceManager.getCurrentStep(rSource, rRoll.sGurpsStep) then
 		_rSource, _sStep = rSource, rRoll.sGurpsStep;
@@ -27,7 +27,7 @@ end
 
 local function submit(fn)
 	if (_sPendingDefense and not DB.findNode(_sPendingDefense))
-			or (_sPendingInjury and not DB.findNode(_sPendingInjury))
+			or (_rInjury and _rInjury.sPendingNode and not DB.findNode(_rInjury.sPendingNode))
 			or (_sSheetAttack and not DefenseQueueManager.isSheetAttackWaiting(_rDefender, _sSheetAttack))
 			or (_sStep and not AbilitySequenceManager.getCurrentStep(_rSource, _sStep))
 			or (_sContest and not ActionContest.isRolling(_sContest, _nOffer))
@@ -63,8 +63,8 @@ function onClose()
 	end
 	if _sPendingDefense then
 		DefenseQueueManager.cancelPendingRoll(_sPendingDefense);
-	elseif _sPendingInjury then
-		InjuryRollPendingManager.cancelRoll(_sPendingInjury);
+	elseif _rInjury then
+		ActionInjury.cancelRoll(_rDefender, _rInjury);
 	elseif _sStep then
 		AbilitySequenceManager.cancelManualStep(_rSource, _sStep);
 	elseif _sContest then

@@ -746,6 +746,14 @@ function onRoll(rSource, _, rRoll)
 	end
 end
 
+function cancelRoll(rActor, rRoll)
+	if rRoll.sPendingNode then
+		InjuryRollPendingManager.cancelRoll(rRoll.sPendingNode);
+	elseif rRoll.sThrownId then
+		InjuryRollQueueManager.cancelThrow(rActor, rRoll);
+	end
+end
+
 function applyOutcome(rActor, sOutcome, sPendingNode, tSummary)
 	if not Session.IsHost then
 		return;
@@ -810,7 +818,7 @@ function handleResult(msgOOB)
 	end
 	local tSummary = { nTotal = tonumber(msgOOB.sTotal), nTarget = tonumber(msgOOB.sTarget), bPrivate = msgOOB.sPrivate ~= "0" };
 	local nTotal, nTarget = tSummary.nTotal, tSummary.nTarget;
-	if msgOOB.sDeclined ~= "1" then
+	if msgOOB.sDeclined ~= "1" and msgOOB.sCancelled ~= "1" then
 		if not ActionInjury.isKind(msgOOB.sKind) or not nTotal or nTotal % 1 ~= 0 or nTotal < 3 or nTotal > 18
 				or not nTarget or nTarget % 1 ~= 0 then
 			return;
