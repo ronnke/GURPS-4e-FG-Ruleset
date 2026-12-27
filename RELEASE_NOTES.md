@@ -43,9 +43,10 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Techniques** count as the attribute of the skill they are based on. `SKILL(dx): -2` now includes Feint (Karate). Shock, Tipsy and Drunk no longer lower techniques based on ST or HT skills.
 - **Attacks** count as the attribute of their weapon skill in bracket filters, or DX when the sheet does not say. `CHECK(dx): -2` includes attacks with Broadsword. Add `!attack` to leave attacks out. Shock, Tipsy and Drunk no longer lower attacks based on ST or HT, and Grappled lowers only attacks based on DX (B370).
 - **Capitals no longer matter** in effects. Notes such as `Move: 6` stay notes.
-- **Costs, gains and damage:** `COST: 1 fp`, `GAIN: 1 hp` and `TAKEDMG: 1d burn` act on the bearer. End them with `on use`, `on turn` or `on expire`, or leave that out to act when the effect is added. `COST` and `GAIN` also work on Control Points (`cp`) and named resources, as in `COST: 5 "Power Stone" then fp`. `TAKEDMG` takes several hits and your own damage words, as in `TAKEDMG: 1d cut, 1d "silver" on turn`. In the **Global Effects** window, `on turn` and `on use` act on each combatant.
+- **Costs, gains and damage:** `COST: 1 fp`, `GAIN: 1 hp` and `TAKEDMG: 1d burn` act on the bearer. End them with `on use`, `on turn` or `on expire`, or leave that out to act when the effect is added. `COST` and `GAIN` also work on Control Points (`cp`) and named resources, as in `COST: 5 "Power Stone" then fp`. `TAKEDMG` takes several hits and your own damage words, as in `TAKEDMG: 1d cut, 1d "silver" on turn`. `GAIN` does nothing for the dead (B419). In the **Global Effects** window, `on turn` acts on each combatant and `on use` on whoever used the effect.
 - **Your own damage words** in quotes, as in `2d cut "silver"`, now stay on weapon damage and Damage steps too, so `DR("silver"): 2` can match them.
 - **Mistakes** such as `ATK(mele): +2` never apply. Chat says what is wrong when the effect is added.
+- **Names with a tech level:** `SKILL("Guns")` covers every kind of Guns, including `Guns/TL8 (Pistol)`.
 - **Condition buttons** and the **GURPS 4e Effects** module use the new form. Apart from the technique and attack changes above, their results are the same.
 - **Check existing effects:** a note written as `COST: 2 fp` now charges FP, and a tag in lower case with a clear amount, such as `def: -4`, now applies.
 - **Extensions and older versions:** extensions that change or call ruleset functions may need an update. One that searches effect text for `ATK: +2 melee` will not recognise `ATK(melee): +2`. Effects with brackets do nothing in ruleset versions before v3.20.0.
@@ -59,7 +60,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Set values:** `=` in place of a number sets the value a roll is made against, as a number or a sum of scores and skills: `DEF: =0`, `ST: =DX+2`, `DX: =Wrestling+2`.
 - **Scores in brackets:** `[ST]`, `[DX]`, `[IQ]`, `[HT]`, `[WILL]`, `[PER]`, `[HP]`, `[FP]`, `[SPEED]` and `[MOVE]` are replaced with the score when an effect is applied, as in `DR: [HT]` or `DMG: [ST/5]`. Sums work too, as in `DR: {_([ST]+[HT])/2_}`.
 - **Disabled rolls:** `disabled` in place of an amount stops the rolls a part matches, as in `DEF: disabled`, `ATK(ranged): disabled`, `CHECK: disabled`, `REACT: disabled` or `DMG(cut): disabled`. No roll is made, chat shows it as disabled, and it does not call for a consciousness roll. The roll's tooltip shows it as disabled. The All Out Attack effects in the **GURPS 4e Effects** module use `DEF: disabled` (B324).
-- **Current Move:** `MOVE` changes the current Move on the sheet and combat tracker, as in `MOVE: /2 [up]` or `MOVE: =0`.
+- **Current Move:** `MOVE` changes the current Move on the sheet and combat tracker, as in `MOVE: /2 [up]` or `MOVE: =0`. The Move and defenses shown also follow the HP, FP, attributes and skills an effect depends on.
 - **Parry filters:** `DEF` can pick out a weapon's parry by its skill, or with `fencing` or `unbalanced` when its Parry field has F or U, as in `DEF(fencing,"Karate"): +2`.
 - **Conditionals:** `IF:` and `IFT:` recognise GURPS conditions and health statuses (`IF: Prone`, `IF: Serious`). `IF: Dead` is true for the Dead health status or a Dead effect.
 - **Immunity:** `IMMUNE(physical stun)` stops an effect of that name being added.
@@ -146,9 +147,13 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Condition buttons time their duration on the bearer's turn.
 - A Ctrl roll is secret for the GM. A player's goes to the dice tower when it is on.
 - New inventory items start carried, and items with combat entries start equipped.
+- Weapons, shields and armor that a character already has on the **Combat** tab also start equipped after the update, so nothing disappears from **Melee**, **Ranged** or **Defenses**. Their weight now counts toward encumbrance, so check Move and Dodge, and unequip what is not in use. This includes imported characters and pregenerated characters from older modules.
+- **Reset Combat** in the Combat Tracker menu also clears targets, and no longer removes effects with a duration. Use **Clear Expiring Effects** in the same menu for those.
+- Health shows Good at exactly half HP and Fair only below it (B421).
 - The Advantages total includes perks.
 - Updated for the current CoreRPG health, size and effect hooks.
-- Existing campaigns update on load (data version 12).
+- The Combat Tracker does much less work in large fights when a combatant is added, Speed changes, an effect is added or removed, or damage is applied.
+- Existing campaigns update on load (data version 14).
 
 ## Fixes
 
@@ -179,7 +184,13 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Injury applied to a vehicle lowers its HP in the CT, as it does for characters. Below 1/3 HP a vehicle gets Half Move & Dodge, and `MOVE` effects change a vehicle's Move.
 - Hour and day effects from the library no longer tick down as seconds.
 - Advancing several rounds stops rolling for stun recovery once the combatant has recovered.
-- Several effects with the same name keep the longer one whatever the time units.
+- Adding an effect that is already running keeps the longer duration, whatever the time units, expiration or turn.
+- Effect names and notes with a comma, such as "Undead, Greater", keep the space after it.
+- Automatic range penalties no longer treat astronomical units, light years and parsecs as yards.
+- Characters with equal Basic Speed act in order of DX even before the GM has opened the Combat Tracker, and a change of DX on the sheet counts at once.
+- Turning **GURPS: Randomize Turn/Initiative order** off keeps the Speed typed for a vehicle or an NPC without a Basic Speed.
+- Dragging an NPC or vehicle from the Combat Tracker onto the tracker to add another one gives the new one its own full Move, without the damage or injury checks that wait for the original.
+- Damage, attacks and effects dropped on a rollable field or roll button in the Combat Tracker reach the combatant.
 - Rolls against a value written with more than a number, such as a vehicle's ST/HP "50/70" or HT "11c", use the first number instead of 0.
 
 ### Damage window
@@ -188,23 +199,26 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Fatigue damage meets the torso's DR whatever hit location is selected (B398).
 - Toxic radiation damage (`tox rad`) no longer costs HP, because it gives a dose in rads instead (B105). Toxic radiation and affliction damage now show 0 injury, use up no effects on injury and ask for no injury dice.
 - Effects against burning now affect the extra point of an incendiary hit, and those against the hit's own type no longer do (B433).
-- The extra point of an incendiary hit costs HP even when the rest of the hit costs FP or Control Points, and it strikes the selected location with that location's DR, including the skull's extra DR 2, and its wound effects.
+- The extra point of an incendiary hit costs HP even when the rest of the hit costs FP or Control Points, and it strikes the selected location with that location's DR, including the skull's extra DR 2, and its wound effects. An armor divisor and Hardened belong to the hit itself and do not change it (B381, B433). It counts even when the hit rolls 0 or less.
 - `ex` and `exp` count as the same damage type in effect filters and split DR.
 - Cutting damage causes knockback only when it fails to penetrate DR.
-- Targets without ST now take 1 yard of knockback per full multiple of HP (B378).
+- Targets without ST now take 1 yard of knockback per full multiple of HP (B378). A powered vehicle uses its ST - 2, and an unpowered one, marked with a dagger, its HP (B462).
+- Double knockback (`dkb`) doubles the yards of knockback, after rounding down, instead of the damage (B104).
 - Retrying a delayed hit die ignores the old result.
 - Injury is worked out when the window first opens for a target with DR 0.
 - A PC's HP and ST are read from the character sheet.
-- A fractional armor divisor, such as (0.5), treats DR 0 as DR 1 (B378).
+- A fractional armor divisor, such as (0.5), treats DR 0 as DR 1 (B378). Any positive divisor works, such as (4) or (1.5), and Hardened lowers it to the next standard step (B47).
 - Damage types are recognised whatever their capitals.
 - A `DR` effect that takes DR below 0 no longer adds damage.
-- An armor divisor of (0.1) is recognised.
-- Damage written without a space, such as "sw+2cut", keeps its type.
+- Damage written without a space, such as "sw+2cut" or "sw+2cut(2)", keeps its type and armor divisor, and adds after the type count, as in "sw cut + 2".
+- Dice that a weapon adds to thrust or swing count, so a chainsaw (sw+1d cut) and a monowire whip (sw+1d-2(10) cut) roll their extra die (B272, B274).
+- A multiplier after the dice, thrust or swing, such as "1d+1 x 2 cr" or "swx2 cut", multiplies the whole roll.
+- Damage copied from a book keeps its type: weapon damage and Damage steps accept words such as "1d+2 crushing" and "2d large piercing", as well as "cr.", "cut*" and "cr/cut".
 - Damage and healing totals that come out as fractions are rounded down.
 - Limits on injury from crippling and Injury Tolerance (Diffuse) apply to HP only, not to FP or CP.
 
 ### Characters
-- Changing an unrelated attribute preserves manually edited weapon levels. Defaults also update when a two-letter ability changes.
+- Changing an unrelated attribute, or adding, renaming or deleting another ability, preserves manually edited weapon levels. Defaults also update when a two-letter ability changes.
 - Character imports preserve current and maximum HP and FP when version information is missing. Missing current values use the maximum less any recorded injury or fatigue. Explicit zero and negative values are kept.
 - Legacy imports retain languages, weapon modes and nonnumeric item prices. Ability type cleanup preserves custom suffixes and existing level adjustments.
 - Characters missing their encumbrance table can recover Move, Dodge and weight thresholds from their basic attributes. Existing table entries keep their values.
@@ -220,16 +234,23 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Characters from older versions keep their power levels, and the levels of skills and spells without a usable type, when their points change.
 - Library skills, powers and other abilities dropped on an NPC use their defaults, including the NPC's own abilities. Techniques no longer arrive at level 0.
 - PC wound and Fatigued statuses read correctly, and start below 1/3, not at exactly 1/3 (B419, B426).
-- Encumbrance compares the exact weight carried, so 20.9 lb is over a 20 lb limit (B17). Limits also hold for very high ST.
+- Encumbrance compares the exact weight carried, so 20.9 lb is over a 20 lb limit (B17). Limits also hold for very high ST. An Overloaded character has Dodge 3, or their Extra-Heavy Dodge if that is lower.
 - Ranges based on ST round down, and a range you edit by hand stays as written when ST changes.
-- Weapon defaults follow the Rule of 20 (B173), and bonus Acc such as "2+1" is kept from items.
+- Weapon defaults follow the Rule of 20 and need points in the other skill, as the sheet's own skills do (B173). Bonus Acc such as "2+1" is kept from items.
+- Skill defaults, damage, Parry, Bulk and Size Modifiers can be copied from a book as printed, such as `DX–5, Flail–4, or Axe/Mace–3.` Printed minus signs and dashes, the word "or", a final period and an asterisk no longer break them.
+- Weapons without Damage, such as nets, get a mode with their skill, reach, range and shots, so they can be rolled.
+- A technique dropped on another attribute counts the skill it is based on. With DX 12, Feint (Broadsword) at 17 rolls against IQ+5 (B171).
+- Basic Lift and encumbrance limits accept numbers such as 1,250 and .5. A limit of 1,250 counted as 1 lb.
+- Dropping a weapon or shield on any section of an NPC's **Combat** tab adds it. Before, only a drop beside the matching section worked.
+- Notes written on NPCs before v3.12.0 show again on the **Notes** tab. NPCs from release 3.0.0 keep their HP, FP, abilities, reaction modifiers and current injury.
+- Treasure parcels no longer pick up a Move, a Dodge and hidden combat entries when their items change.
 - Pregenerated characters from modules made for older versions are updated when they are added.
 - Resources default to 0, and a maximum of 0 means no maximum. Typing a new minimum, maximum or level no longer changes the level before you finish.
 
 ### Interface
 - Unidentified NPCs and vehicles without a public name show **Unidentified** in the player tracker. Restored entries use the public name in turn announcements.
-- Item and vehicle library views no longer show players unidentified records. The GM still sees every record.
-- Sharing an unidentified vehicle to chat shows only its public name.
+- Item and vehicle library views, including the Vehicles - By Type list of an exported module, no longer show players unidentified records. The GM still sees every record. The vehicle list shows Move and Move (G) instead of an empty speed column.
+- Players who open an unidentified vehicle no longer see its statistics and notes, and sharing it to chat shows only its public name.
 - The desktop combat list shows Basic Speed in place of position numbers, which had gaps where hidden combatants were.
 - Combatants with the same turn position sort again as soon as initiative changes.
 - Token health markers refresh when maximum HP or FP changes.
@@ -239,6 +260,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Minimized advantage, disadvantage and feature windows show their type in the tooltip.
 - The "Delete Effect" CT menu entry shows its icon.
 - Sharing a library skill, spell or power to chat no longer repeats the "Type" line.
+- The add button no longer covers the Cultural Familiarities heading on the character sheet.
 
 ## Removed
 - The empty **Systems** and **Combat** tabs on vehicle sheets. Vehicle details, notes and combat tracker controls remain available.

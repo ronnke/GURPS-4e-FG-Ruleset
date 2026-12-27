@@ -57,7 +57,7 @@ The GM can also turn these on. Both are off by default.
 
 ### Attacks and defenses (B369–381)
 
-- Attacks roll against the weapon skill with the shared modifiers and effects. Range and target size modifiers apply only when their options are on. Range is measured between the centres of the two tokens. When their heights differ, the range penalty adds a yard for each yard the target is above the attacker, or takes off half a yard for each yard it is below, down to half the distance over the ground (B407). A map without units is measured in yards. AU, light years and parsecs give no range penalty.
+- Attacks roll against the weapon skill with the shared modifiers and effects. Range and target size modifiers apply only when their options are on. Range is measured between the centres of the two tokens. When their heights differ, the range penalty adds a yard for each yard the target is above the attacker, or takes off half a yard for each yard it is below, down to half the distance over the ground (B407). A map in metres or kilometres uses the exact conversion to yards, not the book's rounded one (B9). A map without units is measured in yards. AU, light years and parsecs give no range penalty.
 - A ranged attack scores one hit, plus one for each full multiple of Recoil in the margin of success. Hits cannot exceed the shots fired times the projectiles per shot.
 - Ammunition is spent when the dice are rolled. A blank ammunition field is not tracked.
 - A weapon parry is 3 plus half the skill, rounded down, plus the weapon's modifier. A fixed positive number in the Parry field replaces it.
@@ -118,10 +118,15 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - Half damage range, malfunctions, explosions and the critical hit and miss tables.
 - Fragments, radiation doses, surges, the HT roll to resist an affliction, DR lost to corrosion and setting a target on fire (B105, B269, B379, B414, B434).
 - Falls, where rigid armor also counts as flexible (B431).
+- The limit on melee damage from the weapon's minimum ST (B270).
+- The encumbrance penalty of fencing weapons, Judo and Karate (B203, B208, B404).
 - Repeated parries, weapon breakage and the limits on which attacks can be parried or blocked.
 - Will rolls to act at 0 FP or less, bleeding and natural healing.
 - The removal of the Shock, Tipsy or Drunk penalty from Fright Checks and resistance rolls made without a Contest step (B421), and from NPC Abilities based on ST or HT.
 - Dropping held items after a failed knockdown roll. Chat gives a reminder.
+- The double Shock of a male hit in the groin (B399).
+- A vehicle's DR by location or facing, as in `5/3`. The damage window uses the first number (B463).
+- Eyes that the natural DR of an NPC does not cover (B46). Edit the DR in the damage window.
 
 ## Functional requirements
 
@@ -153,7 +158,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - A resolved attack reports how many hits remain. Each remaining hit gets its own damage roll for every damage component, against the original defender.
 - A defense rolled from the sheet answers the oldest waiting public attack from the targeted attacker. A target is needed only when several visible attackers are waiting. With the GM's defense helper off, it answers the latest attack instead. Turning the helper on or off also applies to attacks already waiting. Only the GM can answer for an NPC. With the helper off, public attacks on an NPC wait only while Automate Attack Resolution covers the attacker. Secret attacks and those involving a hidden combatant are answered only from the helper, even if the combatant is hidden after the attack. With the helper off, the GM can still answer from the sheet for a defender hidden after the attack, and the result stays with the GM.
 - The defender can choose a defense, choose No Defense or leave the attack waiting. With the GM's defense helper off, attacks still waiting when a turn ends close without a result.
-- A character with a consciousness roll due either rolls before the action, which is held and cancelled on failure, or after it, depending on the option. It is always after for the PC of a player whose consciousness option is Off.
+- A character with a consciousness roll due either rolls before the action, which is held and cancelled on failure, or after it, depending on the option. It is always after for the PC of a player whose consciousness option is Off. A check rolled from the party sheet counts as an action.
 - Turning an automation option off never blocks manual play.
 
 ### Actions and sequences
@@ -162,7 +167,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - Rolling a linked ability from its own entry, or using Run, starts the sequence. The dice button in Combat rolls only the ability. A player can start sequences only for their own PCs. On any other sheet, a linked ability makes only its own roll and Run says why nothing starts.
 - Dragging Run onto a combatant's tracker entry or token starts the sequence with that combatant as its only target, including for the opening roll. Nothing starts until the drop.
 - The opening roll or contest selects Success, Failure or Tie steps. Always steps run on every outcome. Manual steps run only when used directly.
-- Each Cost, Gain, Damage and Effect step applies to Self or Targets. Self applies once to the actor. Targets are fixed when the sequence starts. An empty target list never means everyone.
+- Each Cost, Gain, Damage and Effect step applies to Self or Targets. Self applies once to the actor. Targets are fixed when the sequence starts. An empty target list never means everyone. Without a target, a Targets step is skipped and the Self steps still run.
 - A Cost or Gain step names an amount and one or more pools in priority order: HP, FP, Control Points or a resource on a PC sheet. It follows the same pool rules as the `COST` and `GAIN` effects, but takes no timing, condition or bracketed value.
 - A cost is paid in full or not at all. If nobody the step applies to can pay, the remaining steps of that use are skipped. In a Contest, that is one opponent's steps. Other queued uses still run.
 - A Contest directly follows the opening roll. Each opponent gets a separate opening roll, contest and set of follow-up steps. A missing or ambiguous opposing check stops only that opponent's contest.
@@ -187,6 +192,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - A limited use is reserved when a roll is prepared, spent when the roll resolves and freed when it is cancelled. While it is reserved, no other roll on any computer can use or be charged for it.
 - `on use` charges once per real roll, on the GM's computer. Parts after `AFTER` are not charged until the effect changes over. Previews, disabled rolls and knockdown, consciousness and death rolls never charge.
 - Automatic conditions are added and removed as HP and FP cross their thresholds.
+- Reset Combat keeps effects with a duration. The tracker's Clear Expiring Effects removes them.
 
 ### Multiplayer and privacy
 
