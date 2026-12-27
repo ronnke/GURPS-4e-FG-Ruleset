@@ -833,6 +833,23 @@ local function newTracker()
 	end
 	return npc("Archer", "7"), npc("Orc", "6"), npc("Troll", "5"), npc
 end
+local function addEffect(node, fields)
+	fields.bSkipAnnounce = true
+	return EffectManager.addEffectByTable(node, fields)
+end
+
+case("clearing expiring effects never calls for a consciousness roll", function()
+	local _, orc = newTracker()
+	options.AUTOINJROLL, options.INJROLLCONSC = "all", "on"
+	ConsciousnessManager.onInit()
+	fill(orc, {injury=10})
+	CombatManager.requestActivation(orc)
+	addEffect(orc, {sName="Prone", nDuration=3, sExpiration="end"})
+	addEffect(orc, {sName=ActionInjury.EFFECT_CONSCIOUSNESS, sExpiration="perm"})
+	InjuryRollQueueManager.throw = function() error("a consciousness roll was thrown") end
+	CombatManagerGURPS4e.clearExpiringEffects()
+	assert(#effects(orc, "Prone") == 0 and #effects(orc, ActionInjury.EFFECT_CONSCIOUSNESS) == 1)
+end)
 
 case("switching the random turn order off keeps a Speed that no Basic Speed can replace", function()
 	newTracker()

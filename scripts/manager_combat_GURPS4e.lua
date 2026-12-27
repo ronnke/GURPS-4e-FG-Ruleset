@@ -391,7 +391,7 @@ function resetCombat()
 end
 
 function clearExpiringEffects()
-	CombatManager.callForEachCombatantEffect(function(nodeEffect)
+	ConsciousnessManager.applyForcedPostureChange(CombatManager.callForEachCombatantEffect, function(nodeEffect)
 		if EffectDurationManager.isCounterEffect(nodeEffect)
 				or (EffectManager.hasDuration(nodeEffect) and not EffectDurationManager.isNoTickEffect(nodeEffect)) then
 			DB.deleteNode(nodeEffect);
