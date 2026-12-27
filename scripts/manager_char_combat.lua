@@ -190,8 +190,8 @@ local function getActorBasicDamage(nodeActor, nWeaponST)
 	if (nWeaponST or 0) > 0 then
 		return DamageManager.getThrust(nWeaponST), DamageManager.getSwing(nWeaponST);
 	end
-	local sThrust = StringManagerGURPS4e.normalizeMinus(DB.getValue(nodeActor, "attributes.thrust", ""));
-	local sSwing = StringManagerGURPS4e.normalizeMinus(DB.getValue(nodeActor, "attributes.swing", ""));
+	local sThrust = DB.getValue(nodeActor, "attributes.thrust", "");
+	local sSwing = DB.getValue(nodeActor, "attributes.swing", "");
 	local nST = DB.getValue(nodeActor, "attributes.strength", 0);
 	if nST > 0 then
 		if sThrust == "" then
@@ -210,7 +210,7 @@ function resolveActorDamage(nodeActor, sDamage, nWeaponST)
 	if not nodeActor or (not sLowerDamage:find("thr", 1, true) and not sLowerDamage:find("sw", 1, true)) then
 		return sDamage;
 	end
-	local tParts = DamageManager.splitDamageParts(StringManagerGURPS4e.normalizeMinus(sDamage));
+	local tParts = DamageManager.splitDamageParts(sDamage);
 	local sThrust, sSwing;
 	for k,sPart in ipairs(tParts) do
 		if DamageManager.getDamageBase(sPart) then

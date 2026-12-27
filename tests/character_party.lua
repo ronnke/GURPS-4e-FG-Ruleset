@@ -970,10 +970,11 @@ case("a tracker attribute rolls a skill dropped on it and leaves other drops to 
 	field.self, field.rollable_attribute, field.stat, field.getValue = field, true, {"DX"}, function() return 10 end
 	ActorManagerGURPS4e.resolveActor = function() return {} end
 	ActionAbility.performRelativeSkillRoll = function(_, _, desc, target) rolled = desc .. " " .. target end
+	CharAbilityManager.getRelativeLevel = function() return 2 end
 	local function drop(kind, desc)
 		return field.onDrop(0, 0, {
 			getType = function() return kind end, getDescription = function() return desc or "" end,
-			getDatabaseNode = function() return {name="Judo", relativelevel="DX+2"} end,
+			getDatabaseNode = function() return {name="Judo"} end,
 		})
 	end
 	assert(drop("ability", "[SKILL]") == true and rolled == "Judo [DX+2] 12", rolled)
