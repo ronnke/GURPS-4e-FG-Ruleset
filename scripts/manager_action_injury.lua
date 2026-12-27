@@ -47,11 +47,11 @@ EFFECT_CONSCIOUSNESS = "Consciousness Roll";
 TAG_RECOVER = "RECOVER";
 
 local _tKinds = {
-	[KIND_KNOCKDOWN] = { sTag = "[KNOCKDOWN]", sAttribute = "HT", sOption = OPTION_AUTOMATE_KNOCKDOWN, tImmune = { "knockdown" } },
-	[KIND_CONSCIOUSNESS] = { sTag = "[CONSCIOUSNESS]", sAttribute = "HT", sOption = OPTION_AUTOMATE_CONSCIOUSNESS, tImmune = { "consciousness", "consciousness roll", "consciousness rolls", "roll for consciousness", "unconscious" }, bOnePending = true },
-	[KIND_DEATH] = { sTag = "[DEATH ROLL]", sAttribute = "HT", sOption = OPTION_AUTOMATE_DEATH, tImmune = { "death", "dead" } },
-	[KIND_STUN] = { sTag = "[PHYSICAL STUN RECOVERY]", sAttribute = "HT", sOption = OPTION_AUTOMATE_STUN, sFilter = "stun", bOnePending = true, sStun = EFFECT_PHYSICAL_STUN },
-	[KIND_MENTALSTUN] = { sTag = "[MENTAL STUN RECOVERY]", sAttribute = "IQ", sOption = OPTION_AUTOMATE_STUN, sFilter = "stun", bOnePending = true, sStun = EFFECT_MENTAL_STUN },
+	[KIND_KNOCKDOWN] = { sTag = "[KNOCKDOWN]", sIcon = "action_knockdown", sAttribute = "HT", sOption = OPTION_AUTOMATE_KNOCKDOWN, tImmune = { "knockdown" } },
+	[KIND_CONSCIOUSNESS] = { sTag = "[CONSCIOUSNESS]", sIcon = "action_consciousness", sAttribute = "HT", sOption = OPTION_AUTOMATE_CONSCIOUSNESS, tImmune = { "consciousness", "consciousness roll", "consciousness rolls", "roll for consciousness", "unconscious" }, bOnePending = true },
+	[KIND_DEATH] = { sTag = "[DEATH ROLL]", sIcon = "action_death", sAttribute = "HT", sOption = OPTION_AUTOMATE_DEATH, tImmune = { "death", "dead" } },
+	[KIND_STUN] = { sTag = "[PHYSICAL STUN RECOVERY]", sIcon = "action_stun", sAttribute = "HT", sOption = OPTION_AUTOMATE_STUN, sFilter = "stun", bOnePending = true, sStun = EFFECT_PHYSICAL_STUN },
+	[KIND_MENTALSTUN] = { sTag = "[MENTAL STUN RECOVERY]", sIcon = "action_stun", sAttribute = "IQ", sOption = OPTION_AUTOMATE_STUN, sFilter = "stun", bOnePending = true, sStun = EFFECT_MENTAL_STUN },
 };
 local _tKindPriorities = { [KIND_DEATH] = 1, [KIND_KNOCKDOWN] = 2 };
 local LAST_PRIORITY = 3;
@@ -501,7 +501,7 @@ function request(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
 end
 
 function deliverMessage(rActor, sText, bPrivateResult, sUser, sUserText, sSender)
-	local rMessage = { font = "sheetlabel", icon = "action_roll", sender = sSender, text = sText };
+	local rMessage = { font = "sheetlabel", icon = "action_notice", sender = sSender, text = sText };
 	if bPrivateResult or ActionInjury.isSecret(rActor) then
 		rMessage.secret = true;
 		Comm.deliverChatMessage(rMessage, "");
@@ -674,6 +674,10 @@ end
 
 local function outputInjuryRoll(rSource, rRoll, sOutcome)
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
+	local tKind = _tKinds[rRoll.sKind or ""];
+	if tKind then
+		rMessage.icon = tKind.sIcon;
+	end
 	if ActionInjury.isSecret(rSource) or isPrivateRoll(rRoll) then
 		rMessage.secret = true;
 	elseif ActorManager.isPC(rSource) then

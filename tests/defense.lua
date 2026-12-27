@@ -885,6 +885,7 @@ do
 	local requests, deliverChat = {}, Comm.deliverChatMessage
 	Comm.deliverChatMessage = function(msg,user)
 		if isDefenseRequest(msg.text) then
+			assert(msg.icon=="action_notice")
 			table.insert(requests,{text=msg.text,user=user,secret=msg.secret})
 		else
 			deliverChat(msg,user)
@@ -1648,7 +1649,7 @@ do
 
 			local deliverChat,owner,mode=Comm.deliverChatMessage,RequestManager.getActiveOwner,ActionInjury.getRollMode
 			local chat={}
-			Comm.deliverChatMessage=function(msg,user) table.insert(chat,{text=msg.text,user=user}) end
+			Comm.deliverChatMessage=function(msg,user) assert(msg.icon=="action_notice") table.insert(chat,{text=msg.text,user=user}) end
 			RequestManager.getActiveOwner=function() return "Pat" end
 			local rows={}
 			ActionInjury.getRollMode=function() return ActionInjury.MODE_MANUAL end

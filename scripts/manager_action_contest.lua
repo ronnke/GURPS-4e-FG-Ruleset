@@ -329,6 +329,7 @@ end
 
 local function outputOpposingRoll(rTarget, rRoll, bPrivate)
 	local rMessage = ActionsManagerGURPS4e.createSuccessMessage(rTarget, nil, rRoll, rRoll.sTargetDesc);
+	rMessage.icon = "action_contest";
 	rMessage.secret = bPrivate or rMessage.secret;
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end

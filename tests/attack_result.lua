@@ -23,6 +23,7 @@ local function checkChat(private, text, hits)
 	local msg = assert(table.remove(results,1))
 	local header = "[ATTACK] Test (Strike)" .. (hits and (" ["..hits.." hits]") or "")
 	assert(#results==0 and msg.secret==private and msg.text==header.."\n"..text,msg.text)
+	assert(msg.icon==(text:find("Hit! ]",1,true) and "action_hit" or "action_miss"),msg.icon)
 end
 
 case("each GM resolution reports both checks once", function()

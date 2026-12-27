@@ -51,12 +51,16 @@ local function roll(kind,total)
 	r.nTotal=total
 	return r
 end
+local icons={["DEATH ROLL"]="action_death",KNOCKDOWN="action_knockdown",CONSCIOUSNESS="action_consciousness",
+	["PHYSICAL STUN RECOVERY"]="action_stun",["MENTAL STUN RECOVERY"]="action_stun"}
 local function check(text,private)
 	assert(#chat==2 and chat[1].msg.dice,"expected the original dice followed by one summary")
 	local summary=chat[2].msg
 	assert(summary.text==text,summary.text)
 	assert(summary.font=="chat_record_share" and summary.sender=="Knight" and not summary.dice and not summary.type)
 	assert(summary.secret==private and (chat[2].user=="")==private)
+	local icon=assert(icons[text:match("^%[(.-)%]")])
+	assert(chat[1].msg.icon==icon and summary.icon=="action_notice","the dice show "..icon.." and the summary shows a notice")
 	chat={}
 end
 for _,case in ipairs({
@@ -229,6 +233,7 @@ for lost,text in pairs({[60]="[DEATH]\n[ At -5xHP or worse! ] Dies",[110]="[DEST
 		injury.applyDeathByInjury(actor,lost,private)
 		local entry=table.remove(chat)
 		assert(#chat==0 and entry.msg.text==text and entry.msg.sender=="Knight",entry.msg.text)
+		assert(entry.msg.icon=="action_notice")
 		assert((entry.msg.secret==true)==private and (entry.user=="")==private)
 	end
 end
@@ -257,6 +262,7 @@ for _,case in ipairs({
 	local sent=applied(case[1],case[2],case[3])
 	assert(#sent==1 and not sent[1].user and sent[1].msg.sender==case[4],sent[1].msg.sender)
 	assert(sent[1].msg.text==case[5],sent[1].msg.text)
+	assert(sent[1].msg.icon=="action_notice")
 end
 for _,case in ipairs({
 	{{sPool="HP",nDelta=0},"[INJURY]\n[ No Injury! ]","[INJURY]\n[ No Injury! ]"},
@@ -270,6 +276,7 @@ for _,case in ipairs({
 	local sent=applied(actor,foe,case[1])
 	assert(#sent==2 and sent[1].user=="" and sent[1].msg.secret and sent[1].msg.text==case[2],sent[1].msg.text)
 	assert(type(sent[2].user)=="table" and sent[2].msg.text==case[3] and sent[2].msg.sender=="Knight ► Orc",sent[2].msg.text)
+	assert(sent[1].msg.icon=="action_notice" and sent[2].msg.icon=="action_notice")
 end
 sharing,foe.hidden="on",true
 local sent=applied(nil,actor,{sPool="HP",nDelta=-5,bHealing=true,rHealer=foe})
