@@ -1007,13 +1007,10 @@ function createNPC(tBlock)
 		DB.setValue(nodeDefense, "dr", "string", tDefense.sDR);
 		DB.setValue(nodeDefense, "drtypes", "string", tDefense.sTypes);
 	end
-	if #tBlock.tAbilities > 0 then
-		local nodeAbilities = DB.createChild(nodeNPC, "abilities.abilitieslist");
-		for _,tAbility in ipairs(tBlock.tAbilities) do
-			local nodeAbility = DB.createChild(nodeAbilities);
-			DB.setValue(nodeAbility, "name", "string", tAbility.sName);
-			DB.setValue(nodeAbility, "level", "number", tAbility.nLevel);
-		end
+	for _,tAbility in ipairs(tBlock.tAbilities) do
+		local nodeAbility = DB.createChild(DB.createChild(nodeNPC, "abilities.abilitieslist"));
+		DB.setValue(nodeAbility, "name", "string", tAbility.sName);
+		DB.setValue(nodeAbility, "level", "number", tAbility.nLevel);
 	end
 	DB.setValue(nodeNPC, "text", "formattedtext", getNotesText(tBlock));
 	return nodeNPC;
