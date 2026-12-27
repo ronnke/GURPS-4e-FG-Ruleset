@@ -149,7 +149,7 @@ end
 
 local function isRollAfterAction(rActor)
 	return OptionsManager.isOption(ConsciousnessManager.OPTION_ORDER, ConsciousnessManager.ORDER_AFTER)
-		or (ActionInjury.getRollMode(rActor, ActionInjury.KIND_CONSCIOUSNESS) == ActionInjury.MODE_HOLD);
+		or (ActorManager.isPC(rActor) and (ActionInjury.getRollMode(rActor, ActionInjury.KIND_CONSCIOUSNESS) == ActionInjury.MODE_HOLD));
 end
 
 local function notifyAction(rSource, sId)
@@ -264,10 +264,8 @@ function handleAction(msgOOB)
 	if not Session.IsHost or ((msgOOB.user or "") == "") then
 		return;
 	end
-	local rActor = ActorManager.resolveActor(msgOOB.sActor);
-	if RequestManager.matchesOwner(rActor, msgOOB.user) and msgOOB.sCombatantID
-			and ActorManager.getCTNodeName(rActor) == msgOOB.sActor
-			and AbilitySequenceManager.getCombatantId(msgOOB.sActor) == msgOOB.sCombatantID then
+	local rActor = RequestManager.getCombatant(msgOOB.sActor, msgOOB.sCombatantID);
+	if RequestManager.canActFor(rActor, msgOOB.user) then
 		ConsciousnessManager.applyAction(rActor, msgOOB.user, msgOOB.sId or "");
 	else
 		ConsciousnessManager.release(msgOOB.user, msgOOB.sId or "", false);

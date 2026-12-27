@@ -153,7 +153,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - A resolved attack reports how many hits remain. Each remaining hit gets its own damage roll for every damage component, against the original defender.
 - A defense rolled from the sheet answers the oldest waiting public attack from the targeted attacker. A target is needed only when several visible attackers are waiting. With the GM's defense helper off, it answers the latest attack instead. Turning the helper on or off also applies to attacks already waiting. Only the GM can answer for an NPC. With the helper off, public attacks on an NPC wait only while Automate Attack Resolution covers the attacker. Secret attacks and those involving a hidden combatant are answered only from the helper, even if the combatant is hidden after the attack. With the helper off, the GM can still answer from the sheet for a defender hidden after the attack, and the result stays with the GM.
 - The defender can choose a defense, choose No Defense or leave the attack waiting. With the GM's defense helper off, attacks still waiting when a turn ends close without a result.
-- A character with a consciousness roll due either rolls before the action, which is held and cancelled on failure, or after it, depending on the option. It is always after for a player whose consciousness option is Off.
+- A character with a consciousness roll due either rolls before the action, which is held and cancelled on failure, or after it, depending on the option. It is always after for the PC of a player whose consciousness option is Off.
 - Turning an automation option off never blocks manual play.
 
 ### Actions and sequences

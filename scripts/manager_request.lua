@@ -67,6 +67,10 @@ function matchesOwner(rActor, sUser)
 	return rActor and (sUser or "") ~= "" and ActorManager.getOwner(rActor) == sUser;
 end
 
+function canActFor(rActor, sUser)
+	return rActor and (not ActorManager.isPC(rActor) or RequestManager.matchesOwner(rActor, sUser));
+end
+
 local function getApplicationID(rActor)
 	return rActor and AbilitySequenceManager.getCombatantId(ActorManager.getCTNodeName(rActor));
 end
@@ -99,7 +103,7 @@ function acceptApplication(msg)
 		return;
 	end
 	local rSource = resolveParticipant(msg.sSourceNode, msg.sSourceID);
-	if not rSource or (ActorManager.isPC(rSource) and not RequestManager.matchesOwner(rSource, msg.sUser)) then
+	if not RequestManager.canActFor(rSource, msg.sUser) then
 		return;
 	end
 	local rTarget = resolveParticipant(msg.sTargetNode, msg.sTargetID);

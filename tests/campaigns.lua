@@ -1201,6 +1201,61 @@ case("clearing expiring effects never calls for a consciousness roll", function(
 	assert(#effects(orc, "Prone") == 0 and #effects(orc, ActionInjury.EFFECT_CONSCIOUSNESS) == 1)
 end)
 
+case("a player's action from an NPC sheet asks for the NPC's consciousness roll as the GM's does", function()
+	local _, orc = newTracker()
+	DB.getOwner = function() return "" end
+	local sent, receive, checks = {}, {}, 0
+	Comm.deliverOOBMessage = function(msg) table.insert(sent, msg) end
+	OOBManager.registerOOBMsgHandler = function(kind, fn) receive[kind] = fn end
+	ConsciousnessManager.onInit()
+	AbilitySequenceManager.onTabletopInit()
+	InjuryRollQueueManager.throw = function() checks = checks + 1 end
+	options.AUTOINJROLL = "all"
+	fill(orc, {injury=10, friendfoe="friend"})
+	addEffect(orc, {sName=ActionInjury.EFFECT_CONSCIOUSNESS, sExpiration="perm"})
+	local rActor, rRoll = ActorManager.resolveActor(orc), {sType="melee"}
+
+	local function become(user, choice)
+		Session.IsHost, Session.UserName, options.INJROLLCONSC = user == "GM", user, choice
+	end
+	local function deliver()
+		local messages = sent
+		sent = {}
+		for _,msg in ipairs(messages) do receive[msg.type](msg) end
+	end
+	for _,order in ipairs({"before", "after"}) do
+		for _,case in ipairs({{"GM", "on"}, {"Pat", "on"}, {"Pat", "prompt"}, {"Pat", "off"}}) do
+			for _,awake in ipairs({true, false}) do
+				local user, choice = unpack(case)
+				local label = string.format("%s rolls %s the action with the option %s: ", user, order, choice)
+				local outcome
+				checks, options.CONSCROLL = 0, order
+				become(user, choice)
+				local held = ConsciousnessManager.holdIfRequired(rActor, {rRoll}, function() outcome = true end, function() outcome = false end)
+				assert(held == (order == "before"), label .. (held and "held" or "not held"))
+				if not held then ConsciousnessManager.onStrenuousActionResolved(rActor, nil, rRoll) end
+				become("GM", "on")
+				deliver()
+				assert(checks == 1 and outcome == nil, label .. checks .. " consciousness rolls")
+				ConsciousnessManager.resolveWaiter(rActor, awake)
+				become(user, choice)
+				deliver()
+				if held then assert(outcome == awake, label .. "the answer never came back") end
+			end
+		end
+	end
+
+	become("Pat", "off")
+	options.CONSCROLL = "before"
+	local resumed
+	assert(ConsciousnessManager.holdIfRequired(rActor, {rRoll}, function() resumed = true end))
+	become("GM", "off")
+	deliver()
+	become("Pat", "off")
+	deliver()
+	assert(resumed and checks == 1, "the GM's Off did not let the NPC act")
+end)
+
 case("switching the random turn order off keeps a Speed that no Basic Speed can replace", function()
 	newTracker()
 	local van = add("vehicle", {name="Van", sthp="75"})
