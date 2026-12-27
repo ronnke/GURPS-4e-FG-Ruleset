@@ -21,15 +21,15 @@ function updateHealthDisplay()
 	local sOptSHPC = OptionsManager.getOption("SHPC");
 	local sOptSHNPC = OptionsManager.getOption("SHNPC");
 	local bShowDetail = (sOptSHPC == "detailed" or sOptSHNPC == "detailed");
-	local bStatusOff = (sOptSHPC == "off" and sOptSHNPC == "off") or bShowDetail;
+	local bStatusOff = (sOptSHPC == "off" and sOptSHNPC == "off");
 
 	label_hps.setVisible(bShowDetail);
 	label_fps.setVisible(bShowDetail);
 	label_injury.setVisible(bShowDetail);
 	label_fatigue.setVisible(bShowDetail);
 
-	label_status.setVisible(not bStatusOff);
-	label_status_spacer.setVisible(bStatusOff and not bShowDetail);
+	label_status.setVisible(not bShowDetail and not bStatusOff);
+	label_status_spacer.setVisible(bStatusOff);
 end
 
 function updateShowOrder()
