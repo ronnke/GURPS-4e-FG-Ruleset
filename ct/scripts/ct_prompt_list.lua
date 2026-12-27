@@ -25,16 +25,6 @@ local function watchDefense()
 	watch(DefenseQueueManager.getScoreHandlers(rDefender, DB.getValue(nodePending, "attacker", ""), fn, fn, fn));
 end
 
-local function watchScores()
-	local nodeCT = window.getDatabaseNode();
-	local sAttributes = DB.getPath(ActorManager.getCreatureNode(nodeCT) or nodeCT, "attributes");
-	watch({
-		{ DB.getPath(nodeCT, "effects"), "onChildUpdate", self.refreshPrompt },
-		{ DB.getPath(nodeCT, "effects"), "onChildDeleted", self.refreshPrompt },
-		{ sAttributes, "onChildUpdate", self.refreshPrompt },
-	});
-end
-
 local function eligible(node)
 	if not node then
 		return false;
@@ -169,7 +159,7 @@ function onInit()
 	elseif promptkind[1] == "contest" then
 		setDatabaseNode(ActionContest.getHostList(window.getDatabaseNode()));
 	elseif promptkind[1] == "injury" then
-		watchScores();
+		watch(InjuryRollPendingManager.getScoreHandlers(window.getDatabaseNode(), self.refreshPrompt));
 	end
 	_bReady = true;
 	self.onListChanged();

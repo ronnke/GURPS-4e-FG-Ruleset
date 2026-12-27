@@ -2657,7 +2657,7 @@ do
 			table.insert(entries, entry)
 		end}
 		DB.setValue(pc, "attributes.health", "number", 12)
-		ActionInjury.handleUserChoices({user="Pat", INJROLLDEATH=options.INJROLL, INJROLLCONSC=options.INJROLL})
+		ActionInjury.handleUserChoices({user="Pat", INJROLLDEATH=options.INJROLL, INJROLLKD=options.INJROLL, INJROLLCONSC=options.INJROLL})
 		return entries, throws, wire, notices
 	end
 	local function waiting() return InjuryRollPendingManager.getPendingNodes(pc) end
@@ -2773,6 +2773,51 @@ do
 				spent = world.spent
 			end
 		end
+	end)
+
+	case("an open injury prompt follows the score of its check", function()
+		local _, _, wire = injuryRolls({INJROLL="prompt"}, true)
+		local window, bonus = nil, 0
+		ActorManager.getCreatureNode = function(v) return v == ct and pc or v end
+		ActionsManagerGURPS4e.getRollPreview = function(_, roll) return roll.nTarget + roll.nMod + bonus end
+		DialogManager.openDialog = function(_, data)
+			window = setmetatable({bringToFront=noop, setSize=noop}, {__index=_G})
+			for _,name in ipairs(promptControls) do
+				local control = setmetatable({}, {__index=function() return noop end})
+				control.setValue = function(v) control.text = v end
+				window[name] = control
+			end
+			window.self = window
+			window.close = function()
+				local closed = window
+				window = nil
+				closed.onClose()
+			end
+			setfenv(assert(loadstring(contestDialog)), window)()
+			window.setData(data)
+		end
+		Interface.findWindow = function() return window end
+		Session.IsHost = true
+		ActionInjury.request(pc, "death", 0)
+		ActionInjury.request(pc, "knockdown", -5)
+		deliver(wire, true)
+		local effects, scores = path(ct, "effects") .. "onChildUpdate", path(pc, "attributes") .. "onChildUpdate"
+		local function change(key)
+			if handlers[key] then handlers[key]() end
+		end
+		for _,score in ipairs({12, 7}) do
+			assert(window.result.text == "HT " .. score)
+			bonus = -2
+			change(effects)
+			assert(window.result.text == "HT " .. score - 2, "the prompt ignored an effect: " .. window.result.text)
+			bonus = 0
+			change(scores)
+			assert(window.result.text == "HT " .. score, "the prompt ignored the attribute: " .. window.result.text)
+			window.selectPrompt(1)
+		end
+		window.close()
+		window.close()
+		assert(not window and not handlers[effects] and not handlers[scores], "a closed prompt still watches the character")
 	end)
 end
 

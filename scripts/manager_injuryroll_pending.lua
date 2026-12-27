@@ -258,6 +258,16 @@ function getPendingInfo(nodePending)
 	};
 end
 
+-- The database handlers for everything that can change the target of a combatant's checks
+function getScoreHandlers(nodeCT, fnChanged)
+	local sEffects = DB.getPath(nodeCT, "effects");
+	return {
+		{ sEffects, "onChildUpdate", fnChanged },
+		{ sEffects, "onChildDeleted", fnChanged },
+		{ DB.getPath(ActorManager.getCreatureNode(nodeCT) or nodeCT, "attributes"), "onChildUpdate", fnChanged },
+	};
+end
+
 function performPendingRoll(nodePending, bApplyGroinPenalty, bSecret)
 	local rActor, rRoll, bChooseGroinPenalty = InjuryRollPendingManager.getPendingRoll(nodePending, bApplyGroinPenalty);
 	if bChooseGroinPenalty and bApplyGroinPenalty == nil then

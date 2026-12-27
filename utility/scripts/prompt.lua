@@ -46,7 +46,7 @@ local function onScoresChanged() refresh(true, false); end
 local function onWeaponsChanged() refresh(false, true); end
 local function onEffectsChanged() refresh(true, true); end
 
-local function watchDefense(tHandlers)
+local function watch(tHandlers)
 	_tWatched = WindowManagerGURPS4e.replaceHandlers(_tWatched, tHandlers);
 end
 
@@ -67,7 +67,6 @@ local function leaveDefense()
 	if not _tDefense then
 		return;
 	end
-	watchDefense({});
 	_tDefense = nil;
 	for _,wRow in pairs(_tParries) do
 		wRow.close();
@@ -134,7 +133,17 @@ local function showDetails(tPage)
 	label_result.setValue(tPage.sResultLabel);
 end
 
+local function refreshDetails()
+	local tPage = PromptManager.getPageData(PromptManager.getPrompt(_sId));
+	if tPage then
+		showDetails(tPage);
+	else
+		close();
+	end
+end
+
 local function showPage(sId)
+	watch({});
 	leaveDefense();
 	_sId, _bRoll, _sChoice = sId, false, nil;
 	local t = PromptManager.getPrompt(sId);
@@ -148,9 +157,11 @@ local function showPage(sId)
 	showDetails(tPage);
 	if bDefense then
 		_tDefense = t;
-		watchDefense(DefenseQueueManager.getScoreHandlers(PromptManager.getRoller(t), t.sOpponentCT,
+		watch(DefenseQueueManager.getScoreHandlers(PromptManager.getRoller(t), t.sOpponentCT,
 			onScoresChanged, onWeaponsChanged, onEffectsChanged));
 		onEffectsChanged();
+	elseif t.sKind == "injury" then
+		watch(InjuryRollPendingManager.getScoreHandlers(DB.findNode(t.sRollerCT), refreshDetails));
 	end
 	self.updatePager();
 end
@@ -172,7 +183,7 @@ function processRoll()
 end
 
 function onClose()
-	watchDefense({});
+	watch({});
 	if _sId then
 		PromptManager.answer(_sId, _bRoll, _sChoice);
 		_sId = nil;
