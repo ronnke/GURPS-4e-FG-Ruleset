@@ -516,12 +516,14 @@ end
 local function checkAmount(tPart, tCompData)
 	if not tPart.sTag or tCompData.sSet then
 		return nil;
+	elseif (tCompData.sExtra or "") ~= "" then
+		return getError("text", tCompData.sExtra);
 	elseif tCompData.dice2 then
 		return getError("amount", tPart.sTag);
 	elseif #tCompData.remainder == 0 then
 		return nil;
 	end
-	if (#tCompData.dice == 0) and (tCompData.mod == 0) and not tCompData.nMult and not tCompData.bDisabled then
+	if (#tCompData.dice == 0) and (tCompData.mod == 0) then
 		return getError("amount", tPart.sTag);
 	end
 	return getError("text", tCompData.remainder[1]);

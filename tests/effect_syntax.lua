@@ -447,6 +447,22 @@ case("mistakes apply nothing and keep their text", function()
 	assert(describe("ATK(meele): +2; ATK(melee): +1") == describe("ATK(melee): +1"), "a mistake must not stop the other parts")
 end)
 
+case("nothing but rounding or a condition may follow a multiplier, a divisor or disabled", function()
+	local getString = Interface.getString
+	Interface.getString = function(key) return key .. " %s" end
+	for _,mistake in ipairs({
+		{"DEF: /2 +1", "+1"}, {"ATK(melee): x2 +1", "+1"}, {"DMG: x2 +3", "+3"}, {"DMG: x2 1d", "1d"}, {"MOVE: /2 [up] -1", "-1"}, {"DEF: disabled +2", "+2"},
+		{"ATK: x2, melee", "melee"}, {"ATK: disabled ranged", "ranged"},
+	}) do
+		assert(parse(mistake[1]).sError == "effect_syntax_error_text " .. mistake[2], mistake[1] .. " -> " .. tostring(parse(mistake[1]).sError))
+	end
+	Interface.getString = getString
+	assert(describe("DEF: /2 +1; DEF: +1") == "9+1: defenses", "the mistake still applies")
+	for _,text in ipairs({"DEF: /2 [up]", "ATK(melee): x2 IF Prone", "DEF: disabled IFT Prone", "ATK: +2 +1"}) do
+		assert(not parse(text).sError, text .. " -> " .. tostring(parse(text).sError))
+	end
+end)
+
 case("costs, gains and damage read their amount, pools, timing, filters and condition", function()
 	local function read(text)
 		local comp = parse(text)

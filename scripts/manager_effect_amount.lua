@@ -102,7 +102,8 @@ local function splitEffectAmount(s)
 	local sWord, sAfter = sBody:match("^(%a+)(.*)$");
 	if tRules.bDisable and sWord and (sWord:lower() == AMOUNT_DISABLED) and ((sAfter == "") or sAfter:match("^[%s,]")) then
 		tAmount.bDisabled = true;
-		return sTag .. ": " .. StringManager.trim(sAfter), tAmount;
+		tAmount.sExtra = sAfter:gsub("^[%s,]+", "");
+		return sTag .. ":", tAmount;
 	end
 
 	local sOp, sNumber, sRest = sBody:match("^([xX%*/])%s*(%d*%.?%d+)(.*)$");
@@ -111,9 +112,10 @@ local function splitEffectAmount(s)
 		tAmount.sMultOp = (sOp == "/") and "/" or "x";
 		tAmount.nMultValue = nValue;
 		tAmount.nMult = (sOp == "/") and (1 / nValue) or nValue;
-		sBody = sRest;
+		tAmount.sExtra = sRest:gsub("^[%s,]+", "");
+		return sTag .. ":", tAmount;
 	end
-	return sTag .. ": " .. StringManager.trim(sBody), tAmount;
+	return sTag .. ": " .. sBody, tAmount;
 end
 
 function parseEffectCompSimple(s, fnParse)
