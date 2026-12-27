@@ -365,10 +365,6 @@ local function getCustomSource(sPath)
 	return sSource and (sSource .. sModule);
 end
 
-local function isCustom(node)
-	return getCustomSource(DB.getPath(node)) ~= nil;
-end
-
 local function getRollSettings(nodeStep, rSource)
 	local sList, sRef, nFixed, sLookup = AbilityActionManager.getRollSelection(nodeStep, rSource);
 	local sSettings = string.format("%q %q %s %s", sList, sRef, DB.getValue(nodeStep, "rollmod", 0), nFixed or 0);
@@ -428,15 +424,11 @@ local function getTargeting(rRoll, sRecipient)
 	return rRoll.sType == "effect" and "all" or "each";
 end
 
-local function matchesOutcome(sWhen, sOutcome)
-	return sWhen == "" or sWhen == sOutcome;
-end
-
 function hasSequence(node)
 	local nSteps = AbilityActionManager.getOpeningAbility(node) and 1 or 0;
 	for _,nodeStep in ipairs(DB.getChildList(node, "gurpsactions")) do
 		local sWhen = DB.getValue(nodeStep, "condition", "");
-		if (matchesOutcome(sWhen, "success") or sWhen == "failure") and AbilityActionManager.isConfigured(nodeStep) then
+		if (sWhen == "" or sWhen == "success" or sWhen == "failure") and AbilityActionManager.isConfigured(nodeStep) then
 			nSteps = nSteps + 1;
 			if nSteps == 2 then
 				return true;
@@ -519,7 +511,7 @@ local function getTargetMode(tAction)
 		local sWhen = DB.getValue(nodeStep, "condition", "");
 		if DB.getValue(nodeStep, "type", "") ~= "roll"
 				and AbilityActionManager.isConfigured(nodeStep) and
-				(matchesOutcome(sWhen, "success") or (nodeFirst and sWhen == "failure")) then
+				(sWhen == "" or sWhen == "success" or (nodeFirst and sWhen == "failure")) then
 			local sRecipient = AbilityActionManager.getStepTarget(nodeStep, tAction.node);
 			if sMode and sMode ~= sRecipient then
 				return "mixed", nodeFirst ~= nil;
@@ -780,7 +772,7 @@ local function getOpeningRoll(tAction, rSource)
 end
 
 local function getRunner(node)
-	local rSource = node and isCustom(node) and ActorManagerGURPS4e.resolveActor(node);
+	local rSource = node and getCustomSource(DB.getPath(node)) and ActorManagerGURPS4e.resolveActor(node);
 	if rSource and not Session.IsHost and not RequestManager.ownsPC(rSource) then
 		warn("owner");
 		return;
@@ -841,7 +833,7 @@ end
 function onCheck(rSource, rRoll, sOutcome)
 	local msg = {
 		type = RESULT, sSource = ActorManager.getCreatureNodeName(rSource), sUser = Session.UserName,
-		sUse = rRoll.sGurpsUse, sAbility = rRoll.sGurpsAction or rRoll.sAbilityNode, sTargets = rRoll.sGurpsTargets,
+		sUse = rRoll.sGurpsUse, sAbility = rRoll.sGurpsAction, sTargets = rRoll.sGurpsTargets,
 		sSettings = rRoll.sGurpsSettings, sOutcome = sOutcome,
 		sSecret = ActionsManagerGURPS4e.isRollSecret(rRoll) and "1" or "0",
 	};
