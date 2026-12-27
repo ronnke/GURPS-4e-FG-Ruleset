@@ -644,7 +644,7 @@ do
 		reads[name] = (reads[name] or 0) + 1
 		return getStat(actor, name)
 	end
-	CharCombatManager.updateWeaponLevels(pc)
+	CharCombatManager.updateWeaponLevels(pc, "Spear")
 	assert(meleeMode.level == 14 and rangedMode.level == 12)
 	assert(reads.Spear == 1 and reads.Throwing == 1, "repeated skill scans across weapon modes")
 	local throwing = DB.createChild(pc, "abilities.skilllist.id-002")

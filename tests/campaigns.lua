@@ -689,6 +689,55 @@ do
 end
 
 do
+	local function addRow(actor, list, fields)
+		return fill(DB.createChild(DB.createChild(actor, list)), fields)
+	end
+	local function getAbilities(actor)
+		return ActorManager.isPC(actor) and "abilities.skilllist" or "abilities.abilitieslist"
+	end
+	local weapons = {"Broadsword", "Shortsword, Broadsword-2", "Axe/Mace, DX-5"}
+	-- Rows saved earlier, which the managers first see when the campaign opens
+	handlers = {}
+	local actors = {}
+	for i,kind in ipairs({"charsheet", "npc"}) do
+		actors[i] = fill(DB.createChild(DB.createNode(kind)), {name=kind, ["attributes.dexterity"]=12, ["attributes.hitpoints"]=10})
+		for _,name in ipairs({"Shortsword", "Broadsword"}) do addRow(actors[i], getAbilities(actors[i]), {name=name, type="DX/A", points=4, level=13}) end
+		for j,skill in ipairs(weapons) do addRow(addRow(actors[i], "combat.meleecombatlist", {}), "meleemodelist", {skill=skill, level=13 + j}) end
+	end
+	load(dataVersion)
+	CharCombatManager.onTabletopInit()
+	local tracker = {nodeRecord = actors[2]}
+	assert(CombatRecordManager.onRecordTypeEvent("npc", tracker))
+	actors[3] = tracker.nodeCT
+
+	for _,actor in ipairs(actors) do
+		local function check(change, ...)
+			for i,entry in ipairs(DB.getChildList(actor, "combat.meleecombatlist")) do
+				local level, expected = DB.getValue(DB.getChildList(entry, "meleemodelist")[1], "level"), select(i, ...)
+				assert(level == expected, string.format("%s: %s sets %s to %d, not %d", actor.path, change, weapons[i], level, expected))
+			end
+		end
+		local short = DB.getChildList(actor, getAbilities(actor))[1]
+		local cooking = addRow(actor, getAbilities(actor), {name="Cooking", type="IQ/A", points=1, level=10})
+		check("adding Cooking", 14, 15, 16)
+		DB.setValue(cooking, "name", "string", "Baking")
+		check("renaming Cooking", 14, 15, 16)
+		DB.deleteNode(cooking)
+		check("deleting Baking", 14, 15, 16)
+		DB.setValue(short, "name", "string", "Knife")
+		check("renaming Shortsword", 14, 11, 16)
+		DB.setValue(short, "name", "string", "Shortsword")
+		check("naming it Shortsword again", 14, 13, 16)
+		DB.deleteNode(short)
+		check("deleting Shortsword", 14, 11, 16)
+		addRow(actor, getAbilities(actor), {name="Axe/Mace", type="DX/A", points=4, level=13})
+		check("adding Axe/Mace", 14, 11, 13)
+	end
+	DB.deleteNode(actors[3])
+	print("PASS a weapon level edited by hand changes only with an ability that the weapon names")
+end
+
+do
 	local knight = newCharacter()
 	addItem(knight, {name="Spear", type="Melee Weapon", skill="Spear", damage="thr+2 imp| thr+3 imp", reach="1|1, 2", parry="0|-1"})
 	expectList(DB.getChildList(knight, "combat.meleecombatlist")[1], "meleemodelist", {

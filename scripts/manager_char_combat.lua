@@ -39,8 +39,6 @@ function onTabletopInit()
 	for sActors,tAbilityLists in pairs(tActorAbilityLists) do
 		for _,sList in ipairs(tAbilityLists) do
 			DB.addHandler(sActors .. ".abilities." .. sList .. ".*.level", "onUpdate", CharCombatManager.onWeaponSkillFieldChanged);
-			DB.addHandler(sActors .. ".abilities." .. sList .. ".*.name", "onUpdate", CharCombatManager.onWeaponSkillFieldChanged);
-			DB.addHandler(sActors .. ".abilities." .. sList, "onChildDeleted", CharCombatManager.onWeaponSkillDeleted);
 		end
 		for _,sAttribute in ipairs(_tWeaponSkillAttributes) do
 			DB.addHandler(sActors .. ".attributes." .. sAttribute, "onUpdate", CharCombatManager.onWeaponAttributeChanged);
@@ -120,35 +118,26 @@ local function modeNamesSkill(sModeSkill, sName)
 	return false;
 end
 
-local function updateModeLevel(nodeMode, nodeActor, tStats, sChangedSkill)
-	local sSkill = DB.getValue(nodeMode, "skill", "");
-	if sSkill == "" or (sChangedSkill and not modeNamesSkill(sSkill, sChangedSkill)) then
-		return;
-	end
-	local nLevel = CharCombatManager.getWeaponSkillLevel(nodeActor or CharCombatManager.getModeActor(nodeMode), sSkill, tStats);
+local function updateModeLevel(nodeMode, nodeActor, tStats)
+	local nLevel = CharCombatManager.getWeaponSkillLevel(nodeActor or CharCombatManager.getModeActor(nodeMode), DB.getValue(nodeMode, "skill", ""), tStats);
 	if nLevel then
 		CharManager.setValueIfChanged(nodeMode, "level", "number", nLevel);
 	end
 end
 
-function updateWeaponLevels(nodeActor, sChangedSkill)
+-- Modes that do not name the skill keep a level edited by hand
+function updateWeaponLevels(nodeActor, sSkill, sOldSkill)
 	local tStats = {};
 	forEachWeaponMode(nodeActor, function(nodeMode)
-		updateModeLevel(nodeMode, nodeActor, tStats, sChangedSkill);
+		local sModeSkill = DB.getValue(nodeMode, "skill", "");
+		if modeNamesSkill(sModeSkill, sSkill) or modeNamesSkill(sModeSkill, sOldSkill) then
+			updateModeLevel(nodeMode, nodeActor, tStats);
+		end
 	end);
 end
 
 function onWeaponSkillFieldChanged(nodeField)
-	local nodeActor = DB.getChild(nodeField, ".....");
-	if DB.getName(nodeField) == "name" then
-		CharCombatManager.updateWeaponLevels(nodeActor);
-		return;
-	end
-	CharCombatManager.updateWeaponLevels(nodeActor, DB.getValue(DB.getParent(nodeField), "name", ""));
-end
-
-function onWeaponSkillDeleted(nodeList)
-	CharCombatManager.updateWeaponLevels(DB.getChild(nodeList, "..."));
+	CharCombatManager.updateWeaponLevels(DB.getChild(nodeField, "....."), DB.getValue(DB.getParent(nodeField), "name", ""));
 end
 
 function onWeaponAttributeChanged(nodeField)

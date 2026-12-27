@@ -27,6 +27,20 @@ local _tDifficulties = {
 local _tAbilityLists = { "skilllist", "spelllist", "powerlist", "otherlist" };
 local _tAbilityNames = {};
 
+-- The old name finds the defaults and weapons that used a renamed or deleted ability
+local function trackAbilityNames(sRecords, sList)
+	local sListPath = sRecords .. ".*.abilities." .. sList;
+	DB.addHandler(sListPath .. ".*.name", "onAdd", CharAbilityManager.onAbilityNameAdded);
+	DB.addHandler(sListPath .. ".*.name", "onUpdate", CharAbilityManager.onAbilityNameChanged);
+	DB.addHandler(sListPath, "onChildDeleted", CharAbilityManager.onAbilityDeleted);
+
+	for _,nodeActor in ipairs(DB.getChildList(sRecords)) do
+		for _,nodeAbility in ipairs(DB.getChildList(nodeActor, "abilities." .. sList)) do
+			_tAbilityNames[DB.getPath(nodeAbility)] = DB.getValue(nodeAbility, "name", "");
+		end
+	end
+end
+
 function onTabletopInit()
 	if not Session.IsHost then
 		return;
@@ -47,11 +61,11 @@ function onTabletopInit()
 			DB.addHandler(sListPath .. ".*." .. sField, "onUpdate", CharAbilityManager.onAbilityTrainingChanged);
 		end
 		DB.addHandler(sListPath .. ".*.level", "onUpdate", CharAbilityManager.onAbilityLevelChanged);
-		DB.addHandler(sListPath .. ".*.name", "onUpdate", CharAbilityManager.onAbilityNameChanged);
-		DB.addHandler(sListPath, "onChildDeleted", CharAbilityManager.onAbilityDeleted);
+		trackAbilityNames("charsheet", sList);
 	end
-
-	CharAbilityManager.initAbilityNames();
+	for _,sRecords in ipairs({ "npc", CombatManager.CT_LIST }) do
+		trackAbilityNames(sRecords, "abilitieslist");
+	end
 end
 
 --
@@ -67,16 +81,6 @@ function onAbilityTrainingChanged(nodeField)
 	local nodeAbility = DB.getParent(nodeField);
 	CharAbilityManager.reconcileAbility(nodeAbility);
 	CharAbilityManager.reconcileDependentAbilities(nodeAbility);
-end
-
-function initAbilityNames()
-	for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
-		for _,sList in ipairs(_tAbilityLists) do
-			for _,nodeAbility in ipairs(DB.getChildList(nodeChar, "abilities." .. sList)) do
-				_tAbilityNames[DB.getPath(nodeAbility)] = DB.getValue(nodeAbility, "name", "");
-			end
-		end
-	end
 end
 
 local function hasDefault(sDefaults, sName)
@@ -101,6 +105,12 @@ function onAbilityDeleted(nodeList, sChild)
 	local sOldName = _tAbilityNames[sPath];
 	_tAbilityNames[sPath] = nil;
 	updateDefaults(DB.getParent(nodeList), nil, sOldName);
+	CharCombatManager.updateWeaponLevels(DB.getChild(nodeList, "..."), sOldName);
+end
+
+-- A copied record arrives with its names
+function onAbilityNameAdded(nodeField)
+	_tAbilityNames[DB.getPath(DB.getParent(nodeField))] = DB.getValue(nodeField, "", "");
 end
 
 function onAbilityNameChanged(nodeField)
@@ -110,8 +120,12 @@ function onAbilityNameChanged(nodeField)
 	local sNewName = DB.getValue(nodeField, "", "");
 	_tAbilityNames[sPath] = sNewName;
 
-	CharAbilityManager.reconcileAbility(nodeAbility);
-	updateDefaults(DB.getChild(nodeAbility, "..."), nodeAbility, sOldName, sNewName);
+	local nodeActor = DB.getChild(nodeAbility, "....");
+	if ActorManager.isPC(nodeActor) then
+		CharAbilityManager.reconcileAbility(nodeAbility);
+		updateDefaults(DB.getChild(nodeAbility, "..."), nodeAbility, sOldName, sNewName);
+	end
+	CharCombatManager.updateWeaponLevels(nodeActor, sNewName, sOldName);
 end
 
 function onAbilityLevelChanged(nodeField)
