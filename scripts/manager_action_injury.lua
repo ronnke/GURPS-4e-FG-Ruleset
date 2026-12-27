@@ -23,7 +23,6 @@ OPTION_SCOPE = "AUTOINJROLL";
 SCOPE_ALL = "all";
 SCOPE_PC = "pc";
 SCOPE_NPC = "npc";
-SCOPE_OFF = "off";
 OPTION_AUTOMATE_KNOCKDOWN = "INJROLLKD";
 OPTION_AUTOMATE_CONSCIOUSNESS = "INJROLLCONSC";
 OPTION_AUTOMATE_DEATH = "INJROLLDEATH";
@@ -56,14 +55,8 @@ local _tKinds = {
 local _tKindPriorities = { [KIND_DEATH] = 1, [KIND_KNOCKDOWN] = 2 };
 local LAST_PRIORITY = 3;
 local _tStunKinds = { KIND_STUN, KIND_MENTALSTUN };
-local _tAttributeFields = { HT = "attributes.health", IQ = "attributes.intelligence", Will = "attributes.will" };
 local _tRecoverAttributes = { iq = "IQ", intelligence = "IQ", will = "Will", willpower = "Will" };
 
-local _tScopes = {
-	[SCOPE_ALL] = { bPC = true, bNPC = true },
-	[SCOPE_PC] = { bPC = true },
-	[SCOPE_NPC] = { bNPC = true },
-};
 local _tAutomateOptions = { OPTION_AUTOMATE_KNOCKDOWN, OPTION_AUTOMATE_CONSCIOUSNESS, OPTION_AUTOMATE_DEATH, OPTION_AUTOMATE_STUN };
 local _tRollModes = { on = MODE_ROLL, prompt = MODE_MANUAL };
 local _tUserChoices = {};
@@ -155,24 +148,20 @@ function getUserChoices(rActor)
 end
 
 function isInScope(rActor)
-	local tScope = _tScopes[OptionsManager.getOption(ActionInjury.OPTION_SCOPE)] or {};
+	local sScope = OptionsManager.getOption(ActionInjury.OPTION_SCOPE);
 	if ActorManager.isPC(rActor) then
-		return tScope.bPC == true;
+		return sScope == ActionInjury.SCOPE_ALL or sScope == ActionInjury.SCOPE_PC;
 	end
-	return (tScope.bNPC == true) and ActorManager.isRecordType(rActor, "npc");
-end
-
-local function getLocalRollMode(sKind)
-	local sMode = _tRollModes[OptionsManager.getOption(_tKinds[sKind].sOption)];
-	return sMode or (not Session.IsHost and ActionInjury.MODE_HOLD) or nil;
+	return (sScope == ActionInjury.SCOPE_ALL or sScope == ActionInjury.SCOPE_NPC) and ActorManager.isRecordType(rActor, "npc");
 end
 
 function getRollMode(rActor, sKind)
+	local sOption = _tKinds[sKind].sOption;
 	local tChoices = Session.IsHost and ActionInjury.getUserChoices(rActor);
 	if tChoices then
-		return tChoices[_tKinds[sKind].sOption] or ActionInjury.MODE_HOLD;
+		return tChoices[sOption] or ActionInjury.MODE_HOLD;
 	end
-	return getLocalRollMode(sKind);
+	return _tRollModes[OptionsManager.getOption(sOption)] or (not Session.IsHost and ActionInjury.MODE_HOLD) or nil;
 end
 
 function isCombatant(rActor)
@@ -398,13 +387,8 @@ function onActorEndTurn(rActor)
 	if not ActionInjury.isCombatantInScope(rActor) then
 		return;
 	end
-	local bDown;
 	for _,sKind in ipairs(_tStunKinds) do
-		local bStunned = ActionInjury.hasEffect(rActor, _tKinds[sKind].sStun);
-		if bStunned and (bDown == nil) then
-			bDown = ActionInjury.isDown(rActor);
-		end
-		if not bStunned or bDown then
+		if not ActionInjury.hasEffect(rActor, _tKinds[sKind].sStun) or ActionInjury.isDown(rActor) then
 			InjuryRollPendingManager.removePendingKind(rActor, sKind);
 		else
 			lapseStunRecovery(rActor, sKind);
@@ -453,8 +437,8 @@ local function getKindAttribute(rActor, sKind)
 end
 
 local function getAttribute(rActor, sAttribute)
-	local vScore = DB.getValue(ActorManager.getCreatureNode(rActor), _tAttributeFields[sAttribute], 0);
-	return tonumber(string.match(tostring(vScore), "%-?%d+") or "") or 0;
+	local vScore = EffectAmountManager.getAttributeScore(ActorManager.getCreatureNode(rActor), sAttribute);
+	return ActionsManagerGURPS4e.getRollTargetNumber({ nTarget = vScore });
 end
 
 function isSecret(rActor)
@@ -569,10 +553,9 @@ function getOutcome(sKind, nTotal, nTarget)
 			return "death_mortalwound";
 		end
 		return "death_dead";
-	elseif _tKinds[sKind] and _tKinds[sKind].sStun then
+	elseif ActionInjury.getStunEffect(sKind) then
 		return sKind .. (bSuccess and "_recovered" or "_remains");
 	end
-	return nil;
 end
 
 local function kneel(rActor)
