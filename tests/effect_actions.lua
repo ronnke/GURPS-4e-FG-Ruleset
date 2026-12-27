@@ -1169,6 +1169,40 @@ case("range to a large token is measured from its centre for pointers, attacks a
 	assert(check("6,Foe") and check("6,Enemy") and check("6,!Friend") and not check("6,Friend"), "RANGE reads a faction with a capital as a name")
 end)
 
+case("a RANGE condition takes every comparison, and every side as IF and IFT", function()
+	local function isMet(condition, target)
+		reset()
+		put(hero, "Ward; DR: 3 " .. condition)
+		return EffectQueryManagerGURPS4e.getEffectModifier(hero, "DR", {"torso"}, target) == 3
+	end
+	-- Whether each check is met at 1, 2 and 3 yards
+	for check,expected in pairs({
+		["2"]="yes yes no", ["<2"]="yes no no", ["=2"]="no yes no", [">2"]="no no yes", [">=2"]="no yes yes", ["2.5"]="no no no",
+	}) do
+		local met = {}
+		for yards = 1,3 do
+			placeTokens({actor=hero, x=0, space=1}, {actor=foe, x=yards, space=1})
+			met[yards] = isMet("IFT RANGE(" .. check .. ")", foe) and "yes" or "no"
+		end
+		met = table.concat(met, " ")
+		assert(met == expected, string.format("RANGE(%s) at 1, 2 and 3 yards: %s", check, met))
+	end
+	assert(not isMet("IFT RANGE(9)", other) and not isMet("IFT RANGE(>0)", other), "a combatant without a token has a range")
+
+	placeTokens({actor=hero, x=0, space=1}, {actor=foe, x=2, space=1}, {actor=other, x=4, space=1})
+	for _,row in ipairs({
+		-- the third combatant's side, the check, then whether it is met as IF, from the bearer, and as IFT, from the foe
+		{"foe", "2,enemy", true, true}, {"foe", "1,enemy", false, false}, {"foe", "2,foe", true, true}, {"foe", "2,friend", false, true},
+		{"foe", "9,ally", false, true}, {"friend", "9,ally", true, false}, {"neutral", "4,neutral", true, true}, {"neutral", "3,neutral", false, true},
+		{"foe", ">1,enemy", false, false}, {"foe", ">2,enemy", true, true},
+	}) do
+		local side, check, fromBearer, fromFoe = unpack(row)
+		ActorManager.getFaction = function(actor) return actor == hero and "friend" or actor == foe and "foe" or side end
+		assert(isMet("IF RANGE(" .. check .. ")", foe) == fromBearer, string.format("IF RANGE(%s) with a %s", check, side))
+		assert(isMet("IFT RANGE(" .. check .. ")", foe) == fromFoe, string.format("IFT RANGE(%s) with a %s", check, side))
+	end
+end)
+
 case("FACTION ignores capitals", function()
 	reset()
 	placeTokens({actor=hero, x=0, space=1}, {actor=foe, x=6, space=1})
