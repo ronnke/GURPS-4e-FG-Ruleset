@@ -530,6 +530,7 @@ function remind(rActor, rRoll)
 end
 
 function modRoll(rSource, rTarget, rRoll)
+	ActionsManagerGURPS4e.markHiddenParticipants(rSource, rTarget, rRoll);
 	ActionsManagerGURPS4e.markHiddenGMDice(rRoll);
 	local tKind = _tKinds[rRoll.sKind or ""] or {};
 	local sAttribute = rRoll.sTargetDesc or tKind.sAttribute or "HT";

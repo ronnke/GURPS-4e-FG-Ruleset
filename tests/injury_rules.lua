@@ -185,6 +185,33 @@ case("toxic and fatigue damage treat the skull and eyes like the torso (B398-399
 	assert(calculate({nDamage=5, nDR=1, sDamageType="cr tox", sHitLocation="Skull", nHP=30}).nInjury == 8)
 end)
 
+case("fatigue damage meets the torso's DR and effects whatever location is selected (B398)", function()
+	local nodes = {
+		{locations="Torso", dr="6"}, {locations="Skull", dr="4"}, {locations="Arms", dr="2*"},
+	}
+	local target, hit = {["combat.dr"]="6"}, {damage=10, armordivisor=1, dr=6}
+	DB = {
+		getChildList=function(_, k) return k == "combat.defenseslist" and nodes or {} end,
+		getValue=function(n, k, d) return n and n[k] or d end,
+	}
+	ActorManager = {getCreatureNode=function() return target end, getCTNode=function() return target end, resolveActor=function() end}
+	ActorManagerGURPS4e.getHitPoints = function() return 30 end
+	CharCombatManager.isEntryVisible = function() return true end
+	local location
+	injury.getTakenEffects = function(_, _, _, s) location = s return {nDR=0, nVuln=1, nReduce=1, tNotes={}} end
+	for selected,dr in pairs({Torso=6, Skull=4, Eye=0, Arm=2, Hand=0, Groin=0}) do
+		local fatigue, _, layers = injury.getLocationDR(target, selected, "fat")
+		assert(fatigue == 6 and not layers, "fatigue at " .. selected)
+		assert(injury.getLocationDR(target, selected, "tox") == dr, "toxic at " .. selected)
+		assert(injury.getLocationDR(target, selected, "cr fat") == dr, "mixed at " .. selected)
+		hit.hitlocation, hit.damagetype = selected, "fat"
+		assert(injury.prepareDamageEntry(hit, target).tResult.nInjury == 4 and location == "Torso", selected)
+		hit.damagetype = "tox"
+		injury.prepareDamageEntry(hit, target)
+		assert(location == selected)
+	end
+end)
+
 do
 	local effects = EffectManagerGURPS4e
 	local comps, modifier, amounts = EffectQueryManagerGURPS4e.getEffectComps, EffectQueryManagerGURPS4e.getEffectModifier, EffectQueryManagerGURPS4e.getEffectAmounts

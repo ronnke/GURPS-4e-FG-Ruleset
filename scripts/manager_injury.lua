@@ -47,6 +47,8 @@ local _tTagOnlyTypes = { dkb = true, nkb = true, dbt = true, nbt = true, sur = t
 local _tSmallWoundTypes = { imp = true, ["pi-"] = true, pi = true, ["pi+"] = true, ["pi++"] = true };
 local _tBluntTraumaPoints = { cr = 5, cut = 10, imp = 10, ["pi-"] = 10, pi = 10, ["pi+"] = 10, ["pi++"] = 10 };
 local _tDoubleBluntTraumaPoints = { cr = 5, cut = 5, imp = 5, ["pi-"] = 5, pi = 5, ["pi+"] = 5, ["pi++"] = 5, burn = 10, cor = 10 };
+local _tNoSkullOrEye = { tox = true, fat = true };
+local _tNoLocation = { fat = true };
 local _tNoHeadOrVitals = { Homogeneous = true, Diffuse = true };
 local _tHardenedStep = { [0] = 100, [100] = 10, [10] = 5, [5] = 3, [3] = 2, [2] = 1 };
 local _tCrippleDivisor = { Arm = 2, Leg = 2, Hand = 3, Foot = 3 };
@@ -126,17 +128,27 @@ local function getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance)
 	return nHighest or 1;
 end
 
--- Toxic and fatigue damage treat the skull and eyes like the torso (B398-399)
-local function ignoresSkullAndEye(tTypes)
-	local bIgnores = false;
+local function hasOnlyWoundTypes(tTypes, tAllowed)
+	local bFound = false;
 	for _,sType in ipairs(tTypes) do
-		if (sType == "tox") or (sType == "fat") then
-			bIgnores = true;
+		if tAllowed[sType] then
+			bFound = true;
 		elseif DataCommon.aWoundsData[sType] then
 			return false;
 		end
 	end
-	return bIgnores;
+	return bFound;
+end
+
+-- Toxic and fatigue damage treat the skull and eyes like the torso (B398-399)
+local function ignoresSkullAndEye(tTypes)
+	return hasOnlyWoundTypes(tTypes, _tNoSkullOrEye);
+end
+
+-- Fatigue damage ignores hit location, so it always meets the torso's DR (B398)
+local function getStruckLocation(sHitLocation, sDamageType)
+	local tTypes = StringManagerGURPS4e.getDamageKeywords((sDamageType or ""):lower());
+	return hasOnlyWoundTypes(tTypes, _tNoLocation) and "Torso" or sHitLocation;
 end
 
 local function getEffectiveDR(nDR, nDivisor)
@@ -557,6 +569,7 @@ local function getArmorDR(nodeActor, sHitLocation, sDamageType)
 end
 
 function getLocationDR(rActor, sHitLocation, sDamageType)
+	sHitLocation = getStruckLocation(sHitLocation, sDamageType);
 	local nodeActor = ActorManager.getCreatureNode(rActor);
 	local sGeneral = DB.getValue(nodeActor, "combat.dr", "0");
 
@@ -725,6 +738,7 @@ local function calculateHit(nodeDamage, rTarget, tChoices, bTrackEffects)
 		nHP = ActorManagerGURPS4e.getHitPoints(rTarget),
 		nST = DB.getValue(ActorManager.getCreatureNode(rTarget), "attributes.strength", 0),
 	};
+	tHit.sHitLocation = getStruckLocation(tHit.sHitLocation, tHit.sDamageType);
 	tHit.tPools = InjuryManager.getInjuryPools(tHit.sDamageType);
 	if DB.getValue(nodeDamage, "flexible", 0) == 1 then
 		local _,_,tFlexibleLayers = InjuryManager.getLocationDR(rTarget, tHit.sHitLocation, tHit.sDamageType);

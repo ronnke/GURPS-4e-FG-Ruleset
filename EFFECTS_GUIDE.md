@@ -45,7 +45,7 @@ For example, `Cover (Light); @ATK(ranged): -2` goes on the combatant behind cove
 2. Have the fighter attack the opponent. If the opponent is a PC with only that fighter's public attacks pending, the player can roll directly from the character sheet with no target selected. Dodge 11 becomes 9.
 3. Remove the effect after the attack.
 
-**Choosing the attacker.** A single selected target or a direct drop takes priority. The rest of this paragraph applies while the GM's defense prompt is on. See [Attack resolution](#attack-resolution) for **Off**. If several different attackers are waiting, select the attacker as the defender's only target or drag the defense onto that attacker. A completed sheet defense clears the oldest matching public attack from the GM's helper. For a secret attack or a hidden attacker, the GM can use the helper directly.
+**Choosing the attacker.** A single selected target or a direct drop takes priority. The rest of this paragraph applies while the GM's defense prompt is on. See [Attack resolution](#attack-resolution) for **Off**. If several visible attackers are waiting, select the attacker as the defender's only target or drag the defense onto that attacker. A completed sheet defense clears the oldest matching public attack from the GM's helper. For a secret attack or a hidden attacker, the GM can use the helper directly.
 
 ### Write the parts
 
@@ -291,7 +291,7 @@ A sword inflicts 10 cutting damage to the torso. DR 4 stops 4 points. The remain
 ### Damage filters
 
 - `DMG` can match `melee`, `ranged`, a weapon name, a mode or a damage type. A standalone Damage step has no weapon category. Use its roll name or damage type instead.
-- `@DMG`, `DR`, `VULN`, `DMGRED`, `INJ` and `@INJ` also accept hit locations. Use `eye`, `skull`, `face`, `neck`, `torso`, `vitals`, `groin`, `arm`, `hand`, `leg` or `foot`. For a hit that must match both a location and a damage type, use two brackets, as in `DR(torso)(cut): 4`. `DR(torso,cut): 4` covers every torso hit and every cut.
+- `@DMG`, `DR`, `VULN`, `DMGRED`, `INJ` and `@INJ` also accept hit locations. Use `eye`, `skull`, `face`, `neck`, `torso`, `vitals`, `groin`, `arm`, `hand`, `leg` or `foot`. For a hit that must match both a location and a damage type, use two brackets, as in `DR(torso)(cut): 4`. `DR(torso,cut): 4` covers every torso hit and every cut. Fatigue damage ignores hit location (B398), so it always counts as `torso`.
 - For damage immunity, specify the type, as in `IMMUNE(tox)`. This tag takes no amount, and its colon is optional after brackets. Common types are `cr`, `cut`, `imp`, `burn`, `cor`, `tox` and `fat`. Piercing sizes are distinct. To cover all four, use `IMMUNE(pi-,pi,pi+,pi++)`.
 - With only exclusions, `IMMUNE` covers damage alone. `IMMUNE(!"silver")` stops every damage type except silver, and leaves shock, injury checks and conditions as they are.
 - Avoid an empty `IMMUNE:` unless you intend broad immunity. It matches every damage type and can also suppress shock and injury checks. See [injury rolls](#injury-rolls) for narrower choices.

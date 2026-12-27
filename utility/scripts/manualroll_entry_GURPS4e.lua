@@ -3,7 +3,7 @@
 -- attribution and copyright information.
 --
 
-local _rSource, _rOpening, _sStep, _sContest, _sThrow, _sPendingDefense, _sSheetAttack, _sPendingInjury;
+local _rSource, _rOpening, _sStep, _sContest, _sThrow, _sPendingDefense, _rDefender, _sSheetAttack, _sPendingInjury;
 local _nOffer, _sEffectUse;
 local _bSubmitted = false;
 
@@ -13,8 +13,7 @@ function setData(rRoll, rSource, aTargets)
 	_sEffectUse = rRoll.sGurpsEffectUse;
 	_sPendingDefense = Session.IsHost and rRoll.sPendingDefense;
 	_sPendingInjury = rRoll.sPendingNode;
-	_sSheetAttack = rRoll.sDefenseAttack and DefenseQueueManager.getSheetAttackPath(
-		ActorManager.getCTNodeName(rSource), rRoll.sDefenseAttack);
+	_rDefender, _sSheetAttack = rSource, rRoll.sDefenseAttack;
 	if rRoll.sGurpsStep and AbilitySequenceManager.getCurrentStep(rSource, rRoll.sGurpsStep) then
 		_rSource, _sStep = rSource, rRoll.sGurpsStep;
 	elseif rSource and rRoll.sType == "ability" and rRoll.sGurpsUse then
@@ -29,7 +28,7 @@ end
 local function submit(fn)
 	if (_sPendingDefense and not DB.findNode(_sPendingDefense))
 			or (_sPendingInjury and not DB.findNode(_sPendingInjury))
-			or (_sSheetAttack and not DB.findNode(_sSheetAttack))
+			or (_sSheetAttack and not DefenseQueueManager.isSheetAttackWaiting(_rDefender, _sSheetAttack))
 			or (_sStep and not AbilitySequenceManager.getCurrentStep(_rSource, _sStep))
 			or (_sContest and not ActionContest.isRolling(_sContest, _nOffer))
 			or (_sThrow and not SequenceThrowManager.isRolling(_sThrow)) then

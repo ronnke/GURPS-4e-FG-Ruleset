@@ -671,15 +671,20 @@ local function combatantId(rActor)
 	return rActor and AbilitySequenceManager.getCombatantId(ActorManager.getCTNodeName(rActor)) or nil;
 end
 
+-- A saved roll skips the sheet's own check for a hidden roller, and a reveal before the dice land must not make it public
+function markHiddenParticipants(rSource, rTarget, rRoll)
+	if ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget) then
+		rRoll.bSecret = true;
+	end
+end
+
 function prepareCombatRoll(rSource, rTarget, rRoll)
 	if not rRoll.bPreview and not rRoll.sGurpsStep and not rRoll.sDamageTargetID then
 		rRoll.sOriginalSourceID = rSource and (combatantId(rSource) or "");
 		rRoll.sOriginalTargetID = rTarget and (combatantId(rTarget) or "");
 		rRoll.sOriginalTarget = rTarget and ActorManager.getCTNodeName(rTarget) or nil;
 	end
-	if ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget) then
-		rRoll.bSecret = true;
-	end
+	ActionsManagerGURPS4e.markHiddenParticipants(rSource, rTarget, rRoll);
 	ActionsManagerGURPS4e.markHiddenGMDice(rRoll);
 end
 
@@ -870,11 +875,15 @@ function actionIcon(rRoll)
 	return tAction and tAction.sIcon or "action_roll";
 end
 
-function createActionMessage(rSource, rRoll)
+function createActionMessage(rSource, rRoll, rTarget)
 	local rMessage = ActionsManager.createActionMessage(rSource, rRoll);
 	rMessage.icon = ActionsManagerGURPS4e.actionIcon(rRoll);
 	if rRoll.bGurpsPlayerDice then
 		rMessage.secret = rRoll.bSecret;
+	end
+	-- A combatant can be hidden while the dice are rolling
+	if ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget) then
+		rMessage.secret = true;
 	end
 	if isModifierExcluded(rRoll) then
 		rMessage.diemodifier = 0;
@@ -913,7 +922,7 @@ function setSuccessRollText(rMessage, rTarget, rRoll, sLabel, sTargetFlag)
 end
 
 function createSuccessMessage(rSource, rTarget, rRoll, sLabel, sFlag)
-	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
+	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll, rTarget);
 	local nTotal, nTarget = ActionsManagerGURPS4e.setSuccessRollText(rMessage, rTarget, rRoll, sLabel, sFlag);
 	return rMessage, nTotal, nTarget;
 end

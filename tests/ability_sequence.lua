@@ -825,6 +825,31 @@ do
 		thrown = {}
 		targets, a.hidden = {a,b}, nil
 		print("PASS a sheet contest against one hidden opponent keeps the opening roll with the GM")
+		do
+			local previous = results.ability
+			results.ability = abilityResult
+			for _,opponents in ipairs({{a}, {a,b}}) do
+				for _,hide in ipairs({false, true}) do
+					targets, a.hidden = opponents, nil
+					ActionsManagerGURPS4e.performAction(nil, pc, sheetRoll())
+					a.hidden = hide
+					local before = #messages
+					for i in ipairs(opponents) do
+						step("ability",pc,10)
+						local private = hide and i == 1
+						local opener = messages[before+i]
+						assert((opener.secret or false) == private and recipients[opener] == (private and "" or nil), "wrong audience for a contest opening")
+						assert(#opponents == 1 or opener.sender == (i == 1 and "Mage vs Guard" or "Mage vs Scout"))
+					end
+					flush()
+					for _ in ipairs(opponents) do ActionContest.cancel(table.remove(thrown, 1).roll.sGurpsContest) end
+					flush()
+					idle()
+				end
+			end
+			results.ability, targets, a.hidden = previous, {a,b}, nil
+			print("PASS hiding a contest opponent while the opening dice roll keeps that opening with the GM")
+		end
 
 		ActionsManager.actionDirect(pc, "ability", {sheetRoll()}, {{a},{b}})
 		checkOpeners()

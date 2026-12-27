@@ -54,7 +54,9 @@ do
 	print("PASS CoreRPG migrates attack On to All and player damage On to Prompt once per user")
 end
 local coreRoll = ActionsManager.roll
+local outputRollMessage = ActionsManagerGURPS4e.outputRollMessage
 local world = newDefenseWorld()
+world.realOutput = outputRollMessage
 local pc, ct, foe, other = world.pc, world.ct, world.foe, world.other
 local weapon, mode, feint, target = world.weapon, world.mode, world.feint, world.target
 local path, create, handlers = world.path, world.create, world.handlers
@@ -2743,3 +2745,274 @@ case("weapon mode buttons show the current level until an effect changes it", fu
 	label = nil
 	assert(world.sheet("dodge", true) == nil)
 end)
+
+do
+	local outputRollMessage = world.realOutput
+	local function landing()
+		local chat, throw = {}, nil
+		for _,manager in ipairs({ActionAbility, ActionPool, ActionReaction}) do
+			manager.onInit()
+		end
+		ActionsManagerGURPS4e.outputRollMessage = outputRollMessage
+		Comm.deliverChatMessage = function(msg, user)
+			if msg.dice then table.insert(chat, user == "" and "GM" or "all") end
+		end
+		ActionsManager.roll = function(source, targets, roll) throw = {source, roll, targets[1]} end
+		PoolManager.pay = function() return true end
+		ActorEffectManager.getEffectsData = function() return {} end
+		Session.IsHost = true
+		DB.setValue(other, "combat.dodge", "number", 11)
+		DB.setValue(foe, "combat.dodge", "number", 11)
+		local function land()
+			local source, roll, target = unpack(throw)
+			throw = nil
+			for i in ipairs(roll.aDice) do roll.aDice[i] = {type="d6", result=3, value=3} end
+			ActionsManager.handleResolution(roll, source, {target})
+		end
+		return chat, land, function() return assert(throw) end
+	end
+	local function attackOn(defender)
+		Session.IsHost = true
+		queue.outputAttackResult({}, defender == pc and foe or pc, defender, {sType="melee", sWeapon="Test"}, 10, 13)
+		return DB.getChildList(queue.getQueuePath(ActorManager.getCTNode(defender)))
+	end
+
+	case("a combatant hidden while its dice are rolling keeps the result with the GM", function()
+		local chat, land = landing()
+		setScope("all")
+		local rolls = {
+			defense = function() queue.performPending(attackOn(other)[1], "dodge") end,
+			ability = function() ActionsManagerGURPS4e.performAction(nil, other, ActionAbility.getRoll("ATTRIBUTE", "Will", 12)) end,
+			cost = function() ActionsManagerGURPS4e.performAction(nil, other, ActionPool.getRoll("cost", "Spell", "", "1d fp")) end,
+			reaction = function() ActionsManager.actionDirect(foe, "reaction", {ActionReaction.getRoll()}, {{other}}) end,
+		}
+		for name,roll in pairs(rolls) do
+			for _,hide in ipairs({false, true}) do
+				other.hidden = false
+				roll()
+				other.hidden = hide
+				land()
+				assert(#chat == 1 and table.remove(chat) == (hide and "GM" or "all"), name)
+			end
+		end
+	end)
+
+	case("a saved roll thrown while a combatant is hidden stays with the GM after a reveal", function()
+		local chat, land = landing()
+		setScope("all")
+		local isOption = OptionsManager.isOption
+		OptionsManager.isOption = function(k, v)
+			if k == "PROMPTDEF" then return v == "off" end
+			return isOption(k, v)
+		end
+		local public
+		ActionsManagerGURPS4e.outputResultSummary = function(_, _, bPublic) public = bPublic end
+		-- A hotkey starts here, past the check the sheet makes for a hidden roller.
+		local rolls = {
+			dodge = function(roll) ActionsManager.actionDirect(other, "dodge", {roll}) end,
+			ability = function(roll) ActionsManager.actionDirect(other, "ability", {roll}) end,
+			reaction = function(roll) ActionsManager.actionDirect(foe, "reaction", {roll}, {{other}}) end,
+		}
+		local saved = {dodge = ActionDefense.getRoll("dodge", 11), ability = ActionAbility.getRoll("ATTRIBUTE", "Will", 12), reaction = ActionReaction.getRoll()}
+		for _,reveal in ipairs({"on", "off"}) do
+			world.reveal = reveal
+			for name,roll in pairs(rolls) do
+				for _,hide in ipairs({false, true}) do
+					other.hidden, public = false, nil
+					if name == "dodge" then assert(#attackOn(other) == 1) end
+					other.hidden = hide
+					roll(UtilityManager.copyDeep(saved[name]))
+					other.hidden = false
+					land()
+					local label = name .. " " .. reveal .. " " .. tostring(hide)
+					assert(#chat == 1 and table.remove(chat) == ((hide or reveal == "off") and "GM" or "all"), label)
+					if name == "dodge" then
+						assert(#DB.getChildList(queue.getQueuePath(other)) == 0 and public == not hide, "attack summary: " .. label)
+					end
+				end
+			end
+		end
+		world.reveal = nil
+	end)
+
+	case("a disabled roll never announces a hidden combatant to players", function()
+		landing()
+		setScope("off")
+		DisabledRollManager.outputNotice = world.realNotice
+		local public, private = 0, 0
+		Comm.deliverChatMessage = function(msg, user) assert(not user and msg.text:find("roll_message_disabled", 1, true)) public = public + 1 end
+		Comm.addChatMessage = function(msg) assert(msg.secret) private = private + 1 end
+		ActorEffectManager.getEffectsData = function(actor)
+			return actor == other and {{node={path="effect"}, sLabel="CHECK: disabled", nActive=1}} or {}
+		end
+		for _,kind in ipairs({"dodge", "ability"}) do
+			for _,hidden in ipairs({"nobody", "roller", "target"}) do
+				local saved = kind == "dodge" and ActionDefense.getRoll("dodge", 11) or ActionAbility.getRoll("ATTRIBUTE", "Will", 12)
+				other.hidden, foe.hidden, public, private = hidden == "roller", hidden == "target", 0, 0
+				ActionsManager.actionDirect(other, kind, {saved}, {{foe}})
+				assert(public == (hidden == "nobody" and 1 or 0) and private == 1 - public, kind .. " with " .. hidden .. " hidden")
+			end
+		end
+		other.hidden, foe.hidden = false, false
+	end)
+
+	case("changing the GM's helper changes which waiting attack a PC's sheet answers", function()
+		landing()
+		setScope("all")
+		local isOption, helper = OptionsManager.isOption, nil
+		OptionsManager.isOption = function(k, v)
+			if k == "PROMPTDEF" then return v == helper end
+			return isOption(k, v)
+		end
+		local function set(value)
+			helper = value
+			world.helperChanged()
+		end
+		for _,first in ipairs({"prompt", "off"}) do
+			set(first)
+			for _,attacker in ipairs({foe, other}) do
+				queue.outputAttackResult({}, attacker, pc, {sType="melee", sWeapon="Test"}, 10, 13)
+			end
+			for _,setting in ipairs({first, first == "off" and "prompt" or "off", first}) do
+				set(setting)
+				assert(queue.getSheetAttack(pc) == (setting == "off" and other or nil), first .. " to " .. setting)
+			end
+			for _,nodePending in ipairs(DB.getChildList(queue.getQueuePath(ActorManager.getCTNode(pc)))) do
+				queue.removePending(nodePending)
+			end
+		end
+	end)
+
+	case("a defender hidden after the attack is defended only from the GM's helper", function()
+		local chat, land = landing()
+		setScope("all")
+		for _,defender in ipairs({other, pc}) do
+			local node = ActorManager.getCTNode(defender)
+			local function waiting() return DB.getChildList(queue.getQueuePath(node)) end
+			local function dodge() ActionsManagerGURPS4e.performAction(nil, defender, ActionDefense.getRoll("dodge", 11)) end
+			attackOn(defender)
+			node.hidden = true
+			assert(not queue.getSheetAttack(defender) and not queue.getSheetAttack(defender, defender == pc and foe or pc))
+			dodge()
+			land()
+			assert(#waiting() == 1 and table.remove(chat) == "GM", "the sheet answered for a hidden defender")
+			queue.performPending(waiting()[1], "dodge")
+			land()
+			assert(#waiting() == 0 and table.remove(chat) == "GM", "the helper did not answer for a hidden defender")
+
+			-- A defense already in the air still answers its attack.
+			node.hidden = false
+			attackOn(defender)
+			dodge()
+			node.hidden = true
+			land()
+			assert(#waiting() == 0 and table.remove(chat) == "GM" and #chat == 0)
+			node.hidden = false
+		end
+	end)
+
+	case("the GM's sheet answers for a hidden defender while the helper is off", function()
+		local chat, land = landing()
+		setScope("all")
+		local isOption = OptionsManager.isOption
+		OptionsManager.isOption = function(k, v)
+			if k == "PROMPTDEF" then return v == "off" end
+			return isOption(k, v)
+		end
+		local finish, results = AttackResolutionManager.finish, {}
+		AttackResolutionManager.finish = function(sPending, roll, answered)
+			table.insert(results, roll and answered and roll.sType or "cancelled")
+			return finish(sPending, roll, answered)
+		end
+		for _,defender in ipairs({other, pc}) do
+			local node = ActorManager.getCTNode(defender)
+			attackOn(defender)
+			node.hidden = true
+			Session.IsHost = false
+			assert(not queue.getSheetAttack(defender), "a player answered for a hidden defender")
+			Session.IsHost = true
+			ActionsManagerGURPS4e.performAction(nil, defender, ActionDefense.getRoll("dodge", 11))
+			land()
+			assert(#DB.getChildList(queue.getQueuePath(node)) == 0 and table.remove(results) == "dodge" and #results == 0)
+			assert(table.remove(chat) == "GM" and #chat == 0, "a hidden defender's roll was public")
+			node.hidden = false
+		end
+		AttackResolutionManager.finish = finish
+	end)
+
+	case("a hidden attacker leaves the sheet free to answer a visible one", function()
+		local _, land, getThrow = landing()
+		setScope("all")
+		local isOption, helper = OptionsManager.isOption, nil
+		OptionsManager.isOption = function(k, v)
+			if k == "PROMPTDEF" then return v == helper end
+			return isOption(k, v)
+		end
+		local function waiting() return DB.getChildList(queue.getQueuePath(ActorManager.getCTNode(pc))) end
+		for _,setting in ipairs({"prompt", "off"}) do
+			helper = setting
+			for _,hidden in ipairs({foe, other}) do
+				local visible = hidden == foe and other or foe
+				foe.hidden, other.hidden = false, false
+				for _,attacker in ipairs({foe, other}) do
+					queue.outputAttackResult({}, attacker, pc, {sType="melee", sWeapon="Test"}, 10, 13)
+				end
+				assert(#waiting() == 2)
+				hidden.hidden = true
+				assert(queue.getSheetAttack(pc) == visible and not queue.getSheetAttack(pc, hidden), "the hidden attacker got in the way")
+				ActionsManagerGURPS4e.performAction(nil, pc, ActionDefense.getRoll("dodge", 11))
+				assert(unpack(getThrow(), 3) == visible, "the defense did not use the visible attacker")
+				land()
+				assert(#waiting() == 1 and DB.getValue(waiting()[1], "attacker", "") == hidden.path)
+				assert(not queue.getSheetAttack(pc))
+				queue.removePending(waiting()[1])
+			end
+		end
+	end)
+
+	case("a Cost or Gain in the air never reaches a combatant that replaced its target or its roller", function()
+		local _, land = landing()
+		local ids, changed = {}, {}
+		AbilitySequenceManager.getCombatantId = function(s) return ids[s] or s end
+		ActionInjury.isDead = function() return false end
+		PoolManager.pay = function(t) table.insert(changed, t.rActor) return true end
+		PoolManager.give = PoolManager.pay
+		for _,kind in ipairs({"cost", "gain"}) do
+			for _,replaced in ipairs({"", other.path, foe.path}) do
+				ids, changed = {}, {}
+				ActionsManager.actionDirect(foe, kind, {ActionPool.getRoll(kind, "Heal", "", "1d hp")}, {{other}})
+				ids[replaced] = "replacement"
+				land()
+				assert(#changed == (replaced == "" and 1 or 0) and (changed[1] or other) == other, kind .. " " .. replaced)
+			end
+		end
+	end)
+
+	case("the GM's manual dice resolve a defense from an NPC's sheet", function()
+		local chat, land, getThrow = landing()
+		setScope("all")
+		local function manualEntry()
+			local source, roll, target = unpack(getThrow())
+			local entry
+			entry = setmetatable({super={setData=noop, onClose=noop, processOK=function() land() entry.closeEntry() end}}, {__index=_G})
+			entry.self = entry
+			setfenv(assert(loadstring(gurpsManualEntry)), entry)()
+			entry.closeEntry = function() entry.onClose() end
+			entry.setData(roll, source, {target})
+			return entry
+		end
+		for _,defender in ipairs({other, pc}) do
+			for _,cleared in ipairs({false, true}) do
+				local waiting = attackOn(defender)
+				assert(#waiting == 1)
+				ActionsManagerGURPS4e.performAction(nil, defender, ActionDefense.getRoll("dodge", 11))
+				local entry = manualEntry()
+				if cleared then queue.removePending(waiting[1]) end
+				entry.processOK()
+				assert(#DB.getChildList(queue.getQueuePath(ActorManager.getCTNode(defender))) == 0, "the attack still waits")
+				assert(#chat == (cleared and 0 or 1), "manual dice were lost or answered a cleared attack")
+				chat[1] = nil
+			end
+		end
+	end)
+end

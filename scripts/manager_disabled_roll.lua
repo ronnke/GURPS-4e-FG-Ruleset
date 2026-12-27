@@ -50,6 +50,7 @@ end
 --
 
 local function displayNotice(rSource, rTarget, rRoll, bSecret)
+	bSecret = ActionsManagerGURPS4e.isInjuryResultPrivate(rSource, rTarget, bSecret);
 	local tLines = { ActionsManagerGURPS4e.getTargetPrefix(rTarget, bSecret) .. (rRoll.sDesc or "") };
 	local sLabel = ActionsManagerGURPS4e.getRollLabel(rRoll);
 	if sLabel ~= "" then

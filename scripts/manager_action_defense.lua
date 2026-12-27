@@ -103,6 +103,7 @@ function getEffectQuery(sType, rRoll)
 end
 
 function modRoll(rSource, rTarget, rRoll)
+	ActionsManagerGURPS4e.markHiddenParticipants(rSource, rTarget, rRoll);
 	ActionsManagerGURPS4e.markHiddenGMDice(rRoll);
 	if not rTarget and not rRoll.sPendingDefense then
 		rTarget, rRoll.sDefenseAttack = DefenseQueueManager.getSheetAttack(rSource);

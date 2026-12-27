@@ -158,7 +158,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Damage, costs and gains a player rolls from an NPC sheet reach the GM.
 - Repeated messages no longer apply the same manual cost, gain or effect charge twice. Costs with several dice rolls wait for every part.
 - Held contests recheck visibility on reconnect. An earlier offer's dice or cancellation cannot answer a new offer. Opposing rolls below effective skill 3 now show the result in chat.
-- Hidden participants keep attack and damage rolls private. A combatant added back to the tracker cannot inherit an earlier roll.
+- Hidden participants keep their rolls private, even if you hide them while the dice are rolling. That includes the opening roll of a contest against them. A combatant added back to the tracker cannot inherit an earlier attack, damage, cost or gain.
 - The GM calculates injury outcomes from the player's reported roll and effective score.
 - A failed chat message no longer stops attack or defense resolution, damage review, healing or injury follow-ups.
 - Repeated linked damage and healing results for the same step and target are ignored.
@@ -184,6 +184,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 ### Damage window
 - Quoted damage names still match effect filters and leave injury multipliers, Diffuse limits, damage pools and split DR unchanged.
 - Toxic and fatigue damage ignores the extra DR 2 of the skull and no longer blinds an eye (B398-399).
+- Fatigue damage meets the torso's DR whatever hit location is selected (B398).
 - Cutting damage causes knockback only when it fails to penetrate DR.
 - Targets without ST now take 1 yard of knockback per full multiple of HP (B378).
 - Retrying a delayed hit die ignores the old result.

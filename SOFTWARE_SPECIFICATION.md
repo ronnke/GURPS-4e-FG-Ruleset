@@ -71,7 +71,7 @@ The GM can also turn these on. Both are off by default.
 - Armor with `*` after its DR is flexible. When it stops a hit completely, the target takes blunt trauma: 1 HP for each full 5 points of crushing damage stopped, or 10 points of cutting, impaling or piercing. No wounding multiplier or vulnerability applies.
 - Double Blunt Trauma (`dbt`, B104) makes that 5 points for cutting, impaling and piercing, and gives burning and corrosion 1 HP for each full 10 points. No Blunt Trauma (`nbt`, B111) causes none.
 - Rigid armor at the same location is worn over flexible armor, so only the damage that gets past it counts. A hit that gets through the flexible armor causes no blunt trauma, even if natural DR, the skull or a `DR` effect stops the rest.
-- The skull adds DR 2. Toxic damage has no special effect on the skull or eyes, and fatigue damage ignores hit location, so both treat those as the torso. Injury over HP/10 to an eye blinds it. A limb is crippled by injury over HP/2, and a hand or foot by injury over HP/3. Injury beyond the amount needed to cripple is lost.
+- The skull adds DR 2. Toxic damage has no special effect on the skull or eyes, so it treats those as the torso but still meets the armor there. Fatigue damage ignores hit location, so it always counts as a torso hit and meets the torso's DR, whatever location is selected. Injury over HP/10 to an eye blinds it. A limb is crippled by injury over HP/2, and a hand or foot by injury over HP/3. Injury beyond the amount needed to cripple is lost.
 - Injury over HP/2 is a major wound, as is a crippling injury or a blinded eye.
 - Crushing damage, and cutting damage that fails to penetrate, knocks the target back 1 yard for each full multiple of ST − 2, or of HP for a target without ST.
 - FP and Control Points have their own damage pools and never reduce HP directly.
@@ -136,14 +136,14 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - A roll appears in chat before anything it causes, on the GM's and players' screens.
 - A disabled roll throws no dice and spends nothing.
 - A player can roll from an NPC sheet they have open. Its damage, pool changes and `on use` charges reach the GM as they do from their own PC. Another player's PC is refused.
-- Dropping or replacing a target never redirects a roll already in progress.
+- Dropping or replacing a target never redirects a roll already in progress, including a Cost or Gain used outside a sequence.
 
 ### Combat automation
 
 - Rolling damage never changes HP. The GM reviews each hit, with its location, DR and injury, and then applies or discards it.
 - An attack resolved automatically adds one summary to chat. An undefended attack is reported only there.
 - A resolved attack reports how many hits remain. Each remaining hit gets its own damage roll for every damage component, against the original defender.
-- A defense rolled from the sheet answers the oldest waiting public attack from the targeted attacker. A target is needed only when several attackers are waiting. With the GM's defense helper off, it answers the latest attack instead. Only the GM can answer for an NPC. With the helper off, public attacks on an NPC wait only while Automate Attack Resolution covers the attacker. Secret attacks and those involving a hidden combatant are answered only from the helper.
+- A defense rolled from the sheet answers the oldest waiting public attack from the targeted attacker. A target is needed only when several visible attackers are waiting. With the GM's defense helper off, it answers the latest attack instead. Turning the helper on or off also applies to attacks already waiting. Only the GM can answer for an NPC. With the helper off, public attacks on an NPC wait only while Automate Attack Resolution covers the attacker. Secret attacks and those involving a hidden combatant are answered only from the helper, even if the combatant is hidden after the attack. With the helper off, the GM can still answer from the sheet for a defender hidden after the attack, and the result stays with the GM.
 - The defender can choose a defense, choose No Defense or leave the attack waiting. With the GM's defense helper off, attacks still waiting when a turn ends close without a result.
 - A character with a consciousness roll due either rolls before the action, which is held and cancelled on failure, or after it, depending on the option. It is always after for a player whose consciousness option is Off.
 - Turning an automation option off never blocks manual play.
@@ -184,7 +184,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 
 - The GM's computer decides and applies every shared result. Anything a player's computer sends is a request that must be checked.
 - Prompts go to the active owner of the PC who acts: the defender for defenses, the attacker for damage, the responder for contests and the injured PC for injury rolls. The GM handles everyone else.
-- Secret rolls, dice tower rolls and rolls involving hidden combatants stay with the GM. Hiding a combatant also covers injury rolls it has queued or in the air.
+- Secret rolls, dice tower rolls and rolls involving hidden combatants stay with the GM. Hiding a combatant also covers its rolls already in the air and injury rolls it has queued. A roll thrown while a combatant is hidden stays with the GM even if the combatant is revealed before the dice land.
 - Follow-up rolls, costs, gains, damage and effects in a sequence belong to whoever started it. A contest's opposing roll belongs to whoever answers for the opponent.
 - When a player starts a sequence, their computer throws the dice for its follow-up rolls, costs, gains and damage as soon as each step is due. Their roll automation options do not apply. The GM's computer prepares each roll, checks the dice and applies the result. It throws the same prepared roll itself if the player disconnects or releases the PC, or if the roll is secret.
 - Closing the manual dice window for a follow-up roll stops the remaining steps.

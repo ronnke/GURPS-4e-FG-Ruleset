@@ -30,11 +30,25 @@ function onInit()
 		DB.addHandler(sAnswerPath, "onAdd", DefenseQueueManager.onPlayerDefenseResult);
 		DB.addHandler(sAnswerPath, "onUpdate", DefenseQueueManager.onPlayerDefenseResult);
 		CombatManager.setCustomDeleteCombatantHandler(DefenseQueueManager.onCombatantDeleted);
+		OptionsManager.registerCallback("PROMPTDEF", DefenseQueueManager.onHelperChanged);
 	end
 end
 
 function getQueuePath(nodeCT)
 	return DB.getPath(QUEUE_ROOT, DB.getPath(nodeCT));
+end
+
+-- The option is the GM's own, so a PC's tracker entry tells the player which waiting attack goes first
+local function updateSheetOrder(nodeCT)
+	CharManager.setValueIfChanged(nodeCT, SHEET_NEWEST_FIRST, "number", OptionsManager.isOption("PROMPTDEF", "prompt") and 0 or 1);
+end
+
+function onHelperChanged()
+	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
+		if DB.getChildCount(nodeCT, SHEET_ATTACKS) > 0 then
+			updateSheetOrder(nodeCT);
+		end
+	end
 end
 
 function onCombatantDeleted(nodeCT)
@@ -181,7 +195,7 @@ local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 	local nodePending, sKey = createPendingDefense(nodeDefender, tAttack, sAttacker, sWeapon, bPrivateDefense);
 	AttackResolutionManager.begin(tAttack, rAttacker, sDefender, bPrivateDefense, nodePending);
 	if bSheet and bPC then
-		CharManager.setValueIfChanged(nodeDefender, SHEET_NEWEST_FIRST, "number", bTracker and 0 or 1);
+		updateSheetOrder(nodeDefender);
 		DB.setValue(nodeDefender, DB.getPath(SHEET_ATTACKS, sKey), "string", tAttack.sAttacker);
 		DefensePromptManager.offer(rDefender, rAttacker, tAttack, sKey);
 	end
@@ -395,6 +409,11 @@ local function getSheetAttackers(nodeCT)
 	return tAttackers;
 end
 
+function isSheetAttackWaiting(rDefender, sKey)
+	local nodeCT = ActorManager.getCTNode(rDefender);
+	return nodeCT ~= nil and getSheetAttackers(nodeCT)[sKey] ~= nil;
+end
+
 local function isNewestFirst(nodeCT)
 	if ActorManager.isPC(nodeCT) then
 		return (DB.getValue(nodeCT, SHEET_NEWEST_FIRST, 0) == 1);
@@ -402,16 +421,21 @@ local function isNewestFirst(nodeCT)
 	return not OptionsManager.isOption("PROMPTDEF", "prompt");
 end
 
+-- The GM answers for a hidden defender from the helper, or from the sheet while the helper is off
+local function canAnswerFromSheet(nodeCT)
+	return not CombatManager.isCTHidden(nodeCT) or (Session.IsHost and not OptionsManager.isOption("PROMPTDEF", "prompt"));
+end
+
 function getSheetAttack(rDefender, rTarget)
 	local nodeCT = ActorManager.getCTNode(rDefender);
-	if not nodeCT then
+	if not nodeCT or not canAnswerFromSheet(nodeCT) then
 		return;
 	end
 	local sTarget = rTarget and ActorManager.getCTNodeName(rTarget);
 	local bNewestFirst = isNewestFirst(nodeCT);
 	local sAttacker, sKey;
 	for sName,sPath in pairs(getSheetAttackers(nodeCT)) do
-		if not sTarget or sTarget == sPath then
+		if (not sTarget or sTarget == sPath) and not CombatManager.isCTHidden(sPath) then
 			if not bNewestFirst and sAttacker and sAttacker ~= sPath then
 				return;
 			end
@@ -421,7 +445,7 @@ function getSheetAttack(rDefender, rTarget)
 		end
 	end
 	local nodeAttacker = sAttacker and DB.findNode(sAttacker);
-	if nodeAttacker and not CombatManager.isCTHidden(nodeAttacker) then
+	if nodeAttacker then
 		return rTarget or ActorManager.resolveActor(nodeAttacker), sKey;
 	end
 end

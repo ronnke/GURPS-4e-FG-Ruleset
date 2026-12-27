@@ -21,12 +21,12 @@ function newDefenseWorld()
 	}
 	Input = {isControlPressed=no,isShiftPressed=no}
 	Interface = {getString=identity}
-	OptionsManager = {isOption=no}
+	OptionsManager = {isOption=no, registerCallback=function(k,f) assert(k == "PROMPTDEF"); world.helperChanged = f end}
 	CombatDropManager = {setDragTypeDropCallback=noop}
 	WindowManagerGURPS4e.showPendingAction = noop
 	ActionInjury.isCombatant = no
 	DiceRollManager.getActorDiceSkin = noop
-	DisabledRollManager.outputNotice = noop
+	world.realNotice, DisabledRollManager.outputNotice = DisabledRollManager.outputNotice, noop
 	local records, handlers = {}, {}
 	local function path(node, ...)
 		local root = type(node) == "string" and node or node.path
@@ -88,7 +88,10 @@ function newDefenseWorld()
 		getCTNode=function(v) return v == pc and ct or v end,
 		getCTNodeName=function(v) return v and path(ActorManager.getCTNode(v)) or "" end,
 	}
-	CombatManager.isCTHidden = function(v) return v and v.hidden or false end
+	CombatManager.isCTHidden = function(v)
+		if type(v) == "string" then v = DB.findNode(v) end
+		return v and v.hidden or false
+	end
 	CombatManager.getCombatantNodes = function() return {ct, foe, other} end
 	TargetingManager = {getFullTargets=function() return world.selected end}
 	local feint = create(path(foe,"effects","id-1"))

@@ -7,7 +7,8 @@ function onInit()
 	ActionsManagerGURPS4e.registerRollHandlers("dice", ActionGeneral.modRoll, ActionGeneral.onRoll);
 end
 
-function modRoll()
+function modRoll(rSource, rTarget, rRoll)
+	ActionsManagerGURPS4e.markHiddenParticipants(rSource, rTarget, rRoll);
 	return true;
 end
 

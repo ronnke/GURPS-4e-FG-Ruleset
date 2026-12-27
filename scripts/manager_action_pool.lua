@@ -11,8 +11,10 @@ TYPE_GAIN = "gain";
 function onInit()
 	OOBManager.registerOOBMsgHandler(ActionPool.OOB_MSGTYPE_APPLYPOOL, ActionPool.handleApply);
 
-	ActionsManager.registerResultHandler(ActionPool.TYPE_COST, ActionPool.onRoll);
-	ActionsManager.registerResultHandler(ActionPool.TYPE_GAIN, ActionPool.onRoll);
+	for _,sType in ipairs({ ActionPool.TYPE_COST, ActionPool.TYPE_GAIN }) do
+		ActionsManager.registerModHandler(sType, ActionPool.modRoll);
+		ActionsManager.registerResultHandler(sType, ActionPool.onRoll);
+	end
 end
 
 function isPoolType(sType)
@@ -89,6 +91,11 @@ function performRoll(draginfo, rActor, sType, sWeapon, sMode, sText)
 	ActionsManagerGURPS4e.performAction(draginfo, rActor, rRoll);
 end
 
+function modRoll(rSource, rTarget, rRoll)
+	ActionsManagerGURPS4e.prepareCombatRoll(rSource, rTarget, rRoll);
+	return true;
+end
+
 --
 -- Results
 --
@@ -98,7 +105,7 @@ function getTotal(rRoll)
 end
 
 local function outputPoolMessage(rSource, rTarget, rRoll, nTotal)
-	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
+	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll, rTarget);
 	rMessage.text = string.format("%s%s\n%s: %s %s",
 		ActionsManagerGURPS4e.getTargetPrefix(rTarget, rMessage.secret),
 		rMessage.text,
@@ -115,7 +122,8 @@ end
 
 function onRoll(rSource, rTarget, rRoll)
 	rTarget = ActionsManagerGURPS4e.getTowerTarget(rSource, rTarget, rRoll);
-	if not AbilitySequenceManager.acceptResult(rSource, rTarget, rRoll) then
+	if not ActionsManagerGURPS4e.matchesCombatRoll(rSource, rTarget, rRoll)
+			or not AbilitySequenceManager.acceptResult(rSource, rTarget, rRoll) then
 		return;
 	end
 	local nTotal = ActionPool.getTotal(rRoll);

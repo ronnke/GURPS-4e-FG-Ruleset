@@ -36,6 +36,7 @@ function performRelativeSkillRoll(draginfo, rActor, sTargetDesc, nTarget, sAbili
 end
 
 function modRoll(rSource, rTarget, rRoll)
+	ActionsManagerGURPS4e.markHiddenParticipants(rSource, rTarget, rRoll);
 	if rRoll.bGurpsSheetRoll and not rRoll.bPreview then
 		rRoll.bGurpsSheetRoll = nil;
 		AbilitySequenceManager.prepareSheetRoll(rSource, rTarget, rRoll);
@@ -100,6 +101,10 @@ end
 
 local function outputAbilityMessage(rSource, rTarget, rRoll)
 	local rMessage, nTotal, nTarget = ActionsManagerGURPS4e.createSuccessMessage(rSource, rTarget, rRoll, rRoll.sTargetDesc or "");
+	-- The opponent may have been hidden while the dice were rolling
+	if rRoll.bGurpsContestOpening and CombatManager.isCTHidden(rRoll.sGurpsTargets) then
+		rMessage.secret = true;
+	end
 	if rRoll.sGurpsOpponent then
 		rMessage.sender = string.format("%s vs %s", ActorManager.resolveDisplayName(rSource), rRoll.sGurpsOpponent);
 	end

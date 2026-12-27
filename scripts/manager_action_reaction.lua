@@ -31,6 +31,7 @@ function getPreviewText(rActor)
 end
 
 function modRoll(rSource, rTarget, rRoll)
+	ActionsManagerGURPS4e.markHiddenParticipants(rSource, rTarget, rRoll);
 	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, { EffectManagerGURPS4e.TAG_REACTION }, { "reaction" });
 end
 
@@ -48,7 +49,7 @@ function onRoll(rSource, rTarget, rRoll)
 		return;
 	end
 
-	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
+	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll, rTarget);
 	local nTotal = ActionsManagerGURPS4e.total(rRoll);
 
 	local sDiceWork = "";
