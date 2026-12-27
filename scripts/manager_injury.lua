@@ -1193,11 +1193,17 @@ function applyToPools(rSource, rTarget, sDamageType, nInjury, sMessage, tWound)
 		tWound.tPools = tPools;
 		tWound.bIncludesInjury = tPools.HP or tPools.FP;
 	end
+	local bReported = false;
 	for _,sPool in ipairs(_tPoolOrder) do
-		if tPools[sPool] then
+		if tPools[sPool] and InjuryManager.getPoolLevels(rTarget, sPool) then
 			local nPoolInjury = tWound and ((sPool == "HP") and tWound.nHPInjury or (sPool ~= "HP") and tWound.nUncappedInjury) or nInjury;
 			InjuryManager.applyInjury(rSource, rTarget, sPool, nPoolInjury, sMessage, tWound);
+			bReported = true;
 		end
+	end
+	-- Affliction, toxic radiation and fatigue on a vehicle cost no pool
+	if not bReported then
+		InjuryManager.applyInjury(rSource, rTarget, "HP", 0, sMessage, tWound);
 	end
 end
 

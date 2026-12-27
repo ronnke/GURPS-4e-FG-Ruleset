@@ -1205,6 +1205,23 @@ end
 DB.deleteChildren(ogre, "effects")
 print("PASS damage reduced by an effect on the target keeps its minimum of 1, or 0 for crushing (B378)")
 
+local present, output, results = RollPresentationManager.present, ActionsManagerGURPS4e.outputInjuryResult, nil
+RollPresentationManager.present = function(_, fn, ...) return fn(...) end
+ActionsManagerGURPS4e.outputInjuryResult = function(_, _, data) table.insert(results, data.sPool .. " " .. data.nDelta) end
+fill(ogre, {injury=0, ["combat.dr"]="9"})
+local truck = add("vehicle", {name="Truck", sthp="50", dr="0"})
+for _,case in ipairs({
+	{ogre, "cr", "HP 0"}, {ogre, "aff", "HP 0"}, {ogre, "tox rad", "HP 0"}, {ogre, "fat", "FP 0"}, {ogre, "cr fat", "HP 0, FP 0"}, {ogre, "aff inc", "HP 0"},
+	{truck, "cr", "HP 5"}, {truck, "fat", "HP 0"}, {truck, "fat inc", "HP 1"}, {truck, "cr fat", "HP 5"},
+}) do
+	results = {}
+	InjuryManager.applyDamageEntry(queue(case[1], 5, case[2]))
+	assert(table.concat(results, ", ") == case[3], case[2] .. " reported " .. table.concat(results, ", "))
+	assert(DB.getChildCount(case[1], "damage") == 0)
+end
+RollPresentationManager.present, ActionsManagerGURPS4e.outputInjuryResult = present, output
+print("PASS a hit that cannot hurt the target still reports its result")
+
 --
 -- Campaigns saved by older versions
 --
