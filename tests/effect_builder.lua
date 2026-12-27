@@ -41,6 +41,19 @@ ward.tExcept = { "torso" }
 assert(rebuild(ward) == "DR(!torso): [MOS]")
 print("PASS roll margins in brackets are amounts, not filter words")
 
+case("an edited part keeps bracket values beside other numbers and in formulas", function()
+	for _,case in ipairs({
+		{ "ATK: [MOS] +2", "add", "[MOS] +2" }, { "ATK: +2 [MOS]", "add", "+2 [MOS]" }, { "DMG: [ST/5] +1d", "add", "[ST/5] +1d" }, { "DR: 2 [ST/5]", "add", "2 [ST/5]" },
+		{ "ATK: -[MOS]", "add", "-[MOS]" }, { "DR: {_([ST]+[HT])/2_} +1", "add", "{_([ST]+[HT])/2_} +1" },
+		{ "MOVE: =[MOVE/2]", "set", "[MOVE/2]" }, { "ATK: =[DX]-2", "set", "[DX]-2" }, { "MOVE: =[MOVE]/2 [up]", "set", "[MOVE]/2" },
+		{ "DMG: /[ST/5] [nearest]", "divide", "[ST/5]" }, { "ATK(melee): [MOS] +2 IF Prone", "add", "[MOS] +2", "melee" },
+	}) do
+		local tPart = expectModifier(unpack(case, 1, 4))
+		assert(rebuild(tPart) == case[1], case[1] .. " became " .. rebuild(tPart))
+	end
+	assert(builder.describePart(part("DR: 2 [ST/5]")):find("2 [ST/5]", 1, true), builder.describePart(part("DR: 2 [ST/5]")))
+end)
+
 for _,case in ipairs({
 	{ "DEF(parry): =Karate/2+3", "Karate/2+3", "parry" },
 	{ "DEF(parry): =Karate", "Karate", "parry" },

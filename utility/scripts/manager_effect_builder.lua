@@ -396,32 +396,21 @@ local function parseAmount(tComp)
 	return tPart;
 end
 
-local function isScoreAmount(s)
-	if s:find("{_", 1, true) then
-		return s:match("{_[^_]+_}") ~= nil;
-	end
-	return EffectAmountManager.hasBracketScore(s) or EffectAmountManager.isMarginTag(s:match("%[.*"));
-end
+local _tOperatorAmounts = { ["x"] = AMOUNT_MULTIPLY, ["*"] = AMOUNT_MULTIPLY, ["/"] = AMOUNT_DIVIDE, ["="] = AMOUNT_SET };
 
-local function parseScoreModifier(sPhrase)
-	local sTag, sAmount, sRound = sPhrase:match("^(@?%w+:)%s*([^%s=]%S*)(.*)$");
-	if not sAmount or not isScoreAmount(sAmount) then
-		return nil;
-	end
-	local tPart = parseAmount(EffectManagerGURPS4e.parseEffectCompSimple(sTag .. sRound));
-	local sOp, sValue = sAmount:match("^([xX%*/])(.+)$");
-	if sOp then
-		tPart.sAmount = (sOp == "/") and AMOUNT_DIVIDE or AMOUNT_MULTIPLY;
-	end
-	tPart.sValue = sValue or sAmount;
-	return tPart;
-end
-
-local function parsePerDice(tComp)
+-- Damage per die and values in square brackets keep their text
+local function parseTextAmount(tComp)
 	local sValue = tComp.sAmount:gsub("%s*(%b[])", function(sTag)
 		return EffectAmountManager.isRoundingTag(sTag) and "" or nil;
 	end);
-	return { sKind = PART_MODIFIER, sTag = tComp.type, sAmount = AMOUNT_ADD, sValue = sValue, sRound = tComp.sRound or "" };
+	local sOperator, sOperand = sValue:match("^([xX%*/=])%s*(.+)$");
+	return {
+		sKind = PART_MODIFIER,
+		sTag = tComp.type,
+		sAmount = sOperator and _tOperatorAmounts[sOperator:lower()] or AMOUNT_ADD,
+		sValue = sOperand or sValue,
+		sRound = tComp.sRound or "",
+	};
 end
 
 local function parseCheck(sText, sJoin)
@@ -452,11 +441,10 @@ local function parseModifier(tComp)
 	local tPart;
 	if tComp.sTiming then
 		tPart = parseAction(tComp);
-	elseif tComp.tPerDice then
-		tPart = parsePerDice(tComp);
+	elseif tComp.tPerDice or tComp.bUnresolved then
+		tPart = parseTextAmount(tComp);
 	else
-		local sPlain = string.format("%s: %s", tComp.type, tComp.sAmount);
-		tPart = parseScoreModifier(sPlain) or parseAmount(EffectManagerGURPS4e.parseEffectCompSimple(sPlain));
+		tPart = parseAmount(tComp);
 	end
 	if not setGroups(tPart, tComp.tGroups) then
 		return nil;
