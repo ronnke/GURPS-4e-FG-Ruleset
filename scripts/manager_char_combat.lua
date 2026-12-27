@@ -593,39 +593,54 @@ local function getModesST(sItemST, nFirst, nLast)
 	return table.concat(tModesST, "|");
 end
 
-local function getItemModeLevel(nodeItemMode)
-	return StringManagerGURPS4e.toNumber(DB.getValue(nodeItemMode, "level", nil) or DB.getValue(nodeItemMode, "Level", nil), 0);
-end
-
-local function getItemModeSkill(nodeItemMode, tItemSkill, sItemSkill, nMode)
-	local sSkill = DB.getValue(nodeItemMode, "skill", "");
-	if sSkill == "" then
-		sSkill = StringManager.trim(tItemSkill[nMode] or sItemSkill);
-	end
-	return sSkill;
-end
-
-local function getNamedModes(tItemModes)
-	local tNamed = {};
-	for _,nodeItemMode in ipairs(tItemModes) do
-		if DB.getValue(nodeItemMode, "modename", "") ~= "" then
-			table.insert(tNamed, nodeItemMode);
-		end
-	end
-	return tNamed;
-end
-
 -- An item without a mode list holds the values of all its modes in each field, separated by |
 local function getFieldModes(nodeItem, tFields)
 	local tModes = {};
 	for i = 1, math.max(1, #StringManager.split(DB.getValue(nodeItem, "damage", ""), "|")) do
-		tModes[i] = {};
+		local tMode = { level = 0 };
 		for _,sField in ipairs(tFields) do
 			local sValue = DB.getValue(nodeItem, sField, "");
-			tModes[i][sField] = StringManager.trim(StringManager.split(sValue, "|")[i] or sValue);
+			tMode[sField] = StringManager.trim(StringManager.split(sValue, "|")[i] or sValue);
+		end
+		tMode.name = getModeName(tMode.damage);
+		tModes[i] = tMode;
+	end
+	return tModes;
+end
+
+local function getNamedModes(nodeItem, tItemModes, tFields)
+	local sItemSkill = DB.getValue(nodeItem, "skill", "");
+	local tItemSkill = StringManager.split(sItemSkill, "|");
+	local tModes = {};
+	for _,nodeItemMode in ipairs(tItemModes) do
+		local tMode = { name = DB.getValue(nodeItemMode, "modename", "") };
+		if tMode.name ~= "" then
+			for _,sField in ipairs(tFields) do
+				tMode[sField] = DB.getValue(nodeItemMode, sField, "");
+			end
+			if tMode.skill == "" then
+				tMode.skill = StringManager.trim(tItemSkill[#tModes + 1] or sItemSkill);
+			end
+			tMode.level = StringManagerGURPS4e.toNumber(DB.getValue(nodeItemMode, "level", nil) or DB.getValue(nodeItemMode, "Level", nil), 0);
+			table.insert(tModes, tMode);
 		end
 	end
 	return tModes;
+end
+
+local function addMode(nodeActor, nodeModeList, tMode, nWeaponST)
+	local nodeMode = DB.createChild(nodeModeList);
+	DB.setValue(nodeMode, "name", "string", tMode.name);
+	DB.setValue(nodeMode, "skill", "string", tMode.skill);
+	DB.setValue(nodeMode, "level", "number", tMode.level);
+	if nWeaponST > 0 then
+		DB.setValue(nodeMode, "rangest", "number", nWeaponST);
+	end
+	DB.setValue(nodeMode, "basedamage", "string", tMode.damage);
+	DB.setValue(nodeMode, "damage", "string", tMode.damage);
+	updateModeDamage(nodeMode, nodeActor);
+	updateModeLevel(nodeMode, nodeActor);
+	return nodeMode;
 end
 
 function addDefenseEntry(nodeActor, nodeItem, bPC)
@@ -650,97 +665,22 @@ function addMeleeEntry(nodeActor, nodeItem, bPC)
 	DB.setValue(nodeEntry, "tl", "string", DB.getValue(nodeItem, "tl", ""));
 
 	local nodeModeList = DB.createChild(nodeEntry, "meleemodelist");
-	local function addMode(sName, sDamage, sReach, sParry, nLevel, sSkill)
-		local nodeMode = DB.createChild(nodeModeList);
-		DB.setValue(nodeMode, "name", "string", (sName ~= "") and sName or getModeName(sDamage));
-		DB.setValue(nodeMode, "skill", "string", sSkill);
-		DB.setValue(nodeMode, "level", "number", nLevel);
-		DB.setValue(nodeMode, "basedamage", "string", sDamage);
-		DB.setValue(nodeMode, "damage", "string", sDamage);
-		updateModeDamage(nodeMode, nodeActor);
-		DB.setValue(nodeMode, "reach", "string", sReach);
-		DB.setValue(nodeMode, "parry", "string", StringManager.trim(sParry));
-		updateModeLevel(nodeMode, nodeActor);
+	local tFields = { "skill", "damage", "reach", "parry" };
+	local tItemModes = DB.getChildList(nodeItem, "meleemodelist");
+	local tModes;
+	if #tItemModes == 0 then
+		tModes = getFieldModes(nodeItem, tFields);
+	else
+		tModes = getNamedModes(nodeItem, tItemModes, tFields);
+		DB.setValue(nodeEntry, "st", "string", getModesST(DB.getValue(nodeItem, "st", ""), 1, #tModes));
 	end
 
-	local tItemModes = DB.getChildList(nodeItem, "meleemodelist");
-	if #tItemModes == 0 then
-		for _,tMode in ipairs(getFieldModes(nodeItem, { "damage", "reach", "parry", "skill" })) do
-			addMode("", tMode.damage, tMode.reach, tMode.parry, 0, tMode.skill);
-		end
-	else
-		local sItemSkill = DB.getValue(nodeItem, "skill", "");
-		local tItemSkill = StringManager.split(sItemSkill, "|");
-		local tNamedModes = getNamedModes(tItemModes);
-		for i,nodeItemMode in ipairs(tNamedModes) do
-			addMode(DB.getValue(nodeItemMode, "modename", ""), DB.getValue(nodeItemMode, "damage", ""), DB.getValue(nodeItemMode, "reach", ""),
-					DB.getValue(nodeItemMode, "parry", ""), getItemModeLevel(nodeItemMode), getItemModeSkill(nodeItemMode, tItemSkill, sItemSkill, i));
-		end
-		DB.setValue(nodeEntry, "st", "string", getModesST(DB.getValue(nodeItem, "st", ""), 1, #tNamedModes));
+	for _,tMode in ipairs(tModes) do
+		local nodeMode = addMode(nodeActor, nodeModeList, tMode, 0);
+		DB.setValue(nodeMode, "reach", "string", tMode.reach);
+		DB.setValue(nodeMode, "parry", "string", StringManager.trim(tMode.parry));
 	end
 	return true;
-end
-
-local function getFieldRangedModes(nodeItem)
-	local tModes = {};
-	for _,tMode in ipairs(getFieldModes(nodeItem, { "damage", "acc", "range", "rof", "shots", "rcl", "skill" })) do
-		table.insert(tModes, {
-			sName = getModeName(tMode.damage),
-			sSkill = tMode.skill,
-			nLevel = 0,
-			sDamage = tMode.damage,
-			sAcc = tMode.acc,
-			sRange = tMode.range,
-			sRoF = tMode.rof,
-			sShots = tMode.shots,
-			sRcl = tMode.rcl,
-		});
-	end
-	return tModes;
-end
-
-local function getNamedRangedModes(nodeItem, tNamedModes)
-	local sItemSkill = DB.getValue(nodeItem, "skill", "");
-	local tItemSkill = StringManager.split(sItemSkill, "|");
-	local tModes = {};
-	for i,nodeItemMode in ipairs(tNamedModes) do
-		table.insert(tModes, {
-			sName = DB.getValue(nodeItemMode, "modename", ""),
-			sSkill = getItemModeSkill(nodeItemMode, tItemSkill, sItemSkill, i),
-			nLevel = getItemModeLevel(nodeItemMode),
-			sDamage = DB.getValue(nodeItemMode, "damage", ""),
-			sAcc = tostring(DB.getValue(nodeItemMode, "acc", "0")),
-			sRange = DB.getValue(nodeItemMode, "range", ""),
-			sRoF = DB.getValue(nodeItemMode, "rof", ""),
-			sShots = DB.getValue(nodeItemMode, "shots", ""),
-			sRcl = DB.getValue(nodeItemMode, "rcl", ""),
-		});
-	end
-	return tModes;
-end
-
--- Returns the bonus from an Acc such as 5+2
-local function addRangedMode(nodeActor, nodeModeList, nWeaponST, tMode)
-	local sBaseAcc, sBonusAcc = tMode.sAcc:match("^([^%+]*)%+([^%+]*)");
-	local nRangeST = (nWeaponST > 0) and nWeaponST or DB.getValue(nodeActor, "attributes.strength", 0);
-	local nodeMode = DB.createChild(nodeModeList);
-	DB.setValue(nodeMode, "name", "string", tMode.sName);
-	DB.setValue(nodeMode, "skill", "string", tMode.sSkill);
-	DB.setValue(nodeMode, "level", "number", tMode.nLevel);
-	if nWeaponST > 0 then
-		DB.setValue(nodeMode, "rangest", "number", nWeaponST);
-	end
-	DB.setValue(nodeMode, "basedamage", "string", tMode.sDamage);
-	DB.setValue(nodeMode, "damage", "string", tMode.sDamage);
-	updateModeDamage(nodeMode, nodeActor);
-	DB.setValue(nodeMode, "acc", "number", StringManagerGURPS4e.toNumber(sBaseAcc or tMode.sAcc, 0));
-	DB.setValue(nodeMode, "baserange", "string", tMode.sRange);
-	DB.setValue(nodeMode, "range", "string", CharCombatManager.getRangeForST(nRangeST, tMode.sRange));
-	DB.setValue(nodeMode, "rof", "string", tMode.sRoF);
-	DB.setValue(nodeMode, "shots", "string", tMode.sShots);
-	DB.setValue(nodeMode, "rcl", "number", StringManagerGURPS4e.toNumber(tMode.sRcl, 0));
-	updateModeLevel(nodeMode, nodeActor);
-	return sBonusAcc;
 end
 
 function addRangedEntry(nodeActor, nodeItem, bPC)
@@ -754,22 +694,32 @@ function addRangedEntry(nodeActor, nodeItem, bPC)
 	DB.setValue(nodeEntry, "tl", "string", DB.getValue(nodeItem, "tl", ""));
 
 	local nodeModeList = DB.createChild(nodeEntry, "rangedmodelist");
-	local nWeaponST = StringManagerGURPS4e.toNumber(DB.getValue(nodeItem, "weaponst", ""), 0);
+	local tFields = { "skill", "damage", "acc", "range", "rof", "shots", "rcl" };
 	local tItemModes = DB.getChildList(nodeItem, "rangedmodelist");
 	local tModes;
 	if #tItemModes == 0 then
-		tModes = getFieldRangedModes(nodeItem);
+		tModes = getFieldModes(nodeItem, tFields);
 	else
-		tModes = getNamedRangedModes(nodeItem, getNamedModes(tItemModes));
+		tModes = getNamedModes(nodeItem, tItemModes, tFields);
 		local sItemST = DB.getValue(nodeItem, "st", "");
 		local nValues = #StringManager.splitByPattern(sItemST, "|", false, true);
 		DB.setValue(nodeEntry, "st", "string", getModesST(sItemST, nValues - #tModes + 1, nValues));
 	end
 
+	local nWeaponST = StringManagerGURPS4e.toNumber(DB.getValue(nodeItem, "weaponst", ""), 0);
+	local nRangeST = (nWeaponST > 0) and nWeaponST or DB.getValue(nodeActor, "attributes.strength", 0);
 	local sBonusAcc;
 	for _,tMode in ipairs(tModes) do
-		local sModeBonusAcc = addRangedMode(nodeActor, nodeModeList, nWeaponST, tMode);
+		-- The Acc of a scoped weapon has a bonus, such as 5+2
+		local sBaseAcc, sModeBonusAcc = tostring(tMode.acc):match("^([^%+]*)%+([^%+]*)");
 		sBonusAcc = sBonusAcc or sModeBonusAcc;
+		local nodeMode = addMode(nodeActor, nodeModeList, tMode, nWeaponST);
+		DB.setValue(nodeMode, "acc", "number", StringManagerGURPS4e.toNumber(sBaseAcc or tMode.acc, 0));
+		DB.setValue(nodeMode, "baserange", "string", tMode.range);
+		DB.setValue(nodeMode, "range", "string", CharCombatManager.getRangeForST(nRangeST, tMode.range));
+		DB.setValue(nodeMode, "rof", "string", tMode.rof);
+		DB.setValue(nodeMode, "shots", "string", tMode.shots);
+		DB.setValue(nodeMode, "rcl", "number", StringManagerGURPS4e.toNumber(tMode.rcl, 0));
 	end
 	if sBonusAcc then
 		local nodeModifier = DB.createChild(DB.createChild(nodeEntry, "modifierlist"));
