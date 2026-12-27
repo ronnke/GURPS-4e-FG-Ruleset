@@ -97,7 +97,7 @@ with ZipFile(args.core) as core:
     core_records = [(name, core.read(managers[name]), managers[name]) for name in (
         "LibraryData", "RecordDataManager", "RecordIndexViewManager", "RecordShareManager", "ListManager")]
     core_tracker = [(name, core.read(managers[name]), managers[name]) for name in (
-        "ActorCommonManager", "CharEncumbranceManager", "CombatRecordManager", "EffectIndexManager")]
+        "ActorCommonManager", "CharEncumbranceManager", "CombatRecordManager", "EffectIndexManager", "RecordManager")]
     core_number = [core.read(f"common/scripts/{name}.lua") for name in ("number", "number_crosslink")]
     core_ct_effect = core.read("ct/scripts/ct_effect.lua")
     core_presets = core.read("utility/scripts/effectlist_presets.lua")

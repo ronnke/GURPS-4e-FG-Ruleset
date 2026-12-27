@@ -1114,6 +1114,18 @@ case("a copy of an NPC or vehicle has its own Move without the original's effect
 	expect(copy("vehicle", van), {move="4/30", basemove="4/30"})
 end)
 
+case("an NPC or vehicle dragged from the tracker into its list keeps its own Move", function()
+	for kind,field in pairs({npc="attributes.move", vehicle="move"}) do
+		local other = add(kind, {name="Slowpoke", [field]="6"})
+		addEffect(other, {sName="Slowed; MOVE: -2"})
+		expect(other, {[field]="4"})
+		local record = DB.createChild(DB.createNode(kind))
+		DB.copyNode(other, record)
+		RecordManager.onRecordAddEvent(kind, record)
+		expect(record, {[field]="6"})
+	end
+end)
+
 case("a Global Effect on Move also applies to combatants added later", function()
 	local _, _, _, npc = newTracker()
 	fill(DB.createChild(DB.createNode(CombatManager.CT_EFFECT_PARENT)), {label="Mud; MOVE: /2", isactive=1})

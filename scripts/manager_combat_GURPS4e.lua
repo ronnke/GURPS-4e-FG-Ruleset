@@ -34,6 +34,8 @@ function onInit()
 	CombatRecordManager.setRecordTypePostAddCallback("charsheet", CombatManagerGURPS4e.onPCPostAdd);
 	CombatRecordManager.setRecordTypePostAddCallback("npc", CombatManagerGURPS4e.onNPCPostAdd);
 	CombatRecordManager.setRecordTypePostAddCallback("vehicle", CombatManagerGURPS4e.onVehiclePostAdd);
+	RecordManager.setRecordAddCallback("npc", CombatManagerGURPS4e.onNPCRecordAdd);
+	RecordManager.setRecordAddCallback("vehicle", CombatManagerGURPS4e.onVehicleRecordAdd);
 
 	CombatManagerGURPS4e.initTurnOrderSync();
 	CombatManagerGURPS4e.initSizeSync();
@@ -483,6 +485,21 @@ local function setNewMove(tCustom, sField, sDefault)
 	end
 	DB.setValue(tCustom.nodeCT, "basemove", "string", sMove);
 	ActorManagerGURPS4e.updateEffectMove(tCustom.nodeCT);
+end
+
+local function removeEffectMove(nodeRecord, sField)
+	if DB.getValue(nodeRecord, "moveeffects", 0) == 1 then
+		DB.setValue(nodeRecord, "moveeffects", "number", 0);
+		DB.setValue(nodeRecord, sField, "string", DB.getValue(nodeRecord, "basemove", ""));
+	end
+end
+
+function onNPCRecordAdd(nodeRecord)
+	removeEffectMove(nodeRecord, "attributes.move");
+end
+
+function onVehicleRecordAdd(nodeRecord)
+	removeEffectMove(nodeRecord, "move");
 end
 
 function onNPCPostAdd(tCustom)
