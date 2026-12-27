@@ -12,6 +12,10 @@ DEATH_MULTIPLE = 5;
 DESTROYED_MULTIPLE = 10;
 SHOCK_MAX = 4;
 
+function onInit()
+	GameManager.addEventFunction("onEffectDelayedUpdateComplete", InjuryManager.onEffectsReady);
+end
+
 function onTabletopInit()
 	if not Session.IsHost then
 		return;
@@ -1289,6 +1293,7 @@ local _tPools = {
 };
 local _tFieldPools = { hitpoints = "HP", injury = "HP", fatiguepoints = "FP", fatigue = "FP" };
 local _tPoolWrite;
+local _tWaitingPools = {};
 
 local function hasPool(rActor, sPool)
 	if not _tPools[sPool] then
@@ -1405,6 +1410,30 @@ function addFatigue(rActor, nAmount)
 	end
 end
 
+local function updatePoolConditions(rActor, sPool)
+	if EffectManager.isDelayedUpdate() then
+		table.insert(_tWaitingPools, { rActor = rActor, sPool = sPool });
+		return;
+	end
+	ActorManagerGURPS4e.updateHalfMoveDodge(rActor);
+	if sPool == "FP" then
+		ActorManagerGURPS4e.updateLowFatigue(rActor);
+	else
+		ActionInjury.onHitPointsChanged(rActor);
+	end
+end
+
+function onEffectsReady()
+	if EffectManager.isDelayedUpdate() then
+		return;
+	end
+	local tWaiting = _tWaitingPools;
+	_tWaitingPools = {};
+	for _,tPool in ipairs(tWaiting) do
+		updatePoolConditions(tPool.rActor, tPool.sPool);
+	end
+end
+
 function updatePool(v, sPool)
 	local rActor = ActorManager.resolveActor(v);
 	if not hasPool(rActor, sPool) then
@@ -1416,13 +1445,7 @@ function updatePool(v, sPool)
 	local nLost = math.max(GameManager.getRecordFieldValue(rActor, tPool.sLost, 0), 0);
 	setPoolField(rActor, tPool.sCurrent, "number", nMax - nLost);
 	setPoolField(rActor, tPool.sStatus, "string", getPoolThreshold(rActor, sPool));
-
-	ActorManagerGURPS4e.updateHalfMoveDodge(rActor);
-	if sPool == "FP" then
-		ActorManagerGURPS4e.updateLowFatigue(rActor);
-	else
-		ActionInjury.onHitPointsChanged(rActor);
-	end
+	updatePoolConditions(rActor, sPool);
 end
 
 function updatePools(v)

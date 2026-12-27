@@ -171,7 +171,7 @@ newDatabase()
 DB.getRulesetVersion = function() end
 for _,manager in ipairs({
 	ActorManager, ActorCommonManager, CombatManager, EffectManager, EffectQueryManager, EffectVarManager, ActorEffectManager, CombatRecordManager,
-	EffectManagerGURPS4e, ActorManagerGURPS4e, CombatManagerGURPS4e, VersionManagerGURPS4e, CharEncumbranceManagerGURPS4e, CharManager, ActionInjury,
+	EffectManagerGURPS4e, ActorManagerGURPS4e, CombatManagerGURPS4e, InjuryManager, VersionManagerGURPS4e, CharEncumbranceManagerGURPS4e, CharManager, ActionInjury,
 }) do manager.onInit() end
 CombatManager.initTrackers()
 scriptHandlers = handlers
@@ -677,6 +677,40 @@ for _,case in ipairs({
 	assert(table.concat(rolls, " ") == StringManager.trim(string.rep(ActionInjury.KIND_DEATH .. "0 ", case[3])), case[2] .. " HP: " .. table.concat(rolls, " "))
 end
 print("PASS an injury causes Shock, a death roll at each multiple of HP below zero, then death and destruction")
+
+do
+	Comm = {addChatMessage = noop, deliverChatMessage = noop, deliverOOBMessage = noop}
+	ActionsManagerGURPS4e.outputInjuryResult = noop
+	InjuryRollPendingManager.removePendingKind, InjuryRollQueueManager.forgetThrows = noop, noop
+	local dead, waking = "Dead", ActionInjury.EFFECT_CONSCIOUSNESS
+	for _,case in ipairs({
+		-- pool, points lost of 12 HP and 10 FP, whether the gain comes first, then the conditions before and after the turn starts
+		{"fatigue", 7, true, {[halfMove]=1, [fatigued]=1}}, {"fatigue", 6, false, {[halfMove]=0, [fatigued]=0}},
+		{"injury", 9, true, {[halfMove]=1}}, {"injury", 8, false, {[halfMove]=0}},
+		{"injury", 72, true, {[dead]=1, [halfMove]=1}}, {"injury", 71, false, {[dead]=0, [halfMove]=1}}, {"injury", 12, true, {[waking]=1, [halfMove]=1}},
+	}) do
+		local pool = case[1] == "fatigue" and "fp" or "hp"
+		fill(hero, {["attributes.hitpoints"]=12, ["attributes.fatiguepoints"]=10, ["attributes.injury"]=0, ["attributes.fatigue"]=0})
+		DB.deleteChildren(pc, "effects")
+		fill(hero, {["attributes." .. case[1]]=case[2]})
+		if case[4][waking] then EffectManager.addEffectByTable(pc, {sName=waking, sApply="action", bSkipAnnounce=true}) end
+		local parts = {"Second Wind; GAIN: 1 " .. pool .. " on turn", "Costly Shield; COST: 1 " .. pool .. " on turn"}
+		for i = 1,2 do EffectManager.addEffectByTable(pc, {sName=parts[case[3] and i or 3 - i], bSkipAnnounce=true}) end
+		for turn = 0,2 do
+			if turn > 0 then
+				-- As EffectManager.processActorEffects does
+				EffectManager.startDelayedUpdates()
+				EffectOngoingManager.applyOngoingEffects(ActorManager.resolveActor(pc))
+				EffectManager.endDelayedUpdates()
+			end
+			expect(hero, {["attributes." .. case[1]]=case[2]})
+			for name,count in pairs(case[4]) do
+				assert(#effects(pc, name) == count, string.format("%s %d, turn %d: %d %s, expected %d", case[1], case[2], turn, #effects(pc, name), name, count))
+			end
+		end
+	end
+	print("PASS a gain and a cost at one turn start leave the automatic conditions matching HP and FP")
+end
 
 --
 -- Campaigns saved by older versions

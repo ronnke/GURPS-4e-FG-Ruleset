@@ -278,6 +278,7 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 - Names in a roll's descriptors go in `tNames`. A name left among the plain descriptors can match a keyword.
 - Keep the matched effects and `on use` parts locally under `sGurpsEffectUse` while the dice are pending. Discard them on cancellation. After the roll reaches chat, take the record once, skip deleted or replaced effects, and apply charges before expiry can delete the effect. A transferred contest keeps its original record.
 - Every pending record also holds its limited uses in `EffectUseManager`, so no other roll on any computer can take them. The holds are in memory only. `registerRollHandlers` releases whatever a result handler leaves unspent. Code that drops a prepared roll before its dice land must call `discardRollUses`, or the effect stays reserved until the campaign reloads.
+- While CoreRPG delays updates, as it does at the start of a turn, added and removed effects only land at the end. `InjuryManager` therefore waits for `onEffectDelayedUpdateComplete` before it compares automatic conditions with HP and FP.
 - Costs with dice wait for each part once. Only the current attempt can fill a pending hit die after a retry.
 - Never move or renumber damage rows. Waiting effect dice refer to their paths.
 - Apply uses the values from that click, never an earlier preview.
