@@ -333,6 +333,17 @@ case("a condition that nothing can check is reported, and a part that ends with 
 	end
 end)
 
+case("a VULN or DMGRED that cannot change injury is reported", function()
+	for label,mistakes in pairs({
+		["VULN(cut): /2"]=1, ["VULN: x1"]=1, ["VULN: 0"]=1, ["DMGRED: x2"]=1, ["DMGRED: 1"]=1, ["DMGRED: -2"]=1,
+		["VULN(cut): x2"]=0, ["VULN: x1.5 [up]"]=0, ["VULN: 2"]=0, ["VULN: [MOS]"]=0, ["DMGRED: /2"]=0, ["DMGRED: x0.5"]=0, ["DMGRED: 2"]=0, ["DEF: /2"]=0,
+	}) do
+		reset()
+		add(hero, "Odd; " .. label)
+		assert(#chat == mistakes, label)
+	end
+end)
+
 case("a name in a condition can be in quotes", function()
 	reset()
 	put(foe, "Blessed; Prone")

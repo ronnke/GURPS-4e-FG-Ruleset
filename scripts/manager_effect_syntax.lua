@@ -569,6 +569,18 @@ local function checkAmount(tPart, tCompData)
 	return getError("text", tCompData.remainder[1]);
 end
 
+local function getFactorError(tCompData)
+	local sFactorOp = (EffectManagerGURPS4e.getTagRules(tCompData.type) or {}).sFactorOp;
+	if not sFactorOp or tCompData.bUnresolved then
+		return nil;
+	end
+	local nFactor = tCompData.nMult or tCompData.mod;
+	if tCompData.nMult and (sFactorOp == "/") then
+		nFactor = 1 / nFactor;
+	end
+	return (nFactor <= 1) and getError("factor", tCompData.type) or nil;
+end
+
 -- A part with one of these mistakes keeps its tag, so the Effect Builder can still take it apart
 local function getRuleError(tCompData)
 	if tCompData.tCondition then
@@ -576,6 +588,7 @@ local function getRuleError(tCompData)
 	elseif _tConditionalTags[tCompData.type] then
 		return getConditionError(tCompData);
 	end
+	return getFactorError(tCompData);
 end
 
 function completePart(tPart, tCompData, fnParse)

@@ -859,9 +859,6 @@ local function addModifierWarnings(tWarnings, tPart, tModel, tTags, bApplied, sA
 	if (tPart.sSelf == SELF_ONLY) and not EffectSyntaxManager.hasOtherCombatant(tPart.sTag) then
 		addWarning(tWarnings, "effect_builder_warn_self", tPart.sTag);
 	end
-	if tRules.sFactorOp and ((tonumber(sValue) or math.huge) <= 1) then
-		addWarning(tWarnings, "effect_builder_warn_factor", tPart.sTag);
-	end
 	if bApplied and EffectAmountManager.hasBracketScore(sValue) then
 		addWarning(tWarnings, "effect_builder_warn_brackets", tPart.sTag);
 	end
