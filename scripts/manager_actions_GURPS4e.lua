@@ -948,8 +948,8 @@ function isMixedFriendlyResult(rSource, rTarget)
 		and ActorManager.isFaction(rSource, "friend") ~= ActorManager.isFaction(rTarget, "friend");
 end
 
-function outputResultSummary(sSender, sText, bPublic, sPlayerText)
-	local rMessage = { font = "chat_record_share", icon = "action_notice", sender = sSender, text = sText, secret = not bPublic };
+function outputResultSummary(sSender, sText, bPublic, sPlayerText, sIcon)
+	local rMessage = { font = "chat_record_share", icon = sIcon or "action_notice", sender = sSender, text = sText, secret = not bPublic };
 	if bPublic then
 		Comm.deliverChatMessage(rMessage);
 		return;

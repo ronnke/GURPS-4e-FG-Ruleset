@@ -9,7 +9,7 @@ Interface.getString = function(k) return defenseStrings[k] or k end
 Comm.deliverChatMessage = function(msg,user)
 	if world.isDefenseRequest(msg.text) then return end
 	assert(user==nil or user=="")
-	assert(Session.IsHost and msg.secret==(user=="") and msg.font=="chat_record_share" and msg.icon=="action_notice")
+	assert(Session.IsHost and msg.secret==(user=="") and msg.font=="chat_record_share")
 	assert(not msg.dice and not msg.type and msg.sender=="Orc ► Knight")
 	table.insert(results,msg)
 end
@@ -23,6 +23,7 @@ local function checkChat(private, text, hits)
 	local msg = assert(table.remove(results,1))
 	local header = "[ATTACK] Test (Strike)" .. (hits and (" ["..hits.." hits]") or "")
 	assert(#results==0 and msg.secret==private and msg.text==header.."\n"..text,msg.text)
+	assert(msg.icon==(text:find("Hit! ]",1,true) and "action_hit" or "action_miss"),msg.icon)
 end
 
 case("each GM resolution reports both checks once", function()
