@@ -125,7 +125,6 @@
 
 			<label_list_content_number_right name="label_points">
 				<anchored width="40" />
-				<center />
 				<static textres="char_label_traits_points" />
 			</label_list_content_number_right>
 			<spacer_list_content_button_label_right name="spacer_actions" />
@@ -229,7 +228,6 @@
 			<button_sheet_actions name="iactions" />
 
 			<string_listitem_center name="name">
-				<delaykeyupdate />
 				<tabtarget next="points" />
 			</string_listitem_center>
 

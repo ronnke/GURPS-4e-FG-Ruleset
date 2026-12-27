@@ -7,9 +7,6 @@
 
 <root>
 	<windowclass name="ct_entry" merge="join">
-		<sizelimits>
-			<minimum height="40" />
-		</sizelimits>
 		<script file="ct/scripts/ct_entry.lua" />
 		<sheetdata>
 			<hs name="status" />

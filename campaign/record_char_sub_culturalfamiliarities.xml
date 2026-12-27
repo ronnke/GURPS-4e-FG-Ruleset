@@ -25,7 +25,6 @@
 
 			<label_list_content_number_right name="label_points">
 				<anchored width="25" />
-				<center />
 				<static textres="char_label_culturalfamiliarities_points" />
 			</label_list_content_number_right>
 

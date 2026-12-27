@@ -39,12 +39,10 @@
 
 			<label_list_content_number_right name="label_points">
 				<anchored width="25" />
-				<center />
 				<static textres="char_label_abilities_points" />
 			</label_list_content_number_right>
 			<label_list_content_number_right name="label_level">
 				<anchored width="25" />
-				<center />
 				<static textres="char_label_abilities_level" />
 			</label_list_content_number_right>
 
@@ -85,7 +83,6 @@
 			</button_sheet_actions>
 
 			<string_listitem_center name="name">
-				<delaykeyupdate />
 				<tabtarget next="iactions" />
 			</string_listitem_center>
 

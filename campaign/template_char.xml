@@ -176,19 +176,15 @@
 	<template name="number_charpoint">
 		<number_charfield>
 			<font>sheetnumbersmall</font>
-			<center />
 			<noreset />
 			<nodrag />
-			<nodrop />
 		</number_charfield>
 	</template>
 	<template name="string_charpoint">
 		<string_charfield>
 			<font>sheetnumbersmall</font>
-			<center />
 			<noreset />
 			<nodrag />
-			<nodrop />
 		</string_charfield>
 	</template>
 

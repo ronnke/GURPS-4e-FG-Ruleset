@@ -200,7 +200,6 @@
 				<anchored>
 					<right parent="" anchor="center" relation="absolute" offset="-34" />
 				</anchored>
-				<delaykeyupdate />
 				<empty textres="gurps_action_name" />
 			</string_listitem_narrow_center>
 			<button_listitem_isection_right name="isteps">

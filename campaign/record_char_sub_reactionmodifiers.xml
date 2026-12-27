@@ -51,7 +51,6 @@
 	<windowclass name="char_reactionmodifier" copy="common_listitem_modifier">
 		<sheetdata>
 			<string_listitem_center name="name">
-				<delaykeyupdate />
 			</string_listitem_center>
 		</sheetdata>
 	</windowclass>

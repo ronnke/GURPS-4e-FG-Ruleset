@@ -269,7 +269,6 @@
 			<anchored>
 				<right relation="relative" offset="-10" postoffset="-10" />
 			</anchored>
-			<nodrag />
 		</string_listitem_right>
 	</template>
 	<template name="number_listitem_narrow_right">
@@ -309,7 +308,6 @@
 		<button_listitem_roll_right name="button_roll">
 			<cursor hover="hand" />
 			<script file="campaign/scripts/campaign_rollable.lua" />
-			<icon normal="button_roll" pressed="button_roll_down" />
 		</button_listitem_roll_right>
 	</template>
 	<template name="button_listitem_mod_right">
@@ -332,7 +330,6 @@
 					return true;
 				end
 			</script>
-			<icon normal="button_roll" pressed="button_roll_down" />
 		</button_listitem_roll_right>
 	</template>
 

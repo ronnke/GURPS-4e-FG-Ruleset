@@ -216,7 +216,6 @@
 			</string_listitem_right>
 
 			<string_listitem_narrow_center name="name">
-				<delaykeyupdate />
 				<tabtarget next="locations" />
 			</string_listitem_narrow_center>
 		</sheetdata>

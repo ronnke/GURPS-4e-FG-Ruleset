@@ -26,13 +26,11 @@
 
 			<label_list_content_number_right name="label_type" insertbefore="label_level">
 				<anchored width="40" />
-				<center />
 				<static textres="char_label_abilities_type" />
 			</label_list_content_number_right>
 
 			<label_list_content_number_right name="label_class" insertbefore="label_level">
 				<anchored width="75" />
-				<center />
 				<static textres="char_label_abilities_class" />
 			</label_list_content_number_right>
 		</sheetdata>

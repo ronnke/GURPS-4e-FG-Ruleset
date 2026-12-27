@@ -44,7 +44,6 @@
 			</linkc_listitem_left>
 
 			<string_listitem_center name="name">
-				<delaykeyupdate />
 				<tabtarget next="shortcut" />
 			</string_listitem_center>
 		</sheetdata>

@@ -71,7 +71,6 @@
 			</number_listitem_right>
 
 			<string_listitem_center name="name">
-				<delaykeyupdate />
 				<tabtarget next="resource_level" />
 			</string_listitem_center>
 		</sheetdata>
