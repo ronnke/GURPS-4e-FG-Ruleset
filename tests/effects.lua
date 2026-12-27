@@ -354,6 +354,19 @@ end
 local counter = {duration=2}
 EffectDurationManager.incrementCounter(counter)
 assert(counter.duration == 3)
+do
+	local row, expiry, shown = trackerEffect, "", {duration=true, initsource=true}
+	for name in pairs(shown) do
+		row[name] = {setVisible=function(visible) shown[name] = visible end}
+	end
+	row.self, row.expiration, row.getDatabaseNode = row, {getValue=function() return expiry end}, function() end
+	for _,step in ipairs({{"perm", false}, {"", true}, {"perm", false}, {"incstart", true}}) do
+		expiry = step[1]
+		row.onExpirationChanged()
+		for name,visible in pairs(shown) do assert(visible == step[2], string.format("%s of an effect with expiration %q", name, expiry)) end
+	end
+	print("PASS a tracker effect shows its duration and initiative source again when it is no longer permanent")
+end
 local hidden = {label="Prone", isgmonly=1, isactive=1}
 nodes = {hidden}
 assert(EffectManager.getEffectStringConditions(hidden, true) == "")

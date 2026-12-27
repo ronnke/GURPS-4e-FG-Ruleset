@@ -99,6 +99,7 @@ with ZipFile(args.core) as core:
     core_tracker = [(name, core.read(managers[name]), managers[name]) for name in (
         "ActorCommonManager", "CharEncumbranceManager", "CombatRecordManager", "EffectIndexManager")]
     core_number = [core.read(f"common/scripts/{name}.lua") for name in ("number", "number_crosslink")]
+    core_ct_effect = core.read("ct/scripts/ct_effect.lua")
     core_presets = core.read("utility/scripts/effectlist_presets.lua")
     core_preset_item = core.read("utility/scripts/effect_preset.lua")
     select_dialog = core.read("utility/scripts/dialog_select.lua")
@@ -277,6 +278,8 @@ def load_suite(suite, repeat=False):
         path = panel.find("script").get("file")
         load_manager("presetPanel", files[path], path)
         load_manager("corePresets", core_presets, "utility/scripts/effectlist_presets.lua")
+        codes = runtime.table_from([core_ct_effect, files["utility/scripts/effect_GURPS4e.lua"]])
+        runtime.eval(layered_loader)(load_manager, "trackerEffect", codes, "ct/ct_host_entry_section.xml")
         runtime.globals().presetItemScript = core_preset_item
         runtime.globals().groupTitles = strings_for(runtime, "effect_group_")
     if suite == "tests/ct_health.lua":

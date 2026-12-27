@@ -63,10 +63,18 @@ function isNoTickEffect(nodeEffect)
 end
 
 function updatePermControls(w)
-	if not w or not w.expiration or (w.expiration.getValue() ~= EffectManagerGURPS4e.EXPIRATION_PERM) then
+	if not w or not w.expiration then
 		return;
 	end
-	for _,sControl in ipairs({ "duration", "unit", "initsource", "init" }) do
+	local bPerm = (w.expiration.getValue() == EffectManagerGURPS4e.EXPIRATION_PERM);
+	-- CoreRPG's combat tracker never shows the initiative source again
+	if w.initsource then
+		w.initsource.setVisible(not bPerm);
+	end
+	if not bPerm then
+		return;
+	end
+	for _,sControl in ipairs({ "duration", "unit", "init" }) do
 		if w[sControl] then
 			w[sControl].setVisible(false);
 		end
