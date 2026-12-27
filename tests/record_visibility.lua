@@ -52,6 +52,19 @@ for _,host in ipairs({ true, false }) do
 	text = share(RecordShareManagerGURPS4e.handleItemShare, records.item[1])
 	assert(text:find("Old Sword", 1, true) and text:find("Warm to the touch", 1, true) and not text:find("Burns", 1, true), text)
 end
+local fields = { "skill", "damage", "st", "reach", "parry", "acc", "range" }
+for kind,count in pairs({ ["Melee Weapon"] = 5, ["Ranged Weapon"] = 5, ["Melee Weapon, Ranged Weapon"] = 7 }) do
+	local text = share(RecordShareManagerGURPS4e.handleItemShare, { name = "Spear", type = kind, skill = "Spear", damage = "thr+2 imp",
+		st = "9", reach = "1*", parry = "0", acc = "2", range = "x1/x1.5" })
+	local shared = 0
+	for _,field in ipairs(fields) do
+		local _, times = text:gsub("item_label_" .. field .. ":", "")
+		assert(times <= 1, string.format("%s of a %s is shared %d times", field, kind, times))
+		shared = shared + times
+	end
+	assert(shared == count, text)
+end
+print("PASS a shared weapon lists each statistic once")
 assert(share(RecordShareManagerGURPS4e.handleTraitShare, { name = "Luck" }):match("^Luck\n"))
 assert(share(RecordShareManagerGURPS4e.handleTraitShare, { name = "Luck", type = "Advantage" }):match("^Advantage %- Luck\n"))
 local combo = share(RecordShareManagerGURPS4e.handleAbilityOtherShare, { name = "Combo", points = 4, defaults = "Karate-4", page = "MA80" })

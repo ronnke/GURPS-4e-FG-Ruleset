@@ -202,12 +202,17 @@ function handleItemShare(node, tOutput)
 	if LibraryDataGURPS4e.isDefense(node) then
 		RecordShareManagerGURPS4e.addItemShareFields(node, tOutput, { "db", "dr", "drtypes", "locations" });
 	end
-	if LibraryDataGURPS4e.isMeleeWeapon(node) then
-		RecordShareManagerGURPS4e.addItemShareFields(node, tOutput, { "skill", "damage", "reach", "parry", "st" });
+	local bMeleeWeapon = LibraryDataGURPS4e.isMeleeWeapon(node);
+	local bRangedWeapon = LibraryDataGURPS4e.isRangedWeapon(node);
+	if bMeleeWeapon or bRangedWeapon then
+		RecordShareManagerGURPS4e.addItemShareFields(node, tOutput, { "skill", "damage", "st" });
+	end
+	if bMeleeWeapon then
+		RecordShareManagerGURPS4e.addItemShareFields(node, tOutput, { "reach", "parry" });
 		RecordShareManagerGURPS4e.addItemShareModes(node, tOutput, "meleemodelist", { "damage", "reach", "parry" });
 	end
-	if LibraryDataGURPS4e.isRangedWeapon(node) then
-		RecordShareManagerGURPS4e.addItemShareFields(node, tOutput, { "skill", "damage", "acc", "range", "rof", "shots", "st", "bulk", "rcl" });
+	if bRangedWeapon then
+		RecordShareManagerGURPS4e.addItemShareFields(node, tOutput, { "acc", "range", "rof", "shots", "bulk", "rcl" });
 		RecordShareManagerGURPS4e.addItemShareModes(node, tOutput, "rangedmodelist", { "damage", "acc", "range", "rof", "shots", "rcl" });
 	end
 
