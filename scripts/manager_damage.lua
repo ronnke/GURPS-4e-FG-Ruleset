@@ -39,9 +39,12 @@ local function loadTables()
 	end);
 end
 
+local function normalizeSymbols(s)
+	return (StringManagerGURPS4e.normalizeMinus(s):gsub("×", "x"));
+end
+
 local function normalizeInput(s)
-	s = StringManagerGURPS4e.normalizeMinus(s):gsub("×", "x");
-	s = s:gsub("[,&;]", " ");
+	s = normalizeSymbols(s):gsub("[,&;]", " ");
 	s = s:gsub("[^%a%d%s%(%)%[%]%+%-%./xX%*∞]", "");
 	return StringManager.strip(s);
 end
@@ -431,8 +434,13 @@ function getDamageBase(sDamage)
 	return nil;
 end
 
+-- Joins signed adds and the armor divisor to thr or sw. The adds may also follow the damage type
 local function joinDamageAdds(sDamage)
+	sDamage = sDamage:gsub("^(%a+)%s+(%a[%a%s]*)%s([%+%-]%d+)$", "%1%3 %2");
+	sDamage = sDamage:gsub("^(%a-)[xX]%s*(%d)", "%1 x%2");
+	sDamage = sDamage:gsub("^(%a+)%s*(%d)", "%1+%2");
 	sDamage = sDamage:gsub("^(%a+)%s*([%+%-])%s*(%d)", "%1%2%3");
+	sDamage = sDamage:gsub("^(%S+%d[dD]?)%s*([%+%-])%s*(%d)", "%1%2%3");
 	return (sDamage:gsub("^(%S+)%s+%(", "%1("));
 end
 
@@ -443,27 +451,32 @@ local function separateDamageType(sDamage)
 	return sType and (sPrefix .. " " .. sType .. sRest) or sDamage;
 end
 
+local _sTermPattern = "^([%+%-]?%d*%.?%d+)([dD]?)6?(.*)$";
+
 local function addToBasicDamage(sBasic, sDamage)
 	if not sBasic or not sDamage then
 		return "";
 	end
-	sBasic = StringManager.trim(tostring(sBasic));
-	sDamage = separateDamageType(joinDamageAdds(StringManager.trim(tostring(sDamage))));
+	sDamage = separateDamageType(StringManager.trim((sDamage:gsub('^[^"]+', normalizeSymbols))));
+	sDamage = separateDamageType(joinDamageAdds(sDamage));
+	local sAdds, sRest = sDamage:match("^%a+(%S*)(.*)$");
 
-	local nDice = tonumber(sBasic:match("([^d]+)")) or 0;
-	local nBasicAdds = tonumber(sBasic:match("[^d]-$")) or 0;
-	local sType = sDamage:match("%s.-$") or "";
-	local sAdds = sDamage:match("[^%a%s]+") or sDamage;
-	local sNumber, sDivisor = sAdds:match("^([^%(]*)(%([^%(]*)");
-
-	local nAdds = nBasicAdds + (tonumber(sNumber or sAdds) or 0);
-	local sResult = nDice .. "d";
-	if nAdds > 0 then
-		sResult = sResult .. "+" .. nAdds;
-	elseif nAdds < 0 then
-		sResult = sResult .. nAdds;
+	local nDice, nAdds = 0, 0;
+	local sTerms = normalizeSymbols(sBasic):gsub("%s+", "") .. sAdds;
+	local sNumber, sDie, sNext = sTerms:match(_sTermPattern);
+	while sNumber and not sNext:match("^%d") do
+		if sDie == "" then
+			nAdds = nAdds + tonumber(sNumber);
+		else
+			nDice = nDice + tonumber(sNumber);
+		end
+		sTerms = sNext;
+		sNumber, sDie, sNext = sTerms:match(_sTermPattern);
 	end
-	return sResult .. (sDivisor or "") .. sType;
+
+	-- Keep a multiplier, armor divisor or fragmentation joined to the adds
+	local sKept = sTerms:match("^[%+%-xX%*]%d.*$") or sTerms:match("[%(%[\"].*$") or "";
+	return nDice .. "d" .. ((nAdds ~= 0) and string.format("%+g", nAdds) or "") .. sKept .. sRest;
 end
 
 function resolveBasicDamage(sDamage, sThrust, sSwing)

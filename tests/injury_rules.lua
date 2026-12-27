@@ -177,6 +177,24 @@ for _,case in ipairs({{"sw+2cut","2d+1 cut"}, {"thr-1imp","1d-2 imp"}, {"sw+2pi+
 end
 print("PASS 0.1 armor divisors and compact thrust and swing damage")
 
+case("everything a weapon adds to thrust or swing counts once (B272, B274, B406)", function()
+	for _,row in ipairs({
+		-- damage as written, the mode's damage, the dice rolled, the armor divisor
+		{"sw+1d cut", "4d+1 cut", "4d+1"}, {"sw+1d-2(10) cut", "4d-1(10) cut", "4d-1", 10}, {"thr+1d(10) cut", "3d-1(10) cut", "3d-1", 10},
+		{"sw + 1d6 - 2 (10) cut", "4d-1(10) cut", "4d-1", 10}, {"thr+2d+1 imp", "4d imp", "4d"}, {"sw+1d-1", "4d", "4d"},
+		{"sw cut (2)", "3d+1 cut (2)", "3d+1", 2}, {"thr imp (0.5)", "2d-1 imp (0.5)", "2d-1", 0.5}, {"sw+1 cut (2)", "3d+2 cut (2)", "3d+2", 2},
+		{"sw x2 cut", "3d+1 x2 cut", "(3d+1)x2"}, {"sw×2 cut", "3d+1 x2 cut", "(3d+1)x2"}, {"sw+1x2 cut", "3d+2x2 cut", "(3d+2)x2"},
+		{"sw−1 cut", "3d cut", "3d"}, {"thr+2 (inf) imp", "2d+1(inf) imp", "2d+1", 0}, {"thr+2(1/2) imp", "2d+1(1/2) imp", "2d+1", 0.5},
+		{"sw cut +2", "3d+3 cut", "3d+3"}, {"sw+1.5 cut", "3d+2.5 cut", "3d+2.5"}, {'sw+2 "x-ray"', '3d+3 "x-ray"', "3d+3"},
+	}) do
+		local text = DamageManager.resolveBasicDamage(row[1], "2d-1", "3d+1")
+		local _, data = DamageManager.parseDamageString(text)
+		assert(text == row[2], row[1] .. " gave " .. text)
+		assert(data.sDamage == row[3] and data.nDivisor == row[4], row[1] .. " rolls " .. data.sDamage .. " with divisor " .. tostring(data.nDivisor))
+	end
+	assert(DamageManager.resolveBasicDamage("sw+1d cut", "1d6-1", "1D6+2") == "2d+2 cut")
+end)
+
 print("PASS location knockdown penalties apply only to major wounds")
 
 case("toxic and fatigue damage treat the skull and eyes like the torso (B398-399)", function()
