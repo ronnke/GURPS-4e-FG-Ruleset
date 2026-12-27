@@ -89,22 +89,17 @@ function initSizeSync()
 	end
 	for _,sField in ipairs({ "traits.sizemodifier", "traits.reach" }) do
 		CombatManager.addAllCombatantFieldChangeHandler(sField, "onUpdate", CombatManagerGURPS4e.onCombatantSizeFieldChanged);
+		DB.addHandler("charsheet.*." .. sField, "onUpdate", CombatManagerGURPS4e.onCharSizeFieldChanged);
 	end
-	DB.addHandler("charsheet.*.traits.sizemodifier", "onUpdate", CombatManagerGURPS4e.onCharSizeFieldChanged);
-	DB.addHandler("charsheet.*.traits.reach", "onUpdate", CombatManagerGURPS4e.onCharSizeFieldChanged);
 end
 
 function onCombatantSizeFieldChanged(nodeField)
-	local nodeCT = DB.getParent(nodeField);
-	if DB.getName(nodeCT) == "traits" then
-		nodeCT = DB.getParent(nodeCT);
-	end
-	ActorCommonManager.onSizeChanged(nodeCT);
+	ActorCommonManager.onSizeChanged(DB.getChild(nodeField, "..."));
 end
 
 function onCharSizeFieldChanged(nodeField)
 	local nodeChar = DB.getChild(nodeField, "...");
-	if nodeChar and CombatManager.getCTFromNode(nodeChar) then
+	if CombatManager.getCTFromNode(nodeChar) then
 		ActorCommonManager.onSizeChanged(nodeChar);
 	end
 end
@@ -134,11 +129,11 @@ function getAttackSizeModifier(rSource, rTarget, sAttackType)
 end
 
 local function parseReach(vReach)
-	local nReach = nil;
+	local nReach = 0;
 	for sNumber in tostring(vReach or ""):gmatch("%d+%.?%d*") do
-		nReach = math.max(nReach or 0, tonumber(sNumber));
+		nReach = math.max(nReach, tonumber(sNumber));
 	end
-	return nReach or 0;
+	return nReach;
 end
 
 function getSpaceReachFromActor(rActor)
@@ -198,9 +193,6 @@ function getVehicleST(nodeVehicle)
 end
 
 function getVehicleHP(nodeVehicle)
-	if not nodeVehicle then
-		return 0;
-	end
 	local _, nHP = readVehicleSTHP(nodeVehicle);
 	return nHP;
 end
@@ -344,10 +336,6 @@ function syncTurnOrderMain(bForce)
 end
 
 function updateEffectInit(nodeEffect, nodeCT)
-	if not nodeEffect then
-		return;
-	end
-
 	local sInitSource = EffectVarManager.getEffectVarFromNode(nodeEffect, "sInitSource", "");
 	local nodeInitCT = nil;
 	if sInitSource == "" then
@@ -425,13 +413,9 @@ end
 -- Turns
 --
 
-local function isCTSkipped(vEntry)
-	return (DB.getValue(vEntry, "skip", 0) ~= 0);
-end
-
 -- Extends CombatManager.isActorToSkipTurn
 function isActorToSkipTurn(nodeEntry)
-	return isCTSkipped(nodeEntry) or _fnIsActorToSkipTurn(nodeEntry);
+	return (DB.getValue(nodeEntry, "skip", 0) ~= 0) or _fnIsActorToSkipTurn(nodeEntry);
 end
 
 local function getResetSpeed(nodeCT)
@@ -568,7 +552,7 @@ end
 --
 
 function onRandomInitOptionChanged()
-	if not Session.IsHost or isRandomInit() then
+	if isRandomInit() then
 		return;
 	end
 	withTurnOrderSyncPaused(CombatManager.callForEachCombatant, function(nodeCT)
@@ -582,9 +566,6 @@ function rollEntryInit(nodeEntry, tGroups)
 end
 
 function getEntryInitRecord(nodeEntry)
-	if not nodeEntry then
-		return nil;
-	end
 	return {
 		nodeEntry = nodeEntry,
 		nBasicSpeed = ActorManagerGURPS4e.getCombatantBasicSpeed(nodeEntry),
@@ -599,16 +580,8 @@ function rollRandomInit(tInit)
 	if nDie > 0 then
 		rInitRoll = ActionInitiative.getInitEffects(ActorManager.resolveActor(tInit.nodeEntry));
 	end
-	tInit.nBonus = ActionInitiative.getInitBonus(nDie, rInitRoll.nMod or 0, rInitRoll);
-
-	local tSuffix = {};
-	local sEffectsNote = StringManager.trim(rInitRoll.sDesc or "");
-	if sEffectsNote ~= "" then
-		table.insert(tSuffix, sEffectsNote);
-	end
-	table.insert(tSuffix, string.format("[ %+g ]", tInit.nBonus));
-	tInit.sSuffix = table.concat(tSuffix, " ");
-
+	tInit.nBonus = ActionInitiative.getInitBonus(nDie, rInitRoll.nMod, rInitRoll);
+	tInit.sSuffix = StringManager.trim(string.format("%s [ %+g ]", rInitRoll.sDesc, tInit.nBonus));
 	return nDie;
 end
 
@@ -653,10 +626,6 @@ function rollInit(sType)
 end
 
 function rollStandardEntryInit(tInit, tGroups)
-	if not tInit or not tInit.nodeEntry then
-		return;
-	end
-
 	local nodeEntry = tInit.nodeEntry;
 	local sGroup = (tGroups or OptionsManager.getOption("INIT") == "group") and getInitGroup(nodeEntry);
 	if sGroup and not ActorManager.isPC(ActorManager.resolveActor(nodeEntry)) then
@@ -690,17 +659,13 @@ function helperRollEntryInit(tInit)
 	tInit.nTotal = CombatManager.helperRollRandomInit(tInit);
 	DB.setValue(tInit.nodeEntry, "speed", "number", tInit.nBasicSpeed + tInit.nBonus);
 
-	local rMessage = {
+	Comm.addChatMessage({
 		font = "systemfont",
 		icon = "portrait_gm_token",
 		type = "init",
-		text = string.format("%s: [INIT]", DB.getValue(tInit.nodeEntry, "name", "")),
+		text = string.format("%s: [INIT] %s", DB.getValue(tInit.nodeEntry, "name", ""), tInit.sSuffix),
 		diemodifier = tInit.nTotal,
 		diceskipexpr = true,
 		secret = true,
-	};
-	if (tInit.sSuffix or "") ~= "" then
-		rMessage.text = string.format("%s %s", rMessage.text, tInit.sSuffix);
-	end
-	Comm.addChatMessage(rMessage);
+	});
 end
