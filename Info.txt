@@ -1,7 +1,7 @@
 This unofficial GURPS Ruleset for Fantasy Grounds is developed with the permission of Steve Jackson Games. 
 
-[SIZE=3][B]GURPS 4e Ruleset v3.20.0 Release Candidate[/B][/SIZE]
-[I]18th Dec 2026 - Fantasy Grounds Unity only. For testing.[/I]
+[SIZE=3][B]GURPS 4e Ruleset v3.20.0[/B][/SIZE]
+[I]27th Dec 2026 - Fantasy Grounds Unity only.[/I]
 
 Use a copy of your campaign. The ruleset updates existing campaign data to version 12 when it loads. For multiplayer testing, the GM and players should use the same build.
 
@@ -51,21 +51,35 @@ Click the following link to have your input on future ruleset development/improv
 [SIZE=4][B]Version Information[/B][/SIZE]
 
 [LIST]
-[*][B]GURPS 4e Ruleset v3.20.0[/B] - 20th Dec 2026 (FG Unity Only)
-- Reworked: Damage application helper in the Combat Tracker. Added hit location DR, injury preview and Undo.
-- Reworked: Effect system to apply modifiers on dice rolls and bring the ruleset inline with new FG effects system.
+[*][B]GURPS 4e Ruleset v3.20.0[/B] - 27th Dec 2026 (FG Unity Only)
+- Reworked: Damage application helper in the Combat Tracker.
+- Reworked: Effect system to apply modifiers on dice rolls and bring the ruleset inline with the updated FG effects system.
 - Reworked: Large sections of the codebase to improve performance and maintainability.
-- Added: Combat action sequences for PCs and NPCs. NPC actions can also be run from the Combat Tracker.
+- Added: Combat action sequences for PCs and NPCs.
+- Added: Quick Contests, Regular Contests and Resistance rolls as action steps.
+- Added: Cost and Gain action steps for HP, FP, Control Points and resources.
+- Added: Options to partially automate attack, defense, damage, contest and injury rolls.
 - Added: Collapsible sections on PC and NPC Combat tabs.
 - Added: Individual and group attribute and skill rolls on the Party Sheet.
-- Added: Effect Builder. Grouped condition buttons by type.
+- Added: Effect Builder.
 - Added: Automatic conditions and rolls for knockdown, stun recovery, consciousness and death.
-- Added: House rule options for target SM, graded knockdown and consciousness rolls.
+- Added: Crawling, Nauseated, Tipsy and other new conditions.
+- Added: House rule options for target SM, graded knockdown, consciousness rolls and FP loss below 0.
 - Added: Combat tracker helpers for rolling defenses and other rolls. 
-- Changed: Linked weapons and defenses appear on the PC Combat tab only when equipped.
+- Added: Control Points (CP) field to the Combat Tracker.
+- Added: Split DR by damage type and blunt trauma for flexible armor.
+- Added: Basic Lift, Thrust, and Swing update with ST.
+- Added: Skill field for weapon modes. Weapon levels and damage update with skills and ST.
+- Changed: Linked weapons and defenses appear on the PC Combat tab only when equipped. Right click to link/unlink weapons and defenses to inventory items.
+- Changed: Condition buttons apply their effect modifiers.
+- Changed: Half Move and Dodge check box replaced by condition effects.
+- Changed: Range is measured between token centers and includes height (Alt-MouseWheel over token).
 - Fixed: Bugs with damage calculations, parries, rapid fire and ammo use.
 - Fixed: Bug with effect expiration.
-- Other minor fixes and improvements.
+- Fixed: Bugs with skill defaults, techniques, point totals, and encumbrance.
+- Fixed: Bugs with importing older characters.
+- Fixed: Unidentified items and vehicles were visible to players in the library lists.
+- Many minor fixes and improvements.
 [/LIST]
 [LIST]
 [*][B]GURPS 4e Ruleset v3.19.2[/B] - 3rd Oct 2026 (FG Unity Only)
