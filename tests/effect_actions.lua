@@ -253,6 +253,19 @@ do
 	print("PASS a retired damage effect die cannot replace the retry")
 end
 
+do
+	local hide = ActionsManagerGURPS4e.hideInjuryDetails
+	ActionsManagerGURPS4e.hideInjuryDetails = function() return true end
+	for i,case in ipairs({{"con", false}, {"con inc", true}, {"tox rad inc", true}, {"fat", true}, {"cut", true}}) do
+		reset()
+		local hit = record("hero.damage.id-" .. (10 + i), {damagetype=case[1]})
+		EffectOngoingManager.requestHitEffectDice(hit, hero, {{original="@INJ: 1d", dice={"d6"}, kComp=1, node=hero}})
+		assert(#thrown == 1 and (thrown[1][1].bPrivateResult and true or false) == case[2], case[1])
+	end
+	ActionsManagerGURPS4e.hideInjuryDetails = hide
+	print("PASS injury effect dice stay private when any part of the hit can cost a foe HP or FP")
+end
+
 reset()
 add(hero, "Fire; TAKEDMG: 1d-1 burn on turn; TAKEDMG: 6d cr ex on expire; COST: 1 fp on turn; COST: 3 fp on expire", {targets={{noderef="foe"}}})
 assert(#hits == 0)

@@ -101,13 +101,8 @@ function onHitLocationChanged()
 	end
 	local node = getDatabaseNode();
 	local rActor = InjuryManager.getDamageTarget(node);
-	if rActor then
-		local nDR,_,tFlexibleLayers = InjuryManager.getLocationDR(rActor, hitlocation.getValue(), DB.getValue(node, "damagetype", ""));
-		DB.setValue(node, "flexible", "number", tFlexibleLayers and 1 or 0);
-		if DB.getValue(node, "dr", 0) ~= nDR then
-			DB.setValue(node, "dr", "number", nDR);
-			return;
-		end
+	if rActor and InjuryManager.setLocationDR(node, rActor, hitlocation.getValue()) then
+		return;
 	end
 	updateInjury();
 end
@@ -239,21 +234,16 @@ function updateInjuryMessage(tEntry)
 			sDamageType = DB.getValue(node, "damagetype", ""),
 			nHP = ActorManagerGURPS4e.getHitPoints(rActor),
 		};
-		tHit.nInjury = nOverride or _tResult.nInjury;
-		tHit.nUncappedInjury = nOverride or _tResult.nUncappedInjury;
-		tHit.nKnockback = _tResult.nKnockback;
-		tHit.nIncendiary = _tResult.nIncendiary;
-		tHit.nBluntTrauma = _tResult.nBluntTrauma;
-		tHit.tPools = tHit.tPools or InjuryManager.getInjuryPools(tHit.sDamageType);
+		InjuryManager.setHitResult(tHit, _tResult, nOverride);
 		sMessage = InjuryManager.getInjuryMessage(tHit, getPreviewNotes(_tResult, tHit.nInjury), true);
 		local sWarning = getDRWarning(rActor, tHit.sHitLocation, tHit.sDamageType);
 		if sWarning ~= "" then
 			sMessage = (sMessage == "") and sWarning or (sWarning .. " · " .. sMessage);
 		end
-		tPreview = InjuryManager.getDamagePreview(rActor, tHit.sDamageType, tHit.nInjury, tHit.tPools, tHit.nUncappedInjury);
+		tPreview = InjuryManager.getDamagePreview(rActor, tHit.sDamageType, tHit.nInjury, tHit.tPools, tHit.nUncappedInjury, tHit.nHPInjury);
 		local sPool;
 		sProjection, sPool = showProjection(tPreview);
-		sApply = getApplyCaption(tHit.nInjury, sProjection, sPool);
+		sApply = getApplyCaption(math.max(tHit.nInjury, tHit.nHPInjury or 0), sProjection, sPool);
 	end
 	apply.setEnabled(not bPending);
 	apply.setCaption(sApply);

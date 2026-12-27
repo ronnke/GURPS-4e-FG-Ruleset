@@ -319,13 +319,13 @@ Add these after a type, as in `2d cr dkb`.
 |---|---|---|
 | `dkb`, `nkb` | Double or no knockback | Doubles or removes knockback. |
 | `dbt`, `nbt` | Double or no blunt trauma | Changes or removes blunt trauma through flexible armor. |
-| `inc` | Incendiary | Adds 1 point of burning damage (B433). `DR(burn)`, `VULN(burn)` and `IMMUNE(burn)` affect that point alone. |
+| `inc` | Incendiary | Adds 1 point of burning damage (B433). `DR(burn)`, `VULN(burn)`, `IMMUNE(burn)`, `DMGRED(burn)`, `INJ(burn)` and `@INJ(burn)` affect that point alone. It always costs HP, even on a `fat` or `con` hit. |
 | `ex`, `exp` | Explosion | Lifts the injury limit of Injury Tolerance (Diffuse). Work out damage to anyone nearby yourself (B414). Filters treat the two spellings as the same. |
 | `frag` | Fragmentation | A label only. Roll the dice in brackets, as in `3d [2d] cr ex`, as a separate `2d cut` (B414). |
 | `rad` | Radiation | `tox rad` causes no injury and `burn rad` burns as usual. Either way, the basic damage rolled is the dose in rads, which you track yourself (B105, B435). |
 | `sur` | Surge | A label only. Electronics that lose over 1/3 of their HP roll against HT (B105). |
 
-**A filter acts on the whole hit.** `IMMUNE(rad)` also stops the burning damage of `burn rad`. The extra point from `inc` is the exception, so `IMMUNE(pi)` still lets 1 point of a `pi inc` hit through.
+**A filter acts on the whole hit.** `IMMUNE(rad)` also stops the burning damage of `burn rad`. The extra point from `inc` is the exception, so `IMMUNE(pi)` still lets 1 point of a `pi inc` hit through and `DMGRED(pi)` does not reduce that point. An effect that matches both parts, such as `@INJ: 2`, still applies once.
 
 ## Costs, gains and direct damage
 

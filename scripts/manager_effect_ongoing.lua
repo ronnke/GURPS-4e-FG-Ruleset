@@ -411,8 +411,7 @@ function requestHitEffectDice(nodeDamage, rTarget, tMissing)
 	end
 	local sDamagePath = DB.getPath(nodeDamage);
 	local bPrivateResult = InjuryManager.isDamageEntryPrivate(nodeDamage, rTarget);
-	local tPools = InjuryManager.getInjuryPools(DB.getValue(nodeDamage, "damagetype", ""));
-	local bPrivateDice = bPrivateResult or ((tPools.HP or tPools.FP) and ActionsManagerGURPS4e.hideInjuryDetails(rTarget));
+	local bPrivateDice = bPrivateResult or (InjuryManager.canCauseInjury(DB.getValue(nodeDamage, "damagetype", "")) and ActionsManagerGURPS4e.hideInjuryDetails(rTarget));
 	for _,tComp in ipairs(tMissing) do
 		local sKey = EffectOngoingManager.getEffectCompKey(tComp);
 		local sPending = sDamagePath .. "|" .. sKey;

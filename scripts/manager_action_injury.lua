@@ -355,6 +355,8 @@ function onInjury(rActor, nLostBefore, nInjury, tWound, bPrivateResult)
 			sInjuryTolerance = tWound.sInjuryTolerance or "",
 			sDamageType = tWound.sDamageType or "",
 			tPools = tWound.tPools,
+			nBurnInjury = tWound.nBurnInjury,
+			sBurnLocation = tWound.sBurnLocation,
 			nInjury = nInjury,
 			nHP = nHP,
 		});

@@ -217,6 +217,81 @@ case("fatigue damage meets the torso's DR and effects whatever location is selec
 	end
 end)
 
+case("the burning point of an incendiary hit keeps the selected location and its DR (B433)", function()
+	local fields = {DB, ActorManager, ActorManagerGURPS4e.getHitPoints, CharCombatManager.isEntryVisible, injury.getTakenEffects}
+	local target = {["combat.dr"]="0", ["combat.defenseslist"]={{locations="arms", dr="3"}, {locations="face", dr="4/0", drtypes="pi/*"}}}
+	local hit = {damage=9, armordivisor=1, dr=0, injurytolerance="None", hardened="None"}
+	DB = {getChildList=function(n, k) return n[k] or {} end, getChild=function() end,
+		getValue=function(n, k, d) return n and n[k] or d end, setValue=function(n, k, _, v) n[k] = v end}
+	ActorManager = {getCreatureNode=function() return target end, getCTNode=function() return target end, resolveActor=function() end}
+	ActorManagerGURPS4e.getHitPoints = function() return 30 end
+	CharCombatManager.isEntryVisible = function() return true end
+	local selected
+	injury.getTakenEffects = function(_, _, _, _, attack) selected = attack.sBurnLocation return {nDR=0, nVuln=1, nReduce=1, tNotes={}} end
+	for _,row in ipairs({
+		-- types, location, DR, FP or HP shown, separate HP loss
+		{"fat inc", "Torso", 0, 9, 1}, {"fat inc", "Skull", 0, 9, 0}, {"fat inc", "Eye", 0, 9, 4}, {"fat inc", "Arm", 0, 9, 0},
+		{"fat inc", "Arm", 2, 7, 0}, {"pi inc", "Face", 4, 6, 0}, {"pi inc", "Face", 1, 8, 0}, {"pi inc", "Face", 0, 10, 0}, {"pi inc", "Arm", 3, 6, 0},
+	}) do
+		hit.damagetype, hit.hitlocation = row[1], row[2]
+		injury.setLocationDR(hit, target, row[2])
+		hit.dr = row[3]
+		local result = injury.prepareDamageEntry(hit, target).tResult
+		assert(result.nInjury == row[4] and result.nSeparateHPInjury == row[5] and selected == row[2],
+			string.format("%s to the %s at DR %d: %d, %d", row[1], row[2], row[3], result.nInjury, result.nSeparateHPInjury))
+	end
+
+	local armor = target["combat.defenseslist"][2]
+	local function check(dr, injured, label)
+		assert(hit.dr == dr and injury.prepareDamageEntry(hit, target).tResult.nInjury == injured, label)
+	end
+	hit.damagetype, hit.hitlocation = "pi inc", "Face"
+	assert(injury.setLocationDR(hit, target, "Face"))
+	check(4, 6, "split DR lets the burning point through")
+	hit.dr = 2
+	check(2, 7, "an entered DR stops the burning point")
+	armor.dr = "2/0"
+	check(2, 7, "an armor change keeps the entered DR for the whole hit")
+	armor.dr = "4/3"
+	hit.dr = 4
+	check(4, 6, "going back to the armor's DR restores the burning point's own")
+	assert(not injury.setLocationDR(hit, target, "Face") and injury.setLocationDR(hit, target, "Torso"))
+	assert(hit.dr == 0 and hit.calculateddr == 0 and hit.burndr == 0, "a new location fills in its own DR")
+	armor.dr = "4/0"
+	local old = {damage=9, armordivisor=1, dr=2, injurytolerance="None", hardened="None", damagetype="pi inc", hitlocation="Face"}
+	assert(injury.prepareDamageEntry(old, target).tResult.nInjury == 7, "a hit from an older version uses its DR for both parts")
+	DB, ActorManager, ActorManagerGURPS4e.getHitPoints, CharCombatManager.isEntryVisible, injury.getTakenEffects = unpack(fields)
+end)
+
+case("the burning point of an incendiary hit wounds like a linked burning attack (B433)", function()
+	local function wound(types, location, tolerance, damage, override, hp)
+		local hit = {sDamageType=types, nDamage=damage or 9, nDR=0, nDivisor=1, sHitLocation=types:find("^fat") and "Torso" or location, sBurnLocation=location,
+			sHardened="None", sInjuryTolerance=tolerance or "None", nHP=hp or 30, nST=10, tPools=injury.getInjuryPools(types)}
+		local result = injury.calculateInjury(hit, {nDR=0, nVuln=1, nReduce=1, tNotes={}}, function(n) return n end)
+		injury.setHitResult(hit, result, override)
+		local effects = injury.getWoundEffects(hit)
+		return string.format("%s %s %s %s", effects.sLocation, effects.nKnockdown or "none", effects.bMajorWound and "major" or "-", effects.sBlinded and "blind" or "-"), hit
+	end
+	local burned = wound("burn", "Eye", "None", 1)
+	assert(burned == "Eye -10 major blind")
+	for _,types in ipairs({"tox rad inc", "aff inc", "fat inc", "con inc", "tox inc"}) do
+		assert(wound(types, "Eye") == burned, types .. ": " .. wound(types, "Eye"))
+	end
+	for _,row in ipairs({
+		-- types, location, tolerance, damage, entered injury, consequences
+		{"tox inc", "Torso", "None", 9, nil, "Torso none - -"}, {"tox inc", "Skull", "None", 9, nil, "Torso none - -"},
+		{"tox rad inc", "Eye", "Homogeneous", 9, nil, "Eye Only none - -"}, {"tox rad inc", "Eye", "None", 9, 2, "Eye none - -"},
+		{"tox rad inc", "Eye", "None", 9, 8, "Eye -10 major blind"}, {"tox rad inc", "Eye", "None", 9, 0, "Torso none - -"},
+		{"tox inc", "Eye", "None", 9, 2, "Eye none - -"}, {"tox inc", "Eye", "None", 20, nil, "Eye -10 major blind"},
+		{"fat inc", "Eye", "None", 9, 5, "Eye -10 major blind"}, {"fat inc", "Eye", "None", 9, 0, "Torso none - -"},
+		{"pi inc", "Eye", "None", 1, nil, "Eye -10 major blind"}, {"tox", "Eye", "None", 9, nil, "Torso none - -"},
+	}) do
+		local found = wound(row[1], row[2], row[3], row[4], row[5])
+		assert(found == row[6], string.format("%s to the %s, %s, %s: %s", row[1], row[2], row[3], row[5] or "no override", found))
+	end
+	print("PASS entered injuries carry the burning point's wound consequences")
+end)
+
 do
 	local effects = EffectManagerGURPS4e
 	local comps, modifier, amounts = EffectQueryManagerGURPS4e.getEffectComps, EffectQueryManagerGURPS4e.getEffectModifier, EffectQueryManagerGURPS4e.getEffectAmounts

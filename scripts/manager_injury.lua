@@ -81,6 +81,15 @@ function getInjuryPools(sDamageType)
 	return tPools;
 end
 
+local function isIncendiary(sDamageType)
+	return StringManager.contains(StringManagerGURPS4e.getDamageKeywords((sDamageType or ""):lower()), "inc");
+end
+
+function canCauseInjury(sDamageType)
+	local tPools = InjuryManager.getInjuryPools(sDamageType);
+	return tPools.HP or tPools.FP or isIncendiary(sDamageType);
+end
+
 function getWoundModifier(sDamageType, sHitLocation, sInjuryTolerance)
 	local tByLocation = DataCommon.aWoundsData[sDamageType];
 	local tByTolerance = tByLocation and (tByLocation[sHitLocation] or tByLocation["Other"] or tByLocation["All"]);
@@ -99,9 +108,9 @@ local function getCrippleThreshold(sHitLocation, nHP)
 	return nDivisor and (math.floor(nHP / nDivisor) + 1);
 end
 
-local function getInjuryCap(tHit, tTypes, tIs)
+local function getInjuryCap(sHitLocation, tHit, tTypes, tIs)
 	if tHit.sInjuryTolerance ~= "Diffuse" then
-		return getCrippleThreshold(tHit.sHitLocation, tHit.nHP) or 0;
+		return getCrippleThreshold(sHitLocation, tHit.nHP) or 0;
 	end
 	if tIs.ex or tIs.exp then
 		return 0;
@@ -262,29 +271,161 @@ local function applyInjuryAmounts(nInjury, tEffects, fnApplyAmounts)
 	return nInjury, bDicePending;
 end
 
--- Records the immunity, vulnerability and damage reduction that changed the injury
-local function applyTargetEffects(nInjury, nBurnInjury, nBluntTrauma, tEffects)
+-- Records the immunity or vulnerability that changed the injury
+local function applyImmunity(nInjury, nBluntTrauma, tEffects)
 	if nInjury > 0 then
 		if tEffects.bImmune then
 			recordEffectComponents(tEffects.tUsed, tEffects.tImmunity);
-			nInjury = 0;
+			return 0;
 		elseif nBluntTrauma == 0 then
 			recordEffectComponents(tEffects.tUsed, tEffects.tVuln);
 		end
 	end
-	nInjury = nInjury + nBurnInjury;
-	if (nInjury > 0) and (tEffects.nReduce > 1) then
-		recordEffectComponents(tEffects.tUsed, tEffects.tReduce);
-		return math.max(1, EffectAmountManager.roundValue(nInjury / tEffects.nReduce, tEffects.sReduceRound));
-	end
 	return nInjury;
 end
 
--- Incendiary damage adds one point of burning damage, which meets the effects against burning (B433)
-local function getIncendiaryInjury(tHit, tEffects, nSkullDR, nDivisor)
+local function getReducedInjury(nInjury, tEffects)
+	if (nInjury <= 0) or (tEffects.nReduce <= 1) then
+		return nInjury;
+	end
+	return math.max(1, EffectAmountManager.roundValue(nInjury / tEffects.nReduce, tEffects.sReduceRound));
+end
+
+local function getCompKeys(tComps)
+	local tKeys = {};
+	for _,tComp in ipairs(tComps) do
+		tKeys[EffectOngoingManager.getEffectCompKey(tComp)] = true;
+	end
+	return tKeys;
+end
+
+-- Returns the parts that the other list also holds (bShared) or lacks
+local function filterComps(tComps, tOther, bShared)
+	local tKeys, tResult = getCompKeys(tOther), {};
+	for _,tComp in ipairs(tComps) do
+		if (tKeys[EffectOngoingManager.getEffectCompKey(tComp)] or false) == bShared then
+			table.insert(tResult, tComp);
+		end
+	end
+	return tResult;
+end
+
+-- Returns whether the same effect gives both parts of an incendiary hit their highest vulnerability or reduction
+local function hasSharedEffect(tEffects, tBurn, sComps, sNumber, sRound)
+	if tEffects == tBurn then
+		return true;
+	end
+	return (tEffects[sNumber] == tBurn[sNumber]) and (tEffects[sRound] == tBurn[sRound])
+		and (#filterComps(tEffects[sComps] or {}, tBurn[sComps] or {}, true) > 0);
+end
+
+local function getAddedAmounts(tComps)
+	local tResult = { tAdd = tComps, nAdd = 0, tMult = {}, nMult = 1 };
+	for _,tComp in ipairs(tComps) do
+		tResult.nAdd = tResult.nAdd + (tComp.mod or 0);
+		tResult.sAddRound = EffectAmountManager.pickRounding(tResult.sAddRound, tComp.sRound);
+	end
+	return tResult;
+end
+
+-- Reduces the two parts of an incendiary hit that both cost HP. Whatever applies to both acts on their total,
+-- and each total is rounded once. Also returns the burning part of the injury
+local function applyBothParts(nOwnInjury, nBurnInjury, tEffects, tBurn, fnApply)
+	local nInjury;
+	if hasSharedEffect(tEffects, tBurn, "tReduce", "nReduce", "sReduceRound") then
+		nInjury = getReducedInjury(nOwnInjury + nBurnInjury, tEffects);
+		nBurnInjury = math.min(getReducedInjury(nBurnInjury, tBurn), nInjury - 1);
+		nOwnInjury = nInjury - nBurnInjury;
+	else
+		nOwnInjury, nBurnInjury = getReducedInjury(nOwnInjury, tEffects), getReducedInjury(nBurnInjury, tBurn);
+	end
+
+	local tNone = { tAdd = {}, tMult = {}, nMult = 1 };
+	local tOwnAmounts, tBurnAmounts = tEffects.tInjury or tNone, tBurn.tInjury or tNone;
+	nOwnInjury = fnApply(nOwnInjury, getAddedAmounts(filterComps(tOwnAmounts.tAdd, tBurnAmounts.tAdd, false)));
+	nBurnInjury = fnApply(nBurnInjury, getAddedAmounts(filterComps(tBurnAmounts.tAdd, tOwnAmounts.tAdd, false)));
+	nInjury = fnApply(nOwnInjury + nBurnInjury, getAddedAmounts(filterComps(tOwnAmounts.tAdd, tBurnAmounts.tAdd, true)));
+	nBurnInjury = math.min(nBurnInjury, nInjury);
+	nOwnInjury = nInjury - nBurnInjury;
+
+	local tMult = filterComps(tBurnAmounts.tMult, tOwnAmounts.tMult, false);
+	for i,tComp in ipairs(tOwnAmounts.tMult) do
+		table.insert(tMult, i, tComp);
+	end
+	if (nInjury > 0) and (#tMult > 0) then
+		local sRound = EffectAmountManager.pickRounding(tOwnAmounts.sMultRound, tBurnAmounts.sMultRound);
+		local nMult = (nOwnInjury * tOwnAmounts.nMult + nBurnInjury * tBurnAmounts.nMult) / nInjury;
+		nInjury = fnApply(nInjury, { tAdd = {}, nAdd = 0, tMult = tMult, nMult = nMult, sMultRound = sRound });
+		nBurnInjury = math.min(roundInjury(nBurnInjury * tBurnAmounts.nMult, sRound), nInjury);
+	end
+	return nInjury, nBurnInjury;
+end
+
+-- The injury of both parts of an incendiary hit when the same vulnerability multiplies them. It is rounded once
+local function getSharedVulnerableInjury(nOwnInjury, nBurnInjury, tEffects)
 	local tBurn = tEffects.tIncendiary or tEffects;
-	local nDR = getEffectiveDR(math.max(0, tHit.nDR + tBurn.nDR + nSkullDR), nDivisor);
-	local nIncendiary = roundInjury(math.max(0, 1 - nDR) * InjuryManager.getWoundModifier("burn", tHit.sHitLocation, tHit.sInjuryTolerance));
+	if (tEffects.nVuln > 1) and hasSharedEffect(tEffects, tBurn, "tVuln", "nVuln", "sVulnRound") then
+		return roundInjury(math.max(1, nOwnInjury) + nBurnInjury, tEffects.sVulnRound);
+	end
+end
+
+-- Applies damage reduction and injury amounts. Returns the hit's own injury, the HP injury and the burning part of that
+local function applyInjuryEffects(nOwnInjury, nBurnInjury, nSharedInjury, tPools, tEffects, fnApplyAmounts)
+	local tBurn = tEffects.tIncendiary or tEffects;
+	local bDicePending = false;
+	local function apply(nInjury, tAmounts, tNotes)
+		if tAmounts and tAmounts.tAdd and (#tAmounts.tAdd == 0) and (#tAmounts.tMult == 0) then
+			return nInjury;
+		end
+		local nResult, bPending = applyInjuryAmounts(nInjury, { tInjury = tAmounts, tNotes = tNotes or tEffects.tNotes }, fnApplyAmounts);
+		bDicePending = bDicePending or bPending;
+		return nResult;
+	end
+
+	local bOwn, bBurn = nOwnInjury > 0, nBurnInjury > 0;
+	if bOwn and (tEffects.nReduce > 1) then
+		recordEffectComponents(tEffects.tUsed, tEffects.tReduce);
+	end
+	if bBurn and (tBurn.nReduce > 1) then
+		recordEffectComponents(tEffects.tUsed, bOwn and filterComps(tBurn.tReduce or {}, tEffects.tReduce or {}, false) or tBurn.tReduce);
+	end
+
+	if bOwn and bBurn and tPools.HP then
+		local nHPInjury = nSharedInjury or (nOwnInjury + nBurnInjury);
+		local nHPBurnInjury = math.min(nBurnInjury, nHPInjury - 1);
+		nHPInjury, nHPBurnInjury = applyBothParts(nHPInjury - nHPBurnInjury, nHPBurnInjury, tEffects, tBurn, apply);
+		if not tPools.FP and not tPools.CP then
+			return nHPInjury, nHPInjury, nHPBurnInjury, bDicePending;
+		end
+		nOwnInjury = apply(getReducedInjury(nOwnInjury, tEffects), tEffects.tInjury, {});
+		return nOwnInjury, nHPInjury, nHPBurnInjury, bDicePending;
+	end
+	if bOwn then
+		nOwnInjury = apply(getReducedInjury(nOwnInjury, tEffects), tEffects.tInjury);
+	end
+	if bBurn then
+		local tAmounts = tBurn.tInjury;
+		if bOwn and tAmounts and tEffects.tInjury then
+			-- The hit's own pool already gained the amounts that match both parts
+			tAmounts = getAddedAmounts(filterComps(tAmounts.tAdd, tEffects.tInjury.tAdd, false));
+			tAmounts.tMult, tAmounts.nMult, tAmounts.sMultRound = tBurn.tInjury.tMult, tBurn.tInjury.nMult, tBurn.tInjury.sMultRound;
+		end
+		nBurnInjury = apply(getReducedInjury(nBurnInjury, tBurn), tAmounts);
+	end
+	return nOwnInjury, (tPools.HP and nOwnInjury or 0) + nBurnInjury, nBurnInjury, bDicePending;
+end
+
+local function getSkullDR(sHitLocation, sInjuryTolerance)
+	return ((sHitLocation == "Skull") and not _tNoHeadOrVitals[sInjuryTolerance]) and 2 or 0;
+end
+
+-- Incendiary damage adds one linked point of burning damage, with its own DR, location and effects (B433).
+-- Returns the injury before and after vulnerability, which is not rounded yet
+local function getIncendiaryInjury(tHit, sBurnLocation, tEffects, nDivisor)
+	local tBurn = tEffects.tIncendiary or tEffects;
+	local nSkullDR = getSkullDR(sBurnLocation, tHit.sInjuryTolerance);
+	local nDR = getEffectiveDR(math.max(0, (tHit.nBurnDR or tHit.nDR) + tBurn.nDR + nSkullDR), nDivisor);
+	local nIncendiary = roundInjury(math.max(0, 1 - nDR) * InjuryManager.getWoundModifier("burn", sBurnLocation, tHit.sInjuryTolerance));
 	if nIncendiary == 0 then
 		return 0, 0;
 	elseif tBurn.bImmune then
@@ -292,7 +433,7 @@ local function getIncendiaryInjury(tHit, tEffects, nSkullDR, nDivisor)
 		return 0, 0;
 	end
 	recordEffectComponents(tEffects.tUsed, tBurn.tVuln);
-	return nIncendiary, roundInjury(nIncendiary * tBurn.nVuln, tBurn.sVulnRound);
+	return nIncendiary, nIncendiary * tBurn.nVuln;
 end
 
 function calculateInjury(tHit, tEffects, fnApplyAmounts)
@@ -305,32 +446,44 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	local nDamage, bDicePending = applyDamageAmounts(tHit.nDamage, tEffects, tIs.cr and 0 or 1, fnApplyAmounts);
 
 	local nDivisor = applyHardened(tHit.nDivisor, tHit.sHardened);
-	local nSkullDR = ((sHitLocation == "Skull") and not _tNoHeadOrVitals[sInjuryTolerance] and not ignoresSkullAndEye(tTypes)) and 2 or 0;
+	local nSkullDR = ignoresSkullAndEye(tTypes) and 0 or getSkullDR(sHitLocation, sInjuryTolerance);
 	local nDR = getEffectiveDR(math.max(0, tHit.nDR + tEffects.nDR + nSkullDR), nDivisor);
 
 	local nPenetrating = math.max(0, nDamage - nDR);
 	local nBluntTrauma = getBluntTrauma(tHit, tTypes, tIs, nDamage, nDivisor, tEffects.nDR);
 	local nWounding = (nBluntTrauma > 0) and 1 or getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance);
 	local nIncendiary, nBurnInjury = 0, 0;
+	local sBurnLocation = tHit.sBurnLocation or sHitLocation;
 	if tIs.inc then
-		nIncendiary, nBurnInjury = getIncendiaryInjury(tHit, tEffects, nSkullDR, nDivisor);
+		nIncendiary, nBurnInjury = getIncendiaryInjury(tHit, sBurnLocation, tEffects, nDivisor);
 	end
-	local nInjury = roundInjury(nPenetrating * tEffects.nVuln * nWounding, tEffects.sVulnRound) + nBluntTrauma;
 
-	nInjury = applyTargetEffects(nInjury, nBurnInjury, nBluntTrauma, tEffects);
-
-	if nInjury > 0 and not bDicePending then
-		nInjury, bDicePending = applyInjuryAmounts(nInjury, tEffects, fnApplyAmounts);
+	local tPools = tHit.tPools;
+	local bOtherPool = (tPools.FP or tPools.CP) and true or false;
+	local nOwnInjury, nSharedInjury = 0, nil;
+	if tPools.HP or bOtherPool then
+		local nUnrounded = nPenetrating * tEffects.nVuln * nWounding;
+		nOwnInjury = roundInjury(nUnrounded, tEffects.sVulnRound) + nBluntTrauma;
+		nOwnInjury = applyImmunity(nOwnInjury, nBluntTrauma, tEffects);
+		if (nOwnInjury > 0) and (nBurnInjury > 0) and (nBluntTrauma == 0) then
+			nSharedInjury = getSharedVulnerableInjury(nUnrounded, nBurnInjury, tEffects);
+		end
+	end
+	nBurnInjury = roundInjury(nBurnInjury, (tEffects.tIncendiary or tEffects).sVulnRound);
+	local nHPInjury = 0;
+	if not bDicePending then
+		nOwnInjury, nHPInjury, nBurnInjury, bDicePending = applyInjuryEffects(nOwnInjury, nBurnInjury, nSharedInjury, tPools, tEffects, fnApplyAmounts);
 	end
 	if bDicePending then
 		table.insert(tEffects.tNotes, 1, Interface.getString("ct_damage_note_dicepending"));
 	end
 
-	local nUncappedInjury = nInjury;
-	local nCap = tHit.tPools.HP and getInjuryCap(tHit, tTypes, tIs) or 0;
-	local bCapped = nCap > 0 and nInjury > nCap;
-	if (nCap ~= 0) and (nInjury >= nCap) then
-		nInjury = nCap;
+	-- The burning point always costs HP, whatever the rest of the hit costs
+	local bSeparateHP = bOtherPool and not tPools.HP;
+	local nCap = getInjuryCap(bSeparateHP and sBurnLocation or sHitLocation, tHit, tTypes, tIs);
+	local bCapped = nCap > 0 and nHPInjury > nCap;
+	if bCapped then
+		nHPInjury = nCap;
 	end
 
 	local nKnockback = 0;
@@ -345,9 +498,13 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 		nWounding = nWounding,
 		nIncendiary = nIncendiary,
 		nBluntTrauma = nBluntTrauma,
-		bCapped = bCapped,
-		nInjury = nInjury,
-		nUncappedInjury = nUncappedInjury,
+		bCapped = bCapped and not bSeparateHP,
+		tPools = { HP = tPools.HP or (tIs.inc and not bOtherPool), FP = tPools.FP, CP = tPools.CP },
+		nInjury = bSeparateHP and nOwnInjury or nHPInjury,
+		nUncappedInjury = nOwnInjury,
+		nSeparateHPInjury = bSeparateHP and nHPInjury or 0,
+		nBurnInjury = math.min(nBurnInjury, nHPInjury),
+		sBurnLocation = sBurnLocation,
 		nKnockback = nKnockback,
 		nDivisor = nDivisor,
 		bDicePending = bDicePending,
@@ -380,16 +537,27 @@ local function getWoundLocation(sHitLocation, sInjuryTolerance, sDamageType)
 	return sHitLocation;
 end
 
-function getWoundEffects(tWound)
-	local sDamageType, nInjury, nHP = tWound.sDamageType, tWound.nInjury, tWound.nHP;
-	local sLocation = getWoundLocation(tWound.sHitLocation, tWound.sInjuryTolerance, sDamageType);
-	local tResult = { sLocation = sLocation };
-	local tPools = tWound.tPools or InjuryManager.getInjuryPools(sDamageType);
-	if not tPools.HP then
-		return tResult;
+-- An entered injury replaces the hit's own injury. An entered 0 also removes a separate burning point
+function setHitResult(tHit, tResult, nOverride)
+	tHit.nInjury = nOverride or tResult.nInjury;
+	tHit.nUncappedInjury = nOverride or tResult.nUncappedInjury;
+	tHit.nHPInjury = (tResult.nSeparateHPInjury > 0) and (nOverride ~= 0) and tResult.nSeparateHPInjury or nil;
+	tHit.sBurnLocation = tResult.sBurnLocation;
+	tHit.nBurnInjury = tResult.nBurnInjury;
+	if nOverride and not tHit.nHPInjury then
+		local bOnlyBurn = (tResult.nBurnInjury > 0) and (tResult.nBurnInjury == tResult.nInjury);
+		tHit.nBurnInjury = bOnlyBurn and nOverride or math.min(tResult.nBurnInjury, nOverride);
 	end
+	tHit.tPools = { HP = tResult.tPools.HP or (tHit.nHPInjury ~= nil), FP = tResult.tPools.FP, CP = tResult.tPools.CP };
+	tHit.nKnockback = tResult.nKnockback;
+	tHit.nIncendiary = tResult.nIncendiary;
+	tHit.nBluntTrauma = tResult.nBluntTrauma;
+end
 
-	local bNoHeadOrVitals = _tNoHeadOrVitals[tWound.sInjuryTolerance];
+local function getPartWoundEffects(nInjury, sDamageType, sHitLocation, sInjuryTolerance, nHP)
+	local sLocation = getWoundLocation(sHitLocation, sInjuryTolerance, sDamageType);
+	local tResult = { sLocation = sLocation };
+	local bNoHeadOrVitals = _tNoHeadOrVitals[sInjuryTolerance];
 	local bEye = (sLocation == "Eye") or (sLocation == "Eye Only");
 	local nCripple = getCrippleThreshold(sLocation, nHP);
 	local nMajorWound = math.floor(nHP / 2) + 1;
@@ -410,6 +578,33 @@ function getWoundEffects(tWound)
 		end
 	elseif not bNoHeadOrVitals and _tHeadAndVitals[sLocation] and (getShockPenalty(nHP, nInjury) > 0) then
 		tResult.nKnockdown = 0;
+	end
+	return tResult;
+end
+
+-- The burning point of an incendiary hit wounds like a linked burning attack, and the worse knockdown counts
+function getWoundEffects(tWound)
+	local sDamageType, sTolerance, nHP = tWound.sDamageType, tWound.sInjuryTolerance, tWound.nHP;
+	local tPools = tWound.tPools or InjuryManager.getInjuryPools(sDamageType);
+	if not tPools.HP then
+		return { sLocation = getWoundLocation(tWound.sHitLocation, sTolerance, sDamageType) };
+	end
+
+	local nInjury = tWound.nHPInjury or tWound.nInjury;
+	local nBurnInjury = math.min(tWound.nBurnInjury or 0, nInjury);
+	local tBurn = (nBurnInjury > 0) and getPartWoundEffects(nBurnInjury, "burn", tWound.sBurnLocation or tWound.sHitLocation, sTolerance, nHP);
+	if tBurn and (nBurnInjury == nInjury) then
+		return tBurn;
+	end
+	local tResult = getPartWoundEffects(nInjury, sDamageType, tWound.sHitLocation, sTolerance, nHP);
+	if tBurn then
+		if tBurn.nKnockdown and (not tResult.nKnockdown or (tBurn.nKnockdown < tResult.nKnockdown)) then
+			tResult.nKnockdown, tResult.bMalesOnly = tBurn.nKnockdown, tBurn.bMalesOnly;
+			tResult.sLocation = tBurn.sLocation;
+		end
+		tResult.bMajorWound = tResult.bMajorWound or tBurn.bMajorWound;
+		tResult.bCrippled = tResult.bCrippled or tBurn.bCrippled;
+		tResult.sBlinded = tResult.sBlinded or tBurn.sBlinded;
 	end
 	return tResult;
 end
@@ -443,7 +638,7 @@ function getInjuryMessage(tWound, sEffectNotes, bPreview)
 	if sLocation == "Skull" and not bPreview then
 		add(Interface.getString("injury_note_skulldr"));
 	end
-	if (tWound.nInjury > 0) and ((tWound.nIncendiary or 0) > 0) then
+	if (math.max(tWound.nInjury, tWound.nHPInjury or 0) > 0) and ((tWound.nIncendiary or 0) > 0) then
 		add(Interface.getString("injury_note_incendiary"));
 	end
 	if (tWound.nInjury > 0) and ((tWound.nBluntTrauma or 0) > 0) then
@@ -688,7 +883,7 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, b
 	local tExtra = { bIgnoreExpire = true };
 
 	if StringManager.contains(tTypeDescriptors, "inc") and not StringManager.contains(tTypeDescriptors, "burn") then
-		tResult.tIncendiary = InjuryManager.getTakenEffects(rTarget, rSource, getIncendiaryTypes(sDamageType), sHitLocation, tAttack, bTrackEffects);
+		tResult.tIncendiary = InjuryManager.getTakenEffects(rTarget, rSource, getIncendiaryTypes(sDamageType), tAttack.sBurnLocation or sHitLocation, tAttack, bTrackEffects);
 		recordEffectComponents(tUsed, tResult.tIncendiary.tUsed);
 	end
 
@@ -703,17 +898,26 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, b
 		return tResult;
 	end
 
+	local tPools = InjuryManager.getInjuryPools(sDamageType);
+	local bNoInjury = not tPools.HP and not tPools.FP and not tPools.CP;
+	-- A dose of radiation gets through whatever the DR is (B105)
+	local bSpendDR = not bNoInjury or not StringManager.contains(tTypeDescriptors, "rad");
 	local nDR = EffectQueryManagerGURPS4e.getEffectModifier(rTarget, EffectManagerGURPS4e.TAG_DR, tDescriptors, rSource, tExtra);
 	if nDR ~= 0 then
 		tResult.nDR = nDR;
 		table.insert(tResult.tNotes, string.format(Interface.getString("injury_note_dr"), string.format("%+g", nDR)));
-		if tUsed then
+		if tUsed and bSpendDR then
 			for _,tComp in ipairs(EffectQueryManagerGURPS4e.getEffectComps(rTarget, EffectManagerGURPS4e.TAG_DR, tDescriptors, rSource, tExtra)) do
 				if (tComp.mod or 0) ~= 0 then
 					table.insert(tUsed, tComp);
 				end
 			end
 		end
+	end
+
+	-- Damage that causes no injury of its own does not meet the effects on injury
+	if bNoInjury then
+		return tResult;
 	end
 
 	local tVuln = EffectQueryManagerGURPS4e.getEffectComps(rTarget, EffectManagerGURPS4e.TAG_VULN, tDescriptors, rSource, tExtra);
@@ -760,6 +964,27 @@ local function calculateEffectAmounts(nodeDamage, nValue, tAmounts, nMin)
 	return nValue, nAdded, sMult, tMissing;
 end
 
+-- Fills in the armor's DR. The burning point of an incendiary hit has its own DR until the GM enters one
+function setLocationDR(nodeDamage, rTarget, sHitLocation)
+	local sDamageType = DB.getValue(nodeDamage, "damagetype", "");
+	local nDR,_,tFlexibleLayers = InjuryManager.getLocationDR(rTarget, sHitLocation, sDamageType);
+	local bChanged = DB.getValue(nodeDamage, "dr", 0) ~= nDR;
+	if isIncendiary(sDamageType) then
+		DB.setValue(nodeDamage, "burndr", "number", (InjuryManager.getLocationDR(rTarget, sHitLocation, "burn")));
+	end
+	DB.setValue(nodeDamage, "calculateddr", "number", nDR);
+	DB.setValue(nodeDamage, "flexible", "number", tFlexibleLayers and 1 or 0);
+	DB.setValue(nodeDamage, "dr", "number", nDR);
+	return bChanged;
+end
+
+local function getBurnDR(nodeDamage, nDR)
+	if DB.getValue(nodeDamage, "calculateddr", nDR) ~= nDR then
+		return nDR;
+	end
+	return DB.getValue(nodeDamage, "burndr", nDR);
+end
+
 local function calculateHit(nodeDamage, rTarget, tChoices, bTrackEffects)
 	tChoices = tChoices or {
 		sHitLocation = DB.getValue(nodeDamage, "hitlocation", "Torso"),
@@ -777,7 +1002,9 @@ local function calculateHit(nodeDamage, rTarget, tChoices, bTrackEffects)
 		nHP = ActorManagerGURPS4e.getHitPoints(rTarget),
 		nST = DB.getValue(ActorManager.getCreatureNode(rTarget), "attributes.strength", 0),
 	};
+	tHit.sBurnLocation = tHit.sHitLocation;
 	tHit.sHitLocation = getStruckLocation(tHit.sHitLocation, tHit.sDamageType);
+	tHit.nBurnDR = getBurnDR(nodeDamage, tHit.nDR);
 	tHit.tPools = InjuryManager.getInjuryPools(tHit.sDamageType);
 	if DB.getValue(nodeDamage, "flexible", 0) == 1 then
 		local _,_,tFlexibleLayers = InjuryManager.getLocationDR(rTarget, tHit.sHitLocation, tHit.sDamageType);
@@ -788,6 +1015,7 @@ local function calculateHit(nodeDamage, rTarget, tChoices, bTrackEffects)
 		sMode = DB.getValue(nodeDamage, "mode", ""),
 		sAttackType = DB.getValue(nodeDamage, "attacktype", ""),
 		sRolledEffects = DB.getValue(nodeDamage, "rolledeffects", ""),
+		sBurnLocation = tHit.sBurnLocation,
 	};
 	local rSource = ActorManager.resolveActor(DB.getValue(nodeDamage, "sourcenode", ""));
 	local tEffects = InjuryManager.getTakenEffects(rTarget, rSource, tHit.sDamageType, tHit.sHitLocation, tAttack, bTrackEffects);
@@ -799,7 +1027,10 @@ local function calculateHit(nodeDamage, rTarget, tChoices, bTrackEffects)
 			recordEffectComponents(tEffects.tUsed, tAmounts.tMult);
 		end
 		local nAdjusted, nAdded, sMult, tMissing = calculateEffectAmounts(nodeDamage, nValue, tAmounts, nMin);
-		tMissingEffectDice = tMissing or tMissingEffectDice;
+		for _,tComp in ipairs(tMissing or {}) do
+			tMissingEffectDice = tMissingEffectDice or {};
+			table.insert(tMissingEffectDice, tComp);
+		end
 		return nAdjusted, nAdded, sMult, tMissing ~= nil;
 	end);
 	tResult.tMissingEffectDice = tMissingEffectDice;
@@ -838,7 +1069,6 @@ function queueDamageEntry(rSource, rTarget, rRoll)
 	end
 
 	local sHitLocation = "Torso";
-	local nDR,_,tFlexibleLayers = InjuryManager.getLocationDR(rTarget, sHitLocation, rRoll.sDamageType or "");
 	local nodeDamage = DB.createChild(DB.createChild(nodeCT, "damage"));
 	DB.setValue(nodeDamage, "sourcenode", "string", ActorManager.getCreatureNodeName(rSource));
 	local bPrivateResult = rRoll.bTower or rRoll.bPrivateResult or (rRoll.bPrivateResult == nil and rRoll.bSecret);
@@ -846,8 +1076,7 @@ function queueDamageEntry(rSource, rTarget, rRoll)
 	DB.setValue(nodeDamage, "privatechat", "number", bPrivateResult and 1 or 0);
 	DB.setValue(nodeDamage, "armordivisor", "number", tonumber(rRoll.nDivisor) or 1);
 	DB.setValue(nodeDamage, "damagetype", "string", rRoll.sDamageType or "");
-	DB.setValue(nodeDamage, "dr", "number", nDR);
-	DB.setValue(nodeDamage, "flexible", "number", tFlexibleLayers and 1 or 0);
+	InjuryManager.setLocationDR(nodeDamage, rTarget, sHitLocation);
 	DB.setValue(nodeDamage, "hitlocation", "string", sHitLocation);
 	DB.setValue(nodeDamage, "weapon", "string", rRoll.sWeapon or "");
 	DB.setValue(nodeDamage, "mode", "string", rRoll.sMode or "");
@@ -923,11 +1152,7 @@ function applyDamageEntry(nodeDamage, tEntry)
 		return;
 	end
 	local nOverride = InjuryManager.getInjuryOverride(nodeDamage);
-	tHit.nInjury = nOverride or tResult.nInjury;
-	tHit.nUncappedInjury = nOverride or tResult.nUncappedInjury;
-	tHit.nKnockback = tResult.nKnockback;
-	tHit.nIncendiary = tResult.nIncendiary;
-	tHit.nBluntTrauma = tResult.nBluntTrauma;
+	InjuryManager.setHitResult(tHit, tResult, nOverride);
 	tHit.bPrivateResult = InjuryManager.isDamageEntryPrivate(nodeDamage, rTarget);
 	for _,tComp in ipairs(tUsed or {}) do
 		if EffectOngoingManager.isEffectCompSecret(tComp) then
@@ -956,7 +1181,7 @@ function applyToPools(rSource, rTarget, sDamageType, nInjury, sMessage, tWound)
 	end
 	for _,sPool in ipairs(_tPoolOrder) do
 		if tPools[sPool] then
-			local nPoolInjury = (sPool ~= "HP") and tWound and tWound.nUncappedInjury or nInjury;
+			local nPoolInjury = tWound and ((sPool == "HP") and tWound.nHPInjury or (sPool ~= "HP") and tWound.nUncappedInjury) or nInjury;
 			InjuryManager.applyInjury(rSource, rTarget, sPool, nPoolInjury, sMessage, tWound);
 		end
 	end
@@ -1090,9 +1315,9 @@ function getFatigueLoss(rActor, nLoss)
 	return math.max(0, math.min(nLoss, 2 * nMax - nLost)), math.max(0, math.min(nLoss, nLost + nLoss - nMax));
 end
 
-function getDamagePreview(rActor, sDamageType, nInjury, tPools, nUncappedInjury)
+function getDamagePreview(rActor, sDamageType, nInjury, tPools, nUncappedInjury, nHPInjury)
 	tPools = tPools or InjuryManager.getInjuryPools(sDamageType);
-	local tLosses = { HP = tPools.HP and nInjury, FP = tPools.FP and (nUncappedInjury or nInjury), CP = tPools.CP and (nUncappedInjury or nInjury) };
+	local tLosses = { HP = tPools.HP and (nHPInjury or nInjury), FP = tPools.FP and (nUncappedInjury or nInjury), CP = tPools.CP and (nUncappedInjury or nInjury) };
 	if tLosses.FP then
 		local nFatigueInjury;
 		tLosses.FP, nFatigueInjury = InjuryManager.getFatigueLoss(rActor, tLosses.FP);

@@ -556,3 +556,105 @@ case("the extra point of an incendiary hit meets the effects against burning (B4
 			string.format("%s with %s: %d injury, %d extra, %d used", row[1], row[2] or "nothing", injured, extra, used))
 	end
 end)
+
+local function strikeWith(labels, hit)
+	local list = {}
+	for i,label in ipairs(labels) do
+		list[i] = effect(label, {path="effect" .. i})
+	end
+	nodes = {[bearer]={}, [other]=list}
+	local effects = InjuryManager.getTakenEffects(other, bearer, hit.sDamageType, hit.sHitLocation or "Torso", {})
+	local dice, used = 0, {}
+	for k,v in pairs({nDamage=9, nDR=0, nDivisor=1, nHP=30, nST=10, sHitLocation="Torso", sHardened="None", sInjuryTolerance="None",
+			tPools=InjuryManager.getInjuryPools(hit.sDamageType)}) do
+		hit[k] = hit[k] or v
+	end
+	local result = InjuryManager.calculateInjury(hit, effects, function(n, amounts, minimum)
+		for _,comp in ipairs(amounts and amounts.tAdd or {}) do
+			dice = dice + #(comp.dice or {})
+		end
+		n = math.max(0, n + (amounts and amounts.nAdd or 0))
+		return amounts and #amounts.tMult > 0 and math.max(minimum or 0, EffectAmountManager.roundValue(n * amounts.nMult, amounts.sMultRound)) or n
+	end)
+	for _,comp in ipairs(effects.tUsed) do
+		used[comp.node.path] = true
+	end
+	return result, dice, used, effects
+end
+
+case("damage reduction and injury amounts keep to their own part of an incendiary hit (B433)", function()
+	for _,row in ipairs({
+		-- types, injury, effects
+		{"pi inc", 4, "DR(pi): 10", "VULN(burn): x4", "DMGRED(pi): /2"}, {"pi inc", 2, "DR(pi): 10", "VULN(burn): x4", "DMGRED(burn): /2"},
+		{"pi inc", 6, "DMGRED(pi): /2"}, {"pi inc", 10, "DMGRED(burn): /2"}, {"pi inc", 13, "VULN(burn): x4", "DMGRED(pi,burn): /1"},
+		{"pi inc", 11, "VULN(burn): x4", "DMGRED(burn): /2"}, {"pi inc", 7, "DMGRED(burn,pi): /2", "VULN(burn): x4"},
+		{"pi inc", 12, "@INJ(burn): 2"}, {"pi inc", 12, "@INJ(pi): 2"}, {"pi inc", 12, "@INJ: 2"}, {"pi inc", 16, "@INJ: 2", "@INJ(burn): 4"},
+		{"pi inc", 12, "@INJ(burn): x3"}, {"pi inc", 28, "@INJ(pi): x3"}, {"pi inc", 30, "@INJ: x3"},
+		{"pi inc", 1, "DR(pi): 10", "@INJ(pi): 2"}, {"pi inc", 3, "DR(pi): 10", "@INJ: 2"}, {"pi inc", 9, "DR(burn): 1", "@INJ(burn): 2"},
+		{"pi inc", 3, "IMMUNE(pi)", "@INJ: 2"}, {"pi inc", 2, "IMMUNE(pi)", "VULN(burn): x4", "DMGRED: /2"},
+		{"burn inc", 5, "DMGRED(burn): /2"}, {"burn inc", 12, "@INJ(burn): 2"},
+		-- what applies to both parts acts on their total, and each total is rounded once
+		{"pi inc", 5, "DMGRED: /2"}, {"pi inc", 7, "DMGRED: /2", "@INJ(burn): 2"}, {"pi inc", 5, "DMGRED: /2", "@INJ(burn): x1"},
+		{"pi inc", 5, "DMGRED: /2", "@INJ(pi): x1"}, {"pi inc", 7, "DMGRED: /2", "@INJ(pi): 2"}, {"pi inc", 5, "DMGRED: /2", "DMGRED(pi): /2"},
+		{"pi inc", 6, "DMGRED(pi): /2", "DMGRED(burn): /2"}, {"pi inc", 7, "DMGRED: /2", "@INJ(burn): x3"}, {"pi inc", 9, "DMGRED: /2", "@INJ(pi): x2"},
+		{"pi inc", 15, "@INJ: x1.5"}, {"pi inc", 15, "@INJ: x1.5", "@INJ(burn): x1"}, {"pi inc", 14, "@INJ(pi): x1.5"},
+		{"pi inc", 0, "DR(pi): 8", "@INJ: -3"}, {"pi inc", 0, "DR(pi): 8", "@INJ: -3", "@INJ(burn): x1"}, {"pi inc", 1, "DR(pi): 8", "DMGRED: /2", "@INJ(burn): x1"},
+		{"fat pi inc", 5, "DMGRED: /2"},
+		{"pi inc", 15, "VULN: x1.5"}, {"pi inc", 15, "VULN: x1.5 [up]"}, {"pi inc", 15, "VULN: x1.5 [nearest]"}, {"burn inc", 15, "VULN: x1.5"},
+		{"cut inc", 21, "VULN: x1.5"}, {"pi- inc", 8, "VULN: x1.5"}, {"pi inc", 14, "VULN(pi): x1.5"}, {"pi inc", 10, "VULN(burn): x1.5"},
+		{"pi inc", 14, "VULN(pi): x1.5", "VULN(burn): x1.5"}, {"pi inc", 15, "VULN(pi,burn): x1.5"}, {"pi inc", 15, "VULN: x1.5", "VULN(pi): x1.5"}, {"pi inc", 15, "VULN: x1.5", "VULN(burn): x1"}, {"pi inc", 8, "VULN: x1.5", "DMGRED: /2"},
+		{"pi inc", 15, "VULN: x1.5", "@INJ(burn): x1"}, {"pi inc", 1, "VULN: x1.5", "DR(pi): 10"}, {"pi inc", 13, "VULN: x1.5", "DR(burn): 1"},
+		{"pi inc", 13, "VULN: x1.5", "IMMUNE(burn)"}, {"fat pi inc", 15, "VULN: x1.5"}, {"fat inc", 13, "VULN: x1.5"},
+	}) do
+		local label = table.concat(row, "; ", 3)
+		local injured = strikeWith({unpack(row, 3)}, {sDamageType=row[1]}).nInjury
+		assert(injured == row[2], string.format("%s with %s: %d injury instead of %d", row[1], label, injured, row[2]))
+	end
+	local _,_,used = strikeWith({"DR(pi): 10", "DMGRED(pi): /2", "DMGRED(burn): /4"}, {sDamageType="pi inc"})
+	assert(used.effect1 and not used.effect2 and used.effect3, "only the reduction that met the burning point is spent")
+	assert(strikeWith({}, {sDamageType="tox inc", sHitLocation="Skull"}).nIncendiary == 0, "the skull stops the burning point of toxic damage")
+	assert(strikeWith({}, {sDamageType="tox inc", sHitLocation="Skull"}).nInjury == 9)
+end)
+
+case("damage that causes no injury spends no effects and asks for no injury dice (B105)", function()
+	local labels = {"@INJ: 1d6", "VULN(tox): x2", "DMGRED: /2", "IMMUNE(cut)", "VULN(aff): x2", "INJ: 2"}
+	for _,types in ipairs({"tox rad", "aff", 'tox rad "gamma"'}) do
+		local result, dice, used, effects = strikeWith(labels, {sDamageType=types})
+		assert(result.nInjury == 0 and result.nPenetrating == 9 and not result.bDicePending, types)
+		assert(dice == 0 and not next(used) and #effects.tNotes == 0, types .. " used an effect on injury")
+	end
+	for types,spent in pairs({["aff"]=true, ["tox rad"]=false, ["tox"]=true}) do
+		local stopped, _, used, effects = strikeWith({"DR: 10", "VULN: x2"}, {sDamageType=types})
+		assert(stopped.nEffectiveDR == 10 and stopped.nPenetrating == 0 and #effects.tNotes == (types == "tox" and 2 or 1), types .. " ignored a DR effect")
+		assert((used.effect1 or false) == spent and (used.effect2 == nil), types)
+	end
+	local result, _, used = strikeWith({"IMMUNE(tox)"}, {sDamageType="tox rad"})
+	assert(result.nInjury == 0 and not used.effect1)
+	result, _, used = strikeWith({"VULN(tox): x2", "VULN(burn): x4"}, {sDamageType="tox rad inc"})
+	assert(result.nInjury == 4 and result.tPools.HP and used.effect2 and not used.effect1, "the burning point still burns")
+	result, dice = strikeWith({"@INJ: 1d6"}, {sDamageType="burn rad"})
+	assert(result.nInjury == 9 and dice == 1, "burning radiation burns as usual")
+end)
+
+case("the burning point of an incendiary hit has its own HP loss (B433)", function()
+	for _,row in ipairs({
+		-- types, pools, injury shown, FP and CP loss, separate HP loss, effects
+		{"fat inc", "FP", 9, 9, 1}, {"con inc", "CP", 9, 9, 1}, {"fat inc", "FP", 9, 9, 4, "VULN(burn): x4"}, {"fat inc", "FP", 0, 0, 1, "IMMUNE(fat)"},
+		{"fat inc", "FP", 9, 9, 0, "IMMUNE(burn)"}, {"fat inc", "FP", 8, 8, 0, "DR: 1"}, {"fat inc", "FP", 5, 5, 1, "DMGRED: /2"},
+		{"fat inc", "FP", 11, 11, 1, "@INJ: 2"}, {"fat pi inc", "HPFP", 10, 9, 0}, {"tox rad inc", "HP", 1, 0, 0}, {"fat rad", "FP", 9, 9, 0},
+	}) do
+		local result = strikeWith({row[6]}, {sDamageType=row[1]})
+		local pools = (result.tPools.HP and "HP" or "") .. (result.tPools.FP and "FP" or "") .. (result.tPools.CP and "CP" or "")
+		assert(pools == row[2] and result.nInjury == row[3] and result.nUncappedInjury == row[4] and result.nSeparateHPInjury == row[5],
+			string.format("%s with %s: %s %d, %d, %d", row[1], row[6] or "nothing", pools, result.nInjury, result.nUncappedInjury, result.nSeparateHPInjury))
+	end
+	for _,row in ipairs({
+		-- location, DR of the burning point, separate HP loss
+		{"Torso", nil, 1}, {"Skull", nil, 0}, {"Eye", nil, 4}, {"Face", nil, 1}, {"Arm", 1, 0}, {"Neck", nil, 1},
+	}) do
+		local hurt = strikeWith({}, {sDamageType="fat inc", sBurnLocation=row[1], nBurnDR=row[2]})
+		assert(hurt.nInjury == 9 and hurt.nSeparateHPInjury == row[3], row[1] .. ": " .. hurt.nSeparateHPInjury)
+	end
+	local result = strikeWith({"VULN(burn): x4"}, {sDamageType="fat inc", sInjuryTolerance="Diffuse"})
+	assert(result.nInjury == 9 and result.nSeparateHPInjury == 2, "the Diffuse limit caps the HP loss alone")
+end)

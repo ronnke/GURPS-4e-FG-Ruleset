@@ -75,8 +75,8 @@ The GM can also turn these on. Both are off by default.
 - Injury over HP/2 is a major wound, as is a crippling injury or a blinded eye.
 - Crushing damage, and cutting damage that fails to penetrate, knocks the target back 1 yard for each full multiple of ST − 2, or of HP for a target without ST.
 - FP and Control Points have their own damage pools and never reduce HP directly.
-- Incendiary damage (`inc`, B433) adds a linked point of burning damage. It meets the same armor as the hit, but the effects against burning instead of those against the hit's own type.
-- Radiation (`rad`, B105) causes no injury of its own. On a toxic attack the dose replaces the damage, so `tox rad` causes no injury.
+- Incendiary damage (`inc`, B433) adds a linked point of burning damage. It strikes the selected location, even when the rest of the hit ignores location, and meets the DR there against burning. A DR that the GM enters counts for the whole hit, and later armor changes leave it alone. Choosing another location fills in the armor's DR again. It meets the effects against burning instead of those against the hit's own type. Those effects change that part alone. An effect that matches both parts acts once on their total, which is rounded once. The burning point always costs HP, even when the rest of the hit costs FP or Control Points or causes no injury. On the skull it meets the extra DR 2 whatever the hit's own type. Its part of the injury can blind, stun or cripple like any burning attack, and the worse knockdown modifier counts.
+- Radiation (`rad`, B105) causes no injury of its own. On a toxic attack the dose replaces the damage, so `tox rad` causes no injury, uses up no effects on injury and asks for no injury dice. The same goes for affliction damage (`aff`). `DR` effects still show in the damage window.
 - `ex` (B269) and `exp` (B104) both mean an explosion, and filters and split DR treat them as the same type.
 
 ### Injury effects and rolls (B419–423)

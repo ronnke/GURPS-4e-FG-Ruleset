@@ -481,10 +481,10 @@ hit.damagetype="con"
 review.updateInjury()
 assert(projectionText()=="CP 2 ► 8" and review.apply.caption=="Apply 6 CP" and not review.meter.visible)
 hit.damage=13
-for _,kind in ipairs({"fat","con","fat con","aff"}) do
+for kind,injured in pairs({["fat"]=9,["con"]=9,["fat con"]=9,["aff"]=0,["tox rad"]=0}) do
 	hit.damagetype=kind
 	review.updateInjury()
-	assert(hit.injury==9 and not review.messagetext.visible,kind.." displayed HP wound consequences")
+	assert(hit.injury==injured and not review.messagetext.visible,kind.." displayed HP wound consequences")
 end
 hit.damage=10
 hit.damagetype="aff"
@@ -496,6 +496,61 @@ assert(projectionText()=="HP 9 ► 0   FP 10 ► 1   CP 2 ► 11")
 assert(review.type_display.value=="cut fat con (2)" and not review.meter.visible)
 assert(review.messagetext.value=="Major Wound · Knockdown (HT)")
 print("PASS only hits affecting HP show major wound and knockdown consequences")
+do
+	local before={actor.injury,actor.fatigue}
+	local function strike(types,location)
+		hit={path="hit.5",damagetype=types,damage=9,dr=0,hitlocation=location or "Torso",armordivisor=1,hardened="None",injurytolerance="None"}
+		hits={review}
+		queue.onListChanged()
+		actor.injury,actor.fatigue,actor.controlpoints=0,0,0
+		review.updateInjury()
+		return projectionText().."|"..review.apply.caption.."|"..hit.injury
+	end
+	local full=strike("cut")
+	local hp,fp=tonumber(full:match("HP (%d+)")),actor.fatiguepoints
+	assert(strike("fat inc")==string.format("HP %d ► %d   FP %d ► %d|Apply 9 injury|9",hp,hp-1,fp,fp-9))
+	assert(review.messagetext.value:find("Incendiary") and not review.messagetext.value:find("Major Wound"))
+	review.applyDamage()
+	assert(actor.injury==1 and actor.fatigue==9 and #hits==0, "the burning point costs HP and the rest FP")
+	strike("fat inc")
+	review.injury.setValue(4)
+	assert(projectionText()==string.format("HP %d ► %d   FP %d ► %d",hp,hp-1,fp,fp-4))
+	review.applyDamage()
+	assert(actor.injury==1 and actor.fatigue==4, "an entered injury replaces the hit's own")
+	strike("fat inc")
+	review.injury.setValue(0)
+	assert(projectionText()==string.format("FP %d ► %d",fp,fp) and review.apply.caption=="Resolve hit")
+	review.applyDamage()
+	assert(actor.injury==0 and actor.fatigue==0, "an entered 0 stops the whole hit")
+	assert(strike("con inc")==string.format("HP %d ► %d   CP 0 ► 9|Apply 9 injury|9",hp,hp-1))
+	review.applyDamage()
+	assert(actor.injury==1 and actor.controlpoints==9)
+	for _,types in ipairs({"tox rad inc","aff inc"}) do
+		assert(strike(types)==string.format("HP %d ► %d|Apply 1 injury|1",hp,hp-1),types)
+		review.applyDamage()
+		assert(actor.injury==1 and actor.fatigue==0,types)
+	end
+	assert(strike("fat inc","Skull")==string.format("FP %d ► %d|Apply 9 FP|9",fp,fp-9), "the skull stops the burning point")
+	local getRoll,rolled=ActionInjury.getRoll
+	ActionInjury.getRoll=function(rActor,kind,mod,location) rolled=mod.." "..location return getRoll(rActor,kind) end
+	for _,types in ipairs({"tox rad inc","fat inc","tox inc"}) do
+		strike(types,"Eye")
+		local message=review.messagetext.value
+		assert(message:find(damageStrings.injury_note_eye,1,true) and message:find("Knockdown (HT-10)",1,true),types..": "..message)
+		rolled=nil
+		review.applyDamage()
+		assert(rolled=="-10 Eye",types.." asked for the wrong knockdown roll")
+	end
+	ActionInjury.getRoll,shock,manual,queued=getRoll,nil,nil,nil
+	assert(strike("tox rad")=="|Resolve hit|0")
+	review.applyDamage()
+	assert(actor.injury==0 and actor.fatigue==0 and #hits==0)
+	actor.injury,actor.fatigue,actor.controlpoints=before[1],before[2],2
+	hit={path="hit.4",damagetype="cut",damage=10,dr=4,hitlocation="Torso",armordivisor=2,hardened="1",injurytolerance="None",privatechat=1}
+	hits={review}
+	queue.onListChanged()
+end
+print("PASS the burning point of an incendiary hit costs HP, whatever the rest of the hit costs (B433)")
 hit.damagetype="cut"
 hit.dr=50
 actor.hitpoints=20
