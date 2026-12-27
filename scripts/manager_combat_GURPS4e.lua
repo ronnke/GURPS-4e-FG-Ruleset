@@ -9,6 +9,7 @@ local MAX_RELATIVE_SIZE_BONUS = 4;
 local _tSizeGridUnits = { 2, 3, 5, 7, 10, 15, 20, 30, 50, 70 };
 local _tVehicleCopies = { sm = "traits.sizemodifier", dr = "combat.dr" };
 local _tSortKeyFields = { "speed", "attributes.dexterity", "friendfoe", "name" };
+local _tCharSortKeyFields = { ["attributes.dexterity"] = true, ["name"] = true };
 
 local _bSyncing = false;
 
@@ -204,6 +205,9 @@ function initTurnOrderSync()
 	for _,sField in ipairs(_tSortKeyFields) do
 		CombatManager.addAllCombatantFieldChangeHandler(sField, "onUpdate", CombatManagerGURPS4e.onSortKeyChanged);
 	end
+	for sField in pairs(_tCharSortKeyFields) do
+		DB.addHandler("charsheet.*." .. sField, "onUpdate", CombatManagerGURPS4e.onSortKeyChanged);
+	end
 	DB.addHandler(CombatManager.CT_LIST, "onChildAdded", CombatManagerGURPS4e.onSortKeyChanged);
 	DB.addHandler(CombatManager.CT_LIST, "onChildDeleted", CombatManagerGURPS4e.onSortKeyChanged);
 
@@ -263,6 +267,18 @@ local function moveOtherEffects(tMoved)
 	CombatManager.callForEachGlobalEffect(moveEffect);
 end
 
+-- A character's own fields are copied to the tracker entry only while the tracker window is open
+local function getSortKey(nodeCT, sField, vDefault)
+	if _tCharSortKeyFields[sField] then
+		local sClass, sRecord = DB.getValue(nodeCT, "link", "", "");
+		local nodeChar = (sClass == "charsheet") and DB.findNode(sRecord);
+		if nodeChar then
+			return DB.getValue(nodeChar, sField, vDefault);
+		end
+	end
+	return DB.getValue(nodeCT, sField, vDefault);
+end
+
 function syncTurnOrderMain(bForce)
 	local tEntries, tKeys = {}, {};
 	for _,nodeCT in pairs(CombatManager.getCombatantNodes()) do
@@ -272,7 +288,7 @@ function syncTurnOrderMain(bForce)
 	local function getKey(node, sField, vDefault)
 		local t = tKeys[node];
 		if t[sField] == nil then
-			t[sField] = DB.getValue(node, sField, vDefault);
+			t[sField] = getSortKey(node, sField, vDefault);
 		end
 		return t[sField];
 	end
@@ -329,7 +345,7 @@ local function isInitShown(sFaction, sOptCTSI)
 end
 
 function sortfuncGURPS(node1, node2, getKey)
-	getKey = getKey or DB.getValue;
+	getKey = getKey or getSortKey;
 	local sOptCTSI = not Session.IsHost and OptionsManager.getOption("CTSI");
 	local sFaction1 = getKey(node1, "friendfoe", "");
 	local sFaction2 = getKey(node2, "friendfoe", "");

@@ -889,6 +889,29 @@ case("switching the random turn order off keeps a Speed that no Basic Speed can 
 	expect(van, {speed=6.5})
 end)
 
+case("equal Basic Speeds go by the DX and name on the character sheet", function()
+	local archer = newTracker()
+	fill(archer, {["attributes.dexterity"]=12})
+	local function hero(name, dx)
+		return add("charsheet", {name=name, ["attributes.dexterity"]=dx, ["attributes.hitpoints"]=10, ["attributes.basicspeed"]="7"})
+	end
+	local carl, carlSheet = hero("Carl", 10)
+	local anna, annaSheet = hero("Anna", 10)
+	local bert = hero("Bert", 14)
+	local function expectOrder(...)
+		for position,node in ipairs({...}) do expect(node, {initresult=position}) end
+	end
+	expectOrder(bert, archer, anna, carl)
+	DB.setValue(annaSheet, "name", "string", "Dora")
+	expectOrder(bert, archer, carl, anna)
+	DB.setValue(annaSheet, "attributes.dexterity", "number", 13)
+	expectOrder(bert, anna, archer, carl)
+	-- The tracker window leaves copies on the entry that go out of date when it is closed
+	fill(carl, {["attributes.dexterity"]=10})
+	DB.setValue(carlSheet, "attributes.dexterity", "number", 15)
+	expectOrder(carl, bert, anna, archer)
+end)
+
 --
 -- Campaigns saved by older versions
 --
