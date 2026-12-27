@@ -31,30 +31,16 @@ local function registerResolutionOption(sKey)
 end
 
 function registerOptions()
+	OptionsManager.registerStandardOption("SHPC");
+	OptionsManager.registerStandardOption("SHNPC");
 	OptionsManager.registerStandardOption("SHRR");
 
-	OptionsManager.registerOptionData({
-		sKey = "SHPC", sGroupRes = "option_header_combat",
-		tCustom = { labelsres = "option_val_detailed|option_val_status", values = "detailed|status", baselabelres = "option_val_off", baseval = "off", default = "detailed" },
-	});
-
-	OptionsManager.registerOptionData({
-		sKey = "SHNPC", sGroupRes = "option_header_combat",
-		tCustom = { labelsres = "option_val_detailed|option_val_status", values = "detailed|status", baselabelres = "option_val_off", baseval = "off", default = "status" },
-	});
-
-	OptionsManager.registerOptionData({
-		sKey = "AUTORANGE", sGroupRes = "option_header_combat", bLocal = true,
-		tCustom = { labelsres = "option_val_on", values = "on", baselabelres = "option_val_off", baseval = "off", default = "off" },
-	});
+	OptionsManager.registerOptionData({ sKey = "AUTORANGE", sGroupRes = "option_header_combat", bLocal = true });
 
 	registerResolutionOption("AUTOATTACKRES");
 	registerResolutionOption("AUTOCONTESTRES");
 
-	OptionsManager.registerOptionData({
-		sKey = "AUTOSHOCK", sGroupRes = "option_header_combat",
-		tCustom = { labelsres = "option_val_on", values = "on", baselabelres = "option_val_off", baseval = "off", default = "on" },
-	});
+	OptionsManager.registerOptionData({ sKey = "AUTOSHOCK", sGroupRes = "option_header_combat", tCustom = { default = "on" } });
 
 	registerResolutionOption("AUTOINJROLL");
 
@@ -75,15 +61,8 @@ function registerOptions()
 		tCustom = { labelsres = "option_val_consc_after", values = "after", baselabelres = "option_val_consc_before", baseval = "before", default = "before" },
 	});
 
-	OptionsManager.registerOptionData({
-		sKey = "KDGRADED", sGroupRes = "option_header_houserule",
-		tCustom = { labelsres = "option_val_on", values = "on", baselabelres = "option_val_off", baseval = "off", default = "off" },
-	});
-
-	OptionsManager.registerOptionData({
-		sKey = "FPINJURY", sGroupRes = "option_header_houserule",
-		tCustom = { labelsres = "option_val_on", values = "on", baselabelres = "option_val_off", baseval = "off", default = "off" },
-	});
+	OptionsManager.registerOptionData({ sKey = "KDGRADED", sGroupRes = "option_header_houserule" });
+	OptionsManager.registerOptionData({ sKey = "FPINJURY", sGroupRes = "option_header_houserule" });
 
 	OptionsManager.registerOptionData({
 		sKey = "TARGETSM", sGroupRes = "option_header_houserule",
