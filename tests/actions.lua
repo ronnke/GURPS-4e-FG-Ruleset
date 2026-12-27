@@ -229,9 +229,13 @@ do
 		actors.updateEffectMove = function() moved = moved + 1 end
 		actors.updateEffectDefenses = function() defended = defended + 1 end
 		DB.getParent = function(n) return n.parent end
+		DB.getName = function(n) return n.name end
 		EffectIndexManager = {clearEffectData = function(n) cleared = n end}
-		actors.onGlobalEffectFieldChanged({parent = global[1]})
-		assert(cleared == global[1] and moved == #rows and defended == #rows)
+		global[1].isactive = 0
+		actors.onGlobalEffectFieldChanged({name = "label", parent = global[1]})
+		assert(cleared == global[1] and moved == 0 and defended == 0, "the text of an inactive effect counts for nothing")
+		actors.onGlobalEffectFieldChanged({name = "isactive", parent = global[1]})
+		assert(moved == #rows and defended == #rows)
 		actors.updateEffectMove, actors.updateEffectDefenses, DB.getParent = move, defend, parent
 	end
 	print("PASS a Global Effect refreshes Move and defenses for every combatant")

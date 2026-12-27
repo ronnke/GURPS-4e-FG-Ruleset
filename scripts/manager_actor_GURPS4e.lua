@@ -158,14 +158,22 @@ end
 -- Effects on Move and defenses
 --
 
+local function isRefreshNeeded(nodeField)
+	local nodeEffect = DB.getParent(nodeField);
+	EffectIndexManager.clearEffectData(nodeEffect);
+	return (DB.getName(nodeField) == "isactive") or (DB.getValue(nodeEffect, "isactive", 0) ~= 0);
+end
+
 function onCTEffectFieldChanged(nodeField)
-	EffectIndexManager.clearEffectData(DB.getParent(nodeField));
-	ActorManagerGURPS4e.refreshEffects(DB.getChild(nodeField, "...."));
+	if isRefreshNeeded(nodeField) then
+		ActorManagerGURPS4e.refreshEffects(DB.getChild(nodeField, "...."));
+	end
 end
 
 function onGlobalEffectFieldChanged(nodeField)
-	EffectIndexManager.clearEffectData(DB.getParent(nodeField));
-	CombatManager.callForEachCombatant(ActorManagerGURPS4e.refreshEffects);
+	if isRefreshNeeded(nodeField) then
+		CombatManager.callForEachCombatant(ActorManagerGURPS4e.refreshEffects);
+	end
 end
 
 function refreshEffects(nodeCT)
@@ -275,11 +283,14 @@ function updateEffectDefenses(nodeCT)
 	end
 	for _,sDefense in ipairs(ActorManagerGURPS4e.CT_DEFENSES) do
 		local nBase = ActorManagerGURPS4e.getBaseDefense(nodeCT, sDefense, rActor);
-		local nValue, bEffects = EffectQueryManagerGURPS4e.getEffectDefense(rActor, sDefense, nBase);
-		local bChanged = bEffects and (nBase ~= 0) and (nValue ~= nBase);
-		if bChanged or (DB.getValue(nodeCT, sDefense .. "effects", 0) == 1) then
-			CharManager.setValueIfChanged(nodeCT, "eff" .. sDefense, "number", nValue);
-			CharManager.setValueIfChanged(nodeCT, sDefense .. "effects", "number", bChanged and 1 or 0);
+		local bWasChanged = (DB.getValue(nodeCT, sDefense .. "effects", 0) == 1);
+		if (nBase ~= 0) or bWasChanged then
+			local nValue, bEffects = EffectQueryManagerGURPS4e.getEffectDefense(rActor, sDefense, nBase);
+			local bChanged = bEffects and (nBase ~= 0) and (nValue ~= nBase);
+			if bChanged or bWasChanged then
+				CharManager.setValueIfChanged(nodeCT, "eff" .. sDefense, "number", nValue);
+				CharManager.setValueIfChanged(nodeCT, sDefense .. "effects", "number", bChanged and 1 or 0);
+			end
 		end
 	end
 end
