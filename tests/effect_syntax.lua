@@ -342,129 +342,136 @@ local examples = {
 	{"ATK: +1; AFTER; ATK: -1", "ATK(attack): +1; AFTER; ATK: -1", "12+1: attacks"},
 }
 
-local labels = {}
-for _,name in ipairs(DataCommon.conditionnames) do
-	table.insert(labels, g.getConditionEffect(name).sName)
-end
-for _,preset in pairs(customEffects) do
-	table.insert(labels, preset.sName)
-end
-for _,label in ipairs(labels) do
-	assert(describe(label) == (builtIn[EffectManager.parseEffect(label)[1]] or ""), label .. " -> " .. describe(label))
-end
-for _,tag in ipairs({"HEAL", "@HEAL", "HEALO", "FATO", "FPCOST", "DMGO"}) do
-	assert(not g.getTagRules(tag), tag)
-end
-print("PASS " .. #labels .. " condition and module effects change the recorded rolls, hits and Move")
+case("condition and module effects change the recorded rolls, hits and Move", function()
+	local labels = {}
+	for _,name in ipairs(DataCommon.conditionnames) do
+		table.insert(labels, g.getConditionEffect(name).sName)
+	end
+	for _,preset in pairs(customEffects) do
+		table.insert(labels, preset.sName)
+	end
+	for _,label in ipairs(labels) do
+		assert(describe(label) == (builtIn[EffectManager.parseEffect(label)[1]] or ""), label .. " -> " .. describe(label))
+	end
+	for _,tag in ipairs({"HEAL", "@HEAL", "HEALO", "FATO", "FPCOST", "DMGO"}) do
+		assert(not g.getTagRules(tag), tag)
+	end
+end)
 
-local strong, committed = customEffects.aoa_strong.sName, customEffects.committed_strong.sName
-for _,case in ipairs({
-	{strong, "1d-1 cut", "melee", 1}, {strong, "2d+1 cr", "melee", 3}, {strong, "3d-1 cut", "melee", 2}, {strong, "6d(2) imp", "melee", 6},
-	{strong, "8d(5) burn", "melee", 0}, {strong, "4d cut", "ranged", 0}, {strong, "4d cut", "", 0},
-	{customEffects.mighty_blow.sName, "4d cr", "melee", 4},
-	{committed, "1d cut", "melee", 1}, {committed, "3d cut", "melee", 1}, {committed, "4d cut", "melee", 2}, {committed, "7d-1 cut", "melee", 2},
-	{'DMG("Sword"): 1 PER DIE', "3d+2 cut", "melee", 5}, {"DMG: -1 per die", "3d cut", "", -3}, {"DMG: 1 per 2 dice [up]", "3d cut", "", 2},
-	{"DMG: 1 or 2 or 1 per 3 dice", "9d cut", "", 3}, {"DMG: 2d; DMG: 1 per die; DMG: 1", "3d cut", "", 4}, {"DMG: 1 per die", "4 cut", "", 4},
-	{"DMG: [ST/5] per die", "3d cut", "", 0},
-}) do
-	local label, text, kind, expected = unpack(case)
-	nodes = {[bearer]={effect(label)}, [other]={}}
-	local roll = ActionDamage.buildDamageRoll(nil, "Sword", "Swung", text, false, kind)
-	roll.bPreview = true
-	ActionDamage.applyDamageEffects(bearer, other, roll)
-	assert(roll.nMod == expected, label .. " on " .. text .. " -> " .. roll.nMod)
-end
-nodes = {[bearer]={effect("DMG: 2 or 1 per die")}, [other]={}}
-local formula = ActionDamage.buildDamageRoll(nil, "Sword", "Swung", "6dx2 cut", false, "melee")
-formula.bPreview = true
-ActionDamage.applyDamageEffects(bearer, other, formula)
-assert(formula.aDice.expr:match("%+6$"), formula.aDice.expr)
-print("PASS amounts per die count the weapon's own dice and take the better choice")
+case("amounts per die count the weapon's own dice and take the better choice", function()
+	local strong, committed = customEffects.aoa_strong.sName, customEffects.committed_strong.sName
+	for _,case in ipairs({
+		{strong, "1d-1 cut", "melee", 1}, {strong, "2d+1 cr", "melee", 3}, {strong, "3d-1 cut", "melee", 2}, {strong, "6d(2) imp", "melee", 6},
+		{strong, "8d(5) burn", "melee", 0}, {strong, "4d cut", "ranged", 0}, {strong, "4d cut", "", 0},
+		{customEffects.mighty_blow.sName, "4d cr", "melee", 4},
+		{committed, "1d cut", "melee", 1}, {committed, "3d cut", "melee", 1}, {committed, "4d cut", "melee", 2}, {committed, "7d-1 cut", "melee", 2},
+		{'DMG("Sword"): 1 PER DIE', "3d+2 cut", "melee", 5}, {"DMG: -1 per die", "3d cut", "", -3}, {"DMG: 1 per 2 dice [up]", "3d cut", "", 2},
+		{"DMG: 1 or 2 or 1 per 3 dice", "9d cut", "", 3}, {"DMG: 2d; DMG: 1 per die; DMG: 1", "3d cut", "", 4}, {"DMG: 1 per die", "4 cut", "", 4},
+		{"DMG: [ST/5] per die", "3d cut", "", 0},
+	}) do
+		local label, text, kind, expected = unpack(case)
+		nodes = {[bearer]={effect(label)}, [other]={}}
+		local roll = ActionDamage.buildDamageRoll(nil, "Sword", "Swung", text, false, kind)
+		roll.bPreview = true
+		ActionDamage.applyDamageEffects(bearer, other, roll)
+		assert(roll.nMod == expected, label .. " on " .. text .. " -> " .. roll.nMod)
+	end
+	nodes = {[bearer]={effect("DMG: 2 or 1 per die")}, [other]={}}
+	local formula = ActionDamage.buildDamageRoll(nil, "Sword", "Swung", "6dx2 cut", false, "melee")
+	formula.bPreview = true
+	ActionDamage.applyDamageEffects(bearer, other, formula)
+	assert(formula.aDice.expr:match("%+6$"), formula.aDice.expr)
+end)
 
 local parse = EffectManager.parseEffectCompSimple
-for _,example in ipairs(examples) do
-	local text = example[2]
-	assert(describe(text) == example[3], text .. " -> " .. describe(text))
-	assert(describe(text:lower():gsub("after", "AFTER")) == example[3], text:lower() .. " -> " .. describe(text:lower():gsub("after", "AFTER")))
-	for _,part in ipairs(EffectManager.parseEffect(text)) do
-		assert(not part:find("(", 1, true) or (EffectManager.rebuildParsedEffectCompSimple(parse(part)) == part), part)
+case("bracket filters change the recorded rolls, in capitals or not, and keep their text", function()
+	for _,example in ipairs(examples) do
+		local text = example[2]
+		assert(describe(text) == example[3], text .. " -> " .. describe(text))
+		assert(describe(text:lower():gsub("after", "AFTER")) == example[3], text:lower() .. " -> " .. describe(text:lower():gsub("after", "AFTER")))
+		for _,part in ipairs(EffectManager.parseEffect(text)) do
+			assert(not part:find("(", 1, true) or (EffectManager.rebuildParsedEffectCompSimple(parse(part)) == part), part)
+		end
 	end
-end
-print("PASS " .. #examples .. " examples of bracket filters change the recorded rolls, in capitals or not, and keep their text")
+end)
 
-local same = {
-	{"DR(torso)(cut,imp): +4", "DR(torso)(imp,cut): 4"},
-	{"DR(skull): +1; DR(torso)(cut): +1", "DR(torso)(cut): 1; DR(skull): 1"},
-	{"ATK (melee) : +2", "ATK(melee): +2"},
-	{"ATK: 3 +2 IF !Prone", "ATK: 5"}, {"ATK(melee): 3 -1", "ATK(melee): 2"}, {"DMG(melee): 1d +2 1 IF !Prone", "DMG(melee): 1d+3"}, {"DR(torso): 2 +1 IF !Prone", "DR(torso): 3"}, {"ATK: 3 +2 IF Prone", ""},
-	{'ATK("Melee"): +2', ""}, {'DR("torso"): 2', ""}, {'CHECK("skill"): 2', ""},
-	{'CHECK("Karate"): 1', 'SKILL("Karate"): 1; DEF("Karate"): 1'},
-	{'SKILL("Guns"): +1', 'SKILL("Guns (Pistol, Rifle)"): +1'},
-	{'SKILL("Guns (Rifle)"): +1', ""}, {'SKILL("A \\"B\\", C!&"): +1', ""},
-	{"CHECK(self): 1; CHECK(!self): 1", "CHECK: 1"}, {"DR(self)(!self): 1", ""},
-	{"ATK(melee): +2 if Kneeling", "ATK(melee): +2"}, {"ATK(melee): +2 IF !Kneeling", ""},
-	{"ATK(melee): +2 IF Kneeling and Prone", ""}, {"ATK(melee): +2 IF Kneeling or Prone", "ATK(melee): +2"},
-	{"ATK(melee): +2 IFT Prone", ""}, {"ATK: 3 +2 if Kneeling", "ATK: 5"}, {"ATK(melee): =DX + 1 if Kneeling", "ATK(melee): =14"},
-	{"IMMUNE(tox) IF Prone", ""}, {"IMMUNE(tox) IF Kneeling", "IMMUNE(tox)"}, {"IMMUNE(tox): IF Kneeling", "IMMUNE(tox)"},
-	{"IF: Prone; ATK: +1 IF Kneeling", ""}, {"if: Kneeling; ATK: +1; else; ATK: +5", "ATK: +1"},
-	{"ATK(melee): [ST]", ""}, {"ATK(melee): 1 nearest", ""}, {"MOVE: =1 IF Kneeling", "MOVE: =1"}, {"ATK(melee): =12 IF Kneeling", "ATK(melee): =12"},
-	{"Move: 6", ""}, {"dr: 4", ""}, {"Skill: Karate", ""}, {"def: -4", "DEF: -4"}, {"dr: 1d", "DR: 1d"}, {"dr(torso): 4", "DR(torso): 4"}, {"atk: disabled", "ATK: disabled"},
-}
-for _,pair in ipairs(same) do
-	assert(describe(pair[1]) == describe(pair[2]), pair[1] .. " -> " .. describe(pair[1]) .. " / " .. describe(pair[2]))
-end
-local getModeAttribute = CharCombatManager.getModeAttribute
-CharCombatManager.getModeAttribute = function() return "HT" end
-assert(describe("Shock; " .. DataCommon.DX_IQ_PENALTY .. "-1") == "12-1: DX and IQ" and describe("CHECK(ht)(attack): 1") == "12+1: attacks")
-CharCombatManager.getModeAttribute = getModeAttribute
-assert(describe("CHECK(dx)(attack): 1") == "12+1: attacks")
-assert(parse('SKILL("What if"): +1').tCondition == nil and parse('SKILL("What IF"): +1').remainder[1] == "What IF")
-assert(parse("stack").original == "STACK" and parse("Else").original == "ELSE")
-print("PASS names, keywords, self, capitals, notes and conditions on a part")
+case("names, keywords, self, capitals, notes and conditions on a part", function()
+	local same = {
+		{"DR(torso)(cut,imp): +4", "DR(torso)(imp,cut): 4"},
+		{"DR(skull): +1; DR(torso)(cut): +1", "DR(torso)(cut): 1; DR(skull): 1"},
+		{"ATK (melee) : +2", "ATK(melee): +2"},
+		{"ATK: 3 +2 IF !Prone", "ATK: 5"}, {"ATK(melee): 3 -1", "ATK(melee): 2"}, {"DMG(melee): 1d +2 1 IF !Prone", "DMG(melee): 1d+3"}, {"DR(torso): 2 +1 IF !Prone", "DR(torso): 3"}, {"ATK: 3 +2 IF Prone", ""},
+		{'ATK("Melee"): +2', ""}, {'DR("torso"): 2', ""}, {'CHECK("skill"): 2', ""},
+		{'CHECK("Karate"): 1', 'SKILL("Karate"): 1; DEF("Karate"): 1'},
+		{'SKILL("Guns"): +1', 'SKILL("Guns (Pistol, Rifle)"): +1'},
+		{'SKILL("Guns (Rifle)"): +1', ""}, {'SKILL("A \\"B\\", C!&"): +1', ""},
+		{"CHECK(self): 1; CHECK(!self): 1", "CHECK: 1"}, {"DR(self)(!self): 1", ""},
+		{"ATK(melee): +2 if Kneeling", "ATK(melee): +2"}, {"ATK(melee): +2 IF !Kneeling", ""},
+		{"ATK(melee): +2 IF Kneeling and Prone", ""}, {"ATK(melee): +2 IF Kneeling or Prone", "ATK(melee): +2"},
+		{"ATK(melee): +2 IFT Prone", ""}, {"ATK: 3 +2 if Kneeling", "ATK: 5"}, {"ATK(melee): =DX + 1 if Kneeling", "ATK(melee): =14"},
+		{"IMMUNE(tox) IF Prone", ""}, {"IMMUNE(tox) IF Kneeling", "IMMUNE(tox)"}, {"IMMUNE(tox): IF Kneeling", "IMMUNE(tox)"},
+		{"IF: Prone; ATK: +1 IF Kneeling", ""}, {"if: Kneeling; ATK: +1; else; ATK: +5", "ATK: +1"},
+		{"ATK(melee): [ST]", ""}, {"ATK(melee): 1 nearest", ""}, {"MOVE: =1 IF Kneeling", "MOVE: =1"}, {"ATK(melee): =12 IF Kneeling", "ATK(melee): =12"},
+		{"Move: 6", ""}, {"dr: 4", ""}, {"Skill: Karate", ""}, {"def: -4", "DEF: -4"}, {"dr: 1d", "DR: 1d"}, {"dr(torso): 4", "DR(torso): 4"}, {"atk: disabled", "ATK: disabled"},
+	}
+	for _,pair in ipairs(same) do
+		assert(describe(pair[1]) == describe(pair[2]), pair[1] .. " -> " .. describe(pair[1]) .. " / " .. describe(pair[2]))
+	end
+	local getModeAttribute = CharCombatManager.getModeAttribute
+	CharCombatManager.getModeAttribute = function() return "HT" end
+	assert(describe("Shock; " .. DataCommon.DX_IQ_PENALTY .. "-1") == "12-1: DX and IQ" and describe("CHECK(ht)(attack): 1") == "12+1: attacks")
+	CharCombatManager.getModeAttribute = getModeAttribute
+	assert(describe("CHECK(dx)(attack): 1") == "12+1: attacks")
+	assert(parse('SKILL("What if"): +1').tCondition == nil and parse('SKILL("What IF"): +1').remainder[1] == "What IF")
+	assert(parse("stack").original == "STACK" and parse("Else").original == "ELSE")
+end)
 
-local mistakes = {
-	{"ATK(meele): +2", "filter"}, {"MOVE(self): 1", "filter"}, {"ATK(cut): 1", "filter"}, {"ATK(melee: +2", "bracket"}, {'ATK("Kick): -2', "quote"},
-	{"ATK(): +2", "empty"}, {"ATK(melee,): +2", "empty"}, {"IMMUNE()", "empty"}, {'ATK(""): 1', "empty"}, {"ATK(!): 1", "empty"},
-	{"ATK: 1 per die", "text"}, {"DMG: 2 or 3", "text"}, {"DMG: 1 per 0 dice", "text"}, {"DMG: 1d or 1 per die", "text"}, {"@DMG: 1 per die", "text"},
-	{"ATK(melee)", "noamount"}, {"ATK(melee):", "noamount"}, {"ATK(melee) IF Prone", "noamount"}, {"ATK(melee): +2 torso", "text"}, {"ATK: +2 melee", "text"}, {"DR: 4 torso, cut", "text"}, {"ATK: disabled ranged", "text"}, {"ATK: melee", "amount"}, {"IMMUNE(tox) skull", "text"}, {"IMMUNE: tox", "text"}, {"DR(cut): =5", "amount"}, {"DR: 4/2", "amount"}, {"DR(torso): 4 / 2 IF Prone", "amount"}, {"DMG: 1d/2", "amount"},
-	{"DR(torso (cut)): 1", "nested"}, {"ATK: +1 IF Prone IFT Prone", "condition"},
-	{"COST: 1", "nopool"}, {"COST: 5 Power Stone", "pool"}, {"COST: 5 fp Power", "then"}, {"COST: 5 fp then", "then"}, {"COST(fp): 1", "afteramount"}, {"TAKEDMG(burn): 1d", "afteramount"},
-	{"COST(attack): 1 fp", "needsuse"}, {"COST(attack): 1 fp on turn", "needsuse"}, {"COST(death): 1 hp on use", "hurtroll"}, {"COST: 1 fp on end", "timing"}, {"COST: -1 fp", "amount"}, {"COST: x2 fp", "amount"},
-	{"COST:", "noamount"}, {"TAKEDMG: 1d", "notype"}, {"TAKEDMG: 1d silver", "type"}, {"TAKEDMG: burn", "amount"},
-	{"TAKEDMG: 1d burn silver", "type"}, {"TAKEDMG: 1d cut, 1d", "notype"}, {"TAKEDMG: 1d cut, 1d silver", "type"}, {"TAKEDMG: 1d cut, silver", "type"},
-}
-for _,mistake in ipairs(mistakes) do
-	local comp = parse(mistake[1])
-	assert(comp.sError == "effect_syntax_error_" .. mistake[2], mistake[1] .. " -> " .. tostring(comp.sError))
-	assert((comp.type == "") and (comp.original == mistake[1]) and (EffectManager.rebuildParsedEffectCompSimple(comp) == mistake[1]), mistake[1])
-	assert(describe(mistake[1]) == "", mistake[1])
-end
-assert(describe("ATK(meele): +2; ATK(melee): +1") == describe("ATK(melee): +1"), "a mistake must not stop the other parts")
-print("PASS " .. #mistakes .. " mistakes apply nothing and keep their text")
+case("mistakes apply nothing and keep their text", function()
+	local mistakes = {
+		{"ATK(meele): +2", "filter"}, {"MOVE(self): 1", "filter"}, {"ATK(cut): 1", "filter"}, {"ATK(melee: +2", "bracket"}, {'ATK("Kick): -2', "quote"},
+		{"ATK(): +2", "empty"}, {"ATK(melee,): +2", "empty"}, {"IMMUNE()", "empty"}, {'ATK(""): 1', "empty"}, {"ATK(!): 1", "empty"},
+		{"ATK: 1 per die", "text"}, {"DMG: 2 or 3", "text"}, {"DMG: 1 per 0 dice", "text"}, {"DMG: 1d or 1 per die", "text"}, {"@DMG: 1 per die", "text"},
+		{"ATK(melee)", "noamount"}, {"ATK(melee):", "noamount"}, {"ATK(melee) IF Prone", "noamount"}, {"ATK(melee): +2 torso", "text"}, {"ATK: +2 melee", "text"}, {"DR: 4 torso, cut", "text"}, {"ATK: disabled ranged", "text"}, {"ATK: melee", "amount"}, {"IMMUNE(tox) skull", "text"}, {"IMMUNE: tox", "text"}, {"DR(cut): =5", "amount"}, {"DR: 4/2", "amount"}, {"DR(torso): 4 / 2 IF Prone", "amount"}, {"DMG: 1d/2", "amount"},
+		{"DR(torso (cut)): 1", "nested"}, {"ATK: +1 IF Prone IFT Prone", "condition"},
+		{"COST: 1", "nopool"}, {"COST: 5 Power Stone", "pool"}, {"COST: 5 fp Power", "then"}, {"COST: 5 fp then", "then"}, {"COST(fp): 1", "afteramount"}, {"TAKEDMG(burn): 1d", "afteramount"},
+		{"COST(attack): 1 fp", "needsuse"}, {"COST(attack): 1 fp on turn", "needsuse"}, {"COST(death): 1 hp on use", "hurtroll"}, {"COST: 1 fp on end", "timing"}, {"COST: -1 fp", "amount"}, {"COST: x2 fp", "amount"},
+		{"COST:", "noamount"}, {"TAKEDMG: 1d", "notype"}, {"TAKEDMG: 1d silver", "type"}, {"TAKEDMG: burn", "amount"},
+		{"TAKEDMG: 1d burn silver", "type"}, {"TAKEDMG: 1d cut, 1d", "notype"}, {"TAKEDMG: 1d cut, 1d silver", "type"}, {"TAKEDMG: 1d cut, silver", "type"},
+	}
+	for _,mistake in ipairs(mistakes) do
+		local comp = parse(mistake[1])
+		assert(comp.sError == "effect_syntax_error_" .. mistake[2], mistake[1] .. " -> " .. tostring(comp.sError))
+		assert((comp.type == "") and (comp.original == mistake[1]) and (EffectManager.rebuildParsedEffectCompSimple(comp) == mistake[1]), mistake[1])
+		assert(describe(mistake[1]) == "", mistake[1])
+	end
+	assert(describe("ATK(meele): +2; ATK(melee): +1") == describe("ATK(melee): +1"), "a mistake must not stop the other parts")
+end)
 
-local function read(text)
-	local comp = parse(text)
-	assert(not comp.sError, text .. " -> " .. tostring(comp.sError))
-	assert(EffectManager.rebuildParsedEffectCompSimple(comp) == text, text)
-	return comp
-end
-local cost = read('COST(attack)(melee,!"Kick"): 1d+1 "Power Stone" then FP on Use IF !Prone')
-assert(cost.type == "COST" and cost.sTiming == "use" and #cost.tGroups == 2 and #cost.dice == 1 and cost.mod == 1)
-assert(cost.tPools[1].sName == "Power Stone" and cost.tPools[2].sPool == "FP" and cost.tCondition.type == "IF")
-assert(read("COST: 2 fp").sTiming == "add" and read("GAIN: 1 hp on turn").sTiming == "turn" and read("COST: [IQ/2] fp").bUnresolved)
-local function readHits(text)
-	return table.concat(read(text).tHits, "|")
-end
-assert(readHits("TAKEDMG: 1d(2) imp on turn") == "1d(2) imp" and read("TAKEDMG: 6d cr ex on expire").sTiming == "expire")
-assert(readHits('TAKEDMG: 1d "silver"') == '1d "silver"' and readHits('TAKEDMG: 1d cut, 1d "holy" burn, "9mm" on turn') == '1d cut|1d "holy" burn "9mm"')
-assert(read("TAKEDMG: 1d cut, [IQ] burn").bUnresolved and read("takedmg: 1d-1 burn on turn").type == "TAKEDMG")
-assert(parse("Cost: 5 fp").type ~= "COST")
-print("PASS costs, gains and damage read their amount, pools, timing, filters and condition")
+case("costs, gains and damage read their amount, pools, timing, filters and condition", function()
+	local function read(text)
+		local comp = parse(text)
+		assert(not comp.sError, text .. " -> " .. tostring(comp.sError))
+		assert(EffectManager.rebuildParsedEffectCompSimple(comp) == text, text)
+		return comp
+	end
+	local cost = read('COST(attack)(melee,!"Kick"): 1d+1 "Power Stone" then FP on Use IF !Prone')
+	assert(cost.type == "COST" and cost.sTiming == "use" and #cost.tGroups == 2 and #cost.dice == 1 and cost.mod == 1)
+	assert(cost.tPools[1].sName == "Power Stone" and cost.tPools[2].sPool == "FP" and cost.tCondition.type == "IF")
+	assert(read("COST: 2 fp").sTiming == "add" and read("GAIN: 1 hp on turn").sTiming == "turn" and read("COST: [IQ/2] fp").bUnresolved)
+	local function readHits(text)
+		return table.concat(read(text).tHits, "|")
+	end
+	assert(readHits("TAKEDMG: 1d(2) imp on turn") == "1d(2) imp" and read("TAKEDMG: 6d cr ex on expire").sTiming == "expire")
+	assert(readHits('TAKEDMG: 1d "silver"') == '1d "silver"' and readHits('TAKEDMG: 1d cut, 1d "holy" burn, "9mm" on turn') == '1d cut|1d "holy" burn "9mm"')
+	assert(read("TAKEDMG: 1d cut, [IQ] burn").bUnresolved and read("takedmg: 1d-1 burn on turn").type == "TAKEDMG")
+	assert(parse("Cost: 5 fp").type ~= "COST")
+end)
 
-local scored = {sName='dr: [will/5]; Atk("Kick [Low]"): [dx]; Note: [will/5]; COST: [Dx] fp on turn'}
-ActorEffectManager.evalEffectTags(bearer, scored)
-assert(scored.sName == 'DR: 2; ATK("Kick [Low]"): 13; Note: [will/5]; COST: 13 fp on turn', scored.sName)
-print("PASS bracket values are worked out in any case and save the tag in capitals")
+case("bracket values are worked out in any case and save the tag in capitals", function()
+	local scored = {sName='dr: [will/5]; Atk("Kick [Low]"): [dx]; Note: [will/5]; COST: [Dx] fp on turn'}
+	ActorEffectManager.evalEffectTags(bearer, scored)
+	assert(scored.sName == 'DR: 2; ATK("Kick [Low]"): 13; Note: [will/5]; COST: 13 fp on turn', scored.sName)
+end)
 
 case("conditions are checked once each, and only in effects with a part the roll asks for", function()
 	-- Fantasy Grounds nodes are not tables, so a deep copy keeps them.
