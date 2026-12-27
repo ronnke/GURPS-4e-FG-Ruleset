@@ -27,6 +27,9 @@ local _tDifficulties = {
 local _tAbilityLists = { "skilllist", "spelllist", "powerlist", "otherlist" };
 local _tAbilityNames = {};
 
+-- Set while an attribute updates the abilities, which then share one search for the defaults that use them
+local _tChangedNames;
+
 -- The old name finds the defaults and weapons that used a renamed or deleted ability
 local function trackAbilityNames(sRecords, sList)
 	local sListPath = sRecords .. ".*.abilities." .. sList;
@@ -84,17 +87,21 @@ function onAbilityTrainingChanged(nodeField)
 	CharCombatManager.updateWeaponDefaults(DB.getChild(nodeAbility, "...."), DB.getValue(nodeAbility, "name", ""));
 end
 
-local function hasDefault(sDefaults, sName)
-	return sName and sDefaults:find(sName, 1, true)
-			and StringManager.contains(CharAbilityManager.parseAbilityDefaultNames(sDefaults), sName);
+local function hasDefault(sDefaults, tNames)
+	for sName in pairs(tNames) do
+		if sDefaults:find(sName, 1, true) and StringManager.contains(CharAbilityManager.parseAbilityDefaultNames(sDefaults), sName) then
+			return true;
+		end
+	end
+	return false;
 end
 
-local function updateDefaults(nodeAbilities, nodeChanged, sOldName, sNewName)
+-- The names are keys. Without them, every ability with defaults is updated
+local function updateDefaults(nodeAbilities, nodeChanged, tNames)
 	for _,sList in ipairs(_tAbilityLists) do
 		for _,nodeAbility in ipairs(DB.getChildList(nodeAbilities, sList)) do
 			local sDefaults = DB.getValue(nodeAbility, "defaults", "");
-			if nodeAbility ~= nodeChanged and sDefaults ~= ""
-					and (not sOldName or hasDefault(sDefaults, sOldName) or hasDefault(sDefaults, sNewName)) then
+			if nodeAbility ~= nodeChanged and sDefaults ~= "" and (not tNames or hasDefault(sDefaults, tNames)) then
 				CharAbilityManager.reconcileAbility(nodeAbility);
 			end
 		end
@@ -105,7 +112,7 @@ function onAbilityDeleted(nodeList, sChild)
 	local sPath = DB.getPath(nodeList, sChild);
 	local sOldName = _tAbilityNames[sPath];
 	_tAbilityNames[sPath] = nil;
-	updateDefaults(DB.getParent(nodeList), nil, sOldName);
+	updateDefaults(DB.getParent(nodeList), nil, sOldName and { [sOldName] = true });
 	CharCombatManager.updateWeaponLevels(DB.getChild(nodeList, "..."), sOldName);
 end
 
@@ -124,7 +131,7 @@ function onAbilityNameChanged(nodeField)
 	local nodeActor = DB.getChild(nodeAbility, "....");
 	if ActorManager.isPC(nodeActor) then
 		CharAbilityManager.reconcileAbility(nodeAbility);
-		updateDefaults(DB.getChild(nodeAbility, "..."), nodeAbility, sOldName, sNewName);
+		updateDefaults(DB.getChild(nodeAbility, "..."), nodeAbility, sOldName and { [sOldName] = true, [sNewName] = true });
 	end
 	CharCombatManager.updateWeaponLevels(nodeActor, sNewName, sOldName);
 end
@@ -228,7 +235,11 @@ function reconcileDependentAbilities(nodeChanged)
 		return;
 	end
 
-	updateDefaults(DB.getChild(nodeChanged, "..."), nodeChanged, sChangedName);
+	if _tChangedNames then
+		_tChangedNames[sChangedName] = true;
+	else
+		updateDefaults(DB.getChild(nodeChanged, "..."), nodeChanged, { [sChangedName] = true });
+	end
 end
 
 local function dependsOnAttribute(nodeAbility, sBasis)
@@ -249,6 +260,7 @@ function reconcileAbilitiesBasedOn(nodeActor, sBasis)
 		return;
 	end
 
+	_tChangedNames = {};
 	for _,sList in ipairs({ "skilllist", "spelllist", "powerlist" }) do
 		for _,nodeAbility in ipairs(DB.getChildList(nodeActor, "abilities." .. sList)) do
 			if dependsOnAttribute(nodeAbility, sBasis) then
@@ -258,6 +270,11 @@ function reconcileAbilitiesBasedOn(nodeActor, sBasis)
 	end
 	for _,nodeOther in ipairs(DB.getChildList(nodeActor, "abilities.otherlist")) do
 		CharAbilityManager.reconcileOther(nodeOther);
+	end
+	local tNames = _tChangedNames;
+	_tChangedNames = nil;
+	if next(tNames) then
+		updateDefaults(DB.getChild(nodeActor, "abilities"), nil, tNames);
 	end
 end
 
