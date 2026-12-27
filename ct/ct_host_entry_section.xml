@@ -224,7 +224,7 @@
 				<center />
 			</string_ct>
 
-			<number_ctentry_controlpoints name="controlpoints" source="controlpoints">
+			<number_ct name="controlpoints" source="controlpoints">
 				<anchored to="reach" width="30" height="20">
 					<top />
 					<right parent="anchor_section" anchor="right" offset="-5" />
@@ -232,7 +232,9 @@
 				<description textres="ct_tooltip_controlpoints" />
 				<tooltip textres="ct_tooltip_controlpoints" />
 				<default>0</default>
-			</number_ctentry_controlpoints>
+				<min value="0" />
+				<hideonvalue value="0" />
+			</number_ct>
 			<label name="label_controlpoints">
 				<anchored to="controlpoints" position="lefthigh" offset="10" />
 				<static textres="ct_label_controlpoints" />

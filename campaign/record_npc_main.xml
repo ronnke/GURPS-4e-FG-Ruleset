@@ -192,11 +192,14 @@
 				<multilinespacing>15</multilinespacing>
 				<empty textres="ft_empty" hidereadonly="true" />
 			</string_content_top>
-			<sub_sheet_actions name="actioneditor">
+			<sub_content_top name="actioneditor">
 				<anchored>
 					<top parent="reactionmodifiers" anchor="bottom" relation="relative" offset="4" />
+					<left offset="10" />
+					<right offset="-10" />
 				</anchored>
-			</sub_sheet_actions>
+				<invisible />
+			</sub_content_top>
 		</sheetdata>
 	</windowclass>
 </root>

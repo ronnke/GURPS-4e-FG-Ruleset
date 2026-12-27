@@ -211,9 +211,10 @@
 			<string_modedetail_notes name="notes">
 				<tabtarget next="skill" />
 			</string_modedetail_notes>
-			<label_modedetail_notes name="notes_label">
+			<label_modedetail name="notes_label">
+				<anchored to="notes" position="lefthigh" offset="7,0" width="40" height="20" />
 				<static textres="char_label_notes" />
-			</label_modedetail_notes>
+			</label_modedetail>
 
 			<!-- Skill and base damage line -->
 			<line_modedetail name="line_skill" />

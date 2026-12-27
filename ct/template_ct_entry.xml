@@ -133,13 +133,6 @@
 			<hideonvalue value="0" />
 		</number_ct_crosslink>
 	</template>
-	<template name="number_ctentry_controlpoints">
-		<number_ct>
-			<anchored width="30" height="20" />
-			<min value="0" />
-			<hideonvalue value="0" />
-		</number_ct>
-	</template>
 
 	<template name="button_ctentry_skip">
 		<buttonfield name="activateskip">

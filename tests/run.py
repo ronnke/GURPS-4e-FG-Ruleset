@@ -516,7 +516,7 @@ def load_suite(suite, repeat=False):
         assert spell.find("*[@name='actionicons']") is None
         npc = read_window(windows, "npc_main")
         load_window("npc_main", npc)
-        for control in ("sub_sheet_actions[@name='actioneditor']", "button_sheet_actions[@name='iactions']"):
+        for control in ("sub_content_top[@name='actioneditor']", "button_sheet_actions[@name='iactions']"):
             assert npc.find("sheetdata/" + control) is not None
         assert npc.find("sheetdata/*[@name='actionicons']") is None
         details = spell.find("sub_content_section_top[@name='details']")

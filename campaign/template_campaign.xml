@@ -442,9 +442,4 @@
 			<multilinespacing>20</multilinespacing>
 		</string_modedetail>
 	</template>
-	<template name="label_modedetail_notes">
-		<label_modedetail>
-			<anchored to="notes" position="lefthigh" offset="7,0" width="40" height="20" />
-		</label_modedetail>
-	</template>
 </root>

@@ -30,16 +30,6 @@
 			</script>
 		</buttoncontrol>
 	</template>
-	<template name="sub_sheet_actions">
-		<sub_content_top>
-			<anchored>
-				<top relation="relative" offset="4" />
-				<left offset="10" />
-				<right offset="-10" />
-			</anchored>
-			<invisible />
-		</sub_content_top>
-	</template>
 	<template name="button_run_action">
 		<buttoncontrol>
 			<invisible />

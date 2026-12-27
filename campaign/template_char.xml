@@ -138,22 +138,18 @@
 		</number_attribute>
 	</template>
 
-	<template name="number_charcontrol">
-		<basicnumberc>
-			<script file="campaign/scripts/campaign_rollable.lua" />
-			<center />
-			<nodrop />
-		</basicnumberc>
-	</template>
 	<template name="number_attribute_aftereffects">
-		<number_charcontrol>
+		<basicnumberc>
 			<rollable />
 			<anchored width="40" height="30" />
 			<font>sheetnumberlarge</font>
+			<center />
+			<nodrop />
 			<readonly />
 			<invisible />
+			<script file="campaign/scripts/campaign_rollable.lua" />
 			<script file="campaign/scripts/char_defense_aftereffects.lua" />
-		</number_charcontrol>
+		</basicnumberc>
 	</template>
 	<template name="anchor_attribute">
 		<genericcontrol>
