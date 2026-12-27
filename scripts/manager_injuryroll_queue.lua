@@ -179,31 +179,19 @@ function onThrownResult(sId, sOutcome, tSummary)
 end
 
 function handlePlayerResult(msg, tSummary)
-	local t = Session.IsHost and _tThrown[msg.sThrownId or ""];
+	local t = _tThrown[msg.sThrownId or ""];
 	if not t or t.sUser == "" or t.sUser ~= msg.sUser or t.sActor ~= msg.sActor or t.sKind ~= msg.sKind then
 		return;
 	end
 	local rActor = ActorManager.resolveActor(t.sActor);
 	if not rActor or RequestManager.getActiveOwner(rActor) ~= t.sUser then
 		InjuryRollQueueManager.rethrow(msg.sThrownId);
-		return;
-	end
-	if msg.sCancelled == "1" then
+	elseif msg.sCancelled == "1" then
 		InjuryRollQueueManager.setAside(msg.sThrownId);
-		return;
-	end
-	InjuryRollQueueManager.onPlayerResult(msg.sThrownId, tSummary.sOutcome, msg.sDeclined == "1", tSummary);
-end
-
-function onPlayerResult(sId, sOutcome, bDeclined, tSummary)
-	local tThrown = _tThrown[sId or ""];
-	if not tThrown or tThrown.sUser == "" then
-		return;
-	end
-	if bDeclined then
-		InjuryRollQueueManager.rethrow(sId);
-	elseif ActionInjury.isOutcomeOfKind(sOutcome, tThrown.sKind) then
-		InjuryRollQueueManager.onThrownResult(sId, sOutcome, tSummary);
+	elseif msg.sDeclined == "1" then
+		InjuryRollQueueManager.rethrow(msg.sThrownId);
+	elseif ActionInjury.isOutcomeOfKind(tSummary.sOutcome, t.sKind) then
+		InjuryRollQueueManager.onThrownResult(msg.sThrownId, tSummary.sOutcome, tSummary);
 	end
 end
 

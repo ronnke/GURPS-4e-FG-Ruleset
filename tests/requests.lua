@@ -133,12 +133,12 @@ do
 		local first = table.remove(messages)
 		assert(first.recipient == "Pat" and #thrown == 0)
 		actor.hidden = hides
-		queue.onPlayerResult(first.sId, "valid")
+		send(reply(first,"Pat"))
 		if hides then
 			assert(#messages == 0 and thrown[1].bSecret, "a queued roll was sent out after its combatant was hidden")
 			queue.onThrownResult(thrown[1].sThrownId, "valid")
 		else
-			queue.onPlayerResult(table.remove(messages).sId, "valid")
+			send(reply(table.remove(messages),"Pat"))
 		end
 		assert(#messages == 0)
 	end
