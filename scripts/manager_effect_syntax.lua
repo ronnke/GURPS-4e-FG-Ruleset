@@ -487,9 +487,12 @@ function readPart(s)
 		tPart.sText, tPart.bInstruction = sText:upper(), true;
 		return tPart;
 	end
-	local sKeyword, sChecks = sText:match("^(%a+)%s*:%s*(.*)$");
-	if sKeyword and _tConditionalTags[sKeyword:upper()] then
-		tPart.sText = sKeyword:upper() .. ": " .. capitalizeJoins(sChecks);
+	local sKeyword, sBody = sText:match("^(%a+)%s*:%s*(.*)$");
+	if sKeyword == "AFTER" then
+		tPart.sText = sKeyword .. ": " .. sBody:lower();
+		return tPart;
+	elseif sKeyword and _tConditionalTags[sKeyword:upper()] then
+		tPart.sText = sKeyword:upper() .. ": " .. capitalizeJoins(sBody);
 		return tPart;
 	end
 	tPart.sError = readTag(tPart, sText);

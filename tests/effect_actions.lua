@@ -716,6 +716,16 @@ case("duplicate notices are private when the new effect, a matching one or the c
 	assert(GameManager.callFunction("onEffectPreAdd", hero, {sName="Bless", nGMOnly=0}) and #chat == 0)
 end)
 
+case("the duration after AFTER ignores capitals", function()
+	CombatManager.isActive = function() return false end
+	for _,row in ipairs({{"10 end", 10, "end"}, {"10 END", 10, "end"}, {"10 End", 10, "end"}, {"endnext", 1, "end"}, {"ENDNEXT", 1, "end"}, {"10", 10, ""}}) do
+		reset()
+		local haste = put(hero, "Haste; MOVE: +2; AFTER: " .. row[1] .. "; Tired; DX: -1")
+		EffectManager.expireEffectByNode(hero, haste)
+		assert(haste.duration == row[2] and haste.expiration == row[3], string.format("AFTER: %s -> %s '%s'", row[1], haste.duration, haste.expiration))
+	end
+end)
+
 case("a posture after AFTER or under an unmet IF neither replaces another nor is replaced or refused", function()
 	local function names()
 		local list = {}
