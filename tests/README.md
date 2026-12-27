@@ -167,6 +167,31 @@ Run these checks with a GM and a connected player using the same build and a cop
 - Right-click an existing entry in each list on an unlocked PC. Choose **Link Inventory Item**, inspect two matching items using their shortcuts, cancel, then link one. Check that the entry keeps its name, modes and notes and tracks only that copy. Re-equip a hidden item to change or remove the link. Check the menus disappear on lock. Delete the inventory item and verify manually linked entries survive while its automatically created entries are removed.
 - Click and drag each action. Compare a skill with its original sheet roll. Apply a timed effect, check its expiry, then expand the row and delete the effect. Check HP and FP healing with zero, one and multiple targets, including a full pool and a dead actor.
 
+### Upgrade from v3.19.2
+
+Save these in a v3.19.2 campaign first, and open a copy of it in the new version:
+
+- Hotkeys for a melee attack, a ranged attack, damage, half damage and Stunned for 3 seconds. Press each and check that it names the weapon, rolls against its level, keeps its adds, halves the half damage, spends ammo and applies Physical Stun for 3 seconds.
+- Characters with weapons, armor and shields. Check that nothing is missing from the **Combat** tab, that Move, Dodge and the encumbrance level match the weight now equipped, and that hand-edited weapon levels are unchanged.
+- Effects on combatants and in the Effects window. Check that their text is unchanged and that their durations read the same.
+- A module with NPCs, effects and a pregenerated character. Load it and check the NPCs' notes, HP and abilities, the time units of its effects, and the character's HP, FP, languages, weapons and unspent points.
+- Open the campaign again and check that nothing else changes and that the console shows no errors.
+
+### Combat tracker and records
+
+- Start a fight with 20 or more combatants who have timed effects. Change the Speed of one in the middle of the round, then add and delete a combatant. Check that the order follows at once on both clients, that the active combatant stays active and that each effect still ends on the right turn. Repeat after reloading the campaign.
+- With the Party Sheet open, add, rename and delete a skill on a PC. Check that the skill list on **Main** follows. Change DX and check that the skill targets follow.
+- Give a PC `DEF: +1 IF Wounded` and `MOVE: =DX-5`. Change HP and DX, and check that the defenses and Move on the sheet and in the tracker follow.
+- Click the menu button in the header of the Combat Tracker and use **Reset**, **Clear Expiring Effects** and the delete entries. Check that **Reset** keeps effects with a duration.
+- Drop damage, an attack and an effect on the HP, defense and attribute fields of a combatant in the tracker. Check that each reaches the combatant. Drop a weapon and a shield on each section of an unlocked NPC's **Combat** tab and check that both are added.
+- As a player, open an unidentified vehicle and an unidentified item from a shared link, the library and chat. Check that only the public name shows. Identify them and check that the details appear.
+- Edit the name, count and weight of a weapon in a treasure parcel with the console open. Check for no errors.
+- Unlock a PC sheet at the minimum size and check that the add buttons leave the **Languages** and **Cultural Familiarities** headings readable.
+- Set a map's units to none, AU and yards. Check that the pointer and a ranged roll with range penalties on agree each time, and that AU gives no penalty.
+- Roll weapon damage with a multiplier, such as `6dx2 cr` and `1d+1 x 2 cr`. Check that the dice land and the total is right.
+- As a player, drag **Run** from the sheet of an ally's NPC. Check that chat says once why nothing starts.
+- Hover over the **When** and **Contest Mode** buttons in a step's details and check their help text.
+
 ### Rolls, combat and effects
 
 - On the Combat tab of a PC and an NPC, hover over the attack, damage, half damage and parry buttons of a weapon mode. Check each shows its name, then the weapon, mode and current level or damage. Change the level and hover again. Add `ATK: -2; DEF: -1; DMG: 2` and check the changed values end with **after effects**. Remove the effect and check the current values return.
@@ -221,14 +246,13 @@ Run these checks with a GM and a connected player using the same build and a cop
 - Type a two-digit maximum in a resource window whose level is above the first digit. Check that the level stays the same.
 - Reopen `DEF(parry): =Karate/2+3` and `Aim; ATK(ranged): [MOS/2]` in the Effect Builder. Check that the formula, the bracket and the filters appear in their own fields.
 - At the minimum size of the Effect Builder, enter both filter rows and an **Only if** condition on one part. Check that nothing overlaps. Change the part to a cost and check that the pool, timing and filter rows follow the choice.
-- Open a copy of a v3.19.2 campaign that has effects on its combatants and in the Effects window. Check that their text is unchanged and that their durations read the same. Open the campaign again and check that nothing else changes.
 - Add Unconscious and On Fire from the Effects window to different combatants. Check that the first has Move 0 and cannot attack or defend, and that the second has −3 to DX rolls and attacks based on DX.
 - With a player connected, apply an effect with bracket filters from a sheet action, the Effects window and a drag. Check that both sides show the same target. Apply `ATK(mele): +2` publicly and privately and check who sees the notice.
 - Put All Out Attack (Strong) on a PC with a `3d` cutting weapon. Check that the damage button's tooltip and the roll show +3, that a `1d` weapon shows +2 and that a burning weapon gets no bonus. Repeat with Extra Effort (Mighty Blow) and check that it ends after one damage roll.
 - Put Extra Effort (Flurry of Blows) on a PC and make three melee attacks in one turn. Check that the first two are at −3 and cost 1 FP each, that the third is unmodified and free, and that the effect is gone when the turn ends.
 - Use an **Apply Each Once** effect with three bracketed parts and check that each is spent separately.
 - With effect icons enabled and a player connected, put `ATK: +2 IF Prone` on a standing PC. Check its icon appears when you add Prone and disappears when you remove Prone. Repeat with a GM-only effect and verify the player never sees its icon. Reapply the private effect and check that only the GM sees the duplicate notice.
-- Put `ATK: +1 IF Wounded` and `DEF: +1 IF Fair` on a PC with 12 HP and no injury. Set injury to 5 in the tracker, change maximum HP to 10 on the sheet, then clear injury. The GM and player should see one icon, then two, then neither without editing the effects. Repeat with an NPC on the tracker.
+- Put `ATK: +1 IF Wounded` and `DEF: +1 IF Fair` on a PC with 12 HP and no injury. Set injury to 6 in the tracker, change maximum HP to 10 on the sheet, then clear injury. The GM and player should see one icon, then two, then neither without editing the effects. Repeat with an NPC on the tracker.
 - Add a resource to a PC. Apply a cost and a gain that use it with each timing, and check that the sheet and chat agree for the GM and the player.
 - With a player connected, put `DEF: +2; COST: 1 fp on use` on their PC. Check that each defense they roll costs 1 FP once and that hovering costs nothing.
 - Apply `TAKEDMG: 6d cr ex on expire` for one turn. Check that the hit waits in the damage review when the effect ends, and that deleting the effect by hand causes none.
@@ -236,4 +260,3 @@ Run these checks with a GM and a connected player using the same build and a cop
 - Turn on **GURPS: Fatigue Below 0 FP Costs HP** and apply fatigue to a combatant at 1 FP. Check that the damage window previews the FP and HP losses, that applying the hit matches the preview and that FP stop at −1×FP. Turn the option off and check that only FP change.
 - Swap the desktop party list for the combat list as a player with a hidden enemy in the tracker. Check that each portrait shows Basic Speed. Change a combatant's Spd and check that the GM's and the player's trackers both re-sort.
 - Fill all ten modifier stack slots and check that none is cut off. As the GM, type in the Modifier box while a player's PC changes and check that the cursor stays in place.
-- Add a pregenerated character from an older module. Check its HP, FP, languages, weapons and unspent points.
