@@ -83,6 +83,7 @@ local function populate(sValue, bLoadSkills)
 	end
 	cChoice.setItems(tItems);
 	cChoice.setValue(sValue);
+	cChoice.refreshDisplay();
 	updateChoice();
 end
 

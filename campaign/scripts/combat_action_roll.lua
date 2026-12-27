@@ -138,6 +138,7 @@ local function populate(sRef, sPrevious)
 		cChoice.addItem({ sValue = "", sText = sPrompt });
 	end
 	cChoice.setValue(sRef);
+	cChoice.refreshDisplay();
 	cChoice.setVisible(sList ~= "" or (sPrevious or "") ~= "");
 	cChoice.setReadOnly(_bLocked or bEmpty);
 	cChoice.setTooltipText(cChoice.getItemDataByValue(cChoice.getValue()).sText);

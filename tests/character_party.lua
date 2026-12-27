@@ -295,6 +295,10 @@ for _,w in ipairs({ fields, draft }) do
 	controls(w, "rollcap_label rollcapenabled rollcap")
 	for _,c in ipairs({w.rollkind, w.rollchoice, w.contestkind, w.contestchoice}) do
 		c.self, c.window, c.super = c, w, {onClose=noop}
+		c.refreshDisplay = function()
+			local item = c.getItemDataByValue(c.getValue())
+			c.shown = item and item.sText or ""
+		end
 		c.setVisible = function(b) c.visible = b end
 		c.setReadOnly = function(b) c.readonly = b end
 		c.setTooltipText = function(v) c.tooltip = v end
@@ -536,6 +540,16 @@ do
 	assert(current.rolllist == "skilllist" and current.expression == "Stealth" and fields.rolltarget.value == "12")
 	local check = aa.getLinkedRolls(current, a, "Test")[1]
 	assert(check.sKind == "SKILL" and check.sAbilityNode == skill.path and check.nMod == -2 and check.nTarget == 14)
+	local untrained = ability(a, "skilllist", "Cooking", 0)
+	picker.onSheetChanged()
+	for _ = 1,2 do
+		fields.rollchoice.setValue(DB.getName(untrained))
+		assert(current.expression == "Stealth" and fields.rolltarget.value == "12")
+		assert(fields.rollchoice.shown == "Stealth (14)", "the list shows a refused pick: " .. fields.rollchoice.shown)
+	end
+	table.remove(skill.parent)
+	nodes[untrained.path] = nil
+	picker.onSheetChanged()
 	fields.rollmod.setValue(3)
 	picker.onModifierChanged()
 	assert(current.rollmod == 3 and fields.rolltarget.value == "17")
@@ -774,6 +788,7 @@ do
 		assert(current.expression == "Mind Shield" and current.contestkind == "skill" and not current.rollref)
 		choice.setValue("")
 		assert(choice.getValue() == "Mind Shield" and current.expression == "Mind Shield")
+		assert(choice.shown == "Mind Shield", "the list went blank after a refused pick")
 		npc["abilities.abilitieslist"] = {}
 		fields.updateDisplay()
 		assert(choice.getValue() == "Mind Shield" and choice.tooltip == "Mind Shield")
