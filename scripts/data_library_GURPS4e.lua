@@ -385,6 +385,22 @@ aListViews = {
 	},
 
 	["vehicle"] = {
+		-- Replaces the CoreRPG view, which has no identification filter
+		["bytype"] = {
+			aColumns = {
+				{ sName = "name", sType = "string", sHeadingRes = "vehicle_grouped_label_name", nWidth = 200 },
+				{ sName = "cost", sType = "string", sHeadingRes = "vehicle_grouped_label_cost", nWidth = 80, bCentered = true },
+				{ sName = "move", sType = "string", sHeadingRes = "vehicle_grouped_label_move", nWidth = 80, bCentered = true },
+				{ sName = "moveg", sType = "string", sHeadingRes = "vehicle_grouped_label_moveg", nWidth = 80, bCentered = true },
+			},
+			aFilters = {
+				{ sCustom = "vehicle_isidentified" },
+			},
+			aGroups = {
+				{ sDBField = "type" }
+			},
+			aGroupValueOrder = {},
+		},
 		["groundvehicle"] = getVehicleListView("Ground Vehicle", { nNameWidth = 140 }),
 		["watercraft"] = getVehicleListView("Watercraft", { sExtraField = "draft" }),
 		["aircraft"] = getVehicleListView("Aircraft", { sExtraField = "stall" }),

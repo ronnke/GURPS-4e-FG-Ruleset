@@ -102,6 +102,7 @@ local views = {
 		rangedweapon = { "Longbow, Seeker Bow", "Longbow" },
 	},
 	vehicle = {
+		bytype = { "Pickup, Q-Ship, Rowboat, Smuggler, Spy Van, Stealth Jet", "Pickup, Rowboat" },
 		groundvehicle = { "Pickup, Spy Van", "Pickup" },
 		watercraft = { "Rowboat, Smuggler", "Rowboat" },
 		aircraft = { "Stealth Jet", "" },
@@ -109,7 +110,7 @@ local views = {
 	},
 }
 for recordType,tests in pairs(views) do
-	for view in pairs(LibraryDataGURPS4e.aListViews[recordType]) do
+	for view in pairs(RecordIndexViewManager.getRecordTypeViews(recordType)) do
 		local expected = assert(tests[view], recordType .. " " .. view .. " has no visibility check")
 		for i,host in ipairs({ true, false }) do
 			Session = { IsHost = host }
@@ -118,4 +119,7 @@ for recordType,tests in pairs(views) do
 		end
 	end
 end
+local columns = {}
+for _,column in ipairs(RecordIndexViewManager.getRecordTypeView("vehicle", "bytype").aColumns) do columns[column.sName] = true end
+assert(columns.move and columns.moveg and not columns.speed, "vehicles by type do not list their Move")
 print("PASS item and vehicle views hide unidentified records from players and keep them for the GM")
