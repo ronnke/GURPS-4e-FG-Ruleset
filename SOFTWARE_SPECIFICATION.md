@@ -227,6 +227,7 @@ An injury prompt still open when the player releases the PC opens again when the
 ### Saved data and compatibility
 
 - Campaigns from data version 3 onward open without losing data. New formats need a conversion, tested on copies of older campaigns.
+- On characters saved before v3.20.0, every item with a combat entry becomes equipped, so that its entry stays in combat. Its weight then counts toward encumbrance.
 - Database paths, option values, roll types and message fields are used by saved campaigns. Keep them unless there is a conversion.
 - Hotkeys saved by v3.19.2 keep working. A weapon's attack hotkey rolls against its current level.
 - Compatibility with extensions is not a requirement. The ruleset follows CoreRPG and may change or remove its own functions.

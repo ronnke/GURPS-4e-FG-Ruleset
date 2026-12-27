@@ -1492,6 +1492,54 @@ for version = OLDEST, NEWEST - 1 do
 end
 print("PASS campaigns of every older data version convert completely after one backup and open unchanged the next time")
 
+case("the weapons and armor of a character from before v3.20.0 start equipped", function()
+	local module = "Old Heroes"
+	-- v3.19.2 showed the entries of an item whether it was carried or not
+	local function newHero(carried)
+		local pc = fill(DB.createChild(DB.createNode("charsheet")), {name="Hero", ["attributes.hitpoints"]=12, ["encumbrance.load"]=0})
+		for name,list in pairs({Rifle="combat.rangedcombatlist", Mail="combat.defenseslist", Sword="combat.meleecombatlist", Rope=false}) do
+			local item = fill(DB.createChild(DB.createChild(pc, "inventorylist")), {name=name, carried=carried, count=1, weight=2})
+			if list then
+				local entry = fill(DB.createChild(DB.createChild(pc, list)), {name=name, isHidden=0})
+				DB.setValue(entry, "shortcut", "windowreference", "item", ".....inventorylist." .. item.name)
+			end
+		end
+		return pc
+	end
+	local function expectCarried(pc, linked, rope)
+		for _,item in ipairs(DB.getChildList(pc, "inventorylist")) do
+			local name = DB.getValue(item, "name")
+			expect(item, {carried = name == "Rope" and rope or linked})
+		end
+		local shown = (linked == 2)
+		assert(CharManager.hasMeleeWeapons(pc) == shown and CharManager.hasRangedWeapons(pc) == shown and CharManager.hasDefenses(pc) == shown)
+	end
+	DB.getImportRulesetVersion = function() return nil, nil, {GURPS = 10} end
+	for carried = 0, 2 do
+		newDatabase()
+		local pc = newHero(carried)
+		load(10)
+		expectCarried(pc, 2, carried)
+		CharEncumbranceManager.updateEncumbrance(pc)
+		expect(pc, {["encumbrance.load"] = carried == 0 and 6 or 8})
+		local converted = dump(pc)
+		load(dataVersion)
+		assert(dump(pc) == converted)
+
+		local imported, pregen = newHero(carried), newHero(carried)
+		DB.getRulesetVersion = function(name) return nil, nil, {GURPS = name == module and 10} end
+		VersionManagerGURPS4e.onCharImport(imported)
+		VersionManagerGURPS4e.onPregenCharAdded(pregen, module)
+		expectCarried(imported, 2, carried)
+		expectCarried(pregen, 2, carried)
+
+		newDatabase()
+		pc = newHero(carried)
+		load(12)
+		expectCarried(pc, carried, carried)
+	end
+end)
+
 case("an effect hotkey saved by v3.19.2 adds the effect under its own name and with its time unit", function()
 	local _, orc = newTracker()
 	for text,expected in pairs({

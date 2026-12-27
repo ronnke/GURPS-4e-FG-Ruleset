@@ -17,7 +17,7 @@ local function getMigrations()
 		{ nVersion = 8, fnChar = VersionManagerGURPS4e.migrateChar8 },
 		{ nVersion = 9, fnChar = VersionManagerGURPS4e.migrateChar9 },
 		{ nVersion = 10, fnChar = VersionManagerGURPS4e.migrateChar10 },
-		{ nVersion = 11, fnEffect = VersionManagerGURPS4e.migrateEffect11, fnCampaign = VersionManagerGURPS4e.migrateCombatEffects11 },
+		{ nVersion = 11, fnChar = VersionManagerGURPS4e.migrateChar11, fnEffect = VersionManagerGURPS4e.migrateEffect11, fnCampaign = VersionManagerGURPS4e.migrateCombatEffects11 },
 		{ nVersion = 12, fnChar = VersionManagerGURPS4e.migrateChar12, fnCampaign = VersionManagerGURPS4e.migrateCombatants12 },
 		-- A test build used version 13 without this step
 		{ nVersion = 14, fnNPC = VersionManagerGURPS4e.migrateNPC14, fnCampaign = VersionManagerGURPS4e.migrateCombatants14 },
@@ -626,6 +626,19 @@ function migrateChar10(nodeChar)
 		DB.setValue(nodeOther, "otherlevel", "number", nLevel);
 	end
 end
+
+-- Combat entries used to show whether or not their item was equipped
+function migrateChar11(nodeChar)
+	for _,sList in ipairs({ "combat.defenseslist", "combat.meleecombatlist", "combat.rangedcombatlist" }) do
+		for _,nodeEntry in ipairs(DB.getChildList(nodeChar, sList)) do
+			local nodeItem = CharCombatManager.getLinkedItem(nodeChar, nodeEntry);
+			if nodeItem then
+				CharManager.setValueIfChanged(nodeItem, "carried", "number", 2);
+			end
+		end
+	end
+end
+
 --
 -- Effect migrations
 --
