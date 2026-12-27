@@ -154,6 +154,7 @@ for _,case in ipairs({
 	{'COST: 2 fp; COST: 6 "Power Stone"', "HP 12 FP 10"}, {'GAIN: 20 "Power Stone"', "HP 12 FP 10", 10}, {'GAIN: 20 "Focus"', "HP 12 FP 10", 5, 22},
 	{'GAIN: 5 "Power Stone"; COST: 5 "Power Stone"', "HP 12 FP 10"}, {'COST: 1 "Ki"', "HP 12 FP 10"}, {'COST: 1 "Mana" then fp', "HP 12 FP 9"}, {'GAIN: 1 "Mana"', "HP 12 FP 10"},
 	{"COST: 0 fp", "HP 12 FP 10"}, {"COST: 2 fp IF Prone", "HP 12 FP 10"}, {"COST: 2 fp IF !Prone", "HP 12 FP 8"}, {"IF: Prone; COST: 2 fp", "HP 12 FP 10"}, {"COST: [IQ/2] fp", "HP 12 FP 10"},
+	{"COST: 2 fp IFT Prone", "HP 12 FP 10"}, {"COST: 2 fp IFT !Prone", "HP 12 FP 8"},
 	{"COST: 2 fp on end", "HP 12 FP 10"}, {"DEF: +2; AFTER; COST: 2 fp", "HP 12 FP 10"}, {"COST: 1.5 fp", "HP 12 FP 9"}, {"COST: 0.5 fp", "HP 12 FP 10"},
 }) do
 	reset()

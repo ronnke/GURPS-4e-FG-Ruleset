@@ -429,7 +429,7 @@ With the second form, write the parts that always apply first. Another `IF:` or 
 
 Use the full condition name, as in `IF: Cover (Heavy)`. Older spellings such as `Cover(Heavy)` and `!Cover(Heavy)` also work.
 
-On `COST`, `GAIN` and `TAKEDMG`, the condition is checked at the moment the part would act. `IFT` works on them only with `on use`, because the other timings have no second combatant.
+On `COST`, `GAIN` and `TAKEDMG`, the condition is checked at the moment the part would act. Use `IFT` on them only with `on use`, because the other timings have no second combatant. Without a second combatant, a check with `!` counts as true and any other check as false.
 
 The **Mental Stun (Will)** button builds this effect.
 
