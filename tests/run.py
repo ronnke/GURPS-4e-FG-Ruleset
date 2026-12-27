@@ -150,6 +150,10 @@ def load_suite(suite, repeat=False):
     if suite == "tests/record_visibility.lua":
         for source in core_records:
             load_manager(*source)
+        for name in ("npc", "vehicle"):
+            path = f"campaign/record_{name}.xml"
+            window = ET.fromstring(files[path]).find(f"windowclass[@name='{name}']")
+            load_manager(name + "Window", "".join(script.text for script in window.findall("script")), path)
     if suite in ("tests/effects.lua", "tests/effect_actions.lua", "tests/defense.lua", "tests/attack_result.lua"):
         load_manager(*core_tracker[-1])
     if suite == "tests/effect_actions.lua":

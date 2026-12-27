@@ -59,6 +59,20 @@ assert(combo:find("points_label: 4", 1, true) and combo:find("Karate-4", 1, true
 print("PASS shared traits and other abilities show their sheet fields and a clean title")
 print("PASS shared unidentified items and vehicles show only their public details")
 
+for recordType,window in pairs({ npc = npcWindow, vehicle = vehicleWindow }) do
+	for _,case in ipairs({ { host = true, id = 0, shown = true }, { host = false, id = 1, shown = true }, { host = false, id = 0, shown = false } }) do
+		local shown = true
+		Session = { IsHost = case.host }
+		window.super = { onIDChanged = function() end }
+		window.tabs = { setVisible = function(value) shown = value end }
+		window.getDatabaseNode = function() return { isidentified = case.id } end
+		if window.onIDChanged then window.onIDChanged() end
+		assert(shown == case.shown, string.format("%s with isidentified %d: the %s %s its tabs", recordType, case.id,
+			case.host and "GM" or "player", shown and "sees" or "does not see"))
+	end
+end
+print("PASS an unidentified NPC or vehicle opens for a player without its statistics and notes")
+
 local function listed(recordType, view)
 	local info = { bView = true, tListDef = RecordIndexViewManager.getRecordTypeView(recordType, view), tRecords = {}, tGroups = {} }
 	for _,node in ipairs(records[recordType]) do ListManager.helperAddDataRecord(info, node) end

@@ -23,6 +23,15 @@
 			<class>record_content_text</class>
 			<embed />
 		</tab>
+		<script>
+			function onIDChanged()
+				super.onIDChanged();
+				if not Session.IsHost then
+					local bID = RecordDataManager.getIDState("vehicle", getDatabaseNode(), true);
+					tabs.setVisible(bID);
+				end
+			end
+		</script>
 	</windowclass>
 
 	<windowclass name="vehicle_main">
