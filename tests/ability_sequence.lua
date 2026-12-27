@@ -928,6 +928,48 @@ do
 		a["attributes.will"] = previous
 		print("PASS disabled opening checks and missing opposing scores leave other opponents playable")
 
+		do
+			local notices, notice = 0, DisabledRollManager.outputNotice
+			DisabledRollManager.outputNotice = function() notices = notices + 1 end
+			EffectQueryManagerGURPS4e.getEffectComps = function(actor, tag, _, other)
+				return actor == pc and tag == "SPELL" and other == a and {{bDisabled=true}} or {}
+			end
+			ModifierStack.setFreeAdjustment(2)
+			targets = {a}
+			for _,way in ipairs({
+				{"Run", function() seq.start(spellAction) end},
+				{"a click", function() ActionsManagerGURPS4e.performAction(nil, pc, sheetRoll()) end},
+				{"a drop", function() ActionsManager.actionDirect(pc, "ability", {sheetRoll()}, {{a}}) end},
+			}) do
+				notices = 0
+				way[2]()
+				assert(#thrown == 0 and notices == 1 and ModifierStack.getSum() == 2, "a disabled opening check was rolled by " .. way[1])
+				flush()
+				idle()
+			end
+			DisabledRollManager.outputNotice, EffectQueryManagerGURPS4e.getEffectComps = notice, oldEffects
+			targets = {b}
+			ActionsManagerGURPS4e.performAction(nil, pc, sheetRoll())
+			assert(ModifierStack.getSum() == 0 and #thrown == 1 and thrown[1].roll.nMod == 2 and not thrown[1].roll.sGurpsOpponent)
+			step("ability",pc,10)
+			flush()
+			step("ability",b,12)
+			flush()
+			finish("success","Won; DX: -3; DR: 5",2,nil,b)
+			-- Without an opponent, the entry still makes the ordinary check
+			for _,selected in ipairs({{}, {pc}}) do
+				targets = selected
+				local count = #warnings
+				ActionsManagerGURPS4e.performAction(nil, pc, sheetRoll())
+				assert(#warnings == count + 1 and warnings[#warnings] == "gurps_sequence_contest_target")
+				assert(not step("ability",pc,10).roll.sGurpsUse)
+				flush()
+				idle()
+			end
+			targets = {a,b}
+			print("PASS a disabled opening check against the only opponent throws no dice, however the contest is started")
+		end
+
 		local oldControl, oldOption, oldAdd = Input.isControlPressed, OptionsManager.isOption, Comm.addChatMessage
 		local oldIdentity, oldName = ChatIdentityManager, ActorManager.getDisplayName
 		Input.isControlPressed, Comm.addChatMessage = yes, noop

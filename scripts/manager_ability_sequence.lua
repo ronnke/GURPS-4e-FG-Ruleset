@@ -732,19 +732,21 @@ function expandSheetContest(rSource, tRolls, tGroups)
 	if #tTargets == 0 and ModifierStack.getTargeting() then
 		tTargets = TargetingManager.getFullTargets(rSource);
 	end
-	if #tTargets < 2 then
-		return;
-	end
 	local tAction = readAction(node);
 	if not tAction.nodeContest then
 		return;
 	end
 	local tOpeners = contestOpeners(tAction, rSource, rRoll, tTargets);
-	tRolls[1] = nil;
+	if #tOpeners == 0 then
+		-- The entry still makes its ordinary check
+		rRoll.bGurpsSheetRoll = nil;
+		return;
+	end
 	for i,rOpeningRoll in ipairs(tOpeners) do
 		tRolls[i] = rOpeningRoll;
 	end
-	return true;
+	-- A roll dropped on its only opponent keeps that target
+	return #tTargets > 1;
 end
 
 local function getOpeningRoll(tAction, rSource)
