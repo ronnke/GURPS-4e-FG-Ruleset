@@ -98,7 +98,7 @@ Name; TAG(filter)(filter): amount; TAG: amount IF condition
 | `[up]`, `[down]`, `[nearest]` | Choose how to round. The default is down, or up for `DMGRED`. | `DEF(dodge): /2 [up]` |
 | `disabled` | Stop a matching roll before dice are thrown. | `DEF: disabled` |
 
-Use a separate part for each operation. Matching bonuses and penalties add together, and so do numbers in a row, as in `ATK: [MOS] +2`. Multipliers and divisors combine.
+A printed minus sign, dash or `×` in an amount works like `-` and `x`. Use a separate part for each operation. Matching bonuses and penalties add together, and so do numbers in a row, as in `ATK: [MOS] +2`. Multipliers and divisors combine.
 
 - **Rolls and Move** use the lowest matching `=` value, then multiply or divide, then add modifiers. For Dodge 9, `DEF(dodge): /2 [up]; DEF(dodge): +1` gives 6.
 - **Damage and injury** add numbers and dice before multiplying at each stage. `VULN` and `DMGRED` have their own rules below.

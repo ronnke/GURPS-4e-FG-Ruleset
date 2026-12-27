@@ -357,6 +357,27 @@ function evalSetValue(sText, tValues, tNames)
 	return nValue, sText:sub(nPos);
 end
 
+local _tUnreadSigns = { "=", "÷", "¼", "½", "¾" };
+
+local function isUnreadFormula(sFormula)
+	for _,sSign in ipairs(_tUnreadSigns) do
+		if sFormula:find(sSign, 1, true) then
+			return true;
+		end
+	end
+	for sDivisor in sFormula:gmatch("/%s*([%d%.]+)") do
+		if tonumber(sDivisor) == 0 then
+			return true;
+		end
+	end
+	for sWord in sFormula:gmatch("%f[%w]%d+(%a+)") do
+		if _tScoreFields[sWord:lower()] then
+			return true;
+		end
+	end
+	return ("(" .. sFormula .. ")"):find("[%+%-%*/%(]%s*[%*/%)]") ~= nil;
+end
+
 -- An unknown name can be an ability on some sheet, so only a formula that no sheet could complete is a mistake
 function getSetValueError(sText)
 	local sPlain = sText:gsub('"[^"]*"', function(sQuoted)
@@ -367,7 +388,7 @@ function getSetValueError(sText)
 	end
 	local _, nOpen = sPlain:gsub("%(", "");
 	local _, nClose = sPlain:gsub("%)", "");
-	if (sPlain == "") or sPlain:match("[%+%-%*/]$") or (nOpen ~= nClose) then
+	if (nOpen ~= nClose) or isUnreadFormula(sPlain) then
 		return "amount";
 	end
 

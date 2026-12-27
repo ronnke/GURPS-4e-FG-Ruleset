@@ -333,6 +333,18 @@ case("a condition that nothing can check is reported, and a part that ends with 
 	end
 end)
 
+case("a formula that no sheet can complete is reported, and a printed minus or multiplication sign is read", function()
+	for label,mistakes in pairs({
+		["SKILL: ==10"]=1, ["SKILL: =1/0"]=1, ["SKILL: =2DX"]=1, ["SKILL: =½ST"]=1, ["SKILL: =DX on use"]=1, ["DEF: ½"]=1,
+		["SKILL: =DX–5"]=0, ["SKILL: =ST×2"]=0, ["ATK: −2"]=0,
+	}) do
+		reset()
+		add(hero, "Odd; " .. label)
+		assert(#chat == mistakes, label)
+	end
+	assert(saved("Ward; DR: {_10–2×3_}; ATK: −2") == "Ward; DR: 4; ATK: −2", saved("Ward; DR: {_10–2×3_}; ATK: −2"))
+end)
+
 case("a score in brackets that cannot be worked out is reported", function()
 	for label,mistakes in pairs({
 		["DEF: [ST+2]"]=1, ["SKILL: =[ST/2.5]"]=1, ["COST: [IQ-10] fp"]=1, ["DEF: [ST/2]"]=0, ["DEF: [ st / 2 ]"]=0, ["DEF: [–ST]"]=0, ["COST: [ST ^/ 2] fp"]=0,

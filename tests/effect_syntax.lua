@@ -469,15 +469,32 @@ case("dice a tag does not take and formulas no sheet can complete are mistakes",
 		{"ATK: 1d", "dice"}, {"ATK: 1d+2", "dice"}, {"MOVE: +1d", "dice"}, {"DR: 1d", "dice"}, {"VULN(cut): 1d", "dice"},
 		{"DEF: =", "amount"}, {"MOVE: =DX-", "amount"}, {"ATK: =(DX+2", "amount"}, {"ATK: =DX)/2", "amount"}, {'ATK: ="Guns (Pistol)-2', "quote"}, {'ATK: =DX+"Guns', "quote"},
 		{"ATK: =5 torso", "text"}, {"SKILL: =DX-5 Stealth", "text"}, {'SKILL: ="Karate"/2+3 Traps', "text"}, {"SKILL: =11 Guns (Pistol, Rifle)", "text"},
+		{"SKILL: ==10", "amount"}, {"SKILL: =1/0", "amount"}, {"SKILL: =(DX+2) / 0.0", "amount"}, {"SKILL: =2DX", "amount"}, {"SKILL: =DX+*2", "amount"}, {"SKILL: =DX+()", "amount"},
+		{"SKILL: =½ST", "amount"}, {"SKILL: =ST÷2", "amount"}, {"SKILL: =DX on use", "text"},
 	}) do
 		assert(parse(mistake[1]).sError == "effect_syntax_error_" .. mistake[2], mistake[1] .. " -> " .. tostring(parse(mistake[1]).sError))
 	end
 	for _,text in ipairs({
 		"DMG: 1d+2", "@DMG: 1d", "INJ: 1d", "VULN: x2", "DMGRED: /2", "MOVE: =(DX+HT)/4", "MOVE: =1 [up]", "ATK: = DX x 2", "ATK: =-5", "MOVE: =[MOVE/2]", "ATK: =[MOS]-2", 'ATK: ="Karate" [-MOF]',
 		'ATK: ="No Such Skill"-2', "ATK: =Fast-Draw", "DEF: =2+Short Staff/2", "ATK: =Guns (9 mm)+1", "ATK: =AK-47 Rifle", "ATK: =ST Based Skill", "SKILL: =Intelligence Analysis/2", 'ATK: =Guns "Betsy"+1',
+		"SKILL: =DX/0.5", "SKILL: =3D Spatial Sense-2", "SKILL: =Focus on Fire", 'SKILL: ="1/0 = 2DX"',
 	}) do
 		assert(not parse(text).sError, text .. " -> " .. tostring(parse(text).sError))
 	end
+end)
+
+case("a printed minus or multiplication sign in an amount counts like - and x and stays as typed", function()
+	for typed,plain in pairs({
+		["ATK: −2"]="ATK: -2", ["ATK(melee): +3 –1 IF !Prone"]="ATK(melee): +3 -1 IF !Prone", ["def: –4"]="DEF: -4", ["MOVE: ×2"]="MOVE: x2", ["DMG: 2d−1"]="DMG: 2d-1",
+		["SKILL: =DX–5"]="SKILL: =DX-5", ["SKILL: =ST×2"]="SKILL: =ST*2", ["COST: 2d–1 fp"]="COST: 2d-1 fp", ['SKILL("Karate"): ="Fast–Draw"−1']='SKILL("Karate"): ="Fast–Draw"-1',
+	}) do
+		local comp, expected = parse(typed), parse(plain)
+		assert(not comp.sError and not expected.sError, typed .. " -> " .. tostring(comp.sError))
+		assert(comp.type == expected.type and comp.mod == expected.mod and #comp.dice == #expected.dice and comp.nMult == expected.nMult and comp.sSet == expected.sSet, typed)
+		assert(describe(typed) == describe(plain), typed .. " -> " .. describe(typed))
+		assert(EffectManager.rebuildParsedEffectCompSimple(comp) == typed, EffectManager.rebuildParsedEffectCompSimple(comp))
+	end
+	assert(parse('ATK("Fast–Draw"): −1').remainder[1] == "Fast–Draw")
 end)
 
 case("costs, gains and damage read their amount, pools, timing, filters and condition", function()

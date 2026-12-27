@@ -213,9 +213,13 @@ local function unmaskQuotes(s, tQuotes)
 	end):gsub(MARK_ESCAPE, '\\"'));
 end
 
+local function normalizeSymbols(s)
+	return (StringManagerGURPS4e.normalizeMinus(s):gsub("×", "*"));
+end
+
 -- The value as CoreRPG reads it, or nil if it cannot be worked out
 local function getBracketValue(s)
-	local sValue = StringManagerGURPS4e.normalizeMinus(s):gsub("%s*([%[%]%+%-%*/%^])%s*", "%1");
+	local sValue = normalizeSymbols(s):gsub("%s*([%[%]%+%-%*/%^])%s*", "%1");
 	if sValue:match("%a%a") then
 		sValue = sValue:upper();
 	end
@@ -230,7 +234,7 @@ local function isBracketValue(s)
 end
 
 local function normalizeValues(s)
-	return (s:gsub("%[[^%[%]]*%]", getBracketValue));
+	return (s:gsub("%[[^%[%]]*%]", getBracketValue):gsub("{_[^_]+_}", normalizeSymbols));
 end
 
 local function getUnreadValue(s)
@@ -270,6 +274,7 @@ local function maskValues(s)
 end
 
 function isAmountText(s)
+	s = normalizeSymbols(s);
 	return (s:match("^[%+%-xX%*/]%s*[%d%.%[{]") or s:match("^=") or s:match("^%d+[dD]%d*%f[^%w]") or s:lower():match("^disabled%f[^%a]") or
 			s:match("^{_") or isBracketValue(s:match("^%[[^%[%]]*%]"))) and true or false;
 end
@@ -484,7 +489,7 @@ local function readTag(tPart, sText)
 		end
 	end
 
-	local sAmount = normalizeValues(StringManager.trim(sMasked:match("^:(.*)$") or ""));
+	local sAmount = normalizeValues(normalizeSymbols(StringManager.trim(sMasked:match("^:(.*)$") or "")));
 	local sUnread = getUnreadValue(sAmount);
 	if sUnread then
 		return getError("value", sUnread);
@@ -581,6 +586,10 @@ local function checkAmount(tPart, tCompData)
 	if not tPart.sTag or (tCompData.sSet and tPart.bUnresolved) then
 		return nil;
 	elseif tCompData.sSet then
+		local sTiming = tCompData.sSet:match("%s([oO][nN]%s+%a+)$");
+		if sTiming and _tTimings[sTiming:match("%a+$"):lower()] then
+			return getError("text", sTiming);
+		end
 		local sKey, sExtra = EffectAmountManager.getSetValueError(tCompData.sSet);
 		return sKey and getError(sKey, sExtra or tPart.sTag);
 	elseif (tCompData.sExtra or "") ~= "" then
