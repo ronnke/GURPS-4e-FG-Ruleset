@@ -545,17 +545,10 @@ function handleReply(msg)
 end
 
 function takeOver()
-	if not Session.IsHost then
-		return;
-	end
-	local sOldest;
-	for sId,t in pairs(_tPending) do
-		if t.sOwner and (not sOldest or sId < sOldest) then
-			sOldest = sId;
-		end
-	end
-	if sOldest then
-		takeOverRequest(sOldest, "on");
+	local tIds = RequestManager.matchingKeys(_tPending, function(t) return t.sOwner; end);
+	table.sort(tIds);
+	if tIds[1] then
+		takeOverRequest(tIds[1], "on");
 	else
 		ChatManager.SystemMessage(Interface.getString("gurps_action_contest_empty"));
 	end
