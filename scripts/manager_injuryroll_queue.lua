@@ -142,7 +142,7 @@ end
 
 function forgetThrows(sCT, sKind)
 	for sId,tThrown in pairs(_tThrown) do
-		if (tThrown.sActor == sCT) and (tThrown.sKind == sKind) then
+		if (tThrown.sActor == sCT) and (not sKind or (tThrown.sKind == sKind)) then
 			_tThrown[sId] = nil;
 		end
 	end
@@ -341,9 +341,5 @@ end
 function onCombatantDeleted(nodeCT)
 	local sPath = DB.getPath(nodeCT);
 	_tQueues[sPath] = nil;
-	for sId,t in pairs(_tThrown) do
-		if t.sActor == sPath then
-			_tThrown[sId] = nil;
-		end
-	end
+	InjuryRollQueueManager.forgetThrows(sPath);
 end

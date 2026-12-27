@@ -704,9 +704,7 @@ function onRoll(rSource, _, rRoll)
 	if rRoll.sKind == ActionInjury.KIND_CONSCIOUSNESS then
 		local sThrownId = rRoll.sThrownId or "";
 		if not ConsciousnessManager.isAtZeroOrBelow(rSource) or (Session.IsHost and sThrownId ~= "" and not InjuryRollQueueManager.isThrown(sThrownId)) then
-			if Session.IsHost and sThrownId ~= "" then
-				InjuryRollQueueManager.onThrownResult(sThrownId);
-			end
+			InjuryRollQueueManager.onThrownResult(sThrownId);
 			return;
 		end
 	end
@@ -753,9 +751,6 @@ function cancelRoll(rActor, rRoll)
 end
 
 function applyOutcome(rActor, sOutcome, sPendingNode, tSummary)
-	if not Session.IsHost then
-		return;
-	end
 	local bPending = (sPendingNode or "") ~= "";
 	local bPrivate;
 	if bPending then
@@ -773,9 +768,7 @@ function applyOutcome(rActor, sOutcome, sPendingNode, tSummary)
 		return;
 	end
 	if bPending then
-		if tSummary and bPrivate then
-			tSummary.bPrivate = true;
-		end
+		tSummary.bPrivate = tSummary.bPrivate or bPrivate;
 		InjuryRollPendingManager.closeRolledCheck(sPendingNode, tOutcome.sKind);
 	end
 	if tOutcome.sKind == ActionInjury.KIND_CONSCIOUSNESS and
@@ -783,9 +776,7 @@ function applyOutcome(rActor, sOutcome, sPendingNode, tSummary)
 		ConsciousnessManager.resolveWaiter(rActor, not ActionInjury.isDown(rActor));
 		return;
 	end
-	if tSummary then
-		RollPresentationManager.present("injury summary", outputInjurySummary, rActor, tOutcome.sKind, sOutcome, tSummary);
-	end
+	RollPresentationManager.present("injury summary", outputInjurySummary, rActor, tOutcome.sKind, sOutcome, tSummary);
 	if tOutcome.fnApply then
 		ConsciousnessManager.applyForcedPostureChange(tOutcome.fnApply, rActor);
 		ActionInjury.removeUnneededPending(rActor);
