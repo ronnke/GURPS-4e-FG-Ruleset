@@ -549,6 +549,8 @@ function completePart(tPart, tCompData, fnParse)
 	end
 	if tPart.sTag then
 		tCompData.remainder = getFilterList(tPart.tGroups);
+	else
+		tCompData.bKeepText = true;
 	end
 	if tPart.sCondition then
 		tCompData.tCondition = fnParse(tPart.sCondition);

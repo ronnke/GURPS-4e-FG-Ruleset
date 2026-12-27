@@ -832,6 +832,16 @@ case("a posture after AFTER or under an unmet IF neither replaces another nor is
 	assert(names() == "Prone", "immunity that ends at the change-over stopped the second effect")
 end)
 
+case("a name or note with a comma keeps its text, so CUSTOM finds it", function()
+	for _,label in ipairs({"Undead, Greater; DR: 2", "Note: fire, cold; DR: 2", "Odd,  spacing"}) do
+		assert(saved(label) == label, label .. " became " .. saved(label))
+	end
+	reset()
+	put(foe, saved("Undead, Greater"))
+	put(hero, saved("Slayer; DR: 3 IFT CUSTOM(Undead, Greater)"))
+	assert(EffectQueryManagerGURPS4e.getEffectModifier(hero, "DR", {"torso"}, foe) == 3)
+end)
+
 case("applying the same effect again never shortens it", function()
 	for _,again in ipairs({
 		{sExpiration="end", nDuration=10, nInit=2}, {sExpiration="end", nDuration=1, nInit=2}, {sExpiration="", nDuration=3, nInit=1},
