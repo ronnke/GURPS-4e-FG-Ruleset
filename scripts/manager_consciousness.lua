@@ -274,7 +274,6 @@ end
 
 function applyAction(rActor, sUser, sId, fnDropped)
 	InjuryRollQueueManager.recoverLostRolls();
-	sId = sId or "";
 	local sMode = ActionInjury.getCombatantMode(rActor, ActionInjury.KIND_CONSCIOUSNESS);
 	local nMod = nil;
 	if sMode and ConsciousnessManager.getActiveEffect(rActor) then
@@ -356,7 +355,7 @@ function resumeAction(sId, bGo)
 	end
 	if bGo then
 		tAction.fnResume();
-	elseif tAction.fnCancel then
+	else
 		tAction.fnCancel();
 	end
 end
@@ -412,13 +411,7 @@ local function isOrphaned(tWaiter)
 end
 
 function dropOrphanedWaiters()
-	local tOrphaned = {};
-	for sCT,tWaiter in pairs(_tWaiters) do
-		if isOrphaned(tWaiter) then
-			table.insert(tOrphaned, sCT);
-		end
-	end
-	for _,sCT in ipairs(tOrphaned) do
+	for _,sCT in ipairs(RequestManager.matchingKeys(_tWaiters, isOrphaned)) do
 		local tWaiter = _tWaiters[sCT];
 		if tWaiter then
 			if not ActionInjury.resolveCombatant(sCT) then

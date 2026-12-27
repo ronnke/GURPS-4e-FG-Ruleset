@@ -101,17 +101,15 @@ function addPending(rActor, rRoll)
 	DB.setValue(nodePending, "location", "string", rRoll.sLocation);
 	DB.setValue(nodePending, "malesonly", "number", bMalesOnly and 1 or 0);
 	DB.setValue(nodePending, "kind", "string", rRoll.sKind);
-	if Session.IsHost then
-		if InjuryRollPendingManager.isHeldForGM(nodePending) then
-			DB.setValue(nodePending, "held", "number", 1);
-		end
-		local sPendingNode = DB.getPath(nodePending);
-		WindowManagerGURPS4e.showPendingAction(sPendingNode, DB.getPath(nodeCT), "sub_injuryrolls");
-		local sOwner = not rRoll.bSecret and not bPrivate and not bMalesOnly and RequestManager.getActiveOwner(rActor);
-		if sOwner then
-			DB.setValue(nodePending, "promptid", "string", "injury-" .. RequestManager.nextId());
-			Comm.deliverOOBMessage({ type = InjuryRollPendingManager.OOB_MSGTYPE_FOCUS, sPendingNode = sPendingNode }, sOwner);
-		end
+	if InjuryRollPendingManager.isHeldForGM(nodePending) then
+		DB.setValue(nodePending, "held", "number", 1);
+	end
+	local sPendingNode = DB.getPath(nodePending);
+	WindowManagerGURPS4e.showPendingAction(sPendingNode, DB.getPath(nodeCT), "sub_injuryrolls");
+	local sOwner = not rRoll.bSecret and not bPrivate and not bMalesOnly and RequestManager.getActiveOwner(rActor);
+	if sOwner then
+		DB.setValue(nodePending, "promptid", "string", "injury-" .. RequestManager.nextId());
+		Comm.deliverOOBMessage({ type = InjuryRollPendingManager.OOB_MSGTYPE_FOCUS, sPendingNode = sPendingNode }, sOwner);
 	end
 	return nodePending;
 end
@@ -302,21 +300,14 @@ function answerFromSheet(rActor, rRoll, bAgain)
 	end
 	local tPending = InjuryRollPendingManager.getPendingNodes(rActor);
 	table.sort(tPending, function(a, b) return InjuryRollPendingManager.comparePending(b, a); end);
-	local nodeNext;
 	for _,nodePending in ipairs(tPending) do
 		local _, rCheck = InjuryRollPendingManager.getPendingRoll(nodePending);
-		if rCheck and matchesAttribute(rRoll, rCheck) then
-			if bAgain or not _tRolled[rCheck.sPendingNode] then
-				nodeNext = nodePending;
-				break;
-			end
+		if rCheck and matchesAttribute(rRoll, rCheck) and (bAgain or not _tRolled[rCheck.sPendingNode]) then
+			InjuryRollPendingManager.performPendingRoll(nodePending, false, rRoll.bSecret);
+			return true;
 		end
 	end
-	if not nodeNext then
-		return false;
-	end
-	InjuryRollPendingManager.performPendingRoll(nodeNext, false, rRoll.bSecret);
-	return true;
+	return false;
 end
 
 function handleDrop(nodePending, draginfo)
