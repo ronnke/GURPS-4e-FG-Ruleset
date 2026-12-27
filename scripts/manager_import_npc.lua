@@ -434,6 +434,19 @@ local function getGeneralDR(sTrait)
 	return tonumber(sDR), bFlexible;
 end
 
+-- Returns the general DR of all the traits, and whether all of it is flexible
+local function getTotalTraitDR(sTraits)
+	local nTotal, bAllFlexible = nil, true;
+	for _,sTrait in ipairs(splitList(sTraits)) do
+		local nDR, bFlexible = getGeneralDR(sTrait);
+		if nDR then
+			nTotal = (nTotal or 0) + nDR;
+			bAllFlexible = bAllFlexible and bFlexible;
+		end
+	end
+	return nTotal, (nTotal ~= nil) and bAllFlexible;
+end
+
 -- The Basic Set leaves out HP equal to ST and FP equal to HT, and lists DR with the traits (B456)
 local function fillOmittedStats(tBlock)
 	for sKey,sSource in pairs({ hp = "st", fp = "ht" }) do
@@ -441,16 +454,16 @@ local function fillOmittedStats(tBlock)
 			tBlock.tStats[sKey] = tBlock.tStats[sSource];
 		end
 	end
+	local nTraitDR, bFlexible = getTotalTraitDR(tBlock.sTraits);
 	if not tBlock.tNamed.dr then
-		local nTotal, bAllFlexible = nil, true;
-		for _,sTrait in ipairs(splitList(tBlock.sTraits)) do
-			local nDR, bFlexible = getGeneralDR(sTrait);
-			if nDR then
-				nTotal = (nTotal or 0) + nDR;
-				bAllFlexible = bAllFlexible and bFlexible;
-			end
-		end
-		tBlock.tStats.dr = nTotal and (nTotal .. (bAllFlexible and "*" or "")) or nil;
+		tBlock.tStats.dr = nTraitDR and tostring(nTraitDR);
+	end
+
+	-- The remark can stand with the DR stat or with the trait that repeats it
+	local sDR = tBlock.tStats.dr or "";
+	local _, bFlexibleStat = getGeneralDR("DR " .. sDR);
+	if bFlexibleStat or (bFlexible and nTraitDR == StringManagerGURPS4e.toNumber(sDR)) then
+		tBlock.tStats.dr = sDR:gsub("^(%d+)%*?", "%1*");
 	end
 end
 
@@ -827,7 +840,7 @@ end
 
 -- Reads "6 (4 vs. crushing)" and "2 (4 on skull)", which give the total DR
 local function parseStatDR(tBlock)
-	local sGeneral, sExceptions = (tBlock.tStats.dr or ""):match("^(%d+)%s*%((.*)%)$");
+	local sGeneral, sFlexible, sExceptions = (tBlock.tStats.dr or ""):match("^(%d+)(%*?)%s*%((.*)%)$");
 	if not sGeneral then
 		return;
 	end
@@ -845,7 +858,7 @@ local function parseStatDR(tBlock)
 		end
 	end
 	if #tValues > 1 then
-		table.insert(tBlock.tDefenses, { sName = sName, sDR = table.concat(tValues, "/"), sTypes = table.concat(tTypes, "/"), sLocations = WHOLE_BODY });
+		table.insert(tBlock.tDefenses, { sName = sName, sDR = table.concat(tValues, "/") .. sFlexible, sTypes = table.concat(tTypes, "/"), sLocations = WHOLE_BODY });
 	end
 end
 

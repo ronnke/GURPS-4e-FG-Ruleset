@@ -597,6 +597,19 @@ assert(#messages == 0, "DR already counted in the stats was reported")
 expectList(import("Beast\nST: 13 HP: 14 DR: 4\nTraits: DR 42 (Ablative)."), "combat.defenseslist", {{dr="42", locations="", name="DR 42 (Ablative)"}})
 assert(#messages == 1, "DR beyond the stats was dropped")
 for _,case in ipairs({
+	-- DR line, traits, DR on the sheet, flexible, DR of the skull
+	{"4 (Tough Skin)", "Brave", "4* (Tough Skin)", true, 4}, {"4 (Flexible)", "DR 4 (Flexible)", "4* (Flexible)", true, 4}, {"4", "DR 4 (Tough Skin)", "4*", true, 4},
+	{"4*", "DR 4 (Tough Skin)", "4*", true, 4}, {"2 (4 on skull)", "DR 2 (Tough Skin)", "2* (4 on skull)", true, 4},
+	{"6 (4 vs. crushing)", "DR 6 (Tough Skin)", "6* (4 vs. crushing)", true, 4},
+	{"4 (Ablative)", "Brave", "4 (Ablative)", false, 4}, {"4", "DR 2; DR 2 (Tough Skin)", "4", false, 4}, {"6", "DR 4 (Tough Skin)", "6", false, 6},
+}) do
+	local node = import("Beast\nST: 13 HP: 14 DR: " .. case[1] .. "\nTraits: " .. case[2] .. ".")
+	expect(node, {["combat.dr"]=case[3]})
+	local _,_,layers = InjuryManager.getLocationDR(node, "Torso", "cr")
+	assert((layers ~= nil) == case[4] and InjuryManager.getLocationDR(node, "Skull", "cr") == case[5], case[1] .. " with " .. case[2])
+end
+print("PASS flexible DR on the DR line or in a trait that repeats it stays flexible")
+for _,case in ipairs({
 	{"3d(2) tight-beam burning. Acc 12, Range 300/900.", "3d(2) burn", "tight-beam."}, {"1d piercing incendiary. Acc 2.", "1d pi inc", ""},
 	{"2d tight-beam burning plus 1d toxic. Acc 1.", "2d burn, 1d tox", "tight-beam."}, {"1d tight-beam. Acc 1.", "1d", "tight-beam."},
 }) do
