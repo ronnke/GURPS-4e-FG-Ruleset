@@ -223,6 +223,76 @@ options.RNDINIT = nil
 print("PASS characters, NPCs and vehicles join the tracker with their HP, FP, Speed, Move, size and turn order")
 
 --
+-- Move and defenses that depend on HP or a score
+--
+
+do
+	local refreshed, updateMove, updateDefenses = 0, ActorManagerGURPS4e.updateEffectMove, ActorManagerGURPS4e.updateEffectDefenses
+	ActorManagerGURPS4e.updateEffectMove = function(...) refreshed = refreshed + 1 return updateMove(...) end
+	ActorManagerGURPS4e.updateEffectDefenses = function(...) refreshed = refreshed + 1 return updateDefenses(...) end
+	local skill = fill(DB.createChild(DB.createChild(hero, "abilities.skilllist")), {name="Karate", level=12})
+	local brawling = fill(DB.createChild(DB.createChild(orc, "abilities.abilitieslist")), {name="Brawling", level=12})
+	local scores = {["attributes.dexterity"]=12, ["attributes.fatiguepoints"]=10}
+	fill(hero, scores)
+	fill(orc, scores)
+	-- Half Move & Dodge starts below a third of the HP, so it plays no part here
+	for _,case in ipairs({
+		-- bearer, its HP and abilities, injury, effect, a changed value, then Move and Dodge before and after
+		{orc, orc, "injury", "MOVE: +2 IF Fair; DEF(dodge): +1 IF Fair", {orc, "injury", 7}, "5", 8, "7", 9},
+		{orc, orc, "injury", "IF: Wounded; MOVE: =0; CHECK(dodge): -2", {orc, "injury", 1}, "5", 8, "0", 6},
+		{orc, orc, "injury", "MOVE: =HP/2", {orc, "attributes.hitpoints", 16}, "7", 8, "8", 8},
+		{orc, orc, "injury", "MOVE: =DX-5; DEF(dodge): =Brawling/2", {orc, "attributes.dexterity", 8}, "7", 6, "3", 6},
+		{orc, orc, "injury", "MOVE: =DX-5; DEF(dodge): =Brawling/2", {brawling, "level", 14}, "7", 6, "7", 7},
+		{pc, hero, "attributes.injury", "MOVE: +2 IF Fair; DEF(dodge): +1 IF Fair", {hero, "attributes.injury", 6}, "5", 8, "7", 9},
+		{pc, hero, "attributes.injury", "MOVE: =DX-5; DEF(dodge): =Karate/2+3", {hero, "attributes.dexterity", 8}, "7", 9, "3", 9},
+		{pc, hero, "attributes.injury", "MOVE: =DX-5; DEF(dodge): =Karate/2+3", {skill, "level", 14}, "7", 9, "7", 10},
+		{pc, hero, "attributes.injury", "MOVE: =FP; DEF(dodge): =Speed", {hero, "attributes.fatiguepoints", 12}, "10", 5, "12", 5},
+	}) do
+		local bearer, health, injury, label, change, move, dodge, newMove, newDodge = unpack(case)
+		local node, field, value = unpack(change)
+		local before, wounds = DB.getValue(node, field, 0), DB.getValue(health, injury, 0)
+		local function shown(expected, expectedDodge, when)
+			local got = DB.getValue(bearer, "dodgeeffects") == 1 and DB.getValue(bearer, "effdodge") or DB.getValue(health, "combat.dodge")
+			assert(DB.getValue(health, "attributes.move") == expected and got == expectedDodge,
+				string.format("%s %s: Move %s, Dodge %s, expected %s and %s", label, when, DB.getValue(health, "attributes.move"), got, expected, expectedDodge))
+		end
+		if field ~= injury then fill(health, {[injury]=0}) end
+		if label:find("Wounded") then before = 0 end
+		EffectManager.addEffectByTable(bearer, {sName="Test; " .. label, bSkipAnnounce=true})
+		shown(move, dodge, "at first")
+		fill(node, {[field]=value})
+		shown(newMove, newDodge, "after the change")
+		fill(node, {[field]=before})
+		shown(move, dodge, "when undone")
+		DB.deleteNode(effects(bearer, "Test")[1])
+		fill(health, {[injury]=wounds})
+	end
+
+	EffectManager.addEffectByTable(orc, {sName="Prone; DEF: -3; MOVE: =1", bSkipAnnounce=true})
+	refreshed = 0
+	fill(orc, {injury=1, ["attributes.dexterity"]=11})
+	fill(orc, {injury=0, ["attributes.dexterity"]=12})
+	fill(brawling, {level=13})
+	assert(refreshed == 0, "a change that no effect depends on refreshed Move or the defenses")
+	DB.deleteNode(effects(orc, "Prone")[1])
+	local counts = {}
+	for i,label in ipairs({"Rage; MOVE: +2; DEF: +1", "Rage; MOVE: +2 IF Fair; DEF: +1 IF Fair"}) do
+		EffectManager.addEffectByTable(orc, {sName=label, bSkipAnnounce=true})
+		refreshed = 0
+		fill(orc, {injury=10})
+		counts[i] = refreshed
+		expect(orc, {["attributes.move"]="5", effdodge=5})
+		fill(orc, {injury=0})
+		DB.deleteNode(effects(orc, "Rage")[1])
+	end
+	assert(counts[1] == counts[2], "Half Move & Dodge already refreshed Move and the defenses")
+	ActorManagerGURPS4e.updateEffectMove, ActorManagerGURPS4e.updateEffectDefenses = updateMove, updateDefenses
+	DB.deleteChild(hero, "abilities")
+	DB.deleteChild(orc, "abilities")
+	print("PASS Move and defenses on the tracker and sheet follow the HP and scores that effects depend on")
+end
+
+--
 -- NPC stat block import
 --
 

@@ -1415,11 +1415,14 @@ local function updatePoolConditions(rActor, sPool)
 		table.insert(_tWaitingPools, { rActor = rActor, sPool = sPool });
 		return;
 	end
-	ActorManagerGURPS4e.updateHalfMoveDodge(rActor);
+	local bRefreshed = ActorManagerGURPS4e.updateHalfMoveDodge(rActor);
 	if sPool == "FP" then
 		ActorManagerGURPS4e.updateLowFatigue(rActor);
-	else
-		ActionInjury.onHitPointsChanged(rActor);
+		return;
+	end
+	ActionInjury.onHitPointsChanged(rActor);
+	if not bRefreshed then
+		ActorManagerGURPS4e.onHitPointsChanged(rActor);
 	end
 end
 

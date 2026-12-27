@@ -172,6 +172,29 @@ function getAttributeScore(nodeChar, sTag)
 	return DB.getValue(nodeChar, _tScoreFields[sTag:lower()], 0);
 end
 
+function getScoreNames(sField)
+	local tNames = {};
+	for sName,sScoreField in pairs(_tScoreFields) do
+		if sScoreField == sField then
+			table.insert(tNames, sName);
+		end
+	end
+	if sField == "attributes.basicmove" then
+		table.insert(tNames, "basic move");
+	end
+	return tNames;
+end
+
+function hasScoreName(tCompData, tNames)
+	local sSet = (tCompData.sSet or ""):lower();
+	for _,sName in ipairs(tNames) do
+		if (sName ~= "") and sSet:find(sName, 1, true) then
+			return true;
+		end
+	end
+	return false;
+end
+
 function getSetActor(sTag, rActor, rTarget)
 	if (sTag or ""):sub(1, 1) == "@" then
 		return rTarget;

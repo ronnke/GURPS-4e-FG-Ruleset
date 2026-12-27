@@ -51,6 +51,12 @@ local _tAbilityLists = {
 	},
 };
 
+-- Scores that a set value such as =DX-5 can use, apart from HP
+local _tScoreFields = {
+	"attributes.strength", "attributes.dexterity", "attributes.intelligence", "attributes.health", "attributes.will", "attributes.perception",
+	"attributes.fatiguepoints", "attributes.basicspeed", "attributes.basicmove",
+};
+
 local _bApplyingMove = false;
 
 local _fnIsDyingOrDead;
@@ -102,6 +108,15 @@ function onTabletopInit()
 	DB.addHandler(CombatManager.CT_LIST .. ".*.attributes.move", "onUpdate", ActorManagerGURPS4e.onCTMoveChanged);
 	DB.addHandler(CombatManager.CT_LIST .. ".*.move", "onUpdate", ActorManagerGURPS4e.onCTMoveChanged);
 
+	for sList,tAbilityLists in pairs({ ["charsheet"] = _tAbilityLists["charsheet"], [CombatManager.CT_LIST] = _tAbilityLists["npc"] }) do
+		for _,sField in ipairs(_tScoreFields) do
+			DB.addHandler(sList .. ".*." .. sField, "onUpdate", ActorManagerGURPS4e.onScoreChanged);
+		end
+		for _,tAbilityList in ipairs(tAbilityLists) do
+			DB.addHandler(sList .. ".*." .. tAbilityList.sList .. ".*.level", "onUpdate", ActorManagerGURPS4e.onAbilityLevelChanged);
+		end
+	end
+
 	VersionManagerGURPS4e.runTabletopMigrations();
 
 	CombatManager.callForEachCombatant(InjuryManager.updatePools);
@@ -152,6 +167,33 @@ end
 function refreshEffects(nodeCT)
 	ActorManagerGURPS4e.updateEffectMove(nodeCT);
 	ActorManagerGURPS4e.updateEffectDefenses(nodeCT);
+end
+
+local function refreshDependentValues(rActor, tScores, bConditions)
+	local nodeCT = rActor and ActorManager.getCTNode(rActor);
+	if not nodeCT then
+		return;
+	end
+	local bMove, bDefenses = EffectQueryManagerGURPS4e.getDependentValues(rActor, tScores, bConditions);
+	if bMove then
+		ActorManagerGURPS4e.updateEffectMove(nodeCT);
+	end
+	if bDefenses then
+		ActorManagerGURPS4e.updateEffectDefenses(nodeCT);
+	end
+end
+
+function onHitPointsChanged(rActor)
+	refreshDependentValues(rActor, EffectAmountManager.getScoreNames("attributes.hitpoints"), true);
+end
+
+function onScoreChanged(nodeField)
+	refreshDependentValues(ActorManager.resolveActor(DB.getChild(nodeField, "...")), EffectAmountManager.getScoreNames("attributes." .. DB.getName(nodeField)));
+end
+
+function onAbilityLevelChanged(nodeField)
+	local sName = StringManager.trim(DB.getValue(DB.getParent(nodeField), "name", "")):lower();
+	refreshDependentValues(ActorManager.resolveActor(DB.getChild(nodeField, ".....")), { sName });
 end
 
 function onCTDefenseChanged(nodeField)
@@ -260,7 +302,7 @@ local function updateAutoEffect(v, sName, sEffect, fnIsWanted)
 	end
 
 	local sWanted = (InjuryManager.hasAutoConditions() and fnIsWanted(rActor)) and sEffect or "";
-	local bFound = false;
+	local bFound, bChanged = false, false;
 	local nGMOnly = 0;
 	for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, sName)) do
 		if (DB.getValue(nodeEffect, "label", "") == sWanted) and not bFound then
@@ -268,11 +310,13 @@ local function updateAutoEffect(v, sName, sEffect, fnIsWanted)
 		else
 			nGMOnly = math.max(nGMOnly, EffectVarManager.getEffectVarFromNode(nodeEffect, "nGMOnly", 0));
 			EffectManager.removeEffectByNode(rActor, nodeEffect);
+			bChanged = true;
 		end
 	end
 	if (sWanted ~= "") and not bFound then
-		EffectManagerGURPS4e.addAutoEffect(rActor, sWanted, EffectManagerGURPS4e.EXPIRATION_PERM, nGMOnly);
+		bChanged = (EffectManagerGURPS4e.addAutoEffect(rActor, sWanted, EffectManagerGURPS4e.EXPIRATION_PERM, nGMOnly) ~= nil) or bChanged;
 	end
+	return bChanged;
 end
 
 function isHalfMoveDodge(rActor)
@@ -281,7 +325,7 @@ function isHalfMoveDodge(rActor)
 end
 
 function updateHalfMoveDodge(v)
-	updateAutoEffect(v, ActorManagerGURPS4e.HALF_MOVE_DODGE_EFFECT, ActorManagerGURPS4e.HALF_MOVE_DODGE_EFFECT_TEXT, ActorManagerGURPS4e.isHalfMoveDodge);
+	return updateAutoEffect(v, ActorManagerGURPS4e.HALF_MOVE_DODGE_EFFECT, ActorManagerGURPS4e.HALF_MOVE_DODGE_EFFECT_TEXT, ActorManagerGURPS4e.isHalfMoveDodge);
 end
 
 function isLowFatigue(rActor)

@@ -252,6 +252,22 @@ function getEffectMoveText(rActor, sMove)
 	return sResult, true;
 end
 
+-- Returns whether effects make Move, then the defenses, depend on one of the named scores or, with bConditions, on a condition
+function getDependentValues(rActor, tScores, bConditions)
+	local bMove, bDefenses = false, false;
+	for _,tEffectData in ipairs(ActorEffectManager.getEffectsData(rActor, { bIncludeGlobal = true })) do
+		local bGated = false;
+		for _,tCompData in ipairs(EffectManager.parseEffectComps(tEffectData)) do
+			bGated = bGated or (bConditions and StringManager.contains({ "IF", "ELSEIF" }, tCompData.type));
+			if bGated or (bConditions and tCompData.tCondition) or EffectAmountManager.hasScoreName(tCompData, tScores) then
+				bMove = bMove or (tCompData.type == EffectManagerGURPS4e.TAG_MOVE);
+				bDefenses = bDefenses or StringManager.contains({ EffectManagerGURPS4e.TAG_CHECK, EffectManagerGURPS4e.TAG_DEFENSE }, tCompData.type);
+			end
+		end
+	end
+	return bMove, bDefenses;
+end
+
 --
 -- Immunity
 --

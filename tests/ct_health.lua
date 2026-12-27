@@ -82,7 +82,7 @@ print("PASS player tracker HP, FP and status colours with delayed sheet updates"
 -- Run host pool calculations with the PC crosslinks or a standalone NPC row.
 Session.IsHost = true
 local function noop() end
-actor.updateHalfMoveDodge, actor.updateLowFatigue = noop, noop
+actor.updateHalfMoveDodge, actor.updateLowFatigue, actor.onHitPointsChanged = noop, noop, noop
 ActionInjury.onHitPointsChanged, ActionInjury.isDown = noop, noop
 gm.self, gm.getDatabaseNode = gm, entry.getDatabaseNode
 gm.isPC = function() return isPC end

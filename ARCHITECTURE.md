@@ -201,6 +201,7 @@ Wrap the function only if none of these will do, and record the reason under [Wr
 - `onEffectCheckCompFilter` tests tag filters, inline conditions and reservations. It retains a reference to CoreRPG's match list for the current query. Only after the query returns does GURPS collect the accepted parts. Native expiry is suppressed for these queries so a roll can combine several tags and spend one use.
 - `getActiveEffectCompsData` skips both hooks. Timed actions and the token display callback registered through `TokenManager.addDefaultEffectFeatures` check inline conditions on the active parts. The callback starts with CoreRPG's visible icons.
 - CoreRPG refreshes health displays separately from effects. On both host and client, changes to injury or maximum HP on a combatant or linked character call `ActorDisplayManager.updateCTEffects` for that combatant.
+- The host works out the Move and defenses that the sheet and tracker show when an effect changes. HP, attributes and ability levels change far more often, so `getDependentValues` first checks that an effect on the combatant has a condition or an `=` value that can use the change.
 
 ### Wrapped functions
 

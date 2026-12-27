@@ -131,7 +131,7 @@ function getHealthEffectGMOnly(rActor, nGMOnly)
 end
 
 function addAutoEffect(rActor, sEffect, sExpiration, nGMOnly)
-	EffectManager.addEffectByTable(rActor, {
+	return EffectManager.addEffectByTable(rActor, {
 		sName = sEffect,
 		nDuration = 0,
 		sExpiration = sExpiration,
