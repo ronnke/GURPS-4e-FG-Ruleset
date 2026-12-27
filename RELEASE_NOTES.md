@@ -233,7 +233,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - The desktop combat list shows Basic Speed in place of position numbers, which had gaps where hidden combatants were.
 - Combatants with the same turn position sort again as soon as initiative changes.
 - Token health markers refresh when maximum HP or FP changes.
-- The action icons in chat and on dragged dice have a new look. Death, knockdown, consciousness, stun recovery and contest rolls have their own icons, shown on the request, the roll and the result. Attack summaries and defense requests now show an icon too, and applied healing shows the healing icon.
+- The action icons in chat and on dragged dice have a new look. Death, knockdown, consciousness, stun recovery and contest rolls have their own icons. Requests, summaries, and applied injury and healing share one notification icon.
 - The item, vehicle and NPC library lists have their tooltips.
 - The Type column in the library's list of powers is filled in.
 - Minimized advantage, disadvantage and feature windows show their type in the tooltip.

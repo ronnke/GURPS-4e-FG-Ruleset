@@ -948,8 +948,8 @@ function isMixedFriendlyResult(rSource, rTarget)
 		and ActorManager.isFaction(rSource, "friend") ~= ActorManager.isFaction(rTarget, "friend");
 end
 
-function outputResultSummary(sSender, sText, bPublic, sIcon, sPlayerText)
-	local rMessage = { font = "chat_record_share", icon = sIcon, sender = sSender, text = sText, secret = not bPublic };
+function outputResultSummary(sSender, sText, bPublic, sPlayerText)
+	local rMessage = { font = "chat_record_share", icon = "action_notice", sender = sSender, text = sText, secret = not bPublic };
 	if bPublic then
 		Comm.deliverChatMessage(rMessage);
 		return;
@@ -957,7 +957,7 @@ function outputResultSummary(sSender, sText, bPublic, sIcon, sPlayerText)
 	Comm.deliverChatMessage(rMessage, "");
 	local tUsers = sPlayerText and User.getActiveUsers() or {};
 	if #tUsers > 0 then
-		Comm.deliverChatMessage({ font = rMessage.font, icon = sIcon, sender = sSender, text = sPlayerText }, tUsers);
+		Comm.deliverChatMessage({ font = rMessage.font, icon = rMessage.icon, sender = sSender, text = sPlayerText }, tUsers);
 	end
 end
 
@@ -992,9 +992,8 @@ function outputInjuryResult(rSource, rTarget, tApplyData)
 		sFull = Interface.getString("damage_message_" .. sKind .. "_none");
 		sShort = sFull;
 	end
-	local sIcon = (sKind == "healing") and "action_heal" or "action_damage";
-	local rMessageGM = { font = "sheetlabel", icon = sIcon, sender = sSender, text = sHeader .. sFull };
-	local rMessagePlayer = { font = "sheetlabel", icon = sIcon, sender = sSender, text = sHeader .. sShort };
+	local rMessageGM = { font = "sheetlabel", icon = "action_notice", sender = sSender, text = sHeader .. sFull };
+	local rMessagePlayer = { font = "sheetlabel", icon = "action_notice", sender = sSender, text = sHeader .. sShort };
 	local bFullToPlayers = not bPrivateResult and ActionsManager.getShowResultToPlayer(rSource, rTarget);
 	local bIncludesInjury = (tApplyData.sPool ~= "CP") or (tApplyData.tHit and tApplyData.tHit.bIncludesInjury);
 	local bShortOnly = bFullToPlayers and not tApplyData.bHealing and bIncludesInjury and

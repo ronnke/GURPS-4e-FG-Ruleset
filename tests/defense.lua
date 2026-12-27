@@ -885,7 +885,7 @@ do
 	local requests, deliverChat = {}, Comm.deliverChatMessage
 	Comm.deliverChatMessage = function(msg,user)
 		if isDefenseRequest(msg.text) then
-			assert(msg.icon=="action_defense")
+			assert(msg.icon=="action_notice")
 			table.insert(requests,{text=msg.text,user=user,secret=msg.secret})
 		else
 			deliverChat(msg,user)
@@ -1649,7 +1649,7 @@ do
 
 			local deliverChat,owner,mode=Comm.deliverChatMessage,RequestManager.getActiveOwner,ActionInjury.getRollMode
 			local chat={}
-			Comm.deliverChatMessage=function(msg,user) table.insert(chat,{text=msg.text,user=user,icon=msg.icon}) end
+			Comm.deliverChatMessage=function(msg,user) assert(msg.icon=="action_notice") table.insert(chat,{text=msg.text,user=user}) end
 			RequestManager.getActiveOwner=function() return "Pat" end
 			local rows={}
 			ActionInjury.getRollMode=function() return ActionInjury.MODE_MANUAL end
@@ -1667,18 +1667,15 @@ do
 			assert(#chat==4 and chat[1].user=="Pat" and chat[2].user=="" and chat[1].text==chat[2].text)
 			assert(chat[1].text=="[PHYSICAL STUN RECOVERY]\nRemains Physically Stunned! No recovery roll made")
 			assert(chat[3].text=="[MENTAL STUN RECOVERY]\nRemains Mentally Stunned! No recovery roll made", chat[3].text)
-			for _,line in ipairs(chat) do assert(line.icon=="action_stun") end
 			chat={}
 			ActionInjury.remind(pc,ActionInjury.getRoll(pc,"knockdown",-5))
 			assert(#chat==2 and chat[1].user=="Pat" and chat[2].user=="" and chat[1].text==chat[2].text)
 			assert(chat[1].text=="[KNOCKDOWN]\nMust roll HT-5 to avoid Knockdown and Stunning", chat[1].text)
-			assert(chat[1].icon=="action_knockdown" and chat[2].icon=="action_knockdown")
 			ActionInjury.remind(pc,ActionInjury.getRoll(pc,"death",0,"",false,true))
 			assert(#chat==3 and chat[3].user=="", "a private check was announced to the player")
 			ActionInjury.getRollMode=function() return ActionInjury.MODE_MANUAL end
 			ActionInjury.remind(pc,ActionInjury.getRoll(pc,"death",0))
 			assert(#chat==4 and not chat[4].user and chat[4].text=="[DEATH ROLL]\nMust roll HT or die")
-			assert(chat[3].icon=="action_death" and chat[4].icon=="action_death")
 			ActionInjury.remind(pc,ActionInjury.getRoll(pc,"knockdown",-5,"Groin",true))
 			assert(chat[5].text=="[KNOCKDOWN]\nMust roll HT (-5 if male) to avoid Knockdown and Stunning", chat[5].text)
 			Comm.deliverChatMessage,RequestManager.getActiveOwner,ActionInjury.getRollMode=deliverChat,owner,mode

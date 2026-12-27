@@ -2,18 +2,14 @@
 local world = newDefenseWorld()
 local pc, ct, foe, other = world.pc, world.ct, world.foe, world.other
 local sheet, finish, pending, reply = world.sheet, world.finish, world.pending, world.reply
-local take, resolved, setScope = world.take, world.resolved, world.setScope
+local open, take, resolved, setScope = world.open, world.take, world.resolved, world.setScope
 local queue = DefenseQueueManager
-local results, icon = {}, "action_melee"
-local function open(source, total, hits, secret)
-	icon = hits and "action_ranged" or "action_melee"
-	return world.open(source, total, hits, secret)
-end
+local results = {}
 Interface.getString = function(k) return defenseStrings[k] or k end
 Comm.deliverChatMessage = function(msg,user)
 	if world.isDefenseRequest(msg.text) then return end
 	assert(user==nil or user=="")
-	assert(Session.IsHost and msg.secret==(user=="") and msg.font=="chat_record_share")
+	assert(Session.IsHost and msg.secret==(user=="") and msg.font=="chat_record_share" and msg.icon=="action_notice")
 	assert(not msg.dice and not msg.type and msg.sender=="Orc ► Knight")
 	table.insert(results,msg)
 end
@@ -27,7 +23,6 @@ local function checkChat(private, text, hits)
 	local msg = assert(table.remove(results,1))
 	local header = "[ATTACK] Test (Strike)" .. (hits and (" ["..hits.." hits]") or "")
 	assert(#results==0 and msg.secret==private and msg.text==header.."\n"..text,msg.text)
-	assert(msg.icon==icon)
 end
 
 case("each GM resolution reports both checks once", function()

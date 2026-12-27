@@ -193,7 +193,7 @@ function apply(rSource, rTarget, sType, nTotal, sPools, sLabel, bPrivateResult)
 	elseif nTotal > 0 then
 		if ActionInjury.isDead(rTarget) then
 			ActionInjury.deliverMessage(rTarget, Interface.getString("pool_message_dead"), bPrivateResult, nil, nil,
-				ActionsManagerGURPS4e.getInjurySender(rSource, rTarget, bPrivateResult), "action_heal");
+				ActionsManagerGURPS4e.getInjurySender(rSource, rTarget, bPrivateResult));
 			return false;
 		end
 		PoolManager.give(tPayment);

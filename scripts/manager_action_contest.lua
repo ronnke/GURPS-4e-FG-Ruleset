@@ -9,7 +9,6 @@ local _tPending = {};
 local _tUserModes = {};
 local HOST_QUEUE = "gurps_pendingcontestrolls";
 local USER_MODE = "gurpscontestuser";
-local CONTEST_ICON = "action_contest";
 
 local function sourceKind(rSource)
 	if ActorManager.isPC(rSource) then
@@ -164,7 +163,7 @@ local function remind(t, rSource, rTarget, sUser)
 	local sRoll = getCheckText(t);
 	local sSource = ActorManager.resolveDisplayName(rSource);
 	local sAction = t.sAction ~= "" and string.format("%s: %s", sSource, t.sAction) or sSource;
-	ActionInjury.deliverRequest(rTarget, AttackResultChat.getSender(rSource, rTarget), CONTEST_ICON, getModeTag(t),
+	ActionInjury.deliverRequest(rTarget, AttackResultChat.getSender(rSource, rTarget), getModeTag(t),
 		string.format(sFormat, sRoll, sAction), t.rRoll.bSecret or not sUser, sUser, string.format(sFormat, sRoll, sSource));
 end
 
@@ -330,7 +329,7 @@ end
 
 local function outputOpposingRoll(rTarget, rRoll, bPrivate)
 	local rMessage = ActionsManagerGURPS4e.createSuccessMessage(rTarget, nil, rRoll, rRoll.sTargetDesc);
-	rMessage.icon = CONTEST_ICON;
+	rMessage.icon = "action_contest";
 	rMessage.secret = bPrivate or rMessage.secret;
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
@@ -614,5 +613,5 @@ function report(rSource, rTarget, t, bPrivate)
 	local bPublic = not bPrivate and ActionsManager.getShowResultToPlayer(rSource, rTarget);
 	local sPlayerText = not bPrivate and ActionsManagerGURPS4e.isMixedFriendlyResult(rSource, rTarget)
 		and getFriendlySummary(rSource, rTarget, t);
-	ActionsManagerGURPS4e.outputResultSummary(AttackResultChat.getSender(rSource, rTarget), table.concat(tLines, "\n"), bPublic, CONTEST_ICON, sPlayerText);
+	ActionsManagerGURPS4e.outputResultSummary(AttackResultChat.getSender(rSource, rTarget), table.concat(tLines, "\n"), bPublic, sPlayerText);
 end

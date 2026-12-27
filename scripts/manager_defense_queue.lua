@@ -119,7 +119,7 @@ local function remind(rDefender, rAttacker, sWeapon, bPrivate)
 		sAttack = string.format("%s: %s", sAttack, sWeapon);
 	end
 	local sUser = RequestManager.getActiveOwner(rDefender);
-	ActionInjury.deliverRequest(rDefender, AttackResultChat.getSender(rAttacker, rDefender), "action_defense", Interface.getString("defense_message_tag"),
+	ActionInjury.deliverRequest(rDefender, AttackResultChat.getSender(rAttacker, rDefender), Interface.getString("defense_message_tag"),
 		string.format(Interface.getString("defense_message_request"), sAttack), bPrivate or not sUser, sUser);
 end
 

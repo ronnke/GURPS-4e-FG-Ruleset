@@ -121,6 +121,7 @@
 	<icon name="action_death" file="graphics/icons/action_death.png" />
 	<icon name="action_stun" file="graphics/icons/action_stun.png" />
 	<icon name="action_contest" file="graphics/icons/action_contest.png" />
+	<icon name="action_notice" file="graphics/icons/action_notice.png" />
 
 	<icon name="field_rollable" file="graphics/icons/field_rollable.png" />
 	<icon name="field_modifier" file="graphics/icons/field_modifier.png" />
