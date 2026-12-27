@@ -1005,19 +1005,18 @@ local function startContest(tUse, msg, tContext, rSource, tAction, tTargets, bPr
 			warn("changed");
 			return;
 		end
-		local nodeStep = tCurrent.nodeContest;
 		if sAbility then
-			local rCheck = AbilityActionManager.getOpposingCheck(tCurrentTargets[1], nodeStep);
+			local rCheck = AbilityActionManager.getOpposingCheck(tCurrentTargets[1], tCurrent.nodeContest);
 			if not rCheck or rCheck.sAbilityNode ~= sAbility then
 				warn("changed");
 				return;
 			end
 		end
 		bPrivate = bPrivate or bPrivateRoll or hasHiddenParticipant(rActor, tCurrentTargets);
-		return rActor, tCurrent.node, tCurrentTargets, nodeStep, bPrivate;
+		return rActor, tCurrent, tCurrentTargets, bPrivate;
 	end
-	local function finishContest(rActor, nodeAction, tCurrentTargets)
-		dispatchBranch(tUse, tContext, rActor, readAction(nodeAction), tCurrentTargets, bPrivate);
+	local function finishContest(rActor, tCurrent, tCurrentTargets)
+		dispatchBranch(tUse, tContext, rActor, tCurrent, tCurrentTargets, bPrivate);
 	end
 	local rOpeningRoll = getOpeningRoll(tAction, rSource);
 	local sAction = rOpeningRoll and rOpeningRoll.sTargetDesc or AbilityActionManager.getActionName(tAction.node);

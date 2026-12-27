@@ -244,7 +244,7 @@ local function offerHeldAgain(sRoller, sUser)
 	table.sort(tPaths);
 	for _,sPath in ipairs(tPaths) do
 		local t = _tPending[sPath];
-		local rSource, _, tTargets, _, bPrivate = t.fnValidate(t.sAbility, t.rRoll.bSecret);
+		local rSource, _, tTargets, bPrivate = t.fnValidate(t.sAbility, t.rRoll.bSecret);
 		if rSource and not bPrivate and RequestManager.getActiveOwner(tTargets[1]) == sUser then
 			offerToSheet(t, rSource, sUser);
 		end
@@ -266,7 +266,7 @@ function answerHost(sPath, bRoll, bSecret)
 		return;
 	end
 	t.sSheetUser = nil;
-	local rActor, _, tTargets, _, bPrivate = t.fnValidate(t.sAbility, t.rRoll.bSecret);
+	local rActor, _, tTargets, bPrivate = t.fnValidate(t.sAbility, t.rRoll.bSecret);
 	if not rActor then
 		ActionsManagerGURPS4e.discardRollUses(t.rRoll.sGurpsEffectUse);
 		return;
@@ -354,7 +354,7 @@ end
 
 local function finish(t, rRoll, nTotal)
 	local bPrivateRoll = rRoll and ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll);
-	local rActor, nodeAction, tTargets, _, bPrivate = t.fnValidate(t.sAbility, bPrivateRoll);
+	local rActor, tAction, tTargets, bPrivate = t.fnValidate(t.sAbility, bPrivateRoll);
 	if not rActor then
 		ActionsManagerGURPS4e.discardRollUses(rRoll and rRoll.sGurpsEffectUse);
 		return;
@@ -370,7 +370,7 @@ local function finish(t, rRoll, nTotal)
 	local tCheck = rRoll and ActionsManagerGURPS4e.getRollResult(nTotal, t.nTarget, true);
 	ContestManager.resolve(tContext, t.sMode, tCheck);
 	RollPresentationManager.present("contest result", ActionContest.report, rActor, tTargets[1], t, bPrivate);
-	t.fnFinish(rActor, nodeAction, tTargets);
+	t.fnFinish(rActor, tAction, tTargets);
 end
 
 local function setRegularScores(t, rRoll)
@@ -478,7 +478,7 @@ local function takeOverRequest(sId, sMode)
 		return;
 	end
 	detachRequest(sId);
-	local rActor, _, tTargets, _, bPrivate = t.fnValidate(t.sAbility, t.rRoll.bSecret);
+	local rActor, _, tTargets, bPrivate = t.fnValidate(t.sAbility, t.rRoll.bSecret);
 	local rTarget = rActor and tTargets[1];
 	if rTarget and ActorManager.getCreatureNodeName(rTarget) == t.sRoller then
 		t.rRoll.bSecret = bPrivate;
