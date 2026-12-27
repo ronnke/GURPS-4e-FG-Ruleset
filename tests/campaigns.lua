@@ -1243,7 +1243,7 @@ print("PASS knockback on a vehicle uses its ST, or its HP when it is unpowered (
 -- Each row is one stored value: the value, then where each data version from there on kept it. Column 2 is any version before 3.
 -- A path ending in "!" holds the value as text, and {path, value} holds another value. The last column is what the migrations must produce.
 -- A new migration step needs a column for the version that it converts to. Version 3 is the oldest that the specification supports.
-local OLDEST, NEWEST = 2, 13
+local OLDEST, NEWEST = 2, 14
 local history = {
 	["charsheet.id-00001"] = {
 		{"Hero", [2]="name"},
@@ -1351,7 +1351,7 @@ local history = {
 	-- An orc with 4 of 14 HP left. The Half Move/Dodge box kept its halved values in the ordinary fields.
 	["combattracker.list.id-00001"] = {
 		{"Orc", [2]="name"}, {14, [2]="attributes.hps", [4]="attributes.hitpoints"}, {10, [8]="injury"},
-		{11, [2]="attributes.fps", [4]="attributes.fatiguepoints"}, {9, [2]="fps"}, {2, [8]="fatigue"}, {"<p>Snores.</p>", [2]="notes!", [13]="text!"},
+		{11, [2]="attributes.fps", [4]="attributes.fatiguepoints"}, {9, [2]="fps"}, {2, [8]="fatigue"}, {"<p>Snores.</p>", [2]="notes!", [14]="text!"},
 		{1, [2]="attributes.halfmovedodge", [12]=false}, {1, [2]="attributes.halfmovedodge_auto", [12]=false},
 		{"5", [2]="basemove"}, {"3", [2]="attributes.move"}, {1, [12]="moveeffects"}, {9, [2]="basedodge", [12]="combat.dodge"},
 		{4, [2]="hps"}, {5, [12]="effdodge"},
@@ -1372,16 +1372,16 @@ local history = {
 	},
 	-- Releases before v3.20.0 renamed these NPC fields without converting them, so any version can still hold the old ones.
 	["npc.id-00001"] = {
-		{"Goblin", [2]="name"}, {"<p>Hides by day.</p>", [2]="notes!", [13]="text!"}, {"<p>Hides by day.</p>", [12]={"text!", "<p />"}, [13]="text!"},
-		{14, [2]="attributes.hps", [13]="attributes.hitpoints"}, {12, [2]="attributes.fps", [13]="attributes.fatiguepoints"},
-		{"-2 from guards", [2]="traits.reaction_modifiers", [13]="traits.reactionmodifiers"},
-		{"Stealth", [2]="abilitieslist.id-00001.name", [13]="abilities.abilitieslist.id-00001.name"},
-		{13, [2]="abilitieslist.id-00001.level", [13]="abilities.abilitieslist.id-00001.level"},
+		{"Goblin", [2]="name"}, {"<p>Hides by day.</p>", [2]="notes!", [14]="text!"}, {"<p>Hides by day.</p>", [12]={"text!", "<p />"}, [14]="text!"},
+		{14, [2]="attributes.hps", [14]="attributes.hitpoints"}, {12, [2]="attributes.fps", [14]="attributes.fatiguepoints"},
+		{"-2 from guards", [2]="traits.reaction_modifiers", [14]="traits.reactionmodifiers"},
+		{"Stealth", [2]="abilitieslist.id-00001.name", [14]="abilities.abilitieslist.id-00001.name"},
+		{13, [2]="abilitieslist.id-00001.level", [14]="abilities.abilitieslist.id-00001.level"},
 	},
 	-- What the GM entered since then stays.
 	["npc.id-00002"] = {
-		{"<p>Fled.</p><p>Hides by day.</p>", [2]={"text!", "<p>Fled.</p>"}, [13]="text!"}, {"<p>Hides by day.</p>", [2]="notes!", [13]=false},
-		{15, [2]="attributes.hitpoints"}, {14, [2]="attributes.hps", [13]=false},
+		{"<p>Fled.</p><p>Hides by day.</p>", [2]={"text!", "<p>Fled.</p>"}, [14]="text!"}, {"<p>Hides by day.</p>", [2]="notes!", [14]=false},
+		{15, [2]="attributes.hitpoints"}, {14, [2]="attributes.hps", [14]=false},
 	},
 	-- Library effects keep the unit for the next time they are used.
 	["effects.id-00001"] = {{"Ward; IMMUNE: tox", [2]="label"}, {2, [2]="duration"}, {"end", [2]={"units", "min"}, [11]="expiration"}, {"minute", [11]="unit"}, {"on", [2]="status", [11]=false}},
@@ -1450,6 +1450,11 @@ for version = OLDEST, NEWEST - 1 do
 	local converted = dump(root)
 	load(dataVersion)
 	assert(backups == 1 and dump(root) == converted, "version " .. version .. ": opening the converted campaign again changed it")
+	-- Test builds stamped campaigns 13 with the last step already done
+	print = function() end
+	load(13)
+	print = console
+	assert(dump(root) == converted, "version " .. version .. ": converting the campaign again changed it")
 end
 print("PASS campaigns of every older data version convert completely after one backup and open unchanged the next time")
 

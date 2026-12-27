@@ -3,7 +3,7 @@ This unofficial GURPS Ruleset for Fantasy Grounds is developed with the permissi
 [SIZE=3][B]GURPS 4e Ruleset v3.20.0[/B][/SIZE]
 [I]27th Dec 2026 - Fantasy Grounds Unity only.[/I]
 
-Use a copy of your campaign. The ruleset updates existing campaign data to version 13 when it loads. For multiplayer testing, the GM and players should use the same build.
+Use a copy of your campaign. The ruleset updates existing campaign data to version 14 when it loads. For multiplayer testing, the GM and players should use the same build.
 
 [SIZE=3][B]Latest Release Downloads[/B][/SIZE]
 

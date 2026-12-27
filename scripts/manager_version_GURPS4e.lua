@@ -19,7 +19,8 @@ local function getMigrations()
 		{ nVersion = 10, fnChar = VersionManagerGURPS4e.migrateChar10 },
 		{ nVersion = 11, fnEffect = VersionManagerGURPS4e.migrateEffect11, fnCampaign = VersionManagerGURPS4e.migrateCombatEffects11 },
 		{ nVersion = 12, fnChar = VersionManagerGURPS4e.migrateChar12, fnCampaign = VersionManagerGURPS4e.migrateCombatants12 },
-		{ nVersion = 13, fnNPC = VersionManagerGURPS4e.migrateNPC13, fnCampaign = VersionManagerGURPS4e.migrateCombatants13 },
+		-- A test build used version 13 without this step
+		{ nVersion = 14, fnNPC = VersionManagerGURPS4e.migrateNPC14, fnCampaign = VersionManagerGURPS4e.migrateCombatants14 },
 	};
 end
 
@@ -770,7 +771,7 @@ local function getFormattedText(node, sField)
 	return sText:gsub("</?p%s*/?>", ""):match("%S") and sText or "";
 end
 
-function migrateNPC13(nodeNPC)
+function migrateNPC14(nodeNPC)
 	for _,tField in ipairs({
 		{ sFrom = "attributes.hps", sTo = "attributes.hitpoints", sType = "number" },
 		{ sFrom = "attributes.fps", sTo = "attributes.fatiguepoints", sType = "number" },
@@ -796,10 +797,10 @@ function migrateNPC13(nodeNPC)
 	DB.deleteChild(nodeNPC, "notes");
 end
 
-function migrateCombatants13()
+function migrateCombatants14()
 	for _,nodeCT in ipairs(DB.getChildList(CombatManager.CT_LIST)) do
 		if DB.getValue(nodeCT, "link", "") == "npc" then
-			VersionManagerGURPS4e.migrateNPC13(nodeCT);
+			VersionManagerGURPS4e.migrateNPC14(nodeCT);
 			-- Entries from before data version 8 have no injury, which the current HP are now calculated from
 			migratePool8(nodeCT, "attributes.hitpoints", "hps", "injury");
 			migratePool8(nodeCT, "attributes.fatiguepoints", "fps", "fatigue");
