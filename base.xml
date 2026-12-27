@@ -83,6 +83,7 @@
 	<includefile source="campaign/record_npc_main.xml" />
 	<includefile source="campaign/record_npc_combat.xml" />
 	<includefile source="campaign/record_npc_abilities.xml" />
+	<includefile source="campaign/import_npc.xml" />
 
 	<includefile source="campaign/record_image.xml" />
 
@@ -173,7 +174,7 @@
 	<script name="ModifierStackManagerGURPS4e" file="scripts/manager_modifierstack_GURPS4e.lua" />
 	<script name="WindowManagerGURPS4e" file="scripts/manager_window_GURPS4e.lua" />
 
-	<!-- Character resources, sheet updates and record drops -->
+	<!-- Character resources, sheet updates, record drops and NPC import -->
 	<script name="ResourceManager" file="scripts/manager_resource.lua" />
 	<script name="PoolManager" file="scripts/manager_pool.lua" />
 	<script name="CharManager" file="scripts/manager_char.lua" />
@@ -181,6 +182,7 @@
 	<script name="CharTraitManager" file="scripts/manager_char_trait.lua" />
 	<script name="CharAbilityManager" file="scripts/manager_char_ability.lua" />
 	<script name="CharCombatManager" file="scripts/manager_char_combat.lua" />
+	<script name="ImportNPCManager" file="scripts/manager_import_npc.lua" />
 
 	<!-- Roll handlers, ability actions and party tools -->
 	<script name="ActionGeneral" file="scripts/manager_action_general.lua" />

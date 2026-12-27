@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+	Please see the license.txt file included with this distribution for
+	attribution and copyright information.
+-->
+
+<root>
+	<windowclass name="import_npc">
+		<frame>utilitybox</frame>
+		<placement>
+			<nosave />
+		</placement>
+		<sizelimits>
+			<minimum width="500" height="500" />
+			<dynamic />
+		</sizelimits>
+		<sheetdata>
+			<windowtitlebar_utilitybox name="title" />
+			<windowmenubar_utilitybox name="menubar" />
+
+			<anchor_content_utilitybox_top />
+			<anchor_content_utilitybox_bottom />
+
+			<button_text_content_center_bottom name="button_import">
+				<state textres="button_import" />
+				<script>
+					function onButtonPress()
+						if ImportNPCManager.performImport(window.text.getValue()) then
+							window.close();
+						end
+					end
+				</script>
+			</button_text_content_center_bottom>
+
+			<stringc_content name="text">
+				<anchored>
+					<right offset="-25" />
+				</anchored>
+				<empty textres="import_npc_empty_text" />
+			</stringc_content>
+			<scrollbar_content_text name="text_scrollbar" />
+
+			<resize_utilitybox />
+		</sheetdata>
+	</windowclass>
+</root>

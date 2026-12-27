@@ -223,6 +223,299 @@ options.RNDINIT = nil
 print("PASS characters, NPCs and vehicles join the tracker with their HP, FP, Speed, Move, size and turn order")
 
 --
+-- NPC stat block import
+--
+
+local imported, messages = nil, {}
+LibraryData = {getRootMapping = same}
+ImportUtilityManager = {showRecord = function(kind, node) imported = kind == "npc" and node end}
+ChatManager = {SystemMessageResource = function(...) table.insert(messages, table.concat({...}, " ")) end}
+CharInventoryManager.registerFieldUpdateCallback = function() end
+CharCombatManager.onTabletopInit()
+
+local function import(text)
+	imported, messages = nil, {}
+	assert(ImportNPCManager.performImport(text), "import refused")
+	return imported
+end
+local function expectList(node, path, rows)
+	local list = DB.getChildList(node, path)
+	assert(#list == #rows, string.format("%s: expected %d rows, got %d", path, #rows, #list))
+	for i,fields in ipairs(rows) do expect(list[i], fields) end
+	return list
+end
+local stats = "Test\nST: 10 HP: 10\n"
+
+-- The creatures are made up, in the layouts of published stat blocks
+local tortoise = import([[
+Kiln Tortoise
+A hollow-shelled reptile of the ash flats. Potters bake
+their wares inside it – the shell’s heat never drops
+below a dull red. It grazes on charcoal . . .
+ST: 19 HP: 21 Speed: 5.75
+DX: 9 Will: 13 Move: 3
+IQ: 2 Per: 8
+HT: 14 FP: 15 SM: +1
+Dodge: 8 Parry: N/A DR: 5
+Beak (11): 2d-1 cutting. Reach C, 1.
+Traits: Breath-Holding 2; Horizontal; Slow Eater;
+Temperature Tolerance 6 (Heat); Unfazeable.
+Skills: Brawling-11; Hiking-13.
+Class: Slag Reptile (kept as livestock).
+Notes: Rain halves its Move (p. 7). Hatchlings weigh 9 lbs.,
+HP 6, DR 1, and nip for 1d-4 cutting. Leading one takes
+Animal Handling-12.
+]])
+expect(tortoise, {
+	name="Kiln Tortoise", type="Slag Reptile", ["attributes.strength"]=19, ["attributes.dexterity"]=9, ["attributes.intelligence"]=2,
+	["attributes.health"]=14, ["attributes.hitpoints"]=21, ["attributes.will"]=13, ["attributes.perception"]=8,
+	["attributes.fatiguepoints"]=15, ["attributes.basicspeed"]="5.75", ["attributes.move"]="3", ["attributes.thrust"]="2d-1",
+	["traits.sizemodifier"]="+1", ["traits.reach"]="C, 1", ["combat.dodge"]=8, ["combat.dr"]="5",
+	["traits.description"]="Breath-Holding 2; Horizontal; Slow Eater; Temperature Tolerance 6 (Heat); Unfazeable",
+	text="<p>A hollow-shelled reptile of the ash flats. Potters bake their wares inside it – the shell’s heat never drops "
+		.. "below a dull red. It grazes on charcoal . . .</p>"
+		.. "<p><b>Class:</b> Slag Reptile (kept as livestock).</p>"
+		.. "<p><b>Notes:</b> Rain halves its Move (p. 7). Hatchlings weigh 9 lbs., HP 6, DR 1, and nip for 1d-4 cutting. Leading one takes "
+		.. "Animal Handling-12.</p>",
+})
+assert(DB.getValue(tortoise, "combat.parry", 0) == 0 and #messages == 0)
+expectList(tortoise, "abilities.abilitieslist", {{name="Brawling", level=11}, {name="Hiking", level=13}})
+local beak = expectList(tortoise, "combat.meleecombatlist", {{name="Beak"}})[1]
+expectList(beak, "meleemodelist", {{name="", level=11, damage="2d-1 cut", basedamage="2d-1 cut", reach="C, 1", notes=""}})
+local tracked = {nodeRecord = tortoise}
+assert(CombatRecordManager.onRecordTypeEvent("npc", tracked))
+expect(tracked.nodeCT, {speed=5.75, hps=21, fps=15, basemove="3", space=2, reach=1})
+DB.deleteNode(tracked.nodeCT)
+
+local heron = import([[
+Frost Heron
+A wading bird of blown ice, built to guard fish ponds.
+ST: 10 HP: 8 Speed: 6.00
+DX: 14 Will: 9 Move: 5
+IQ: 6 Per: 12
+HT: 10 FP: 13 SM: ‑1
+Dodge: 9 Parry: 11 DR: 2
+Chill Wake: Ponds freeze around its legs (see Cold, p. 12). The
+sheet closes on swimmers for 1d crushing a minute, and thin
+edges do 1d-3 cutting (a ST roll at -2
+breaks free).
+Bill (13): 1d+2 impaling at reach C, 1 or 1d-2 crushing
+at reach C.
+Traits: Doesn’t Sleep; Overconfidence (12);
+Terrain Adaptation (Ice); Unhealing.
+Skills: Spear-13.
+Class: Construct.
+Notes: Melts by midsummer. Its maker sells spare bills.
+]])
+expect(heron, {
+	name="Frost Heron", type="Construct", ["attributes.strength"]=10, ["attributes.dexterity"]=14, ["traits.sizemodifier"]="-1",
+	["combat.dodge"]=9, ["combat.parry"]=11, ["combat.dr"]="2", ["traits.reach"]="C, 1",
+	["traits.description"]="Doesn’t Sleep; Overconfidence (12); Terrain Adaptation (Ice); Unhealing",
+})
+local notes = DB.getValue(heron, "text")
+assert(notes:find("<p><b>Chill Wake:</b> Ponds freeze around its legs (see", 1, true)
+	and notes:find("breaks free).</p><p><b>Notes:</b> Melts by midsummer. Its maker sells spare bills.</p>", 1, true), notes)
+assert(#messages == 0)
+expectList(heron, "abilities.abilitieslist", {{name="Spear", level=13}})
+local bill = expectList(heron, "combat.meleecombatlist", {{name="Bill"}})[1]
+expectList(bill, "meleemodelist", {
+	{name="ct_damage_type_imp", level=13, damage="1d+2 imp", reach="C, 1", notes=""},
+	{name="ct_damage_type_cr", level=13, damage="1d-2 cr", reach="C", notes=""},
+})
+print("PASS stat blocks fill in the NPC sheet and join the tracker")
+
+-- One stat to a line with wrapped columns, page numbers and words split by hyphens
+local warden = import(table.concat({
+	"Reed Warden", "Wardens are tall, over\194\173", "grown, and slow to an-", "ger.", "ST: 16", "DX: 12", "IQ: 9", "HT: 12", "",
+	"HP: 18*", "Will: 11", "Per: 10", "\226\128\131(Water Move 7)", "FP: N/A", "", "Speed: 6.00", "Move: 5", "", "Dodge: 9", "", "Page Header", "",
+	"Parry/Block: 11", "", "DR: 3", "", "SM: *", "", "Thorn", "(14):", "1d+2 impal-", "ing. Reach C, 1.", "", "12", "",
+	"Weapon (13 or 14): Billhook (2d+1 cutting or 1d+3", "impaling), or iron flail (2d+2 crushing, reach 1, 2*), etc. Reach 1.", "",
+	"Traits: High Pain Threshold; Single-", "Minded; Vulnerability (Fire ¥2).", "",
+	"Skills: Stealth-11 (15 if motionless in reeds); one of Axe/Mace-", "13, or Flail-14; Tracking-10†; Axe/Mace-12 or Two-", "Handed Axe/Mace-11; several other skills at 12+.", "",
+	"Class: Plant? It bleeds, though.", "", "Notes: Wardens keep to the shal-", "lows.", "", "They never leave.",
+}, "\n"))
+expect(warden, {
+	name="Reed Warden", type="Plant", ["attributes.hitpoints"]=18, ["attributes.perception"]=10, ["attributes.move"]="5 (Water Move 7)",
+	["combat.parry"]=11, ["combat.block"]=11, ["combat.dr"]="3", ["traits.reach"]="1, 2*",
+	["traits.description"]="High Pain Threshold; Single-Minded; Vulnerability (Fire ×2)",
+	text="<p>Wardens are tall, overgrown, and slow to anger.</p><p><b>HP:</b> 18*</p><p><b>SM:</b> *</p>"
+		.. "<p><b>Weapon:</b> Billhook (2d+1 cutting or 1d+3 impaling), or iron flail (2d+2 crushing, reach 1, 2*), etc. Reach 1.</p>"
+		.. "<p><b>Stealth:</b> 11 (15 if motionless in reeds)</p><p><b>Skills:</b> one of Axe/Mace-13, or Flail-14</p>"
+		.. "<p><b>Tracking:</b> 10 †</p><p><b>Skills:</b> Axe/Mace-12 or Two-Handed Axe/Mace-11</p><p><b>Class:</b> Plant? It bleeds, though.</p>"
+		.. "<p><b>Notes:</b> Wardens keep to the shallows.</p><p>They never leave.</p>"
+		.. "<h>import_npc_notes_unplaced</h><p>Page Header</p><p><b>Skills:</b> several other skills at 12+</p>",
+})
+expectList(warden, "abilities.abilitieslist", {
+	{name="Stealth", level=11}, {name="Axe/Mace", level=13}, {name="Flail", level=14}, {name="Tracking", level=10},
+	{name="Axe/Mace", level=12}, {name="Two-Handed Axe/Mace", level=11},
+})
+local thorn, weapon = unpack(expectList(warden, "combat.meleecombatlist", {{name="Thorn"}, {name="Weapon"}}))
+expectList(thorn, "meleemodelist", {{level=14, damage="1d+2 imp", reach="C, 1"}})
+expectList(weapon, "meleemodelist", {
+	{name="Billhook (ct_damage_type_cut)", level=13, damage="2d+1 cut", reach="1", notes=""},
+	{name="Billhook (ct_damage_type_imp)", level=13, damage="1d+3 imp", reach="1", notes=""},
+	{name="Iron flail", level=13, damage="2d+2 cr", reach="1, 2*", notes=""},
+})
+local crab = import("Crab\nST: 10 Move: 6 (Ground or\nIQ: 2 Per: 9\nWater)/8 (Water)\nParry: 9 (unarmed)/ DR: 4\n11 (claw)\nSkills: Any two skills, at level 12.")
+expect(crab, {["attributes.move"]="6 (Ground or Water)/8 (Water)", ["combat.parry"]=9, ["combat.dr"]="4",
+	text="<p><b>Parry:</b> 9 (unarmed)/ 11 (claw)</p><h>import_npc_notes_unplaced</h><p><b>Skills:</b> Any two skills, at level 12.</p>"})
+-- The short form of the Basic Set's animals
+local goat = import([[
+Crag Goat
+A sure-footed climber.
+ST 11 is common; rams reach more.
+ST 9; DX 13; IQ 3; HT 12.
+Will 11; Per 12; Speed 6.25, Dodge 9;
+Move 7 (Water Move 1).
+SM ‑1 (2 hexes); 1,120 lbs.
+Traits: DR 2; Hooves; Impaling Striker (Horns; Long); Quad-
+ruped; Weak Bite.
+Skills: Brawling-12; Climbing-15 (ewes have Climb-
+ing-16 or better!).
+Cost: $90.
+]])
+expect(goat, {
+	name="Crag Goat", ["attributes.strength"]=9, ["attributes.dexterity"]=13, ["attributes.intelligence"]=3, ["attributes.health"]=12,
+	["attributes.hitpoints"]=9, ["attributes.fatiguepoints"]=12, ["attributes.will"]=11, ["attributes.perception"]=12,
+	["attributes.basicspeed"]="6.25", ["attributes.move"]="7 (Water Move 1)", ["combat.dodge"]=9, ["combat.dr"]="2",
+	["traits.sizemodifier"]="-1", ["traits.description"]="DR 2; Hooves; Impaling Striker (Horns; Long); Quadruped; Weak Bite",
+	text="<p>A sure-footed climber. ST 11 is common; rams reach more.</p><p><b>SM:</b> -1 (2 hexes); 1,120 lbs</p>"
+		.. "<p><b>Climbing:</b> 15 (ewes have Climbing-16 or better!)</p><p><b>Cost:</b> $90.</p>",
+})
+expectList(goat, "abilities.abilitieslist", {{name="Brawling", level=12}, {name="Climbing", level=15}})
+local kid = import("Kid\nST 4; DX 12; IQ 3; HT 11.\nWill 10; Per 11.\nSM ‑3; 20 lbs.\nTraits and Skills: As crag goat, but DR 1 (Skull only), plus Climbing-13.")
+expect(kid, {["attributes.hitpoints"]=4, ["traits.description"]="As crag goat, but DR 1 (Skull only), plus Climbing-13"})
+assert(DB.getValue(kid, "combat.dr", "") == "" and #messages == 0)
+expectList(kid, "abilities.abilitieslist", {{name="Climbing", level=13}})
+expect(import("Ghost\nST: 0 HP: N/A\nHT: 10 FP: N/A\nTraits: DR 3."), {["attributes.hitpoints"]=nil, ["combat.dr"]="3"})
+print("PASS the short form without colons fills in HP, FP and DR that it leaves out")
+
+for _,case in ipairs({
+	-- DR, traits, list entries, then the DR of each location against each type
+	{"1", "DR 2 vs. attacks on skull only; DR 1", {{dr="2", locations="Skull", drtypes="", name="DR 2 vs. attacks on skull only"}},
+		{{"Skull", "cr", 3}, {"Torso", "cr", 1}, {"Arm", "cr", 1}}},
+	{"1", "DR 2 (Partial, Arms and Legs)", {{dr="2", locations="Arms and legs"}}, {{"Leg", "cut", 3}, {"Face", "cut", 1}}},
+	{"4", "DR 8 vs. cutting damage only", {{dr="0/8", locations="All, Eyes", drtypes="*/cut"}},
+		{{"Torso", "cut", 12}, {"Eye", "cut", 12}, {"Torso", "imp", 4}, {"Arm", "imp", 4}, {"Eye", "imp", 4}}},
+	{"0", "DR 5 (Limited, Crushing and Impaling)", {{dr="0/5", drtypes="*/cr, imp"}}, {{"Hand", "imp", 5}, {"Hand", "pi", 0}}},
+	{"6 (4 vs. crushing, 9 vs. burning)", "Tough", {{name="DR 6 (4 vs. crushing, 9 vs. burning)", dr="6/4/9", drtypes="*/cr/burn", locations="All, Eyes"}},
+		{{"Torso", "cr", 4}, {"Foot", "cut", 6}, {"Eye", "cut", 6}, {"Torso", "burn", 9}}},
+	{"2 (4 on skull)", "Tough", {{dr="2", locations="Skull"}}, {{"Skull", "cr", 4}, {"Torso", "cr", 2}}},
+	-- Listed for the GM, but not counted
+	{"3", "DR 10 vs. heat/fire only; DR 2 vs. attacks on back torso only; DR 9 vs. all magic; DR 1 (Torso only)",
+		{{dr="10", locations="", name="DR 10 vs. heat/fire only"}, {dr="2", locations=""}, {dr="9", locations=""}, {dr="1", locations=""}},
+		{{"Torso", "burn", 3}, {"Arm", "burn", 3}}},
+	{"3 (not vs. silver)", "Tough", {}, {{"Torso", "cut", 3}}},
+	{nil, "DR 2 (Torso only); DR 3 (Skull only)", {{dr="2", locations="Torso"}, {dr="3", locations="Skull"}},
+		{{"Torso", "cut", 2}, {"Arm", "cut", 0}, {"Skull", "cut", 3}}},
+}) do
+	local node = import("Beast\nST: 10 HP: 10\n" .. (case[1] and "DR: " .. case[1] .. "\n" or "") .. "Traits: " .. case[2] .. ".")
+	expectList(node, "combat.defenseslist", case[3])
+	for _,hit in ipairs(case[4]) do
+		local dr, unmatched = InjuryManager.getLocationDR(node, hit[1], hit[2])
+		assert(dr == hit[3] and #unmatched == 0, string.format("%s: %s at %s is DR %s", case[2], hit[2], hit[1], dr))
+	end
+end
+print("PASS DR for a location or damage type is listed under Defenses and counts where the ruleset can apply it")
+
+print("PASS wrapped columns, split words, shared stats, weapon choices and remarks survive a copy from a PDF")
+
+for _,case in ipairs({
+	{"2d+1(2) impaling. Reach 1, 2*.", {damage="2d+1(2) imp", reach="1, 2*", notes=""}},
+	{"1d – 1 large piercing damage. Reach C-1.", {damage="1d-1 pi+", reach="C-1", notes=""}},
+	{"1d cutting plus 2d toxic follow-up. Reach C, 2 attacks per turn.", {damage="1d cut, 2d tox", reach="C", notes="follow-up. 2 attacks per turn."}},
+	{"No damage, but grapples the target. Reach C.", {damage="", reach="C", notes="No damage, but grapples the target."}},
+	{"6dx2 crushing explosion", {damage="6dx2 cr exp", notes=""}},
+	{"Up to two attacks! 2d cutting. Treat as a weapon! Reach C, 1.", {damage="2d cut", reach="C, 1", notes="Up to two attacks! Treat as a weapon!"}},
+	{"2 points burning. Long arms have reach C-2.", {damage="2 burn", reach="C-2", notes="Long arms have reach C-2."}},
+	{"Holds on until both reach 5 FP. This does 1d-1 cutting each turn.", {damage="1d-1 cut", notes="Holds on until both reach 5 FP. This does 1d-1 cutting each turn."}},
+	{"1d impaling + follow-up 2d toxic, or 1d with a successful HT roll. Reach C.",
+		{damage="1d imp", reach="C", notes="+ follow-up 2d toxic, or 1d with a successful HT roll."}},
+	{"One effect of the GM’s choice: 1d burning or 1d corrosion.", {damage="", notes="One effect of the GM’s choice: 1d burning or 1d corrosion."}},
+}) do
+	local node = import(stats .. "Strike (12): " .. case[1])
+	expectList(expectList(node, "combat.meleecombatlist", {{name="Strike"}})[1], "meleemodelist", {case[2]})
+end
+local archer = import(stats .. "Bow (14): 1d+2 impaling. Acc 2, Range 150/200, RoF 1, Shots 1(2), Bulk -7.\nSpear (13): 1d+3 impaling at reach 1 or 1d+3 impaling, reach 1, Acc 2, Range 10/15.")
+local bow, spear = unpack(expectList(archer, "combat.rangedcombatlist", {{name="Bow", bulk=-7}, {name="Spear"}}))
+expectList(bow, "rangedmodelist", {{level=14, damage="1d+2 imp", acc=2, range="150/200", rof="1", shots="1(2)", notes=""}})
+expectList(spear, "rangedmodelist", {{level=13, damage="1d+3 imp", acc=2, range="10/15", notes="reach 1."}})
+expectList(expectList(archer, "combat.meleecombatlist", {{name="Spear"}})[1], "meleemodelist", {{level=13, damage="1d+3 imp", reach="1"}})
+for _,case in ipairs({
+	{"2d cutting or impaling. Reach C-3.", {{damage="2d cut", reach="C-3"}, {damage="2d imp", reach="C-3"}}},
+	{"2d+1 cutting, 2d impaling (may get stuck), or 1d impaling. Reach 1.",
+		{{damage="2d+1 cut", reach="1"}, {damage="2d imp", reach="1", notes="(may get stuck)"}, {damage="1d imp", reach="1"}}},
+}) do
+	local node = import(stats .. "Strike (12): " .. case[1])
+	expectList(expectList(node, "combat.meleecombatlist", {{name="Strike"}})[1], "meleemodelist", case[2])
+end
+local spitter = import(stats .. "Spit (14): Costs 1 FP per use. 1d corrosion. Ranged, with Acc 3, 1/2D 10, Max 1,100.\n"
+	.. "Dart (13): 1d-2 impaling. Ranged, with Acc 1, Max 20, RoF 1, Shots 1(2), Bulk ‑3.")
+local spit, dart = unpack(expectList(spitter, "combat.rangedcombatlist", {{name="Spit"}, {name="Dart", bulk=-3}}))
+expectList(spit, "rangedmodelist", {{level=14, damage="1d cor", acc=3, range="10/1,100", notes="Costs 1 FP per use."}})
+expectList(dart, "rangedmodelist", {{level=13, damage="1d-2 imp", acc=1, range="20", rof="1", shots="1(2)", notes=""}})
+print("PASS imported attacks keep their damage, reach and ranged values, and anything else goes to the mode's notes")
+
+local odd = import("Ogre & Son\r\nBig.\r\n\r\nMean.\r\nST: 20 HP: 20 Parry: 11 (x2)\r\nDR: 2 (4 on\r\nskull)\r\nUnlabelled <text>\r\n"
+	.. "Skills: Axe/Mace–13; Guns (Pistol; TL8)-12; Stealth\r\nClass: Humanoid")
+expect(odd, {
+	name="Ogre & Son", type="Humanoid", ["combat.parry"]=11, ["combat.dr"]="2 (4 on skull)",
+	text="<p>Big.</p><p>Mean.</p><p><b>Parry:</b> 11 (x2)</p><h>import_npc_notes_unplaced</h><p>Unlabelled &lt;text&gt;</p><p><b>Skills:</b> Stealth</p>",
+})
+expectList(odd, "abilities.abilitieslist", {{name="Axe/Mace", level=13}, {name="Guns (Pistol; TL8)", level=12}})
+assert(#messages == 1 and messages[1] == "import_npc_message_unplaced Ogre & Son")
+local count = DB.getChildCount("npc")
+for _,text in ipairs({"", "Just some text\nwithout stats"}) do
+	messages = {}
+	assert(not ImportNPCManager.performImport(text) and messages[1] == "import_npc_message_nostats")
+end
+assert(DB.getChildCount("npc") == count, "a refused import added an NPC")
+for _,case in ipairs({
+	-- text after the name, sheet fields, notes, chat messages
+	{"ST: 13 HP: 14\nDX: 11 Will: 10\nSize: 2\nHT: 12 FP: 13\nDodge: 9 Parry: 11 DR: 2\nTraits: Brave.",
+		{["attributes.health"]=12, ["attributes.fatiguepoints"]=13, ["combat.dodge"]=9, ["combat.parry"]=11, ["combat.dr"]="2"}, "<p><b>Size:</b> 2</p>", 0},
+	{"ST: 13 HP: 14\nSize: 2 HT: 12 FP: 13\n\nWeight: 90 lbs.\n\nMove: 6 (Ground or\nIQ: 2 Per: 9\nWater)/8 (Water)\nDodge: 8\nTerror: A Will roll at -2.",
+		{["attributes.health"]=12, ["attributes.fatiguepoints"]=13, ["attributes.move"]="6 (Ground or Water)/8 (Water)", ["attributes.perception"]=9},
+		"<p><b>Size:</b> 2</p><p><b>Weight:</b> 90 lbs.</p><p><b>Terror:</b> A Will roll at -2.</p>", 0},
+	{"ST: 13 HP: 14\nHT: 12 Basic Speed: 6.00\nBasic Move: 6\nDodge: 9 DR: 2", {["attributes.basicspeed"]="6.00", ["attributes.move"]="6", ["combat.dodge"]=9, ["combat.dr"]="2"}, "", 0},
+	{"ST 13; DX 11; IQ 9; HT 12.\nDamage 1d/2d-1; BL 34; HP 15; Will 9.\nBasic Speed 6.25; Dodge 9.",
+		{["attributes.hitpoints"]=15, ["attributes.will"]=9, ["attributes.basicspeed"]="6.25", ["combat.dodge"]=9},
+		"<h>import_npc_notes_unplaced</h><p>Damage 1d/2d-1; BL 34</p>", 1},
+	{"ST: 13 HP: 14\nIn its other form, ST 20; DX 8.", {["attributes.strength"]=13}, "<h>import_npc_notes_unplaced</h><p>In its other form, ST 20; DX 8.</p>", 1},
+	{"ST: 1,300 HP: 1,200,000\nDR: 1,000", {["attributes.strength"]=1300, ["attributes.hitpoints"]=1200000, ["combat.dr"]="1000"}, "", 0},
+	{"ST: 13 HP: 14, 20 enraged", {["attributes.hitpoints"]=14}, "<p><b>HP:</b> 14, 20 enraged</p>", 0},
+}) do
+	local node = import("Beast\n" .. case[1])
+	expect(node, case[2])
+	assert(DB.getValue(node, "text", "") == case[3] and #messages == case[4], case[1] .. ": " .. DB.getValue(node, "text", ""))
+end
+for _,case in ipairs({
+	-- traits, DR, defense entries, chat messages, DR against a hit to the arm
+	{"DR 4 (Tough Skin); Night Vision 5", "4*", 0, 0, 4}, {"DR 4 (Flexible) [12]", "4*", 0, 0, 4}, {"DR 2 (Can’t Wear Armor)", "2", 0, 0, 2},
+	{"DR 6 (Ablative; Hardened 1)", "6", 0, 0, 6}, {"DR 2; DR 3 (Tough Skin)", "5", 0, 0, 5}, {"DR 4 (Tough Skin); DR 2 (Skull only)", "4*", 1, 0, 4},
+	{"DR 9 vs. all magic", nil, 1, 1, 0}, {"DR 4 (Tough Skin, Heat only)", nil, 1, 1, 0},
+}) do
+	local node = import("Beast\nST: 13 HP: 14\nTraits: " .. case[1] .. ".")
+	assert(DB.getValue(node, "combat.dr") == case[2] and #DB.getChildList(node, "combat.defenseslist") == case[3] and #messages == case[4], case[1])
+	assert(InjuryManager.getLocationDR(node, "Arm", "cr") == case[5], case[1])
+end
+assert(messages[1] == "import_npc_message_uncounted_dr Beast")
+expectList(import("Beast\nST: 13 HP: 14 DR: 4\nTraits: DR 4 (Tough Skin)."), "combat.defenseslist", {})
+assert(#messages == 0, "DR already counted in the stats was reported")
+expectList(import("Beast\nST: 13 HP: 14 DR: 4\nTraits: DR 42 (Ablative)."), "combat.defenseslist", {{dr="42", locations="", name="DR 42 (Ablative)"}})
+assert(#messages == 1, "DR beyond the stats was dropped")
+for _,case in ipairs({
+	{"3d(2) tight-beam burning. Acc 12, Range 300/900.", "3d(2) burn", "tight-beam."}, {"1d piercing incendiary. Acc 2.", "1d pi inc", ""},
+	{"2d tight-beam burning plus 1d toxic. Acc 1.", "2d burn, 1d tox", "tight-beam."}, {"1d tight-beam. Acc 1.", "1d", "tight-beam."},
+}) do
+	local node = import(stats .. "Laser (15): " .. case[1])
+	expectList(expectList(node, "combat.rangedcombatlist", {{name="Laser"}})[1], "rangedmodelist", {{damage=case[2], notes=case[3]}})
+end
+print("PASS other labels, commas in numbers, DR remarks and tight beams keep the values around them")
+
+print("PASS text the import cannot place is kept in Notes, and text without stats adds no NPC")
+
+--
 -- Shock
 --
 

@@ -131,6 +131,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - House Rule option "GURPS: Target SM on Attacks": Off (the default), Standard or Relative (Melee). Standard adds the target's SM to melee and ranged attack rolls against a target (B19). Relative (Melee) uses the target's SM minus the attacker's for melee attacks, with the bonus capped at +4 (GURPS FAQ 3.4.2.23), and the target's SM for ranged attacks. The modifier shows in the roll as [SM +1].
 
 ### Characters and items
+- **NPC text import:** open the **NPCs** list and click **Import Text**. Paste a GURPS stat block, with the name on the first line and stats such as `ST: 16`, or `ST 16; DX 12` as in the Basic Set, and click **Import**. A new NPC opens with its stats, attacks, traits, skills and class filled in. A choice such as `Axe (2d cutting) or mace (2d+1 crushing)` gives a mode for each weapon. Extra DR for a location or damage type, such as `DR 2 (Skull only)`, is listed under **Defenses** on the **Combat** tab. If its location is blank, as for `DR 10 vs. heat/fire only`, add it in the damage window when it applies. The description, special abilities, notes and remarks such as `Parry: 10 (unarmed)` are on the **Notes** tab. Anything the import could not place is at the end of that tab, and chat tells you.
 - Thrust, swing, Basic Lift, encumbrance weights and Move follow ST and Basic Move on sheets and NPCs (B15-17).
 - Sharing an item to chat shows its armor and weapon stats.
 
@@ -211,8 +212,8 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Hyphenated skill names (Fast-Talk) are no longer cut short.
 - Will, Per and Tech skills recalculate.
 - Skills, powers and other abilities that default to an attribute or another ability recalculate when it changes, including when it gains or loses its first point. A skill whose points are adjusted down to 0 no longer gives a default (B173).
-- A technique can default to another technique that is itself at default, as Finger Lock does from Arm Lock (B232).
 - A skill no longer takes its default from a spell with the same name. Shield (Buckler) used the Shield spell's level if the character had no Shield skill.
+- A technique can default to another technique that is itself at default, as Finger Lock does from Arm Lock (B232).
 - The points of a skill, spell, power or other ability can no longer go below 0 on the character sheet.
 - Changing an attribute or adding a skill is faster on a character with many skills.
 - Points spent on a skill count from its best default, whether that comes from an attribute or a skill, and never lower it (B173).

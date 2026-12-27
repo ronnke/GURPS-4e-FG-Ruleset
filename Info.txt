@@ -62,6 +62,7 @@ Click the following link to have your input on future ruleset development/improv
 - Added: Collapsible sections on PC and NPC Combat tabs.
 - Added: Individual and group attribute and skill rolls on the Party Sheet.
 - Added: Effect Builder.
+- Added: Import an NPC from the text of a GURPS stat block.
 - Added: Automatic conditions and rolls for knockdown, stun recovery, consciousness and death.
 - Added: Crawling, Nauseated, Tipsy and other new conditions.
 - Added: House rule options for target SM, graded knockdown, consciousness rolls and FP loss below 0.

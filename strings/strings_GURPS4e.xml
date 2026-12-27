@@ -266,6 +266,14 @@
 	<string name="npc_tooltip_swing">Roll Swing</string>
 	<string name="npc_tooltip_thrust">Roll Thrust</string>
 
+	<!-- NPCs: stat block import -->
+	<string name="import_npc_window_title">Import - NPC</string>
+	<string name="import_npc_empty_text">&#171; Paste a GURPS stat block here. &#187;</string>
+	<string name="import_npc_message_nostats">No GURPS stats found. Paste a stat block with its name on the first line and stats such as "ST: 16".</string>
+	<string name="import_npc_message_unplaced">%s: some of the stat block could not be placed on the sheet. It is at the end of the Notes tab.</string>
+	<string name="import_npc_message_uncounted_dr">%s: some DR is listed under Defenses without a location, so it does not count. Add it in the damage window when it applies.</string>
+	<string name="import_npc_notes_unplaced">Not Placed by Import</string>
+
 	<!-- NPCs: list views -->
 	<string name="library_recordview_label_npc_byletter">By Letter</string>
 	<string name="library_recordview_label_npc_bytype">By Type</string>

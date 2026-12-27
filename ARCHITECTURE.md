@@ -34,6 +34,7 @@ Managers that extend a CoreRPG manager end in `GURPS4e`. Others have plain names
 | Pools | PoolManager | Paying costs and giving gains in priority order, for effects and action steps |
 | Actors | ActorManagerGURPS4e, CombatManagerGURPS4e, TokenManagerGURPS4e | Scores and health, turns and order, tokens |
 | Characters | CharManager, CharAbilityManager, CharTraitManager, CharCombatManager, CharDropManager, CharEncumbranceManagerGURPS4e, ResourceManager | Derived values, points, weapon entries, record drops and resource limits |
+| | ImportNPCManager | Reading a pasted stat block and creating the NPC |
 | Attacks | DefenseQueueManager, AttackResolutionManager, AttackResultChat, DefensePromptManager, DamagePromptManager | Pending attacks, outcomes, summary, prompts |
 | Injury | DamageManager, InjuryManager | Damage text and types, DR, wounding, damage review, HP and FP changes |
 | | ActionInjury, InjuryRollQueueManager, InjuryRollPendingManager, ConsciousnessManager | Follow-up rolls, their routing, and actions held for consciousness |
@@ -241,6 +242,7 @@ Wrap the function only if none of these will do, and record the reason under [Wr
 | Record who used an effect, not only which effect | Both sides of a roll share a global effect, and only the one who used it pays. |
 | Store the current ability by row, not by copied score | An action always uses the current level. |
 | When sibling windows share a layout, put it in one window with a generic name and have each sibling copy that, never each other. `trait_typed_main`, `ability_typed_main` and the `common_` classes do this. Each record window keeps its own class name. A list or row that would change nothing uses the shared class itself | A change to one sibling cannot carry over to another by accident, and saved links open windows by class name. |
+| Build the NPC text import on CoreRPG's button template and `ImportUtilityManager.showRecord`, with its own paste window and no import mode | CoreRPG has no NPC paste window, and its import modes choose between formats. There is one GURPS format. |
 | If a copy must move part of a shared control's anchor, set that anchor in the control's template, not in the shared window | Fantasy Grounds merges a template's anchor piece by piece. CoreRPG has no example of a copied window doing the same. |
 
 Two cases do not follow the chat order. Injury summaries come before their effects so that effect notices appear below them. Initiative from the combat tracker sets the value first, as CoreRPG does. Every new roll type needs a test of its chat order.

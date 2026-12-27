@@ -71,6 +71,7 @@ aRecordOverrides = {
 	["npc"] = {
 		aDataMap = { "npc", "reference.npcs", "reference.npc", "reference.npcdata" },
 		aGMListButtons = { "button_npc_byletter", "button_npc_bytype" },
+		aGMEditButtons = { "button_add_npc_import", "button_add_npc_import_text" },
 		aCustomFilters = {
 			["Type"] = { sField = "type" },
 		},
