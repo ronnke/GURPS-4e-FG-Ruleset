@@ -59,6 +59,29 @@ local OOB_MSGTYPE_EFFECTPARTS = "gurpseffectparts";
 local _tPendingTotals = {};
 local _nLastPending = 0;
 
+local function getEffectAfter(nodeEffect)
+	local tParts = nil;
+	for _,tCompData in ipairs(EffectIndexManager.getEffectCompsData(nodeEffect)) do
+		if tParts then
+			table.insert(tParts, tCompData.original);
+		elseif (tCompData.type == "AFTER") or (tCompData.original == "AFTER") then
+			tParts = {};
+		end
+	end
+	return EffectManager.rebuildParsedEffect(tParts or {});
+end
+
+local function isEffectAfterRefused(rActor, nodeEffect, tData)
+	local rEffect = { sName = getEffectAfter(nodeEffect), sSource = EffectVarManager.getEffectVarFromNode(nodeEffect, "sSource", "") };
+	if not EffectQueryManagerGURPS4e.isImmuneToEffect(rActor, rEffect, nodeEffect) then
+		return false;
+	end
+	if not (tData and tData.bSkipAnnounce) then
+		EffectNoticeManager.announceStatus(rActor, rEffect.sName, "effect_status_targetimmune", EffectManager.isGMEffect(rActor, nodeEffect));
+	end
+	return true;
+end
+
 function registerTimings()
 	OOBManager.registerOOBMsgHandler(OOB_MSGTYPE_EFFECTPARTS, EffectOngoingManager.handleParts);
 	GameManager.addEventFunction("onEffectExpire", EffectOngoingManager.onEffectExpire);
@@ -66,10 +89,14 @@ function registerTimings()
 	-- Extends EffectManager.handleEffectAfter
 	local fnEffectAfter = EffectManager.handleEffectAfter;
 	EffectManager.handleEffectAfter = function(rActor, nodeEffect, tData)
+		if isEffectAfterRefused(rActor, nodeEffect, tData) then
+			return false;
+		end
 		local sOldEffect = EffectVarManager.getEffectVarFromNode(nodeEffect, "sName", "");
 		local tAction = EffectOngoingManager.getTimingAction(rActor, nodeEffect, EffectSyntaxManager.TIMING_EXPIRE);
 		local bChanged = fnEffectAfter(rActor, nodeEffect, { bSkipAnnounce = true });
 		if bChanged then
+			EffectManagerGURPS4e.replaceGroupedEffects(rActor, nodeEffect);
 			if not (tData and tData.bSkipAnnounce) then
 				EffectNoticeManager.announceChanged(rActor, nodeEffect, sOldEffect);
 			end

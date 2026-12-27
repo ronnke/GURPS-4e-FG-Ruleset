@@ -539,7 +539,7 @@ Prone; ATK(melee): -4; DEF: -3; @ATK(ranged): -2; MOVE: =1
 
 The prone fighter takes −4 on melee attacks and −3 on active defenses. Ranged attackers take −2 to hit the fighter. Move becomes 1.
 
-**Replacement.** Adding a posture, cover level, maneuver or Mental Stun replaces the previous effect in the same group. The ruleset checks every plain name in the new effect, so `Knocked Down; Prone` replaces Kneeling. Editing a CT label in place skips replacement.
+**Replacement.** Adding a posture, cover level, maneuver or Mental Stun replaces the previous effect in the same group. The ruleset checks every plain name in the new effect, so `Knocked Down; Prone` replaces Kneeling. A name after [`AFTER`](#start-a-second-effect-with-after) counts only once the effect changes over, and a name below an `IF:` only while its condition holds. Editing a CT label in place skips replacement.
 
 | Group | Members |
 |---|---|
@@ -583,7 +583,7 @@ Use a filter to change just one follow-up roll. `HT: +1` affects every HT roll, 
 | Recover from Physical Stun | `HT` | `stun` or `recovery` | Prevent the condition with `IMMUNE(physical stun)` |
 | Recover from Mental Stun | `IQ`, or `WILL` with `RECOVER: Will` | `stun` or `recovery` | Prevent the condition with `IMMUNE(mental stun)` |
 
-`IMMUNE` can block a named effect as it is added. A condition can be written with or without quotes, and your own effect names need them, as in `IMMUNE(shock,"Poison Cloud")`. `IMMUNE(stunned)` blocks both kinds of stun. `IMMUNE(unconscious)` also blocks Unconscious after a failed knockdown roll. Death immunity prevents the automatic Dead condition at −5×HP. Destruction at −10×HP requires separate `IMMUNE(destroyed)` protection.
+`IMMUNE` can block a named effect as it is added, or as it takes over at `AFTER`. A condition can be written with or without quotes, and your own effect names need them, as in `IMMUNE(shock,"Poison Cloud")`. `IMMUNE(stunned)` blocks both kinds of stun. `IMMUNE(unconscious)` also blocks Unconscious after a failed knockdown roll. Death immunity prevents the automatic Dead condition at −5×HP. Destruction at −10×HP requires separate `IMMUNE(destroyed)` protection.
 
 These examples cover the indicated parts of GURPS advantages. Check what the sheet already includes before adding them.
 

@@ -93,7 +93,8 @@ for alias, members in pairs(DataCommon.conditionaliases) do
 	active = "unrelated"
 	assert(not EffectManagerGURPS4e.onConditionCheck(actor, alias))
 end
-assert(EffectManagerGURPS4e.getEffectConditionGroups("Fall; Prone").Posture)
+EffectIndexManager = { getEffectData = function(label) return { sLabel = label, node = {} } end }
+assert(EffectManagerGURPS4e.getEffectConditionGroups(actor, "Fall; Prone").Posture)
 assert(not EffectManager.getConditionGroup("Posture"))
 local key, name, inverted = EffectQueryManager.checkConditionParse("!All Out Defense (Dodge)")
 assert(key == "CONDITION" and name == "All Out Defense (Dodge)" and inverted)
@@ -110,7 +111,7 @@ local presets, starters = EffectBuilderManager.getPresetItems(), {}
 for _,item in ipairs(presets) do starters[item.sText] = true end
 for id,effect in pairs(customEffects) do
 	local name = EffectManager.parseEffect(effect.sName)[1]
-	local groups = EffectManagerGURPS4e.getEffectConditionGroups(effect.sName)
+	local groups = EffectManagerGURPS4e.getEffectConditionGroups(actor, effect.sName)
 	assert(EffectQueryManager.checkConditionParse(name) == "CONDITION", name)
 	assert(EffectManagerGURPS4e.getConditionName(name:lower()) == name, name)
 	assert(not EffectManagerGURPS4e.hasConditionButton(name), name)

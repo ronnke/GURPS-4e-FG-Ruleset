@@ -213,7 +213,7 @@ Wrap the function only if none of these will do, and record the reason under [Wr
 | ActorEffectManager.evalEffectTags | CoreRPG recognises scores in square brackets only in capitals, reads the H of HT and HP as half, and turns `[MOS]` and `[UP]` into 0. |
 | EffectVarManager.onEffectAddSetupDuration | It clears hours and days before `onEffectPreAdd`. |
 | EffectQueryManager.checkConditionParse | CoreRPG reads a condition with brackets in its name, such as `Cover (Heavy)`, as a check called `COVER`. Match registered names first, then let CoreRPG parse other checks. If the check key is unregistered, try the spaced condition name, so `Cover(Heavy)` still works. Unrecognised HP multiples use the registered HP check. |
-| EffectManager.handleEffectAfter | It changes an effect over at `AFTER` without calling `onEffectExpire`, so timed parts and the chat message need it. |
+| EffectManager.handleEffectAfter | It changes an effect over at `AFTER` without calling `onEffectExpire` or `onEffectPostAdd`, so immunity, condition groups, timed parts and the chat message need it. |
 | ActorManager.getDistanceBetween | The client measures between the nearest cells of two tokens and ignores their height. GURPS measures in a straight line between their centres for `RANGE`, and works out the effective range (B407) for range penalties. Pointers between two tokens use the same function. This is a replacement, not a wrapper. |
 | EffectQueryManager.onRangeCheckTargetMatch | A `RANGE` check with filters, such as `RANGE(5,enemy)`, lists nearby tokens without their height. Each one is measured again. |
 | ActorHealthManager.isDyingOrDead | Health hooks cannot show a combatant as down apart from HP. |

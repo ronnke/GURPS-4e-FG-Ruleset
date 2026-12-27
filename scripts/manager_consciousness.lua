@@ -223,30 +223,28 @@ function onTokenMove(tokenMap)
 	ConsciousnessManager.applyAction(rActor, "", "", fnDropped);
 end
 
-local function isPostureEffect(nodeEffect)
+local function isPostureEffect(rActor, nodeEffect)
 	return (DB.getValue(nodeEffect, "isactive", 0) == 1) and
-			(EffectManagerGURPS4e.getEffectConditionGroups(DB.getValue(nodeEffect, "label", ""))[POSTURE_GROUP] == true);
+			(EffectManagerGURPS4e.getEffectConditionGroups(rActor, nodeEffect)[POSTURE_GROUP] == true);
 end
 
-local function onPostureChanged(rActor)
+local function onEffectChanged(rActor, nodeEffect)
 	if _bForcedPostureChange or not rActor or _tDeletingCombatants[ActorManager.getCTNodeName(rActor)]
 			or not CombatManager.isActive(ActorManager.getCTNode(rActor)) then
 		return;
 	end
-	if hasRollDue(rActor) then
+	if isPostureEffect(rActor, nodeEffect) and hasRollDue(rActor) then
 		ConsciousnessManager.applyAction(rActor, "", "");
 	end
 end
 
 function onEffectAdd(rActor, nodeEffect)
-	if isPostureEffect(nodeEffect) then
-		onPostureChanged(rActor);
-	end
+	onEffectChanged(rActor, nodeEffect);
 end
 
 function onEffectDelete(nodeEffect)
-	if Session.IsHost and isPostureEffect(nodeEffect) then
-		onPostureChanged(ActorManager.resolveActor(DB.getChild(nodeEffect, "...")));
+	if Session.IsHost then
+		onEffectChanged(ActorManager.resolveActor(DB.getChild(nodeEffect, "...")), nodeEffect);
 	end
 end
 

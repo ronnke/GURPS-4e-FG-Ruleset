@@ -275,6 +275,9 @@ function getEffectNames(sEffect)
 	local tNames = {};
 	for _,sComp in ipairs(EffectManager.parseEffect(sEffect or "")) do
 		local tCompData = EffectManager.parseEffectCompSimple(sComp);
+		if EffectQueryManager.isFollowOnCompData(tCompData) then
+			break;
+		end
 		if (tCompData.type or "") == "" then
 			local sName = StringManager.trim(sComp):lower();
 			if sName ~= "" then
@@ -285,7 +288,7 @@ function getEffectNames(sEffect)
 	return tNames;
 end
 
-function isImmuneToEffect(rActor, rEffect)
+function isImmuneToEffect(rActor, rEffect, nodeIgnore)
 	if not rActor or not rEffect then
 		return false;
 	end
@@ -304,7 +307,8 @@ function isImmuneToEffect(rActor, rEffect)
 		end
 	end
 	local rSource = ((rEffect.sSource or "") ~= "") and EffectManager.getSourceActor(rEffect) or nil;
-	for _,tCompData in ipairs(EffectQueryManagerGURPS4e.getEffectComps(rActor, EffectManagerGURPS4e.TAG_IMMUNE, tNames, rSource, { bIgnoreExpire = true })) do
+	local tExtra = { bIgnoreExpire = true, tEffectsIgnore = { nodeIgnore } };
+	for _,tCompData in ipairs(EffectQueryManagerGURPS4e.getEffectComps(rActor, EffectManagerGURPS4e.TAG_IMMUNE, tNames, rSource, tExtra)) do
 		for _,s in ipairs(tCompData.remainder or {}) do
 			if tNameSet[StringManager.trim(s):lower()] then
 				return true;

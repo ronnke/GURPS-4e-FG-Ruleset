@@ -274,10 +274,10 @@ function registerConditionGroups()
 	end
 end
 
-function getEffectConditionGroups(sEffect)
+function getEffectConditionGroups(rActor, nodeEffect)
 	local tGroups = {};
-	for _,sName in ipairs(EffectQueryManagerGURPS4e.getEffectNames(sEffect)) do
-		local sGroup = _tConditionGroups[sName];
+	for _,tCompData in ipairs(EffectQueryManager.getActiveEffectCompsData(rActor, nodeEffect)) do
+		local sGroup = _tConditionGroups[tCompData.original:lower()];
 		if sGroup then
 			tGroups[sGroup] = true;
 		end
@@ -285,8 +285,8 @@ function getEffectConditionGroups(sEffect)
 	return tGroups;
 end
 
-local function isInConditionGroups(nodeEffect, tGroups)
-	for sGroup in pairs(EffectManagerGURPS4e.getEffectConditionGroups(DB.getValue(nodeEffect, "label", ""))) do
+local function isInConditionGroups(rActor, nodeEffect, tGroups)
+	for sGroup in pairs(EffectManagerGURPS4e.getEffectConditionGroups(rActor, nodeEffect)) do
 		if tGroups[sGroup] then
 			return true;
 		end
@@ -295,13 +295,13 @@ local function isInConditionGroups(nodeEffect, tGroups)
 end
 
 function replaceGroupedEffects(rActor, nodeNew)
-	local tGroups = EffectManagerGURPS4e.getEffectConditionGroups(DB.getValue(nodeNew, "label", ""));
+	local tGroups = EffectManagerGURPS4e.getEffectConditionGroups(rActor, nodeNew);
 	if not next(tGroups) then
 		return;
 	end
 	local sPathNew = DB.getPath(nodeNew);
 	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
-		if (DB.getPath(nodeEffect) ~= sPathNew) and isInConditionGroups(nodeEffect, tGroups) then
+		if (DB.getPath(nodeEffect) ~= sPathNew) and isInConditionGroups(rActor, nodeEffect, tGroups) then
 			EffectManager.removeEffectByNode(rActor, nodeEffect);
 		end
 	end

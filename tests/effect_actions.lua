@@ -716,6 +716,47 @@ case("duplicate notices are private when the new effect, a matching one or the c
 	assert(GameManager.callFunction("onEffectPreAdd", hero, {sName="Bless", nGMOnly=0}) and #chat == 0)
 end)
 
+case("a posture after AFTER or under an unmet IF neither replaces another nor is replaced or refused", function()
+	local function names()
+		local list = {}
+		for _,node in ipairs(hero.effects) do table.insert(list, (node.label:match("^[^;]+"))) end
+		return table.concat(list, "|")
+	end
+	local fall = "Off Balance; CHECK(dx): -2; AFTER: 10; Prone; DEF: -3"
+	reset()
+	put(hero, "Kneeling; DEF: -2")
+	local node = add(hero, fall)
+	assert(names() == "Kneeling|Off Balance", "added: " .. names())
+	EffectManager.expireEffectByNode(hero, node)
+	assert(names() == "Prone", "changed over: " .. names())
+
+	reset()
+	add(hero, fall)
+	add(hero, "Weak Knees; IF: -0HP; Prone; DEF: -3; ELSE; Hidden Pain")
+	add(hero, "Kneeling; DEF: -2")
+	assert(names() == "Off Balance|Weak Knees|Kneeling", "kneeling down: " .. names())
+	hero.injury = 12
+	add(hero, "Crouched; MOVE: /1.5")
+	assert(names() == "Off Balance|Crouched", "a met condition puts the posture in force: " .. names())
+
+	reset()
+	put(hero, "Ward; IMMUNE(prone)")
+	ActorCommonManager.getEffectsConditionImmunities = function() return {} end
+	assert(GameManager.callFunction("onEffectPreAdd", hero, {sName=fall}), "immunity to Prone refused the first part")
+	assert(not GameManager.callFunction("onEffectPreAdd", hero, {sName="Off Balance; Prone; AFTER; Dazed"}))
+	put(hero, "Kneeling; DEF: -2")
+	node = put(hero, fall .. "; COST: 1 fp")
+	notices = {}
+	EffectManager.expireEffectByNode(hero, node)
+	assert(names() == "Ward|Kneeling" and hero.fatigue == 0, "an immune bearer got the second effect: " .. names())
+	assert(#notices == 2 and notices[1].msg.sEffect == "Prone; DEF: -3; COST: 1 fp" and notices[1].msg.sDetails:find("targetimmune"), "the refusal was not announced")
+	EffectManager.expireEffectByNode(hero, put(hero, fall), {bSkipAnnounce=true})
+	assert(names() == "Ward|Kneeling" and #notices == 2)
+	reset()
+	EffectManager.expireEffectByNode(hero, put(hero, "Steady; IMMUNE(prone); AFTER; Prone"))
+	assert(names() == "Prone", "immunity that ends at the change-over stopped the second effect")
+end)
+
 case("token icons follow inline conditions, active branches and GM visibility", function()
 	reset()
 	ActorDisplayManager = {addDefaultHealthFeatures=function() end, addDefaultEffectFeatures=function() end}
