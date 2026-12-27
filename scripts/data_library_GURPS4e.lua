@@ -161,7 +161,6 @@ local function getTraitListView(sType)
 		aGroups = {
 			{ sDBField = "subtype" }
 		},
-		aGroupValueOrder = {},
 	};
 end
 
@@ -171,9 +170,7 @@ local function getNPCListView(tGroup)
 			{ sName = "name", sType = "string", sHeadingRes = "npc_grouped_label_name", nWidth = 250 },
 			{ sName = "pts", sType = "number", sHeadingRes = "npc_grouped_label_pts", sTooltipRes = "npc_grouped_tooltip_pts", bCentered = true },
 		},
-		aFilters = {},
 		aGroups = { tGroup },
-		aGroupValueOrder = {},
 	};
 end
 
@@ -210,7 +207,6 @@ local function getVehicleListView(sType, tOptions)
 		aGroups = {
 			{ sDBField = "subtype" }
 		},
-		aGroupValueOrder = {},
 	};
 end
 
@@ -235,7 +231,6 @@ aListViews = {
 			aGroups = {
 				{ sDBField = "subtype" }
 			},
-			aGroupValueOrder = {},
 		},
 		["spell"] = {
 			aColumns = {
@@ -254,7 +249,6 @@ aListViews = {
 				{ sDBField = "subtype" },
 				{ sDBField = "spellcollege" }
 			},
-			aGroupValueOrder = {},
 		},
 		["power"] = {
 			aColumns = {
@@ -269,7 +263,6 @@ aListViews = {
 			aGroups = {
 				{ sDBField = "subtype" },
 			},
-			aGroupValueOrder = {},
 		},
 		["other"] = {
 			aColumns = {
@@ -284,7 +277,6 @@ aListViews = {
 			aGroups = {
 				{ sDBField = "subtype" },
 			},
-			aGroupValueOrder = {},
 		},
 	},
 
@@ -312,7 +304,6 @@ aListViews = {
 				{ sDBField = "type" },
 				{ sDBField = "subtype" }
 			},
-			aGroupValueOrder = {},
 		},
 		["defense"] = {
 			aColumns = {
@@ -334,7 +325,6 @@ aListViews = {
 			aGroups = {
 				{ sDBField = "subtype" }
 			},
-			aGroupValueOrder = {},
 		},
 		["meleeweapon"] = {
 			aColumns = {
@@ -355,7 +345,6 @@ aListViews = {
 			aGroups = {
 				{ sDBField = "subtype" }
 			},
-			aGroupValueOrder = {},
 		},
 		["rangedweapon"] = {
 			aColumns = {
@@ -380,7 +369,6 @@ aListViews = {
 			aGroups = {
 				{ sDBField = "subtype" }
 			},
-			aGroupValueOrder = {},
 		},
 	},
 
@@ -399,7 +387,6 @@ aListViews = {
 			aGroups = {
 				{ sDBField = "type" }
 			},
-			aGroupValueOrder = {},
 		},
 		["groundvehicle"] = getVehicleListView("Ground Vehicle", { nNameWidth = 140 }),
 		["watercraft"] = getVehicleListView("Watercraft", { sExtraField = "draft" }),
