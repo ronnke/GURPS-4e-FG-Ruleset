@@ -132,6 +132,7 @@ end
 
 local options = {}
 Session = {IsHost = true, RulesetName = "GURPS", UserName = "GM"}
+Module = {addEventHandler = function() end}
 Interface = {
 	getString = function(key) return key end, isToken = function() return true end,
 }
@@ -820,7 +821,7 @@ end)
 -- Each row is one stored value: the value, then where each data version from there on kept it. Column 2 is any version before 3.
 -- A path ending in "!" holds the value as text, and {path, value} holds another value. The last column is what the migrations must produce.
 -- A new migration step needs a column for the version that it converts to. Version 3 is the oldest that the specification supports.
-local OLDEST, NEWEST = 2, 12
+local OLDEST, NEWEST = 2, 13
 local history = {
 	["charsheet.id-00001"] = {
 		{"Hero", [2]="name"},
@@ -927,7 +928,8 @@ local history = {
 	},
 	-- An orc with 4 of 14 HP left. The Half Move/Dodge box kept its halved values in the ordinary fields.
 	["combattracker.list.id-00001"] = {
-		{"Orc", [2]="name"}, {14, [2]="attributes.hitpoints"}, {10, [2]="injury"}, {11, [2]="attributes.fatiguepoints"},
+		{"Orc", [2]="name"}, {14, [2]="attributes.hps", [4]="attributes.hitpoints"}, {10, [8]="injury"},
+		{11, [2]="attributes.fps", [4]="attributes.fatiguepoints"}, {9, [2]="fps"}, {2, [8]="fatigue"}, {"<p>Snores.</p>", [2]="notes!", [13]="text!"},
 		{1, [2]="attributes.halfmovedodge", [12]=false}, {1, [2]="attributes.halfmovedodge_auto", [12]=false},
 		{"5", [2]="basemove"}, {"3", [2]="attributes.move"}, {1, [12]="moveeffects"}, {9, [2]="basedodge", [12]="combat.dodge"},
 		{4, [2]="hps"}, {5, [12]="effdodge"},
@@ -945,6 +947,19 @@ local history = {
 	},
 	["combattracker.effects.id-00001"] = {
 		{"Fog; ATK: -1 ranged", [2]="label"}, {180, [2]={"duration", 3}, [11]="duration"}, {"end", [2]={"units", "min"}, [11]="expiration"},
+	},
+	-- Releases before v3.20.0 renamed these NPC fields without converting them, so any version can still hold the old ones.
+	["npc.id-00001"] = {
+		{"Goblin", [2]="name"}, {"<p>Hides by day.</p>", [2]="notes!", [13]="text!"}, {"<p>Hides by day.</p>", [12]={"text!", "<p />"}, [13]="text!"},
+		{14, [2]="attributes.hps", [13]="attributes.hitpoints"}, {12, [2]="attributes.fps", [13]="attributes.fatiguepoints"},
+		{"-2 from guards", [2]="traits.reaction_modifiers", [13]="traits.reactionmodifiers"},
+		{"Stealth", [2]="abilitieslist.id-00001.name", [13]="abilities.abilitieslist.id-00001.name"},
+		{13, [2]="abilitieslist.id-00001.level", [13]="abilities.abilitieslist.id-00001.level"},
+	},
+	-- What the GM entered since then stays.
+	["npc.id-00002"] = {
+		{"<p>Fled.</p><p>Hides by day.</p>", [2]={"text!", "<p>Fled.</p>"}, [13]="text!"}, {"<p>Hides by day.</p>", [2]="notes!", [13]=false},
+		{15, [2]="attributes.hitpoints"}, {14, [2]="attributes.hps", [13]=false},
 	},
 	-- Library effects keep the unit for the next time they are used.
 	["effects.id-00001"] = {{"Ward; IMMUNE: tox", [2]="label"}, {2, [2]="duration"}, {"end", [2]={"units", "min"}, [11]="expiration"}, {"minute", [11]="unit"}, {"on", [2]="status", [11]=false}},
@@ -968,6 +983,29 @@ local function stored(row, version)
 	end
 end
 
+local function store(record, rows, version)
+	for _,row in ipairs(rows) do
+		local path, kind, value = stored(row, version)
+		if path then DB.setValue(record .. "." .. path, "", kind, value) end
+	end
+end
+local function expectConverted(record, rows, version)
+	local current = {}
+	for _,row in ipairs(rows) do
+		local path, kind, value = stored(row, NEWEST)
+		if path and version >= (row.since or OLDEST) then
+			local field = DB.getChild(record .. "." .. path)
+			assert(field and field.type == kind and field.value == value, string.format("version %d: %s.%s should be %s %q, not %s %q",
+				version, record, path, kind, value, tostring(field and field.type), tostring(field and field.value)))
+		end
+		current[path or ""] = true
+	end
+	for _,row in ipairs(rows) do
+		local path = stored(row, version)
+		assert(not path or current[path] or not DB.getChild(record .. "." .. path), string.format("version %d: %s.%s is left over", version, record, path or ""))
+	end
+end
+
 local backups, backup = 0, nil
 DB.backup = function() backups, backup = backups + 1, dump(root) end
 local console = print
@@ -975,12 +1013,7 @@ assert(NEWEST == dataVersion, "add a column for the new data version")
 for version = OLDEST, NEWEST - 1 do
 	newDatabase()
 	DB.setValue("combattracker.list.id-00001.link", "", "windowreference", "npc", "")
-	for record,rows in pairs(history) do
-		for _,row in ipairs(rows) do
-			local path, kind, value = stored(row, version)
-			if path then DB.setValue(record .. "." .. path, "", kind, value) end
-		end
-	end
+	for record,rows in pairs(history) do store(record, rows, version) end
 	local before = dump(root)
 	backups = 0
 	print = function() end
@@ -988,22 +1021,7 @@ for version = OLDEST, NEWEST - 1 do
 	print = console
 	assert(backups == 1 and backup == before, "version " .. version .. ": one backup is due before the first change")
 
-	for record,rows in pairs(history) do
-		local current = {}
-		for _,row in ipairs(rows) do
-			local path, kind, value = stored(row, NEWEST)
-			if path and version >= (row.since or OLDEST) then
-				local field = DB.getChild(record .. "." .. path)
-				assert(field and field.type == kind and field.value == value, string.format("version %d: %s.%s should be %s %q, not %s %q",
-					version, record, path, kind, value, tostring(field and field.type), tostring(field and field.value)))
-			end
-			current[path or ""] = true
-		end
-		for _,row in ipairs(rows) do
-			local path = stored(row, version)
-			assert(not path or current[path] or not DB.getChild(record .. "." .. path), string.format("version %d: %s.%s is left over", version, record, path or ""))
-		end
-	end
+	for record,rows in pairs(history) do expectConverted(record, rows, version) end
 	local orcNode = DB.findNode("combattracker.list.id-00001")
 	assert(#effects(orcNode, halfMove) == 1, "version " .. version .. ": Half Move & Dodge is missing")
 
@@ -1012,3 +1030,30 @@ for version = OLDEST, NEWEST - 1 do
 	assert(backups == 1 and dump(root) == converted, "version " .. version .. ": opening the converted campaign again changed it")
 end
 print("PASS campaigns of every older data version convert completely after one backup and open unchanged the next time")
+
+case("an NPC from a file or a module of an older data version is converted", function()
+	local module = "Old Monsters"
+	DB.getRoot = function(name) return name == module and DB.createNode("module") end
+	RecordDataManager.getDataPaths = function(kind) return kind == "npc" and {"npc", "reference.npcs"} end
+	for version = OLDEST, NEWEST - 1 do
+		newDatabase()
+		for id,rows in pairs(history) do
+			if id:match("^npc") then
+				store(id, rows, version)
+				store("module." .. id, rows, version)
+				store("module.reference." .. id:gsub("npc", "npcs"), rows, version)
+			end
+		end
+		DB.getImportRulesetVersion = function() return nil, nil, {GURPS = version} end
+		DB.getRulesetVersion = function(name) return nil, nil, {GURPS = name == module and version} end
+		for _,node in ipairs(DB.getChildList("npc")) do VersionManagerGURPS4e.onImport(node) end
+		VersionManagerGURPS4e.onModuleLoad(module)
+		for id,rows in pairs(history) do
+			if id:match("^npc") then
+				expectConverted(id, rows, version)
+				expectConverted("module." .. id, rows, version)
+				expectConverted("module.reference." .. id:gsub("npc", "npcs"), rows, version)
+			end
+		end
+	end
+end)

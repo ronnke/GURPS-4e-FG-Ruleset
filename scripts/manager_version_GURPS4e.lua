@@ -19,6 +19,7 @@ local function getMigrations()
 		{ nVersion = 10, fnChar = VersionManagerGURPS4e.migrateChar10 },
 		{ nVersion = 11, fnCampaign = VersionManagerGURPS4e.convertEffects11 },
 		{ nVersion = 12, fnChar = VersionManagerGURPS4e.migrateChar12, fnCampaign = VersionManagerGURPS4e.migrateCombatants12 },
+		{ nVersion = 13, fnNPC = VersionManagerGURPS4e.migrateNPC13, fnCampaign = VersionManagerGURPS4e.migrateCombatants13 },
 	};
 end
 
@@ -27,6 +28,11 @@ local function getMajorVersion(tMajorVersions)
 		return nil;
 	end
 	return tMajorVersions[Session.RulesetName] or tMajorVersions[RULESET_NAME];
+end
+
+local function isOutdated(nVersion)
+	local tMigrations = getMigrations();
+	return nVersion and nVersion > 0 and nVersion < tMigrations[#tMigrations].nVersion;
 end
 
 local function getImportVersion()
@@ -41,6 +47,7 @@ function onInit()
 
 	DB.addEventHandler("onAuxCharLoad", VersionManagerGURPS4e.onCharImport);
 	DB.addEventHandler("onImport", VersionManagerGURPS4e.onImport);
+	Module.addEventHandler("onModuleLoad", VersionManagerGURPS4e.onModuleLoad);
 end
 
 --
@@ -92,6 +99,22 @@ end
 function onImport(node)
 	if UtilityManager.isPathMatch(DB.getPath(node), "charsheet.*") then
 		VersionManagerGURPS4e.onCharImport(node);
+	elseif UtilityManager.isPathMatch(DB.getPath(node), "npc.*") then
+		VersionManagerGURPS4e.updateNPC(node, getImportVersion());
+	end
+end
+
+function onModuleLoad(sModule)
+	local _, _, tMajorVersions = DB.getRulesetVersion(sModule);
+	local nVersion = getMajorVersion(tMajorVersions);
+	local nodeRoot = DB.getRoot(sModule);
+	if not isOutdated(nVersion) or not nodeRoot then
+		return;
+	end
+	for _,sPath in ipairs(RecordDataManager.getDataPaths("npc")) do
+		for _,nodeNPC in ipairs(DB.getChildList(nodeRoot, sPath)) do
+			VersionManagerGURPS4e.updateNPC(nodeNPC, nVersion);
+		end
 	end
 end
 
@@ -108,11 +131,18 @@ function updateChar(nodePC, nVersion)
 	end
 end
 
+function updateNPC(nodeNPC, nVersion)
+	for _,tMigration in ipairs(getMigrations()) do
+		if tMigration.fnNPC and (nVersion or 0) < tMigration.nVersion then
+			tMigration.fnNPC(nodeNPC);
+		end
+	end
+end
+
 function updateCampaign()
 	local _, _, tMajorVersions = DB.getRulesetVersion();
 	local nVersion = getMajorVersion(tMajorVersions);
-	local tMigrations = getMigrations();
-	if not nVersion or nVersion <= 0 or nVersion >= tMigrations[#tMigrations].nVersion then
+	if not isOutdated(nVersion) then
 		return;
 	end
 
@@ -120,11 +150,16 @@ function updateCampaign()
 	DB.backup();
 
 	_tTabletopMigrations = {};
-	for _,tMigration in ipairs(tMigrations) do
+	for _,tMigration in ipairs(getMigrations()) do
 		if nVersion < tMigration.nVersion then
 			if tMigration.fnChar then
 				for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
 					tMigration.fnChar(nodeChar);
+				end
+			end
+			if tMigration.fnNPC then
+				for _,nodeNPC in ipairs(DB.getChildList("npc")) do
+					tMigration.fnNPC(nodeNPC);
 				end
 			end
 			if tMigration.fnCampaign then
@@ -731,4 +766,50 @@ function migrateCombatants12()
 			restoreHalfMoveDodge(nodeCT);
 		end
 	end);
+end
+
+--
+-- NPC fields that releases before v3.20.0 renamed without converting them
+--
+
+local function getFormattedText(node, sField)
+	local sText = DB.getValue(node, sField, "");
+	return sText:gsub("</?p%s*/?>", ""):match("%S") and sText or "";
+end
+
+function migrateNPC13(nodeNPC)
+	for _,tField in ipairs({
+		{ sFrom = "attributes.hps", sTo = "attributes.hitpoints", sType = "number" },
+		{ sFrom = "attributes.fps", sTo = "attributes.fatiguepoints", sType = "number" },
+		{ sFrom = "traits.reaction_modifiers", sTo = "traits.reactionmodifiers", sType = "string" },
+	}) do
+		if DB.getChild(nodeNPC, tField.sFrom) then
+			if not hasContent(nodeNPC, { { sFrom = tField.sTo } }) then
+				copyFields(nodeNPC, nodeNPC, { tField });
+			end
+			DB.deleteChild(nodeNPC, tField.sFrom);
+		end
+	end
+
+	for _,nodeOld in ipairs(DB.getChildList(nodeNPC, "abilitieslist")) do
+		DB.copyNode(nodeOld, DB.createChild(DB.createChild(nodeNPC, "abilities.abilitieslist")));
+	end
+	DB.deleteChild(nodeNPC, "abilitieslist");
+
+	local sNotes = getFormattedText(nodeNPC, "notes");
+	if sNotes ~= "" then
+		DB.setValue(nodeNPC, "text", "formattedtext", getFormattedText(nodeNPC, "text") .. sNotes);
+	end
+	DB.deleteChild(nodeNPC, "notes");
+end
+
+function migrateCombatants13()
+	for _,nodeCT in ipairs(DB.getChildList(CombatManager.CT_LIST)) do
+		if DB.getValue(nodeCT, "link", "") == "npc" then
+			VersionManagerGURPS4e.migrateNPC13(nodeCT);
+			-- Entries from before data version 8 have no injury, which the current HP are now calculated from
+			migratePool8(nodeCT, "attributes.hitpoints", "hps", "injury");
+			migratePool8(nodeCT, "attributes.fatiguepoints", "fps", "fatigue");
+		end
+	end
 end

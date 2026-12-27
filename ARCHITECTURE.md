@@ -93,7 +93,7 @@ Request details and running sequences live in host memory. Reloading drops them,
 
 ### Migrations
 
-`VersionManagerGURPS4e` holds one step per data version, currently 3 to 12, and runs them when a campaign loads or a character is imported. The current version is `release` on the root of `base.xml`. A format change needs a new step, a new release number and a new column in the `history` table of `tests/campaigns.lua`, which converts a campaign from every older version and opens it twice. Runtime code reads only the current format, so conversions stay in the migrations.
+`VersionManagerGURPS4e` holds one step per data version, currently 3 to 13, and runs them when a campaign loads or a character or NPC is imported. NPCs in a module from an older version are converted when the module loads. The current version is `release` on the root of `base.xml`. A format change needs a new step, a new release number and a new column in the `history` table of `tests/campaigns.lua`, which converts a campaign from every older version and opens it twice. Runtime code reads only the current format, so conversions stay in the migrations.
 
 ## Main flows
 
