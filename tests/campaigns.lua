@@ -1193,6 +1193,18 @@ for _,case in ipairs({{0, "cr inc", 1}, {-1, "cr inc", 1}, {0, "cut inc", 2}, {0
 end
 print("PASS an incendiary hit that rolls no damage still waits with its burning point (B433)")
 
+for _,case in ipairs({
+	{"@DMG: -5", "cut", 1}, {"@DMG: /10", "cut", 1}, {"@DMG: -1", "cut", 1}, {"@DMG: -5", "cr", 0}, {"@DMG: -5; @DMG: x3", "cut", 1}, {"@INJ: -5", "cut", 0},
+}) do
+	fill(ogre, {injury=0})
+	DB.deleteChildren(ogre, "effects")
+	EffectManager.addEffectByTable(ogre, {sName=case[1], sExpiration="perm", bSkipAnnounce=true})
+	InjuryManager.applyDamageEntry(queue(ogre, 2, case[2]))
+	assert(DB.getValue(ogre, "injury") == case[3], case[1] .. " on 2 " .. case[2] .. " cost " .. DB.getValue(ogre, "injury") .. " HP")
+end
+DB.deleteChildren(ogre, "effects")
+print("PASS damage reduced by an effect on the target keeps its minimum of 1, or 0 for crushing (B378)")
+
 --
 -- Campaigns saved by older versions
 --

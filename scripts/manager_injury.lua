@@ -263,6 +263,7 @@ local function applyDamageAmounts(nDamage, tEffects, nMinimum, fnApplyAmounts)
 	end
 	local nAdded, sMult, bDicePending;
 	nDamage, nAdded, sMult, bDicePending = fnApplyAmounts(nDamage, tEffects.tDamage, nMinimum);
+	nDamage = math.max(nMinimum, nDamage);
 	if sMult then
 		table.insert(tEffects.tNotes, 1, string.format(Interface.getString("injury_note_damage"), sMult));
 	end
