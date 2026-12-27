@@ -251,9 +251,11 @@ end
 
 function splitAbilityModifier(sExpression)
 	local sTrimmed = StringManager.trim(sExpression or "");
-	local sName, sModifier = sTrimmed:match("^(.-)%s*([+-]%s*%d+)$");
-	if sName and sName ~= "" then
-		return StringManager.trim(sName), tonumber((sModifier:gsub("%s+", "")));
+	-- The sign is one character, which can take several bytes
+	local sName, sSign, sNumber = sTrimmed:match("^(.-)%s*([^\128-\191][\128-\191]*)%s*(%d+)$");
+	sSign = StringManagerGURPS4e.normalizeMinus(sSign or "");
+	if (sSign == "+" or sSign == "-") and (sName ~= "") then
+		return sName, tonumber(sSign .. sNumber);
 	end
 	return sTrimmed, nil;
 end

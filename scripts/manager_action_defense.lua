@@ -42,7 +42,7 @@ function getRoll(sType, nTarget)
 end
 
 function getParryTarget(sParry, nLevel)
-	local s = StringManager.trim(tostring(sParry or ""));
+	local s = StringManager.trim(StringManagerGURPS4e.normalizeMinus(tostring(sParry or "")));
 	local sSign, sNumber, sSeparator, sFlags = s:match("^([%+%-]?)%s*(%d+)(%s*)(%a*)$");
 	if not sNumber or (sSeparator ~= "" and sFlags:find("[^FfUu]")) then
 		return nil, "";

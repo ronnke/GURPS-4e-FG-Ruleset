@@ -104,12 +104,8 @@ function onCharSizeFieldChanged(nodeField)
 	end
 end
 
-local function parseSizeModifier(vSizeModifier)
-	return tonumber(tostring(vSizeModifier or ""):match("%-?%d+") or "") or 0;
-end
-
 function getSizeGridUnits(vSizeModifier)
-	local nSizeModifier = parseSizeModifier(vSizeModifier);
+	local nSizeModifier = StringManagerGURPS4e.toNumber(vSizeModifier, 0);
 	if nSizeModifier <= 0 then
 		return 1;
 	end
@@ -118,7 +114,7 @@ end
 
 local function getActorSizeModifier(rActor)
 	local nodeActor = ActorManager.getCreatureNode(rActor);
-	return nodeActor and parseSizeModifier(DB.getValue(nodeActor, "traits.sizemodifier", "")) or 0;
+	return nodeActor and StringManagerGURPS4e.toNumber(DB.getValue(nodeActor, "traits.sizemodifier", ""), 0) or 0;
 end
 
 function getAttackSizeModifier(rSource, rTarget, sAttackType)

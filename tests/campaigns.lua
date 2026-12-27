@@ -39,7 +39,7 @@ local function remove(node)
 	for i,v in ipairs(node.parent.children) do
 		if v == node then table.remove(node.parent.children, i) break end
 	end
-	fire("onChildDeleted", node.parent, node.parent)
+	fire("onChildDeleted", node.parent, node.parent, node.name)
 end
 DB = {
 	findNode = function(path) return find(root, path) end,
@@ -144,7 +144,7 @@ OptionsManager = {
 local function same(value) return value end
 RecordDataManager = {
 	isRecordType = function() return true end, getCustomData = function() return {"vehicle"} end,
-	getIDMode = function() return false end, getRecordTypeFromRecordPath = function(path) return path:match("^[^.]+") end,
+	getIDMode = function() return false end, getIDState = function() return true end, getRecordTypeFromRecordPath = function(path) return path:match("^[^.]+") end,
 	getRecordTypeDisplayClass = same, getRecordTypeFromDisplayClass = same,
 }
 
@@ -599,6 +599,66 @@ end
 print("PASS other labels, commas in numbers, DR remarks and tight beams keep the values around them")
 
 print("PASS text the import cannot place is kept in Notes, and text without stats adds no NPC")
+
+--
+-- Abilities and weapons
+--
+
+local function newCharacter()
+	return fill(DB.createChild(DB.createNode("charsheet")), {name="Knight", ["attributes.strength"]=12, ["attributes.dexterity"]=12, ["attributes.intelligence"]=11})
+end
+local function addSkill(actor, fields)
+	return fill(DB.createChild(DB.createChild(actor, "abilities.skilllist")), fields)
+end
+local function addItem(actor, fields)
+	assert(CharCombatManager.addItem(actor, fill(DB.createChild(DB.createChild(actor, "inventorylist")), fields), true))
+end
+local function getOnlyMode(actor, list)
+	local entry = DB.getChildList(actor, "combat." .. list .. "combatlist")[1]
+	local modes = DB.getChildList(entry, list .. "modelist")
+	assert(#modes == 1, string.format("%s has %d modes", DB.getValue(entry, "name"), #modes))
+	return modes[1]
+end
+
+do
+	local knight = newCharacter()
+	addSkill(knight, {name="Épée – Sabre", type="DX/A", points=4})
+	for _,dash in ipairs({"-", "−", "–", "—", "‑", "‐"}) do
+		expect(addSkill(knight, {name="Climbing", type="DX/A", defaults="DX" .. dash .. "5"}), {level=7})
+		expect(addSkill(knight, {name="Main-Gauche", type="DX/A", defaults="Épée – Sabre" .. dash .. "3"}), {level=10})
+		DB.deleteChildren(knight, "combat.rangedcombatlist")
+		addItem(knight, {name="Rifle", type="Ranged Weapon", damage="5d pi", bulk=dash .. "4"})
+		expect(DB.getChildList(knight, "combat.rangedcombatlist")[1], {bulk=-4})
+	end
+	print("PASS numbers copied from a book with a printed minus sign or dash are negative")
+end
+
+do
+	local knight = newCharacter()
+	for _,dash in ipairs({"-", "−", "–"}) do
+		DB.setValue(knight, "attributes.thrust", "string", "1d" .. dash .. "1")
+		DB.deleteChildren(knight, "combat.meleecombatlist")
+		addItem(knight, {name="Club", type="Melee Weapon", damage="thr" .. dash .. "1 cr", parry=dash .. "2"})
+		local mode = getOnlyMode(knight, "melee")
+		expect(mode, {damage="1d-2 cr"})
+		assert(ActionDefense.getParryTarget(DB.getValue(mode, "parry"), 12) == 7, "Parry " .. dash .. "2 is not read")
+	end
+	print("PASS weapon damage and Parry copied with a printed minus sign keep the penalty")
+end
+
+do
+	options.TARGETSM = "standard"
+	local imp = add("npc", {name="Imp", ["attributes.hitpoints"]=10})
+	for _,dash in ipairs({"-", "−", "–"}) do
+		DB.setValue(imp, "traits.sizemodifier", "string", dash .. "3")
+		local modifier = CombatManagerGURPS4e.getAttackSizeModifier(nil, ActorManager.resolveActor(imp), "ranged")
+		assert(modifier == -3, dash .. "3 is read as " .. modifier)
+		expect(imp, {space=1})
+	end
+	options.TARGETSM = nil
+	DB.deleteNode(imp)
+	print("PASS a Size Modifier written with a printed minus sign or dash is negative")
+end
 
 --
 -- Shock

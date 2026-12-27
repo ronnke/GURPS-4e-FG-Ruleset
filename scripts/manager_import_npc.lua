@@ -77,7 +77,7 @@ local function cleanText(s)
 end
 
 local function normalizeSymbols(s)
-	return (s:gsub("–", "-"):gsub("—", "-"):gsub("−", "-"):gsub("×", "x"):gsub("½", "1/2"));
+	return (StringManagerGURPS4e.normalizeMinus(s):gsub("×", "x"):gsub("½", "1/2"));
 end
 
 local function joinLines(sFirst, sSecond)

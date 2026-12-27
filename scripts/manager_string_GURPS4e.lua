@@ -3,8 +3,13 @@
 -- attribution and copyright information.
 --
 
+-- Text copied from a book has printed minus signs, hyphens and dashes
+function normalizeMinus(s)
+	return (s:gsub("\226\128[\144-\148]", "-"):gsub("\226\136\146", "-"));
+end
+
 function toNumber(v, nDefault)
-	return tonumber(tostring(v or ""):match("%-?%d+%.?%d*") or "") or nDefault;
+	return tonumber(StringManagerGURPS4e.normalizeMinus(tostring(v or "")):match("%-?%d+%.?%d*") or "") or nDefault;
 end
 
 function containsAny(tWords, s)

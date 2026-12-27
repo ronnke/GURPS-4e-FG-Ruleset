@@ -40,10 +40,7 @@ local function loadTables()
 end
 
 local function normalizeInput(s)
-	s = s:gsub("×", "x");
-	for _,sDash in ipairs({ "–", "—", "−" }) do
-		s = s:gsub(sDash, "-");
-	end
+	s = StringManagerGURPS4e.normalizeMinus(s):gsub("×", "x");
 	s = s:gsub("[,&;]", " ");
 	s = s:gsub("[^%a%d%s%(%)%[%]%+%-%./xX%*∞]", "");
 	return StringManager.strip(s);
