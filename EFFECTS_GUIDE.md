@@ -812,7 +812,7 @@ A critical success is free and a critical failure costs the full amount. **Run o
 
 Without a Contest, the opening check selects **Success** or **Failure**. Without an opening check, the sequence follows the success branch. **Always** runs on every outcome. **Manual** runs only when you use the step directly. The acting character makes every Roll. A Contest requires the full sequence.
 
-Choose **Self** or **Targets** separately for each Cost, Gain, Damage or Effect step. Select targets before rolling. The sequence remembers that selection and skips removed combatants. With no targets, a mixed sequence can still apply **Self** steps once to the actor in the CT. Cancelling manual dice entry stops the remaining steps for that use. The GM can clear queued actions with `/cq`.
+Choose **Self** or **Targets** separately for each Cost, Gain, Damage or Effect step. Select targets before rolling. The sequence remembers that selection and skips removed combatants. A sequence with a **Self** step needs its actor in the CT. With no targets, a mixed sequence can still apply **Self** steps once to the actor. Cancelling manual dice entry stops the remaining steps for that use. The GM can clear queued actions with `/cq`.
 
 **Older actions.** A fixed-level Roll keeps its saved score until you select a sheet entry. A Roll saved by name looks for an attribute first, then a unique matching ability. If the name is ambiguous or a linked entry was deleted, use the cog to select the intended entry. Steps without their own recipient inherit the action's older setting.
 

@@ -530,6 +530,23 @@ local function getTargetMode(tAction)
 	return sMode or "none", nodeFirst ~= nil;
 end
 
+-- A step set to Self reaches the actor through its tracker entry
+local function needsCaster(tAction, rSource, sMode)
+	if sMode ~= "contest" then
+		return sMode == "self" or sMode == "mixed";
+	elseif not ActionContest.isEnabled(rSource) then
+		return false;
+	end
+	for _,nodeStep in ipairs(tAction.tSteps) do
+		if DB.getValue(nodeStep, "type", "") ~= "roll" and DB.getValue(nodeStep, "condition", "") ~= "manual"
+				and AbilityActionManager.isConfigured(nodeStep)
+				and AbilityActionManager.getStepTarget(nodeStep, tAction.node) == "self" then
+			return true;
+		end
+	end
+	return false;
+end
+
 function handleBegin(msg, bLocal)
 	if not Session.IsHost or (msg.sUse or "") == "" then
 		return;
@@ -562,7 +579,7 @@ function handleBegin(msg, bLocal)
 			or (sMode == "contest" and (#tPaths ~= 1 or tPaths[1] == sSourceCT))
 			or (#tPaths == 0 and sMode ~= "none" and sMode ~= "mixed")
 			or (sMode == "self" and (#tPaths ~= 1 or tPaths[1] ~= sSourceCT))
-			or (sMode == "mixed" and sSourceCT == "") then
+			or (sSourceCT == "" and needsCaster(tAction, rSource, sMode)) then
 		return;
 	end
 	local tCombatants = {};
@@ -649,8 +666,11 @@ local function beginUse(tAction, rSource, rRoll, bSkipCheck, rTarget)
 			rRoll.bSecret = true;
 		end
 	end
-	if (sMode == "mixed" and ActorManager.getCTNodeName(rSource) == "")
-			or ((sMode == "self" or sMode == "targets") and (tPaths[1] or "") == "") then
+	if ActorManager.getCTNodeName(rSource) == "" and needsCaster(tAction, rSource, sMode) then
+		warn("caster");
+		return;
+	end
+	if sMode == "targets" and (tPaths[1] or "") == "" then
 		warn("target");
 		return;
 	end

@@ -1503,6 +1503,45 @@ do
 		finish("success", "Won; DX: -3; DR: 5", 2)
 		targets, ActorManager.getRecordType = {b}, recordType
 	end
+	do
+		local steps, tracker = spellAction.gurpsactions, pc.ct
+		pc.ct = ""
+		spellAction.gurpsactions = {contest,
+			{path="id-2", type="cost", expression="5 fp", condition="success", seqtarget="self"},
+			{path="id-3", type="effect", expression="Hexed", condition="success"}}
+		for _,host in ipairs({true, false}) do
+			Session.IsHost, Session.UserName = host, host and "GM" or "Pat"
+			local count = #warnings
+			seq.start(spellAction, a)
+			Session.IsHost, Session.UserName = true, "GM"
+			flush()
+			assert(#thrown == 0, "a contest started although its Self Cost cannot reach the actor")
+			assert(#warnings == count + 1 and warnings[#warnings] == "gurps_sequence_caster")
+			idle()
+		end
+		local dropped = AbilityActionManager.getCheck(spell)
+		dropped.bGurpsSheetRoll = true
+		ActionsManager.actionDirect(pc, "ability", {dropped}, {{a}})
+		assert(warnings[#warnings] == "gurps_sequence_caster" and not step("ability", pc, 8).roll.sGurpsUse)
+		flush()
+		idle()
+		contestOptions.scope = "off"
+		seq.start(spellAction, a)
+		step("ability", pc, 8)
+		flush()
+		idle()
+		contestOptions.scope = "all"
+		spellAction.gurpsactions[2].condition = "manual"
+		seq.start(spellAction, a)
+		step("ability", pc, 8)
+		flush()
+		oppose(10)
+		assert(step("effect", pc).targets[1] == a)
+		flush()
+		idle()
+		spellAction.gurpsactions, pc.ct = steps, tracker
+		print("PASS a contest with Self steps needs its actor in the tracker only while it is resolved automatically")
+	end
 	EffectQueryManagerGURPS4e.getEffectComps = function(actor, tag)
 		if actor == a and tag == "WILL" then return {{bDisabled=true}} end
 		return {}
