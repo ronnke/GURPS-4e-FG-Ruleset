@@ -108,30 +108,23 @@ function incrementCounters(rActor, sExpiration)
 
 	local nPosition = DB.getValue(nodeCT, "initresult", 0);
 	local sPathCT = DB.getPath(nodeCT);
-	local bRoundTurn = nil;
-	local function isRoundTurn()
-		if bRoundTurn == nil then
-			if sExpiration == EffectManagerGURPS4e.EXPIRATION_INCSTART then
-				bRoundTurn = (nPosition == 1);
-			else
-				local nLast = 0;
-				for _,v in pairs(CombatManager.getCombatantNodes()) do
-					nLast = math.max(nLast, DB.getValue(v, "initresult", 0));
-				end
-				bRoundTurn = (nPosition == nLast);
-			end
+	-- The position that starts or ends the round
+	local nRoundPosition = 1;
+	if sExpiration == EffectManagerGURPS4e.EXPIRATION_INCEND then
+		nRoundPosition = 0;
+		for _,v in pairs(CombatManager.getCombatantNodes()) do
+			nRoundPosition = math.max(nRoundPosition, DB.getValue(v, "initresult", 0));
 		end
-		return bRoundTurn;
 	end
 	CombatManager.callForEachGlobalEffect(function(nodeEffect)
 		if EffectDurationManager.isActiveCounter(nodeEffect, sExpiration) and
-				EffectDurationManager.isGlobalCounterTurn(nodeEffect, sPathCT, nPosition, isRoundTurn) then
+				EffectDurationManager.isGlobalCounterTurn(nodeEffect, sPathCT, nPosition, nRoundPosition) then
 			EffectDurationManager.incrementCounter(nodeEffect);
 		end
 	end);
 end
 
-function isGlobalCounterTurn(nodeEffect, sPathCT, nPosition, fnIsRoundTurn)
+function isGlobalCounterTurn(nodeEffect, sPathCT, nPosition, nRoundPosition)
 	if EffectVarManager.getEffectVarFromNode(nodeEffect, "sInitSource", "") == "turn" then
 		return (EffectVarManager.getEffectVarFromNode(nodeEffect, "nInit", 0) == nPosition);
 	end
@@ -140,7 +133,7 @@ function isGlobalCounterTurn(nodeEffect, sPathCT, nPosition, fnIsRoundTurn)
 	if nodeSourceCT then
 		return (DB.getPath(nodeSourceCT) == sPathCT);
 	end
-	return fnIsRoundTurn();
+	return (nPosition == nRoundPosition);
 end
 
 function isActiveCounter(nodeEffect, sExpiration)
@@ -158,9 +151,6 @@ end
 --
 
 function setupNoTickUnits(rEffect)
-	if not rEffect then
-		return false;
-	end
 	local sExpiration = rEffect.sUnits;
 	if sExpiration ~= EffectManagerGURPS4e.EXPIRATION_HOUR and sExpiration ~= EffectManagerGURPS4e.EXPIRATION_DAY then
 		return false;
