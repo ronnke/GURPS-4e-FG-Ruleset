@@ -364,6 +364,8 @@ end
 local function updateSavedRoll(rRoll)
 	if rRoll.sType == "melee" or rRoll.sType == "ranged" then
 		ActionsManagerGURPS4e.updateAttackRoll(rRoll);
+	elseif rRoll.sType == "damage" then
+		ActionDamage.updateOldRoll(rRoll);
 	end
 end
 

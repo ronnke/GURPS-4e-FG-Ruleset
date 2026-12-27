@@ -531,6 +531,17 @@ function buildDamageRoll(rActor, sWeapon, sMode, sDamage, bHalfDamage, sAttackTy
 	end
 end
 
+-- v3.19.2 saved the adds and the halving only in the dice formula
+function updateOldRoll(rRoll)
+	if rRoll.nDamageMod or rRoll.bDiceFormula or not rRoll.sDamage then
+		return;
+	end
+	local rCurrent = ActionDamage.buildDamageRoll(nil, rRoll.sWeapon, rRoll.sMode, rRoll.sDamage, rRoll.sDesc == "[HALF DAMAGE]");
+	for sField,vValue in pairs(rCurrent or {}) do
+		rRoll[sField] = vValue;
+	end
+end
+
 function getRolls(rActor, sWeapon, sMode, sDamage, bHalfDamage, sNode)
 	local sAttackType = "";
 	local nWeaponST;

@@ -3088,6 +3088,28 @@ do
 		end
 	end)
 
+	case("a damage hotkey saved by v3.19.2 rolls the same as the damage button", function()
+		local _, _, thrown = landing()
+		ActionDamage.onInit()
+		local function describe()
+			local roll = thrown()[2]
+			return string.format("%d dice, formula %s, %+d%s, %s", #roll.aDice, roll.aDice.expr or "none", roll.nMod,
+				roll.bHalfDamage and " halved" or "", tostring(roll.sDamageType))
+		end
+		for damage,formula in pairs({["2d+4 cut"]="2d6+4", ["1d-1(2) imp"]="1d6-1", ["(2d+1)x3 cr"]="(2d6+1)*3", ["3 burn"]="3"}) do
+			for _,half in ipairs({false, true}) do
+				ActionDamage.performRoll(nil, pc, "Broadsword", "Swing", damage, half)
+				local expected = describe()
+				local expr = half and "(" .. formula .. ")/2" or formula
+				for _,dice in ipairs({{expr=expr}, {"d6", "d6", expr=expr}}) do
+					hotkey({sType="damage", sDesc=half and "[HALF DAMAGE]" or "[DAMAGE]", aDice=dice, nMod=0, sWeapon="Broadsword", sMode="Swing", sDamage=damage})()
+					local got = describe()
+					assert(got == expected, expr .. ": " .. got .. ", not " .. expected)
+				end
+			end
+		end
+	end)
+
 	case("a disabled roll never announces a hidden combatant to players", function()
 		landing()
 		setScope("off")

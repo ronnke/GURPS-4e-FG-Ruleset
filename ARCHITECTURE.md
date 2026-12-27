@@ -264,7 +264,7 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 - Start a sequence only when a sheet roll is dispatched. A drag can be cancelled, previewed or saved as a hotkey. The Run button's drag carries only the action's path in `sGurpsRun`, and the drop calls `AbilitySequenceManager.start`.
 - Only simple values survive a dice throw or a trip through the dice tower. The tower also drops targets, so `bGurpsSelf` marks the rolls of a Self step. It applies wherever the roll has no target of its own, as in chat or on the hotkey bar.
 - A saved roll can carry data from an earlier sequence. A new manual roll must ignore it.
-- No migration reaches a hotkey. `ActionsManagerGURPS4e.onPostDecodeRoll` reads the weapon of a saved attack again. Fill in any new field that a roll needs there too.
+- No migration reaches a hotkey. `ActionsManagerGURPS4e.onPostDecodeRoll` reads the weapon of a saved attack again and rebuilds a damage roll from v3.19.2. Fill in any new field that a roll needs there too.
 - A suppressed roll never reports completion. Remove it from the step's targets first.
 - CoreRPG advances the queue on any completion while its tracking list is empty, so one completion is tracked against the caster.
 - CoreRPG keys its queue by character sheet. Look up the caster's tracker entry again before each queued use.
