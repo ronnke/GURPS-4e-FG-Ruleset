@@ -125,10 +125,10 @@ def check_defense_buttons(row, buttons):
     gap, width = 8, 90
     assert row.get("width") == "0" and row.find("left").get("anchor") == "center"
     assert int(row.find("left").get("offset")) + gap == -(3 * width + 2 * gap) // 2
-    for button in buttons:
-        anchor = button.find("anchored")
-        assert anchor.get("to") == "defense_row" and anchor.find("top") is not None, button.get("name")
-        assert anchor.find("left").attrib == {"anchor": "right", "relation": "relative", "offset": str(gap)}
+    assert all(button.find("anchored") is None for button in buttons), "The buttons use the anchor of their template"
+    anchor = ET.fromstring(files["ct/ct_entry_defense.xml"]).find("template[@name='button_ct_prompt_defense']//anchored")
+    assert anchor.get("to") == "defense_row" and anchor.get("width") == str(width) and anchor.find("top") is not None
+    assert anchor.find("left").attrib == {"anchor": "right", "relation": "relative", "offset": str(gap)}
 
 
 def load_suite(suite, repeat=False):

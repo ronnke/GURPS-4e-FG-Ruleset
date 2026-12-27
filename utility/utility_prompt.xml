@@ -112,26 +112,14 @@
 				<disabled />
 			</genericcontrol>
 			<button_ct_prompt_defense name="dodge">
-				<anchored to="defense_row">
-					<top />
-					<left anchor="right" relation="relative" offset="8" />
-				</anchored>
 				<labelres>ct_label_dodge</labelres>
 				<invisible />
 			</button_ct_prompt_defense>
 			<button_ct_prompt_defense name="parry">
-				<anchored to="defense_row">
-					<top />
-					<left anchor="right" relation="relative" offset="8" />
-				</anchored>
 				<labelres>ct_label_parry</labelres>
 				<invisible />
 			</button_ct_prompt_defense>
 			<button_ct_prompt_defense name="block">
-				<anchored to="defense_row">
-					<top />
-					<left anchor="right" relation="relative" offset="8" />
-				</anchored>
 				<labelres>ct_label_block</labelres>
 				<invisible />
 			</button_ct_prompt_defense>

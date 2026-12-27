@@ -15,7 +15,10 @@
 
 	<template name="button_ct_prompt_defense">
 		<button_ct_damage_action>
-			<anchored width="90" />
+			<anchored to="defense_row" width="90">
+				<top />
+				<left anchor="right" relation="relative" offset="8" />
+			</anchored>
 			<icon normal="button_action_roll90" pressed="button_action_roll90_down" />
 			<script>
 				function onButtonPress()
@@ -92,24 +95,12 @@
 				<disabled />
 			</genericcontrol>
 			<button_ct_prompt_defense name="dodge">
-				<anchored to="defense_row">
-					<top />
-					<left anchor="right" relation="relative" offset="8" />
-				</anchored>
 				<labelres>ct_label_dodge</labelres>
 			</button_ct_prompt_defense>
 			<button_ct_prompt_defense name="parry">
-				<anchored to="defense_row">
-					<top />
-					<left anchor="right" relation="relative" offset="8" />
-				</anchored>
 				<labelres>ct_label_parry</labelres>
 			</button_ct_prompt_defense>
 			<button_ct_prompt_defense name="block">
-				<anchored to="defense_row">
-					<top />
-					<left anchor="right" relation="relative" offset="8" />
-				</anchored>
 				<labelres>ct_label_block</labelres>
 			</button_ct_prompt_defense>
 
