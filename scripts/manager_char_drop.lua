@@ -30,6 +30,10 @@ function handleDrop(nodeActor, draginfo, sDestination)
 		end
 		return;
 	end
+	-- The Combat tab of an NPC takes the drops on its sections
+	if not ActorManager.isPC(nodeActor) then
+		return;
+	end
 	local _, sRecord = draginfo.getShortcutData();
 	local sCombatCheck = _tCombatChecks[sDestination];
 	if (sDestination == "combat" and matchesAny(sRecord, _tCombatChecks)) or

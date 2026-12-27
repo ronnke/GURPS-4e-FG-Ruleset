@@ -660,6 +660,34 @@ do
 	print("PASS a Size Modifier written with a printed minus sign or dash is negative")
 end
 
+do
+	local knight = newCharacter()
+	local orc = fill(DB.createChild(DB.createNode("npc")), {name="Orc", ["attributes.strength"]=12})
+	-- CoreRPG takes the drop of any item, but adds it only to a record with an inventory
+	ItemManager.handleAnyDrop = function(actor, drag)
+		if ActorManager.isPC(actor) then
+			CharCombatManager.addItem(actor, drag.getDatabaseNode(), true)
+		end
+		return true
+	end
+	for section,item in pairs({
+		melee = {type="Melee Weapon", list="meleecombatlist"}, ranged = {type="Ranged Weapon", list="rangedcombatlist"}, defense = {type="Defense", list="defenseslist"},
+	}) do
+		local record = fill(DB.createChild(DB.createNode("item")), {name=section, type=item.type, damage="1d cut"})
+		local drag = {
+			isType = function(kind) return kind == "shortcut" end,
+			getDatabaseNode = function() return record end, getShortcutData = function() return "item", DB.getPath(record) end,
+		}
+		assert(CharDropManager.handleDrop(knight, drag, section))
+		-- The NPC's tab gets the drop only if its section does not take it
+		assert(CharDropManager.handleDrop(orc, drag, section) or CharDropManager.handleNPCDrop(orc, drag, "combat", false))
+		for _,actor in ipairs({knight, orc}) do
+			assert(DB.getChildCount(actor, "combat." .. item.list) == 1, DB.getValue(actor, "name") .. " did not get the " .. section .. " item")
+		end
+	end
+	print("PASS an item dropped on its own section of the Combat tab is added to a PC and to an NPC")
+end
+
 --
 -- Shock
 --
