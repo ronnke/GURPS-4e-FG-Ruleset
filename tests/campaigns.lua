@@ -1179,6 +1179,20 @@ case("equal Basic Speeds go by the DX and name on the character sheet", function
 	expectOrder(carl, bert, anna, archer)
 end)
 
+WindowManagerGURPS4e.showPendingAction = noop
+local ogre = add("npc", {name="Ogre", ["attributes.hitpoints"]=20, ["attributes.strength"]=20, ["attributes.fatiguepoints"]=11, ["combat.dr"]="0"})
+local function queue(target, total, types)
+	return InjuryManager.queueDamageEntry(nil, ActorManager.resolveActor(target), {nTotal=total, sDamageType=types})
+end
+for _,case in ipairs({{0, "cr inc", 1}, {-1, "cr inc", 1}, {0, "cut inc", 2}, {0, "cr"}}) do
+	fill(ogre, {injury=0})
+	local entry = queue(ogre, case[1], case[2])
+	assert((entry ~= nil) == (case[3] ~= nil), case[1] .. " " .. case[2] .. (entry and " was queued" or " was dropped"))
+	if entry then InjuryManager.applyDamageEntry(entry) end
+	expect(ogre, {injury=case[3] or 0})
+end
+print("PASS an incendiary hit that rolls no damage still waits with its burning point (B433)")
+
 --
 -- Campaigns saved by older versions
 --

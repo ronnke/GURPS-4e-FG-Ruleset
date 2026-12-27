@@ -1077,7 +1077,7 @@ function queueDamageEntry(rSource, rTarget, rRoll)
 	end
 
 	local nTotal = DamageManager.limitDamage(rRoll.nTotal or 0, rRoll.sDamageType);
-	if nTotal <= 0 then
+	if (nTotal <= 0) and not isIncendiary(rRoll.sDamageType) then
 		return;
 	end
 

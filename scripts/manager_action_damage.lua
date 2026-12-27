@@ -391,7 +391,6 @@ end
 
 local function outputDamageMessage(rSource, rTarget, rRoll, tAdjusted)
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
-	rMessage.nTotal = rRoll.nTotal;
 
 	if rSource then
 		local nShownMod = (tonumber(rRoll.nMod) or 0) - (tonumber(rRoll.nDamageMod) or 0);
@@ -414,9 +413,9 @@ local function outputDamageMessage(rSource, rTarget, rRoll, tAdjusted)
 	end
 
 	local nLimited, sLimit = DamageManager.limitDamage(rRoll.nTotal, rRoll.sDamageType);
+	rMessage.nTotal = nLimited;
 	if sLimit then
 		rMessage.text = rMessage.text .. "\n" .. sLimit;
-		rMessage.nTotal = nLimited;
 	end
 
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);

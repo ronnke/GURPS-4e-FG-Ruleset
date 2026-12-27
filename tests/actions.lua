@@ -61,6 +61,7 @@ do
 		assert(text == expected, text)
 	end
 	assert(select(2, DamageManager.limitDamage(0, "cr")) == "[NO DAMAGE]")
+	assert(DamageManager.limitDamage(0, "cr inc") == 0 and select(2, DamageManager.limitDamage(0, "cr inc")) == nil)
 	assert(select(2, DamageManager.limitDamage(0, "cut")) == "[MINIMUM 1 DAMAGE]")
 	actions.createActionMessage, actions.total, RollPresentationManager.presentRoll = create, total, present
 	RollPresentationManager.getAttackResult, DefenseQueueManager.outputAttackResult = result, output

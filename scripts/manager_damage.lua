@@ -138,7 +138,9 @@ end
 
 function limitDamage(nTotal, sDamageType)
 	if (nTotal <= 0) and StringManagerGURPS4e.containsAny({ "cr" }, sDamageType or "") then
-		return 0, Interface.getString("damage_result_none");
+		-- An incendiary hit still has its burning point (B433)
+		local bIncendiary = StringManagerGURPS4e.containsAny({ "inc" }, sDamageType);
+		return 0, not bIncendiary and Interface.getString("damage_result_none") or nil;
 	elseif nTotal < 1 then
 		return 1, Interface.getString("damage_result_minimum");
 	end
