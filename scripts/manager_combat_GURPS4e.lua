@@ -474,7 +474,7 @@ function onRandomInitOptionChanged()
 		return;
 	end
 	withTurnOrderSyncPaused(CombatManager.callForEachCombatant, function(nodeCT)
-		CharManager.setValueIfChanged(nodeCT, "speed", "number", ActorManagerGURPS4e.getCombatantBasicSpeed(nodeCT));
+		CharManager.setValueIfChanged(nodeCT, "speed", "number", getResetSpeed(nodeCT));
 	end);
 	CombatManagerGURPS4e.syncTurnOrder(false);
 end

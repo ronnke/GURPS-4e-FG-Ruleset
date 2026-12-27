@@ -815,6 +815,34 @@ case("deleting a combatant leaves none of its waiting rolls in the campaign", fu
 end)
 
 --
+-- Turn order, effect timing and copies in a tracker with an Archer, an Orc and a Troll, in that order
+--
+
+local function newTracker()
+	newDatabase()
+	load(dataVersion)
+	local quiet = setmetatable({}, {__index = function() return function() end end})
+	ChatIdentityManager, ChatManager, Comm, TableManager, TargetingManager = quiet, quiet, quiet, quiet, quiet
+	User = {getActiveUsers = function() return {} end}
+	Token = {getToken = function() end, addEventHandler = function() end}
+	local function npc(name, speed)
+		return (add("npc", {
+			name=name, ["attributes.health"]=10, ["attributes.hitpoints"]=10, ["attributes.fatiguepoints"]=10,
+			["attributes.basicspeed"]=speed, ["attributes.move"]="5",
+		}))
+	end
+	return npc("Archer", "7"), npc("Orc", "6"), npc("Troll", "5"), npc
+end
+
+case("switching the random turn order off keeps a Speed that no Basic Speed can replace", function()
+	newTracker()
+	local van = add("vehicle", {name="Van", sthp="75"})
+	DB.setValue(van, "speed", "number", 6.5)
+	CombatManagerGURPS4e.onRandomInitOptionChanged()
+	expect(van, {speed=6.5})
+end)
+
+--
 -- Campaigns saved by older versions
 --
 
