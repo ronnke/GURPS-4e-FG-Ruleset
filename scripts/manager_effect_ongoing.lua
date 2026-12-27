@@ -124,15 +124,26 @@ function registerTimings()
 	end;
 end
 
+local function hasTiming(tEffectData, sTiming)
+	for _,tCompData in ipairs(EffectManager.parseEffectComps(tEffectData)) do
+		if tCompData.sTiming == sTiming then
+			return true;
+		end
+	end
+	return false;
+end
+
+-- Most effects have no such part, so their conditions need no check
 local function getDueParts(rActor, nodeEffect, sTiming, rTarget)
 	local tParts = {};
-	if not rActor or (DB.getValue(nodeEffect, "isactive", 0) == 0) then
+	local tEffectData = EffectIndexManager.getEffectData(nodeEffect);
+	if not rActor or not hasTiming(tEffectData, sTiming) or (DB.getValue(nodeEffect, "isactive", 0) == 0) then
 		return tParts;
 	end
 	local tCheckData = { rActor = rActor, rTarget = rTarget };
 	for _,tCompData in ipairs(EffectQueryManager.getActiveEffectCompsData(rActor, nodeEffect, tCheckData)) do
 		if (tCompData.sTiming == sTiming) and not tCompData.bUnresolved and
-				EffectQueryManagerGURPS4e.checkPartCondition(tCompData, EffectIndexManager.getEffectData(nodeEffect), tCheckData) then
+				EffectQueryManagerGURPS4e.checkPartCondition(tCompData, tEffectData, tCheckData) then
 			table.insert(tParts, tCompData);
 		end
 	end
