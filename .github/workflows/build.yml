@@ -1,0 +1,26 @@
+name: Build GURPS.pak
+
+on:
+  push:
+    branches: [Ronnke, Master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The test suite needs CoreRPG.pak, which cannot be redistributed. Run it locally before a release.
+      - name: Build package
+        run: python3 tests/build.py --skip-tests
+
+      - name: Upload GURPS.pak
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/release-*/GURPS.pak
+          archive: false
+          if-no-files-found: error

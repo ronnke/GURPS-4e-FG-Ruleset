@@ -25,6 +25,8 @@ The presentation tests inject chat failures, verify that resolution continues, a
 
 Run `python tests/build.py` after committing the reviewed changes. The script archives the runtime files and licences from HEAD into `build/release-<commit>/GURPS.pak`. It checks the archive against the commit and runs the suite using the packaged runtime. To retest a package, use `python tests/run.py --package <path>`. The installed ruleset is left in place.
 
+`.github/workflows/build.yml` builds the same package on GitHub after each push to `Ronnke` or `Master`. To download it, open the run under **Actions** and choose **GURPS.pak** under **Artifacts**. GitHub has no copy of `CoreRPG.pak`, which cannot be redistributed, so that build uses `--skip-tests` and checks only the archive. Run the full build locally before a release.
+
 The automated queue tests cover 30 combinations of caster identity, roll completion and self targeting. They check the recipient, effect filter, resource balance and queue state after each use.
 
 Run `python tests/run.py --stress` to repeat those combinations 100 times and exercise 20,000 simulated injury requests with wrong-owner and duplicate replies, plus 10,000 damage cycles. Each suite keeps its Lua state between iterations. Combine this with `--package <path>` to check a release archive.

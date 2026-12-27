@@ -1,4 +1,5 @@
 """Create and verify a release package from committed Git files."""
+import argparse
 import hashlib
 import io
 from pathlib import Path
@@ -15,7 +16,7 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
 
-def build():
+def build(skip_tests=False):
     commit = git("rev-parse", "HEAD").decode().strip()
     paths = (*ROOT_FILES, *RUNTIME_DIRS)
     data = git("archive", "--format=zip", commit, "--", *paths)
@@ -40,10 +41,13 @@ def build():
         with path.open("xb") as output:
             output.write(data)
 
-    subprocess.run([sys.executable, "tests/run.py", "--package", str(path)], cwd=ROOT, check=True)
-    print(f"Verified {len(names)} files from {commit} in {path}")
+    if not skip_tests:
+        subprocess.run([sys.executable, "tests/run.py", "--package", str(path)], cwd=ROOT, check=True)
+    print(f"{'Built' if skip_tests else 'Verified'} {len(names)} files from {commit} in {path}")
     print(f"SHA256 {hashlib.sha256(path.read_bytes()).hexdigest()}")
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--skip-tests", action="store_true", help="Build where CoreRPG.pak is not available")
+    build(parser.parse_args().skip_tests)
