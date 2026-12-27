@@ -14,6 +14,7 @@ end
 local _tRangeSteps = { 2, 3, 5, 7, 10, 15 };
 
 local _tYardsPerUnit = {
+	[""] = 1,
 	["ft"] = 1/3,
 	["yd"] = 1,
 	["mi"] = 1760,
@@ -62,7 +63,11 @@ function applyRangeModifier(rSource, rTarget, rRoll)
 	end
 
 	local _, sUnits = TokenManager.getImageGridUnits(ActorManager.getToken(rSource));
-	local nPenalty = ActionRanged.getRangePenalty(nRange * (ActionRanged.getYardsPerUnit(sUnits) or 1));
+	local nYardsPerUnit = ActionRanged.getYardsPerUnit(sUnits);
+	if not nYardsPerUnit then
+		return;
+	end
+	local nPenalty = ActionRanged.getRangePenalty(nRange * nYardsPerUnit);
 	if nPenalty ~= 0 then
 		rRoll.nMod = (rRoll.nMod or 0) + nPenalty;
 		rRoll.sDesc = string.format("%s(%+d)", rRoll.sDesc or "", nPenalty);

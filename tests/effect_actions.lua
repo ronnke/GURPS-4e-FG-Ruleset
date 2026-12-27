@@ -1109,6 +1109,23 @@ case("NAME reads its text as plain text", function()
 	assert(check(hero, "6,Half-Orc") and not check(hero, "6,Half-Elf"))
 end)
 
+case("map pointers and automatic range penalties read the map's units the same way", function()
+	reset()
+	local pointer = placeTokens({actor=hero, x=0, space=1}, {actor=foe, x=6, space=1})
+	OptionsManager.getOption = function() return "on" end
+	-- Map units and the penalty at 6 of them (B550). Space units have none, and a map without units is in yards.
+	for _,row in ipairs({{"yd", -3}, {"", -3}, {"ft", 0}, {"mi", -23}, {"AU"}, {"ly"}, {"pc"}}) do
+		local units, penalty = unpack(row)
+		Image.getDistanceSuffix = function() return units end
+		mapImage.getDistanceSuffix = Image.getDistanceSuffix
+		local text = pointer("arrow", 0, 6)
+		assert(text == "6" .. units .. (penalty and string.format(" (%d)", penalty) or ""), text)
+		local roll = {nMod=0, sDesc="Bow"}
+		ActionRanged.applyRangeModifier(hero, foe, roll)
+		assert(roll.nMod == (penalty or 0), string.format("6 %s gave the roll %+d", units, roll.nMod))
+	end
+end)
+
 case("range between heights uses the straight distance, and range penalties follow B407", function()
 	reset()
 	-- B407: a target 40 yards away and 10 yards above counts as 50 yards, and 35 yards when it is 10 yards below.
