@@ -1467,10 +1467,10 @@ case("an effect hotkey saved by v3.19.2 adds the effect under its own name and w
 	end
 end)
 
-case("an NPC from a file or a module of an older data version is converted", function()
+case("an NPC from a file and the NPCs and effects of a module from an older data version are converted", function()
 	local module = "Old Monsters"
 	DB.getRoot = function(name) return name == module and DB.createNode("module") end
-	RecordDataManager.getDataPaths = function(kind) return kind == "npc" and {"npc", "reference.npcs"} end
+	RecordDataManager.getDataPaths = function(kind) return ({npc={"npc", "reference.npcs"}, effect={"effects"}})[kind] end
 	for version = OLDEST, NEWEST - 1 do
 		newDatabase()
 		for id,rows in pairs(history) do
@@ -1478,6 +1478,8 @@ case("an NPC from a file or a module of an older data version is converted", fun
 				store(id, rows, version)
 				store("module." .. id, rows, version)
 				store("module.reference." .. id:gsub("npc", "npcs"), rows, version)
+			elseif id:match("^effects") then
+				store("module." .. id, rows, version)
 			end
 		end
 		DB.getImportRulesetVersion = function() return nil, nil, {GURPS = version} end
@@ -1489,6 +1491,8 @@ case("an NPC from a file or a module of an older data version is converted", fun
 				expectConverted(id, rows, version)
 				expectConverted("module." .. id, rows, version)
 				expectConverted("module.reference." .. id:gsub("npc", "npcs"), rows, version)
+			elseif id:match("^effects") then
+				expectConverted("module." .. id, rows, version)
 			end
 		end
 	end

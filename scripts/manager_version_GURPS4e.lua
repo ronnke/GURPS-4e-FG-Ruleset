@@ -17,7 +17,7 @@ local function getMigrations()
 		{ nVersion = 8, fnChar = VersionManagerGURPS4e.migrateChar8 },
 		{ nVersion = 9, fnChar = VersionManagerGURPS4e.migrateChar9 },
 		{ nVersion = 10, fnChar = VersionManagerGURPS4e.migrateChar10 },
-		{ nVersion = 11, fnCampaign = VersionManagerGURPS4e.convertEffects11 },
+		{ nVersion = 11, fnEffect = VersionManagerGURPS4e.migrateEffect11, fnCampaign = VersionManagerGURPS4e.migrateCombatEffects11 },
 		{ nVersion = 12, fnChar = VersionManagerGURPS4e.migrateChar12, fnCampaign = VersionManagerGURPS4e.migrateCombatants12 },
 		{ nVersion = 13, fnNPC = VersionManagerGURPS4e.migrateNPC13, fnCampaign = VersionManagerGURPS4e.migrateCombatants13 },
 	};
@@ -77,6 +77,14 @@ end
 -- Migration dispatch
 --
 
+local function updateRecord(node, sMigration, nVersion)
+	for _,tMigration in ipairs(getMigrations()) do
+		if tMigration[sMigration] and (nVersion or 0) < tMigration.nVersion then
+			tMigration[sMigration](node);
+		end
+	end
+end
+
 local function importChar(nodePC, nVersion)
 	VersionManagerGURPS4e.updateChar(nodePC, nVersion);
 	if Session.IsHost then
@@ -100,7 +108,7 @@ function onImport(node)
 	if UtilityManager.isPathMatch(DB.getPath(node), "charsheet.*") then
 		VersionManagerGURPS4e.onCharImport(node);
 	elseif UtilityManager.isPathMatch(DB.getPath(node), "npc.*") then
-		VersionManagerGURPS4e.updateNPC(node, getImportVersion());
+		updateRecord(node, "fnNPC", getImportVersion());
 	end
 end
 
@@ -111,9 +119,11 @@ function onModuleLoad(sModule)
 	if not isOutdated(nVersion) or not nodeRoot then
 		return;
 	end
-	for _,sPath in ipairs(RecordDataManager.getDataPaths("npc")) do
-		for _,nodeNPC in ipairs(DB.getChildList(nodeRoot, sPath)) do
-			VersionManagerGURPS4e.updateNPC(nodeNPC, nVersion);
+	for sRecordType,sMigration in pairs({ npc = "fnNPC", effect = "fnEffect" }) do
+		for _,sPath in ipairs(RecordDataManager.getDataPaths(sRecordType)) do
+			for _,node in ipairs(DB.getChildList(nodeRoot, sPath)) do
+				updateRecord(node, sMigration, nVersion);
+			end
 		end
 	end
 end
@@ -124,19 +134,7 @@ function updateChar(nodePC, nVersion)
 			or DB.getChild(nodePC, "attributes.move")) then
 		nVersion = 4;
 	end
-	for _,tMigration in ipairs(getMigrations()) do
-		if tMigration.fnChar and nVersion < tMigration.nVersion then
-			tMigration.fnChar(nodePC);
-		end
-	end
-end
-
-function updateNPC(nodeNPC, nVersion)
-	for _,tMigration in ipairs(getMigrations()) do
-		if tMigration.fnNPC and (nVersion or 0) < tMigration.nVersion then
-			tMigration.fnNPC(nodeNPC);
-		end
-	end
+	updateRecord(nodePC, "fnChar", nVersion);
 end
 
 function updateCampaign()
@@ -152,14 +150,10 @@ function updateCampaign()
 	_tTabletopMigrations = {};
 	for _,tMigration in ipairs(getMigrations()) do
 		if nVersion < tMigration.nVersion then
-			if tMigration.fnChar then
-				for _,nodeChar in ipairs(DB.getChildList("charsheet")) do
-					tMigration.fnChar(nodeChar);
-				end
-			end
-			if tMigration.fnNPC then
-				for _,nodeNPC in ipairs(DB.getChildList("npc")) do
-					tMigration.fnNPC(nodeNPC);
+			for sPath,sMigration in pairs({ charsheet = "fnChar", npc = "fnNPC", effects = "fnEffect" }) do
+				local fnRecord = tMigration[sMigration];
+				for _,node in ipairs(fnRecord and DB.getChildList(sPath) or {}) do
+					fnRecord(node);
 				end
 			end
 			if tMigration.fnCampaign then
@@ -635,25 +629,48 @@ end
 -- Effect migrations
 --
 
-function convertEffects11()
-	local tLegacyUnitSeconds = { ["sec"] = 1, ["min"] = 60 };
-	local tLegacyUnitNoTick = { ["hr"] = EffectManagerGURPS4e.EXPIRATION_HOUR, ["day"] = EffectManagerGURPS4e.EXPIRATION_DAY };
+-- A duration without a unit never counted down
+local function migratePermanentEffect11(nodeEffect)
+	local sExpiration = DB.getValue(nodeEffect, "expiration", "");
+	local bHasUnit = (sExpiration ~= "") or (DB.getValue(nodeEffect, "unit", "") ~= "");
+	if bHasUnit and (DB.getValue(nodeEffect, "duration", 0) ~= 0) then
+		return;
+	end
+	if not EffectDurationManager.isCountDownExpiration(sExpiration) then
+		return;
+	end
+	DB.setValue(nodeEffect, "duration", "number", 0);
+	DB.setValue(nodeEffect, "expiration", "string", EffectManagerGURPS4e.EXPIRATION_PERM);
+	DB.deleteChild(nodeEffect, "unit");
+end
+
+function migrateEffect11(nodeEffect)
 	local tLegacyUnitCoreRPG = { ["hr"] = "hour", ["day"] = "day" };
 
-	-- A duration without a unit never counted down
-	local function migratePermanentEffect(nodeEffect)
-		local sExpiration = DB.getValue(nodeEffect, "expiration", "");
-		local bHasUnit = (sExpiration ~= "") or (DB.getValue(nodeEffect, "unit", "") ~= "");
-		if bHasUnit and (DB.getValue(nodeEffect, "duration", 0) ~= 0) then
-			return;
-		end
-		if not EffectDurationManager.isCountDownExpiration(sExpiration) then
-			return;
-		end
-		DB.setValue(nodeEffect, "duration", "number", 0);
-		DB.setValue(nodeEffect, "expiration", "string", EffectManagerGURPS4e.EXPIRATION_PERM);
-		DB.deleteChild(nodeEffect, "unit");
+	local sUnits = DB.getValue(nodeEffect, "units", "");
+	if sUnits == "" then
+		sUnits = DB.getValue(nodeEffect, "unit", "");
 	end
+	if sUnits == "sec+" then
+		DB.setValue(nodeEffect, "expiration", "string", EffectManagerGURPS4e.EXPIRATION_INCEND);
+		DB.setValue(nodeEffect, "unit", "string", "");
+	elseif sUnits == "sec" then
+		DB.setValue(nodeEffect, "expiration", "string", EffectManagerGURPS4e.EXPIRATION_DECEND);
+		DB.setValue(nodeEffect, "unit", "string", "");
+	elseif sUnits == "min" then
+		DB.setValue(nodeEffect, "expiration", "string", EffectManagerGURPS4e.EXPIRATION_DECEND);
+		DB.setValue(nodeEffect, "unit", "string", "minute");
+	elseif tLegacyUnitCoreRPG[sUnits] then
+		DB.setValue(nodeEffect, "unit", "string", tLegacyUnitCoreRPG[sUnits]);
+	end
+	DB.deleteChild(nodeEffect, "units");
+	DB.deleteChild(nodeEffect, "status");
+	migratePermanentEffect11(nodeEffect);
+end
+
+function migrateCombatEffects11()
+	local tLegacyUnitSeconds = { ["sec"] = 1, ["min"] = 60 };
+	local tLegacyUnitNoTick = { ["hr"] = EffectManagerGURPS4e.EXPIRATION_HOUR, ["day"] = EffectManagerGURPS4e.EXPIRATION_DAY };
 
 	local function migrateCombatEffect(nodeEffect)
 		local sUnits = DB.getValue(nodeEffect, "units", "");
@@ -668,29 +685,7 @@ function convertEffects11()
 		end
 		DB.deleteChild(nodeEffect, "units");
 		DB.deleteChild(nodeEffect, "status");
-		migratePermanentEffect(nodeEffect);
-	end
-
-	local function migrateLibraryEffect(nodeEffect)
-		local sUnits = DB.getValue(nodeEffect, "units", "");
-		if sUnits == "" then
-			sUnits = DB.getValue(nodeEffect, "unit", "");
-		end
-		if sUnits == "sec+" then
-			DB.setValue(nodeEffect, "expiration", "string", EffectManagerGURPS4e.EXPIRATION_INCEND);
-			DB.setValue(nodeEffect, "unit", "string", "");
-		elseif sUnits == "sec" then
-			DB.setValue(nodeEffect, "expiration", "string", EffectManagerGURPS4e.EXPIRATION_DECEND);
-			DB.setValue(nodeEffect, "unit", "string", "");
-		elseif sUnits == "min" then
-			DB.setValue(nodeEffect, "expiration", "string", EffectManagerGURPS4e.EXPIRATION_DECEND);
-			DB.setValue(nodeEffect, "unit", "string", "minute");
-		elseif tLegacyUnitCoreRPG[sUnits] then
-			DB.setValue(nodeEffect, "unit", "string", tLegacyUnitCoreRPG[sUnits]);
-		end
-		DB.deleteChild(nodeEffect, "units");
-		DB.deleteChild(nodeEffect, "status");
-		migratePermanentEffect(nodeEffect);
+		migratePermanentEffect11(nodeEffect);
 	end
 
 	for _,nodeCT in ipairs(DB.getChildList(CombatManager.CT_LIST)) do
@@ -700,9 +695,6 @@ function convertEffects11()
 	end
 	for _,nodeEffect in ipairs(DB.getChildList(CombatManager.CT_EFFECT_PARENT)) do
 		migrateCombatEffect(nodeEffect);
-	end
-	for _,nodeEffect in ipairs(DB.getChildList("effects")) do
-		migrateLibraryEffect(nodeEffect);
 	end
 end
 
