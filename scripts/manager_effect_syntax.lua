@@ -479,6 +479,42 @@ local function readTag(tPart, sText)
 	tPart.sText = sTag .. ":" .. ((sAmount ~= "") and (" " .. unmaskQuotes(sAmount, tQuotes)) or "");
 end
 
+-- The checks of an IF, IFT, ELSEIF or ELSEIFT, and how each is joined to the one before
+function getChecks(tCondition)
+	local tChecks = {};
+	for nOr,sOr in ipairs(StringManager.splitByPattern(table.concat(tCondition.remainder, " OR "), "%s+OR%s+", true)) do
+		for nAnd,sAnd in ipairs(StringManager.splitByPattern(sOr, "%s+AND%s+", true)) do
+			table.insert(tChecks, { sText = sAnd, sJoin = (nAnd > 1) and "AND" or ((nOr > 1) and "OR" or nil) });
+		end
+	end
+	return tChecks;
+end
+
+function getCheckError(sCheck)
+	local sKey, sValue = EffectQueryManager.checkConditionParse(sCheck);
+	if EffectQueryManager.hasConditionalCheck(sKey) and (sValue ~= "") then
+		return nil;
+	end
+	local sName = sCheck:match("^!?%s*(.-)%s*$");
+	if sName == "" then
+		return getError("nocheck");
+	elseif sName:find("[()]") then
+		return getError("checkbrackets", sName);
+	end
+	return getError("check", sName, sName);
+end
+
+local function getConditionError(tCondition)
+	local tChecks = EffectSyntaxManager.getChecks(tCondition);
+	for _,tCheck in ipairs(tChecks) do
+		local sError = EffectSyntaxManager.getCheckError(tCheck.sText);
+		if sError then
+			return sError;
+		end
+	end
+	return (#tChecks == 0) and getError("nocheck") or nil;
+end
+
 function readPart(s)
 	local sText = StringManager.trim(s or "");
 	local tPart = { sText = sText };
@@ -533,6 +569,15 @@ local function checkAmount(tPart, tCompData)
 	return getError("text", tCompData.remainder[1]);
 end
 
+-- A part with one of these mistakes keeps its tag, so the Effect Builder can still take it apart
+local function getRuleError(tCompData)
+	if tCompData.tCondition then
+		return getConditionError(tCompData.tCondition);
+	elseif _tConditionalTags[tCompData.type] then
+		return getConditionError(tCompData);
+	end
+end
+
 function completePart(tPart, tCompData, fnParse)
 	tPart.sError = tPart.sError or checkAmount(tPart, tCompData);
 	if tPart.sError then
@@ -554,7 +599,16 @@ function completePart(tPart, tCompData, fnParse)
 	if tPart.sCondition then
 		tCompData.tCondition = fnParse(tPart.sCondition);
 	end
+	tCompData.sError = getRuleError(tCompData);
 	return tCompData;
+end
+
+-- IF still decides about the parts after it, so its mistake does not say that it does nothing
+function getMistake(tCompData)
+	if not tCompData.sError or _tConditionalTags[tCompData.type] then
+		return tCompData.sError;
+	end
+	return string.format(Interface.getString("effect_message_mistake"), tCompData.original, tCompData.sError);
 end
 
 --

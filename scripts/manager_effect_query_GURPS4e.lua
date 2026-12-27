@@ -77,7 +77,7 @@ function checkPartCondition(tCompData, tEffectData, tCheckData)
 	local tCondition = tCompData and tCompData.tCondition;
 	if not tCondition then
 		return true;
-	elseif tCheckData.bSkipConditionals then
+	elseif tCompData.sError or tCheckData.bSkipConditionals then
 		return false;
 	end
 	local rActor, rOther = tCheckData.rActor, tCheckData.rTarget;

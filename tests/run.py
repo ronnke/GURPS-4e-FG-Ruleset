@@ -268,7 +268,7 @@ def load_suite(suite, repeat=False):
     if suite == "tests/effect_builder.lua":
         path = "utility/scripts/effect_builder_modifier_GURPS4e.lua"
         load_manager("modifierPanel", files[path], path)
-        runtime.globals().builderStrings = strings_for(runtime, "effect_builder_")
+        runtime.globals().builderStrings = strings_for(runtime, "effect_builder_", "effect_syntax_error_", "effect_message_mistake")
     if suite == "tests/effects.lua":
         layout = ET.fromstring(files["utility/utility_effects_GURPS4e.xml"])
         panel = layout.find("windowclass[@name='effectlist_preset_content']")

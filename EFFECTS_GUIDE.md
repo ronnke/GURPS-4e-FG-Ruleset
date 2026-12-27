@@ -82,6 +82,7 @@ Name; TAG(filter)(filter): amount; TAG: amount IF condition
 | `ATK(melee): +2 torso`, `DR: 4/2`, `DEF: /2 +1` | Nothing may follow the amount except rounding or a condition. |
 | `ATK: 1d`, `MOVE: =DX-` | The tag takes no dice, or the formula is not complete. |
 | `COST: 5 Power Stone` | The name of a resource needs quotes. |
+| `DEF: -4 IF Phisical Stun` | Unknown condition. Use [`CUSTOM`](#checks-you-can-use) to look for your own labels. |
 
 ### Amounts and order
 
@@ -427,7 +428,7 @@ With the second form, write the parts that always apply first. Another `IF:` or 
 
 `CUSTOM` only matches a part while its conditions hold. An unnamed effect such as `ATK: +2 IF Prone` shows a token icon only while the bearer is prone. Health conditions such as `IF Wounded` update the icon, and the Move and defenses shown, when injury or maximum HP changes. A separate name or another active part can keep the icon visible.
 
-Use the full condition name, as in `IF: Cover (Heavy)`. Older spellings such as `Cover(Heavy)` and `!Cover(Heavy)` also work.
+Use the full condition name, as in `IF: Cover (Heavy)`. Older spellings such as `Cover(Heavy)` and `!Cover(Heavy)` also work, and so do quotes, as in `CUSTOM("Undead")`. Chat and the Effect Builder report a condition they do not know. A part that ends with one never applies. In a separate `IF:` or `IFT:` it counts as false, or as true with `!`.
 
 On `COST`, `GAIN` and `TAKEDMG`, the condition is checked at the moment the part would act. Use `IFT` on them only with `on use`, because the other timings have no second combatant. Without a second combatant, a check with `!` counts as true and any other check as false.
 

@@ -28,10 +28,10 @@ end
 local function readStep(sType, sText)
 	local sTag = (sType == ActionPool.TYPE_COST) and EffectManagerGURPS4e.TAG_COST or EffectManagerGURPS4e.TAG_GAIN;
 	local tCompData = EffectManager.parseEffectCompSimple(string.format("%s: %s", sTag, StringManager.trim(sText or "")));
-	if tCompData.sError then
-		return nil, tCompData.sError;
-	elseif tCompData.tCondition then
+	if tCompData.tCondition then
 		return nil, Interface.getString("pool_error_condition");
+	elseif tCompData.sError then
+		return nil, tCompData.sError;
 	elseif tCompData.sTiming ~= EffectSyntaxManager.TIMING_ADD then
 		return nil, Interface.getString("pool_error_timing");
 	elseif tCompData.bUnresolved then

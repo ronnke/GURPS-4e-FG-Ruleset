@@ -653,6 +653,8 @@
 	<string name="effect_syntax_error_afteramount">"%s" goes after the amount, as in COST: 1 fp.</string>
 	<string name="effect_syntax_error_amount">The amount after %s cannot be read, or the tag does not take it.</string>
 	<string name="effect_syntax_error_bracket">A bracket is missing.</string>
+	<string name="effect_syntax_error_check">"%s" is not a known condition. Use CUSTOM(%s) to look for the name of an effect.</string>
+	<string name="effect_syntax_error_checkbrackets">"%s" is not a known condition. A name that has brackets cannot be checked.</string>
 	<string name="effect_syntax_error_condition">A part can have only one IF or IFT.</string>
 	<string name="effect_syntax_error_dice">%s takes no dice. Use a number.</string>
 	<string name="effect_syntax_error_empty">A filter is empty.</string>
@@ -661,6 +663,7 @@
 	<string name="effect_syntax_error_needsuse">Brackets on %s need "on use" at the end.</string>
 	<string name="effect_syntax_error_nested">Brackets cannot go inside brackets. Put a name with brackets in quotes.</string>
 	<string name="effect_syntax_error_noamount">The amount after %s is missing.</string>
+	<string name="effect_syntax_error_nocheck">The condition is missing.</string>
 	<string name="effect_syntax_error_nopool">%s has no pool after the amount. Add hp, fp, cp or a resource name in quotes.</string>
 	<string name="effect_syntax_error_notype">The damage type is missing.</string>
 	<string name="effect_syntax_error_pool">"%s" is not a pool. Use hp, fp, cp or a resource name in quotes.</string>
@@ -1053,7 +1056,6 @@
 	<string name="effect_builder_warn_eachonce">%s stays in the tracker after the bonuses of an Apply Each Once effect are spent, so the effect may never expire.</string>
 	<string name="effect_builder_warn_emptycheck">A condition check has no value. Pick or type one.</string>
 	<string name="effect_builder_warn_emptycondition">A condition has no part after it, so it controls nothing.</string>
-	<string name="effect_builder_warn_error">%s does nothing. %s</string>
 	<string name="effect_builder_warn_factor">%s needs a value above 1 to change injury.</string>
 	<string name="effect_builder_warn_hp">"%s" is not an HP level. Type a multiple of full HP such as -1HP, or -0HP for 0 HP or less.</string>
 	<string name="effect_builder_warn_noamount">%s has no amount, so it does nothing.</string>
@@ -1061,11 +1063,9 @@
 	<string name="effect_builder_warn_noother">%s checks the other party, but only "on use" has one.</string>
 	<string name="effect_builder_warn_note">%s is only a note. It is not written as a rule.</string>
 	<string name="effect_builder_warn_nouse">%s never happens, because nothing else in this effect changes a roll. Say which rolls count, as in %s(attack).</string>
-	<string name="effect_builder_warn_parentheses">"%s" has brackets, which a check cannot read.</string>
 	<string name="effect_builder_warn_phrase">"%s" matches only that whole phrase. Put commas between the words to match any of them.</string>
 	<string name="effect_builder_warn_self">%s involves nobody else, so a self filter stops it from working.</string>
 	<string name="effect_builder_warn_split">%s covers everything that matches either word. For hits that match both, write %s.</string>
-	<string name="effect_builder_warn_unknowncheck">"%s" is not a known condition. Use CUSTOM(%s) to look for the name of an effect.</string>
 
 
 	<string name="gurps_add_action">Add an action</string>

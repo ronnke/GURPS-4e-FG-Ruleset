@@ -313,6 +313,39 @@ add(hero, "Fine; ATK(melee): +2; FPCOST: 1")
 assert(#chat == 2 and select(2, chat[1]:gsub("\n", "")) == 1 and chat[2]:match("^private "), table.concat(chat, "|"))
 print("PASS adding an effect reports its mistakes once, with the effect's own privacy")
 
+case("a condition that nothing can check is reported, and a part that ends with it never applies", function()
+	local function bonus(label)
+		reset()
+		add(hero, "Weird; " .. label)
+		return EffectQueryManagerGURPS4e.getEffectModifier(hero, "DEF", {"dodge"}, foe)
+	end
+	for _,condition in ipairs({
+		"IF Phisical Stun", "IF !Phisical Stun", "IF Prone OR !Slepy", "IF !Prone AND Cover (Paper)", "IFT Undead", "IFT !Custm(Undead)", "IFT !Name", "IF !HP", "IF -HP",
+	}) do
+		assert(bonus("DEF: -4 " .. condition) == 0, condition .. " applied")
+		assert(#chat == 1, condition .. " is not reported")
+	end
+	for label,expected in pairs({["IF: Phisical Stun; DEF: 2"]=0, ["IF: !Phisical Stun; DEF: 2"]=2, ["IF: ; DEF: 2"]=0, ["IF: Prone; ELSEIF: Slepy; DEF: 2"]=0}) do
+		assert(bonus(label) == expected and #chat == 1, label)
+	end
+	for _,condition in ipairs({"IF !Prone", "IF !cover(heavy) AND !-1xHP", "IF Healthy", "IFT !FACTION(foe)", "IF !CUSTOM(No Such Effect)"}) do
+		assert(bonus("DEF: 2 " .. condition) == 2 and #chat == 0, condition)
+	end
+end)
+
+case("a name in a condition can be in quotes", function()
+	reset()
+	put(foe, "Blessed; Prone")
+	local isFaction = ActorManager.isFaction
+	ActorManager.isFaction = function(actor, faction) return actor == foe and faction == "foe" end
+	for _,condition in ipairs({'CUSTOM("Blessed")', '!CUSTOM("Cursed")', '"Prone"', 'FACTION("foe")', 'NAME("Orc")'}) do
+		hero.effects, foe.name, chat = {}, "Orc", {}
+		add(hero, "Bane; DEF: 2 IFT " .. condition)
+		assert(EffectQueryManagerGURPS4e.getEffectModifier(hero, "DEF", {"dodge"}, foe) == 2 and #chat == 0, condition)
+	end
+	ActorManager.isFaction, foe.name = isFaction, nil
+end)
+
 reset()
 for text,expected in pairs({
 	['Curse; TAKEDMG: 3 "silver"'] = '3 "silver"', ['Curse; TAKEDMG: 1d-1 "Holy Fire" burn'] = '1d-1 burn "holy fire"', ["Curse; TAKEDMG: 1d(2) cut, 2 burn"] = "1d(2) cut|2 burn",

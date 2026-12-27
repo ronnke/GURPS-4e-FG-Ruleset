@@ -44,9 +44,9 @@ end
 local function reportMistakes(rActor, nodeEffect, rEffect)
 	local tMistakes = {};
 	for _,sComp in ipairs(EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))) do
-		local sError = EffectManager.parseEffectCompSimple(sComp).sError;
-		if sError then
-			table.insert(tMistakes, string.format(Interface.getString("effect_message_mistake"), sComp, sError));
+		local sMistake = EffectSyntaxManager.getMistake(EffectManager.parseEffectCompSimple(sComp));
+		if sMistake then
+			table.insert(tMistakes, sMistake);
 		end
 	end
 	if #tMistakes > 0 then
@@ -389,16 +389,21 @@ local function registerStatusChecks()
 	EffectManager.setConditionalCheck("STATUS", EffectQueryManagerGURPS4e.onStatusCheck, tStatus);
 end
 
+local function getUnquoted(s)
+	return s:match('^"([^"]*)"$') or s;
+end
+
 -- Extends EffectQueryManager.checkConditionParse
 local function extendConditionParse()
 	local fnParse = EffectQueryManager.checkConditionParse;
 	EffectQueryManager.checkConditionParse = function(s)
 		local sInvert, sName = StringManager.trim(s or ""):match("^(!?)%s*(.*)$");
-		local sCondition = getRegisteredCondition(sName);
+		local sCondition = getRegisteredCondition(getUnquoted(sName));
 		if sCondition then
 			return "CONDITION", sCondition, (sInvert == "!");
 		end
 		local sKey, sCheck, bInvert = fnParse(s);
+		sCheck = getUnquoted(sCheck);
 		if (sKey or "") == "" then
 			if EffectQueryManagerGURPS4e.getHitPointsMultiple(sCheck) then
 				return "HP", sCheck, bInvert;

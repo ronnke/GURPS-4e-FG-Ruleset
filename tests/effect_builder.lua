@@ -291,10 +291,12 @@ print("PASS every condition and module effect opens and saves unchanged without 
 for text,words in pairs({
 	["ATK(mele): +2"] = "does nothing", ["ATK: +2 melee"] = "does nothing", ["IMMUNE: tox"] = "does nothing", ["ATK[melee]: +2"] = "only a note", ["ATT(melee): +2"] = "only a note", ["HEALO: 1 fp"] = "only a note",
 	["DR(torso,cut): 3"] = "DR(torso)(cut)", ["COST: 1 fp on use"] = "never happens", ["COST: 1 fp IFT Prone"] = "only \"on use\"",
-	["ATK: +2 IF Sleepy"] = "not a known condition", ["ATK: +2 IF Sleepy (deep)"] = "has brackets",
+	["ATK: +2 IF Sleepy"] = "not a known condition", ["ATK: +2 IF Sleepy (deep)"] = "has brackets", ["ATK: disabled IF Sleepy"] = "not a known condition",
+	["IF: Sleepy"] = "\"Sleepy\" is not a known condition",
 }) do
 	assert(warns(text, words), text .. ": " .. warnings(part(text)))
 end
+assert(#builder.getWarnings(builder.parseLabel("Test; ATK: +2 IF Sleepy; ATK: +2")) == 1 and part("ATK: +2 IF Sleepy").sIfText == "Sleepy")
 local onUse = { sName = "Test", tParts = { part("ATK: +2"), part("COST: 1 fp on use") } }
 assert(#builder.getWarnings(onUse) == 0 and table.concat(builder.getWarnings(onUse, false, "single")):find("may never expire", 1, true))
 assert(#builder.getWarnings({ sName = "Test", tParts = { part("ATK: +2"), part("COST(attack): 1 fp on use") } }, false, "single") == 0)

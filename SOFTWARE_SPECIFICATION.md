@@ -175,7 +175,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - EFFECTS_GUIDE.md defines the syntax and results. Effects saved by a released version must keep their meaning.
 - Filters go in brackets after the tag. A comma means "or", a second bracket means "and" and `!` excludes. Unquoted words are keywords and quoted words are names.
 - Capitals never matter, except that a tag without capitals or brackets needs a clear amount, so that notes such as `Move: 6` stay notes.
-- A part that cannot be read never applies and keeps its text. Chat reports it when the effect is added, with the effect's own privacy.
+- A part that cannot be read, or that ends with an unknown condition, never applies and keeps its text. Chat reports the mistakes in an effect when it is added, with the effect's own privacy.
 - Chat messages for an effect that is added, refused by immunity, changed over at `AFTER` or expired follow each user's own **Effect: Short summary display** option. **On** shows the first part of the effect, with `*` if there are more. **Off** shows the full text. The GM's and players' settings do not affect each other.
 - A `DMG` amount can count the dice of the weapon's own damage, before any dice that effects add.
 - Rolls multiply, then add. Damage and injury add, then multiply. Effects do not change Cost and Gain rolls. Both round down unless the effect says otherwise. Damage Reduction rounds up.

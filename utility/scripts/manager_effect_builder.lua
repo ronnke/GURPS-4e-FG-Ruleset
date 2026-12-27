@@ -423,12 +423,8 @@ end
 
 local function parseConditional(tComp)
 	local tPart = { sKind = PART_CONDITIONAL, sKeyword = tComp.type, tChecks = {} };
-	local sChecks = table.concat(tComp.remainder or {}, " OR ");
-	for nOr,sOr in ipairs(StringManager.splitByPattern(sChecks, "%s+OR%s+", true)) do
-		for nAnd,sAnd in ipairs(StringManager.splitByPattern(sOr, "%s+AND%s+", true)) do
-			local sJoin = (nAnd > 1) and JOIN_AND or ((nOr > 1) and JOIN_OR or nil);
-			table.insert(tPart.tChecks, parseCheck(sAnd, sJoin));
-		end
+	for _,tCheck in ipairs(EffectSyntaxManager.getChecks(tComp)) do
+		table.insert(tPart.tChecks, parseCheck(tCheck.sText, tCheck.sJoin));
 	end
 	return tPart;
 end
@@ -471,10 +467,8 @@ function parsePart(sPhrase)
 	local tComp = EffectManagerGURPS4e.parseEffectCompSimple(sPhrase);
 	local sType = tComp.type or "";
 	local tPart;
-	if tComp.sError then
-		tPart = { sKind = PART_TEXT, sText = sPhrase };
-	elseif sType == "" then
-		tPart = { sKind = PART_NAME, sText = sPhrase };
+	if sType == "" then
+		tPart = { sKind = tComp.sError and PART_TEXT or PART_NAME, sText = sPhrase };
 	elseif _tConditionalKeywords[sType] then
 		tPart = parseConditional(tComp);
 	elseif sType:upper() == ActionInjury.TAG_RECOVER then
@@ -795,15 +789,18 @@ local function getPhraseFilter(tPart)
 	return nil;
 end
 
-local function addWarning(tWarnings, sRes, ...)
-	local sWarning = string.format(Interface.getString(sRes), ...);
-	if not StringManager.contains(tWarnings, sWarning) then
+local function addText(tWarnings, sWarning)
+	if sWarning and not StringManager.contains(tWarnings, sWarning) then
 		table.insert(tWarnings, sWarning);
 	end
 end
 
-local function getPartError(tPart)
-	return EffectManagerGURPS4e.parseEffectCompSimple(EffectBuilderManager.buildPart(tPart)).sError;
+local function addWarning(tWarnings, sRes, ...)
+	addText(tWarnings, string.format(Interface.getString(sRes), ...));
+end
+
+local function getPartMistake(tPart)
+	return EffectSyntaxManager.getMistake(EffectManagerGURPS4e.parseEffectCompSimple(EffectBuilderManager.buildPart(tPart)));
 end
 
 local function getSplitSuggestion(tPart)
@@ -849,10 +846,8 @@ local function addModifierWarnings(tWarnings, tPart, tModel, tTags, bApplied, sA
 	end
 	if EffectBuilderManager.hasAmountValue(tPart.sAmount) and (sValue == "") and tRules.bAdd then
 		addWarning(tWarnings, "effect_builder_warn_noamount", tPart.sTag);
-	end
-	local sError = getPartError(tPart);
-	if sError and ((sValue ~= "") or not tRules.bAdd) then
-		addWarning(tWarnings, "effect_builder_warn_error", EffectBuilderManager.buildPart(tPart), sError);
+	else
+		addText(tWarnings, getPartMistake(tPart));
 	end
 	if EffectSyntaxManager.isActionTag(tPart.sTag) then
 		addActionWarnings(tWarnings, tPart, tModel, sApply);
@@ -876,22 +871,14 @@ local function addModifierWarnings(tWarnings, tPart, tModel, tTags, bApplied, sA
 	end
 end
 
-local function isUnknownCheck(tCheck)
-	return not EffectQueryManager.hasConditionalCheck((EffectQueryManager.checkConditionParse(buildCheck(tCheck))));
-end
-
 local function addCheckWarnings(tWarnings, tPart)
 	for _,tCheck in ipairs(tPart.tChecks) do
 		if StringManager.trim(tCheck.sValue or "") == "" then
 			addWarning(tWarnings, "effect_builder_warn_emptycheck");
 		elseif (tCheck.sCheck == CHECK_HP) and not EffectQueryManagerGURPS4e.getHitPointsMultiple(tCheck.sValue) then
 			addWarning(tWarnings, "effect_builder_warn_hp", tCheck.sValue);
-		elseif isUnknownCheck(tCheck) then
-			if tCheck.sValue:find("[()]") then
-				addWarning(tWarnings, "effect_builder_warn_parentheses", tCheck.sValue);
-			else
-				addWarning(tWarnings, "effect_builder_warn_unknowncheck", tCheck.sValue, tCheck.sValue);
-			end
+		else
+			addText(tWarnings, EffectSyntaxManager.getCheckError(buildCheck(tCheck)));
 		end
 	end
 end
@@ -914,9 +901,9 @@ end
 
 local function addTextWarnings(tWarnings, tPart)
 	local sText = EffectBuilderManager.buildPart(tPart);
-	local sError = getPartError(tPart);
-	if sError then
-		addWarning(tWarnings, "effect_builder_warn_error", sText, sError);
+	local sMistake = getPartMistake(tPart);
+	if sMistake then
+		addText(tWarnings, sMistake);
 	elseif looksLikeRule(sText) then
 		addWarning(tWarnings, "effect_builder_warn_note", sText);
 	end
@@ -939,10 +926,6 @@ function getWarnings(tModel, bApplied, sApply)
 	for nIndex,tPart in ipairs(tModel.tParts) do
 		if tPart.sKind == PART_MODIFIER then
 			addModifierWarnings(tWarnings, tPart, tModel, tTags, bApplied, sApply);
-			local tCondition = getOwnCondition(tPart);
-			if tCondition then
-				addCheckWarnings(tWarnings, tCondition);
-			end
 		elseif (tPart.sKind == PART_NAME) or (tPart.sKind == PART_TEXT) then
 			addTextWarnings(tWarnings, tPart);
 		elseif tPart.sKind == PART_CONDITIONAL then
