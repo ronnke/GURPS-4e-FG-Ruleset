@@ -559,6 +559,8 @@ for _,case in ipairs({
 	{"ST: 13 HP: 14\nIn its other form, ST 20; DX 8.", {["attributes.strength"]=13}, "<h>import_npc_notes_unplaced</h><p>In its other form, ST 20; DX 8.</p>", 1},
 	{"ST: 1,300 HP: 1,200,000\nDR: 1,000", {["attributes.strength"]=1300, ["attributes.hitpoints"]=1200000, ["combat.dr"]="1000"}, "", 0},
 	{"ST: 13 HP: 14, 20 enraged", {["attributes.hitpoints"]=14}, "<p><b>HP:</b> 14, 20 enraged</p>", 0},
+	{"ST: 13 HP: 14\nDR: 2 (4 on\nskull)\nTerror Aura: A Fright Check within two yards.", {["combat.dr"]="2 (4 on skull)"},
+		"<p><b>Terror Aura:</b> A Fright Check within two yards.</p>", 0},
 	{"ST: 13 HP: 14\nSkills: None.", {}, "", 0}, {"ST: 13 HP: 14\nSkills: N/A", {}, "", 0}, {"ST: 13 HP: 14\nSpells: –", {}, "", 0},
 }) do
 	local node = import("Beast\n" .. case[1])

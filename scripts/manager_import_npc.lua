@@ -323,7 +323,7 @@ local function splitSections(sText)
 				tSection.sText = joinLines(tSection.sText, sLine);
 			end
 			bNewParagraph = false;
-			bAfterSentence = sLine:match("[%.!%?]%W*$") ~= nil;
+			bAfterSentence = #tSections == 0 or sLine:match("[%.!%?]%W*$") ~= nil;
 		end
 	end
 	for k,tOther in ipairs(tOtherStats) do
