@@ -155,7 +155,7 @@ function acceptResult(rSource, rTarget, rRoll)
 end
 
 local function getEffectRoll(rRoll)
-	if rRoll.bTower and rRoll.bGurpsTowerSelf then
+	if rRoll.bTower and rRoll.bGurpsSelf then
 		local sPrefix = "[" .. Interface.getString("dicetower_tag") .. "] ";
 		if (rRoll.sDesc or ""):sub(1, #sPrefix) == sPrefix then
 			local rEffectRoll = UtilityManager.copyDeep(rRoll);

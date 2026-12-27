@@ -9,6 +9,10 @@ MIN_EFFECTIVE_SKILL = 3;
 local _tPendingUses = {};
 local TOWER_USES = "gurpstoweruses";
 
+local function appliesToSelf(tRolls)
+	return tRolls and tRolls[1] and tRolls[1].bGurpsSelf;
+end
+
 function onInit()
 	OOBManager.registerOOBMsgHandler(TOWER_USES, ActionsManagerGURPS4e.onTowerUses);
 	local fnGetGroups = ActionsManager.getTargetingGroups;
@@ -16,6 +20,9 @@ function onInit()
 		if tRolls and tRolls[1] and tRolls[1].sGurpsRun then
 			AbilitySequenceManager.start(DB.findNode(tRolls[1].sGurpsRun), vPreTargeted);
 			return {};
+		end
+		if not vPreTargeted and appliesToSelf(tRolls) then
+			vPreTargeted = rSource;
 		end
 		local tGroups = fnGetGroups(rSource, vPreTargeted, tRolls);
 		return ActionsManagerGURPS4e.onPostTargeting(rSource, tGroups, tRolls) or tGroups;
@@ -27,6 +34,9 @@ function onInit()
 			return fnDrop(draginfo, ...);
 		end
 		local rSource, tRolls, tTargets = ActionsManager.decodeActionFromDrag(draginfo, false);
+		if appliesToSelf(tRolls) then
+			tTargets = { rSource };
+		end
 		return rSource, ActionsManagerGURPS4e.prepareTowerRolls(rSource, tRolls, tTargets), tTargets;
 	end
 
@@ -405,8 +415,10 @@ function performMultiAction(draginfo, rActor, sType, tRolls, rTarget)
 		ActionsManagerGURPS4e.performAction(draginfo, rActor, tRolls[1]);
 		return;
 	end
+	local bSelf = rTarget ~= nil and ActorManager.getCreatureNodeName(rTarget) == ActorManager.getCreatureNodeName(rActor);
 	for _,rRoll in ipairs(tRolls) do
 		ActionsManagerGURPS4e.prepareRollTarget(rRoll);
+		rRoll.bGurpsSelf = bSelf or nil;
 	end
 	if handleSecretRolls(draginfo, rActor, tRolls, rTarget) then
 		return;
@@ -467,16 +479,14 @@ function prepareTowerRolls(rActor, tRolls, tTargets)
 end
 
 function sendRollsToTower(rActor, tRolls, rTarget)
-	local bSelf = rTarget ~= nil and ActorManager.getCreatureNodeName(rTarget) == ActorManager.getCreatureNodeName(rActor);
 	for _,rRoll in ipairs(ActionsManagerGURPS4e.prepareTowerRolls(rActor, tRolls, rTarget and { rTarget })) do
-		rRoll.bGurpsTowerSelf = bSelf or nil;
 		DiceTowerManager.sendRoll(rRoll, rActor);
 	end
 end
 
 function getTowerTarget(rSource, rTarget, rRoll)
 	if not rTarget and rRoll.bTower then
-		if rRoll.bGurpsTowerSelf then
+		if rRoll.bGurpsSelf then
 			return rSource;
 		elseif rRoll.sOriginalTargetID and (rRoll.sOriginalTarget or "") ~= "" then
 			return ActorManager.resolveActor(rRoll.sOriginalTarget);

@@ -4822,6 +4822,43 @@ do
 	print("PASS standalone sequences can start with Self and direct Self clicks ignore selected targets")
 end
 do
+	local saved, targeting, child, recordType = targets, ModifierStack.getTargeting, DB.getChild, ActorManager.getRecordType
+	local cost = {path="id-1", type="cost", expression="2 fp", seqtarget="self"}
+	local burn = {path="id-2", type="damage", expression="1d burn, 1d cut", seqtarget="self"}
+	local bless = {path="id-3", type="effect", expression="Blessed; DEF: +2", seqtarget="self"}
+	local heal = {path="id-4", type="gain", expression="1 hp", seqtarget="targets"}
+	local steps = {cost, burn, bless, heal}
+	local action = node(pc.path .. ".combat.actionlist.id-self", {name="Spend", parent=pc, gurpsactions=steps})
+	DB.getChild = function(v, key) return key == "..." and action or child(v, key) end
+	ActorManager.getRecordType = function() return "charsheet" end
+	targets = {a, b}
+	for _,selecting in ipairs({yes, no}) do
+		ModifierStack.getTargeting = selecting
+		for _,v in ipairs(steps) do
+			local drag = newDragData()
+			PowerActionManagerCore.performAction(drag, v)
+			assert(#thrown == 0, "a drag rolled before it was dropped")
+			for _,use in ipairs({
+				{"the hotkey bar", ActionsManager.actionHotkey, v == heal and (selecting() and {a, b} or {}) or {pc}},
+				{"chat", ActionsManager.actionDrop, v == heal and (selecting() and {a, b} or {}) or {pc}},
+				{"a combatant", function() ActionsManager.actionDrop(drag, b) end, {b}},
+			}) do
+				use[2](drag)
+				local rolls = v == burn and 2 or math.max(#use[3], 1)
+				assert(#thrown == rolls, v.type .. " from " .. use[1] .. " made " .. #thrown .. " rolls")
+				for i = 1, rolls do
+					local got = table.remove(thrown, 1).targets
+					assert(#got <= 1 and got[1] == (v == heal and use[3][i] or use[3][1]),
+						v.type .. " from " .. use[1] .. " went to " .. (got[1] and got[1].path or "nobody"))
+				end
+			end
+		end
+	end
+	idle()
+	targets, ModifierStack.getTargeting, DB.getChild, ActorManager.getRecordType = saved, targeting, child, recordType
+	print("PASS Self steps used from chat or the hotkey bar stay on the actor and only a drop on a combatant redirects them")
+end
+do
 	local saved = targets
 	local ability = node(list.path .. ".id-85", {parent=list, name="Bind", level=13})
 	local action = node(ability.path .. ".combataction", {parent=ability, showincombat=1})
@@ -4907,13 +4944,40 @@ do
 	flush()
 	assert(appliedEffect.sName == "Prone" and appliedEffect.nGMOnly == 1 and recipients[4] == pc)
 	idle()
+	local child, recordType = DB.getChild, ActorManager.getRecordType
+	local steps = {
+		{path="id-1", type="gain", expression="2 HP", seqtarget="self"},
+		{path="id-2", type="damage", expression="1d burn, 1d cut", seqtarget="self"},
+		{path="id-3", type="effect", expression="DX: 2", seqtarget="self"},
+	}
+	local dropped = node(pc.path .. ".combat.actionlist.id-tower", {name="Restore", parent=pc, gurpsactions=steps})
+	DB.getChild = function(v, key) return key == "..." and dropped or child(v, key) end
+	ActorManager.getRecordType = function() return "charsheet" end
+	DiceTowerManager.registerControl({setIcon = noop, setVisible = noop, window = {}})
+	for _,v in ipairs(steps) do
+		Session.IsHost, recipients = false, {}
+		local drag = newDragData()
+		PowerActionManagerCore.performAction(drag, v)
+		DiceTowerManager.onDrop(drag)
+		Session.IsHost = true
+		local parts = #outgoing
+		assert(parts == (v.type == "damage" and 2 or 1))
+		for _ = 1, parts do DiceTowerManager.handleDiceTower(table.remove(outgoing, 1).msg) end
+		for _ = 1, parts do step(v.type, pc) end
+		flush()
+		assert(#recipients == parts and recipients[1] == pc and recipients[parts] == pc, v.type .. " dropped on the tower lost its Self recipient")
+		idle()
+	end
+	assert(appliedEffect.sName == "DX: 2", "the tower changed the dropped effect to " .. appliedEffect.sName)
+	DiceTowerManager.registerControl(nil)
+	DB.getChild, ActorManager.getRecordType = child, recordType
 	EffectManager.addEffectByTable, ActorManager.hasCT, ActorManager.isFaction = oldApply, oldCT, oldFaction
 	Input.isControlPressed, OptionsManager.isOption, Comm.addChatMessage = oldControl, oldOption, oldAdd
 	actions.createActionMessage, actions.outputRollMessage, PoolManager.give, injury.queueDamageEntry = oldMessage, oldOutput, oldGive, oldDamage
 	ActorManager.getDisplayName, ActionInjury.isDead, Utility.getDiceTotal = oldDisplay, oldDead, oldTotal
 	ChatIdentityManager = oldIdentity
 	results.gain, results.damage, results.effect = nil, nil, nil
-	print("PASS secret Self steps sent through the dice tower keep the acting character as recipient")
+	print("PASS secret Self steps sent through or dropped on the dice tower keep the acting character as recipient")
 	print("PASS native tower effects preserve the first modifier, posture name, duration and privacy")
 end
 do

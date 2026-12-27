@@ -684,10 +684,10 @@ function perform(nodeAction, tData)
 			return;
 		end
 	end
-	if not tData.draginfo and AbilityActionManager.getStepTarget(nodeAction) == "self" then
+	if AbilityActionManager.getStepTarget(nodeAction) == "self" then
 		local tRolls = AbilityActionManager.getLinkedRolls(nodeAction, rActor, sName);
 		if tRolls[1] and not (tRolls[1].bSelfTarget and tRolls[1].sTargets) then
-			ActionsManagerGURPS4e.performMultiAction(nil, rActor, tRolls[1].sType, tRolls, rActor);
+			ActionsManagerGURPS4e.performMultiAction(tData.draginfo, rActor, tRolls[1].sType, tRolls, rActor);
 			return;
 		end
 	end

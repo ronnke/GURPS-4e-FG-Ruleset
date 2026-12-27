@@ -220,7 +220,7 @@ Wrap the function only if none of these will do, and record the reason under [Wr
 | ActorHealthManager.isDyingOrDead | Health hooks cannot show a combatant as down apart from HP. |
 | CombatManager.isActorToSkipTurn | No event can skip a turn for the tracker's skip flag. |
 | ActionsManager.roll | Dice tower throws bypass targeting and cannot be held for consciousness. |
-| ActionsManager.getTargetingGroups | The ruleset must act after every `onActionPostTargeting` listener. |
+| ActionsManager.getTargetingGroups | The ruleset must act after every `onActionPostTargeting` listener. CoreRPG's own Self flag also covers only a single roll, and only while targeting is on. |
 | ActionsManager.actionDropHelper | Dice tower drops bypass targeting and disabled checks. |
 | ModifierStack.addSlot | CoreRPG fixes the limit at six. The ruleset allows ten. This is a replacement, not a wrapper. |
 
@@ -261,7 +261,7 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 **Rolls and sequences**
 
 - Start a sequence only when a sheet roll is dispatched. A drag can be cancelled, previewed or saved as a hotkey. The Run button's drag carries only the action's path in `sGurpsRun`, and the drop calls `AbilitySequenceManager.start`.
-- Only simple values survive a dice throw or a trip through the dice tower. The tower also drops targets.
+- Only simple values survive a dice throw or a trip through the dice tower. The tower also drops targets, so `bGurpsSelf` marks the rolls of a Self step. It applies wherever the roll has no target of its own, as in chat or on the hotkey bar.
 - A saved roll can carry data from an earlier sequence. A new manual roll must ignore it.
 - A suppressed roll never reports completion. Remove it from the step's targets first.
 - CoreRPG advances the queue on any completion while its tracking list is empty, so one completion is tracked against the caster.
