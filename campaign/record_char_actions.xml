@@ -436,8 +436,9 @@
 				<defaultlabelres>gurps_action_contest_quick</defaultlabelres>
 				<labelsres>gurps_action_contest_resist|gurps_action_contest_regular</labelsres>
 				<values>resist|regular</values>
+				<defaulttooltipres>gurps_action_contest_mode_hint</defaulttooltipres>
+				<tooltipsres>gurps_action_contest_mode_hint|gurps_action_contest_mode_hint</tooltipsres>
 			</parameters>
-			<tooltip textres="gurps_action_contest_mode_hint" />
 		</button_stringcycler>
 	</template>
 	<template name="button_action_recipient">
@@ -697,8 +698,9 @@
 					<defaultlabelres>gurps_action_always</defaultlabelres>
 					<labelsres>gurps_sequence_success|gurps_sequence_failure|gurps_sequence_tie|gurps_sequence_manual</labelsres>
 					<values>success|failure|tie|manual</values>
+					<defaulttooltipres>gurps_sequence_when_hint</defaulttooltipres>
+					<tooltipsres>gurps_sequence_when_hint|gurps_sequence_when_hint|gurps_sequence_when_hint|gurps_sequence_when_hint</tooltipsres>
 				</parameters>
-				<tooltip textres="gurps_sequence_when_hint" />
 			</button_stringcycler>
 			<label_modedetail name="recipient_label">
 				<anchored width="54" height="20">

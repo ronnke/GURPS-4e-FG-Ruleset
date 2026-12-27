@@ -105,6 +105,8 @@ def validate(files, core, compile_lua):
                 raise AssertionError(f"{path}: unknown window class {e.text}")
             if e.tag == "static" and re.search("[A-Za-z]", e.text or ""):
                 raise AssertionError(f"{path}: label text {e.text} belongs in the strings file")
+            if "cycler" in e.tag and e.find("tooltip") is not None:
+                raise AssertionError(f"{path}: a cycler shows only tooltipsres and defaulttooltipres, not the tooltip of {e.tag}")
             if e.tag == "windowclass" and e.get("copy") and e.get("copy") not in classes:
                 raise AssertionError(f"{path}: unknown base window class {e.get('copy')}")
             if e.tag in ("sheetdata", "template"):
