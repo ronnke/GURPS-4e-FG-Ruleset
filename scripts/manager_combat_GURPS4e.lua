@@ -12,6 +12,7 @@ local _tSortKeyFields = { "speed", "attributes.dexterity", "friendfoe", "name" }
 local _tCharSortKeyFields = { ["attributes.dexterity"] = true, ["name"] = true };
 
 local _bSyncing = false;
+local _tPositions = {};
 
 local _fnIsActorToSkipTurn;
 
@@ -293,16 +294,18 @@ function syncTurnOrderMain(bForce)
 		return t[sField];
 	end
 	table.sort(tEntries, function(a, b) return CombatManagerGURPS4e.sortfuncGURPS(a, b, getKey); end);
-	local tMoved = {};
+	-- A copied combatant has the original's position in the database, which only counts when the campaign loads
+	local tMoved, tPositions = {}, {};
 	for nPosition,nodeCT in ipairs(tEntries) do
-		local nPrevious = DB.getValue(nodeCT, "initresult", 0);
-		if nPrevious ~= nPosition then
-			if nPrevious > 0 then
-				tMoved[nPrevious] = nPosition;
-			end
-			DB.setValue(nodeCT, "initresult", "number", nPosition);
+		local sPath = DB.getPath(nodeCT);
+		local nPrevious = bForce and DB.getValue(nodeCT, "initresult", 0) or _tPositions[sPath] or 0;
+		if (nPrevious > 0) and (nPrevious ~= nPosition) then
+			tMoved[nPrevious] = nPosition;
 		end
+		tPositions[sPath] = nPosition;
+		CharManager.setValueIfChanged(nodeCT, "initresult", "number", nPosition);
 	end
+	_tPositions = tPositions;
 	if next(tMoved) then
 		moveOtherEffects(tMoved);
 	end
@@ -458,6 +461,7 @@ end
 local function resetCopiedCombatant(nodeCT)
 	DB.deleteChildren(nodeCT, "damage");
 	DB.deleteChildren(nodeCT, InjuryRollPendingManager.PENDING_LIST);
+	CombatManagerGURPS4e.syncTurnOrder(false);
 end
 
 function onNPCPostAdd(tCustom)

@@ -856,6 +856,38 @@ case("a copy of a combatant does not take over the damage and injury checks that
 	end
 end)
 
+case("copying a combatant leaves effects timed on Current Turn with the original", function()
+	local archer, orc, troll = newTracker()
+	CombatManager.requestActivation(orc)
+	local effect = addEffect(archer, {sName="Dazzled", nDuration=2, sExpiration="end", sInitSource="turn"})
+	expect(effect, {init=2})
+	-- Fields are copied in no fixed order, so the position can come last
+	DB.deleteChild(orc, "initresult")
+	fill(orc, {initresult=2})
+	local other = copy("npc", orc)
+	expect(orc, {initresult=2})
+	expect(other, {initresult=3})
+	expect(troll, {initresult=4})
+	expect(effect, {init=2})
+	DB.setValue(other, "speed", "number", 8)
+	expect(orc, {initresult=3})
+	expect(effect, {init=3})
+end)
+
+case("effects timed on Current Turn follow their combatant when a campaign loads in another order", function()
+	local archer, orc = newTracker()
+	CombatManager.requestActivation(orc)
+	local effect = addEffect(archer, {sName="Dazzled", nDuration=2, sExpiration="end", sInitSource="turn"})
+	local campaign = root
+	newDatabase()
+	load(dataVersion)
+	root, handlers = campaign, {}
+	fill(orc, {speed=8})
+	load(dataVersion)
+	expect(orc, {initresult=1})
+	expect(effect, {init=1})
+end)
+
 case("an effect or Global Effect set to Current Turn in the tracker counts on the active combatant's turn", function()
 	local _, orc, troll = newTracker()
 	CombatManager.requestActivation(orc)
