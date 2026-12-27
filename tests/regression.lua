@@ -6,6 +6,7 @@ OptionsManager = { registerButton = noop }
 ImageDeathMarkerData = { registerDefaultSets = noop }
 ActorCommonManager = { setRecordTypeSpaceReachCallback = noop }
 CombatRecordManager = { addStandardVehicleCombatRecordType = noop, setRecordTypePostAddCallback = noop }
+RecordManager = { setRecordAddCallback = noop }
 ActorManager = { resolveActor = function(v) return v end }
 
 -- Reproduce host registration in base.xml order and count actual pre-delete callbacks.
