@@ -24,6 +24,10 @@ local function query()
 	return attribute.getValue(), attributemod.getValue();
 end
 
+function isSkillSelected()
+	return _bSkill;
+end
+
 function onInit()
 	if super and super.onInit then
 		super.onInit();

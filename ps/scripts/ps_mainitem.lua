@@ -104,8 +104,10 @@ function bindMember()
 		bindTracker();
 		if Session.IsHost then
 			local sSkills = DB.getPath(_nodeChar, "abilities.skilllist");
-			watch(sSkills, "onChildUpdate", self.onSkillsChanged);
+			watch(sSkills, "onChildUpdate", self.onSkillUpdated);
 			watch(sSkills, "onChildDeleted", self.onSkillsChanged);
+			watch(sSkills .. ".*.name", "onAdd", self.onSkillsChanged);
+			watch(sSkills .. ".*.name", "onUpdate", self.onSkillsChanged);
 		end
 	end
 	self.refreshDetails();
@@ -117,6 +119,14 @@ function onSkillsChanged()
 	local w = PartyManagerGURPS4e.getMainRolls();
 	if w then
 		w.updateSkills();
+		w.previewRow(self);
+	end
+end
+
+-- A change of an attribute updates many skills
+function onSkillUpdated()
+	local w = PartyManagerGURPS4e.getMainRolls();
+	if w and w.isSkillSelected() then
 		w.previewRow(self);
 	end
 end

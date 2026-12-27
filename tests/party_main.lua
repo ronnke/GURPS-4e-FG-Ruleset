@@ -385,10 +385,13 @@ panel.skill.setValue("Climbing")
 panel.selectGroup(true)
 assert(row.target.value == "-")
 addSkill(pc, "Climbing", "11")
+local getSkillNames = manager.getSkillNames
+manager.getSkillNames = function() error("a level change searched every skill of the party") end
 callbacks[pc.path .. ".abilities.skilllistonChildUpdate"]()
+manager.getSkillNames = getSkillNames
 assert(row.target.value == "12")
 addSkill(pc, "Climbing", "13")
-row.onSkillsChanged()
+callbacks[pc.path .. ".abilities.skilllist.*.nameonAdd"]()
 assert(row.target.value == "?")
 panel.rollMember(row)
 assert(#rolls == 2)
