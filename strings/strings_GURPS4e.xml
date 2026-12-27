@@ -7,20 +7,10 @@
 
 <root>
 	<!-- Tabs -->
-	<string name="tab_abilities">Abilities</string>
-	<string name="tab_combat">Combat</string>
 	<string name="tab_encumbrance">Move/Enc</string>
-	<string name="tab_inventory">Inventory</string>
-	<string name="tab_main">Main</string>
 	<string name="tab_misc">Misc</string>
-	<string name="tab_notes">Notes</string>
-	<string name="tab_other">Other</string>
-	<string name="tab_powers">Powers</string>
 	<string name="tab_reactionmodifiers">Reaction</string>
 	<string name="tab_resources">Resources</string>
-	<string name="tab_skills">Skills</string>
-	<string name="tab_spells">Spells</string>
-	<string name="tab_traits">Traits</string>
 
 	<!-- Options -->
 	<string name="option_label_PROMPTDEF">GURPS: Automate Active Defense Rolls</string>
@@ -81,9 +71,6 @@
 	<string name="library_recordtype_label_trait_feature">Features</string>
 	<string name="library_recordtype_single_ability">Ability</string>
 	<string name="library_recordtype_single_other">Other</string>
-	<string name="library_recordtype_single_power">Power</string>
-	<string name="library_recordtype_single_skill">Skill</string>
-	<string name="library_recordtype_single_spell">Spell</string>
 	<string name="library_recordtype_single_trait_advantage">Advantage</string>
 	<string name="library_recordtype_single_trait_disadvantage">Disadvantage</string>
 	<string name="library_recordtype_single_trait_feature">Feature</string>
@@ -94,7 +81,6 @@
 	<string name="char_label_notes">NOTES</string>
 	<string name="char_label_parry">PARRY</string>
 	<string name="char_label_reach">REACH</string>
-	<string name="char_label_weight">WEIGHT</string>
 	<string name="char_tooltip_modifiers">Modifiers</string>
 
 	<!-- Character sheet: attributes and characteristics -->
@@ -253,15 +239,12 @@
 	<!-- NPCs -->
 	<string name="npc_label_abilities">ABILITIES</string>
 	<string name="npc_label_basicspeed">Basic Speed</string>
-	<string name="npc_label_move">Move</string>
 	<string name="npc_label_pts">Points</string>
-	<string name="npc_label_reach">Reach</string>
 	<string name="npc_label_reaction">Reaction +/-</string>
 	<string name="npc_label_sizemodifier">SM</string>
 	<string name="npc_label_swing">Swing</string>
 	<string name="npc_label_thrust">Thrust</string>
 	<string name="npc_label_traits">TRAITS</string>
-	<string name="npc_label_type">Type</string>
 	<string name="npc_tooltip_ability">Roll Ability</string>
 	<string name="npc_tooltip_swing">Roll Swing</string>
 	<string name="npc_tooltip_thrust">Roll Thrust</string>
@@ -275,8 +258,6 @@
 	<string name="import_npc_notes_unplaced">Not Placed by Import</string>
 
 	<!-- NPCs: list views -->
-	<string name="library_recordview_label_npc_byletter">By Letter</string>
-	<string name="library_recordview_label_npc_bytype">By Type</string>
 	<string name="npc_grouped_label_name">Name</string>
 	<string name="npc_grouped_label_pts">Pts</string>
 	<string name="npc_grouped_tooltip_pts">Points</string>
@@ -346,7 +327,6 @@
 	<!-- Items -->
 	<string name="item_label_acc">Accuracy</string>
 	<string name="item_label_bulk">Bulk Penalty</string>
-	<string name="item_label_cost">Cost</string>
 	<string name="item_label_damage">Damage</string>
 	<string name="item_label_db">DB</string>
 	<string name="item_label_don">Don</string>
@@ -366,7 +346,6 @@
 	<string name="item_label_subtype">Subtype</string>
 	<string name="item_label_tl">Tech Level</string>
 	<string name="item_label_type">Type</string>
-	<string name="item_label_weight">Weight</string>
 	<string name="item_tooltip_drtypes">Damage types for each DR value, in the same order. Use * for all other types. For example, DR 4/2 with */cr gives DR 2 against crushing and DR 4 against everything else.</string>
 	<string name="item_tooltip_skill">Skills and defaults for the weapon. Separate modes with the | symbol.</string>
 	<string name="item_unidentified">Unidentified</string>
@@ -409,7 +388,6 @@
 	<string name="library_recordview_label_item_rangedweapon">Ranged Weapons</string>
 
 	<!-- Vehicles -->
-	<string name="vehicle_label_cost">Cost</string>
 	<string name="vehicle_label_dr">DR</string>
 	<string name="vehicle_label_draft">Draft</string>
 	<string name="vehicle_label_hndsr">Hnd/SR</string>
@@ -432,7 +410,6 @@
 	<string name="library_recordview_label_vehicle_groundvehicle">Ground Vehicle</string>
 	<string name="library_recordview_label_vehicle_spacecraft">Spacecraft</string>
 	<string name="library_recordview_label_vehicle_watercraft">Watercraft</string>
-	<string name="vehicle_grouped_label_cost">Cost</string>
 	<string name="vehicle_grouped_label_dr">DR</string>
 	<string name="vehicle_grouped_label_draft">Draft</string>
 	<string name="vehicle_grouped_label_hndsr">Hnd/SR</string>
@@ -476,9 +453,6 @@
 	<string name="yards">Yards</string>
 
 	<!-- Combat tracker: menu -->
-	<string name="ct_menu_initall">Roll All Initiatives</string>
-	<string name="ct_menu_initnpc">Roll NPC Initiatives</string>
-	<string name="ct_menu_initpc">Roll PC Initiatives</string>
 	<string name="ct_menu_itemdeleteall">Delete All</string>
 	<string name="ct_menu_resetcombat">Combat</string>
 	<string name="ct_menu_resetmenu">Reset</string>
@@ -509,7 +483,6 @@
 	<string name="ct_label_reach">Reach</string>
 	<string name="ct_label_sizemodifier">SM</string>
 	<string name="ct_label_speed">Spd</string>
-	<string name="ct_label_status">Status</string>
 	<string name="ct_label_sthp">ST/HP</string>
 	<string name="ct_label_strength">ST</string>
 	<string name="ct_label_weapon_ammo">Ammo:</string>
