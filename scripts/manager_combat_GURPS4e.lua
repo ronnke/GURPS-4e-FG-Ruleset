@@ -454,11 +454,18 @@ local function getNewNPCSpeed(tCustom)
 	return 0;
 end
 
+-- Adding a combatant from the tracker copies everything on it
+local function resetCopiedCombatant(nodeCT)
+	DB.deleteChildren(nodeCT, "damage");
+	DB.deleteChildren(nodeCT, InjuryRollPendingManager.PENDING_LIST);
+end
+
 function onNPCPostAdd(tCustom)
 	if not tCustom.nodeRecord or not tCustom.nodeCT then
 		return;
 	end
 
+	resetCopiedCombatant(tCustom.nodeCT);
 	DB.setValue(tCustom.nodeCT, "skip", "number", 0);
 	DB.setValue(tCustom.nodeCT, "speed", "number", getNewNPCSpeed(tCustom));
 	DB.setValue(tCustom.nodeCT, "basemove", "string", DB.getValue(tCustom.nodeRecord, "attributes.move", "0"));
@@ -474,6 +481,7 @@ function onVehiclePostAdd(tCustom)
 	end
 
 	local nHP = CombatManagerGURPS4e.getVehicleHP(tCustom.nodeRecord);
+	resetCopiedCombatant(tCustom.nodeCT);
 	DB.setValue(tCustom.nodeCT, "skip", "number", 0);
 	DB.setValue(tCustom.nodeCT, "speed", "number", 0);
 	DB.setValue(tCustom.nodeCT, "basemove", "string", tostring(DB.getValue(tCustom.nodeRecord, "move", "")));

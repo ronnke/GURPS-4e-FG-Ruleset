@@ -837,6 +837,24 @@ local function addEffect(node, fields)
 	fields.bSkipAnnounce = true
 	return EffectManager.addEffectByTable(node, fields)
 end
+local function copy(kind, node)
+	local custom = {nodeRecord = node}
+	assert(CombatRecordManager.onRecordTypeEvent(kind, custom))
+	return custom.nodeCT
+end
+
+case("a copy of a combatant does not take over the damage and injury checks that wait for the original", function()
+	local _, orc = newTracker()
+	local van = add("vehicle", {name="Van", sthp="75"})
+	for kind,node in pairs({npc=orc, vehicle=van}) do
+		fill(DB.createChild(DB.createChild(node, InjuryRollPendingManager.PENDING_LIST)), {kind=ActionInjury.KIND_KNOCKDOWN, modifier=-5})
+		fill(DB.createChild(DB.createChild(node, "damage")), {total=6})
+		local other = copy(kind, node)
+		for _,list in ipairs({InjuryRollPendingManager.PENDING_LIST, "damage"}) do
+			assert(DB.getChildCount(node, list) == 1 and DB.getChildCount(other, list) == 0, kind .. ": " .. list)
+		end
+	end
+end)
 
 case("an effect or Global Effect set to Current Turn in the tracker counts on the active combatant's turn", function()
 	local _, orc, troll = newTracker()
