@@ -31,9 +31,9 @@ local function rollMode(sValue)
 	return (sValue == "on" or sValue == "prompt") and sValue or "off";
 end
 
-local function cancelMatching(fn)
+local function stopMatching(fn)
 	for _,sId in ipairs(RequestManager.matchingKeys(_tPending, fn)) do
-		ActionContest.cancel(sId);
+		ActionContest.stop(sId);
 	end
 end
 
@@ -54,7 +54,7 @@ function handleUserMode(msg)
 	if sMode == "off" then
 		ActionContest.holdMatching(isOutdated);
 	else
-		cancelMatching(isOutdated);
+		stopMatching(isOutdated);
 	end
 end
 
@@ -79,11 +79,11 @@ function onTabletopInit()
 		RequestManager.onPlayerLeft(ActionContest.onPlayerLeft);
 		User.addEventHandler("onIdentityActivation", ActionContest.onIdentityActivation);
 		OptionsManager.registerCallback("AUTOCONTESTRES", function()
-			cancelMatching(function(t) return not ActionContest.inScope(t.sSourceKind); end);
+			stopMatching(function(t) return not ActionContest.inScope(t.sSourceKind); end);
 		end);
 		OptionsManager.registerCallback("PROMPTCONTEST", function()
 			if OptionsManager.getOption("PROMPTCONTEST") ~= "prompt" then
-				cancelMatching(function(t) return t.sHostPath and t.sRollMode ~= ActionContest.MODE_HOLD; end);
+				stopMatching(function(t) return t.sHostPath and t.sRollMode ~= ActionContest.MODE_HOLD; end);
 			end
 		end);
 	else
@@ -122,7 +122,9 @@ function cancel(sId, nOffer)
 end
 
 function onCombatantDeleted(sPath)
-	cancelMatching(function(t) return t.sOpponentCT == sPath or t.sRollerCT == sPath; end);
+	for _,sId in ipairs(RequestManager.matchingKeys(_tPending, function(t) return t.sOpponentCT == sPath or t.sRollerCT == sPath; end)) do
+		ActionContest.cancel(sId);
+	end
 	DB.deleteNode(DB.getPath(HOST_QUEUE, sPath));
 end
 
@@ -166,6 +168,20 @@ local function remind(t, rSource, rTarget, sUser)
 	local sAction = t.sAction ~= "" and string.format("%s: %s", sSource, t.sAction) or sSource;
 	ActionInjury.deliverRequest(rTarget, AttackResultChat.getSender(rSource, rTarget), getModeTag(t),
 		string.format(sFormat, sRoll, sAction), t.rRoll.bSecret or not sUser, sUser, string.format(sFormat, sRoll, sSource));
+end
+
+local function announceEnd(t)
+	local rSource, rTarget = ActorManager.resolveActor(t.sOpponentCT), ActorManager.resolveActor(t.sRollerCT);
+	local bPrivate = t.rRoll.bSecret or CombatManager.isCTHidden(t.sOpponentCT);
+	local sUser = not bPrivate and RequestManager.getActiveOwner(rTarget);
+	ActionInjury.deliverRequest(rTarget, AttackResultChat.getSender(rSource, rTarget), getModeTag(t),
+		Interface.getString("gurps_action_contest_ended"), not sUser, sUser);
+end
+
+-- Cancels a contest that nobody will roll for, and says so
+function stop(sId)
+	RollPresentationManager.present("contest end", announceEnd, _tPending[sId]);
+	ActionContest.cancel(sId);
 end
 
 local function queueHost(t, rSource, rTarget, sUser)
@@ -311,6 +327,7 @@ local function routeHost(t, rSource, rTarget)
 	elseif t.sRollMode == "prompt" then
 		queueHost(t, rSource, rTarget);
 	else
+		RollPresentationManager.present("contest end", announceEnd, t);
 		ActionsManagerGURPS4e.discardRollUses(t.rRoll.sGurpsEffectUse);
 	end
 end
@@ -495,7 +512,7 @@ function handleReply(msg)
 		return;
 	end
 	if msg.sDecline == "1" then
-		ActionContest.cancel(msg.sId);
+		ActionContest.stop(msg.sId);
 		return;
 	end
 	if RequestManager.getActiveOwner(rTarget) ~= sUser or msg.sPass == "1" then

@@ -1129,6 +1129,7 @@
 	<string name="gurps_action_contest_request_oppose">Must roll %s against %s</string>
 	<string name="gurps_action_contest_request_resist">Must roll %s to resist %s</string>
 	<string name="gurps_action_contest_wait">Waiting for %s to roll %s for %s. Use /contest to roll the oldest pending response.</string>
+	<string name="gurps_action_contest_ended">Contest ended without a result</string>
 	<string name="gurps_action_contest_empty">No contest is waiting for a player.</string>
 	<string name="gurps_action_contest_invaliddice">The opposing roll needs three dice from 1 to 6. Enter it again, or close the entry to stop the contest.</string>
 	<string name="gurps_action_contest_takeover">GM rolling %s for %s.</string>

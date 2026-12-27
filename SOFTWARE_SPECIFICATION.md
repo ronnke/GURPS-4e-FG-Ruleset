@@ -200,6 +200,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 
 - When a connected player's option is **Off**, their injury checks and contest responses wait in the GM's combat tracker, whatever the GM's own option. The player gets no prompt, even after changing the option. The GM can roll or discard them. The player's tracker shows nothing. The player settles a check by rolling the matching attribute or skill from the sheet. A consciousness check held this way never delays the action, even if the player has changed the option since. A contest held this way keeps waiting if the player disconnects or releases the PC, and whoever plays the PC next can answer it from the sheet. Dice thrown before the PC was released no longer count.
 - A chat request tells the GM and that player when a roll starts waiting this way. A contest waiting for the GM's own answer is announced to the GM only.
+- When an option ends a waiting contest without a result, chat tells the GM and the responder's active player. Only the GM hears about a secret contest or one with a hidden combatant.
 - Every chat request and result has a sender line. Attacks and contests name both sides, with whoever began it first. Injury checks name only the injured combatant.
 - A request then gives its type and what to roll. A contest request names the ability used only in the GM's copy.
 - A result then gives its type and its outcome, written like a skill roll: `[ Success! ] by 3`.
@@ -217,7 +218,7 @@ Closing or skipping a prompt has these results.
 |---|---|
 | Defense | The attack keeps waiting. The player can use the sheet or the GM can roll. |
 | Damage | The request ends without a roll. |
-| Contest | The roll passes to the GM, as it does if the player disconnects. |
+| Contest | The roll passes to the GM, as it does if the player disconnects. If the GM's option is **Off**, the contest ends without a result. |
 | Injury | The roll waits in the GM's combat tracker, along with any held action. |
 
 An injury prompt still open when the player releases the PC opens again when they take it back. One they closed does not.

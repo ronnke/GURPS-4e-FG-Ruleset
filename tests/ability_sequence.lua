@@ -2528,6 +2528,64 @@ do
 			idle()
 			sync("prompt")
 			print("PASS independent owner modes, automatic player dice without UI, GM Off on pass and stale preference withdrawal")
+
+			do
+				local function pass()
+					player()
+					window.close()
+					gm()
+					deliver()
+				end
+				local function switch() sync("on") end
+				local function answerAfterSwitch()
+					player()
+					options.player = "on"
+					prompt_roll.window = window
+					prompt_roll.onButtonPress()
+					gm()
+					deliver()
+				end
+				local function leave() activeUsers = {"Pat"} userEvents.onLogin("Jo", false) end
+				local function disable() options.scope = "off" options.callbacks.AUTOCONTESTRES() end
+				local function check(name, asked, fn, toldPlayer)
+					local chat, deliverChat = {}, Comm.deliverChatMessage
+					Comm.deliverChatMessage = function(msg, user)
+						assert(msg.sender == "Mage ► Guard" and msg.text == "[RESISTANCE]\nContest ended without a result", msg.text)
+						table.insert(chat, {user=user, secret=msg.secret})
+					end
+					fn()
+					Comm.deliverChatMessage = deliverChat
+					assert(not asked or dismiss() == asked.sId)
+					assert(#chat == (toldPlayer and 2 or 1), name .. ": " .. #chat .. " notices")
+					assert(chat[#chat].user == "" and not chat[#chat].secret == toldPlayer and (not toldPlayer or chat[1].user == "Jo"), name)
+					assert(not window)
+					activeUsers, options.gm, options.scope, pc.hidden = {"Pat","Jo"}, "off", "all", nil
+					sync("prompt")
+					idle()
+				end
+				options.gm = "off"
+				check("passed to a GM on Off", request(), pass, true)
+				check("Prompt to On", request(), switch, true)
+				check("answered after the switch", request(), answerAfterSwitch, true)
+				check("left with the GM on Off", request(), leave, false)
+				check("resolution turned off", request(), disable, true)
+				for _,fn in ipairs({pass, switch}) do
+					local asked = request()
+					pc.hidden = true
+					check("hidden opponent", asked, fn, false)
+				end
+				local own, restoreOwn = trackerRows()
+				options.gm, defender.owner = "prompt", nil
+				seq.start(spellAction)
+				step("ability", pc, 8)
+				flush()
+				local row = assert(own.shown)
+				check("the GM's own Prompt to On", nil, function() options.gm = "on" options.callbacks.PROMPTCONTEST() end, false)
+				assert(not own[row.path])
+				restoreOwn()
+				options.gm, defender.owner = "on", "Jo"
+				print("PASS a contest that a GM's Off or an option change ends is announced once to the GM and the player")
+			end
 		end
 		local beforePrompt = #messages
 		results.ability = abilityResult
@@ -3263,7 +3321,8 @@ do
 		contestOptions.callbacks.AUTOCONTESTRES()
 		launched = nil
 		withdrawn.processRoll()
-		assert(not launched and reports==0)
+		assert(not launched and reports==1, "the contest ended without a word")
+		reports = 0
 		contestOptions.scope = "all"
 		idle()
 		print("PASS disabling contest resolution blocks stale GM manual dice before launch")
