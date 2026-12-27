@@ -749,15 +749,11 @@ function onRoll(rSource, _, rRoll)
 			InjuryRollQueueManager.onThrownResult(rRoll.sThrownId, sOutcome, tSummary);
 		else
 			ActionInjury.applyOutcome(rSource, sOutcome, rRoll.sPendingNode, tSummary);
-			if rRoll.sQueued == "1" then
-				InjuryRollQueueManager.rollNextQueued(rSource);
-			end
 		end
 	elseif ((rRoll.sThrownId or "") ~= "") or ((rRoll.sPendingNode or "") ~= "") then
 		Comm.deliverOOBMessage({
 			type = ActionInjury.OOB_MSGTYPE_RESULT,
 			sUser = Session.UserName, sActor = ActorManager.getCTNodeName(rSource), sKind = rRoll.sKind,
-			sOutcome = sOutcome,
 			sTotal = tostring(nTotal), sTarget = tostring(nTarget), sPrivate = bPrivate and "1" or "0",
 			sThrownId = rRoll.sThrownId,
 			sPendingNode = rRoll.sPendingNode,

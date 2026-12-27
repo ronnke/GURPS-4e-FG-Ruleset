@@ -92,8 +92,7 @@ local function track(rActor, rRoll, sUser)
 	local sId = RequestManager.nextId();
 	_tThrown[sId] = {
 		sActor = ActorManager.getCTNodeName(rActor), sKind = rRoll.sKind, bQueued = (rRoll.sQueued == "1"),
-		sUser = sUser, nAt = os.time(), nMod = rRoll.nMod, sLocation = rRoll.sLocation, bMalesOnly = (rRoll.sMalesOnly == "1"),
-		bPrivateResult = (rRoll.sHidden == "1"),
+		sUser = sUser, nAt = os.time(), nMod = rRoll.nMod, sLocation = rRoll.sLocation, bPrivateResult = (rRoll.sHidden == "1"),
 	};
 	return sId;
 end
@@ -119,7 +118,6 @@ function throw(rActor, rRoll)
 		sKind = rRoll.sKind,
 		nMod = rRoll.nMod,
 		sLocation = rRoll.sLocation,
-		sMalesOnly = rRoll.sMalesOnly or "",
 	}, sOwner);
 end
 
@@ -133,7 +131,7 @@ function handleThrow(msgOOB)
 			sActor = msgOOB.sActor, sKind = msgOOB.sKind, sUser = Session.UserName, sDeclined = "1" }, "");
 		return;
 	end
-	local rRoll = ActionInjury.getRoll(rActor, msgOOB.sKind, tonumber(msgOOB.nMod) or 0, msgOOB.sLocation, (msgOOB.sMalesOnly == "1"));
+	local rRoll = ActionInjury.getRoll(rActor, msgOOB.sKind, tonumber(msgOOB.nMod) or 0, msgOOB.sLocation);
 	rRoll.sThrownId = msgOOB.sId;
 	ActionsManager.performAction(nil, rActor, rRoll);
 end
@@ -241,7 +239,7 @@ function rethrow(sId)
 		return;
 	end
 
-	local rRoll = ActionInjury.getRoll(rActor, tThrown.sKind, tThrown.nMod, tThrown.sLocation, tThrown.bMalesOnly, tThrown.bPrivateResult);
+	local rRoll = ActionInjury.getRoll(rActor, tThrown.sKind, tThrown.nMod, tThrown.sLocation, false, tThrown.bPrivateResult);
 	if tThrown.bQueued then
 		rRoll.sQueued = "1";
 		if _tQueues[tThrown.sActor] then
@@ -270,7 +268,7 @@ function setAside(sId)
 	if isStillDue(rActor, tThrown.sKind) then
 		nodePending = ActionInjury.isOnePending(tThrown.sKind) and InjuryRollPendingManager.getPendingNodes(rActor, tThrown.sKind)[1] or nil;
 		if not nodePending then
-			local rRoll = ActionInjury.getRoll(rActor, tThrown.sKind, tThrown.nMod, tThrown.sLocation, tThrown.bMalesOnly, tThrown.bPrivateResult);
+			local rRoll = ActionInjury.getRoll(rActor, tThrown.sKind, tThrown.nMod, tThrown.sLocation, false, tThrown.bPrivateResult);
 			nodePending = InjuryRollPendingManager.addPending(rActor, rRoll);
 			if nodePending then
 				RollPresentationManager.present("injury reminder", ActionInjury.remind, rActor, rRoll);
