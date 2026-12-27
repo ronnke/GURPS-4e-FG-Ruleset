@@ -427,6 +427,31 @@ do
 end
 
 do
+	local original, oldAdd, oldCT = spellAction.gurpsactions, EffectManager.addEffectByTable, ActorManager.hasCT
+	local added
+	EffectManager.addEffectByTable = function(bearer, data)
+		-- The real function first works out the scores and the formulas
+		EffectManager.onEffectEval(bearer, data)
+		added = data.sName
+	end
+	ActorCommonManager = {getBonus = EffectAmountManager.getScoreBonus, getEffectsBonus = function() return 0 end}
+	ActorManager.hasCT, results.effect, pc["attributes.will"] = yes, ActionEffect.onEffect, 16
+	spellAction.gurpsactions = {{path="id-1", type="effect", expression="Ward; DR: {_([WILL]+[MOS])/5_}"}}
+	for total,effect in pairs({[13]="Ward; DR: 3", [9]="Ward; DR: 4", [4]="Ward; DR: 5"}) do
+		seq.start(spellAction)
+		step("ability", pc, total)
+		flush()
+		step("effect", pc)
+		flush()
+		idle()
+		assert(added == effect, string.format("%d on the opening roll gave %s", total, added))
+	end
+	EffectManager.addEffectByTable, ActorManager.hasCT, results.effect, pc["attributes.will"] = oldAdd, oldCT, nil, nil
+	ActorCommonManager, spellAction.gurpsactions = nil, original
+	print("PASS a sequence works out a formula from the caster's score and the opening margin")
+end
+
+do
 	local saved = targets
 	targets = {a}
 	local mark = {path="id-1", type="effect", expression="Focus; DR: [MOS]"}
