@@ -96,6 +96,7 @@ DB = {
 		for i,value in ipairs(v[key] or {}) do result[i] = value end
 		return result
 	end,
+	deleteNode = noop,
 	getOwner = function(v) return v.owner end,
 	isOwner = yes,
 }

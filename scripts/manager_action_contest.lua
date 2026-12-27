@@ -123,6 +123,7 @@ end
 
 function onCombatantDeleted(sPath)
 	cancelMatching(function(t) return t.sOpponentCT == sPath or t.sRollerCT == sPath; end);
+	DB.deleteNode(DB.getPath(HOST_QUEUE, sPath));
 end
 
 function isRolling(sId, nOffer)

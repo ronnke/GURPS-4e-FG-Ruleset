@@ -782,6 +782,23 @@ do
 	print("PASS a gain and a cost at one turn start leave the automatic conditions matching HP and FP")
 end
 
+case("deleting a combatant leaves none of its waiting rolls in the campaign", function()
+	for _,manager in ipairs({AbilitySequenceManager, DamagePromptManager, DefenseQueueManager}) do
+		CombatManager.setCustomDeleteCombatantHandler(manager.onCombatantDeleted)
+	end
+	newDatabase()
+	load(dataVersion)
+	local troll = add("npc", {name="Troll"})
+	-- The tracker opens these lists for each combatant it shows.
+	ActionContest.getHostList(troll)
+	DamagePromptManager.getHostList(troll)
+	DB.createNode(DefenseQueueManager.getQueuePath(troll))
+	CombatManager.deleteCombatant(troll)
+	for _,list in ipairs(DB.getChildList(root)) do
+		assert(not DB.findNode(DB.getPath(list, troll.path)), list.name .. " kept the deleted combatant")
+	end
+end)
+
 --
 -- Campaigns saved by older versions
 --
