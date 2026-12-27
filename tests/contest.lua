@@ -38,7 +38,8 @@ print("PASS a fixed cap can reduce only the originating score, even against stro
 local function regular(a, b, x, y, cap)
 	local context = {tOpening=result(x, a)}
 	ActionsManagerGURPS4e.applyOpeningCap(context, cap)
-	ContestManager.resolve(context, "regular", result(y, b))
+	ContestManager.prepareRegular(context, b)
+	ContestManager.resolve(context, "regular", result(y, context.nDefense, true))
 	assert(context.nMOV == nil and context.nDifference == nil)
 	assert(context.tMargins.nMOV == nil and context.tMargins.nMOS == context.tActing.nMOS
 		and context.tMargins.nMOF == context.tActing.nMOF)
