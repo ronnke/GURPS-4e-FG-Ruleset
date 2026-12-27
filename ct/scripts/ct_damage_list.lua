@@ -101,7 +101,5 @@ function onInit()
 end
 
 function onClose()
-	if _sActorPath then
-		watchActor(DB.removeHandler);
-	end
+	watchActor(DB.removeHandler);
 end

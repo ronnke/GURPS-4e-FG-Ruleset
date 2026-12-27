@@ -18,8 +18,7 @@ function onInit()
 	end
 
 	local nodeChar = window.getDatabaseNode();
-	local rActor = ActorManager.resolveActor(nodeChar);
-	if not aftereffects or not rActor or not ActorManager.isPC(rActor) then
+	if not ActorManager.isPC(nodeChar) then
 		return;
 	end
 	_sDefense = aftereffects[1];
@@ -53,13 +52,10 @@ function updateDisplay()
 		return;
 	end
 	local nodeChar = window.getDatabaseNode();
-	local rActor = ActorManager.resolveActor(nodeChar);
-	local nodeCT = rActor and ActorManager.getCTNode(rActor);
+	local nodeCT = ActorManager.getCTNode(nodeChar);
 	local bShow = _bLocked and (nodeCT ~= nil) and (DB.getValue(nodeCT, _sDefense .. "effects", 0) == 1);
 	setVisible(bShow);
-	if window[_sDefense] then
-		window[_sDefense].setVisible(not bShow);
-	end
+	window[_sDefense].setVisible(not bShow);
 	if not bShow then
 		return;
 	end

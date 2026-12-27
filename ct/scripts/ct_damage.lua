@@ -23,9 +23,7 @@ end
 
 function onClose()
 	_bReady = false;
-	if _sEffectDicePath then
-		DB.removeHandler(_sEffectDicePath, "onUpdate", updateInjury);
-	end
+	DB.removeHandler(_sEffectDicePath, "onUpdate", updateInjury);
 end
 
 function updatePosition(nCurrent, nCount)

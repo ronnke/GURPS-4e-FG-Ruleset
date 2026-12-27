@@ -22,7 +22,6 @@ end
 function onClose()
 	if _sSteps then
 		AbilityActionManager.bindStepHandlers(_sSteps, DB.removeHandler, self.updateActions);
-		_sSteps = nil;
 	end
 end
 

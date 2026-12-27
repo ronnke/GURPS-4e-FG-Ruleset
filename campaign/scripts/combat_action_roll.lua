@@ -12,7 +12,7 @@ local _bWatchNames;
 local function watch(sList)
 	local nodeSheet = sList ~= "" and _rActor and ActorManager.getCreatureNode(_rActor);
 	local sPath;
-	if nodeSheet and sList ~= "" then
+	if nodeSheet then
 		sPath = DB.getPath(nodeSheet, sList == "attribute" and "attributes" or "abilities." .. sList);
 	end
 	if _sWatch == sPath then

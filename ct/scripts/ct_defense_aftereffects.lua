@@ -19,10 +19,8 @@ function onInit()
 end
 
 function onClose()
-	if _sFlagPath then
-		DB.removeHandler(_sFlagPath, "onAdd", updateDisplay);
-		DB.removeHandler(_sFlagPath, "onUpdate", updateDisplay);
-	end
+	DB.removeHandler(_sFlagPath, "onAdd", updateDisplay);
+	DB.removeHandler(_sFlagPath, "onUpdate", updateDisplay);
 	if super and super.onClose then
 		super.onClose();
 	end
@@ -40,9 +38,7 @@ function updateDisplay()
 	local nodeCT = window.getDatabaseNode();
 	local bShow = (DB.getValue(nodeCT, _sDefense .. "effects", 0) == 1);
 	setVisible(bShow);
-	if window[_sDefense] then
-		window[_sDefense].setVisible(not bShow);
-	end
+	window[_sDefense].setVisible(not bShow);
 	if not bShow then
 		return;
 	end

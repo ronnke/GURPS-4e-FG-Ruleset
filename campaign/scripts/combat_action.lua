@@ -30,12 +30,8 @@ end
 function onClose()
 	if _sName then
 		DB.removeHandler(_sName, "onUpdate", self.updateName);
-		_sName = nil;
 	end
-	if _sSteps then
-		AbilityActionManager.bindStepHandlers(_sSteps, DB.removeHandler, self.updateRun);
-		_sSteps = nil;
-	end
+	AbilityActionManager.bindStepHandlers(_sSteps, DB.removeHandler, self.updateRun);
 end
 
 function updateName()
