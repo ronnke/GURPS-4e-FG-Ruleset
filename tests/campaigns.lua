@@ -1219,6 +1219,104 @@ case("an effect given a duration later counts on its own combatant's turn", func
 	assert(#effects(orc) == 0, "the effect did not end with its combatant's turn")
 end)
 
+case("health and HP conditions hold for the right HP, and can make a combatant dead and skip its turn", function()
+	local archer, orc, troll = newTracker()
+	local bearer = ActorManager.resolveActor(orc)
+	local checks = {
+		-- the least and most HP lost of 10 that meet the check
+		Healthy={0, 0}, Wounded={1, 120}, Good={1, 4}, Fair={5, 9}, Serious={10, 19}, Critical={20, 59}, Dead={60, 109}, Destroyed={110, 120},
+		["-0HP"]={10, 120}, ["-1HP"]={20, 120}, ["-2xHP"]={30, 120}, ["!-1HP"]={0, 19},
+	}
+	for _,injury in ipairs({0, 1, 4, 5, 9, 10, 19, 20, 29, 30, 59, 60, 109, 110}) do
+		fill(orc, {injury=injury})
+		for check,range in pairs(checks) do
+			-- Remove the automatic conditions, so that only the HP decides
+			DB.deleteChildren(orc, "effects")
+			addEffect(orc, {sName="Ward; DR: 3 IF " .. check})
+			local met = EffectQueryManagerGURPS4e.getEffectModifier(bearer, "DR", {"torso"}) == 3
+			assert(met == (injury >= range[1] and injury <= range[2]), string.format("IF %s is %s at %d of 10 HP", check, tostring(met), 10 - injury))
+		end
+	end
+	DB.deleteChildren(orc, "effects")
+	addEffect(orc, {sName="Fragile (Unnatural); IF: -1HP; Dead; SKIPTURN"})
+	for injury,active in pairs({[19]=orc, [20]=troll}) do
+		fill(orc, {injury=injury})
+		CombatManager.requestActivation(archer)
+		CombatManager.nextActor()
+		assert(CombatManager.getActiveCT() == active, "wrong turn at " .. 10 - injury .. " HP")
+		assert(ActionInjury.isDead(bearer) == (active == troll), "wrong health at " .. 10 - injury .. " HP")
+	end
+end)
+
+case("an effect with two AFTER parts changes over twice, each time for the duration given", function()
+	local archer, orc = newTracker()
+	local sore = "Sore; MOVE: -2"
+	local tired = "Tired; MOVE: -1; AFTER: 2; " .. sore
+	local haste = "Haste; MOVE: 2; AFTER: 2 end; " .. tired
+	addEffect(orc, {sName=haste, nDuration=1, sExpiration="end"})
+	-- The effect and the Move on each of the Orc's turns
+	for turn,row in ipairs({{haste, "7"}, {tired, "4"}, {tired, "4"}, {sore, "3"}, {nil, "5"}}) do
+		CombatManager.requestActivation(archer)
+		CombatManager.nextActor()
+		local effect = effects(orc)[1]
+		local label = effect and DB.getValue(effect, "label")
+		assert(label == row[1], string.format("turn %d: %s", turn, tostring(label)))
+		expect(orc, {["attributes.move"]=row[2]})
+		CombatManager.nextActor()
+	end
+end)
+
+case("the documented tags limit an effect, and any other count stays in its text and limits nothing", function()
+	local _, orc = newTracker()
+	local bearer = ActorManager.resolveActor(orc)
+	Comm.deliverOOBMessage = OOBManager.processOOBMessage
+	for tag,row in pairs({
+		-- the bonus to three defenses in one turn, then the effect left in the tracker
+		["[1/TN]"]={"2 0 0", "Lucky; DEF: 2"}, ["[1/RD]"]={"2 0 0", "Lucky; DEF: 2"}, ["[2/RD]"]={"2 2 0", "Lucky; DEF: 2"}, ["[ROLL]"]={"2 0 0"},
+		["[2/TN]"]={"2 2 2", "Lucky; DEF: 2; [2/TN]"}, ["[3/RD]"]={"2 2 2", "Lucky; DEF: 2; [3/RD]"},
+	}) do
+		addEffect(orc, EffectManager.decodeEffectFromText("Lucky; DEF: +2; " .. tag))
+		local bonuses = {}
+		for i = 1,3 do
+			local roll = {sType="dodge", nTarget=9, nMod=0}
+			ActionDefense.modRoll(bearer, nil, roll)
+			ActionsManagerGURPS4e.commitRollUses(roll)
+			bonuses[i] = roll.nMod
+		end
+		bonuses = table.concat(bonuses, " ")
+		local effect = effects(orc)[1]
+		local label = effect and DB.getValue(effect, "label")
+		assert(bonuses == row[1] and label == row[2], string.format("%s gave %s and left %s", tag, bonuses, tostring(label)))
+		DB.deleteChildren(orc, "effects")
+	end
+end)
+
+case("a failed knockdown roll follows the Graded Knockdown option", function()
+	local _, orc = newTracker()
+	local bearer = ActorManager.resolveActor(orc)
+	for _,row in ipairs({
+		-- the 3d6 total, a modifier to HT 10, then the conditions with the option off and on
+		{10, 0, "", ""}, {11, 0, "Physical Stun, Prone", "Physical Stun"}, {12, 0, "Physical Stun, Prone", "Kneeling, Physical Stun"},
+		{13, 0, "Physical Stun, Prone", "Disarmed, Kneeling, Physical Stun"}, {14, 0, "Physical Stun, Prone", "Disarmed, Physical Stun, Prone"},
+		{15, 0, "Prone, Unconscious", "Prone, Unconscious"}, {18, 6, "Prone, Unconscious", "Prone, Unconscious"},
+		{15, 0, "Physical Stun, Prone, Tough", "Disarmed, Physical Stun, Prone, Tough", "Tough; IMMUNE(unconscious)"},
+	}) do
+		for i,option in ipairs({"off", "on"}) do
+			options.KDGRADED = option
+			if row[5] then addEffect(orc, {sName=row[5]}) end
+			local roll = ActionInjury.getRoll(bearer, ActionInjury.KIND_KNOCKDOWN, row[2])
+			roll.nTotal = row[1] + roll.nMod
+			ActionInjury.onRoll(bearer, nil, roll)
+			local names = {}
+			for _,v in ipairs(effects(orc)) do table.insert(names, (DB.getValue(v, "label"):match("^[^;]+"))) end
+			table.sort(names)
+			names = table.concat(names, ", ")
+			assert(names == row[i + 2], string.format("%d against HT %d with the option %s: %s", row[1], 10 + row[2], option, names))
+			DB.deleteChildren(orc, "effects")
+		end
+	end
+end)
+
 case("clearing expiring effects never calls for a consciousness roll", function()
 	local _, orc = newTracker()
 	options.AUTOINJROLL, options.INJROLLCONSC = "all", "on"
