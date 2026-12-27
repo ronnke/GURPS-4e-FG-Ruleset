@@ -297,18 +297,11 @@ local function migrateStats3(nodeChar)
 end
 
 local function migrateEncumbrance3(nodeChar)
-	for i = 0, 4 do
-		DB.setValue(nodeChar, "encumbrance.enc_" .. i, "number", DB.getValue(nodeChar, "enc_" .. i, 0));
-	end
-	for i = 0, 4 do
-		DB.deleteChild(nodeChar, "enc_" .. i);
-	end
-
 	local tDodges = {};
 	for i = 0, 4 do
+		DB.setValue(nodeChar, "encumbrance.enc_" .. i, "number", DB.getValue(nodeChar, "enc_" .. i, 0));
+		DB.deleteChild(nodeChar, "enc_" .. i);
 		tDodges[i] = DB.getValue(nodeChar, "encumbrance.enc" .. i .. "_dodge", 0);
-	end
-	for i = 0, 4 do
 		DB.deleteChild(nodeChar, "encumbrance.enc" .. i .. "_dodge");
 	end
 	for i = 0, 4 do
