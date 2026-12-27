@@ -480,7 +480,9 @@ Cost: $90.
 	expect(kid, {["attributes.hitpoints"]=4, ["traits.description"]="As crag goat, but DR 1 (Skull only), plus Climbing-13"})
 	assert(DB.getValue(kid, "combat.dr", "") == "" and #messages == 0)
 	expectList(kid, "abilities.abilitieslist", {{name="Climbing", level=13}})
-	expect(import("Ghost\nST: 0 HP: N/A\nHT: 10 FP: N/A\nTraits: DR 3."), {["attributes.hitpoints"]=nil, ["combat.dr"]="3"})
+	local ghost = import("Ghost\nST: 0 HP: N/A\nHT: 10 FP: N/A\nTraits: DR 3.")
+	expect(ghost, {["combat.dr"]="3"})
+	assert(not DB.getValue(ghost, "attributes.hitpoints") and not DB.getValue(ghost, "attributes.fatiguepoints"), "HP or FP of N/A were filled in")
 end)
 
 case("a sentence after the skills does not become part of a skill's name", function()
