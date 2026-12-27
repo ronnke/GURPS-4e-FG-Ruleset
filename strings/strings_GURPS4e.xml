@@ -912,13 +912,11 @@
 	<string name="effect_builder_subject_other">The other party (IFT)</string>
 	<string name="effect_builder_tag_atk">my attack rolls</string>
 	<string name="effect_builder_tag_check">my success rolls</string>
-	<string name="effect_builder_tag_cost">cost</string>
 	<string name="effect_builder_tag_def">my active defenses</string>
 	<string name="effect_builder_tag_dmg">damage I roll</string>
 	<string name="effect_builder_tag_dmgred">damage reduction</string>
 	<string name="effect_builder_tag_dr">extra DR</string>
 	<string name="effect_builder_tag_dx">my DX rolls</string>
-	<string name="effect_builder_tag_gain">gain</string>
 	<string name="effect_builder_tag_ht">my HT rolls</string>
 	<string name="effect_builder_tag_immune">immunity</string>
 	<string name="effect_builder_tag_init">my initiative</string>
@@ -932,7 +930,6 @@
 	<string name="effect_builder_tag_skill">my skill rolls</string>
 	<string name="effect_builder_tag_spell">my spell rolls</string>
 	<string name="effect_builder_tag_st">my ST rolls</string>
-	<string name="effect_builder_tag_takedmg">damage taken</string>
 	<string name="effect_builder_tag_vs_atk">attacks made against me</string>
 	<string name="effect_builder_tag_vs_def">defenses against my attacks</string>
 	<string name="effect_builder_tag_vs_dmg">damage I take, before DR</string>
