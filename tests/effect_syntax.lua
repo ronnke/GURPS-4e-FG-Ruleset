@@ -40,11 +40,14 @@ Interface = {getString=function(s) return s end}
 CombatManager.isCTHidden = function() return false end
 CombatManagerGURPS4e.getAttackSizeModifier = function() return 0 end
 ActorEffectManager.getCombatantEffectNodes = function(a) return nodes[a] or {} end
+-- CoreRPG keeps the data of an effect, and its parsed text with it, until the effect changes.
+local effectData = {}
 ActorEffectManager.getEffectsData = function(a)
 	local data = {}
 	for _,n in ipairs(nodes[a] or {}) do
 		if (n.isactive or 1) ~= 0 then
-			table.insert(data, {node=n, sLabel=n.label, nActive=n.isactive or 1})
+			effectData[n] = effectData[n] or {node=n, sLabel=n.label, nActive=n.isactive or 1}
+			table.insert(data, effectData[n])
 		end
 	end
 	return data
@@ -351,7 +354,8 @@ case("condition and module effects change the recorded rolls, hits and Move", fu
 		table.insert(labels, preset.sName)
 	end
 	for _,label in ipairs(labels) do
-		assert(describe(label) == (builtIn[EffectManager.parseEffect(label)[1]] or ""), label .. " -> " .. describe(label))
+		local result = describe(label)
+		assert(result == (builtIn[EffectManager.parseEffect(label)[1]] or ""), label .. " -> " .. result)
 	end
 	for _,tag in ipairs({"HEAL", "@HEAL", "HEALO", "FATO", "FPCOST", "DMGO"}) do
 		assert(not g.getTagRules(tag), tag)
@@ -387,8 +391,10 @@ local parse = EffectManager.parseEffectCompSimple
 case("bracket filters change the recorded rolls, in capitals or not, and keep their text", function()
 	for _,example in ipairs(examples) do
 		local text = example[2]
-		assert(describe(text) == example[3], text .. " -> " .. describe(text))
-		assert(describe(text:lower():gsub("after", "AFTER")) == example[3], text:lower() .. " -> " .. describe(text:lower():gsub("after", "AFTER")))
+		for _,typed in ipairs({text, (text:lower():gsub("after", "AFTER"))}) do
+			local result = describe(typed)
+			assert(result == example[3], typed .. " -> " .. result)
+		end
 		for _,part in ipairs(EffectManager.parseEffect(text)) do
 			assert(not part:find("(", 1, true) or (EffectManager.rebuildParsedEffectCompSimple(parse(part)) == part), part)
 		end
@@ -415,7 +421,8 @@ case("names, keywords, self, capitals, notes and conditions on a part", function
 		{"Move: 6", ""}, {"dr: 4", ""}, {"Skill: Karate", ""}, {"def: -4", "DEF: -4"}, {"dr: 1d", "DR: 1d"}, {"dr(torso): 4", "DR(torso): 4"}, {"atk: disabled", "ATK: disabled"},
 	}
 	for _,pair in ipairs(same) do
-		assert(describe(pair[1]) == describe(pair[2]), pair[1] .. " -> " .. describe(pair[1]) .. " / " .. describe(pair[2]))
+		local result, expected = describe(pair[1]), describe(pair[2])
+		assert(result == expected, pair[1] .. " -> " .. result .. " / " .. expected)
 	end
 	local getModeAttribute = CharCombatManager.getModeAttribute
 	CharCombatManager.getModeAttribute = function() return "HT" end
@@ -491,7 +498,8 @@ case("a printed minus or multiplication sign in an amount counts like - and x an
 		local comp, expected = parse(typed), parse(plain)
 		assert(not comp.sError and not expected.sError, typed .. " -> " .. tostring(comp.sError))
 		assert(comp.type == expected.type and comp.mod == expected.mod and #comp.dice == #expected.dice and comp.nMult == expected.nMult and comp.sSet == expected.sSet, typed)
-		assert(describe(typed) == describe(plain), typed .. " -> " .. describe(typed))
+		local result = describe(typed)
+		assert(result == describe(plain), typed .. " -> " .. result)
 		assert(EffectManager.rebuildParsedEffectCompSimple(comp) == typed, EffectManager.rebuildParsedEffectCompSimple(comp))
 	end
 	assert(parse('ATK("Fast–Draw"): −1').remainder[1] == "Fast–Draw")
