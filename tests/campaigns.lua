@@ -62,7 +62,7 @@ DB = {
 	getChildCount = function(node, path) return #DB.getChildList(node, path) end,
 	createNode = function(path) return find(root, path, true) end,
 	createChild = function(node, name)
-		local parent = find(node, "")
+		local parent = find(node, "", true)
 		if name then return find(parent, name, true) end
 		local id = 1
 		while find(parent, string.format("id-%05d", id)) do id = id + 1 end
@@ -110,6 +110,7 @@ DB = {
 	addEventHandler = function() end,
 	isOwner = function() return true end,
 	setOwner = function() end,
+	backup = function() end,
 }
 
 local function fill(node, fields)
@@ -152,7 +153,12 @@ ItemManager = {
 	getInventoryPaths = function() return {"inventorylist"} end, getCurrencyPaths = function() return {} end,
 	setCustomCharAdd = function() end, setCustomCharRemove = function() end,
 }
-CharInventoryManager = {enableInventoryUpdates = function() end, enableSimpleLocationHandling = function() end}
+CharInventoryManager = {
+	enableInventoryUpdates = function() end, enableSimpleLocationHandling = function() end, registerFieldUpdateCallback = function() end,
+}
+
+RollPresentationManager.present = function() end
+WindowManagerGURPS4e.showPendingAction = function() end
 
 -- Register the scripts once, then load one campaign after another as Fantasy Grounds does.
 local scriptHandlers
@@ -162,7 +168,7 @@ local function load(version)
 	VersionManagerGURPS4e.updateCampaign()
 	handlers = {unpack(scriptHandlers)}
 	for _,manager in ipairs({
-		EffectIndexManager, InjuryManager, CharManager, CharAbilityManager, CharEncumbranceManagerGURPS4e, ActorManagerGURPS4e, CombatManagerGURPS4e,
+		EffectIndexManager, InjuryManager, CharManager, CharAbilityManager, CharCombatManager, CharEncumbranceManagerGURPS4e, ActorManagerGURPS4e, CombatManagerGURPS4e,
 	}) do manager.onTabletopInit() end
 end
 local function newDatabase()
@@ -196,38 +202,53 @@ end
 -- Combatants added to the tracker
 --
 
-local function add(kind, fields)
-	local record = fill(DB.createChild(DB.createNode(kind)), fields)
+local function track(kind, record)
 	local custom = {nodeRecord = record}
 	assert(CombatRecordManager.onRecordTypeEvent(kind, custom))
-	return custom.nodeCT, record
+	return custom.nodeCT
 end
-local van = add("vehicle", {name="Van", sthp="1,200/75", move="4/30", sm="+4", dr="5/3"})
-local orc = add("npc", {
-	name="Orc", ["attributes.hitpoints"]=14, ["attributes.fatiguepoints"]=11, ["attributes.basicspeed"]="5.25", ["attributes.move"]="5",
-	["combat.dodge"]=8, ["traits.sizemodifier"]="+1", ["traits.reach"]="1,2",
-})
-local pc, hero = add("charsheet", {
-	name="Hero", ["attributes.hitpoints"]=12, ["attributes.injury"]=3, ["attributes.fatiguepoints"]=10, ["attributes.fatigue"]=1,
-	["attributes.basicspeed"]="5.75", ["attributes.basicmove"]="5", ["attributes.basiclift"]="20",
-})
-expect(pc, {speed=5.75, hps=9, fps=9, skip=0, friendfoe="friend", initresult=1})
-expect(hero, {["attributes.hps"]=9, ["attributes.fps"]=9, ["attributes.move"]="5", ["combat.dodge"]=8})
-expect(orc, {speed=5.25, hps=14, fps=11, skip=0, basemove="5", ["attributes.move"]="5", friendfoe="foe", space=2, reach=2, initresult=2})
-expect(van, {
-	speed=0, hps=75, fps=0, skip=0, basemove="4/30", move="4/30", ["attributes.hitpoints"]=75, ["attributes.fatiguepoints"]=0,
-	["traits.sizemodifier"]="+4", ["traits.reach"]="0", ["combat.dr"]="5/3", space=7, reach=0, initresult=3,
-})
-options.RNDINIT = "d6"
-expect(add("charsheet", {name="Squire", ["attributes.hitpoints"]=10, ["attributes.basicspeed"]="6"}), {speed=0, hps=10})
-options.RNDINIT = nil
-print("PASS characters, NPCs and vehicles join the tracker with their HP, FP, Speed, Move, size and turn order")
+local function add(kind, fields)
+	local record = fill(DB.createChild(DB.createNode(kind)), fields)
+	return track(kind, record), record
+end
+local function addEffect(node, fields)
+	fields.bSkipAnnounce = true
+	return EffectManager.addEffectByTable(node, fields)
+end
+
+-- One combatant of each kind, returned in turn order
+local function newParty()
+	local van = add("vehicle", {name="Van", sthp="1,200/75", move="4/30", sm="+4", dr="5/3"})
+	local orc = add("npc", {
+		name="Orc", ["attributes.hitpoints"]=14, ["attributes.fatiguepoints"]=11, ["attributes.basicspeed"]="5.25", ["attributes.move"]="5",
+		["combat.dodge"]=8, ["traits.sizemodifier"]="+1", ["traits.reach"]="1,2",
+	})
+	local pc, hero = add("charsheet", {
+		name="Hero", ["attributes.hitpoints"]=12, ["attributes.injury"]=3, ["attributes.fatiguepoints"]=10, ["attributes.fatigue"]=1,
+		["attributes.basicspeed"]="5.75", ["attributes.basicmove"]="5", ["attributes.basiclift"]="20",
+	})
+	return pc, hero, orc, van
+end
+
+case("characters, NPCs and vehicles join the tracker with their HP, FP, Speed, Move, size and turn order", function()
+	local pc, hero, orc, van = newParty()
+	expect(pc, {speed=5.75, hps=9, fps=9, skip=0, friendfoe="friend", initresult=1})
+	expect(hero, {["attributes.hps"]=9, ["attributes.fps"]=9, ["attributes.move"]="5", ["combat.dodge"]=8})
+	expect(orc, {speed=5.25, hps=14, fps=11, skip=0, basemove="5", ["attributes.move"]="5", friendfoe="foe", space=2, reach=2, initresult=2})
+	expect(van, {
+		speed=0, hps=75, fps=0, skip=0, basemove="4/30", move="4/30", ["attributes.hitpoints"]=75, ["attributes.fatiguepoints"]=0,
+		["traits.sizemodifier"]="+4", ["traits.reach"]="0", ["combat.dr"]="5/3", space=7, reach=0, initresult=3,
+	})
+	options.RNDINIT = "d6"
+	expect(add("charsheet", {name="Squire", ["attributes.hitpoints"]=10, ["attributes.basicspeed"]="6"}), {speed=0, hps=10})
+end)
 
 --
 -- Move and defenses that depend on HP or a score
 --
 
-do
+case("Move and defenses on the tracker and sheet follow the HP and scores that effects depend on", function()
+	local pc, hero, orc = newParty()
 	local refreshed, updateMove, updateDefenses = 0, ActorManagerGURPS4e.updateEffectMove, ActorManagerGURPS4e.updateEffectDefenses
 	ActorManagerGURPS4e.updateEffectMove = function(...) refreshed = refreshed + 1 return updateMove(...) end
 	ActorManagerGURPS4e.updateEffectDefenses = function(...) refreshed = refreshed + 1 return updateDefenses(...) end
@@ -259,7 +280,7 @@ do
 		end
 		if field ~= injury then fill(health, {[injury]=0}) end
 		if label:find("Wounded") then before = 0 end
-		EffectManager.addEffectByTable(bearer, {sName="Test; " .. label, bSkipAnnounce=true})
+		addEffect(bearer, {sName="Test; " .. label})
 		shown(move, dodge, "at first")
 		fill(node, {[field]=value})
 		shown(newMove, newDodge, "after the change")
@@ -269,7 +290,7 @@ do
 		fill(health, {[injury]=wounds})
 	end
 
-	EffectManager.addEffectByTable(orc, {sName="Prone; DEF: -3; MOVE: =1", bSkipAnnounce=true})
+	addEffect(orc, {sName="Prone; DEF: -3; MOVE: =1"})
 	refreshed = 0
 	fill(orc, {injury=1, ["attributes.dexterity"]=11})
 	fill(orc, {injury=0, ["attributes.dexterity"]=12})
@@ -278,7 +299,7 @@ do
 	DB.deleteNode(effects(orc, "Prone")[1])
 	local counts = {}
 	for i,label in ipairs({"Rage; MOVE: +2; DEF: +1", "Rage; MOVE: +2 IF Fair; DEF: +1 IF Fair"}) do
-		EffectManager.addEffectByTable(orc, {sName=label, bSkipAnnounce=true})
+		addEffect(orc, {sName=label})
 		refreshed = 0
 		fill(orc, {injury=10})
 		counts[i] = refreshed
@@ -287,11 +308,7 @@ do
 		DB.deleteNode(effects(orc, "Rage")[1])
 	end
 	assert(counts[1] == counts[2], "Half Move & Dodge already refreshed Move and the defenses")
-	ActorManagerGURPS4e.updateEffectMove, ActorManagerGURPS4e.updateEffectDefenses = updateMove, updateDefenses
-	DB.deleteChild(hero, "abilities")
-	DB.deleteChild(orc, "abilities")
-	print("PASS Move and defenses on the tracker and sheet follow the HP and scores that effects depend on")
-end
+end)
 
 --
 -- NPC stat block import
@@ -301,8 +318,6 @@ local imported, messages = nil, {}
 LibraryData = {getRootMapping = same}
 ImportUtilityManager = {showRecord = function(kind, node) imported = kind == "npc" and node end}
 ChatManager = {SystemMessageResource = function(...) table.insert(messages, table.concat({...}, " ")) end}
-CharInventoryManager.registerFieldUpdateCallback = function() end
-CharCombatManager.onTabletopInit()
 
 local function import(text)
 	imported, messages = nil, {}
@@ -317,8 +332,9 @@ local function expectList(node, path, rows)
 end
 local stats = "Test\nST: 10 HP: 10\n"
 
--- The creatures are made up, in the layouts of published stat blocks
-local tortoise = import([[
+case("stat blocks fill in the NPC sheet and join the tracker", function()
+	-- The creatures are made up, in the layouts of published stat blocks
+	local tortoise = import([[
 Kiln Tortoise
 A hollow-shelled reptile of the ash flats. Potters bake
 their wares inside it – the shell’s heat never drops
@@ -337,28 +353,25 @@ Notes: Rain halves its Move (p. 7). Hatchlings weigh 9 lbs.,
 HP 6, DR 1, and nip for 1d-4 cutting. Leading one takes
 Animal Handling-12.
 ]])
-expect(tortoise, {
-	name="Kiln Tortoise", type="Slag Reptile", ["attributes.strength"]=19, ["attributes.dexterity"]=9, ["attributes.intelligence"]=2,
-	["attributes.health"]=14, ["attributes.hitpoints"]=21, ["attributes.will"]=13, ["attributes.perception"]=8,
-	["attributes.fatiguepoints"]=15, ["attributes.basicspeed"]="5.75", ["attributes.move"]="3", ["attributes.thrust"]="2d-1",
-	["traits.sizemodifier"]="+1", ["traits.reach"]="C, 1", ["combat.dodge"]=8, ["combat.dr"]="5",
-	["traits.description"]="Breath-Holding 2; Horizontal; Slow Eater; Temperature Tolerance 6 (Heat); Unfazeable",
-	text="<p>A hollow-shelled reptile of the ash flats. Potters bake their wares inside it – the shell’s heat never drops "
-		.. "below a dull red. It grazes on charcoal . . .</p>"
-		.. "<p><b>Class:</b> Slag Reptile (kept as livestock).</p>"
-		.. "<p><b>Notes:</b> Rain halves its Move (p. 7). Hatchlings weigh 9 lbs., HP 6, DR 1, and nip for 1d-4 cutting. Leading one takes "
-		.. "Animal Handling-12.</p>",
-})
-assert(DB.getValue(tortoise, "combat.parry", 0) == 0 and #messages == 0)
-expectList(tortoise, "abilities.abilitieslist", {{name="Brawling", level=11}, {name="Hiking", level=13}})
-local beak = expectList(tortoise, "combat.meleecombatlist", {{name="Beak"}})[1]
-expectList(beak, "meleemodelist", {{name="", level=11, damage="2d-1 cut", basedamage="2d-1 cut", reach="C, 1", notes=""}})
-local tracked = {nodeRecord = tortoise}
-assert(CombatRecordManager.onRecordTypeEvent("npc", tracked))
-expect(tracked.nodeCT, {speed=5.75, hps=21, fps=15, basemove="3", space=2, reach=1})
-DB.deleteNode(tracked.nodeCT)
+	expect(tortoise, {
+		name="Kiln Tortoise", type="Slag Reptile", ["attributes.strength"]=19, ["attributes.dexterity"]=9, ["attributes.intelligence"]=2,
+		["attributes.health"]=14, ["attributes.hitpoints"]=21, ["attributes.will"]=13, ["attributes.perception"]=8,
+		["attributes.fatiguepoints"]=15, ["attributes.basicspeed"]="5.75", ["attributes.move"]="3", ["attributes.thrust"]="2d-1",
+		["traits.sizemodifier"]="+1", ["traits.reach"]="C, 1", ["combat.dodge"]=8, ["combat.dr"]="5",
+		["traits.description"]="Breath-Holding 2; Horizontal; Slow Eater; Temperature Tolerance 6 (Heat); Unfazeable",
+		text="<p>A hollow-shelled reptile of the ash flats. Potters bake their wares inside it – the shell’s heat never drops "
+			.. "below a dull red. It grazes on charcoal . . .</p>"
+			.. "<p><b>Class:</b> Slag Reptile (kept as livestock).</p>"
+			.. "<p><b>Notes:</b> Rain halves its Move (p. 7). Hatchlings weigh 9 lbs., HP 6, DR 1, and nip for 1d-4 cutting. Leading one takes "
+			.. "Animal Handling-12.</p>",
+	})
+	assert(DB.getValue(tortoise, "combat.parry", 0) == 0 and #messages == 0)
+	expectList(tortoise, "abilities.abilitieslist", {{name="Brawling", level=11}, {name="Hiking", level=13}})
+	local beak = expectList(tortoise, "combat.meleecombatlist", {{name="Beak"}})[1]
+	expectList(beak, "meleemodelist", {{name="", level=11, damage="2d-1 cut", basedamage="2d-1 cut", reach="C, 1", notes=""}})
+	expect(track("npc", tortoise), {speed=5.75, hps=21, fps=15, basemove="3", space=2, reach=1})
 
-local heron = import([[
+	local heron = import([[
 Frost Heron
 A wading bird of blown ice, built to guard fish ponds.
 ST: 10 HP: 8 Speed: 6.00
@@ -378,60 +391,64 @@ Skills: Spear-13.
 Class: Construct.
 Notes: Melts by midsummer. Its maker sells spare bills.
 ]])
-expect(heron, {
-	name="Frost Heron", type="Construct", ["attributes.strength"]=10, ["attributes.dexterity"]=14, ["traits.sizemodifier"]="-1",
-	["combat.dodge"]=9, ["combat.parry"]=11, ["combat.dr"]="2", ["traits.reach"]="C, 1",
-	["traits.description"]="Doesn’t Sleep; Overconfidence (12); Terrain Adaptation (Ice); Unhealing",
-})
-local notes = DB.getValue(heron, "text")
-assert(notes:find("<p><b>Chill Wake:</b> Ponds freeze around its legs (see", 1, true)
-	and notes:find("breaks free).</p><p><b>Notes:</b> Melts by midsummer. Its maker sells spare bills.</p>", 1, true), notes)
-assert(#messages == 0)
-expectList(heron, "abilities.abilitieslist", {{name="Spear", level=13}})
-local bill = expectList(heron, "combat.meleecombatlist", {{name="Bill"}})[1]
-expectList(bill, "meleemodelist", {
-	{name="ct_damage_type_imp", level=13, damage="1d+2 imp", reach="C, 1", notes=""},
-	{name="ct_damage_type_cr", level=13, damage="1d-2 cr", reach="C", notes=""},
-})
-print("PASS stat blocks fill in the NPC sheet and join the tracker")
+	expect(heron, {
+		name="Frost Heron", type="Construct", ["attributes.strength"]=10, ["attributes.dexterity"]=14, ["traits.sizemodifier"]="-1",
+		["combat.dodge"]=9, ["combat.parry"]=11, ["combat.dr"]="2", ["traits.reach"]="C, 1",
+		["traits.description"]="Doesn’t Sleep; Overconfidence (12); Terrain Adaptation (Ice); Unhealing",
+	})
+	local notes = DB.getValue(heron, "text")
+	assert(notes:find("<p><b>Chill Wake:</b> Ponds freeze around its legs (see", 1, true)
+		and notes:find("breaks free).</p><p><b>Notes:</b> Melts by midsummer. Its maker sells spare bills.</p>", 1, true), notes)
+	assert(#messages == 0)
+	expectList(heron, "abilities.abilitieslist", {{name="Spear", level=13}})
+	local bill = expectList(heron, "combat.meleecombatlist", {{name="Bill"}})[1]
+	expectList(bill, "meleemodelist", {
+		{name="ct_damage_type_imp", level=13, damage="1d+2 imp", reach="C, 1", notes=""},
+		{name="ct_damage_type_cr", level=13, damage="1d-2 cr", reach="C", notes=""},
+	})
+end)
 
--- One stat to a line with wrapped columns, page numbers and words split by hyphens
-local warden = import(table.concat({
-	"Reed Warden", "Wardens are tall, over\194\173", "grown, and slow to an-", "ger.", "ST: 16", "DX: 12", "IQ: 9", "HT: 12", "",
-	"HP: 18*", "Will: 11", "Per: 10", "\226\128\131(Water Move 7)", "FP: N/A", "", "Speed: 6.00", "Move: 5", "", "Dodge: 9", "", "Page Header", "",
-	"Parry/Block: 11", "", "DR: 3", "", "SM: *", "", "Thorn", "(14):", "1d+2 impal-", "ing. Reach C, 1.", "", "12", "",
-	"Weapon (13 or 14): Billhook (2d+1 cutting or 1d+3", "impaling), or iron flail (2d+2 crushing, reach 1, 2*), etc. Reach 1.", "",
-	"Traits: High Pain Threshold; Single-", "Minded; Vulnerability (Fire ¥2).", "",
-	"Skills: Stealth-11 (15 if motionless in reeds); one of Axe/Mace-", "13, or Flail-14; Tracking-10†; Axe/Mace-12 or Two-", "Handed Axe/Mace-11; several other skills at 12+.", "",
-	"Class: Plant? It bleeds, though.", "", "Notes: Wardens keep to the shal-", "lows.", "", "They never leave.",
-}, "\n"))
-expect(warden, {
-	name="Reed Warden", type="Plant", ["attributes.hitpoints"]=18, ["attributes.perception"]=10, ["attributes.move"]="5 (Water Move 7)",
-	["combat.parry"]=11, ["combat.block"]=11, ["combat.dr"]="3", ["traits.reach"]="1, 2*",
-	["traits.description"]="High Pain Threshold; Single-Minded; Vulnerability (Fire ×2)",
-	text="<p>Wardens are tall, overgrown, and slow to anger.</p><p><b>HP:</b> 18*</p><p><b>SM:</b> *</p>"
-		.. "<p><b>Weapon:</b> Billhook (2d+1 cutting or 1d+3 impaling), or iron flail (2d+2 crushing, reach 1, 2*), etc. Reach 1.</p>"
-		.. "<p><b>Stealth:</b> 11 (15 if motionless in reeds)</p><p><b>Skills:</b> one of Axe/Mace-13, or Flail-14</p>"
-		.. "<p><b>Tracking:</b> 10 †</p><p><b>Skills:</b> Axe/Mace-12 or Two-Handed Axe/Mace-11</p><p><b>Class:</b> Plant? It bleeds, though.</p>"
-		.. "<p><b>Notes:</b> Wardens keep to the shallows.</p><p>They never leave.</p>"
-		.. "<h>import_npc_notes_unplaced</h><p>Page Header</p><p><b>Skills:</b> several other skills at 12+</p>",
-})
-expectList(warden, "abilities.abilitieslist", {
-	{name="Stealth", level=11}, {name="Axe/Mace", level=13}, {name="Flail", level=14}, {name="Tracking", level=10},
-	{name="Axe/Mace", level=12}, {name="Two-Handed Axe/Mace", level=11},
-})
-local thorn, weapon = unpack(expectList(warden, "combat.meleecombatlist", {{name="Thorn"}, {name="Weapon"}}))
-expectList(thorn, "meleemodelist", {{level=14, damage="1d+2 imp", reach="C, 1"}})
-expectList(weapon, "meleemodelist", {
-	{name="Billhook (ct_damage_type_cut)", level=13, damage="2d+1 cut", reach="1", notes=""},
-	{name="Billhook (ct_damage_type_imp)", level=13, damage="1d+3 imp", reach="1", notes=""},
-	{name="Iron flail", level=13, damage="2d+2 cr", reach="1, 2*", notes=""},
-})
-local crab = import("Crab\nST: 10 Move: 6 (Ground or\nIQ: 2 Per: 9\nWater)/8 (Water)\nParry: 9 (unarmed)/ DR: 4\n11 (claw)\nSkills: Any two skills, at level 12.")
-expect(crab, {["attributes.move"]="6 (Ground or Water)/8 (Water)", ["combat.parry"]=9, ["combat.dr"]="4",
-	text="<p><b>Parry:</b> 9 (unarmed)/ 11 (claw)</p><h>import_npc_notes_unplaced</h><p><b>Skills:</b> Any two skills, at level 12.</p>"})
--- The short form of the Basic Set's animals
-local goat = import([[
+case("wrapped columns, split words, shared stats, weapon choices and remarks survive a copy from a PDF", function()
+	-- One stat to a line with wrapped columns, page numbers and words split by hyphens
+	local warden = import(table.concat({
+		"Reed Warden", "Wardens are tall, over\194\173", "grown, and slow to an-", "ger.", "ST: 16", "DX: 12", "IQ: 9", "HT: 12", "",
+		"HP: 18*", "Will: 11", "Per: 10", "\226\128\131(Water Move 7)", "FP: N/A", "", "Speed: 6.00", "Move: 5", "", "Dodge: 9", "", "Page Header", "",
+		"Parry/Block: 11", "", "DR: 3", "", "SM: *", "", "Thorn", "(14):", "1d+2 impal-", "ing. Reach C, 1.", "", "12", "",
+		"Weapon (13 or 14): Billhook (2d+1 cutting or 1d+3", "impaling), or iron flail (2d+2 crushing, reach 1, 2*), etc. Reach 1.", "",
+		"Traits: High Pain Threshold; Single-", "Minded; Vulnerability (Fire ¥2).", "",
+		"Skills: Stealth-11 (15 if motionless in reeds); one of Axe/Mace-", "13, or Flail-14; Tracking-10†; Axe/Mace-12 or Two-", "Handed Axe/Mace-11; several other skills at 12+.", "",
+		"Class: Plant? It bleeds, though.", "", "Notes: Wardens keep to the shal-", "lows.", "", "They never leave.",
+	}, "\n"))
+	expect(warden, {
+		name="Reed Warden", type="Plant", ["attributes.hitpoints"]=18, ["attributes.perception"]=10, ["attributes.move"]="5 (Water Move 7)",
+		["combat.parry"]=11, ["combat.block"]=11, ["combat.dr"]="3", ["traits.reach"]="1, 2*",
+		["traits.description"]="High Pain Threshold; Single-Minded; Vulnerability (Fire ×2)",
+		text="<p>Wardens are tall, overgrown, and slow to anger.</p><p><b>HP:</b> 18*</p><p><b>SM:</b> *</p>"
+			.. "<p><b>Weapon:</b> Billhook (2d+1 cutting or 1d+3 impaling), or iron flail (2d+2 crushing, reach 1, 2*), etc. Reach 1.</p>"
+			.. "<p><b>Stealth:</b> 11 (15 if motionless in reeds)</p><p><b>Skills:</b> one of Axe/Mace-13, or Flail-14</p>"
+			.. "<p><b>Tracking:</b> 10 †</p><p><b>Skills:</b> Axe/Mace-12 or Two-Handed Axe/Mace-11</p><p><b>Class:</b> Plant? It bleeds, though.</p>"
+			.. "<p><b>Notes:</b> Wardens keep to the shallows.</p><p>They never leave.</p>"
+			.. "<h>import_npc_notes_unplaced</h><p>Page Header</p><p><b>Skills:</b> several other skills at 12+</p>",
+	})
+	expectList(warden, "abilities.abilitieslist", {
+		{name="Stealth", level=11}, {name="Axe/Mace", level=13}, {name="Flail", level=14}, {name="Tracking", level=10},
+		{name="Axe/Mace", level=12}, {name="Two-Handed Axe/Mace", level=11},
+	})
+	local thorn, weapon = unpack(expectList(warden, "combat.meleecombatlist", {{name="Thorn"}, {name="Weapon"}}))
+	expectList(thorn, "meleemodelist", {{level=14, damage="1d+2 imp", reach="C, 1"}})
+	expectList(weapon, "meleemodelist", {
+		{name="Billhook (ct_damage_type_cut)", level=13, damage="2d+1 cut", reach="1", notes=""},
+		{name="Billhook (ct_damage_type_imp)", level=13, damage="1d+3 imp", reach="1", notes=""},
+		{name="Iron flail", level=13, damage="2d+2 cr", reach="1, 2*", notes=""},
+	})
+	local crab = import("Crab\nST: 10 Move: 6 (Ground or\nIQ: 2 Per: 9\nWater)/8 (Water)\nParry: 9 (unarmed)/ DR: 4\n11 (claw)\nSkills: Any two skills, at level 12.")
+	expect(crab, {["attributes.move"]="6 (Ground or Water)/8 (Water)", ["combat.parry"]=9, ["combat.dr"]="4",
+		text="<p><b>Parry:</b> 9 (unarmed)/ 11 (claw)</p><h>import_npc_notes_unplaced</h><p><b>Skills:</b> Any two skills, at level 12.</p>"})
+end)
+
+case("the short form without colons fills in HP, FP and DR that it leaves out", function()
+	-- The short form of the Basic Set's animals
+	local goat = import([[
 Crag Goat
 A sure-footed climber.
 ST 11 is common; rams reach more.
@@ -445,180 +462,188 @@ Skills: Brawling-12; Climbing-15 (ewes have Climb-
 ing-16 or better!).
 Cost: $90.
 ]])
-expect(goat, {
-	name="Crag Goat", ["attributes.strength"]=9, ["attributes.dexterity"]=13, ["attributes.intelligence"]=3, ["attributes.health"]=12,
-	["attributes.hitpoints"]=9, ["attributes.fatiguepoints"]=12, ["attributes.will"]=11, ["attributes.perception"]=12,
-	["attributes.basicspeed"]="6.25", ["attributes.move"]="7 (Water Move 1)", ["combat.dodge"]=9, ["combat.dr"]="2",
-	["traits.sizemodifier"]="-1", ["traits.description"]="DR 2; Hooves; Impaling Striker (Horns; Long); Quadruped; Weak Bite",
-	text="<p>A sure-footed climber. ST 11 is common; rams reach more.</p><p><b>SM:</b> -1 (2 hexes); 1,120 lbs</p>"
-		.. "<p><b>Climbing:</b> 15 (ewes have Climbing-16 or better!)</p><p><b>Cost:</b> $90.</p>",
-})
-expectList(goat, "abilities.abilitieslist", {{name="Brawling", level=12}, {name="Climbing", level=15}})
-local kid = import("Kid\nST 4; DX 12; IQ 3; HT 11.\nWill 10; Per 11.\nSM ‑3; 20 lbs.\nTraits and Skills: As crag goat, but DR 1 (Skull only), plus Climbing-13.")
-expect(kid, {["attributes.hitpoints"]=4, ["traits.description"]="As crag goat, but DR 1 (Skull only), plus Climbing-13"})
-assert(DB.getValue(kid, "combat.dr", "") == "" and #messages == 0)
-expectList(kid, "abilities.abilitieslist", {{name="Climbing", level=13}})
-for label,note in pairs({Skills="<p><b>Skills:</b> A pack leader has Leadership-12, and Tactics-14.</p>", ["Traits and Skills"]=""}) do
-	local wolf = import(stats .. label .. ": Brawling-14; Tactics-10. A pack leader has Leadership-12, and Tactics-14.")
-	expectList(wolf, "abilities.abilitieslist", {{name="Brawling", level=14}, {name="Tactics", level=10}})
-	assert(DB.getValue(wolf, "text", "") == note and #messages == 0, DB.getValue(wolf, "text", ""))
-end
-print("PASS a sentence after the skills does not become part of a skill's name")
-for _,label in ipairs({"Skills", "Traits and Skills"}) do
-	local courtier = import(stats .. label .. ": Savoir-Faire-12 (16 vs. Nobles); Broadsword-15 (St. George school); Knife-12 (14, thrown). A guard has Knife-13.")
-	expectList(courtier, "abilities.abilitieslist", {{name="Savoir-Faire", level=12}, {name="Broadsword", level=15}, {name="Knife", level=12}})
-	assert(#messages == 0, label .. " left text over")
-end
-print("PASS an abbreviation in brackets does not end the skill list")
-expect(import("Ghost\nST: 0 HP: N/A\nHT: 10 FP: N/A\nTraits: DR 3."), {["attributes.hitpoints"]=nil, ["combat.dr"]="3"})
-print("PASS the short form without colons fills in HP, FP and DR that it leaves out")
+	expect(goat, {
+		name="Crag Goat", ["attributes.strength"]=9, ["attributes.dexterity"]=13, ["attributes.intelligence"]=3, ["attributes.health"]=12,
+		["attributes.hitpoints"]=9, ["attributes.fatiguepoints"]=12, ["attributes.will"]=11, ["attributes.perception"]=12,
+		["attributes.basicspeed"]="6.25", ["attributes.move"]="7 (Water Move 1)", ["combat.dodge"]=9, ["combat.dr"]="2",
+		["traits.sizemodifier"]="-1", ["traits.description"]="DR 2; Hooves; Impaling Striker (Horns; Long); Quadruped; Weak Bite",
+		text="<p>A sure-footed climber. ST 11 is common; rams reach more.</p><p><b>SM:</b> -1 (2 hexes); 1,120 lbs</p>"
+			.. "<p><b>Climbing:</b> 15 (ewes have Climbing-16 or better!)</p><p><b>Cost:</b> $90.</p>",
+	})
+	expectList(goat, "abilities.abilitieslist", {{name="Brawling", level=12}, {name="Climbing", level=15}})
+	local kid = import("Kid\nST 4; DX 12; IQ 3; HT 11.\nWill 10; Per 11.\nSM ‑3; 20 lbs.\nTraits and Skills: As crag goat, but DR 1 (Skull only), plus Climbing-13.")
+	expect(kid, {["attributes.hitpoints"]=4, ["traits.description"]="As crag goat, but DR 1 (Skull only), plus Climbing-13"})
+	assert(DB.getValue(kid, "combat.dr", "") == "" and #messages == 0)
+	expectList(kid, "abilities.abilitieslist", {{name="Climbing", level=13}})
+	expect(import("Ghost\nST: 0 HP: N/A\nHT: 10 FP: N/A\nTraits: DR 3."), {["attributes.hitpoints"]=nil, ["combat.dr"]="3"})
+end)
 
-for _,case in ipairs({
-	-- DR, traits, list entries, then the DR of each location against each type
-	{"1", "DR 2 vs. attacks on skull only; DR 1", {{dr="2", locations="Skull", drtypes="", name="DR 2 vs. attacks on skull only"}},
-		{{"Skull", "cr", 3}, {"Torso", "cr", 1}, {"Arm", "cr", 1}}},
-	{"1", "DR 2 (Partial, Arms and Legs)", {{dr="2", locations="Arms and legs"}}, {{"Leg", "cut", 3}, {"Face", "cut", 1}}},
-	{"4", "DR 8 vs. cutting damage only", {{dr="0/8", locations="All, Eyes", drtypes="*/cut"}},
-		{{"Torso", "cut", 12}, {"Eye", "cut", 12}, {"Torso", "imp", 4}, {"Arm", "imp", 4}, {"Eye", "imp", 4}}},
-	{"0", "DR 5 (Limited, Crushing and Impaling)", {{dr="0/5", drtypes="*/cr, imp"}}, {{"Hand", "imp", 5}, {"Hand", "pi", 0}}},
-	{"6 (4 vs. crushing, 9 vs. burning)", "Tough", {{name="DR 6 (4 vs. crushing, 9 vs. burning)", dr="6/4/9", drtypes="*/cr/burn", locations="All, Eyes"}},
-		{{"Torso", "cr", 4}, {"Foot", "cut", 6}, {"Eye", "cut", 6}, {"Torso", "burn", 9}}},
-	{"2 (4 on skull)", "Tough", {{dr="2", locations="Skull"}}, {{"Skull", "cr", 4}, {"Torso", "cr", 2}}},
-	-- Listed for the GM, but not counted
-	{"3", "DR 10 vs. heat/fire only; DR 2 vs. attacks on back torso only; DR 9 vs. all magic; DR 1 (Torso only)",
-		{{dr="10", locations="", name="DR 10 vs. heat/fire only"}, {dr="2", locations=""}, {dr="9", locations=""}, {dr="1", locations=""}},
-		{{"Torso", "burn", 3}, {"Arm", "burn", 3}}},
-	{"3 (not vs. silver)", "Tough", {}, {{"Torso", "cut", 3}}},
-	{nil, "DR 2 (Torso only); DR 3 (Skull only)", {{dr="2", locations="Torso"}, {dr="3", locations="Skull"}},
-		{{"Torso", "cut", 2}, {"Arm", "cut", 0}, {"Skull", "cut", 3}}},
-}) do
-	local node = import("Beast\nST: 10 HP: 10\n" .. (case[1] and "DR: " .. case[1] .. "\n" or "") .. "Traits: " .. case[2] .. ".")
-	expectList(node, "combat.defenseslist", case[3])
-	for _,hit in ipairs(case[4]) do
-		local dr, unmatched = InjuryManager.getLocationDR(node, hit[1], hit[2])
-		assert(dr == hit[3] and #unmatched == 0, string.format("%s: %s at %s is DR %s", case[2], hit[2], hit[1], dr))
+case("a sentence after the skills does not become part of a skill's name", function()
+	for label,note in pairs({Skills="<p><b>Skills:</b> A pack leader has Leadership-12, and Tactics-14.</p>", ["Traits and Skills"]=""}) do
+		local wolf = import(stats .. label .. ": Brawling-14; Tactics-10. A pack leader has Leadership-12, and Tactics-14.")
+		expectList(wolf, "abilities.abilitieslist", {{name="Brawling", level=14}, {name="Tactics", level=10}})
+		assert(DB.getValue(wolf, "text", "") == note and #messages == 0, DB.getValue(wolf, "text", ""))
 	end
-end
-print("PASS DR for a location or damage type is listed under Defenses and counts where the ruleset can apply it")
+end)
 
-print("PASS wrapped columns, split words, shared stats, weapon choices and remarks survive a copy from a PDF")
+case("an abbreviation in brackets does not end the skill list", function()
+	for _,label in ipairs({"Skills", "Traits and Skills"}) do
+		local courtier = import(stats .. label .. ": Savoir-Faire-12 (16 vs. Nobles); Broadsword-15 (St. George school); Knife-12 (14, thrown). A guard has Knife-13.")
+		expectList(courtier, "abilities.abilitieslist", {{name="Savoir-Faire", level=12}, {name="Broadsword", level=15}, {name="Knife", level=12}})
+		assert(#messages == 0, label .. " left text over")
+	end
+end)
 
-for _,case in ipairs({
-	{"2d+1(2) impaling. Reach 1, 2*.", {damage="2d+1(2) imp", reach="1, 2*", notes=""}},
-	{"2d+1(4) impaling. Reach 1.", {damage="2d+1(4) imp", reach="1", notes=""}},
-	{"1d – 1 large piercing damage. Reach C-1.", {damage="1d-1 pi+", reach="C-1", notes=""}},
-	{"1d cutting plus 2d toxic follow-up. Reach C, 2 attacks per turn.", {damage="1d cut, 2d tox", reach="C", notes="follow-up. 2 attacks per turn."}},
-	{"No damage, but grapples the target. Reach C.", {damage="", reach="C", notes="No damage, but grapples the target."}},
-	{"6dx2 crushing explosion", {damage="6dx2 cr exp", notes=""}},
-	{"Up to two attacks! 2d cutting. Treat as a weapon! Reach C, 1.", {damage="2d cut", reach="C, 1", notes="Up to two attacks! Treat as a weapon!"}},
-	{"2 points burning. Long arms have reach C-2.", {damage="2 burn", reach="C-2", notes="Long arms have reach C-2."}},
-	{"Holds on until both reach 5 FP. This does 1d-1 cutting each turn.", {damage="1d-1 cut", notes="Holds on until both reach 5 FP. This does 1d-1 cutting each turn."}},
-	{"1d impaling + follow-up 2d toxic, or 1d with a successful HT roll. Reach C.",
-		{damage="1d imp", reach="C", notes="+ follow-up 2d toxic, or 1d with a successful HT roll."}},
-	{"One effect of the GM’s choice: 1d burning or 1d corrosion.", {damage="", notes="One effect of the GM’s choice: 1d burning or 1d corrosion."}},
-}) do
-	local node = import(stats .. "Strike (12): " .. case[1])
-	expectList(expectList(node, "combat.meleecombatlist", {{name="Strike"}})[1], "meleemodelist", {case[2]})
-end
-local archer = import(stats .. "Bow (14): 1d+2 impaling. Acc 2, Range 150/200, RoF 1, Shots 1(2), Bulk -7.\nSpear (13): 1d+3 impaling at reach 1 or 1d+3 impaling, reach 1, Acc 2, Range 10/15.")
-local bow, spear = unpack(expectList(archer, "combat.rangedcombatlist", {{name="Bow", bulk=-7}, {name="Spear"}}))
-expectList(bow, "rangedmodelist", {{level=14, damage="1d+2 imp", acc=2, range="150/200", rof="1", shots="1(2)", notes=""}})
-expectList(spear, "rangedmodelist", {{level=13, damage="1d+3 imp", acc=2, range="10/15", notes="reach 1."}})
-expectList(expectList(archer, "combat.meleecombatlist", {{name="Spear"}})[1], "meleemodelist", {{level=13, damage="1d+3 imp", reach="1"}})
-for _,case in ipairs({
-	{"2d cutting or impaling. Reach C-3.", {{damage="2d cut", reach="C-3"}, {damage="2d imp", reach="C-3"}}},
-	{"2d+1 cutting, 2d impaling (may get stuck), or 1d impaling. Reach 1.",
-		{{damage="2d+1 cut", reach="1"}, {damage="2d imp", reach="1", notes="(may get stuck)"}, {damage="1d imp", reach="1"}}},
-}) do
-	local node = import(stats .. "Strike (12): " .. case[1])
-	expectList(expectList(node, "combat.meleecombatlist", {{name="Strike"}})[1], "meleemodelist", case[2])
-end
-local spitter = import(stats .. "Spit (14): Costs 1 FP per use. 1d corrosion. Ranged, with Acc 3, 1/2D 10, Max 1,100.\n"
-	.. "Dart (13): 1d-2 impaling. Ranged, with Acc 1, Max 20, RoF 1, Shots 1(2), Bulk ‑3.\n"
-	.. "Rifle (13): 5d pi. Acc 5, Range 500/3,500, RoF 9!, Shots 30+1(3), Bulk -5, Rcl 2.")
-local spit, dart, rifle = unpack(expectList(spitter, "combat.rangedcombatlist", {{name="Spit"}, {name="Dart", bulk=-3}, {name="Rifle", bulk=-5}}))
-expectList(spit, "rangedmodelist", {{level=14, damage="1d cor", acc=3, range="10/1,100", notes="Costs 1 FP per use."}})
-expectList(dart, "rangedmodelist", {{level=13, damage="1d-2 imp", acc=1, range="20", rof="1", shots="1(2)", notes=""}})
-expectList(rifle, "rangedmodelist", {{level=13, damage="5d pi", acc=5, range="500/3,500", rof="9!", shots="30+1(3)", rcl=2, notes=""}})
-print("PASS imported attacks keep their damage, reach and ranged values, and anything else goes to the mode's notes")
+case("DR for a location or damage type is listed under Defenses and counts where the ruleset can apply it", function()
+	for _,case in ipairs({
+		-- DR, traits, list entries, then the DR of each location against each type
+		{"1", "DR 2 vs. attacks on skull only; DR 1", {{dr="2", locations="Skull", drtypes="", name="DR 2 vs. attacks on skull only"}},
+			{{"Skull", "cr", 3}, {"Torso", "cr", 1}, {"Arm", "cr", 1}}},
+		{"1", "DR 2 (Partial, Arms and Legs)", {{dr="2", locations="Arms and legs"}}, {{"Leg", "cut", 3}, {"Face", "cut", 1}}},
+		{"4", "DR 8 vs. cutting damage only", {{dr="0/8", locations="All, Eyes", drtypes="*/cut"}},
+			{{"Torso", "cut", 12}, {"Eye", "cut", 12}, {"Torso", "imp", 4}, {"Arm", "imp", 4}, {"Eye", "imp", 4}}},
+		{"0", "DR 5 (Limited, Crushing and Impaling)", {{dr="0/5", drtypes="*/cr, imp"}}, {{"Hand", "imp", 5}, {"Hand", "pi", 0}}},
+		{"6 (4 vs. crushing, 9 vs. burning)", "Tough", {{name="DR 6 (4 vs. crushing, 9 vs. burning)", dr="6/4/9", drtypes="*/cr/burn", locations="All, Eyes"}},
+			{{"Torso", "cr", 4}, {"Foot", "cut", 6}, {"Eye", "cut", 6}, {"Torso", "burn", 9}}},
+		{"2 (4 on skull)", "Tough", {{dr="2", locations="Skull"}}, {{"Skull", "cr", 4}, {"Torso", "cr", 2}}},
+		-- Listed for the GM, but not counted
+		{"3", "DR 10 vs. heat/fire only; DR 2 vs. attacks on back torso only; DR 9 vs. all magic; DR 1 (Torso only)",
+			{{dr="10", locations="", name="DR 10 vs. heat/fire only"}, {dr="2", locations=""}, {dr="9", locations=""}, {dr="1", locations=""}},
+			{{"Torso", "burn", 3}, {"Arm", "burn", 3}}},
+		{"3 (not vs. silver)", "Tough", {}, {{"Torso", "cut", 3}}},
+		{nil, "DR 2 (Torso only); DR 3 (Skull only)", {{dr="2", locations="Torso"}, {dr="3", locations="Skull"}},
+			{{"Torso", "cut", 2}, {"Arm", "cut", 0}, {"Skull", "cut", 3}}},
+	}) do
+		local node = import("Beast\nST: 10 HP: 10\n" .. (case[1] and "DR: " .. case[1] .. "\n" or "") .. "Traits: " .. case[2] .. ".")
+		expectList(node, "combat.defenseslist", case[3])
+		for _,hit in ipairs(case[4]) do
+			local dr, unmatched = InjuryManager.getLocationDR(node, hit[1], hit[2])
+			assert(dr == hit[3] and #unmatched == 0, string.format("%s: %s at %s is DR %s", case[2], hit[2], hit[1], dr))
+		end
+	end
+end)
 
-local odd = import("Ogre & Son\r\nBig.\r\n\r\nMean.\r\nST: 20 HP: 20 Parry: 11 (x2)\r\nDR: 2 (4 on\r\nskull)\r\nUnlabelled <text>\r\n"
-	.. "Skills: Axe/Mace–13; Guns (Pistol; TL8)-12; Stealth\r\nClass: Humanoid")
-expect(odd, {
-	name="Ogre & Son", type="Humanoid", ["combat.parry"]=11, ["combat.dr"]="2 (4 on skull)",
-	text="<p>Big.</p><p>Mean.</p><p><b>Parry:</b> 11 (x2)</p><h>import_npc_notes_unplaced</h><p>Unlabelled &lt;text&gt;</p><p><b>Skills:</b> Stealth</p>",
-})
-expectList(odd, "abilities.abilitieslist", {{name="Axe/Mace", level=13}, {name="Guns (Pistol; TL8)", level=12}})
-assert(#messages == 1 and messages[1] == "import_npc_message_unplaced Ogre & Son")
-local count = DB.getChildCount("npc")
-for _,text in ipairs({"", "Just some text\nwithout stats"}) do
-	messages = {}
-	assert(not ImportNPCManager.performImport(text) and messages[1] == "import_npc_message_nostats")
-end
-assert(DB.getChildCount("npc") == count, "a refused import added an NPC")
-for _,case in ipairs({
-	-- text after the name, sheet fields, notes, chat messages
-	{"ST: 13 HP: 14\nDX: 11 Will: 10\nSize: 2\nHT: 12 FP: 13\nDodge: 9 Parry: 11 DR: 2\nTraits: Brave.",
-		{["attributes.health"]=12, ["attributes.fatiguepoints"]=13, ["combat.dodge"]=9, ["combat.parry"]=11, ["combat.dr"]="2"}, "<p><b>Size:</b> 2</p>", 0},
-	{"ST: 13 HP: 14\nSize: 2 HT: 12 FP: 13\n\nWeight: 90 lbs.\n\nMove: 6 (Ground or\nIQ: 2 Per: 9\nWater)/8 (Water)\nDodge: 8\nTerror: A Will roll at -2.",
-		{["attributes.health"]=12, ["attributes.fatiguepoints"]=13, ["attributes.move"]="6 (Ground or Water)/8 (Water)", ["attributes.perception"]=9},
-		"<p><b>Size:</b> 2</p><p><b>Weight:</b> 90 lbs.</p><p><b>Terror:</b> A Will roll at -2.</p>", 0},
-	{"ST: 13 HP: 14\nHT: 12 Basic Speed: 6.00\nBasic Move: 6\nDodge: 9 DR: 2", {["attributes.basicspeed"]="6.00", ["attributes.move"]="6", ["combat.dodge"]=9, ["combat.dr"]="2"}, "", 0},
-	{"ST 13; DX 11; IQ 9; HT 12.\nDamage 1d/2d-1; BL 34; HP 15; Will 9.\nBasic Speed 6.25; Dodge 9.",
-		{["attributes.hitpoints"]=15, ["attributes.will"]=9, ["attributes.basicspeed"]="6.25", ["combat.dodge"]=9},
-		"<h>import_npc_notes_unplaced</h><p>Damage 1d/2d-1; BL 34</p>", 1},
-	{"ST 13; DX 11; IQ 9; HT 11.\nDamage 1d/2d-1; BL 34 lbs.; HP 14; Will 8; Per 10; FP 12.\nBasic Speed 5.50; Dodge 8.",
-		{["attributes.hitpoints"]=14, ["attributes.will"]=8, ["attributes.perception"]=10, ["attributes.fatiguepoints"]=12, ["combat.dodge"]=8},
-		"<h>import_npc_notes_unplaced</h><p>Damage 1d/2d-1; BL 34 lbs.</p>", 1},
-	{"ST: 13 HP: 14\nIn its other form, ST 20; DX 8.", {["attributes.strength"]=13}, "<h>import_npc_notes_unplaced</h><p>In its other form, ST 20; DX 8.</p>", 1},
-	{"ST: 1,300 HP: 1,200,000\nDR: 1,000", {["attributes.strength"]=1300, ["attributes.hitpoints"]=1200000, ["combat.dr"]="1000"}, "", 0},
-	{"ST: 13 HP: 14, 20 enraged", {["attributes.hitpoints"]=14}, "<p><b>HP:</b> 14, 20 enraged</p>", 0},
-	{"ST: 13 HP: 14\nDR: 2 (4 on\nskull)\nTerror Aura: A Fright Check within two yards.", {["combat.dr"]="2 (4 on skull)"},
-		"<p><b>Terror Aura:</b> A Fright Check within two yards.</p>", 0},
-	{"ST: 13 HP: 14\nSkills: None.", {}, "", 0}, {"ST: 13 HP: 14\nSkills: N/A", {}, "", 0}, {"ST: 13 HP: 14\nSpells: –", {}, "", 0},
-}) do
-	local node = import("Beast\n" .. case[1])
-	expect(node, case[2])
-	assert(DB.getValue(node, "text", "") == case[3] and #messages == case[4], case[1] .. ": " .. DB.getValue(node, "text", ""))
-end
-for _,case in ipairs({
-	-- traits, DR, defense entries, chat messages, DR against a hit to the arm
-	{"DR 4 (Tough Skin); Night Vision 5", "4*", 0, 0, 4}, {"DR 4 (Flexible) [12]", "4*", 0, 0, 4}, {"DR 2 (Can’t Wear Armor)", "2", 0, 0, 2},
-	{"DR 6 (Ablative; Hardened 1)", "6", 0, 0, 6}, {"DR 2; DR 3 (Tough Skin)", "5", 0, 0, 5}, {"DR 4 (Tough Skin); DR 2 (Skull only)", "4*", 1, 0, 4},
-	{"DR 9 vs. all magic", nil, 1, 1, 0}, {"DR 4 (Tough Skin, Heat only)", nil, 1, 1, 0},
-}) do
-	local node = import("Beast\nST: 13 HP: 14\nTraits: " .. case[1] .. ".")
-	assert(DB.getValue(node, "combat.dr") == case[2] and #DB.getChildList(node, "combat.defenseslist") == case[3] and #messages == case[4], case[1])
-	assert(InjuryManager.getLocationDR(node, "Arm", "cr") == case[5], case[1])
-end
-assert(messages[1] == "import_npc_message_uncounted_dr Beast")
-expectList(import("Beast\nST: 13 HP: 14 DR: 4\nTraits: DR 4 (Tough Skin)."), "combat.defenseslist", {})
-assert(#messages == 0, "DR already counted in the stats was reported")
-expectList(import("Beast\nST: 13 HP: 14 DR: 4\nTraits: DR 42 (Ablative)."), "combat.defenseslist", {{dr="42", locations="", name="DR 42 (Ablative)"}})
-assert(#messages == 1, "DR beyond the stats was dropped")
-for _,case in ipairs({
-	-- DR line, traits, DR on the sheet, flexible, DR of the skull
-	{"4 (Tough Skin)", "Brave", "4* (Tough Skin)", true, 4}, {"4 (Flexible)", "DR 4 (Flexible)", "4* (Flexible)", true, 4}, {"4", "DR 4 (Tough Skin)", "4*", true, 4},
-	{"4*", "DR 4 (Tough Skin)", "4*", true, 4}, {"2 (4 on skull)", "DR 2 (Tough Skin)", "2* (4 on skull)", true, 4},
-	{"6 (4 vs. crushing)", "DR 6 (Tough Skin)", "6* (4 vs. crushing)", true, 4},
-	{"4 (Ablative)", "Brave", "4 (Ablative)", false, 4}, {"4", "DR 2; DR 2 (Tough Skin)", "4", false, 4}, {"6", "DR 4 (Tough Skin)", "6", false, 6},
-}) do
-	local node = import("Beast\nST: 13 HP: 14 DR: " .. case[1] .. "\nTraits: " .. case[2] .. ".")
-	expect(node, {["combat.dr"]=case[3]})
-	local _,_,layers = InjuryManager.getLocationDR(node, "Torso", "cr")
-	assert((layers ~= nil) == case[4] and InjuryManager.getLocationDR(node, "Skull", "cr") == case[5], case[1] .. " with " .. case[2])
-end
-print("PASS flexible DR on the DR line or in a trait that repeats it stays flexible")
-for _,case in ipairs({
-	{"3d(2) tight-beam burning. Acc 12, Range 300/900.", "3d(2) burn", "tight-beam."}, {"1d piercing incendiary. Acc 2.", "1d pi inc", ""},
-	{"2d tight-beam burning plus 1d toxic. Acc 1.", "2d burn, 1d tox", "tight-beam."}, {"1d tight-beam. Acc 1.", "1d", "tight-beam."},
-}) do
-	local node = import(stats .. "Laser (15): " .. case[1])
-	expectList(expectList(node, "combat.rangedcombatlist", {{name="Laser"}})[1], "rangedmodelist", {{damage=case[2], notes=case[3]}})
-end
-print("PASS other labels, commas in numbers, DR remarks and tight beams keep the values around them")
+case("imported attacks keep their damage, reach and ranged values, and anything else goes to the mode's notes", function()
+	for _,case in ipairs({
+		{"2d+1(2) impaling. Reach 1, 2*.", {damage="2d+1(2) imp", reach="1, 2*", notes=""}},
+		{"2d+1(4) impaling. Reach 1.", {damage="2d+1(4) imp", reach="1", notes=""}},
+		{"1d – 1 large piercing damage. Reach C-1.", {damage="1d-1 pi+", reach="C-1", notes=""}},
+		{"1d cutting plus 2d toxic follow-up. Reach C, 2 attacks per turn.", {damage="1d cut, 2d tox", reach="C", notes="follow-up. 2 attacks per turn."}},
+		{"No damage, but grapples the target. Reach C.", {damage="", reach="C", notes="No damage, but grapples the target."}},
+		{"6dx2 crushing explosion", {damage="6dx2 cr exp", notes=""}},
+		{"Up to two attacks! 2d cutting. Treat as a weapon! Reach C, 1.", {damage="2d cut", reach="C, 1", notes="Up to two attacks! Treat as a weapon!"}},
+		{"2 points burning. Long arms have reach C-2.", {damage="2 burn", reach="C-2", notes="Long arms have reach C-2."}},
+		{"Holds on until both reach 5 FP. This does 1d-1 cutting each turn.", {damage="1d-1 cut", notes="Holds on until both reach 5 FP. This does 1d-1 cutting each turn."}},
+		{"1d impaling + follow-up 2d toxic, or 1d with a successful HT roll. Reach C.",
+			{damage="1d imp", reach="C", notes="+ follow-up 2d toxic, or 1d with a successful HT roll."}},
+		{"One effect of the GM’s choice: 1d burning or 1d corrosion.", {damage="", notes="One effect of the GM’s choice: 1d burning or 1d corrosion."}},
+	}) do
+		local node = import(stats .. "Strike (12): " .. case[1])
+		expectList(expectList(node, "combat.meleecombatlist", {{name="Strike"}})[1], "meleemodelist", {case[2]})
+	end
+	local archer = import(stats .. "Bow (14): 1d+2 impaling. Acc 2, Range 150/200, RoF 1, Shots 1(2), Bulk -7.\nSpear (13): 1d+3 impaling at reach 1 or 1d+3 impaling, reach 1, Acc 2, Range 10/15.")
+	local bow, spear = unpack(expectList(archer, "combat.rangedcombatlist", {{name="Bow", bulk=-7}, {name="Spear"}}))
+	expectList(bow, "rangedmodelist", {{level=14, damage="1d+2 imp", acc=2, range="150/200", rof="1", shots="1(2)", notes=""}})
+	expectList(spear, "rangedmodelist", {{level=13, damage="1d+3 imp", acc=2, range="10/15", notes="reach 1."}})
+	expectList(expectList(archer, "combat.meleecombatlist", {{name="Spear"}})[1], "meleemodelist", {{level=13, damage="1d+3 imp", reach="1"}})
+	for _,case in ipairs({
+		{"2d cutting or impaling. Reach C-3.", {{damage="2d cut", reach="C-3"}, {damage="2d imp", reach="C-3"}}},
+		{"2d+1 cutting, 2d impaling (may get stuck), or 1d impaling. Reach 1.",
+			{{damage="2d+1 cut", reach="1"}, {damage="2d imp", reach="1", notes="(may get stuck)"}, {damage="1d imp", reach="1"}}},
+	}) do
+		local node = import(stats .. "Strike (12): " .. case[1])
+		expectList(expectList(node, "combat.meleecombatlist", {{name="Strike"}})[1], "meleemodelist", case[2])
+	end
+	local spitter = import(stats .. "Spit (14): Costs 1 FP per use. 1d corrosion. Ranged, with Acc 3, 1/2D 10, Max 1,100.\n"
+		.. "Dart (13): 1d-2 impaling. Ranged, with Acc 1, Max 20, RoF 1, Shots 1(2), Bulk ‑3.\n"
+		.. "Rifle (13): 5d pi. Acc 5, Range 500/3,500, RoF 9!, Shots 30+1(3), Bulk -5, Rcl 2.")
+	local spit, dart, rifle = unpack(expectList(spitter, "combat.rangedcombatlist", {{name="Spit"}, {name="Dart", bulk=-3}, {name="Rifle", bulk=-5}}))
+	expectList(spit, "rangedmodelist", {{level=14, damage="1d cor", acc=3, range="10/1,100", notes="Costs 1 FP per use."}})
+	expectList(dart, "rangedmodelist", {{level=13, damage="1d-2 imp", acc=1, range="20", rof="1", shots="1(2)", notes=""}})
+	expectList(rifle, "rangedmodelist", {{level=13, damage="5d pi", acc=5, range="500/3,500", rof="9!", shots="30+1(3)", rcl=2, notes=""}})
+end)
 
-print("PASS text the import cannot place is kept in Notes, and text without stats adds no NPC")
+case("text the import cannot place is kept in Notes, and text without stats adds no NPC", function()
+	local odd = import("Ogre & Son\r\nBig.\r\n\r\nMean.\r\nST: 20 HP: 20 Parry: 11 (x2)\r\nDR: 2 (4 on\r\nskull)\r\nUnlabelled <text>\r\n"
+		.. "Skills: Axe/Mace–13; Guns (Pistol; TL8)-12; Stealth\r\nClass: Humanoid")
+	expect(odd, {
+		name="Ogre & Son", type="Humanoid", ["combat.parry"]=11, ["combat.dr"]="2 (4 on skull)",
+		text="<p>Big.</p><p>Mean.</p><p><b>Parry:</b> 11 (x2)</p><h>import_npc_notes_unplaced</h><p>Unlabelled &lt;text&gt;</p><p><b>Skills:</b> Stealth</p>",
+	})
+	expectList(odd, "abilities.abilitieslist", {{name="Axe/Mace", level=13}, {name="Guns (Pistol; TL8)", level=12}})
+	assert(#messages == 1 and messages[1] == "import_npc_message_unplaced Ogre & Son")
+	local count = DB.getChildCount("npc")
+	for _,text in ipairs({"", "Just some text\nwithout stats"}) do
+		messages = {}
+		assert(not ImportNPCManager.performImport(text) and messages[1] == "import_npc_message_nostats")
+	end
+	assert(DB.getChildCount("npc") == count, "a refused import added an NPC")
+end)
+
+case("other labels, commas in numbers, DR remarks and tight beams keep the values around them", function()
+	for _,case in ipairs({
+		-- text after the name, sheet fields, notes, chat messages
+		{"ST: 13 HP: 14\nDX: 11 Will: 10\nSize: 2\nHT: 12 FP: 13\nDodge: 9 Parry: 11 DR: 2\nTraits: Brave.",
+			{["attributes.health"]=12, ["attributes.fatiguepoints"]=13, ["combat.dodge"]=9, ["combat.parry"]=11, ["combat.dr"]="2"}, "<p><b>Size:</b> 2</p>", 0},
+		{"ST: 13 HP: 14\nSize: 2 HT: 12 FP: 13\n\nWeight: 90 lbs.\n\nMove: 6 (Ground or\nIQ: 2 Per: 9\nWater)/8 (Water)\nDodge: 8\nTerror: A Will roll at -2.",
+			{["attributes.health"]=12, ["attributes.fatiguepoints"]=13, ["attributes.move"]="6 (Ground or Water)/8 (Water)", ["attributes.perception"]=9},
+			"<p><b>Size:</b> 2</p><p><b>Weight:</b> 90 lbs.</p><p><b>Terror:</b> A Will roll at -2.</p>", 0},
+		{"ST: 13 HP: 14\nHT: 12 Basic Speed: 6.00\nBasic Move: 6\nDodge: 9 DR: 2", {["attributes.basicspeed"]="6.00", ["attributes.move"]="6", ["combat.dodge"]=9, ["combat.dr"]="2"}, "", 0},
+		{"ST 13; DX 11; IQ 9; HT 12.\nDamage 1d/2d-1; BL 34; HP 15; Will 9.\nBasic Speed 6.25; Dodge 9.",
+			{["attributes.hitpoints"]=15, ["attributes.will"]=9, ["attributes.basicspeed"]="6.25", ["combat.dodge"]=9},
+			"<h>import_npc_notes_unplaced</h><p>Damage 1d/2d-1; BL 34</p>", 1},
+		{"ST 13; DX 11; IQ 9; HT 11.\nDamage 1d/2d-1; BL 34 lbs.; HP 14; Will 8; Per 10; FP 12.\nBasic Speed 5.50; Dodge 8.",
+			{["attributes.hitpoints"]=14, ["attributes.will"]=8, ["attributes.perception"]=10, ["attributes.fatiguepoints"]=12, ["combat.dodge"]=8},
+			"<h>import_npc_notes_unplaced</h><p>Damage 1d/2d-1; BL 34 lbs.</p>", 1},
+		{"ST: 13 HP: 14\nIn its other form, ST 20; DX 8.", {["attributes.strength"]=13}, "<h>import_npc_notes_unplaced</h><p>In its other form, ST 20; DX 8.</p>", 1},
+		{"ST: 1,300 HP: 1,200,000\nDR: 1,000", {["attributes.strength"]=1300, ["attributes.hitpoints"]=1200000, ["combat.dr"]="1000"}, "", 0},
+		{"ST: 13 HP: 14, 20 enraged", {["attributes.hitpoints"]=14}, "<p><b>HP:</b> 14, 20 enraged</p>", 0},
+		{"ST: 13 HP: 14\nDR: 2 (4 on\nskull)\nTerror Aura: A Fright Check within two yards.", {["combat.dr"]="2 (4 on skull)"},
+			"<p><b>Terror Aura:</b> A Fright Check within two yards.</p>", 0},
+		{"ST: 13 HP: 14\nSkills: None.", {}, "", 0}, {"ST: 13 HP: 14\nSkills: N/A", {}, "", 0}, {"ST: 13 HP: 14\nSpells: –", {}, "", 0},
+	}) do
+		local node = import("Beast\n" .. case[1])
+		expect(node, case[2])
+		assert(DB.getValue(node, "text", "") == case[3] and #messages == case[4], case[1] .. ": " .. DB.getValue(node, "text", ""))
+	end
+	for _,case in ipairs({
+		-- traits, DR, defense entries, chat messages, DR against a hit to the arm
+		{"DR 4 (Tough Skin); Night Vision 5", "4*", 0, 0, 4}, {"DR 4 (Flexible) [12]", "4*", 0, 0, 4}, {"DR 2 (Can’t Wear Armor)", "2", 0, 0, 2},
+		{"DR 6 (Ablative; Hardened 1)", "6", 0, 0, 6}, {"DR 2; DR 3 (Tough Skin)", "5", 0, 0, 5}, {"DR 4 (Tough Skin); DR 2 (Skull only)", "4*", 1, 0, 4},
+		{"DR 9 vs. all magic", nil, 1, 1, 0}, {"DR 4 (Tough Skin, Heat only)", nil, 1, 1, 0},
+	}) do
+		local node = import("Beast\nST: 13 HP: 14\nTraits: " .. case[1] .. ".")
+		assert(DB.getValue(node, "combat.dr") == case[2] and #DB.getChildList(node, "combat.defenseslist") == case[3] and #messages == case[4], case[1])
+		assert(InjuryManager.getLocationDR(node, "Arm", "cr") == case[5], case[1])
+	end
+	assert(messages[1] == "import_npc_message_uncounted_dr Beast")
+	expectList(import("Beast\nST: 13 HP: 14 DR: 4\nTraits: DR 4 (Tough Skin)."), "combat.defenseslist", {})
+	assert(#messages == 0, "DR already counted in the stats was reported")
+	expectList(import("Beast\nST: 13 HP: 14 DR: 4\nTraits: DR 42 (Ablative)."), "combat.defenseslist", {{dr="42", locations="", name="DR 42 (Ablative)"}})
+	assert(#messages == 1, "DR beyond the stats was dropped")
+	for _,case in ipairs({
+		{"3d(2) tight-beam burning. Acc 12, Range 300/900.", "3d(2) burn", "tight-beam."}, {"1d piercing incendiary. Acc 2.", "1d pi inc", ""},
+		{"2d tight-beam burning plus 1d toxic. Acc 1.", "2d burn, 1d tox", "tight-beam."}, {"1d tight-beam. Acc 1.", "1d", "tight-beam."},
+	}) do
+		local node = import(stats .. "Laser (15): " .. case[1])
+		expectList(expectList(node, "combat.rangedcombatlist", {{name="Laser"}})[1], "rangedmodelist", {{damage=case[2], notes=case[3]}})
+	end
+end)
+
+case("flexible DR on the DR line or in a trait that repeats it stays flexible", function()
+	for _,case in ipairs({
+		-- DR line, traits, DR on the sheet, flexible, DR of the skull
+		{"4 (Tough Skin)", "Brave", "4* (Tough Skin)", true, 4}, {"4 (Flexible)", "DR 4 (Flexible)", "4* (Flexible)", true, 4}, {"4", "DR 4 (Tough Skin)", "4*", true, 4},
+		{"4*", "DR 4 (Tough Skin)", "4*", true, 4}, {"2 (4 on skull)", "DR 2 (Tough Skin)", "2* (4 on skull)", true, 4},
+		{"6 (4 vs. crushing)", "DR 6 (Tough Skin)", "6* (4 vs. crushing)", true, 4},
+		{"4 (Ablative)", "Brave", "4 (Ablative)", false, 4}, {"4", "DR 2; DR 2 (Tough Skin)", "4", false, 4}, {"6", "DR 4 (Tough Skin)", "6", false, 6},
+	}) do
+		local node = import("Beast\nST: 13 HP: 14 DR: " .. case[1] .. "\nTraits: " .. case[2] .. ".")
+		expect(node, {["combat.dr"]=case[3]})
+		local _,_,layers = InjuryManager.getLocationDR(node, "Torso", "cr")
+		assert((layers ~= nil) == case[4] and InjuryManager.getLocationDR(node, "Skull", "cr") == case[5], case[1] .. " with " .. case[2])
+	end
+end)
 
 --
 -- Abilities and weapons
@@ -640,7 +665,7 @@ local function getOnlyMode(actor, list)
 	return modes[1]
 end
 
-do
+case("numbers copied from a book with a printed minus sign or dash are negative", function()
 	local knight = newCharacter()
 	addSkill(knight, {name="Épée – Sabre", type="DX/A", points=4})
 	for _,dash in ipairs({"-", "−", "–", "—", "‑", "‐"}) do
@@ -650,10 +675,9 @@ do
 		addItem(knight, {name="Rifle", type="Ranged Weapon", damage="5d pi", bulk=dash .. "4"})
 		expect(DB.getChildList(knight, "combat.rangedcombatlist")[1], {bulk=-4})
 	end
-	print("PASS numbers copied from a book with a printed minus sign or dash are negative")
-end
+end)
 
-do
+case("weapon damage and Parry copied with a printed minus sign keep the penalty", function()
 	local knight = newCharacter()
 	for _,dash in ipairs({"-", "−", "–"}) do
 		DB.setValue(knight, "attributes.thrust", "string", "1d" .. dash .. "1")
@@ -663,10 +687,9 @@ do
 		expect(mode, {damage="1d-2 cr"})
 		assert(ActionDefense.getParryTarget(DB.getValue(mode, "parry"), 12) == 7, "Parry " .. dash .. "2 is not read")
 	end
-	print("PASS weapon damage and Parry copied with a printed minus sign keep the penalty")
-end
+end)
 
-do
+case("a Size Modifier written with a printed minus sign or dash is negative", function()
 	options.TARGETSM = "standard"
 	local imp = add("npc", {name="Imp", ["attributes.hitpoints"]=10})
 	for _,dash in ipairs({"-", "−", "–"}) do
@@ -675,12 +698,9 @@ do
 		assert(modifier == -3, dash .. "3 is read as " .. modifier)
 		expect(imp, {space=1})
 	end
-	options.TARGETSM = nil
-	DB.deleteNode(imp)
-	print("PASS a Size Modifier written with a printed minus sign or dash is negative")
-end
+end)
 
-do
+case("an item dropped on its own section of the Combat tab is added to a PC and to an NPC", function()
 	local knight = newCharacter()
 	local orc = fill(DB.createChild(DB.createNode("npc")), {name="Orc", ["attributes.strength"]=12})
 	-- CoreRPG takes the drop of any item, but adds it only to a record with an inventory
@@ -705,10 +725,9 @@ do
 			assert(DB.getChildCount(actor, "combat." .. item.list) == 1, DB.getValue(actor, "name") .. " did not get the " .. section .. " item")
 		end
 	end
-	print("PASS an item dropped on its own section of the Combat tab is added to a PC and to an NPC")
-end
+end)
 
-do
+case("a weapon level edited by hand changes only with an ability that the weapon names", function()
 	local function addRow(actor, list, fields)
 		return fill(DB.createChild(DB.createChild(actor, list)), fields)
 	end
@@ -725,10 +744,7 @@ do
 		for j,skill in ipairs(weapons) do addRow(addRow(actors[i], "combat.meleecombatlist", {}), "meleemodelist", {skill=skill, level=13 + j}) end
 	end
 	load(dataVersion)
-	CharCombatManager.onTabletopInit()
-	local tracker = {nodeRecord = actors[2]}
-	assert(CombatRecordManager.onRecordTypeEvent("npc", tracker))
-	actors[3] = tracker.nodeCT
+	actors[3] = track("npc", actors[2])
 
 	for _,actor in ipairs(actors) do
 		local function check(change, ...)
@@ -753,11 +769,9 @@ do
 		addRow(actor, getAbilities(actor), {name="Axe/Mace", type="DX/A", points=4, level=13})
 		check("adding Axe/Mace", 14, 11, 13)
 	end
-	DB.deleteNode(actors[3])
-	print("PASS a weapon level edited by hand changes only with an ability that the weapon names")
-end
+end)
 
-do
+case("a weapon does not default to a skill that a PC knows only by default (B173)", function()
 	local knight = newCharacter()
 	addSkill(knight, {name="Broadsword", type="DX/A", points=20})
 	local rapier = addSkill(knight, {name="Rapier", type="DX/A", defaults="Broadsword-4"})
@@ -782,10 +796,9 @@ do
 	local orc = fill(DB.createChild(DB.createNode("npc")), {name="Orc", ["attributes.dexterity"]=10})
 	fill(DB.createChild(DB.createChild(orc, "abilities.abilitieslist")), {name="Rapier", level=13})
 	assert(CharCombatManager.getWeaponSkillLevel(orc, "Main-Gauche, Rapier-3, DX-5") == 10, "an NPC's abilities have no points")
-	print("PASS a weapon does not default to a skill that a PC knows only by default (B173)")
-end
+end)
 
-do
+case("an item's values separated by | make one mode for each Damage", function()
 	local knight = newCharacter()
 	addItem(knight, {name="Spear", type="Melee Weapon", skill="Spear", damage="thr+2 imp| thr+3 imp", reach="1|1, 2", parry="0|-1"})
 	expectList(DB.getChildList(knight, "combat.meleecombatlist")[1], "meleemodelist", {
@@ -795,18 +808,16 @@ do
 	expectList(DB.getChildList(knight, "combat.rangedcombatlist")[1], "rangedmodelist", {
 		{name="", skill="Guns (Shotgun)", damage="1d+1 pi", acc=3, range="50/125", rof="2x9"}, {skill="Guns (Rifle)", damage="4d pi+", acc=4, range="50/125", rof="2"},
 	})
-	print("PASS an item's values separated by | make one mode for each Damage")
-end
+end)
 
-do
+case("a weapon without Damage gets one mode with its other values", function()
 	local knight = newCharacter()
 	addSkill(knight, {name="Net", type="DX/H", points=8})
 	addItem(knight, {name="Cloak", type="Melee Weapon", skill="Net", reach="1", parry="No", damage=""})
 	expect(getOnlyMode(knight, "melee"), {name="", skill="Net", level=13, damage="", reach="1", parry="No"})
 	addItem(knight, {name="Large Net", type="Ranged Weapon", skill="Net", acc="1", range="5", shots="T(1)", bulk="-4"})
 	expect(getOnlyMode(knight, "ranged"), {name="", skill="Net", level=13, damage="", acc=1, range="5", shots="T(1)"})
-	print("PASS a weapon without Damage gets one mode with its other values")
-end
+end)
 
 --
 -- Shock
@@ -823,85 +834,100 @@ end
 local function penalty(n)
 	return n and string.format("Shock; CHECK(dx,iq,will,per,ability,!resistance,!recovery): -%d", n)
 end
-for _,case in ipairs({
-	-- B419: HP, penalty, then the injuries before the next turn
-	{10, 1, 1}, {10, 4, 4}, {10, 4, 9}, {19, 3, 3}, {20, nil, 1}, {20, 1, 2}, {29, 3, 7}, {30, 1, 5}, {30, 2, 6}, {30, 4, 40},
-	{10, 3, 1, 2}, {10, 4, 3, 3}, {10, 4, 4, 1}, {10, nil, 0},
-}) do
-	local label = shock(orc, case[1], unpack(case, 3))
-	assert(label == penalty(case[2]), string.format("%d HP: expected %s, got %s", case[1], tostring(penalty(case[2])), tostring(label)))
-end
--- Shock lasts through the end of the next turn, so it outlives the current one when a combatant is hurt on its own turn.
-expect(select(2, shock(orc, 10, 2)), {expiration="end", duration=1, isactive=1, isgmonly=1})
-fill(orc, {active=1})
-expect(select(2, shock(orc, 10, 2)), {expiration="end", duration=2})
-fill(orc, {active=0, ["attributes.hitpoints"]=14})
-local bruise = fill(DB.createChild(DB.createChild(pc, "effects")), {label="Shock; CHECK(dx,iq,!attack): -1; ATK: -1", isactive=1})
-InjuryManager.applyShock(pc, 2)
-assert(#effects(pc) == 1 and effects(pc)[1] ~= bruise, "Shock added by hand is not merged")
-assert(DB.getValue(effects(pc)[1], "label") == penalty(3) and DB.getValue(effects(pc)[1], "isgmonly", 0) == 0)
-DB.deleteNode(effects(pc)[1])
 
-local disabled = penalty(3)
-for _,active in ipairs({0, 1, 2}) do
-	shock(orc, 10)
-	local old = fill(DB.createChild(DB.createChild(orc, "effects")), {label=disabled, isactive=active})
-	InjuryManager.applyShock(orc, 3)
-	local list = effects(orc, "Shock")
-	assert(#list == (active == 0 and 2 or 1), "switched-off Shock was removed, or active Shock was not merged")
-	for _,v in ipairs(list) do
-		expect(v, v == old and {label=disabled, isactive=0} or {label=penalty(active == 0 and 3 or 4), isactive=1})
+case("Shock follows HP, merges up to -4, expires after the next turn and respects immunity and the option", function()
+	local pc, _, orc = newParty()
+	for _,case in ipairs({
+		-- B419: HP, penalty, then the injuries before the next turn
+		{10, 1, 1}, {10, 4, 4}, {10, 4, 9}, {19, 3, 3}, {20, nil, 1}, {20, 1, 2}, {29, 3, 7}, {30, 1, 5}, {30, 2, 6}, {30, 4, 40},
+		{10, 3, 1, 2}, {10, 4, 3, 3}, {10, 4, 4, 1}, {10, nil, 0},
+	}) do
+		local label = shock(orc, case[1], unpack(case, 3))
+		assert(label == penalty(case[2]), string.format("%d HP: expected %s, got %s", case[1], tostring(penalty(case[2])), tostring(label)))
 	end
-end
-shock(orc, 14, 2)
+	-- Shock lasts through the end of the next turn, so it outlives the current one when a combatant is hurt on its own turn.
+	expect(select(2, shock(orc, 10, 2)), {expiration="end", duration=1, isactive=1, isgmonly=1})
+	fill(orc, {active=1})
+	expect(select(2, shock(orc, 10, 2)), {expiration="end", duration=2})
+	fill(orc, {active=0, ["attributes.hitpoints"]=14})
+	local bruise = fill(DB.createChild(DB.createChild(pc, "effects")), {label="Shock; CHECK(dx,iq,!attack): -1; ATK: -1", isactive=1})
+	InjuryManager.applyShock(pc, 2)
+	assert(#effects(pc) == 1 and effects(pc)[1] ~= bruise, "Shock added by hand is not merged")
+	assert(DB.getValue(effects(pc)[1], "label") == penalty(3) and DB.getValue(effects(pc)[1], "isgmonly", 0) == 0)
 
-local immune = EffectManager.addEffectByTable(orc, {sName="High Pain Threshold; HT(knockdown): +3; IMMUNE(shock)", sExpiration="perm", bSkipAnnounce=true})
-InjuryManager.applyShock(orc, 3)
-assert(#effects(orc, "Shock") == 1, "existing Shock stays when immunity stops more")
-DB.deleteNode(effects(orc, "Shock")[1])
-InjuryManager.applyShock(orc, 3)
-assert(#effects(orc, "Shock") == 0, "IMMUNE(shock) is ignored")
-DB.deleteNode(immune)
-options.AUTOSHOCK = "off"
-InjuryManager.applyShock(orc, 3)
-assert(#effects(orc, "Shock") == 0, "Shock is added with the option off")
-options.AUTOSHOCK = nil
-print("PASS Shock follows HP, merges up to -4, expires after the next turn and respects immunity and the option")
+	local disabled = penalty(3)
+	for _,active in ipairs({0, 1, 2}) do
+		shock(orc, 10)
+		local old = fill(DB.createChild(DB.createChild(orc, "effects")), {label=disabled, isactive=active})
+		InjuryManager.applyShock(orc, 3)
+		local list = effects(orc, "Shock")
+		assert(#list == (active == 0 and 2 or 1), "switched-off Shock was removed, or active Shock was not merged")
+		for _,v in ipairs(list) do
+			expect(v, v == old and {label=disabled, isactive=0} or {label=penalty(active == 0 and 3 or 4), isactive=1})
+		end
+	end
+	shock(orc, 14, 2)
+
+	local immune = addEffect(orc, {sName="High Pain Threshold; HT(knockdown): +3; IMMUNE(shock)", sExpiration="perm"})
+	InjuryManager.applyShock(orc, 3)
+	assert(#effects(orc, "Shock") == 1, "existing Shock stays when immunity stops more")
+	DB.deleteNode(effects(orc, "Shock")[1])
+	InjuryManager.applyShock(orc, 3)
+	assert(#effects(orc, "Shock") == 0, "IMMUNE(shock) is ignored")
+	DB.deleteNode(immune)
+	options.AUTOSHOCK = "off"
+	InjuryManager.applyShock(orc, 3)
+	assert(#effects(orc, "Shock") == 0, "Shock is added with the option off")
+end)
 
 --
 -- Encumbrance
 --
 
-local pack = fill(DB.createChild(DB.createChild(hero, "inventorylist")), {name="Pack", count=1, carried=1})
-local function carry(weight, level, move, dodge)
-	DB.setValue(pack, "weight", "number", weight)
-	CharEncumbranceManagerGURPS4e.calcEncumbrance(hero)
-	expect(hero, {["encumbrance.load"]=weight, ["encumbrance.level"]=level, ["attributes.move"]=move, ["combat.dodge"]=dodge})
+-- The party, with a pack on the hero that makes the encumbrance Light
+local function newCarrier()
+	local pc, hero, orc, van = newParty()
+	local pack = fill(DB.createChild(DB.createChild(hero, "inventorylist")), {name="Pack", count=1, carried=1})
+	local function carry(weight, level, move, dodge)
+		DB.setValue(pack, "weight", "number", weight)
+		CharEncumbranceManagerGURPS4e.calcEncumbrance(hero)
+		expect(hero, {["encumbrance.load"]=weight, ["encumbrance.level"]=level, ["attributes.move"]=move, ["combat.dodge"]=dodge})
+	end
+	carry(40, "Light", "4", 7)
+	return carry, pc, hero, orc, van
 end
-carry(20, "None", "5", 8)
-carry(20.5, "Light", "4", 7)
-carry(60, "Medium", "3", 6)
-carry(60.1, "Heavy", "2", 5)
-carry(200, "X-Heavy", "1", 4)
-carry(200.1, "Overloaded", "0", 3)
-carry(40, "Light", "4", 7)
-expect(hero, {["encumbrance.enc_0"]=0, ["encumbrance.enc_1"]=1, ["encumbrance.enc_2"]=0})
-DB.setValue(hero, "attributes.basiclift", "string", "13")
-expect(hero, {["encumbrance.level"]="Heavy", ["attributes.move"]="2", ["combat.dodge"]=5})
-DB.setValue(hero, "attributes.basiclift", "string", "20")
-expect(hero, {["encumbrance.level"]="Light", ["attributes.move"]="4", ["combat.dodge"]=7})
-print("PASS a changed load or Basic Lift updates the encumbrance level, Move and Dodge")
-DB.setValue(hero, "attributes.basiclift", "string", "1,000")
-expect(hero, {["encumbrance.enc0_weight"]="1000", ["encumbrance.enc4_weight"]="10000", ["encumbrance.level"]="None"})
-DB.setValue(hero, "encumbrance.enc1_weight", "string", "1,250.5 lb")
-carry(1250.5, "Light", "4", 7)
-carry(1251, "Medium", "3", 6)
-DB.setValue(hero, "attributes.basiclift", "string", ".5")
-expect(hero, {["encumbrance.enc0_weight"]="0.5", ["encumbrance.enc4_weight"]="5", ["encumbrance.level"]="Overloaded"})
-DB.setValue(hero, "attributes.basiclift", "string", "20")
-carry(40, "Light", "4", 7)
-print("PASS Basic Lift and encumbrance limits accept thousands separators and a leading decimal point")
-do
+
+case("a changed load or Basic Lift updates the encumbrance level, Move and Dodge", function()
+	local carry, _, hero = newCarrier()
+	carry(20, "None", "5", 8)
+	carry(20.5, "Light", "4", 7)
+	carry(60, "Medium", "3", 6)
+	carry(60.1, "Heavy", "2", 5)
+	carry(200, "X-Heavy", "1", 4)
+	carry(200.1, "Overloaded", "0", 3)
+	carry(40, "Light", "4", 7)
+	expect(hero, {["encumbrance.enc_0"]=0, ["encumbrance.enc_1"]=1, ["encumbrance.enc_2"]=0})
+	DB.setValue(hero, "attributes.basiclift", "string", "13")
+	expect(hero, {["encumbrance.level"]="Heavy", ["attributes.move"]="2", ["combat.dodge"]=5})
+	DB.setValue(hero, "attributes.basiclift", "string", "20")
+	expect(hero, {["encumbrance.level"]="Light", ["attributes.move"]="4", ["combat.dodge"]=7})
+end)
+
+case("Basic Lift and encumbrance limits accept thousands separators and a leading decimal point", function()
+	local carry, _, hero = newCarrier()
+	DB.setValue(hero, "attributes.basiclift", "string", "1,000")
+	expect(hero, {["encumbrance.enc0_weight"]="1000", ["encumbrance.enc4_weight"]="10000", ["encumbrance.level"]="None"})
+	DB.setValue(hero, "encumbrance.enc1_weight", "string", "1,250.5 lb")
+	carry(1250.5, "Light", "4", 7)
+	carry(1251, "Medium", "3", 6)
+	DB.setValue(hero, "attributes.basiclift", "string", ".5")
+	expect(hero, {["encumbrance.enc0_weight"]="0.5", ["encumbrance.enc4_weight"]="5", ["encumbrance.level"]="Overloaded"})
+	DB.setValue(hero, "attributes.basiclift", "string", "20")
+	carry(40, "Light", "4", 7)
+end)
+
+case("items in a treasure parcel add no combat entries or encumbrance to it", function()
+	local _, _, hero = newCarrier()
 	local parcel = DB.createNode("treasureparcels.id-00001")
 	local function addSword(record, list)
 		return fill(DB.createChild(DB.createChild(record, list)), {name="Sword", type="Melee Weapon", damage="1d cut", count=1, weight=3})
@@ -923,8 +949,7 @@ do
 	DB.deleteNode(owned)
 	CharEncumbranceManager.onCharItemDelete(DB.getChild(hero, "inventorylist"))
 	expect(hero, {["encumbrance.load"]=40})
-	print("PASS items in a treasure parcel add no combat entries or encumbrance to it")
-end
+end)
 
 --
 -- Half Move & Dodge and Fatigued
@@ -935,88 +960,86 @@ local function automatic(actor, half, tired)
 	assert(#effects(actor, halfMove) == half and #effects(actor, fatigued) == tired,
 		string.format("%s: %d %s, %d %s", DB.getValue(actor, "name", "Hero"), #effects(actor, halfMove), halfMove, #effects(actor, fatigued), fatigued))
 end
-fill(hero, {["attributes.hitpoints"]=12, ["attributes.injury"]=8})
-automatic(pc, 0, 0)
-fill(hero, {["attributes.injury"]=9})
-automatic(pc, 1, 0)
-expect(effects(pc, halfMove)[1], {label="Half Move & Dodge; MOVE: /2 [up]; DEF(dodge): /2 [up]", expiration="perm"})
-expect(hero, {["attributes.hps"]=3, ["attributes.hpstatus"]="1/3 HP", ["attributes.move"]="2"})
-expect(pc, {effdodge=4})
-fill(hero, {["attributes.injury"]=10})
-automatic(pc, 1, 0)
-fill(hero, {["attributes.injury"]=8})
-automatic(pc, 0, 0)
-expect(hero, {["attributes.hps"]=4, ["attributes.move"]="4"})
-expect(pc, {effdodge=7, dodgeeffects=0})
 
-fill(hero, {["attributes.fatigue"]=6})
-automatic(pc, 0, 0)
-fill(hero, {["attributes.fatigue"]=7})
-automatic(pc, 1, 1)
-expect(effects(pc, fatigued)[1], {label="Fatigued; ST: /2 [up]", expiration="perm"})
-EffectManager.addEffectByTable(pc, {sName="Stubborn; INIT: +1 IF Fatigued; INIT: +2 IF half move & dodge; INIT: +4 IF !Fatigued; IF: Fatigued; INIT: +8", bSkipAnnounce=true})
-local function stubborn(bonus)
-	local found = EffectQueryManagerGURPS4e.getEffectModifier(ActorManager.resolveActor(pc), "INIT")
-	assert(found == bonus, found .. " instead of " .. bonus)
-end
-stubborn(1 + 2 + 8)
-fill(hero, {["attributes.injury"]=9})
-fill(hero, {["attributes.fatigue"]=0})
-automatic(pc, 1, 0)
-stubborn(2 + 4)
-DB.deleteNode(effects(pc, "Stubborn")[1])
+case("less than 1/3 HP or FP halves Move and Dodge once, IF can check for it, and recovery or the option removes the effects", function()
+	local _, pc, hero, orc, van = newCarrier()
+	fill(hero, {["attributes.hitpoints"]=12, ["attributes.injury"]=8})
+	automatic(pc, 0, 0)
+	fill(hero, {["attributes.injury"]=9})
+	automatic(pc, 1, 0)
+	expect(effects(pc, halfMove)[1], {label="Half Move & Dodge; MOVE: /2 [up]; DEF(dodge): /2 [up]", expiration="perm"})
+	expect(hero, {["attributes.hps"]=3, ["attributes.hpstatus"]="1/3 HP", ["attributes.move"]="2"})
+	expect(pc, {effdodge=4})
+	fill(hero, {["attributes.injury"]=10})
+	automatic(pc, 1, 0)
+	fill(hero, {["attributes.injury"]=8})
+	automatic(pc, 0, 0)
+	expect(hero, {["attributes.hps"]=4, ["attributes.move"]="4"})
+	expect(pc, {effdodge=7, dodgeeffects=0})
 
-fill(orc, {injury=10})
-automatic(orc, 1, 0)
-expect(effects(orc, halfMove)[1], {isgmonly=1})
-expect(orc, {["attributes.move"]="3", basemove="5", effdodge=4})
-options.AUTOSHOCK = "off"
-InjuryManager.onAutoConditionsOptionChanged()
-automatic(pc, 0, 0)
-automatic(orc, 0, 0)
-expect(orc, {["attributes.move"]="5", effdodge=8})
-options.AUTOSHOCK = nil
-InjuryManager.onAutoConditionsOptionChanged()
-automatic(orc, 1, 0)
-fill(orc, {injury=9})
-automatic(orc, 0, 0)
-expect(orc, {["attributes.move"]="5"})
-fill(van, {fatigue=5, injury=51})
-automatic(van, 1, 0)
-print("PASS less than 1/3 HP or FP halves Move and Dodge once, IF can check for it, and recovery or the option removes the effects")
+	fill(hero, {["attributes.fatigue"]=6})
+	automatic(pc, 0, 0)
+	fill(hero, {["attributes.fatigue"]=7})
+	automatic(pc, 1, 1)
+	expect(effects(pc, fatigued)[1], {label="Fatigued; ST: /2 [up]", expiration="perm"})
+	addEffect(pc, {sName="Stubborn; INIT: +1 IF Fatigued; INIT: +2 IF half move & dodge; INIT: +4 IF !Fatigued; IF: Fatigued; INIT: +8"})
+	local function stubborn(bonus)
+		local found = EffectQueryManagerGURPS4e.getEffectModifier(ActorManager.resolveActor(pc), "INIT")
+		assert(found == bonus, found .. " instead of " .. bonus)
+	end
+	stubborn(1 + 2 + 8)
+	fill(hero, {["attributes.injury"]=9})
+	fill(hero, {["attributes.fatigue"]=0})
+	automatic(pc, 1, 0)
+	stubborn(2 + 4)
+	DB.deleteNode(effects(pc, "Stubborn")[1])
+
+	fill(orc, {injury=10})
+	automatic(orc, 1, 0)
+	expect(effects(orc, halfMove)[1], {isgmonly=1})
+	expect(orc, {["attributes.move"]="3", basemove="5", effdodge=4})
+	options.AUTOSHOCK = "off"
+	InjuryManager.onAutoConditionsOptionChanged()
+	automatic(pc, 0, 0)
+	automatic(orc, 0, 0)
+	expect(orc, {["attributes.move"]="5", effdodge=8})
+	options.AUTOSHOCK = nil
+	InjuryManager.onAutoConditionsOptionChanged()
+	automatic(orc, 1, 0)
+	fill(orc, {injury=9})
+	automatic(orc, 0, 0)
+	expect(orc, {["attributes.move"]="5"})
+	fill(van, {fatigue=5, injury=51})
+	automatic(van, 1, 0)
+end)
 
 --
 -- Injury from a hit to destruction
 --
 
-local function noop() end
-local rolls = {}
-options[ActionInjury.OPTION_SCOPE] = ActionInjury.SCOPE_ALL
-ActionInjury.request = function(_, kind, modifier) table.insert(rolls, kind .. modifier) end
-ActionInjury.removeUnneededPending = noop
-InjuryRollQueueManager.recoverLostRolls, InjuryRollQueueManager.startQueue = noop, noop
-RollPresentationManager.present = noop
-fill(orc, {injury=0})
-for _,case in ipairs({
-	-- B419: injury, HP left of 14, death rolls at no modifier, conditions
-	{2, 12, 0, "Shock"}, {25, -13, 0, "Half Move & Dodge, Shock"}, {1, -14, 1, "Half Move & Dodge, Shock"}, {28, -42, 2, "Half Move & Dodge, Shock"},
-	{28, -70, 0, "Dead, Half Move & Dodge, Prone, Shock"}, {70, -140, 0, "Dead, Destroyed, Half Move & Dodge, Prone, Shock"},
-}) do
-	rolls = {}
-	InjuryManager.applyInjury(nil, ActorManager.resolveActor(orc), "HP", case[1], "")
-	local names = {}
-	for _,v in ipairs(effects(orc)) do table.insert(names, (DB.getValue(v, "label"):match("^[^;]+"))) end
-	table.sort(names)
-	expect(orc, {hps=case[2]})
-	assert(table.concat(names, ", ") == case[4], case[2] .. " HP: " .. table.concat(names, ", "))
-	assert(table.concat(rolls, " ") == StringManager.trim(string.rep(ActionInjury.KIND_DEATH .. "0 ", case[3])), case[2] .. " HP: " .. table.concat(rolls, " "))
-end
-print("PASS an injury causes Shock, a death roll at each multiple of HP below zero, then death and destruction")
+case("an injury causes Shock, a death roll at each multiple of HP below zero, then death and destruction", function()
+	local _, _, orc = newParty()
+	local rolls
+	options[ActionInjury.OPTION_SCOPE] = ActionInjury.SCOPE_ALL
+	ActionInjury.request = function(_, kind, modifier) table.insert(rolls, kind .. modifier) end
+	for _,case in ipairs({
+		-- B419: injury, HP left of 14, death rolls at no modifier, conditions
+		{2, 12, 0, "Shock"}, {25, -13, 0, "Half Move & Dodge, Shock"}, {1, -14, 1, "Half Move & Dodge, Shock"}, {28, -42, 2, "Half Move & Dodge, Shock"},
+		{28, -70, 0, "Dead, Half Move & Dodge, Prone, Shock"}, {70, -140, 0, "Dead, Destroyed, Half Move & Dodge, Prone, Shock"},
+	}) do
+		rolls = {}
+		InjuryManager.applyInjury(nil, ActorManager.resolveActor(orc), "HP", case[1], "")
+		local names = {}
+		for _,v in ipairs(effects(orc)) do table.insert(names, (DB.getValue(v, "label"):match("^[^;]+"))) end
+		table.sort(names)
+		expect(orc, {hps=case[2]})
+		assert(table.concat(names, ", ") == case[4], case[2] .. " HP: " .. table.concat(names, ", "))
+		assert(table.concat(rolls, " ") == StringManager.trim(string.rep(ActionInjury.KIND_DEATH .. "0 ", case[3])), case[2] .. " HP: " .. table.concat(rolls, " "))
+	end
+end)
 
-do
-	Comm = {addChatMessage = noop, deliverChatMessage = noop, deliverOOBMessage = noop}
-	ActionsManagerGURPS4e.outputInjuryResult = noop
-	InjuryRollPendingManager.removePendingKind, InjuryRollQueueManager.forgetThrows = noop, noop
+case("a gain and a cost at one turn start leave the automatic conditions matching HP and FP", function()
+	local pc, hero = newParty()
 	local dead, waking = "Dead", ActionInjury.EFFECT_CONSCIOUSNESS
 	for _,case in ipairs({
 		-- pool, points lost of 12 HP and 10 FP, whether the gain comes first, then the conditions before and after the turn starts
@@ -1028,9 +1051,9 @@ do
 		fill(hero, {["attributes.hitpoints"]=12, ["attributes.fatiguepoints"]=10, ["attributes.injury"]=0, ["attributes.fatigue"]=0})
 		DB.deleteChildren(pc, "effects")
 		fill(hero, {["attributes." .. case[1]]=case[2]})
-		if case[4][waking] then EffectManager.addEffectByTable(pc, {sName=waking, sApply="action", bSkipAnnounce=true}) end
+		if case[4][waking] then addEffect(pc, {sName=waking, sApply="action"}) end
 		local parts = {"Second Wind; GAIN: 1 " .. pool .. " on turn", "Costly Shield; COST: 1 " .. pool .. " on turn"}
-		for i = 1,2 do EffectManager.addEffectByTable(pc, {sName=parts[case[3] and i or 3 - i], bSkipAnnounce=true}) end
+		for i = 1,2 do addEffect(pc, {sName=parts[case[3] and i or 3 - i]}) end
 		for turn = 0,2 do
 			if turn > 0 then
 				-- As EffectManager.processActorEffects does
@@ -1044,15 +1067,12 @@ do
 			end
 		end
 	end
-	print("PASS a gain and a cost at one turn start leave the automatic conditions matching HP and FP")
-end
+end)
 
 case("deleting a combatant leaves none of its waiting rolls in the campaign", function()
 	for _,manager in ipairs({AbilitySequenceManager, DamagePromptManager, DefenseQueueManager}) do
 		CombatManager.setCustomDeleteCombatantHandler(manager.onCombatantDeleted)
 	end
-	newDatabase()
-	load(dataVersion)
 	local troll = add("npc", {name="Troll"})
 	-- The tracker opens these lists for each combatant it shows.
 	ActionContest.getHostList(troll)
@@ -1083,27 +1103,18 @@ local function newTracker()
 	end
 	return npc("Archer", "7"), npc("Orc", "6"), npc("Troll", "5"), npc
 end
-local function addEffect(node, fields)
-	fields.bSkipAnnounce = true
-	return EffectManager.addEffectByTable(node, fields)
-end
-local function copy(kind, node)
-	local custom = {nodeRecord = node}
-	assert(CombatRecordManager.onRecordTypeEvent(kind, custom))
-	return custom.nodeCT
-end
 
 case("a copy of an NPC or vehicle has its own Move without the original's effects", function()
 	local _, orc, troll = newTracker()
 	addEffect(orc, {sName="Slowed; MOVE: -2", nDuration=2, sExpiration="end"})
 	expect(orc, {["attributes.move"]="3", basemove="5"})
-	local other = copy("npc", orc)
+	local other = track("npc", orc)
 	assert(#effects(other) == 0)
 	expect(other, {["attributes.move"]="5", basemove="5"})
 
 	fill(troll, {injury=7})
 	expect(troll, {["attributes.move"]="3", basemove="5"})
-	other = copy("npc", troll)
+	other = track("npc", troll)
 	expect(other, {["attributes.move"]="3", basemove="5"})
 	fill(other, {injury=0})
 	expect(other, {["attributes.move"]="5", basemove="5"})
@@ -1111,7 +1122,7 @@ case("a copy of an NPC or vehicle has its own Move without the original's effect
 	local van = add("vehicle", {name="Van", sthp="75", move="4/30"})
 	addEffect(van, {sName="Mud; MOVE: /2"})
 	expect(van, {move="2/15", basemove="4/30"})
-	expect(copy("vehicle", van), {move="4/30", basemove="4/30"})
+	expect(track("vehicle", van), {move="4/30", basemove="4/30"})
 end)
 
 case("an NPC or vehicle dragged from the tracker into its list keeps its own Move", function()
@@ -1139,7 +1150,7 @@ case("a copy of a combatant does not take over the damage and injury checks that
 	for kind,node in pairs({npc=orc, vehicle=van}) do
 		fill(DB.createChild(DB.createChild(node, InjuryRollPendingManager.PENDING_LIST)), {kind=ActionInjury.KIND_KNOCKDOWN, modifier=-5})
 		fill(DB.createChild(DB.createChild(node, "damage")), {total=6})
-		local other = copy(kind, node)
+		local other = track(kind, node)
 		for _,list in ipairs({InjuryRollPendingManager.PENDING_LIST, "damage"}) do
 			assert(DB.getChildCount(node, list) == 1 and DB.getChildCount(other, list) == 0, kind .. ": " .. list)
 		end
@@ -1154,7 +1165,7 @@ case("copying a combatant leaves effects timed on Current Turn with the original
 	-- Fields are copied in no fixed order, so the position can come last
 	DB.deleteChild(orc, "initresult")
 	fill(orc, {initresult=2})
-	local other = copy("npc", orc)
+	local other = track("npc", orc)
 	expect(orc, {initresult=2})
 	expect(other, {initresult=3})
 	expect(troll, {initresult=4})
@@ -1428,62 +1439,75 @@ case("equal Basic Speeds go by the DX and name on the character sheet", function
 	expectOrder(carl, bert, anna, archer)
 end)
 
-WindowManagerGURPS4e.showPendingAction = noop
-local ogre = add("npc", {name="Ogre", ["attributes.hitpoints"]=20, ["attributes.strength"]=20, ["attributes.fatiguepoints"]=11, ["combat.dr"]="0"})
+--
+-- Damage that waits in the tracker
+--
+
+local function newOgre()
+	return (add("npc", {name="Ogre", ["attributes.hitpoints"]=20, ["attributes.strength"]=20, ["attributes.fatiguepoints"]=11, ["combat.dr"]="0"}))
+end
+local function newTruck()
+	return (add("vehicle", {name="Truck", sthp="50", dr="0"}))
+end
 local function queue(target, total, types)
 	return InjuryManager.queueDamageEntry(nil, ActorManager.resolveActor(target), {nTotal=total, sDamageType=types})
 end
-for _,case in ipairs({{0, "cr inc", 1}, {-1, "cr inc", 1}, {0, "cut inc", 2}, {0, "cr"}}) do
-	fill(ogre, {injury=0})
-	local entry = queue(ogre, case[1], case[2])
-	assert((entry ~= nil) == (case[3] ~= nil), case[1] .. " " .. case[2] .. (entry and " was queued" or " was dropped"))
-	if entry then InjuryManager.applyDamageEntry(entry) end
-	expect(ogre, {injury=case[3] or 0})
-end
-print("PASS an incendiary hit that rolls no damage still waits with its burning point (B433)")
 
-for _,case in ipairs({
-	{"@DMG: -5", "cut", 1}, {"@DMG: /10", "cut", 1}, {"@DMG: -1", "cut", 1}, {"@DMG: -5", "cr", 0}, {"@DMG: -5; @DMG: x3", "cut", 1}, {"@INJ: -5", "cut", 0},
-}) do
-	fill(ogre, {injury=0})
-	DB.deleteChildren(ogre, "effects")
-	EffectManager.addEffectByTable(ogre, {sName=case[1], sExpiration="perm", bSkipAnnounce=true})
-	InjuryManager.applyDamageEntry(queue(ogre, 2, case[2]))
-	assert(DB.getValue(ogre, "injury") == case[3], case[1] .. " on 2 " .. case[2] .. " cost " .. DB.getValue(ogre, "injury") .. " HP")
-end
-DB.deleteChildren(ogre, "effects")
-print("PASS damage reduced by an effect on the target keeps its minimum of 1, or 0 for crushing (B378)")
+case("an incendiary hit that rolls no damage still waits with its burning point (B433)", function()
+	local ogre = newOgre()
+	for _,case in ipairs({{0, "cr inc", 1}, {-1, "cr inc", 1}, {0, "cut inc", 2}, {0, "cr"}}) do
+		fill(ogre, {injury=0})
+		local entry = queue(ogre, case[1], case[2])
+		assert((entry ~= nil) == (case[3] ~= nil), case[1] .. " " .. case[2] .. (entry and " was queued" or " was dropped"))
+		if entry then InjuryManager.applyDamageEntry(entry) end
+		expect(ogre, {injury=case[3] or 0})
+	end
+end)
 
-local present, output, results = RollPresentationManager.present, ActionsManagerGURPS4e.outputInjuryResult, nil
-RollPresentationManager.present = function(_, fn, ...) return fn(...) end
-ActionsManagerGURPS4e.outputInjuryResult = function(_, _, data) table.insert(results, data.sPool .. " " .. data.nDelta) end
-fill(ogre, {injury=0, ["combat.dr"]="9"})
-local truck = add("vehicle", {name="Truck", sthp="50", dr="0"})
-for _,case in ipairs({
-	{ogre, "cr", "HP 0"}, {ogre, "aff", "HP 0"}, {ogre, "tox rad", "HP 0"}, {ogre, "fat", "FP 0"}, {ogre, "cr fat", "HP 0, FP 0"}, {ogre, "aff inc", "HP 0"},
-	{truck, "cr", "HP 5"}, {truck, "fat", "HP 0"}, {truck, "fat inc", "HP 1"}, {truck, "cr fat", "HP 5"},
-}) do
-	results = {}
-	InjuryManager.applyDamageEntry(queue(case[1], 5, case[2]))
-	assert(table.concat(results, ", ") == case[3], case[2] .. " reported " .. table.concat(results, ", "))
-	assert(DB.getChildCount(case[1], "damage") == 0)
-end
-RollPresentationManager.present, ActionsManagerGURPS4e.outputInjuryResult = present, output
-print("PASS a hit that cannot hurt the target still reports its result")
+case("damage reduced by an effect on the target keeps its minimum of 1, or 0 for crushing (B378)", function()
+	local ogre = newOgre()
+	for _,case in ipairs({
+		{"@DMG: -5", "cut", 1}, {"@DMG: /10", "cut", 1}, {"@DMG: -1", "cut", 1}, {"@DMG: -5", "cr", 0}, {"@DMG: -5; @DMG: x3", "cut", 1}, {"@INJ: -5", "cut", 0},
+	}) do
+		fill(ogre, {injury=0})
+		DB.deleteChildren(ogre, "effects")
+		addEffect(ogre, {sName=case[1], sExpiration="perm"})
+		InjuryManager.applyDamageEntry(queue(ogre, 2, case[2]))
+		assert(DB.getValue(ogre, "injury") == case[3], case[1] .. " on 2 " .. case[2] .. " cost " .. DB.getValue(ogre, "injury") .. " HP")
+	end
+end)
 
--- The tracker shows a vehicle an empty ST field.
-fill(truck, {["attributes.strength"]=0})
-for _,case in ipairs({
-	-- ST/HP, crushing damage, yards of knockback: ST - 2 for a powered vehicle, HP for an unpowered one
-	{"50", 48, 1}, {"50", 47, 0}, {"50/60", 48, 1}, {"1,200/1,500", 1197, 0}, {"1,200/1,500", 1198, 1},
-	{"50†", 49, 0}, {"50†", 50, 1}, {"0/50", 49, 0}, {"0/50", 50, 1},
-}) do
-	DB.setValue(truck, "sthp", "string", case[1])
-	local target = ActorManager.resolveActor(truck)
-	local yards = InjuryManager.prepareDamageEntry(queue(truck, case[2], "cr"), target).tResult.nKnockback
-	assert(yards == case[3], string.format("%d cr against ST/HP %s knocks it back %d yards", case[2], case[1], yards))
-end
-print("PASS knockback on a vehicle uses its ST, or its HP when it is unpowered (B378, B462)")
+case("a hit that cannot hurt the target still reports its result", function()
+	local ogre, truck, results = newOgre(), newTruck(), nil
+	RollPresentationManager.present = function(_, fn, ...) return fn(...) end
+	ActionsManagerGURPS4e.outputInjuryResult = function(_, _, data) table.insert(results, data.sPool .. " " .. data.nDelta) end
+	fill(ogre, {["combat.dr"]="9"})
+	for _,case in ipairs({
+		{ogre, "cr", "HP 0"}, {ogre, "aff", "HP 0"}, {ogre, "tox rad", "HP 0"}, {ogre, "fat", "FP 0"}, {ogre, "cr fat", "HP 0, FP 0"}, {ogre, "aff inc", "HP 0"},
+		{truck, "cr", "HP 5"}, {truck, "fat", "HP 0"}, {truck, "fat inc", "HP 1"}, {truck, "cr fat", "HP 5"},
+	}) do
+		results = {}
+		InjuryManager.applyDamageEntry(queue(case[1], 5, case[2]))
+		assert(table.concat(results, ", ") == case[3], case[2] .. " reported " .. table.concat(results, ", "))
+		assert(DB.getChildCount(case[1], "damage") == 0)
+	end
+end)
+
+case("knockback on a vehicle uses its ST, or its HP when it is unpowered (B378, B462)", function()
+	local truck = newTruck()
+	-- The tracker shows a vehicle an empty ST field.
+	fill(truck, {["attributes.strength"]=0})
+	for _,case in ipairs({
+		-- ST/HP, crushing damage, yards of knockback: ST - 2 for a powered vehicle, HP for an unpowered one
+		{"50", 48, 1}, {"50", 47, 0}, {"50/60", 48, 1}, {"1,200/1,500", 1197, 0}, {"1,200/1,500", 1198, 1},
+		{"50†", 49, 0}, {"50†", 50, 1}, {"0/50", 49, 0}, {"0/50", 50, 1},
+	}) do
+		DB.setValue(truck, "sthp", "string", case[1])
+		local target = ActorManager.resolveActor(truck)
+		local yards = InjuryManager.prepareDamageEntry(queue(truck, case[2], "cr"), target).tResult.nKnockback
+		assert(yards == case[3], string.format("%d cr against ST/HP %s knocks it back %d yards", case[2], case[1], yards))
+	end
+end)
 
 --
 -- Campaigns saved by older versions
@@ -1677,35 +1701,31 @@ local function expectConverted(record, rows, version)
 	end
 end
 
-local backups, backup = 0, nil
-DB.backup = function() backups, backup = backups + 1, dump(root) end
-local console = print
-assert(NEWEST == dataVersion, "add a column for the new data version")
-for version = OLDEST, NEWEST - 1 do
-	newDatabase()
-	DB.setValue("combattracker.list.id-00001.link", "", "windowreference", "npc", "")
-	for record,rows in pairs(history) do store(record, rows, version) end
-	local before = dump(root)
-	backups = 0
-	print = function() end
-	load(version)
-	print = console
-	assert(backups == 1 and backup == before, "version " .. version .. ": one backup is due before the first change")
+case("campaigns of every older data version convert completely after one backup and open unchanged the next time", function()
+	local backups, backup = 0, nil
+	DB.backup = function() backups, backup = backups + 1, dump(root) end
+	assert(NEWEST == dataVersion, "add a column for the new data version")
+	for version = OLDEST, NEWEST - 1 do
+		newDatabase()
+		DB.setValue("combattracker.list.id-00001.link", "", "windowreference", "npc", "")
+		for record,rows in pairs(history) do store(record, rows, version) end
+		local before = dump(root)
+		backups = 0
+		load(version)
+		assert(backups == 1 and backup == before, "version " .. version .. ": one backup is due before the first change")
 
-	for record,rows in pairs(history) do expectConverted(record, rows, version) end
-	local orcNode = DB.findNode("combattracker.list.id-00001")
-	assert(#effects(orcNode, halfMove) == 1, "version " .. version .. ": Half Move & Dodge is missing")
+		for record,rows in pairs(history) do expectConverted(record, rows, version) end
+		local orcNode = DB.findNode("combattracker.list.id-00001")
+		assert(#effects(orcNode, halfMove) == 1, "version " .. version .. ": Half Move & Dodge is missing")
 
-	local converted = dump(root)
-	load(dataVersion)
-	assert(backups == 1 and dump(root) == converted, "version " .. version .. ": opening the converted campaign again changed it")
-	-- Test builds stamped campaigns 13 with the last step already done
-	print = function() end
-	load(13)
-	print = console
-	assert(dump(root) == converted, "version " .. version .. ": converting the campaign again changed it")
-end
-print("PASS campaigns of every older data version convert completely after one backup and open unchanged the next time")
+		local converted = dump(root)
+		load(dataVersion)
+		assert(backups == 1 and dump(root) == converted, "version " .. version .. ": opening the converted campaign again changed it")
+		-- Test builds stamped campaigns 13 with the last step already done
+		load(13)
+		assert(dump(root) == converted, "version " .. version .. ": converting the campaign again changed it")
+	end
+end)
 
 case("the weapons and armor of a character from before v3.20.0 start equipped", function()
 	local module = "Old Heroes"
@@ -1804,7 +1824,6 @@ case("a character file from before data version 3 keeps the skill and spell leve
 	newDatabase()
 	store("charsheet.id-00001", history["charsheet.id-00001"], 2)
 	load(dataVersion)
-	CharCombatManager.onTabletopInit()
 	DB.getImportRulesetVersion = function() return nil, nil, {GURPS = 2} end
 	local hero = DB.findNode("charsheet.id-00001")
 	VersionManagerGURPS4e.onImport(hero)
