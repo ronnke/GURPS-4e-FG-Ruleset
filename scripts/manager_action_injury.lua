@@ -690,10 +690,14 @@ local function outputInjuryRoll(rSource, rRoll, sOutcome)
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
+local function isDiceTotal(nTotal)
+	return nTotal and nTotal >= 3 and nTotal <= 18 and nTotal % 1 == 0;
+end
+
 local function outputInjurySummary(rActor, sKind, sOutcome, tSummary)
 	local tLines = { _tKinds[sKind].sTag };
 	local nTotal, nTarget = tSummary.nTotal, tSummary.nTarget;
-	if nTotal and nTotal >= 3 and nTotal <= 18 and nTotal % 1 == 0 and nTarget and nTarget % 1 == 0 then
+	if isDiceTotal(nTotal) and nTarget and nTarget % 1 == 0 then
 		table.insert(tLines, ActionsManagerGURPS4e.getRollResultText(nTotal, nTarget, true));
 	end
 	table.insert(tLines, Interface.getString("injuryroll_result_" .. sOutcome));
@@ -716,6 +720,12 @@ function onRoll(rSource, _, rRoll)
 	end
 
 	local nTotal, nTarget = ActionsManagerGURPS4e.getCheckValues(rRoll);
+	if not isDiceTotal(nTotal) then
+		ChatManager.SystemMessage(Interface.getString("injuryroll_message_invaliddice"));
+		ActionsManagerGURPS4e.finishRollUses(rRoll, false);
+		ActionInjury.cancelRoll(rSource, rRoll);
+		return;
+	end
 	local sOutcome = getActorOutcome(rSource, ActionInjury.getOutcome(rRoll.sKind, nTotal, nTarget));
 	RollPresentationManager.present("injury roll", outputInjuryRoll, rSource, rRoll, sOutcome);
 	ActionsManagerGURPS4e.commitRollUses(rRoll);
@@ -819,8 +829,7 @@ function handleResult(msgOOB)
 	local tSummary = { nTotal = tonumber(msgOOB.sTotal), nTarget = tonumber(msgOOB.sTarget), bPrivate = msgOOB.sPrivate ~= "0" };
 	local nTotal, nTarget = tSummary.nTotal, tSummary.nTarget;
 	if msgOOB.sDeclined ~= "1" and msgOOB.sCancelled ~= "1" then
-		if not ActionInjury.isKind(msgOOB.sKind) or not nTotal or nTotal % 1 ~= 0 or nTotal < 3 or nTotal > 18
-				or not nTarget or nTarget % 1 ~= 0 then
+		if not ActionInjury.isKind(msgOOB.sKind) or not isDiceTotal(nTotal) or not nTarget or nTarget % 1 ~= 0 then
 			return;
 		end
 		tSummary.sOutcome = ActionInjury.getOutcome(msgOOB.sKind, nTotal, nTarget);

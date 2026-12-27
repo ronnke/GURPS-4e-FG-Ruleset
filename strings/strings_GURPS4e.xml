@@ -694,6 +694,7 @@
 	<string name="injury_note_vulnerable">Vulnerable %s (effect)</string>
 	<string name="injuryroll_message_dead">[DEATH]\n[ At -5xHP or worse! ] Dies</string>
 	<string name="injuryroll_message_destroyed">[DESTROYED]\n[ At -10xHP or worse! ] Destroyed</string>
+	<string name="injuryroll_message_invaliddice">An injury check needs three dice from 1 to 6. The check is still waiting.</string>
 	<string name="injuryroll_message_lapsed">%s No recovery roll made</string>
 	<string name="injuryroll_modifier_consciousness">-1 for each full multiple of HP below zero.</string>
 	<string name="injuryroll_modifier_knockdown">Major wound to the %s.</string>

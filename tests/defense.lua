@@ -2630,6 +2630,7 @@ do
 		ActorManager.getRecordType = function() return "charsheet" end
 		CombatManager.isTrackerCT = function() return true end
 		WindowManagerGURPS4e.showPendingAction = noop
+		Interface.findWindow, DialogManager.openDialog = noop, noop
 		ActionInjury.isCombatant = function(actor) return actor == pc end
 		ActionsManager.roll = coreRoll
 		ActionInjury.onInit()
@@ -2637,7 +2638,7 @@ do
 		ChatManager.SystemMessage = function(s) table.insert(notices, s) end
 		Comm = {
 			throwDice=function(throw) table.insert(throws, throw) end, deliverChatMessage=noop,
-			deliverOOBMessage=function(msg) table.insert(wire, msg) end,
+			deliverOOBMessage=function(msg) if msg.type ~= "actionrollcomplete" then table.insert(wire, msg) end end,
 		}
 		ManualRollManager = {addRoll=function(roll, source, targets)
 			local entry
@@ -2729,6 +2730,46 @@ do
 			check.faces = {3, 3, 3}
 			check.processOK()
 			assert(#waiting() == 0 and resumed == 1 and cancelled == 0, "the check did not release the action")
+		end
+	end)
+
+	case("mistyped manual dice give no injury result and leave the check waiting", function()
+		local luck, spent = create(path(ct, "effects.id-1")), world.spent
+		DB.setValue(luck, "isactive", "number", 1)
+		DB.setValue(luck, "apply", "string", "roll")
+		DB.setValue(luck, "label", "string", "Luck; HT: 1")
+		ActorEffectManager.getEffectsData = function(actor)
+			return actor == pc and {{node=luck, sLabel="Luck; HT: 1", nActive=1}} or {}
+		end
+		local chat = {}
+		ActionsManagerGURPS4e.outputRollMessage = function(_, msg) table.insert(chat, msg.text) end
+		for _,online in ipairs({false, true}) do
+			for _,mode in ipairs({"on", "prompt"}) do
+				local entries, _, wire, notices = injuryRolls({INJROLL=mode, MANUALROLL="on"}, online)
+				local function submit(faces)
+					local entry = table.remove(entries)
+					entry.faces = faces
+					entry.processOK()
+					deliver(wire, online)
+				end
+				Session.IsHost = true
+				ActionInjury.request(pc, "death", 0)
+				InjuryRollQueueManager.startQueue(pc)
+				deliver(wire, online)
+				if mode == "prompt" then
+					InjuryRollPendingManager.performPendingRoll(waiting()[1])
+				end
+				submit({0, 0, 0}) -- OK pressed with the dice left empty
+				assert(#chat == 0, "the check was announced: " .. tostring(chat[1]))
+				assert(#notices == 1 and #waiting() == 1, "the check was lost")
+				assert(world.spent == spent and not EffectUseManager.isHeld(luck), "the refused dice used up an effect")
+				assert(InjuryRollPendingManager.answerFromSheet(pc, ActionAbility.getRoll("ATTRIBUTE", "HT", 12)))
+				submit({4, 4, 5})
+				assert(#waiting() == 0 and #notices == 1 and #entries == 0)
+				assert(table.remove(chat):find("Survives!", 1, true) and #chat == 0)
+				assert(world.spent == spent + 1)
+				spent = world.spent
+			end
 		end
 	end)
 end
