@@ -71,6 +71,7 @@ Click the following link to have your input on future ruleset development/improv
 - Added: Split DR by damage type and blunt trauma for flexible armor.
 - Added: Basic Lift, Thrust, and Swing update with ST.
 - Added: Skill field for weapon modes. Weapon levels and damage update with skills and ST.
+- Added: Damage dice use the dice skin for their damage type.
 - Changed: Linked weapons and defenses appear on the PC Combat tab only when equipped. Right click to link/unlink weapons and defenses to inventory items.
 - Changed: Condition buttons apply their effect modifiers.
 - Changed: Half Move and Dodge check box replaced by condition effects.
