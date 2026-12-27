@@ -298,7 +298,6 @@ local function rollTotals(tAction, tParts, fnDone)
 	for nPart,tPart in ipairs(tParts) do
 		if #tPart.dice > 0 then
 			EffectOngoingManager.throwEffectDice(tAction.rActor, { dice = tPart.dice, original = tPart.sText }, tPart.mod, {
-				sEffectRoll = EffectManagerGURPS4e.EFFECTDICE_PART,
 				sPending = sPending,
 				nPart = nPart,
 				bPrivateResult = tAction.bSecret,
@@ -360,10 +359,10 @@ function throwEffectDice(rTarget, tCompData, nMod, tRoll)
 		sType = "effectdice",
 		sDesc = "[EFFECT]",
 		aDice = {},
-		nMod = nMod or 0,
+		nMod = nMod,
 		sEffect = tCompData.original or "",
 	};
-	for k,v in pairs(tRoll or {}) do
+	for k,v in pairs(tRoll) do
 		rRoll[k] = v;
 	end
 	rRoll.bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(nil, rTarget,
@@ -388,10 +387,10 @@ function onEffectDiceRoll(_, rTarget, rRoll)
 	local bPrivateResult = ActionsManagerGURPS4e.isInjuryResultPrivate(nil, rTarget, rRoll.bPrivateResult);
 	RollPresentationManager.present("effect dice", outputEffectDiceMessage, rTarget, rRoll, bPrivateResult);
 
-	if rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_HIT then
+	if rRoll.sPending then
+		storePartTotal(rRoll.sPending, tonumber(rRoll.nPart) or 0, nTotal);
+	else
 		EffectOngoingManager.storeHitEffectDice(rRoll.sDamageNode or "", rRoll.sEffectKey or "", nTotal, rRoll.sEffectAttempt);
-	elseif rRoll.sEffectRoll == EffectManagerGURPS4e.EFFECTDICE_PART then
-		storePartTotal(rRoll.sPending or "", tonumber(rRoll.nPart) or 0, nTotal);
 	end
 end
 
@@ -465,7 +464,6 @@ function requestHitEffectDice(nodeDamage, rTarget, tMissing)
 			local sAttempt = RequestManager.nextId();
 			_tPendingEffectDice[sPending] = { nAt = os.time(), sId = sAttempt };
 			EffectOngoingManager.throwEffectDice(rTarget, tComp, 0, {
-				sEffectRoll = EffectManagerGURPS4e.EFFECTDICE_HIT,
 				sDamageNode = sDamagePath,
 				sEffectKey = sKey,
 				sEffectAttempt = sAttempt,

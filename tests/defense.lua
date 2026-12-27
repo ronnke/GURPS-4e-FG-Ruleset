@@ -656,14 +656,13 @@ do
 	print("PASS prompt database writes reject digit-leading names and preserve numeric request values")
 end
 do
-	local effects=EffectManagerGURPS4e
 	local store,hit=EffectOngoingManager.storeHitEffectDice,0
 	EffectOngoingManager.storeHitEffectDice=function(node,key,total)
 		assert(node=="damage" and key=="test")
 		hit=hit+total
 	end
 	withDisplayFailure(ActionsManagerGURPS4e,"createActionMessage",{"effect dice"},function()
-		EffectOngoingManager.onEffectDiceRoll(nil,pc,{sEffectRoll=effects.EFFECTDICE_HIT,nTotal=3,sDamageNode="damage",sEffectKey="test"})
+		EffectOngoingManager.onEffectDiceRoll(nil,pc,{nTotal=3,sDamageNode="damage",sEffectKey="test"})
 	end)
 	EffectOngoingManager.storeHitEffectDice=store
 	assert(hit==3)

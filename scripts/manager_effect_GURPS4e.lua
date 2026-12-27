@@ -634,9 +634,6 @@ function spendQueryUses(tData)
 	end
 end
 
-EFFECTDICE_HIT = "hit";
-EFFECTDICE_PART = "part";
-
 --
 -- Amounts
 --
