@@ -110,11 +110,14 @@ end
 -- What a roll supplies
 --
 
+-- The base name of a skill leaves out its specialty, and its tech level
 local function addToSet(tSet, s)
 	tSet[s] = true;
-	local sBase = StringManager.trim(s:match("^([^%(]+)%(") or "");
-	if sBase ~= "" then
-		tSet[sBase] = true;
+	local sBase = StringManager.trim(s:match("^[^%(]+") or "");
+	for _,sName in ipairs({ sBase, (sBase:gsub("%s*/tl%d*%^?$", "")) }) do
+		if sName ~= "" then
+			tSet[sName] = true;
+		end
 	end
 end
 

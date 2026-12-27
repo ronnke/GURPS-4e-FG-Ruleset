@@ -66,6 +66,12 @@ case("knockback uses full HP when ST is absent and ST minus two otherwise (B378)
 	assert(calculate(hit).nKnockback == 1)
 	hit.nST = 10
 	assert(calculate(hit).nKnockback == 2)
+	-- dkb doubles the whole yards (B104)
+	hit.sDamageType = "cr dkb"
+	for damage,yards in pairs({[4]=0, [7]=0, [8]=2, [15]=2, [28]=6}) do
+		hit.nDamage = damage
+		assert(calculate(hit).nKnockback == yards, damage .. " cr dkb")
+	end
 end)
 
 print("PASS negative DR effects never add damage")
@@ -111,6 +117,15 @@ for _,case in ipairs({{5, 5, 0}, {0, 11, 1}, {1, 9, 0}}) do
 	assert((message:find("Incendiary") ~= nil) == (case[3] > 0))
 end
 print("PASS incendiary notes only appear when the extra point got through")
+case("the armor divisor and Hardened leave the extra point of an incendiary hit alone (B381, B433)", function()
+	for _,row in ipairs({
+		-- armor divisor, Hardened, DR, extra point
+		{2, "0", 1, 0}, {0, "0", 1, 0}, {100, "1", 3, 0}, {2, "0", 0, 1}, {0.5, "0", 0, 1},
+	}) do
+		local result = calculate({nDamage=10, sDamageType="pi inc", nDivisor=row[1], sHardened=row[2], nDR=row[3]})
+		assert(result.nIncendiary == row[4], string.format("(%g) against DR %d let %d through", row[1], row[3], result.nIncendiary))
+	end
+end)
 
 for _,case in ipairs({
 	-- damage, types, DR, divisor, outer DR, inner DR, injury

@@ -583,6 +583,17 @@ case("conditions with brackets in their name work in IF", function()
 	expect("Stance (Low)", "Stance (Low)", "12")
 end)
 
+case("the base name of a skill also covers its tech level", function()
+	for _,row in ipairs({
+		{"Guns/TL8 (Pistol)", "Guns", "12+1"}, {"Guns/TL8 (Pistol)", "Guns/TL8", "12+1"}, {"Guns/TL8 (Pistol)", "Guns/TL8 (Pistol)", "12+1"},
+		{"First Aid/TL", "First Aid", "12+1"}, {"Guns/TL8 (Pistol)", "Guns/TL7", "12"}, {"Axe/Mace", "Axe", "12"},
+	}) do
+		nodes = {[bearer]={effect('SKILL("' .. row[2] .. '"): 1')}, [other]={}}
+		local text = ability("SKILL", row[1], "DX")(bearer, other)
+		assert(text == row[3], row[2] .. " on " .. row[1] .. " gave " .. text)
+	end
+end)
+
 case("ex and exp are the same damage type in every filter (B104, B269)", function()
 	for _,words in ipairs({{"ex", "exp"}, {"exp", "ex"}, {"ex", "ex"}, {"exp", "exp"}}) do
 		local struck = hit("cr " .. words[2], "Torso", "melee")

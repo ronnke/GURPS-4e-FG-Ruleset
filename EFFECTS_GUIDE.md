@@ -67,7 +67,7 @@ Name; TAG(filter)(filter): amount; TAG: amount IF condition
 - **Commas mean “or.”** A second bracket means “and.” `!` always excludes. A part applies once per roll, however many of its filters match.
 - **Plain words are keywords.** They must be on the list for that tag, such as `melee`, `torso` or `cut`.
 - **Put names in quotes.** Use quotes for a weapon, attack mode, skill, spell, power or your own damage word, as in `ATK("Auto Pistol, 9mm"): +1` or `DR(!"silver"): 2`. A name can contain commas and brackets, but not a semicolon. Write a quotation mark inside it as `\"`.
-- **A base name covers its specializations.** `SKILL("Guns"): +1` matches `Guns (Pistol)`. `SKILL("Guns (Pistol)"): +1` matches only that specialization.
+- **A base name covers its specializations.** `SKILL("Guns"): +1` matches `Guns (Pistol)`, and `Guns/TL8 (Pistol)` with its tech level. `SKILL("Guns (Pistol)"): +1` matches only a skill written that way.
 - **`self` requires the same combatant on both sides.** `CHECK(!self): -2` leaves out rolls the bearer makes against themselves. It works on every tag that involves two combatants, so not on `INIT` or `MOVE`.
 - **“A or (B and C)” needs two parts** that do not overlap, such as `DR(skull): 1; DR(torso)(cut): 1`.
 
@@ -322,7 +322,7 @@ Add these after a type, as in `2d cr dkb`.
 |---|---|---|
 | `dkb`, `nkb` | Double or no knockback | Doubles or removes knockback. |
 | `dbt`, `nbt` | Double or no blunt trauma | Changes or removes blunt trauma through flexible armor. |
-| `inc` | Incendiary | Adds 1 point of burning damage (B433). `DR(burn)`, `VULN(burn)`, `IMMUNE(burn)`, `DMGRED(burn)`, `INJ(burn)` and `@INJ(burn)` affect that point alone. It always costs HP, even on a `fat` or `con` hit. |
+| `inc` | Incendiary | Adds 1 point of burning damage, which ignores the hit's armor divisor (B381, B433). `DR(burn)`, `VULN(burn)`, `IMMUNE(burn)`, `DMGRED(burn)`, `INJ(burn)` and `@INJ(burn)` affect that point alone. It always costs HP, even on a `fat` or `con` hit. |
 | `ex`, `exp` | Explosion | Lifts the injury limit of Injury Tolerance (Diffuse). Work out damage to anyone nearby yourself (B414). Filters treat the two spellings as the same. |
 | `frag` | Fragmentation | A label only. Roll the dice in brackets, as in `3d [2d] cr ex`, as a separate `2d cut` (B414). |
 | `rad` | Radiation | `tox rad` causes no injury and `burn rad` burns as usual. Either way, the basic damage rolled is the dose in rads, which you track yourself (B105, B435). |
@@ -375,7 +375,7 @@ The amount is a positive number, dice or a value such as `[IQ/2]`. A total with 
 
 Use `then` to name pools in order. `COST: 5 "Power Stone" then fp` empties the stone first and takes the rest from FP. `GAIN: 5 fp then "Power Stone"` fills FP first and stores the rest. The amount is one total for all the pools.
 
-- **Limits.** A resource stops at its minimum and maximum. HP and FP stop at full. The last pool in a cost can take HP or FP below zero. A pool with another after it stops at 0. CP never go below 0 and have no maximum.
+- **Limits.** A resource stops at its minimum and maximum. HP and FP stop at full, and the dead gain nothing. The last pool in a cost can take HP or FP below zero. A pool with another after it stops at 0. CP never go below 0 and have no maximum.
 - **All or nothing.** All of an effect's costs with the same timing are paid, or none are. If they cannot all be paid, chat says so and gains with that timing are skipped. The rest of the effect still applies.
 - **HP costs.** `COST: 1 hp` ignores DR and causes no Shock or knockdown roll. Reaching 0 HP or less has its usual results.
 
@@ -449,7 +449,7 @@ Mental Stun; RECOVER: Will; SKIPTURN; DEF: -4 IF !Physical Stun
 |---|---|
 | `IF: Prone`, `IFT: Stunned` | A recognized condition or module effect, such as `Retreat`. `Stunned` matches either kind of stun. `All Out Attack` and `All Out Defense` each match all their variants. |
 | `IFT: CUSTOM(Undead)` | An active effect with a matching text part on the other combatant. Use `CUSTOM(...)` for your own labels. A trait on the sheet alone will not match. |
-| `IF: Wounded` | Any HP injury. For a particular health status use `Healthy`, `Good`, `Fair`, `Serious`, `Critical`, `Dead` or `Destroyed`. The last two also match active conditions of those names. |
+| `IF: Wounded` | Any HP injury. For a particular health status use `Healthy`, `Good`, `Fair` (below half HP), `Serious`, `Critical`, `Dead` or `Destroyed`. The last two also match active conditions of those names. |
 | `IF: -0HP`, `IF: -2HP` | Current HP at or below zero, or at or below −2 times full HP. `-2xHP` also works. For full HP 12, `-2HP` starts at −24. |
 | `IFT: FACTION(foe)` | CT faction. Use `friend`, `neutral` or `foe`. In an `IFT` check, use `ally` or `enemy` for a comparison with the bearer. |
 | `IFT: NAME(Guard)` | The CT name contains “Guard”, ignoring case. |
@@ -701,7 +701,7 @@ A tied Resistance roll shows **[ Resisted! ] Tied**. The opening roll shows the 
 
 | Mode | How the sequence decides the outcome |
 |---|---|
-| **Quick Contest** | A success beats a failure. If both succeed, the larger margin wins. If both fail, the smaller failure wins. Equal results run **Tie**. |
+| **Quick Contest** | A success beats a failure. If both succeed, the larger margin wins. If both fail, the smaller failure wins. Equal results run **Tie**. An actor whose opening roll is **[ No Attempt! ]** always loses. |
 | **Resistance** | The actor must succeed and beat the target. A failed opening check skips the opposing roll. A tie means the target resists. Both run **Failure**. |
 | **Regular Contest** | Each side rolls once. If exactly one side succeeds, that side wins. Two successes or two failures give a **Tie**, regardless of margins. |
 

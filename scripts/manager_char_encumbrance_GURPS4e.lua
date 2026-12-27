@@ -238,7 +238,7 @@ function updateEncumbranceLevel(nodeChar)
 		nDodge = DB.getValue(nodeEnc, "enc" .. nLevel .. "_dodge", 0);
 	else
 		sMove = "0";
-		nDodge = 3;
+		nDodge = math.min(3, DB.getValue(nodeEnc, "enc4_dodge", 3));
 	end
 
 	sMove = EffectQueryManagerGURPS4e.getEffectMove(ActorManager.resolveActor(nodeChar), sMove);

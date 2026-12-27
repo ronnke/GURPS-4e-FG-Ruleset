@@ -211,7 +211,7 @@ end
 
 local function getKnockback(nDamage, bDouble, nST, nHP)
 	local nResistance = math.max(1, (nST or 0) > 0 and (nST - 2) or nHP);
-	return math.floor((bDouble and (nDamage * 2) or nDamage) / nResistance);
+	return math.floor(nDamage / nResistance) * (bDouble and 2 or 1);
 end
 
 local function getShockPenalty(nHP, nInjury)
@@ -434,11 +434,12 @@ local function getSkullDR(sHitLocation, sInjuryTolerance)
 end
 
 -- Incendiary damage adds one linked point of burning damage, with its own DR, location and effects (B433).
+-- The armor divisor only counts for the attack itself (B381).
 -- Returns the injury before and after vulnerability, which is not rounded yet
-local function getIncendiaryInjury(tHit, sBurnLocation, tEffects, nDivisor)
+local function getIncendiaryInjury(tHit, sBurnLocation, tEffects)
 	local tBurn = tEffects.tIncendiary or tEffects;
 	local nSkullDR = getSkullDR(sBurnLocation, tHit.sInjuryTolerance);
-	local nDR = getEffectiveDR(math.max(0, (tHit.nBurnDR or tHit.nDR) + tBurn.nDR + nSkullDR), nDivisor);
+	local nDR = math.max(0, (tHit.nBurnDR or tHit.nDR) + tBurn.nDR + nSkullDR);
 	local nIncendiary = roundInjury(math.max(0, 1 - nDR) * InjuryManager.getWoundModifier("burn", sBurnLocation, tHit.sInjuryTolerance));
 	if nIncendiary == 0 then
 		return 0, 0;
@@ -469,7 +470,7 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	local nIncendiary, nBurnInjury = 0, 0;
 	local sBurnLocation = tHit.sBurnLocation or sHitLocation;
 	if tIs.inc then
-		nIncendiary, nBurnInjury = getIncendiaryInjury(tHit, sBurnLocation, tEffects, nDivisor);
+		nIncendiary, nBurnInjury = getIncendiaryInjury(tHit, sBurnLocation, tEffects);
 	end
 
 	local tPools = tHit.tPools;

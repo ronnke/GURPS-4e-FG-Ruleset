@@ -101,7 +101,7 @@ function resolve(tContext, sMode, tDefense)
 		return;
 	end
 	local sOutcome, nDifference;
-	if ContestManager.isResistance(sMode) and not tAttack.bSuccess then
+	if not tAttack.bSuccess and (ContestManager.isResistance(sMode) or (tAttack.nTarget < ActionsManagerGURPS4e.MIN_EFFECTIVE_SKILL)) then
 		sOutcome = "failure";
 	else
 		nDifference = tAttack.nMargin - tDefense.nMargin;

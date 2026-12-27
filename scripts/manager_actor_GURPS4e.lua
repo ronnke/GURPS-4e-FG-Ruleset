@@ -363,7 +363,7 @@ function getInjuryPercent(v)
 		sStatus = ActorManagerGURPS4e.STATUS_HEALTH_CRITICAL;
 	elseif nPercentInjured >= 1 then
 		sStatus = ActorManagerGURPS4e.STATUS_HEALTH_SERIOUS;
-	elseif nPercentInjured >= 1/2 then
+	elseif nPercentInjured > 1/2 then
 		sStatus = ActorManagerGURPS4e.STATUS_HEALTH_FAIR;
 	elseif nPercentInjured > 0 then
 		sStatus = ActorManagerGURPS4e.STATUS_HEALTH_GOOD;

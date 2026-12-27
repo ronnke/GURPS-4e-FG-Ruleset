@@ -44,7 +44,7 @@ The GM can also turn these on. Both are off by default.
 ### Characters (B14–17)
 
 - Thrust and swing come from the ST table. Basic Lift is ST²/5, rounded to a whole number at 10 or more.
-- Encumbrance limits are 1, 2, 3, 6 and 10 times Basic Lift. Each level takes a fifth off Move and 1 off Dodge, with a minimum of 1 for both. A character carrying more than 10 times Basic Lift has Move 0.
+- Encumbrance limits are 1, 2, 3, 6 and 10 times Basic Lift. Each level takes a fifth off Move and 1 off Dodge, with a minimum of 1 for both. A character carrying more than 10 times Basic Lift has Move 0 and Dodge 3, or the Extra-Heavy Dodge when that is lower.
 - Dodge is Basic Speed without fractions, plus 3, minus the encumbrance level.
 - Point totals cover attributes, TL, traits, languages, cultural familiarities and abilities.
 
@@ -74,9 +74,9 @@ The GM can also turn these on. Both are off by default.
 - Rigid armor at the same location is worn over flexible armor, so only the damage that gets past it counts. A hit that gets through the flexible armor causes no blunt trauma, even if natural DR, the skull or a `DR` effect stops the rest.
 - The skull adds DR 2. Toxic damage has no special effect on the skull or eyes, so it treats those as the torso but still meets the armor there. Fatigue damage ignores hit location, so it always counts as a torso hit and meets the torso's DR, whatever location is selected. Injury over HP/10 to an eye blinds it. A limb is crippled by injury over HP/2, and a hand or foot by injury over HP/3. Injury beyond the amount needed to cripple is lost.
 - Injury over HP/2 is a major wound, as is a crippling injury or a blinded eye.
-- Crushing damage, and cutting damage that fails to penetrate, knocks the target back 1 yard for each full multiple of ST − 2, or of HP for a target without ST, such as an unpowered vehicle (B462).
+- Crushing damage, and cutting damage that fails to penetrate, knocks the target back 1 yard for each full multiple of ST − 2, or of HP for a target without ST, such as an unpowered vehicle (B462). `dkb` doubles that distance (B104).
 - FP and Control Points have their own damage pools and never reduce HP directly.
-- Incendiary damage (`inc`, B433) adds a linked point of burning damage. It strikes the selected location, even when the rest of the hit ignores location, and meets the DR there against burning. A DR that the GM enters counts for the whole hit, and later armor changes leave it alone. Choosing another location fills in the armor's DR again. It meets the effects against burning instead of those against the hit's own type. Those effects change that part alone. An effect that matches both parts acts once on their total, which is rounded once. The burning point always costs HP, even when the rest of the hit costs FP or Control Points or causes no injury. On the skull it meets the extra DR 2 whatever the hit's own type. Its part of the injury can blind, stun or cripple like any burning attack, and the worse knockdown modifier counts.
+- Incendiary damage (`inc`, B433) adds a linked point of burning damage. It strikes the selected location, even when the rest of the hit ignores location, and meets the DR there against burning. A DR that the GM enters counts for the whole hit, and later armor changes leave it alone. Choosing another location fills in the armor's DR again. It meets the effects against burning instead of those against the hit's own type. Those effects change that part alone. An effect that matches both parts acts once on their total, which is rounded once. The burning point always costs HP, even when the rest of the hit costs FP or Control Points or causes no injury. The hit's armor divisor and Hardened leave its DR unchanged (B381). On the skull it meets the extra DR 2 whatever the hit's own type. Its part of the injury can blind, stun or cripple like any burning attack, and the worse knockdown modifier counts.
 - Radiation (`rad`, B105) causes no injury of its own. On a toxic attack the dose replaces the damage, so `tox rad` causes no injury, uses up no effects on injury and asks for no injury dice. The same goes for affliction damage (`aff`). `DR` effects still show in the damage window.
 - `ex` (B269) and `exp` (B104) both mean an explosion, and filters and split DR treat them as the same type.
 
@@ -87,7 +87,7 @@ The GM can also turn these on. Both are off by default.
 - Below one-third of HP or FP, Move and Dodge are halved, rounding up. Below one-third of FP, ST is also halved.
 - A knockdown roll against HT follows a major wound, or a head or vitals hit that causes shock. After a major wound it takes −10 for the skull or an eye, −5 for the face or vitals, and optionally −5 for the groin. Failure stuns and knocks down. Failure by 5 or more, or a critical failure, causes unconsciousness.
 - At 0 HP or less, acting needs a HT roll at −1 for each full multiple of HP below zero. Attacks, defenses, abilities, posture changes and movement all count as acting. Doing nothing needs no roll.
-- Each full multiple of HP below zero needs a HT roll to survive. Failure by 1 or 2 leaves the character mortally wounded. Once mortally wounded, any failure kills, including on the next of several rolls from the same injury. −5×HP is death and −10×HP is destruction.
+- Each full multiple of HP below zero needs a HT roll to survive. Failure by 1 or 2 leaves the character mortally wounded. Once mortally wounded, any failure kills, including on the next of several rolls from the same injury. −5×HP is death and −10×HP is destruction. The dead gain nothing from a Gain step or `GAIN`.
 - Stun recovery is rolled at the end of the turn, against HT for physical stun and IQ or Will for mental stun.
 - Vehicles take no shock, and their injury rolls are left to the table.
 
@@ -95,7 +95,7 @@ The GM can also turn these on. Both are off by default.
 
 | Mode | Result |
 |---|---|
-| Quick Contest | A success beats a failure. Otherwise the better margin wins, and equal margins tie. |
+| Quick Contest | A success beats a failure. Otherwise the better margin wins, and equal margins tie. An opening roll below an effective score of 3 always loses (B345). |
 | Resistance | The actor must succeed and then beat the target. A failed opening roll ends the contest, and a tie means the target resists. |
 | Regular Contest | The side that succeeds when the other fails wins. Anything else is a tie. |
 
@@ -273,6 +273,7 @@ Use these as acceptance checks.
 | RoF 5, Recoil 2, skill 16, roll 8 | 5 hits |
 | The same burst against Parry 12, roll 10 | 3 hits avoided, 2 land |
 | A critical burst against a critical defense | Exactly 1 hit lands |
+| A 12 HP character drops to 6 HP, then 5 | Health shows Good, then Fair (B421) |
 | A 12 HP character drops to 4 HP, then 3 | Half Move and Dodge starts at 3 |
 | Contest cap 16, skill 20, against Will 12, then 18 | Roll against 16, then 18 |
 | Regular Contest where both sides succeed | Tie, with no second roll |

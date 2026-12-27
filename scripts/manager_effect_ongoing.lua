@@ -324,8 +324,11 @@ local function getPayment(tAction, tParts)
 	return { rActor = tAction.rActor, sName = tAction.sName, bPrivate = tAction.bSecret, tParts = tParts };
 end
 
+-- The dead regain nothing (B419)
 local function giveGains(tAction)
-	PoolManager.give(getPayment(tAction, tAction.tGains));
+	if not ActionInjury.isDead(tAction.rActor) then
+		PoolManager.give(getPayment(tAction, tAction.tGains));
+	end
 end
 
 local function payCosts(tAction)

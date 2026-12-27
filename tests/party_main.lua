@@ -143,7 +143,7 @@ assert(row.basicspeed.value == "7.00" and row.move.value == "5/10")
 print("PASS Main shows live Basic Speed separately from current Move")
 pc["attributes.fatiguepoints"] = 12
 for _,case in ipairs({
-	{12, "HEALTHY", "NORMAL"}, {8, "GOOD", "NORMAL"}, {6, "FAIR", "NORMAL"},
+	{12, "HEALTHY", "NORMAL"}, {8, "GOOD", "NORMAL"}, {6, "GOOD", "NORMAL"}, {5, "FAIR", "NORMAL"},
 	{4, "FAIR", "NORMAL"}, {3, "FAIR", "FATIGUED"}, {0, "SERIOUS", "SERIOUS"},
 	{-12, "CRITICAL", "UNCONSCIOUS"},
 }) do
@@ -174,7 +174,7 @@ local function checkPartyRecovery()
 	set("hps", 6)
 	set("fps", 3)
 	set("fatigue", 9)
-	check(6, 3, "FAIR", "FATIGUED")
+	check(6, 3, "GOOD", "FATIGUED")
 	set("hitpoints", 8)
 	set("injury", 2)
 	set("fatiguepoints", 9)

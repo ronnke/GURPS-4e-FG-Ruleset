@@ -260,12 +260,12 @@ case("Move and defenses on the tracker and sheet follow the HP and scores that e
 	-- Half Move & Dodge starts below a third of the HP, so it plays no part here
 	for _,case in ipairs({
 		-- bearer, its HP and abilities, injury, effect, a changed value, then Move and Dodge before and after
-		{orc, orc, "injury", "MOVE: +2 IF Fair; DEF(dodge): +1 IF Fair", {orc, "injury", 7}, "5", 8, "7", 9},
+		{orc, orc, "injury", "MOVE: +2 IF Fair; DEF(dodge): +1 IF Fair", {orc, "injury", 8}, "5", 8, "7", 9},
 		{orc, orc, "injury", "IF: Wounded; MOVE: =0; CHECK(dodge): -2", {orc, "injury", 1}, "5", 8, "0", 6},
 		{orc, orc, "injury", "MOVE: =HP/2", {orc, "attributes.hitpoints", 16}, "7", 8, "8", 8},
 		{orc, orc, "injury", "MOVE: =DX-5; DEF(dodge): =Brawling/2", {orc, "attributes.dexterity", 8}, "7", 6, "3", 6},
 		{orc, orc, "injury", "MOVE: =DX-5; DEF(dodge): =Brawling/2", {brawling, "level", 14}, "7", 6, "7", 7},
-		{pc, hero, "attributes.injury", "MOVE: +2 IF Fair; DEF(dodge): +1 IF Fair", {hero, "attributes.injury", 6}, "5", 8, "7", 9},
+		{pc, hero, "attributes.injury", "MOVE: +2 IF Fair; DEF(dodge): +1 IF Fair", {hero, "attributes.injury", 7}, "5", 8, "7", 9},
 		{pc, hero, "attributes.injury", "MOVE: =DX-5; DEF(dodge): =Karate/2+3", {hero, "attributes.dexterity", 8}, "7", 9, "3", 9},
 		{pc, hero, "attributes.injury", "MOVE: =DX-5; DEF(dodge): =Karate/2+3", {skill, "level", 14}, "7", 9, "7", 10},
 		{pc, hero, "attributes.injury", "MOVE: =FP; DEF(dodge): =Speed", {hero, "attributes.fatiguepoints", 12}, "10", 5, "12", 5},
@@ -905,6 +905,8 @@ case("a changed load or Basic Lift updates the encumbrance level, Move and Dodge
 	carry(60.1, "Heavy", "2", 5)
 	carry(200, "X-Heavy", "1", 4)
 	carry(200.1, "Overloaded", "0", 3)
+	DB.setValue(hero, "encumbrance.enc4_dodge", "number", 2)
+	carry(200.2, "Overloaded", "0", 2)
 	carry(40, "Light", "4", 7)
 	expect(hero, {["encumbrance.enc_0"]=0, ["encumbrance.enc_1"]=1, ["encumbrance.enc_2"]=0})
 	DB.setValue(hero, "attributes.basiclift", "string", "13")
@@ -1038,14 +1040,23 @@ case("an injury causes Shock, a death roll at each multiple of HP below zero, th
 	end
 end)
 
+case("the dead regain no HP at the start of their turn (B419)", function()
+	local pc, hero = newParty()
+	fill(hero, {["attributes.hitpoints"]=12, ["attributes.injury"]=72})
+	addEffect(pc, {sName="Regeneration; GAIN: 1 hp on turn"})
+	EffectOngoingManager.applyOngoingEffects(ActorManager.resolveActor(pc))
+	expect(hero, {["attributes.injury"]=72})
+	assert(#effects(pc, "Dead") == 1)
+end)
+
 case("a gain and a cost at one turn start leave the automatic conditions matching HP and FP", function()
 	local pc, hero = newParty()
-	local dead, waking = "Dead", ActionInjury.EFFECT_CONSCIOUSNESS
+	local waking = ActionInjury.EFFECT_CONSCIOUSNESS
 	for _,case in ipairs({
 		-- pool, points lost of 12 HP and 10 FP, whether the gain comes first, then the conditions before and after the turn starts
 		{"fatigue", 7, true, {[halfMove]=1, [fatigued]=1}}, {"fatigue", 6, false, {[halfMove]=0, [fatigued]=0}},
 		{"injury", 9, true, {[halfMove]=1}}, {"injury", 8, false, {[halfMove]=0}},
-		{"injury", 72, true, {[dead]=1, [halfMove]=1}}, {"injury", 71, false, {[dead]=0, [halfMove]=1}}, {"injury", 12, true, {[waking]=1, [halfMove]=1}},
+		{"injury", 12, true, {[waking]=1, [halfMove]=1}},
 	}) do
 		local pool = case[1] == "fatigue" and "fp" or "hp"
 		fill(hero, {["attributes.hitpoints"]=12, ["attributes.fatiguepoints"]=10, ["attributes.injury"]=0, ["attributes.fatigue"]=0})
@@ -1247,10 +1258,10 @@ case("health and HP conditions hold for the right HP, and can make a combatant d
 	local bearer = ActorManager.resolveActor(orc)
 	local checks = {
 		-- the least and most HP lost of 10 that meet the check
-		Healthy={0, 0}, Wounded={1, 120}, Good={1, 4}, Fair={5, 9}, Serious={10, 19}, Critical={20, 59}, Dead={60, 109}, Destroyed={110, 120},
+		Healthy={0, 0}, Wounded={1, 120}, Good={1, 5}, Fair={6, 9}, Serious={10, 19}, Critical={20, 59}, Dead={60, 109}, Destroyed={110, 120},
 		["-0HP"]={10, 120}, ["-1HP"]={20, 120}, ["-2xHP"]={30, 120}, ["!-1HP"]={0, 19},
 	}
-	for _,injury in ipairs({0, 1, 4, 5, 9, 10, 19, 20, 29, 30, 59, 60, 109, 110}) do
+	for _,injury in ipairs({0, 1, 5, 6, 9, 10, 19, 20, 29, 30, 59, 60, 109, 110}) do
 		fill(orc, {injury=injury})
 		for check,range in pairs(checks) do
 			-- Remove the automatic conditions, so that only the HP decides

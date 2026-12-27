@@ -170,6 +170,14 @@ check("HP 12 FP 10", 6)
 hero.injury = 5
 add(hero, "GAIN: 1.5 hp; GAIN: 0.5 hp")
 check("HP 8 FP 10", 6)
+reset()
+hero.injury = 72
+add(hero, "GAIN: 1 hp; GAIN: 1 fp")
+check("HP -60 FP 10")
+add(hero, "Unkillable 1; IMMUNE(death)")
+add(hero, "GAIN: 1 hp")
+check("HP -59 FP 10")
+print("PASS an effect gives the dead nothing, unless they are immune to death (B419)")
 print("PASS costs and gains on adding use pools in order, stop at their limits and pay all or nothing")
 
 for _,case in ipairs({
@@ -1003,7 +1011,7 @@ case("health changes refresh conditional icons on the tracker and linked sheet",
 	end
 	change("injury", hero, "injury", 5, 2)
 	assert(displayed[1].node == wounded)
-	change("attributes.hitpoints", {name="attributes", parent=hero}, "hitpoints", 10, 3)
+	change("attributes.hitpoints", {name="attributes", parent=hero}, "hitpoints", 9, 3)
 	assert(displayed[2].node == fair)
 	Session.IsHost = false
 	local attributes = {name="attributes", parent=sheet}
