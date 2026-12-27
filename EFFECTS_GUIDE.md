@@ -207,7 +207,7 @@ The last line is **[ Success! ]**, **[ Failure! ]**, **[ Tie! ]** or **[ Resiste
 
 Secret rolls, dice tower rolls and results involving hidden combatants stay with the GM under every setting. With **Chat: Show GM rolls** off, so do NPC injury roll summaries. **Chat: Show results to players** changes chat only. Players still get their defense and damage prompts, but a restricted defense prompt leaves out the hit count.
 
-Turning **Show GM Rolls** off hides the GM's dice. Ordinary attacks still trigger eligible defense and damage prompts. When the GM applies the injury, the player can still receive death and knockdown prompts. Shared attack and contest summaries can still show the margin. Restrict **Chat: Show results to players** if you want to keep those margins private.
+Turning **Chat: Show GM rolls** off hides the GM's dice. Ordinary attacks still trigger eligible defense and damage prompts. When the GM applies the injury, the player can still receive death and knockdown prompts. Shared attack and contest summaries can still show the margin. Restrict **Chat: Show results to players** if you want to keep those margins private.
 
 For example, if the Knight parries the Orc's attack by 2, chat shows
 
@@ -220,7 +220,7 @@ Orc ► Knight
 
 The **[DEFENSE]** line shows the defense type and margin, including success by zero. The last line shows the attack outcome. A miss shows its margin, such as `[ Failure! ] by 3`. Misses and single critical hits resolve immediately without a defense line. Other attacks wait for a defense. **Later** leaves the attack open. Clearing it posts no outcome.
 
-With automation on, a player can roll Dodge, Block, Parry or a weapon parry from their sheet. The GM receives the dice and modified defense score and the ruleset resolves the matching attack. If several opponents have attacked you, target the attacker you are defending against. The oldest pending attack from that opponent is used.
+With automation on, a player can roll Dodge, Block, Parry or a weapon parry from their sheet. The GM receives the dice and modified defense score and the ruleset resolves the matching attack. If several opponents have attacked you, target the attacker you are defending against. The oldest pending attack from that opponent is used while the GM's **Automate Active Defense Rolls** is on **Prompt**, and the latest while it is **Off**.
 
 A successful defense against a single hit produces **[ Defended! ]**. A failed defense produces **[ Hit! ]** for an ordinary attack. With automatic attack resolution off, sheet defenses simply close their matching entries.
 
@@ -335,7 +335,7 @@ The amount is a positive number, dice or a value such as `[IQ/2]`. A total of 0 
 - With **Apply Each Once**, these parts stay on the tracker after the bonuses are spent, so `on expire` may never happen. The Effect Builder warns about this.
 - The bearer pays. A cost inside an effect cast on someone else charges that person, so keep the caster's cost off it.
 - In the CT's **Global Effects** window, an effect belongs to everyone. `on turn` acts at the start of each combatant's own turn, and `on use` charges whoever used the effect. `on add` and `on expire` do nothing there, because the effect has no single bearer.
-- When `AFTER` changes the effect over, the parts before it expire and the parts after it are added.
+- When [`AFTER`](#start-a-second-effect-with-after) changes the effect over, the parts before it expire and the parts after it are added.
 
 ### Pools
 
@@ -419,9 +419,10 @@ Mental Stun; RECOVER: Will; SKIPTURN; DEF: -4 IF !Physical Stun
 | `IFT: CUSTOM(Undead)` | An active effect with a matching text part on the other combatant. Use `CUSTOM(...)` for your own labels. A trait on the sheet alone will not match. |
 | `IF: Wounded` | Any HP injury. For a particular health status use `Healthy`, `Good`, `Fair`, `Serious`, `Critical`, `Dead` or `Destroyed`. The last two also match active conditions of those names. |
 | `IF: -0HP`, `IF: -2HP` | Current HP at or below zero, or at or below −2 times full HP. `-2xHP` also works. For full HP 12, `-2HP` starts at −24. |
-| `IFT: FACTION(foe)` | CT faction. Use `friend`, `neutral` or `foe`. Use `ally` or `enemy` for a comparison with the bearer. |
+| `IFT: FACTION(foe)` | CT faction. Use `friend`, `neutral` or `foe`. In an `IFT` check, use `ally` or `enemy` for a comparison with the bearer. |
 | `IFT: NAME(Guard)` | The CT name contains “Guard”, ignoring case. |
-| `IFT: RANGE(2)` | The centres of the tokens are at most 2 map distance units apart in a straight line, including any difference in height. Both tokens must be on a map with a measurable distance. |
+| `IFT: RANGE(2)` | The centres of the tokens are at most 2 map distance units apart in a straight line, including any difference in height. Both tokens must be on a map with a measurable distance. Use a whole number. `RANGE(>5)` means more than 5, and `>=`, `<` and `=` also work. |
+| `IF: RANGE(1,enemy)` | At least one enemy of the bearer is within 1 map distance unit. Use `friend`, `neutral`, `foe`, `ally` or `enemy` in lower case. With `IFT`, the distance and sides are measured from the other participant. `>` and the other signs have no effect in this form. |
 
 Join checks with `AND` and `OR`, with spaces around them, and put `!` before a check to reverse it. `AND` is evaluated first. For example, `IFT: Prone OR Supine` matches either posture. To choose between alternatives, use `ELSEIF:` for another bearer check, `ELSEIFT:` for another check of the other participant, or `ELSE` for the fallback. Only the first matching branch applies.
 
@@ -453,7 +454,51 @@ The **Apply** setting controls how often the effect can be used. An effect can r
 - **Apply Each Once** spends each matching part separately.
 - **Once per turn**, **Once per round** and **Twice per round** limit uses within that interval.
 
+You can also choose this setting [with a tag](#set-apply-with-a-tag) in the effect text.
+
 A roll spends at most one use of each effect when it resolves. The first roll reserves the use, so a second roll made before those dice land gets nothing from the effect. A contest waiting for an answer keeps its reservation too. Previews, cancelled manual rolls and dismissed contests spend no uses and trigger no `on use` parts, and cancelling frees the reserved use for the next roll. In the CT damage window, limited-use effects are spent when you click **Apply**. Limited-use `@DMG` dice roll there for each affected hit. Other eligible `@DMG` dice can join the original damage roll.
+
+### Set Apply with a tag
+
+Fantasy Grounds tags choose the **Apply** setting from the effect text. Write one tag in capitals as the last part. They are most useful in an action's **Effect** step, which has no **Apply** button.
+
+| Tag | Effect is used |
+|---|---|
+| `[ACTION]` | For one action |
+| `[ROLL]` | For one roll |
+| `[SINGLE]` | Once for each modifier in it |
+| `[1/TN]` | Once per turn |
+| `[1/RD]` | Once per round |
+| `[2/RD]` | Twice per round |
+
+For example, this effect adds +2 to the bearer's next defense roll and is then used up.
+
+```text
+Lucky; DEF: +2; [ROLL]
+```
+
+- Put a semicolon before the tag. Without it, the Effect Builder cannot read the part in front.
+- The tag is read when you apply the effect from the Effects window or an **Effect** step, and is then removed from the text. Typed straight onto an effect in the CT, it does nothing.
+- In the Effects window, use either the tag or the **Apply** button. Leave the button on **All Rolls** if you use a tag.
+- `[1/TN]` starts again whenever any combatant's turn begins. `[1/RD]` and `[2/RD]` start again on the bearer's own turn.
+- No other counts work. `[2/TN]` and `[3/RD]` stay in the text and limit nothing.
+
+### Start a second effect with AFTER
+
+Write `AFTER` as a separate part, in capitals. The parts after it do nothing until the effect expires or runs out of uses. The effect then drops everything up to and including `AFTER` and carries on with the rest. For example, a custom potion could give +3 to ST rolls, then −2 for 10 seconds.
+
+```text
+Battle Draught; ST: +3; AFTER: 10 end; Exhausted; ST: -2
+```
+
+| Write | How long the second effect lasts |
+|---|---|
+| `AFTER` | Until you remove it |
+| `AFTER: 10` | 10 seconds, counting down at the start of the bearer's turns |
+| `AFTER: 10 end` | 10 seconds, counting down at the end of the bearer's turns |
+| `AFTER: endnext` | Until the end of the bearer's next turn |
+
+The second effect always uses **All Rolls**, whatever **Apply** was set to before. Its time counts down on the bearer's turns, even if the first effect followed someone else's. Removing the effect by hand removes both parts.
 
 ## Conditions and maneuvers
 
@@ -474,7 +519,7 @@ The prone fighter takes −4 on melee attacks and −3 on active defenses. Range
 | Mental Stun | Mental Stun, Mental Stun (Will) |
 | Maneuver | All Out Attack, All Out Defense and Committed Attack variants |
 
-**Repeated uses.** Add `STACK` as a separate part to allow duplicate copies. The ruleset removes that instruction as it adds the effect. For example, apply `Spell On; SPELL: -1; STACK` once per spell being maintained. Two copies give −2 to spell rolls. Aim, Deceptive Attack and manual Shock also use `STACK`.
+**Repeated uses.** Adding an identical effect from the same source again does not make a second copy. If the new one lasts longer, the effect already on the tracker takes its duration. Add `STACK` as a separate part to allow duplicate copies. The ruleset removes that instruction as it adds the effect. For example, apply `Spell On; SPELL: -1; STACK` once per spell being maintained. Two copies give −2 to spell rolls. Aim, Deceptive Attack and manual Shock also use `STACK`.
 
 ### Using the GURPS 4e Effects module
 
@@ -521,7 +566,7 @@ These examples cover the indicated parts of GURPS advantages. Check what the she
 
 ### Automatic conditions
 
-The GM option **GURPS: Apply Automatic Conditions** is on by default. Check the CT before adding any of these by hand.
+The GM option **GURPS: Apply Automatic Conditions**, under **Options → Combat**, is on by default. Check the CT before adding any of these by hand.
 
 | When | What the ruleset adds |
 |---|---|
@@ -535,19 +580,19 @@ The GM option **GURPS: Apply Automatic Conditions** is on by default. Check the 
 - Add the penalty back yourself for a Fright Check, or when a character resists something without a **Contest** step. The ruleset cannot tell those from other rolls against the same attribute.
 - NPC Abilities do not record an attribute, so all of them take the penalty. Add it back for the few based on HT, such as Running.
 
-**What Unconscious, Mortally Wounded, Dead and Destroyed do.** They skip the bearer's turn, set Move to 0 and stop attacks and active defenses (B374, B423). Injury rolls still work.
+**What Unconscious, Mortally Wounded, Dead and Destroyed do.** They skip the bearer's turn, set Move to 0 and stop attacks and active defenses (B374, B423). Injury rolls still work. When the ruleset adds one of these, it also adds Prone unless the combatant is already Prone or Supine.
 
 **What On Fire affects.** On Fire gives −3 to DX rolls and to abilities and attacks based on DX, and On Fire (Partial) gives −2 (B434). Active defenses take no penalty. Add the −3 back when the character rolls to put out the fire, and the −2 when a partial fire cannot harm them.
 
 Recovery clears the effects tied to those HP and FP thresholds. A Dead effect from a failed death roll remains until removed. The CT also uses death markers and skip options for unconscious and mortally wounded combatants. Further injury can still require death rolls for them.
 
-**Fatigue below 0 FP.** With the house rule **GURPS: Fatigue Below 0 FP Costs HP** on, each FP lost at 0 FP or below also costs 1 HP, and FP stop at −1×FP (B426). It is off by default. The damage window shows both losses before you apply the hit.
+**Fatigue below 0 FP.** With **GURPS: Fatigue Below 0 FP Costs HP** on under **Options → House Rules**, each FP lost at 0 FP or below also costs 1 HP, and FP stop at −1×FP (B426). It is off by default. The damage window shows both losses before you apply the hit.
 
 ### Follow-up settings and outcomes
 
-**GURPS: Automate Injury Resolution** applies to the injured character. Choose **All**, **PCs Only**, **NPCs Only** or **Off** (default) independently of automatic conditions.
+**GURPS: Automate Injury Resolution**, under **Options → Combat**, applies to the injured character. Choose **All**, **PCs Only**, **NPCs Only** or **Off** (default) independently of automatic conditions.
 
-Under **Per User – Settings**, choose a mode separately for death, knockdown, stun recovery and consciousness. The active player's settings apply to their PCs. The GM's settings apply to everyone else.
+Under **Per User - Settings**, choose a mode separately for death, knockdown, stun recovery and consciousness. The active player's settings apply to their PCs. The GM's settings apply to everyone else.
 
 | Mode | What happens |
 |---|---|
@@ -565,7 +610,7 @@ An action never waits for the consciousness check, which follows the action as i
 
 To roll HT for something else while a check is waiting, such as resisting poison, resolve the check first or have the GM roll from the party sheet.
 
-**Groin wounds.** Chat shows "Must roll HT (-5 if male) to avoid knockdown and stunning." Rolling HT from the sheet makes the check without the -5, so enter -5 in the modifier box first if it applies. The GM can also use **Roll** or **Roll -5** in the Combat Tracker.
+**Groin wounds.** Chat shows "Must roll HT (-5 if male) to avoid Knockdown and Stunning". Rolling HT from the sheet makes the check without the -5, so enter -5 in the modifier box first if it applies. The GM can also use **Roll** or **Roll -5** in the Combat Tracker.
 
 **Dropping an attribute.** To choose a particular check, the GM can drag the attribute from the PC's sheet onto any waiting injury check in the tracker. This makes the same roll as **Roll**, with the check's own modifier. Dropping the wrong attribute only shows a reminder.
 
@@ -573,9 +618,9 @@ With **Prompt**, choose **Roll 3d6** to roll now. Choosing **Let GM roll** or cl
 
 Each completed check adds a **bold summary** after the dice message. For example, a death roll of 7 against HT 11 shows **[DEATH ROLL]**, **[ Success! ] by 4** and **Survives!** on separate lines. Private summaries stay with the GM. **Chat: Show results to players** decides who sees the rest.
 
-- **Consciousness.** At 0 HP or less, eligible combatants get `Consciousness Roll` at turn start. An ability, attack or defense roll, a voluntary posture change or token movement can trigger it. Doing nothing needs no roll. **GURPS: Roll for Consciousness** defaults to **Before Action**. Failure cancels the waiting action. **After Action** lets the action finish first.
-- **Knockdown.** A failure normally causes Physical Stun and a fall. A critical failure or failure by 5 or more causes unconsciousness and a fall. A failed consciousness roll has the same result.
-- **Graded Knockdown.** This optional house rule is off by default. Failure by 1 stuns, by 2 also brings the combatant to their knees, by 3 also disarms them, and by 4 stuns, disarms and knocks them prone. The knockout rule still applies.
+- **Consciousness.** At 0 HP or less, eligible combatants get `Consciousness Roll` at turn start. An ability, attack or defense roll, a voluntary posture change or token movement can trigger it. Doing nothing needs no roll. **GURPS: Roll for Consciousness**, under **Options → House Rules**, defaults to **Before Action**. Failure cancels the waiting action, or puts a moved token back where it stood at the start of the turn. **After Action** lets the action finish first.
+- **Knockdown.** A failure normally causes Physical Stun and a fall. Chat also says that the combatant drops anything held, but no Disarmed effect is added. A critical failure or failure by 5 or more causes unconsciousness and a fall. A failed consciousness roll has the same result.
+- **Graded Knockdown.** **GURPS: Graded Knockdown**, under **Options → House Rules**, is off by default. Failure by 1 stuns, by 2 also brings the combatant to their knees, by 3 also disarms them, and by 4 stuns, disarms and knocks them prone. The knockout rule still applies.
 - **Death.** Death checks precede knockdown from the same injury. Failure by 1 or 2 gives Mortally Wounded. A larger failure gives Dead. While Mortally Wounded is on, any failure gives Dead, so remove it when the combatant recovers.
 
 **Visibility.** Automatic conditions follow the bearer's visibility. Shock, Fatigued, Half Move & Dodge and Consciousness Roll are GM-only on non-friendly combatants. Refreshing an effect preserves its GM-only setting. Hidden sources remain unnamed. **Chat: Show results to players** controls detail, but non-friendly injury and fatigue amounts, secret applications and dice-tower results stay private.
