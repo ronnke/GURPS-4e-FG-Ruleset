@@ -688,9 +688,8 @@ end
 
 local function outputInjurySummary(rActor, sKind, sOutcome, tSummary)
 	local tLines = { _tKinds[sKind].sTag };
-	local nTotal, nTarget = tSummary.nTotal, tSummary.nTarget;
-	if isDiceTotal(nTotal) and nTarget and nTarget % 1 == 0 then
-		table.insert(tLines, ActionsManagerGURPS4e.getRollResultText(nTotal, nTarget, true));
+	if tSummary.nTarget % 1 == 0 then
+		table.insert(tLines, ActionsManagerGURPS4e.getRollResultText(tSummary.nTotal, tSummary.nTarget, true));
 	end
 	table.insert(tLines, getOutcomeText(rActor, sOutcome));
 	local bPublic = not tSummary.bPrivate and not ActionInjury.isSecret(rActor) and ActionsManager.getShowResultToPlayer(rActor, rActor);
