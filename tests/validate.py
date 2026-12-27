@@ -3,7 +3,8 @@ import re
 import xml.etree.ElementTree as ET
 
 RUNTIME_DIRS = ("campaign", "ct", "desktop", "graphics", "ps", "scripts", "strings", "utility")
-ROOT_FILES = ("base.xml", "gameelements.xml", "license.html", "license.txt", "logo.png")
+# Fantasy Grounds does not allow HTML files in a pak, so license.html stays out.
+ROOT_FILES = ("base.xml", "gameelements.xml", "Info.txt", "license.txt", "logo.png")
 BUILTINS = {
     "buttoncontrol", "buttonfield", "chatwindow", "genericcontrol", "imagecontrol",
     "numberfield", "stringcontrol", "stringfield", "subwindow", "windowlist",
