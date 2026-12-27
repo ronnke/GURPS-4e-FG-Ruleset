@@ -188,8 +188,10 @@ end
 
 function roll(rSource, vTargets, rRoll, bMultiTarget)
 	if Session.IsHost and rRoll and rRoll.bTower and isRollDue(rSource, rRoll.sType) and not isRollAfterAction(rSource) then
-		holdAction(rSource, function() _fnRoll(rSource, vTargets, rRoll, bMultiTarget); end,
-			function() AbilitySequenceManager.cancelOpening(rSource, rRoll); end);
+		holdAction(rSource, function() _fnRoll(rSource, vTargets, rRoll, bMultiTarget); end, function()
+			AbilitySequenceManager.cancelOpening(rSource, rRoll);
+			ActionsManagerGURPS4e.finishRollUses(rRoll, false);
+		end);
 		return;
 	end
 	return _fnRoll(rSource, vTargets, rRoll, bMultiTarget);

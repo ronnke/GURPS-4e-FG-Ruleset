@@ -310,6 +310,28 @@ assert(rolls[6].targets[1] == b and targeted == 2)
 due = false
 print("PASS later targeting callbacks can adjust split and held rolls before dispatch")
 
+do
+	local network, sent, count = Comm, {}, #rolls
+	Comm = {deliverOOBMessage = function(msg, user) table.insert(sent, {msg = msg, user = user}) end}
+	due = true
+	for _,go in ipairs({false, true}) do
+		local roll = check()
+		roll.bTower, roll.sGurpsEffectUse, roll.sGurpsUseOwner = true, "7", "Pat"
+		ActionsManager.roll(actor, nil, roll)
+		assert(pending and #sent == 0)
+		answer(go)
+		if go then
+			assert(#rolls == count + 1 and #sent == 0 and table.remove(rolls).roll.sGurpsEffectUse == "7")
+		else
+			local freed = assert(table.remove(sent), "a cancelled tower roll kept its effect reserved on the player's computer")
+			assert(#rolls == count and freed.user == "Pat" and freed.msg.type == "gurpstoweruses"
+				and freed.msg.sId == "7" and freed.msg.sSpend == "0")
+		end
+	end
+	Comm, due = network, false
+	print("PASS a tower roll cancelled by the consciousness roll gives back its limited effect")
+end
+
 -- Use Core's control, drop, send and host receive paths. Stand in only for
 -- the drag payload and FG's network and JSON services.
 do
