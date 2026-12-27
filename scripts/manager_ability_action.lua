@@ -32,14 +32,6 @@ function saveRollCap(nodeStep, bEnabled, nValue)
 	DB.setValue(nodeStep, "rollcapenabled", "number", bEnabled and 1 or 0);
 end
 
-local function getActionTypes()
-	return { "roll", "contest", "cost", "gain", "damage", "effect" };
-end
-
-local function getSheetActionLists(bNPC)
-	return bNPC and _tNPCActionLists or _tActionLists;
-end
-
 local function getSheetAction(w, bCreate)
 	local node = w.getDatabaseNode();
 	if w.traits_label then
@@ -286,7 +278,7 @@ function onInit()
 		_tActionLists["abilities." .. sList] = true;
 	end
 
-	for _,sType in ipairs(getActionTypes()) do
+	for sType in pairs(_tIcons) do
 		PowerActionManagerCore.registerActionType(sType, {
 			fnGetButtonIcons = AbilityActionManager.getIcons,
 			fnGetText = AbilityActionManager.getText,
@@ -389,7 +381,7 @@ function getLinkedActions(node)
 	if bNPC then
 		include(DB.getChild(node, "traits.combataction"));
 	end
-	for sList in pairs(getSheetActionLists(bNPC)) do
+	for sList in pairs(bNPC and _tNPCActionLists or _tActionLists) do
 		for _,nodeSource in ipairs(DB.getChildList(node, sList)) do
 			include(DB.getChild(nodeSource, "combataction"));
 		end
