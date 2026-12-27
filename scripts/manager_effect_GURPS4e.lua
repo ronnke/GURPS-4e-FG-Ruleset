@@ -368,7 +368,14 @@ local function registerConditions()
 		addCondition(sName, true);
 	end
 	ActionCore.setConditions(tConditions);
-	EffectManager.setConditionalCheck("CONDITION", EffectManagerGURPS4e.onConditionCheck, tConditions);
+
+	-- These can be checked, but have no button and stay out of CoreRPG's turn notice
+	local tChecks = UtilityManager.copyDeep(tConditions);
+	for _,s in ipairs({ ActorManagerGURPS4e.LOW_FATIGUE_EFFECT, ActorManagerGURPS4e.HALF_MOVE_DODGE_EFFECT }) do
+		_tConditionNames[s:lower()] = s;
+		table.insert(tChecks, s:lower());
+	end
+	EffectManager.setConditionalCheck("CONDITION", EffectManagerGURPS4e.onConditionCheck, tChecks);
 end
 
 local function registerStatusChecks()

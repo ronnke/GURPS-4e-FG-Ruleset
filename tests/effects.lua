@@ -371,6 +371,7 @@ local hidden = {label="Prone", isgmonly=1, isactive=1}
 nodes = {hidden}
 assert(EffectManager.getEffectStringConditions(hidden, true) == "")
 assert(EffectManager.getEffectStringConditions(hidden, false) == "(Prone)")
+assert(EffectManager.getEffectStringConditions({label="Fatigued; ST: /2 [up]", isactive=1}) == "", "a turn notice of conditions only names Fatigued")
 cancel = true
 for _,flag in ipairs({0, false}) do
 	local effect = {sName="Prone", nGMOnly=flag or nil}

@@ -954,9 +954,17 @@ automatic(pc, 0, 0)
 fill(hero, {["attributes.fatigue"]=7})
 automatic(pc, 1, 1)
 expect(effects(pc, fatigued)[1], {label="Fatigued; ST: /2 [up]", expiration="perm"})
+EffectManager.addEffectByTable(pc, {sName="Stubborn; INIT: +1 IF Fatigued; INIT: +2 IF half move & dodge; INIT: +4 IF !Fatigued; IF: Fatigued; INIT: +8", bSkipAnnounce=true})
+local function stubborn(bonus)
+	local found = EffectQueryManagerGURPS4e.getEffectModifier(ActorManager.resolveActor(pc), "INIT")
+	assert(found == bonus, found .. " instead of " .. bonus)
+end
+stubborn(1 + 2 + 8)
 fill(hero, {["attributes.injury"]=9})
 fill(hero, {["attributes.fatigue"]=0})
 automatic(pc, 1, 0)
+stubborn(2 + 4)
+DB.deleteNode(effects(pc, "Stubborn")[1])
 
 fill(orc, {injury=10})
 automatic(orc, 1, 0)
@@ -975,7 +983,7 @@ automatic(orc, 0, 0)
 expect(orc, {["attributes.move"]="5"})
 fill(van, {fatigue=5, injury=51})
 automatic(van, 1, 0)
-print("PASS less than 1/3 HP or FP halves Move and Dodge once, and recovery or the option removes the effects")
+print("PASS less than 1/3 HP or FP halves Move and Dodge once, IF can check for it, and recovery or the option removes the effects")
 
 --
 -- Injury from a hit to destruction
