@@ -79,6 +79,13 @@ entry.onClose()
 assert(not next(handlers))
 print("PASS player tracker HP, FP and status colours with delayed sheet updates")
 
+do
+    local opened
+    Interface = { openContextMenu = function() opened = true end }
+    assert(trackerMenu.onClickRelease(1, 0, 0) and opened)
+    print("PASS the tracker's Menu button opens its menu")
+end
+
 -- Run host pool calculations with the PC crosslinks or a standalone NPC row.
 Session.IsHost = true
 local function noop() end

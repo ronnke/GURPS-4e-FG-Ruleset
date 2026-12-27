@@ -283,7 +283,7 @@ def load_suite(suite, repeat=False):
         runtime.globals().presetItemScript = core_preset_item
         runtime.globals().groupTitles = strings_for(runtime, "effect_group_")
     if suite == "tests/ct_health.lua":
-        for name, file in (("entry", "clientct_entry"), ("gm", "ct_entry")):
+        for name, file in (("entry", "clientct_entry"), ("gm", "ct_entry"), ("trackerMenu", "ct_menu")):
             path = f"ct/scripts/{file}.lua"
             load_manager(name, files[path], path)
     if suite == "tests/ct_prompts.lua":
