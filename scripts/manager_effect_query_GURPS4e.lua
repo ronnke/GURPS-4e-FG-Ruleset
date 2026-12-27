@@ -124,29 +124,23 @@ function getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra)
 end
 
 function getEffectAmounts(rActor, sTag, tDescriptors, rTarget, tExtra, tAmounts, fnSkip)
-	tAmounts = tAmounts or { tSet = {}, tAdd = {}, nAdd = 0, tMult = {}, nMult = 1, nCount = 0 };
+	tAmounts = tAmounts or { tAdd = {}, nAdd = 0, tMult = {}, nMult = 1, nCount = 0 };
 	for _,tComp in ipairs(EffectQueryManagerGURPS4e.getEffectComps(rActor, sTag, tDescriptors, rTarget, tExtra)) do
 		if not (fnSkip and fnSkip(tComp)) then
+			tAmounts.nCount = tAmounts.nCount + 1;
 			if tComp.bDisabled then
-				tAmounts.nCount = tAmounts.nCount + 1;
 				tAmounts.bDisabled = true;
 			elseif tComp.sSet then
-				local nSet, sSum = EffectAmountManager.getCompSetValue(tComp, EffectAmountManager.getSetActor(sTag, rActor, rTarget));
-				if nSet then
-					nSet = EffectAmountManager.roundValue(nSet, tComp.sRound);
-					tAmounts.nCount = tAmounts.nCount + 1;
-					table.insert(tAmounts.tSet, tComp);
-					if not tAmounts.nSet or (nSet < tAmounts.nSet) then
-						tAmounts.nSet, tAmounts.tSetComp, tAmounts.sSetSum = nSet, tComp, sSum;
-					end
+				local nSet = EffectAmountManager.getCompSetValue(tComp, EffectAmountManager.getSetActor(sTag, rActor, rTarget));
+				nSet = EffectAmountManager.roundValue(nSet, tComp.sRound);
+				if not tAmounts.nSet or (nSet < tAmounts.nSet) then
+					tAmounts.nSet, tAmounts.tSetComp = nSet, tComp;
 				end
 			elseif tComp.nMult then
-				tAmounts.nCount = tAmounts.nCount + 1;
 				table.insert(tAmounts.tMult, tComp);
 				tAmounts.nMult = tAmounts.nMult * tComp.nMult;
 				tAmounts.sMultRound = EffectAmountManager.pickRounding(tAmounts.sMultRound, tComp.sRound);
 			else
-				tAmounts.nCount = tAmounts.nCount + 1;
 				table.insert(tAmounts.tAdd, tComp);
 				tAmounts.nAdd = tAmounts.nAdd + (tComp.mod or 0);
 				tAmounts.sAddRound = EffectAmountManager.pickRounding(tAmounts.sAddRound, tComp.sRound);
@@ -203,7 +197,7 @@ end
 --
 
 local function getMoveAmounts(rActor)
-	if not rActor or not ActorManager.getCTNode(rActor) then
+	if not ActorManager.getCTNode(rActor) then
 		return nil;
 	end
 	local tAmounts = EffectQueryManagerGURPS4e.getEffectAmounts(rActor, EffectManagerGURPS4e.TAG_MOVE, { "move" }, nil, { bIgnoreExpire = true });

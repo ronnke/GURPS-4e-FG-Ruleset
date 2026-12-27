@@ -73,10 +73,10 @@ function getPerDiceAmount(tCompData, nDice)
 end
 
 local function splitEffectAmount(s)
-	local sTag, sBody = (s or ""):match("^%s*(@?%w+):%s*(.*)$");
+	local sTag, sBody = s:match("^%s*(@?%w+):%s*(.*)$");
 	local tRules = EffectManagerGURPS4e.getTagRules(sTag);
 	if not (tRules and tRules.bMultiply) then
-		return s, nil;
+		return s, {};
 	end
 
 	local tAmount = {};
@@ -127,8 +127,8 @@ function parseEffectCompSimple(s, fnParse)
 	local sParse, tAmount = splitEffectAmount(tPart.sText);
 	local tCompData = fnParse(EffectAmountManager.normalizeEffectDice(joinNumbers(sParse)));
 	tCompData.original = tPart.bInstruction and tPart.sText or sText;
-	tCompData.bKeepText = (tPart.sText ~= sText) or ((tAmount ~= nil) and (next(tAmount) ~= nil)) or nil;
-	for k,v in pairs(tAmount or {}) do
+	tCompData.bKeepText = (tPart.sText ~= sText) or (next(tAmount) ~= nil) or nil;
+	for k,v in pairs(tAmount) do
 		tCompData[k] = v;
 	end
 	return EffectSyntaxManager.completePart(tPart, tCompData, fnParse);
@@ -257,14 +257,13 @@ local function getScoreValues(rActor, sOnly)
 end
 
 function evalSetValue(sText, tValues, tNames)
-	sText = sText or "";
 	local sLower = sText:lower();
 	local nPos = 1;
 	local function skipSpaces()
 		nPos = sText:find("%S", nPos) or (#sText + 1);
 	end
 	local function readName()
-		for _,sName in ipairs(tNames or {}) do
+		for _,sName in ipairs(tNames) do
 			local nEnd = nPos + #sName - 1;
 			if (sLower:sub(nPos, nEnd) == sName) and not sLower:sub(nEnd + 1, nEnd + 1):match("[%w_]") then
 				nPos = nEnd + 1;
@@ -405,14 +404,8 @@ function getSetValueError(sText)
 end
 
 function getCompSetValue(tCompData, rActor)
-	if not tCompData or not tCompData.sSet then
-		return nil, nil;
-	end
 	local nValue, sRest = EffectAmountManager.evalSetValue(tCompData.sSet, getScoreValues(rActor));
-	if not nValue or (sRest ~= "") then
-		return nil, nil;
-	end
-	return nValue, tCompData.sSet;
+	return (sRest == "") and nValue or nil;
 end
 
 --
@@ -510,16 +503,16 @@ function getMarginError(tMargin, tValues)
 	end
 end
 
+local function getRoundingText(sRound)
+	return (sRound and (sRound ~= "down")) and (" " .. sRound) or "";
+end
+
 function getAmountsMultiplierText(tAmounts)
 	local tText = {};
-	for _,tComp in ipairs(tAmounts.tMult or {}) do
-		table.insert(tText, string.format("%s%s", tComp.sMultOp, tostring(tComp.nMultValue)));
+	for _,tComp in ipairs(tAmounts.tMult) do
+		table.insert(tText, tComp.sMultOp .. tComp.nMultValue);
 	end
-	local sText = table.concat(tText, " ");
-	if tAmounts.sMultRound and (tAmounts.sMultRound ~= "down") then
-		sText = string.format("%s %s", sText, tAmounts.sMultRound);
-	end
-	return sText;
+	return table.concat(tText, " ") .. getRoundingText(tAmounts.sMultRound);
 end
 
 function getAmountsValue(nBase, tAmounts, bNoAdd)
@@ -533,17 +526,13 @@ function getAmountsValue(nBase, tAmounts, bNoAdd)
 	return nValue;
 end
 
-local function getRoundingText(sRound)
-	return (sRound and (sRound ~= "down")) and (" " .. sRound) or "";
-end
-
 function getAmountsValueText(tAmounts)
 	local tText = {};
 	if tAmounts.tSetComp then
-		table.insert(tText, string.format("%s=%s%s", tAmounts.tSetComp.type, tAmounts.sSetSum, getRoundingText(tAmounts.tSetComp.sRound)));
+		table.insert(tText, tAmounts.tSetComp.type .. "=" .. tAmounts.tSetComp.sSet .. getRoundingText(tAmounts.tSetComp.sRound));
 	end
 	for _,tComp in ipairs(tAmounts.tMult) do
-		table.insert(tText, string.format("%s%s%s%s", tComp.type, tComp.sMultOp, tostring(tComp.nMultValue), getRoundingText(tComp.sRound)));
+		table.insert(tText, tComp.type .. tComp.sMultOp .. tComp.nMultValue .. getRoundingText(tComp.sRound));
 	end
 	return table.concat(tText, ", ");
 end
@@ -551,13 +540,13 @@ end
 function getAmountsWorkText(sBase, tAmounts)
 	local sText = tostring(sBase);
 	if tAmounts.tSetComp then
-		sText = tAmounts.sSetSum;
+		sText = tAmounts.tSetComp.sSet;
 		if (#tAmounts.tMult > 0) and not sText:match("^[%w%.]+$") then
 			sText = "(" .. sText .. ")";
 		end
 	end
 	for _,tComp in ipairs(tAmounts.tMult) do
-		sText = string.format("%s%s%s", sText, tComp.sMultOp, tostring(tComp.nMultValue));
+		sText = sText .. tComp.sMultOp .. tComp.nMultValue;
 	end
 	return sText;
 end
