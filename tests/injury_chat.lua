@@ -76,6 +76,20 @@ end
 immune=true
 injury.onRoll(actor,nil,roll("death",15))
 check("[DEATH ROLL]\n[ Failure! ] by 4\nSurvives!",false)
+do
+	local isOption,outcomes=OptionsManager.isOption,{"Not stunned!","Kneeling!","Kneeling and disarmed!","Knocked down and disarmed!","Knocked down and disarmed!"}
+	for margin=1,5 do
+		injury.onRoll(actor,nil,roll("knockdown",11+margin))
+		check(("[KNOCKDOWN]\n[ Failure! ] by %d\nKnocked down; drops anything held!"):format(margin),false)
+	end
+	OptionsManager.isOption=function(k,v) return k==injury.OPTION_GRADED_KNOCKDOWN and v=="on" or isOption(k,v) end
+	for margin,outcome in ipairs(outcomes) do
+		injury.onRoll(actor,nil,roll("knockdown",11+margin))
+		check(("[KNOCKDOWN]\n[ Failure! ] by %d\n%s"):format(margin,outcome),false)
+	end
+	OptionsManager.isOption=isOption
+	print("PASS a failed knockdown roll does not claim a stun for a combatant who is immune to it")
+end
 immune=false
 due=false
 injury.onRoll(actor,nil,roll("consciousness",12))

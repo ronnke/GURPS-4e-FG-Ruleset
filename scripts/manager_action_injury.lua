@@ -651,6 +651,7 @@ local _tOutcomes = {
 	mentalstun_recovered = { sKind = KIND_MENTALSTUN, fnApply = getStunRecovery(KIND_MENTALSTUN) },
 	mentalstun_remains = { sKind = KIND_MENTALSTUN },
 };
+local _tStunOutcomes = { knockdown_stunned = true, knockdown_fail1 = true, knockdown_fail2 = true, knockdown_fail3 = true, knockdown_fail4 = true };
 
 function isOutcomeOfKind(sOutcome, sKind)
 	local tOutcome = _tOutcomes[sOutcome or ""];
@@ -666,6 +667,14 @@ local function getActorOutcome(rActor, sOutcome)
 		return sOutcome;
 	end
 	return (isGradedKnockdown() and tOutcome.sImmuneGradedOutcome) or tOutcome.sImmuneOutcome;
+end
+
+local function getOutcomeText(rActor, sOutcome)
+	local sRes = "injuryroll_result_" .. sOutcome;
+	if _tStunOutcomes[sOutcome] and isImmuneToCondition(rActor, ActionInjury.EFFECT_PHYSICAL_STUN) then
+		sRes = sRes .. "_nostun";
+	end
+	return Interface.getString(sRes);
 end
 
 local function isPrivateRoll(rRoll)
@@ -685,7 +694,7 @@ local function outputInjuryRoll(rSource, rRoll, sOutcome)
 	end
 	ActionsManagerGURPS4e.setSuccessRollText(rMessage, nil, rRoll, rRoll.sTargetDesc or "HT");
 	if sOutcome then
-		rMessage.text = string.format("%s\n%s", rMessage.text, Interface.getString("injuryroll_result_" .. sOutcome));
+		rMessage.text = string.format("%s\n%s", rMessage.text, getOutcomeText(rSource, sOutcome));
 	end
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
@@ -700,7 +709,7 @@ local function outputInjurySummary(rActor, sKind, sOutcome, tSummary)
 	if isDiceTotal(nTotal) and nTarget and nTarget % 1 == 0 then
 		table.insert(tLines, ActionsManagerGURPS4e.getRollResultText(nTotal, nTarget, true));
 	end
-	table.insert(tLines, Interface.getString("injuryroll_result_" .. sOutcome));
+	table.insert(tLines, getOutcomeText(rActor, sOutcome));
 	local bPublic = not tSummary.bPrivate and not ActionInjury.isSecret(rActor) and ActionsManager.getShowResultToPlayer(rActor, rActor);
 	ActionsManagerGURPS4e.outputResultSummary(ActorManager.resolveDisplayName(rActor), table.concat(tLines, "\n"), bPublic);
 end
