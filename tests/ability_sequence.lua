@@ -3773,6 +3773,23 @@ assert(warnings[#warnings] == "gurps_sequence_invalid" and pool.resource_level =
 idle()
 print("PASS GM stack preservation and invalid expressions")
 
+do
+	ModifierStack.addSlot("Next attack", 4)
+	ActionDamage.performOngoingRoll(a, "1d-1 burn", "On Fire")
+	ActionDamage.performOngoingRoll(a, "2 burn", "Acid")
+	assert(#thrown == 2 and ModifierStack.getSum() == 4, "damage from an effect emptied the modifier box")
+	for _,mod in ipairs({-1, 2}) do
+		local hit = table.remove(thrown, 1)
+		assert(hit.actor == nil and #hit.targets == 1 and hit.targets[1] == a)
+		assert(hit.roll.nMod == mod and hit.roll.sDesc == "[DAMAGE]", "damage from an effect took the modifier box: " .. hit.roll.nMod)
+	end
+	targets = {a}
+	ActionDamage.performRoll(nil, pc, "Sword", "", "1d-1 burn")
+	assert(ModifierStack.getSum() == 0 and table.remove(thrown, 1).roll.nMod == 3, "damage rolled by hand uses the box")
+	idle()
+	print("PASS damage from an effect leaves the modifier box for the next roll")
+end
+
 heal.expression = "2 HP"
 local blocked = "SPELL"
 EffectQueryManagerGURPS4e.getEffectComps = function(_, tag, _, _, extra)

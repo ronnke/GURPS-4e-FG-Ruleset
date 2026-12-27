@@ -589,7 +589,11 @@ function performOngoingRoll(rActor, sDamage, sLabel, bSecret)
 		end
 	end
 
-	ActionsManager.actionDirect(nil, "damage", { rRoll }, rActor);
+	-- The modifier box is for the next roll made by hand
+	ActionsManagerGURPS4e.withLockedModifiers(function()
+		ActionsManager.applyModifiers(nil, rActor, rRoll, true);
+		ActionsManager.roll(nil, { rActor }, rRoll, true);
+	end);
 end
 
 --

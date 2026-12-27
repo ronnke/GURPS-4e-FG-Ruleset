@@ -72,12 +72,11 @@ ActionsManagerGURPS4e.createActionMessage = function() return {} end
 GameManager.addEventFunction("onInjuryPostApply", function(_, _, data) table.insert(posted, data) end)
 DiceRollManager.addRollEffectDice = function() end
 ActionsManager.actionDirect = function(_, kind, rolls, target)
-	if kind == "effectdice" then
-		table.insert(thrown, {rolls[1], target})
-	else
-		table.insert(hits, {rolls[1], target})
-	end
+	assert(kind == "effectdice")
+	table.insert(thrown, {rolls[1], target})
 end
+ActionsManager.applyModifiers = function() end
+ActionsManager.roll = function(_, targets, roll) table.insert(hits, {roll, targets[1]}) end
 local notices, lines = {}, {}
 Comm = {
 	deliverOOBMessage=function(msg, user)

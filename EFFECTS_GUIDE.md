@@ -378,7 +378,7 @@ Use `then` to name pools in order. `COST: 5 "Power Stone" then fp` empties the s
 
 ### Direct damage
 
-Write the damage as you would on a weapon, including an armor divisor, as in `TAKEDMG: 1d(2) imp`. The hit waits in the CT like any other.
+Write the damage as you would on a weapon, including an armor divisor, as in `TAKEDMG: 1d(2) imp`. The hit waits in the CT like any other. The modifier box never changes it.
 
 - **Damage type.** One is required. Put your own damage word in quotes, as in `TAKEDMG: 1d "silver"` or `TAKEDMG: 1d burn "holy"`. `DR("silver")`, `VULN("silver")` and `IMMUNE("silver")` then match it. On its own, such a word does ordinary HP damage with no wounding modifier. Even `"cut"` is a name. Only unquoted `cut` gives cutting damage.
 - **Several hits.** Separate them with commas, as in `TAKEDMG: 1d cut, 1d burn on turn`. Each one is rolled and resisted on its own.
