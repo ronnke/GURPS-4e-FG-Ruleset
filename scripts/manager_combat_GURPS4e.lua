@@ -208,7 +208,8 @@ function initTurnOrderSync()
 	DB.addHandler(CombatManager.CT_LIST, "onChildDeleted", CombatManagerGURPS4e.onSortKeyChanged);
 
 	CombatManager.addAllCombatantEffectFieldChangeHandler("duration", "onUpdate", CombatManagerGURPS4e.onCombatantEffectDurationChanged);
-	CombatManager.addAllCombatantEffectFieldChangeHandler("initsource", "onUpdate", CombatManagerGURPS4e.onCombatantEffectInitSourceChanged);
+	CombatManager.addAllCombatantEffectFieldChangeHandler("initsource", "onUpdate", CombatManagerGURPS4e.onEffectInitSourceChanged);
+	CombatManager.addAllEffectFieldChangeHandler("initsource", "onUpdate", CombatManagerGURPS4e.onEffectInitSourceChanged);
 end
 
 function onSortKeyChanged()
@@ -222,9 +223,14 @@ function onCombatantEffectDurationChanged(nodeField)
 	end
 end
 
-function onCombatantEffectInitSourceChanged(nodeField)
+function onEffectInitSourceChanged(nodeField)
 	local nodeEffect = DB.getParent(nodeField);
-	CombatManagerGURPS4e.updateEffectInit(nodeEffect, DB.getChild(nodeEffect, "..."));
+	local nodeActive = CombatManager.getActiveCT();
+	if nodeActive and (DB.getValue(nodeField) == "turn") then
+		EffectVarManager.setEffectVarToNode(nodeEffect, "nInit", DB.getValue(nodeActive, "initresult", 0));
+	else
+		CombatManagerGURPS4e.updateEffectInit(nodeEffect, DB.getChild(nodeEffect, "..."));
+	end
 end
 
 local function withTurnOrderSyncPaused(fnUpdate, ...)

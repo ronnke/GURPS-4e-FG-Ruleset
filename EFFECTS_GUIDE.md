@@ -467,7 +467,7 @@ A condition can also control a plain name. With `Fragile (Unnatural); IF: -1HP; 
 
 Set timing on the effect record. Copying a line of text from another effect only copies its parts.
 
-**Duration** uses one second per GURPS turn. For countdowns, choose whose turn to count. **Self** follows the source, **Target** follows the recipient and **Current Turn** uses the turn on which the effect was applied, even when the turn order changes. Condition buttons and module effects use the recipient.
+**Duration** uses one second per GURPS turn. For countdowns, choose whose turn to count. **Self** follows the source, **Target** follows the recipient and **Current Turn** uses the turn on which the effect was applied, or on which you chose it in the tracker, even when the turn order changes. Condition buttons and module effects use the recipient.
 
 | Expiration | Behavior |
 |---|---|

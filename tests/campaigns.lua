@@ -838,6 +838,22 @@ local function addEffect(node, fields)
 	return EffectManager.addEffectByTable(node, fields)
 end
 
+case("an effect or Global Effect set to Current Turn in the tracker counts on the active combatant's turn", function()
+	local _, orc, troll = newTracker()
+	CombatManager.requestActivation(orc)
+	local lists = {DB.createChild(troll, "effects"), DB.createNode(CombatManager.CT_EFFECT_PARENT)}
+	for i,list in ipairs(lists) do
+		local effect = fill(DB.createChild(list), {label="Marked", isactive=1})
+		lists[i] = effect
+		-- The button goes through Self
+		for _,source in ipairs({"target", "turn"}) do DB.setValue(effect, "initsource", "string", source) end
+		fill(effect, {expiration="end", duration=2})
+		expect(effect, {init=2})
+	end
+	CombatManager.nextActor()
+	for _,effect in ipairs(lists) do expect(effect, {duration=1}) end
+end)
+
 case("clearing expiring effects never calls for a consciousness roll", function()
 	local _, orc = newTracker()
 	options.AUTOINJROLL, options.INJROLLCONSC = "all", "on"
