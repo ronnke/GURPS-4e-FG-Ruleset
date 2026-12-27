@@ -92,7 +92,7 @@
 
 			<subwindow name="languages">
 				<anchored position="insidetopleft" offset="0,395">
-					<right anchor="center" offset="60" />
+					<right anchor="center" offset="20" />
 					<bottom />
 				</anchored>
 				<class>charsheet_languages_list</class>
@@ -104,7 +104,7 @@
 
 			<subwindow name="culturalfamiliarities">
 				<anchored position="insidetopleft" offset="0,395">
-					<left anchor="center" offset="60" />
+					<left anchor="center" offset="20" />
 					<right />
 					<bottom />
 				</anchored>
