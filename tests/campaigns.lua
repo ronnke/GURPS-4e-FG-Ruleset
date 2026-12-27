@@ -1174,6 +1174,29 @@ case("an effect or Global Effect set to Current Turn in the tracker counts on th
 	for _,effect in ipairs(lists) do expect(effect, {duration=1}) end
 end)
 
+case("an effect after AFTER keeps counting on the bearer's turn", function()
+	local function start(after)
+		local archer, _, troll, npc = newTracker()
+		CombatManager.requestActivation(archer)
+		local effect = addEffect(troll, {sName="Haste; MOVE: +2; AFTER: " .. after .. "; Tired; MOVE: -1", nDuration=1, sExpiration="end", sSource=archer.path})
+		CombatManager.nextActor()
+		expect(effect, {label="Tired; MOVE: -1"})
+		return effect, archer, troll, npc
+	end
+	for _,change in ipairs({
+		function(archer) fill(archer, {speed=5.5}) end, function(_, troll) fill(troll, {speed=9}) end,
+		function(_, _, npc) npc("Scout", "9") end, function() load(dataVersion) end,
+	}) do
+		local effect, archer, troll, npc = start("3 end")
+		expect(effect, {duration=3, init=3, source_name=archer.path})
+		change(archer, troll, npc)
+		expect(effect, {init=DB.getValue(troll, "initresult")})
+	end
+	local kept, archer = start("inherit")
+	fill(archer, {speed=5.5})
+	expect(kept, {duration=1, init=DB.getValue(archer, "initresult")})
+end)
+
 case("an effect given a duration later counts on its own combatant's turn", function()
 	local archer, orc, _, npc = newTracker()
 	local effect = addEffect(orc, {sName="Blessed", nDuration=0, sExpiration="end"})

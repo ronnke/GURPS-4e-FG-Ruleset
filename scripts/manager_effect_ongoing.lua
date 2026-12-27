@@ -113,6 +113,15 @@ function registerTimings()
 		end
 		return bChanged;
 	end;
+
+	-- Extends EffectManager.applyFollowOnExpiration
+	local fnFollowOnExpiration = EffectManager.applyFollowOnExpiration;
+	EffectManager.applyFollowOnExpiration = function(rActor, nodeEffect, tCompData)
+		fnFollowOnExpiration(rActor, nodeEffect, tCompData);
+		if rActor and not StringManager.startsWith(tCompData.sRemainder, "inherit") then
+			EffectVarManager.setEffectVarToNode(nodeEffect, "sInitSource", "target");
+		end
+	end;
 end
 
 local function getDueParts(rActor, nodeEffect, sTiming, rTarget)
