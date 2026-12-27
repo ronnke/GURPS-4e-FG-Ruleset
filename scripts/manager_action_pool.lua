@@ -63,7 +63,7 @@ function getRoll(sType, sWeapon, sMode, sText)
 	end
 	local bCost = (sType == ActionPool.TYPE_COST);
 	local rRoll = {
-		sType = bCost and ActionPool.TYPE_COST or ActionPool.TYPE_GAIN,
+		sType = sType,
 		sDesc = bCost and "[COST]" or "[GAIN]",
 		aDice = {},
 		nMod = tCompData.mod,

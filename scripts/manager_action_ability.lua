@@ -61,10 +61,7 @@ function applyEffects(rSource, rTarget, rRoll)
 	end
 
 	local tTags = { EffectManagerGURPS4e.TAG_CHECK };
-	local tDescriptors = {};
-	for _,s in ipairs(tKind.tDescriptors) do
-		table.insert(tDescriptors, s);
-	end
+	local tDescriptors = UtilityManager.copyDeep(tKind.tDescriptors);
 
 	if sKind == "ATTRIBUTE" then
 		table.insert(tDescriptors, rRoll.sTargetDesc);
