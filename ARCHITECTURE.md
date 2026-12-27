@@ -210,7 +210,7 @@ Wrap the function only if none of these will do, and record the reason under [Wr
 | EffectManager.parseEffectCompSimple | There is no parse hook. GURPS bracket filters, dice, set values, scaling, `disabled` and rounding need parsing on every edit. |
 | EffectManager.rebuildParsedEffectCompSimple | The native rebuild loses that notation. |
 | EffectManager.getEffectStringConditions | Its capitalisation changes condition names. Native public filtering still runs first. |
-| EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger | It compares durations without their units. |
+| EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger | It compares durations without their units, and treats a different expiration or an earlier turn as longer. This is a replacement, not a wrapper. |
 | ActorEffectManager.evalEffectTags | CoreRPG recognises scores in square brackets only in capitals, reads the H of HT and HP as half, and turns `[MOS]` and `[UP]` into 0. |
 | EffectVarManager.onEffectAddSetupDuration | It clears hours and days before `onEffectPreAdd`. |
 | EffectQueryManager.checkConditionParse | CoreRPG reads a condition with brackets in its name, such as `Cover (Heavy)`, as a check called `COVER`. Match registered names first, then let CoreRPG parse other checks. If the check key is unregistered, try the spaced condition name, so `Cover(Heavy)` still works. Unrecognised HP multiples use the registered HP check. |

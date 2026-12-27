@@ -832,6 +832,22 @@ case("a posture after AFTER or under an unmet IF neither replaces another nor is
 	assert(names() == "Prone", "immunity that ends at the change-over stopped the second effect")
 end)
 
+case("applying the same effect again never shortens it", function()
+	for _,again in ipairs({
+		{sExpiration="end", nDuration=10, nInit=2}, {sExpiration="end", nDuration=1, nInit=2}, {sExpiration="", nDuration=3, nInit=1},
+	}) do
+		reset()
+		again.sName = "Slowed; MOVE: -1"
+		local running = put(hero, again.sName, {expiration="", duration=120, init=2})
+		assert(not GameManager.callFunction("onEffectPreAdd", hero, again))
+		assert(running.duration == 120 and running.expiration == "", string.format("120 seconds became %d '%s'", running.duration, running.expiration))
+	end
+	reset()
+	local running = put(hero, "Slowed; MOVE: -1", {expiration="end", duration=10, init=2})
+	assert(not GameManager.callFunction("onEffectPreAdd", hero, {sName="Slowed; MOVE: -1", sExpiration="", nDuration=120, nInit=2}))
+	assert(running.duration == 120 and running.expiration == "")
+end)
+
 case("token icons follow inline conditions, active branches and GM visibility", function()
 	reset()
 	ActorDisplayManager = {addDefaultHealthFeatures=function() end, addDefaultEffectFeatures=function() end}

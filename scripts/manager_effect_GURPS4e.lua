@@ -105,11 +105,7 @@ function onInit()
 	_fnGetEffectStringConditions = EffectManager.getEffectStringConditions;
 	EffectManager.getEffectStringConditions = EffectManagerGURPS4e.getEffectStringConditions;
 
-	-- Extends EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger
-	local fnIsNewEffectLonger = EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger;
-	EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger = function(rEffect, nodeEffect)
-		return EffectDurationManager.isNewEffectLonger(rEffect, nodeEffect, fnIsNewEffectLonger);
-	end;
+	EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger = EffectDurationManager.isNewEffectLonger;
 
 	local tExpirationVar = EffectVarManager.getEffectVar("sExpiration");
 	if tExpirationVar then

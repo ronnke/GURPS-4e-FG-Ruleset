@@ -180,10 +180,6 @@ local _tExpirationSeconds = {
 	["day"] = 86400,
 };
 
-local function hasGURPSDuration(sExpiration)
-	return _tExpirationSeconds[sExpiration] ~= nil or EffectDurationManager.isCounterExpiration(sExpiration);
-end
-
 local function getDurationSeconds(sExpiration, nDuration)
 	if ((nDuration or 0) <= 0) or EffectDurationManager.isCounterExpiration(sExpiration) then
 		return math.huge;
@@ -191,11 +187,9 @@ local function getDurationSeconds(sExpiration, nDuration)
 	return nDuration * (_tExpirationSeconds[sExpiration] or 1);
 end
 
-function isNewEffectLonger(rEffect, nodeEffect, fnNative)
+-- Replaces EffectManager.onCheckEffectAddIgnoreIsNewEffectLonger
+function isNewEffectLonger(rEffect, nodeEffect)
 	local sCurrent = EffectVarManager.getEffectVarFromNode(nodeEffect, "sExpiration", "");
-	if not hasGURPSDuration(sCurrent) and not hasGURPSDuration(rEffect.sExpiration) then
-		return fnNative(rEffect, nodeEffect);
-	end
 	return getDurationSeconds(rEffect.sExpiration, rEffect.nDuration) >
 			getDurationSeconds(sCurrent, EffectVarManager.getEffectVarFromNode(nodeEffect, "nDuration", 0));
 end
