@@ -1453,6 +1453,20 @@ for version = OLDEST, NEWEST - 1 do
 end
 print("PASS campaigns of every older data version convert completely after one backup and open unchanged the next time")
 
+case("an effect hotkey saved by v3.19.2 adds the effect under its own name and with its time unit", function()
+	local _, orc = newTracker()
+	for text,expected in pairs({
+		["Stunned [UNITS SEC]"]="Stunned 3 end", ["Burning [UNITS SEC+]"]="Burning 3 incend", ["Blessed [UNITS MIN]"]="Blessed 180 ",
+		["Drunk [UNITS HR]"]="Drunk 3 hour", ["Cursed [UNITS DAY]"]="Cursed 3 day",
+	}) do
+		local fields = EffectManager.decodeEffectFromText(text)
+		fields.nDuration = 3
+		local effect = addEffect(orc, fields)
+		local got = table.concat({DB.getValue(effect, "label"), DB.getValue(effect, "duration"), DB.getValue(effect, "expiration", "")}, " ")
+		assert(got == expected, text .. " became " .. got)
+	end
+end)
+
 case("an NPC from a file or a module of an older data version is converted", function()
 	local module = "Old Monsters"
 	DB.getRoot = function(name) return name == module and DB.createNode("module") end

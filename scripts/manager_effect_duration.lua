@@ -253,6 +253,9 @@ function onEffectTextDecode(sEffect, rEffect)
 	for _,tExpiration in ipairs({
 		{ "INCEND", EffectManagerGURPS4e.EXPIRATION_INCEND },
 		{ "INCSTART", EffectManagerGURPS4e.EXPIRATION_INCSTART },
+		-- Hotkeys saved by v3.19.2
+		{ "UNITS SEC%+", EffectManagerGURPS4e.EXPIRATION_INCEND },
+		{ "UNITS SEC", EffectManagerGURPS4e.EXPIRATION_DECEND },
 	}) do
 		s, bFound = removeTag(s, tExpiration[1]);
 		if bFound then
