@@ -80,7 +80,7 @@ function getWeaponSkillLevel(nodeActor, sSkill, tStats)
 		return nil;
 	end
 	local nBest, sBest, tBest = nil, nil, nil;
-	for _,sAlternative in ipairs(StringManager.split(sSkill, ",", true)) do
+	for _,sAlternative in ipairs(CharAbilityManager.splitDefaults(sSkill)) do
 		local sName, nMod = CharAbilityManager.splitAbilityModifier(sAlternative);
 		local tStat = tStats and tStats[sName];
 		if tStat == nil then
@@ -109,7 +109,7 @@ local function modeNamesSkill(sModeSkill, sName, bAsDefault)
 	if ((sModeSkill or "") == "") or ((sName or "") == "") then
 		return false;
 	end
-	for _,sAlternative in ipairs(StringManager.split(sModeSkill, ",", true)) do
+	for _,sAlternative in ipairs(CharAbilityManager.splitDefaults(sModeSkill)) do
 		local sAlternativeName, nMod = CharAbilityManager.splitAbilityModifier(sAlternative);
 		if (sAlternativeName == sName) and (nMod or not bAsDefault) then
 			return true;
@@ -155,8 +155,7 @@ function onWeaponAttributeChanged(nodeField)
 	local sAttribute = EffectQueryManagerGURPS4e.getAttributeTag(DB.getName(nodeField));
 	local tStats = {};
 	forEachWeaponMode(nodeActor, function(nodeMode)
-		for _,sAlternative in ipairs(StringManager.split(DB.getValue(nodeMode, "skill", ""), ",", true)) do
-			local sName = CharAbilityManager.splitAbilityModifier(sAlternative);
+		for _,sName in ipairs(CharAbilityManager.parseAbilityDefaultNames(DB.getValue(nodeMode, "skill", ""))) do
 			if EffectQueryManagerGURPS4e.getAttributeTag(sName) == sAttribute then
 				updateModeLevel(nodeMode, nodeActor, tStats);
 				break;

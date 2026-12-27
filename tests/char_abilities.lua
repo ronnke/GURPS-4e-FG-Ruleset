@@ -236,6 +236,26 @@ do
 end
 
 do
+	local pc = actor("charsheet.id-15", 12)
+	local broadsword = add(pc, "skilllist", { name = "Broadsword", type = "DX/A", points = 20 })
+	add(pc, "skilllist", { name = "Combat Art or Sport", type = "DX/A", points = 20 })
+	local short = add(pc, "skilllist", { name = "Shortsword", type = "DX/A" })
+	for _,defaults in ipairs({
+		"DX-5, Broadsword-2", "DX-5 or Broadsword-2", "Broadsword-2 or DX-5", "DX-5, or Broadsword-2", "DX-5, Judo-1, or Broadsword-2.",
+		"Broadsword-2.", "Broadsword-2.*", "Combat Art or Sport-2",
+	}) do
+		DB.setValue(short, "defaults", "string", defaults)
+		expect(short, 15)
+		assert(CharCombatManager.getWeaponSkillLevel(pc, defaults) == 15, defaults)
+	end
+	assert(CharCombatManager.getWeaponSkillLevel(pc, "Brawling or Broadsword") == 17)
+	DB.setValue(short, "defaults", "string", "DX-5 or Broadsword-2.")
+	DB.setValue(broadsword, "points", "number", 24)
+	expect(short, 16)
+	print("PASS defaults copied from the book with the word or, a final period or an asterisk count")
+end
+
+do
 	local pc = actor("charsheet.id-5", 10)
 	local karate = add(pc, "skilllist", { name = "Karate", type = "DX/H", defaults = "DX-1", points = 4 })
 	local kick = add(pc, "skilllist", { name = "Kicking", type = "Tech/H", defaults = "Karate-2" })

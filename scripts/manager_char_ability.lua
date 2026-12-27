@@ -267,8 +267,8 @@ end
 
 function splitAbilityModifier(sExpression)
 	local sTrimmed = StringManager.trim(sExpression or "");
-	-- The sign is one character, which can take several bytes
-	local sName, sSign, sNumber = sTrimmed:match("^(.-)%s*([^\128-\191][\128-\191]*)%s*(%d+)$");
+	-- The sign is one character, which can take several bytes. The book prints a period or an asterisk after some numbers
+	local sName, sSign, sNumber = sTrimmed:match("^(.-)%s*([^\128-\191][\128-\191]*)%s*(%d+)[%.%*]*$");
 	sSign = StringManagerGURPS4e.normalizeMinus(sSign or "");
 	if (sSign == "+" or sSign == "-") and (sName ~= "") then
 		return sName, tonumber(sSign .. sNumber);
@@ -282,9 +282,25 @@ local function isWildcard(sName)
 	return sBaseName:sub(-1) == "!";
 end
 
+-- Splits a list written as in the book, such as DX-5, Flail-4, or Axe/Mace-3
+function splitDefaults(sDefaults)
+	local tDefaults = {};
+	for _,sEntry in ipairs(StringManager.split(sDefaults or "", ",", true)) do
+		local tAlternatives = StringManager.splitByPattern(" " .. sEntry, "%sor%s", true);
+		-- The name of an ability can contain the word too, such as Combat Art or Sport
+		if #tAlternatives > 1 then
+			table.insert(tDefaults, sEntry);
+		end
+		for _,sAlternative in ipairs(tAlternatives) do
+			table.insert(tDefaults, sAlternative);
+		end
+	end
+	return tDefaults;
+end
+
 function parseAbilityDefaultNames(sDefaults)
 	local tNames = {};
-	for _,sDefault in ipairs(StringManager.split(sDefaults or "", ",", true)) do
+	for _,sDefault in ipairs(CharAbilityManager.splitDefaults(sDefaults)) do
 		table.insert(tNames, (CharAbilityManager.splitAbilityModifier(sDefault)));
 	end
 	return tNames;
@@ -324,7 +340,7 @@ end
 -- Only a technique can default to a spell. Another ability's default can share a spell's name, such as Shield
 local function getBestDefaultStat(vActor, sName, sDefaults, bTechnique)
 	local tNames, tModifiers = {}, {};
-	for _,sDefault in ipairs(StringManager.split(sDefaults or "", ",", true)) do
+	for _,sDefault in ipairs(CharAbilityManager.splitDefaults(sDefaults)) do
 		local sDefaultName, nModifier = CharAbilityManager.splitAbilityModifier(sDefault);
 		if sDefaultName == "None" then
 			return 0, nil;
