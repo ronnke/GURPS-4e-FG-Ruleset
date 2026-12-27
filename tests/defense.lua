@@ -3048,6 +3048,46 @@ do
 		world.reveal = nil
 	end)
 
+	local function hotkey(roll)
+		ActorManager.getRecordType = function() return "charsheet" end
+		local drag = newDragData()
+		ActionsManagerGURPS4e.performAction(drag, pc, roll)
+		return function() assert(ActionsManager.actionHotkey(drag)) end
+	end
+
+	case("a weapon's hotkey attacks with the current level and spends ammo, also when v3.19.2 saved it", function()
+		local _, land = landing()
+		ActionMelee.onInit()
+		ActionRanged.onInit()
+		local result
+		queue.outputAttackResult = function(_, _, _, roll, total, target, hits)
+			result = string.format("%s: %d against %d", ActionsManagerGURPS4e.getRollLabel(roll), total, target)
+				.. (hits and (", " .. hits .. " hits") or "")
+		end
+		for kind,hits in pairs({melee="", ranged=", 3 hits"}) do
+			local entry = world.create(world.path(pc, "combat." .. kind .. "combatlist.id-9"))
+			local mode = world.create(world.path(entry, kind .. "modelist.id-1"))
+			world.create(world.path(entry, kind .. "modelist"))
+			DB.setValue(entry, "name", "string", "Rifle")
+			DB.setValue(entry, "ammo", "number", 10)
+			for field,value in pairs({name="Burst", level=14, rof="3", rcl="2"}) do DB.setValue(mode, field, type(value), value) end
+			local desc = "[" .. kind:upper() .. "]"
+			local old = hotkey({sType=kind, sDesc=desc, aDice={"d6", "d6", "d6"}, nMod=0, sNode=mode.path})
+			local new = hotkey((kind == "melee" and ActionMelee or ActionRanged).getRoll(pc, mode.path))
+			DB.setValue(mode, "level", "number", 16)
+			for uses,press in ipairs({old, new}) do
+				press()
+				land()
+				assert(result == "Rifle (Burst): 9 against 16" .. hits, result)
+				assert(DB.getValue(entry, "ammo", 0) == (kind == "ranged" and 10 - 3 * uses or 10), "ammo left: " .. DB.getValue(entry, "ammo", 0))
+			end
+			DB.deleteNode(mode)
+			new()
+			land()
+			assert(result == "Rifle (Burst): 9 against 14" .. hits, "without its weapon: " .. result)
+		end
+	end)
+
 	case("a disabled roll never announces a hidden combatant to players", function()
 		landing()
 		setScope("off")

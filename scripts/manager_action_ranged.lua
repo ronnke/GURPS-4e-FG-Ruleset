@@ -92,8 +92,7 @@ function getRapidFireStats(nodeMode, tStats)
 end
 
 function getRoll(_, sNode)
-	local rRoll, nodeMode = ActionsManagerGURPS4e.getAttackRoll("ranged", sNode);
-	return nodeMode and ActionRanged.getRapidFireStats(nodeMode, rRoll) or rRoll;
+	return ActionsManagerGURPS4e.getAttackRoll("ranged", sNode);
 end
 
 function modRoll(rSource, rTarget, rRoll)

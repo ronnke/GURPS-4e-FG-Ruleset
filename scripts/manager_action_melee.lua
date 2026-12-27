@@ -8,7 +8,7 @@ function onInit()
 end
 
 function getRoll(_, sNode)
-	return (ActionsManagerGURPS4e.getAttackRoll("melee", sNode));
+	return ActionsManagerGURPS4e.getAttackRoll("melee", sNode);
 end
 
 function modRoll(rSource, rTarget, rRoll)

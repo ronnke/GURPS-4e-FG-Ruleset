@@ -360,9 +360,19 @@ function markHiddenGMDice(rRoll)
 	rRoll.bGurpsHiddenDice = not rRoll.bSecret and not rRoll.bTower and hidesGMDice(rRoll) or nil;
 end
 
-function onPostDecodeRoll(rRoll)
+-- A hotkey keeps the roll it was given, perhaps by an older version
+local function updateSavedRoll(rRoll)
+	if rRoll.sType == "melee" or rRoll.sType == "ranged" then
+		ActionsManagerGURPS4e.updateAttackRoll(rRoll);
+	end
+end
+
+function onPostDecodeRoll(rRoll, bFinal)
 	if rRoll.bGurpsPlayerDice then
 		rRoll.bSecret = false;
+	end
+	if not bFinal then
+		updateSavedRoll(rRoll);
 	end
 end
 
@@ -447,14 +457,21 @@ end
 function getAttackRoll(sType, sNode)
 	local rRoll = ActionsManagerGURPS4e.build3d6Roll(sType);
 	rRoll.sNode = sNode;
+	ActionsManagerGURPS4e.updateAttackRoll(rRoll);
+	return rRoll;
+end
 
-	local nodeMode = DB.findNode(sNode or "");
-	if nodeMode then
-		rRoll.sWeapon = DB.getValue(DB.getChild(nodeMode, "..."), "name", "");
-		rRoll.sMode = DB.getValue(nodeMode, "name", "");
-		rRoll.nTarget = DB.getValue(nodeMode, "level", 0);
+function updateAttackRoll(rRoll)
+	local nodeMode = DB.findNode(rRoll.sNode or "");
+	if not nodeMode then
+		return;
 	end
-	return rRoll, nodeMode;
+	rRoll.sWeapon = DB.getValue(DB.getChild(nodeMode, "..."), "name", "");
+	rRoll.sMode = DB.getValue(nodeMode, "name", "");
+	rRoll.nTarget = DB.getValue(nodeMode, "level", 0);
+	if rRoll.sType == "ranged" then
+		ActionRanged.getRapidFireStats(nodeMode, rRoll);
+	end
 end
 
 function prepareTowerRolls(rActor, tRolls, tTargets)
