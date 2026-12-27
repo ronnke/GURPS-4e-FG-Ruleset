@@ -567,6 +567,7 @@ end
 do
 	assert(CharCombatManager.getRangeForST(11, "x0.5/x1") == "5/11")
 	assert(CharCombatManager.getRangeForST(10, "x1.1") == "11")
+	assert(CharCombatManager.getRangeForST(10, "×15/×20") == "150/200")
 
 	local pc = actor("charsheet.id-12", 12)
 	CharInventoryManager = { registerFieldUpdateCallback = function() end }
@@ -586,7 +587,7 @@ do
 	DB.setValue(pc, "attributes.strength", "number", 14)
 	CharCombatManager.updateWeaponRanges(pc)
 	assert(DB.getValue(mode, "range") == "100/200")
-	print("PASS ST ranges round down, follow ST until edited by hand and plain items keep their Bonus Acc")
+	print("PASS ST ranges round down, accept a printed ×, follow ST until edited by hand and plain items keep their Bonus Acc")
 end
 
 do

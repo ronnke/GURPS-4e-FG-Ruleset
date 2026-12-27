@@ -272,7 +272,7 @@ end
 --
 
 local function getRangePartForST(nST, sPart)
-	local s = StringManagerGURPS4e.normalizeMinus(sPart:lower()):gsub("%s+", "");
+	local s = StringManagerGURPS4e.normalizeMinus(sPart:lower()):gsub("%s+", ""):gsub("×", "x");
 	if s == "st" then
 		return nST, true;
 	end
