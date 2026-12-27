@@ -366,10 +366,7 @@
 			</label_ct_section>
 
 			<list_ct_section_labeled name="actions" insertbefore="spacer">
-				<anchored>
-					<left offset="55" />
-					<right />
-				</anchored>
+				<anchored><left offset="55" /></anchored>
 				<class>ct_listitem_action</class>
 				<sortby><control>source_name</control></sortby>
 				<child merge="resetandadd"></child>

@@ -106,35 +106,23 @@
 		</button_ct_section>
 	</template>
 
-	<template name="list_ct_section_melee">
+	<template name="list_ct_section_weapons">
 		<list_ct_section_labeled>
-			<anchored to="anchor_section">
-				<top anchor="bottom" relation="relative" offset="5" />
-				<left offset="55" />
-				<right />
-				<sizelimits><minimum height="24" /></sizelimits>
-			</anchored>
-			<class>ct_listitem_meleeweapon</class>
+			<anchored><left offset="55" /></anchored>
 			<sortby><control>name</control></sortby>
 			<child merge="resetandadd"></child>
 			<child merge="add"><backcolor>1A40301E</backcolor></child>
 			<hideonempty />
 		</list_ct_section_labeled>
 	</template>
-
+	<template name="list_ct_section_melee">
+		<list_ct_section_weapons>
+			<class>ct_listitem_meleeweapon</class>
+		</list_ct_section_weapons>
+	</template>
 	<template name="list_ct_section_ranged">
-		<list_ct_section_labeled>
-			<anchored to="anchor_section">
-				<top anchor="bottom" relation="relative" offset="5" />
-				<left offset="55" />
-				<right />
-				<sizelimits><minimum height="24" /></sizelimits>
-			</anchored>
+		<list_ct_section_weapons>
 			<class>ct_listitem_rangedweapon</class>
-			<sortby><control>name</control></sortby>
-			<child merge="resetandadd"></child>
-			<child merge="add"><backcolor>1A40301E</backcolor></child>
-			<hideonempty />
-		</list_ct_section_labeled>
+		</list_ct_section_weapons>
 	</template>
 </root>
