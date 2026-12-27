@@ -413,6 +413,14 @@ local function registerFactionCheck()
 	end, EffectQueryManager.getConditionalCheckDescriptors("FACTION"));
 end
 
+-- Extends EffectQueryManager.onNameCheck
+local function extendNameCheck()
+	local fnName = EffectQueryManager.onNameCheck;
+	EffectQueryManager.onNameCheck = function(rActor, sCheck)
+		return fnName(rActor, (StringManager.encodeAsPattern(sCheck)));
+	end;
+end
+
 -- Extends EffectQueryManager.onRangeCheckTargetMatch
 -- The client finds nearby tokens without their height, so measure each one again.
 local function extendRangeCheck()
@@ -461,6 +469,7 @@ local function onEffectCheckCompFilter(tCompData, tCheckData)
 end
 
 function registerEffectQueries()
+	extendNameCheck();
 	EffectManager.registerBasicConditionals();
 	registerConditions();
 	registerStatusChecks();

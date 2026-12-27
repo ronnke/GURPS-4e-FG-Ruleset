@@ -1081,6 +1081,24 @@ case("FACTION ignores capitals", function()
 	assert(EffectQueryManager.checkConditionParse("Neutral") == "FACTION", "the factions are no longer known without the word FACTION")
 end)
 
+case("NAME reads its text as plain text", function()
+	reset()
+	placeTokens({actor=hero, x=0, space=1}, {actor=foe, x=6, space=1})
+	foe.name, other.name = "Half-Orc 2", "Orc"
+	local function getDR(check, target)
+		reset()
+		put(hero, "Ward; DR: 3 IFT " .. check)
+		return EffectQueryManagerGURPS4e.getEffectModifier(hero, "DR", {"torso"}, target)
+	end
+	for _,name in ipairs({"half", "Orc 2", "Half-Orc", "half-orc 2"}) do
+		assert(getDR("NAME(" .. name .. ")", foe) == 3 and getDR("!NAME(" .. name .. ")", foe) == 0, name .. " misses Half-Orc 2")
+		assert(getDR("NAME(" .. name .. ")", other) == 0, name .. " matches Orc")
+	end
+	assert(getDR("NAME(()", foe) == 0 and getDR("NAME(.)", foe) == 0, "punctuation is not a wildcard")
+	local check = EffectQueryManager.getConditionalCheck("RANGE")
+	assert(check(hero, "6,Half-Orc") and not check(hero, "6,Half-Elf"))
+end)
+
 case("range between heights uses the straight distance, and range penalties follow B407", function()
 	reset()
 	-- B407: a target 40 yards away and 10 yards above counts as 50 yards, and 35 yards when it is 10 yards below.
