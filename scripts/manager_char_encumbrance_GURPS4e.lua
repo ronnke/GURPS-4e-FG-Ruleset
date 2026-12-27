@@ -55,7 +55,7 @@ function formatWeight(nWeight)
 end
 
 local function parseWeight(sWeight)
-	return tonumber(string.match(sWeight or "", "%d+%.?%d*")) or 0;
+	return tonumber(StringManagerGURPS4e.removeThousandsSeparators(sWeight):match("%d*%.?%d+")) or 0;
 end
 
 --

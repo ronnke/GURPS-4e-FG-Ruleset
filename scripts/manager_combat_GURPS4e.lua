@@ -180,7 +180,7 @@ function onVehicleFieldChanged(nodeField)
 end
 
 local function readVehicleSTHP(nodeVehicle)
-	local sSTHP = tostring(DB.getValue(nodeVehicle, "sthp", "0/0")):gsub("%f[%D],(%d%d%d)%f[%D]", "%1");
+	local sSTHP = StringManagerGURPS4e.removeThousandsSeparators(tostring(DB.getValue(nodeVehicle, "sthp", "0/0")));
 	local sST, sHP = sSTHP:match("^%s*(%d+)[%s\\/|,]*(%d*)");
 	local nST = tonumber(sST) or 0;
 	local bUnpowered = sSTHP:find("†", 1, true);

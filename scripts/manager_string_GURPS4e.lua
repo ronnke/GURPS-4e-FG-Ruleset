@@ -8,6 +8,10 @@ function normalizeMinus(s)
 	return (s:gsub("\226\128[\144-\148]", "-"):gsub("\226\136\146", "-"));
 end
 
+function removeThousandsSeparators(s)
+	return (s:gsub("%f[%D],(%d%d%d)%f[%D]", "%1"));
+end
+
 function toNumber(v, nDefault)
 	return tonumber(StringManagerGURPS4e.normalizeMinus(tostring(v or "")):match("%-?%d+%.?%d*") or "") or nDefault;
 end

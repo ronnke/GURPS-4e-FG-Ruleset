@@ -872,6 +872,16 @@ expect(hero, {["encumbrance.level"]="Heavy", ["attributes.move"]="2", ["combat.d
 DB.setValue(hero, "attributes.basiclift", "string", "20")
 expect(hero, {["encumbrance.level"]="Light", ["attributes.move"]="4", ["combat.dodge"]=7})
 print("PASS a changed load or Basic Lift updates the encumbrance level, Move and Dodge")
+DB.setValue(hero, "attributes.basiclift", "string", "1,000")
+expect(hero, {["encumbrance.enc0_weight"]="1000", ["encumbrance.enc4_weight"]="10000", ["encumbrance.level"]="None"})
+DB.setValue(hero, "encumbrance.enc1_weight", "string", "1,250.5 lb")
+carry(1250.5, "Light", "4", 7)
+carry(1251, "Medium", "3", 6)
+DB.setValue(hero, "attributes.basiclift", "string", ".5")
+expect(hero, {["encumbrance.enc0_weight"]="0.5", ["encumbrance.enc4_weight"]="5", ["encumbrance.level"]="Overloaded"})
+DB.setValue(hero, "attributes.basiclift", "string", "20")
+carry(40, "Light", "4", 7)
+print("PASS Basic Lift and encumbrance limits accept thousands separators and a leading decimal point")
 
 --
 -- Half Move & Dodge and Fatigued
