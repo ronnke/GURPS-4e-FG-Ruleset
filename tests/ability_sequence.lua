@@ -343,9 +343,12 @@ do
 	idle()
 	local owns = RequestManager.ownsPC
 	Session.IsHost, RequestManager.ownsPC = false, no
+	local said = #warnings
 	local _, foreign = dragRun(bless)
+	pressRun(bless)
 	RequestManager.ownsPC = owns
-	assert(not foreign, "another player dragged this sequence")
+	assert(not foreign and #thrown==0, "a player ran the sequence of an NPC or another player's PC")
+	assert(#warnings==said + 2 and warnings[#warnings]=="gurps_sequence_owner", "Run did nothing and gave no reason")
 	Session.IsHost, Session.UserName = true, "GM"
 	targets, ActorManager.getRecordType = saved, recordType
 	print("PASS the run button drags the whole sequence onto a target and starts nothing until the drop")

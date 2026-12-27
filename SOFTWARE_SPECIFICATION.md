@@ -159,7 +159,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 ### Actions and sequences
 
 - An action is an ordered list of Roll, Contest, Cost, Gain, Damage and Effect steps. It can stand alone or be linked to a trait or ability. NPCs use their Abilities rows and one shared Traits action.
-- Rolling a linked ability from its own entry, or using Run, starts the sequence. The dice button in Combat rolls only the ability.
+- Rolling a linked ability from its own entry, or using Run, starts the sequence. The dice button in Combat rolls only the ability. A player can start sequences only for their own PCs. On any other sheet, a linked ability makes only its own roll and Run says why nothing starts.
 - Dragging Run onto a combatant's tracker entry or token starts the sequence with that combatant as its only target, including for the opening roll. Nothing starts until the drop.
 - The opening roll or contest selects Success, Failure or Tie steps. Always steps run on every outcome. Manual steps run only when used directly.
 - Each Cost, Gain, Damage and Effect step applies to Self or Targets. Self applies once to the actor. Targets are fixed when the sequence starts. An empty target list never means everyone.

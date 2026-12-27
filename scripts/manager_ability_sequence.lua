@@ -781,9 +781,11 @@ end
 
 local function getRunner(node)
 	local rSource = node and isCustom(node) and ActorManagerGURPS4e.resolveActor(node);
-	if rSource and (Session.IsHost or RequestManager.ownsPC(rSource)) then
-		return rSource;
+	if rSource and not Session.IsHost and not RequestManager.ownsPC(rSource) then
+		warn("owner");
+		return;
 	end
+	return rSource;
 end
 
 function encodeDrag(node, draginfo)
