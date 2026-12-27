@@ -227,7 +227,6 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Unidentified NPCs and vehicles without a public name show **Unidentified** in the player tracker. Restored entries use the public name in turn announcements.
 - Item and vehicle library views no longer show players unidentified records. The GM still sees every record.
 - Sharing an unidentified vehicle to chat shows only its public name.
-- PC and NPC sheets have a **Senses** field for vision, such as "Infravision 12".
 - The desktop combat list shows Basic Speed in place of position numbers, which had gaps where hidden combatants were.
 - Combatants with the same turn position sort again as soon as initiative changes.
 - Token health markers refresh when maximum HP or FP changes.

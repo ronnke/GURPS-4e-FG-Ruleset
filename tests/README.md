@@ -232,7 +232,6 @@ Run these checks with a GM and a connected player using the same build and a cop
 - Apply `TAKEDMG: 6d cr ex on expire` for one turn. Check that the hit waits in the damage review when the effect ends, and that deleting the effect by hand causes none.
 - Drop `Fog; DEF: -1; TAKEDMG: 1 "silver" on turn; COST: 1 fp on use` on the **Global Effects** window with a player connected. Check that each combatant takes one hit at the start of its own turn, that the hit shows `"silver"`, and that a defense by the player costs only that PC 1 FP.
 - Turn on **GURPS: Fatigue Below 0 FP Costs HP** and apply fatigue to a combatant at 1 FP. Check that the damage window previews the FP and HP losses, that applying the hit matches the preview and that FP stop at −1×FP. Turn the option off and check that only FP change.
-- Enter `Infravision 12` in **Senses** on a PC and an NPC. Check the field's position at minimum sheet width and that a token on a map with line of sight gains the vision.
 - Swap the desktop party list for the combat list as a player with a hidden enemy in the tracker. Check that each portrait shows Basic Speed. Change a combatant's Spd and check that the GM's and the player's trackers both re-sort.
 - Fill all ten modifier stack slots and check that none is cut off. As the GM, type in the Modifier box while a player's PC changes and check that the cursor stays in place.
 - Add a pregenerated character from an older module. Check its HP, FP, languages, weapons and unspent points.

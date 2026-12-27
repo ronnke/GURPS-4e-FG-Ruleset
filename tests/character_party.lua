@@ -1832,7 +1832,7 @@ do
 	local owner = record("npc.id-traits", {npc=true})
 	main.self, main.getDatabaseNode = main, function() return owner end
 	controls(main, "pts type divider1 strength dexterity intelligence health hitpoints will perception fatiguepoints")
-	controls(main, "basicspeed move sizemodifier reach swing thrust reactionmodifiers senses traits traits_label iactions actioneditor")
+	controls(main, "basicspeed move sizemodifier reach swing thrust reactionmodifiers traits traits_label iactions actioneditor")
 	WindowManager.getAnyControlVisible = function(win, keys)
 		for _,key in ipairs(keys) do if win[key].isVisible() then return true end end
 		return false

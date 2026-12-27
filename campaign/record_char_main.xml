@@ -11,7 +11,7 @@
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "race", "age", "height", "weight", "sizemodifier", "reach", "appearance", "senses" }, bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "race", "age", "height", "weight", "sizemodifier", "reach", "appearance" }, bReadOnly);
 			end
 		</script>
 		<sheetdata>
@@ -54,14 +54,9 @@
 				<tabtarget next="appearance" prev="sizemodifier" />
 			</string_labeled>
 			<string_labeled name="appearance" source="traits.appearance">
-				<anchored to="detailframe" position="insidetopleft" offset="15,40" width="280" height="20" />
+				<anchored to="detailframe" position="insidetopleft" offset="15,40" width="460" height="20" />
 				<labelres>char_label_appearance</labelres>
-				<tabtarget next="senses" prev="reach" />
-			</string_labeled>
-			<string_labeled name="senses">
-				<anchored to="appearance" position="righthigh" offset="5,0" width="175" />
-				<labelres>char_label_senses</labelres>
-				<tabtarget next="attributes" prev="appearance" />
+				<tabtarget next="attributes" prev="reach" />
 			</string_labeled>
 
 			<!-- Attributes -->
@@ -70,7 +65,7 @@
 				<anchored position="insidetopleft" offset="0,75" width="180" height="220" />
 				<class>char_attributes</class>
 				<activate />
-				<tabtarget next="currentattributes" prev="senses" />
+				<tabtarget next="currentattributes" prev="appearance" />
 			</subwindow>
 
 			<!-- Current Attributes -->
