@@ -318,6 +318,36 @@ do
 end
 
 do
+	local pc = actor("charsheet.id-12", 10)
+	expect(add(pc, "spelllist", { name = "Shield", type = "IQ/H", points = 20 }), 14)
+	local typed = add(pc, "skilllist", { name = "Buckler", type = "DX/E", defaults = "Shield-2" })
+	local untyped = add(pc, "skilllist", { name = "Bash", defaults = "Shield-2" })
+	local other = add(pc, "otherlist", { name = "Rush", defaults = "Shield-2", otherlevel = 5 })
+	local technique = add(pc, "skilllist", { name = "Feint", type = "Tech/H", defaults = "Shield-2" })
+	expect(typed, 0)
+	expect(untyped, 0)
+	expect(other, 5)
+	expect(technique, 12)
+	expect(add(pc, "powerlist", { name = "Shield", type = "IQ/H", points = 8 }), 11)
+	for _,node in ipairs({ typed, untyped, other }) do expect(node, 9) end
+	expect(technique, 12)
+	print("PASS only a technique defaults to a spell, and the spell does not hide a power with the same name")
+end
+
+do
+	local pc = actor("charsheet.id-13", 10)
+	add(pc, "spelllist", { name = "Shield", type = "IQ/H", points = 1 })
+	local buckler = add(pc, "skilllist", { name = "Buckler", type = "DX/E", points = 20 })
+	add(pc, "powerlist", { name = "Shield", type = "IQ/H", defaults = "Buckler", points = 1 })
+	local grip = add(pc, "skilllist", { name = "Grip", type = "DX/E", defaults = "Shield", points = 1 })
+	expect(grip, 16)
+	DB.setValue(buckler, "defaults", "string", "Grip")
+	expect(grip, 16)
+	assert(DB.getValue(buckler, "basis") == "Attribute")
+	print("PASS a spell does not hide a loop of defaults through a power with the same name")
+end
+
+do
 	local names = { "Alpha", "Bravo", "Charlie", "Delta" }
 	math.randomseed(4)
 	for i = 1, 60 do

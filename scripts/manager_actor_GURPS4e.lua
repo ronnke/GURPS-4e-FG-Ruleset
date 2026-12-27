@@ -471,9 +471,10 @@ local function getAttributeStat(nodeActor, sName)
 end
 
 -- Clears each name it finds from tNames
-local function addAbilityStats(tStats, nodeActor, tAbilityLists, tNames)
+local function addAbilityStats(tStats, nodeActor, tAbilityLists, tNames, bIgnoreSpells)
 	for _,tList in ipairs(tAbilityLists) do
-		for _,nodeAbility in ipairs(DB.getChildList(nodeActor, tList.sList)) do
+		local bIgnored = bIgnoreSpells and (tList.sStatType == "spell");
+		for _,nodeAbility in ipairs(bIgnored and {} or DB.getChildList(nodeActor, tList.sList)) do
 			local sName = DB.getValue(nodeAbility, "name", "");
 			if tNames[sName] then
 				tStats[sName] = {
@@ -492,12 +493,12 @@ local function addAbilityStats(tStats, nodeActor, tAbilityLists, tNames)
 	end
 end
 
-function getStat(v, sName)
-	return ActorManagerGURPS4e.getStats(v, { sName })[sName];
+function getStat(v, sName, bIgnoreSpells)
+	return ActorManagerGURPS4e.getStats(v, { sName }, bIgnoreSpells)[sName];
 end
 
 -- Finds several names in one pass over the character's abilities
-function getStats(v, tNames)
+function getStats(v, tNames, bIgnoreSpells)
 	local tStats = {};
 	local rActor = ActorManager.resolveActor(v);
 	local nodeActor = ActorManager.getCreatureNode(rActor);
@@ -514,7 +515,7 @@ function getStats(v, tNames)
 		end
 	end
 	if next(tAbilityNames) then
-		addAbilityStats(tStats, nodeActor, tAbilityLists, tAbilityNames);
+		addAbilityStats(tStats, nodeActor, tAbilityLists, tAbilityNames, bIgnoreSpells);
 	end
 	return tStats;
 end

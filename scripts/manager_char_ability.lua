@@ -317,7 +317,7 @@ local function isBasedOnAbility(rActor, tStat, sNameToFind)
 			return false;
 		end
 		tVisited[tStat.name] = true;
-		tStat = ActorManagerGURPS4e.getStat(rActor, tStat.basis);
+		tStat = ActorManagerGURPS4e.getStat(rActor, tStat.basis, not isTechnique(tStat.node));
 	end
 	return false;
 end
@@ -332,7 +332,8 @@ local function getDefaultLevel(tStat, nModifier, bRequiresPoints)
 	return tStat.level + nModifier;
 end
 
-local function getBestDefaultStat(vActor, sName, sDefaults, bIgnoreSpells)
+-- Only a technique can default to a spell. Another ability's default can share a spell's name, such as Shield
+local function getBestDefaultStat(vActor, sName, sDefaults, bTechnique)
 	local tNames, tModifiers = {}, {};
 	for _,sDefault in ipairs(StringManager.split(sDefaults or "", ",", true)) do
 		local sDefaultName, nModifier = CharAbilityManager.splitAbilityModifier(sDefault);
@@ -348,12 +349,11 @@ local function getBestDefaultStat(vActor, sName, sDefaults, bIgnoreSpells)
 
 	local rActor = ActorManager.resolveActor(vActor);
 	local bRequiresPoints = ActorManager.isPC(rActor);
-	local tStats = ActorManagerGURPS4e.getStats(rActor, tNames);
+	local tStats = ActorManagerGURPS4e.getStats(rActor, tNames, not bTechnique);
 	local nBest, tBest = 0, nil;
 	for i,sDefaultName in ipairs(tNames) do
 		local tStat = tStats[sDefaultName];
-		local bUsable = tStat and not (bIgnoreSpells and (tStat.statType == "spell"));
-		local nLevel = bUsable and getDefaultLevel(tStat, tModifiers[i], bRequiresPoints) or 0;
+		local nLevel = tStat and getDefaultLevel(tStat, tModifiers[i], bRequiresPoints) or 0;
 		if (nLevel > nBest) and not isBasedOnAbility(rActor, tStat, sName) then
 			nBest, tBest = nLevel, tStat;
 		end
@@ -361,8 +361,8 @@ local function getBestDefaultStat(vActor, sName, sDefaults, bIgnoreSpells)
 	return nBest, tBest;
 end
 
-function getBestDefault(nodeChar, sName, sDefaults, bIgnoreSpells)
-	local nBest, tBest = getBestDefaultStat(nodeChar, sName, sDefaults, bIgnoreSpells);
+function getBestDefault(nodeChar, sName, sDefaults, bTechnique)
+	local nBest, tBest = getBestDefaultStat(nodeChar, sName, sDefaults, bTechnique);
 	local sBasis = tBest and (tBest.statType ~= "attribute") and tBest.name or nil;
 	return nBest, sBasis;
 end
@@ -382,7 +382,7 @@ function getStatAttribute(tStat)
 		if not tType or (tType.basis ~= TECHNIQUE_BASIS) then
 			return tType and tType.basis;
 		end
-		tStat = select(2, getBestDefaultStat(DB.getChild(tStat.node, "...."), DB.getValue(tStat.node, "name", ""), DB.getValue(tStat.node, "defaults", "")));
+		tStat = select(2, getBestDefaultStat(DB.getChild(tStat.node, "...."), DB.getValue(tStat.node, "name", ""), DB.getValue(tStat.node, "defaults", ""), true));
 	end
 	return nil;
 end
@@ -516,11 +516,10 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 	end
 
 	local rActor = ActorManager.resolveActor(nodeChar);
-	-- Only a technique can default to a spell. A skill's default can share a spell's name, such as Shield
-	local bIgnoreSpells = (tType.basis ~= TECHNIQUE_BASIS);
-	local nDefault, sDefaultBasis = CharAbilityManager.getBestDefault(rActor, tName.name, sDefaults, bIgnoreSpells);
+	local bTechnique = (tType.basis == TECHNIQUE_BASIS);
+	local nDefault, sDefaultBasis = CharAbilityManager.getBestDefault(rActor, tName.name, sDefaults, bTechnique);
 	local nLevel, sRelative, bUsesDefault = nLevelAdj, "", false;
-	if tType.basis == TECHNIQUE_BASIS then
+	if bTechnique then
 		if nDefault > 0 then
 			nLevel, sRelative = getTechniqueLevel(tType.difficulty, nPoints, nDefault, nLevelAdj);
 			bUsesDefault = true;
