@@ -200,7 +200,7 @@
 
 			<button_listitem_mod_right name="button_db">
 				<anchored>
-					<right position="relative" offset="-10" postoffset="-10" />
+					<right offset="-10" postoffset="-10" />
 				</anchored>
 				<icon normal="button_action_modifier" pressed="button_action_modifier_down" />
 				<tooltip textres="char_tooltip_apply_db" />

@@ -58,31 +58,31 @@
 
 			<sub_content_top name="advantages">
 				<anchored>
-					<top position="relative" postoffset="10" />
+					<top postoffset="10" />
 				</anchored>
 				<class>charsheet_traits_advantages</class>
 			</sub_content_top>
 			<sub_content_top name="perks">
 				<anchored>
-					<top position="relative" postoffset="10" />
+					<top postoffset="10" />
 				</anchored>
 				<class>charsheet_traits_perks</class>
 			</sub_content_top>
 			<sub_content_top name="disadvantages">
 				<anchored>
-					<top position="relative" postoffset="10" />
+					<top postoffset="10" />
 				</anchored>
 				<class>charsheet_traits_disadvantages</class>
 			</sub_content_top>
 			<sub_content_top name="quirks">
 				<anchored>
-					<top position="relative" postoffset="10" />
+					<top postoffset="10" />
 				</anchored>
 				<class>charsheet_traits_quirks</class>
 			</sub_content_top>
 			<sub_content_top name="features">
 				<anchored>
-					<top position="relative" postoffset="10" />
+					<top postoffset="10" />
 				</anchored>
 				<class>charsheet_traits_features</class>
 			</sub_content_top>

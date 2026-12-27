@@ -240,7 +240,7 @@
 			</label>
 
 			<label name="label_move">
-				<anchored to="reach" top="0" position="righthigh" offset="20" />
+				<anchored to="reach" position="righthigh" offset="20" />
 				<static textres="ct_label_move" />
 			</label>
 			<string_ct name="move" source="attributes.move">
@@ -485,7 +485,7 @@
 			</string_ct>
 
 			<label name="label_move">
-				<anchored to="sizemodifier" top="0" position="righthigh" offset="20" />
+				<anchored to="sizemodifier" position="righthigh" offset="20" />
 				<static textres="ct_label_move" />
 			</label>
 			<string_ct name="move" source="move">

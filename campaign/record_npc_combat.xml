@@ -33,19 +33,19 @@
 
 			<sub_content_top name="meleecombat">
 				<anchored>
-					<top position="relative" postoffset="10" />
+					<top postoffset="10" />
 				</anchored>
 				<class>npc_list_meleeweapon</class>
 			</sub_content_top>
 			<sub_content_top name="rangedcombat">
 				<anchored>
-					<top position="relative" postoffset="10" />
+					<top postoffset="10" />
 				</anchored>
 				<class>npc_list_rangedweapon</class>
 			</sub_content_top>
 			<sub_content_top name="defenses">
 				<anchored>
-					<top position="relative" postoffset="10" />
+					<top postoffset="10" />
 				</anchored>
 				<class>npc_list_defense</class>
 			</sub_content_top>

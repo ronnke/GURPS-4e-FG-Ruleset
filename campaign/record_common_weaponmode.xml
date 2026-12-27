@@ -88,7 +88,7 @@
 
 			<list_content_noscroll_top name="list">
 				<anchored>
-					<top position="relative" offset="10" />
+					<top offset="10" />
 				</anchored>
 				<sortby><control>name</control></sortby>
 				<newfocus>name</newfocus>
