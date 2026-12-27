@@ -442,7 +442,7 @@ local function requeue()
 end
 requeue()
 withDisplayFailure(ActionsManagerGURPS4e,"outputInjuryResult",{"injury result","injury result"},function()
-	injury.applyToPools(nil,actor,"cut fat",3,"test")
+	injury.applyToPools(nil,actor,"test",{nInjury=3,nUncappedInjury=3,tPools=injury.getInjuryPools("cut fat")})
 end)
 assert(actor.injury==3 and actor.fatigue==4)
 actor.fatigue=1

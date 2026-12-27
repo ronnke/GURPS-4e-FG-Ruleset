@@ -888,10 +888,6 @@ end
 function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, bTrackEffects)
 	local tUsed = (bTrackEffects ~= false) and {} or nil;
 	local tResult = { nDR = 0, nVuln = 1, nReduce = 1, bImmune = false, tNotes = {}, tUsed = tUsed };
-	if not rTarget then
-		return tResult;
-	end
-
 	tAttack = tAttack or {};
 	local tDescriptors, tTypeDescriptors = getDamageDescriptors(sDamageType, sHitLocation, tAttack);
 	local tExtra = { bIgnoreExpire = true };
@@ -1173,7 +1169,7 @@ function applyDamageEntry(nodeDamage, tEntry)
 	local nOverride = InjuryManager.getInjuryOverride(nodeDamage);
 	InjuryManager.setHitResult(tHit, tResult, nOverride);
 	tHit.bPrivateResult = InjuryManager.isDamageEntryPrivate(nodeDamage, rTarget);
-	for _,tComp in ipairs(tUsed or {}) do
+	for _,tComp in ipairs(tUsed) do
 		if EffectOngoingManager.isEffectCompSecret(tComp) then
 			tHit.bPrivateNotes = true;
 			break;
@@ -1182,7 +1178,7 @@ function applyDamageEntry(nodeDamage, tEntry)
 	local sMessage = InjuryManager.getInjuryMessage(tHit, tResult.sNotes);
 	DB.deleteNode(nodeDamage);
 	consumeDamageEffects(tUsed);
-	InjuryManager.applyToPools(tEntry.rSource, rTarget, tHit.sDamageType, tHit.nInjury, sMessage, tHit);
+	InjuryManager.applyToPools(tEntry.rSource, rTarget, sMessage, tHit);
 end
 
 --
@@ -1191,24 +1187,18 @@ end
 
 local _tPoolOrder = { "HP", "FP", "CP" };
 
-function applyToPools(rSource, rTarget, sDamageType, nInjury, sMessage, tWound)
-	local tPools = tWound and tWound.sDamageType == sDamageType and tWound.tPools or InjuryManager.getInjuryPools(sDamageType);
-	if tWound then
-		tWound.sDamageType = sDamageType;
-		tWound.tPools = tPools;
-		tWound.bIncludesInjury = tPools.HP or tPools.FP;
-	end
+function applyToPools(rSource, rTarget, sMessage, tHit)
 	local bReported = false;
 	for _,sPool in ipairs(_tPoolOrder) do
-		if tPools[sPool] and InjuryManager.getPoolLevels(rTarget, sPool) then
-			local nPoolInjury = tWound and ((sPool == "HP") and tWound.nHPInjury or (sPool ~= "HP") and tWound.nUncappedInjury) or nInjury;
-			InjuryManager.applyInjury(rSource, rTarget, sPool, nPoolInjury, sMessage, tWound);
+		if tHit.tPools[sPool] and InjuryManager.getPoolLevels(rTarget, sPool) then
+			local nInjury = (sPool == "HP") and (tHit.nHPInjury or tHit.nInjury) or tHit.nUncappedInjury;
+			InjuryManager.applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tHit);
 			bReported = true;
 		end
 	end
 	-- Affliction, toxic radiation and fatigue on a vehicle cost no pool
 	if not bReported then
-		InjuryManager.applyInjury(rSource, rTarget, "HP", 0, sMessage, tWound);
+		InjuryManager.applyInjury(rSource, rTarget, "HP", 0, sMessage, tHit);
 	end
 end
 
@@ -1248,9 +1238,6 @@ local function applyPoolLoss(rSource, rTarget, sPool, nInjury, sMessage, tWound,
 end
 
 function applyInjury(rSource, rTarget, sPool, nInjury, sMessage, tWound, bPrivateResult, rHealer)
-	if not rSource and not rTarget then
-		return;
-	end
 	local nLoss, nFatigueInjury = nInjury, 0;
 	if sPool == "FP" then
 		nLoss, nFatigueInjury = InjuryManager.getFatigueLoss(rTarget, nInjury);

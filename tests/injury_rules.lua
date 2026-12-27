@@ -426,7 +426,7 @@ ActionsManagerGURPS4e.outputInjuryResult = function(_, _, data) table.insert(cha
 actor, chat = {hitpoints=20, injury=0, fatiguepoints=10, fatigue=8, controlpoints=0}, {}
 local preview = injury.getDamagePreview(actor, "burn fat", 6, nil, 9)
 assert(#preview == 2 and preview[1].nAfter == 20 - 6 and preview[2].nAfter == 2 - 9)
-injury.applyToPools(nil, actor, "burn fat", 6, "", {nInjury=6, nUncappedInjury=9})
+injury.applyToPools(nil, actor, "", {nInjury=6, nUncappedInjury=9, tPools=injury.getInjuryPools("burn fat")})
 assert(actor.injury == 6 and actor.fatigue == 17 and table.concat(chat, " ") == "HP6 FP9")
 print("PASS mixed hits keep separate HP and FP amounts")
 

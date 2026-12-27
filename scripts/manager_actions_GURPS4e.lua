@@ -1009,7 +1009,8 @@ function outputInjuryResult(rSource, rTarget, tApplyData)
 	local rMessageGM = { font = "sheetlabel", icon = "action_notice", sender = sSender, text = sHeader .. sFull };
 	local rMessagePlayer = { font = "sheetlabel", icon = "action_notice", sender = sSender, text = sHeader .. sShort };
 	local bFullToPlayers = not bPrivateResult and ActionsManager.getShowResultToPlayer(rSource, rTarget);
-	local bIncludesInjury = (tApplyData.sPool ~= "CP") or (tApplyData.tHit and tApplyData.tHit.bIncludesInjury);
+	local tHit = tApplyData.tHit;
+	local bIncludesInjury = (tApplyData.sPool ~= "CP") or (tHit and (tHit.tPools.HP or tHit.tPools.FP));
 	local bShortOnly = bFullToPlayers and not tApplyData.bHealing and bIncludesInjury and
 		ActionsManagerGURPS4e.hideInjuryDetails(rTarget);
 	local bPrivateNotes = tApplyData.bPrivateNotes or ActionsManagerGURPS4e.hideInjuryDetails(rTarget);
