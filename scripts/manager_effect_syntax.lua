@@ -21,6 +21,7 @@ local _tTagKeywords, _tKnownWords;
 local _tBearerOnlyTags = { ["INIT"] = true, ["MOVE"] = true };
 local _tConditionalTags = { ["IF"] = true, ["IFT"] = true, ["ELSEIF"] = true, ["ELSEIFT"] = true };
 local _tInstructions = { ["ELSE"] = true, ["STACK"] = true };
+local _tAfterWords = { ["start"] = true, ["end"] = true, ["endnext"] = true, ["inherit"] = true, ["second"] = true, ["seconds"] = true };
 local _tTimings = { [TIMING_ADD] = true, [TIMING_USE] = true, [TIMING_TURN] = true, [TIMING_EXPIRE] = true };
 local _tPoolWords = { ["hp"] = "HP", ["fp"] = "FP", ["cp"] = "CP" };
 
@@ -552,6 +553,7 @@ function readPart(s)
 	local sKeyword, sBody = sText:match("^(%a+)%s*:%s*(.*)$");
 	if sKeyword == "AFTER" then
 		tPart.sText = sKeyword .. ": " .. sBody:lower();
+		tPart.bUnresolved = select(2, maskValues(sBody));
 		return tPart;
 	elseif sKeyword and _tConditionalTags[sKeyword:upper()] then
 		tPart.sText = sKeyword:upper() .. ": " .. capitalizeJoins(sBody);
@@ -608,12 +610,25 @@ local function getFactorError(tCompData)
 	return (nFactor <= 1) and getError("factor", tCompData.type) or nil;
 end
 
+local function getAfterError(tCompData)
+	if tCompData.bUnresolved then
+		return nil;
+	end
+	local bTime = (#tCompData.dice == 0) and not tCompData.dice2 and (tCompData.mod >= 0) and (tCompData.mod % 1 == 0);
+	if bTime and ((tCompData.sRemainder == "") or _tAfterWords[StringManager.parseWords(tCompData.sRemainder)[1]]) then
+		return nil;
+	end
+	return getError("after");
+end
+
 -- A part with one of these mistakes keeps its tag, so the Effect Builder can still take it apart
 local function getRuleError(tCompData)
 	if tCompData.tCondition then
 		return getConditionError(tCompData.tCondition);
 	elseif _tConditionalTags[tCompData.type] then
 		return getConditionError(tCompData);
+	elseif tCompData.type == "AFTER" then
+		return getAfterError(tCompData);
 	end
 	return getFactorError(tCompData);
 end
@@ -643,9 +658,9 @@ function completePart(tPart, tCompData, fnParse)
 	return tCompData;
 end
 
--- IF still decides about the parts after it, so its mistake does not say that it does nothing
+-- IF and AFTER still act on the parts after them, so their mistakes do not say that they do nothing
 function getMistake(tCompData)
-	if not tCompData.sError or _tConditionalTags[tCompData.type] then
+	if not tCompData.sError or _tConditionalTags[tCompData.type] or (tCompData.type == "AFTER") then
 		return tCompData.sError;
 	end
 	return string.format(Interface.getString("effect_message_mistake"), tCompData.original, tCompData.sError);

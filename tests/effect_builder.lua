@@ -313,6 +313,8 @@ case("AFTER and conditions in a row are rules, not notes or empty conditions", f
 	}) do
 		assert(labelWarnings(label) == "", label .. ": " .. labelWarnings(label))
 	end
+	assert(labelWarnings("Haste; MOVE: +2; AFTER: [HT] end; Tired; MOVE: -1") == "")
+	assert(labelWarnings("Haste; MOVE: +2; AFTER: 1 minute; Tired; MOVE: -1") == builderStrings.effect_syntax_error_after)
 	for _,label in ipairs({
 		"Brawler; ATK: +2; IF: Prone; IFT: Stunned", "Brawler; IF: Prone; ELSE; ATK: +2", "Brawler; IF: Prone; IFT: Stunned; ELSEIF: Shock; ATK: +2",
 	}) do

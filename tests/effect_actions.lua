@@ -852,6 +852,25 @@ case("the duration after AFTER ignores capitals", function()
 	end
 end)
 
+case("a time after AFTER that is not a whole number of seconds is reported", function()
+	local label = "Rage; ST: +3; %s; Tired; DX: -1"
+	for part,mistakes in pairs({
+		["AFTER: 1 minute"]=1, ["AFTER: 1 hour end"]=1, ["AFTER: 1d"]=1, ["AFTER: 1,000"]=1, ["AFTER: –5"]=1, ["AFTER: -5"]=1, ["AFTER: 1.5"]=1, ["AFTER: [HT+2] end"]=1, ["AFTER: 10 IF Prone"]=1,
+		["AFTER"]=0, ["AFTER: 10"]=0, ["AFTER: 10 End"]=0, ["AFTER: 10 seconds"]=0, ["AFTER: endnext"]=0, ["AFTER: inherit"]=0, ["AFTER: [HT] end"]=0,
+	}) do
+		reset()
+		add(hero, saved(label:format(part)))
+		assert(#chat == mistakes, part)
+	end
+	reset()
+	local getBonus = ActorCommonManager.getBonus
+	ActorCommonManager.getBonus = function() return 12 end
+	local rage = put(hero, saved(label:format("AFTER: [ht/2] end")))
+	ActorCommonManager.getBonus = getBonus
+	EffectManager.expireEffectByNode(hero, rage)
+	assert(rage.label == "Tired; DX: -1" and rage.duration == 6 and rage.expiration == "end", rage.duration)
+end)
+
 case("a posture after AFTER or under an unmet IF neither replaces another nor is replaced or refused", function()
 	local function names()
 		local list = {}

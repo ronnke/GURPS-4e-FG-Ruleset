@@ -530,6 +530,8 @@ Battle Draught; ST: +3; AFTER: 10 end; Exhausted; ST: -2
 | `AFTER: 10 end` | 10 seconds, counting down at the end of the bearer's turns |
 | `AFTER: endnext` | Until the end of the bearer's next turn |
 
+Write the time in seconds, so 1 minute is `AFTER: 60`. Dice and other units do not work, and chat reports them. A [value in square brackets](#sheet-scores-and-formulas) does work, as in `AFTER: [HT] end`.
+
 The second effect always uses **All Rolls**, whatever **Apply** was set to before. Its time counts down on the bearer's turns, even if the first effect followed someone else's. Removing the effect by hand removes both parts.
 
 ## Conditions and maneuvers
