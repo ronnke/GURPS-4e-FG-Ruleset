@@ -42,7 +42,7 @@ end
 -- Rules
 --
 
-local _tModifierTypes = { dkb = true, nkb = true, dbt = true, nbt = true, ex = true, exp = true, inc = true, frag = true, sur = true };
+local _tModifierTypes = { dkb = true, nkb = true, dbt = true, nbt = true, ex = true, exp = true, inc = true, frag = true, rad = true, sur = true };
 local _tTagOnlyTypes = { dkb = true, nkb = true, dbt = true, nbt = true, sur = true };
 local _tSmallWoundTypes = { imp = true, ["pi-"] = true, pi = true, ["pi+"] = true, ["pi++"] = true };
 local _tBluntTraumaPoints = { cr = 5, cut = 10, imp = 10, ["pi-"] = 10, pi = 10, ["pi+"] = 10, ["pi++"] = 10 };
@@ -57,22 +57,24 @@ local _tKnockdownModifier = { Skull = -10, Eye = -10, Face = -5, Vitals = -5, ["
 
 function getInjuryPools(sDamageType)
 	local tPools = { HP = false, FP = false, CP = false };
-	local bAffliction = false;
+	local tTypes = StringManagerGURPS4e.getDamageKeywords((sDamageType or ""):lower());
+	local bRadiation = StringManager.contains(tTypes, "rad");
+	local bNoInjury = false;
 
-	for _,sType in ipairs(StringManagerGURPS4e.getDamageKeywords(sDamageType or "")) do
-		sType = sType:lower();
+	for _,sType in ipairs(tTypes) do
 		if sType == "fat" then
 			tPools.FP = true;
 		elseif sType == "con" then
 			tPools.CP = true;
-		elseif sType == "aff" then
-			bAffliction = true;
+		elseif (sType == "aff") or ((sType == "tox") and bRadiation) then
+			-- Toxic radiation gives a dose in rads instead of damage (B105)
+			bNoInjury = true;
 		elseif StringManager.contains(DataCommon.aDamageTypeData, sType) and not _tModifierTypes[sType] then
 			tPools.HP = true;
 		end
 	end
 
-	if not tPools.HP and not tPools.FP and not tPools.CP and not bAffliction then
+	if not tPools.HP and not tPools.FP and not tPools.CP and not bNoInjury then
 		tPools.HP = true;
 	end
 
@@ -219,8 +221,15 @@ function getConsciousnessModifier(nHP, nLost)
 end
 
 local function recordEffectComponents(tUsed, tComps)
-	if tUsed and tComps then
-		for _,tComp in ipairs(tComps) do
+	if not tUsed or not tComps then
+		return;
+	end
+	local tRecorded = {};
+	for _,tComp in ipairs(tUsed) do
+		tRecorded[tComp] = true;
+	end
+	for _,tComp in ipairs(tComps) do
+		if not tRecorded[tComp] then
 			table.insert(tUsed, tComp);
 		end
 	end
@@ -254,22 +263,36 @@ local function applyInjuryAmounts(nInjury, tEffects, fnApplyAmounts)
 end
 
 -- Records the immunity, vulnerability and damage reduction that changed the injury
-local function applyTargetEffects(nInjury, nBluntTrauma, tEffects)
-	if nInjury <= 0 then
-		return nInjury;
+local function applyTargetEffects(nInjury, nBurnInjury, nBluntTrauma, tEffects)
+	if nInjury > 0 then
+		if tEffects.bImmune then
+			recordEffectComponents(tEffects.tUsed, tEffects.tImmunity);
+			nInjury = 0;
+		elseif nBluntTrauma == 0 then
+			recordEffectComponents(tEffects.tUsed, tEffects.tVuln);
+		end
 	end
-	if tEffects.bImmune then
-		recordEffectComponents(tEffects.tUsed, tEffects.tImmunity);
-		return 0;
-	end
-	if nBluntTrauma == 0 then
-		recordEffectComponents(tEffects.tUsed, tEffects.tVuln);
-	end
-	if tEffects.nReduce > 1 then
+	nInjury = nInjury + nBurnInjury;
+	if (nInjury > 0) and (tEffects.nReduce > 1) then
 		recordEffectComponents(tEffects.tUsed, tEffects.tReduce);
 		return math.max(1, EffectAmountManager.roundValue(nInjury / tEffects.nReduce, tEffects.sReduceRound));
 	end
 	return nInjury;
+end
+
+-- Incendiary damage adds one point of burning damage, which meets the effects against burning (B433)
+local function getIncendiaryInjury(tHit, tEffects, nSkullDR, nDivisor)
+	local tBurn = tEffects.tIncendiary or tEffects;
+	local nDR = getEffectiveDR(math.max(0, tHit.nDR + tBurn.nDR + nSkullDR), nDivisor);
+	local nIncendiary = roundInjury(math.max(0, 1 - nDR) * InjuryManager.getWoundModifier("burn", tHit.sHitLocation, tHit.sInjuryTolerance));
+	if nIncendiary == 0 then
+		return 0, 0;
+	elseif tBurn.bImmune then
+		recordEffectComponents(tEffects.tUsed, tBurn.tImmunity);
+		return 0, 0;
+	end
+	recordEffectComponents(tEffects.tUsed, tBurn.tVuln);
+	return nIncendiary, roundInjury(nIncendiary * tBurn.nVuln, tBurn.sVulnRound);
 end
 
 function calculateInjury(tHit, tEffects, fnApplyAmounts)
@@ -288,11 +311,13 @@ function calculateInjury(tHit, tEffects, fnApplyAmounts)
 	local nPenetrating = math.max(0, nDamage - nDR);
 	local nBluntTrauma = getBluntTrauma(tHit, tTypes, tIs, nDamage, nDivisor, tEffects.nDR);
 	local nWounding = (nBluntTrauma > 0) and 1 or getHighestWoundModifier(tTypes, sHitLocation, sInjuryTolerance);
-	local nIncendiary = tIs.inc and roundInjury(math.max(0, 1 - nDR) * InjuryManager.getWoundModifier("burn", sHitLocation, sInjuryTolerance)) or 0;
-	local nVuln = (nBluntTrauma == 0) and tEffects.nVuln or 1;
-	local nInjury = roundInjury(nPenetrating * nVuln * nWounding, tEffects.sVulnRound) + roundInjury(nIncendiary * nVuln, tEffects.sVulnRound) + nBluntTrauma;
+	local nIncendiary, nBurnInjury = 0, 0;
+	if tIs.inc then
+		nIncendiary, nBurnInjury = getIncendiaryInjury(tHit, tEffects, nSkullDR, nDivisor);
+	end
+	local nInjury = roundInjury(nPenetrating * tEffects.nVuln * nWounding, tEffects.sVulnRound) + nBluntTrauma;
 
-	nInjury = applyTargetEffects(nInjury, nBluntTrauma, tEffects);
+	nInjury = applyTargetEffects(nInjury, nBurnInjury, nBluntTrauma, tEffects);
 
 	if nInjury > 0 and not bDicePending then
 		nInjury, bDicePending = applyInjuryAmounts(nInjury, tEffects, fnApplyAmounts);
@@ -507,7 +532,7 @@ end
 
 local function coversDamageType(tEntry, tDamageTypes)
 	for _,sType in ipairs(tDamageTypes) do
-		if tEntry[sType] or (tEntry["pi"] and sType:match("^pi[+-]")) then
+		if tEntry[sType] or tEntry[DataCommon.tDamageTypeAliases[sType]] or (tEntry["pi"] and sType:match("^pi[+-]")) then
 			return true;
 		end
 	end
@@ -642,6 +667,15 @@ local function setHighestEffect(tResult, tComps, sTag, sNumber, sRound, sOp, sNo
 	return tHighest;
 end
 
+-- The extra point of an incendiary hit keeps the hit's own damage words
+local function getIncendiaryTypes(sDamageType)
+	local sTypes = "burn inc";
+	for sOwnType in sDamageType:gmatch('"[^"]+"') do
+		sTypes = sTypes .. " " .. sOwnType;
+	end
+	return sTypes;
+end
+
 function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, bTrackEffects)
 	local tUsed = (bTrackEffects ~= false) and {} or nil;
 	local tResult = { nDR = 0, nVuln = 1, nReduce = 1, bImmune = false, tNotes = {}, tUsed = tUsed };
@@ -652,6 +686,11 @@ function getTakenEffects(rTarget, rSource, sDamageType, sHitLocation, tAttack, b
 	tAttack = tAttack or {};
 	local tDescriptors, tTypeDescriptors = getDamageDescriptors(sDamageType, sHitLocation, tAttack);
 	local tExtra = { bIgnoreExpire = true };
+
+	if StringManager.contains(tTypeDescriptors, "inc") and not StringManager.contains(tTypeDescriptors, "burn") then
+		tResult.tIncendiary = InjuryManager.getTakenEffects(rTarget, rSource, getIncendiaryTypes(sDamageType), sHitLocation, tAttack, bTrackEffects);
+		recordEffectComponents(tUsed, tResult.tIncendiary.tUsed);
+	end
 
 	local fnAlreadyRolled = getRolledEffectFilter(tAttack.sRolledEffects, tUsed);
 	tResult.tDamage = EffectQueryManagerGURPS4e.getEffectAmounts(rTarget, EffectManagerGURPS4e.TAG_DAMAGE_AGAINST, tDescriptors, rSource, tExtra, nil, fnAlreadyRolled);

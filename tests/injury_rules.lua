@@ -22,6 +22,11 @@ for _,case in ipairs({
 	assert(DamageManager.parseDamageString(text) == text, text)
 	assert(table.concat(StringManagerGURPS4e.splitDamageTypes(data.sDamageType), "|") == case[4], data.sDamageType)
 end
+for types,pools in pairs({["tox rad"]="", ["burn rad"]="HP", ["fat rad"]="FP", ["rad"]="HP", ["tox"]="HP"}) do
+	local found = injury.getInjuryPools(types)
+	assert((found.HP and "HP" or "") .. (found.FP and "FP" or "") == pools, types)
+end
+print("PASS toxic radiation causes no injury, and rad never adds HP loss to another type (B105)")
 for types,pools in pairs({['"silver"']="HP", ['fat "silver"']="FP", ['cut "silver"']="HP", ['aff "silver"']=""}) do
 	local found = injury.getInjuryPools(types)
 	assert((found.HP and "HP" or "") .. (found.FP and "FP" or "") == pools, types)

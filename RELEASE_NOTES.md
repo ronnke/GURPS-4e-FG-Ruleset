@@ -185,6 +185,9 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Quoted damage names still match effect filters and leave injury multipliers, Diffuse limits, damage pools and split DR unchanged.
 - Toxic and fatigue damage ignores the extra DR 2 of the skull and no longer blinds an eye (B398-399).
 - Fatigue damage meets the torso's DR whatever hit location is selected (B398).
+- Toxic radiation damage (`tox rad`) no longer costs HP, because it gives a dose in rads instead (B105).
+- `DR`, `VULN` and `IMMUNE` against burning now affect the extra point of an incendiary hit, and those against the hit's own type no longer do (B433).
+- `ex` and `exp` count as the same damage type in effect filters and split DR.
 - Cutting damage causes knockback only when it fails to penetrate DR.
 - Targets without ST now take 1 yard of knockback per full multiple of HP (B378).
 - Retrying a delayed hit die ignores the old result.

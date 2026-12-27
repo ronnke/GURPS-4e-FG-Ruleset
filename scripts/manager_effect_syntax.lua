@@ -128,6 +128,10 @@ function buildDescriptorSet(tDescriptors)
 		addToSet(tSet.tAll, s);
 		if not bName then
 			addToSet(tSet.tKeywords, s);
+			local sAlias = DataCommon.tDamageTypeAliases[s];
+			if sAlias then
+				addToSet(tSet.tKeywords, sAlias);
+			end
 		end
 		if bName or not isKnownWord(s) then
 			addToSet(tSet.tNames, s);

@@ -153,6 +153,12 @@ aDamageTypeData = {
 	"con",
 };
 
+-- The equipment tables write explosive damage as "ex" (B269), Innate Attacks as "exp" (B104)
+tDamageTypeAliases = {
+	["ex"] = "exp",
+	["exp"] = "ex",
+};
+
 aHitLocationData = {
 	"Eye",
 	"Skull",

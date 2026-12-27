@@ -516,3 +516,43 @@ case("conditions with brackets in their name work in IF", function()
 	expect("All Out Defense (Dodge)", "All Out Defense", "12+3")
 	expect("Stance (Low)", "Stance (Low)", "12")
 end)
+
+case("ex and exp are the same damage type in every filter (B104, B269)", function()
+	for _,words in ipairs({{"ex", "exp"}, {"exp", "ex"}, {"ex", "ex"}, {"exp", "exp"}}) do
+		local struck = hit("cr " .. words[2], "Torso", "melee")
+		local function expect(label, result)
+			nodes = {[bearer]={}, [other]={effect(label:format(words[1]))}}
+			assert(struck(bearer, other) == result, label:format(words[1]) .. " on cr " .. words[2] .. " gave " .. struck(bearer, other))
+		end
+		expect("IMMUNE(%s)", "immune")
+		expect("DR(%s): 3", "3/1/1//")
+		expect("DR(!%s): 3", "0/1/1//")
+		expect("DR(\"%s\"): 3", "0/1/1//")
+		nodes = {[bearer]={effect("DMG(" .. words[1] .. "): 2")}, [other]={}}
+		assert(damage("melee", "Bomb", nil, "cr " .. words[2])(bearer, other) == "12")
+	end
+end)
+
+case("the extra point of an incendiary hit meets the effects against burning (B433)", function()
+	local function strike(types, label, dr)
+		nodes = {[bearer]={}, [other]={label and effect(label)}}
+		local effects = InjuryManager.getTakenEffects(other, bearer, types, "Torso", {})
+		local result = InjuryManager.calculateInjury({sDamageType=types, nDamage=9, nDR=dr or 0, nDivisor=1, nHP=30, nST=10, sHitLocation="Torso",
+			sHardened="None", sInjuryTolerance="None", tPools={HP=true}}, effects, function(n, amounts) return n + (amounts and amounts.nAdd or 0) end)
+		return result.nInjury, result.nIncendiary, #effects.tUsed
+	end
+	for _,row in ipairs({
+		-- types, effect, DR, injury, extra point, effect parts used
+		{"pi inc", nil, 0, 10, 1, 0}, {"pi inc", nil, 1, 8, 0, 0}, {"pi", "IMMUNE(burn)", 0, 9, 0, 0},
+		{"pi inc", "IMMUNE(burn)", 0, 9, 0, 1}, {"pi inc", "IMMUNE(pi)", 0, 1, 1, 1}, {"pi inc", "IMMUNE(inc)", 0, 0, 0, 2},
+		{"pi inc", "IMMUNE(!cut)", 0, 0, 0, 2}, {"pi inc", "IMMUNE(burn)", 1, 8, 0, 0},
+		{"pi inc", "DR(burn): 1", 0, 9, 0, 1}, {"pi inc", "DR(pi): 1", 0, 9, 1, 1}, {"pi inc", "DR: 1", 0, 8, 0, 2},
+		{"pi inc", "VULN(burn): x2", 0, 11, 1, 1}, {"pi inc", "VULN(pi): x2", 0, 19, 1, 1}, {"pi inc", "VULN: x2", 0, 20, 1, 2},
+		{"pi inc", "DMGRED: /2", 0, 5, 1, 1}, {"pi inc", "@INJ: 2", 0, 12, 1, 0},
+		{'pi inc "holy"', 'VULN("holy"): x2', 0, 20, 1, 2}, {"burn inc", "IMMUNE(burn)", 0, 0, 0, 1},
+	}) do
+		local injured, extra, used = strike(row[1], row[2], row[3])
+		assert(injured == row[4] and extra == row[5] and used == row[6],
+			string.format("%s with %s: %d injury, %d extra, %d used", row[1], row[2] or "nothing", injured, extra, used))
+	end
+end)

@@ -328,6 +328,8 @@ do
 	expect("4", "", "cr", 4)
 	expect("4/2", "*/cr", "cr", 2)
 	expect("4/2", "*/cr", "cr ex", 2)
+	expect("4/9", "*/ex", "cr exp", 9)
+	expect("4/9", "*/exp", "cr ex", 9)
 	expect("4/2", "*/cr", "cut", 4)
 	expect("2/4", "cr/*", "cut", 4)
 	expect("4/3", "*/cr, pi", "pi", 3)

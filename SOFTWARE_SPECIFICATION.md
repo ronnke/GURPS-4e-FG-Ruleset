@@ -75,6 +75,9 @@ The GM can also turn these on. Both are off by default.
 - Injury over HP/2 is a major wound, as is a crippling injury or a blinded eye.
 - Crushing damage, and cutting damage that fails to penetrate, knocks the target back 1 yard for each full multiple of ST − 2, or of HP for a target without ST.
 - FP and Control Points have their own damage pools and never reduce HP directly.
+- Incendiary damage (`inc`, B433) adds a linked point of burning damage. It meets the same armor as the hit, but the effects against burning instead of those against the hit's own type.
+- Radiation (`rad`, B105) causes no injury of its own. On a toxic attack the dose replaces the damage, so `tox rad` causes no injury.
+- `ex` (B269) and `exp` (B104) both mean an explosion, and filters and split DR treat them as the same type.
 
 ### Injury effects and rolls (B419–423)
 
@@ -112,6 +115,7 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - To-hit modifiers for hit location, Accuracy, rapid fire, Bulk and insufficient ST.
 - Beam weapons, whose range ignores height (B407).
 - Half damage range, malfunctions, explosions and the critical hit and miss tables.
+- Fragments, radiation doses, surges, the HT roll to resist an affliction, DR lost to corrosion and setting a target on fire (B105, B269, B379, B414, B434).
 - Falls, where rigid armor also counts as flexible (B431).
 - Repeated parries, weapon breakage and the limits on which attacks can be parried or blocked.
 - Will rolls to act at 0 FP or less, bleeding and natural healing.

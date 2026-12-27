@@ -292,11 +292,40 @@ A sword inflicts 10 cutting damage to the torso. DR 4 stops 4 points. The remain
 
 - `DMG` can match `melee`, `ranged`, a weapon name, a mode or a damage type. A standalone Damage step has no weapon category. Use its roll name or damage type instead.
 - `@DMG`, `DR`, `VULN`, `DMGRED`, `INJ` and `@INJ` also accept hit locations. Use `eye`, `skull`, `face`, `neck`, `torso`, `vitals`, `groin`, `arm`, `hand`, `leg` or `foot`. For a hit that must match both a location and a damage type, use two brackets, as in `DR(torso)(cut): 4`. `DR(torso,cut): 4` covers every torso hit and every cut. Fatigue damage ignores hit location (B398), so it always counts as `torso`.
-- For damage immunity, specify the type, as in `IMMUNE(tox)`. This tag takes no amount, and its colon is optional after brackets. Common types are `cr`, `cut`, `imp`, `burn`, `cor`, `tox` and `fat`. Piercing sizes are distinct. To cover all four, use `IMMUNE(pi-,pi,pi+,pi++)`.
+- For damage immunity, specify the type, as in `IMMUNE(tox)`. This tag takes no amount, and its colon is optional after brackets. See [Damage types](#damage-types) for the full list. Piercing sizes are distinct. To cover all four, use `IMMUNE(pi-,pi,pi+,pi++)`.
 - With only exclusions, `IMMUNE` covers damage alone. `IMMUNE(!"silver")` stops every damage type except silver, and leaves shock, injury checks and conditions as they are.
 - Avoid an empty `IMMUNE:` unless you intend broad immunity. It matches every damage type and can also suppress shock and injury checks. See [injury rolls](#injury-rolls) for narrower choices.
 
 **Adding dice versus dealing damage.** `DMG(burn): 1d` adds a die only to damage already marked `burn`. To deal a separate die of burning damage, enter `1d burn` in a **Damage** step. `DMG(cut): disabled` suppresses only the cutting parts of a roll. It leaves damage from `TAKEDMG` alone.
+
+### Damage types
+
+All of these work in weapon damage, **Damage** steps, `TAKEDMG` and the filters above. A hit needs one of the types in the first table.
+
+| Keyword | Damage | What the ruleset does |
+|---|---|---|
+| `cr`, `cut`, `imp` | Crushing, cutting, impaling | HP injury with the wounding modifier for the location. `cr` can cause knockback, and so can `cut` when DR stops it. |
+| `pi-`, `pi`, `pi+`, `pi++` | Small, normal, large and huge piercing | HP injury with the wounding modifier for the size and location. |
+| `burn` | Burning | HP injury. Add **On Fire** yourself if the target catches fire (B434). |
+| `cor` | Corrosion | HP injury. Lower the target's DR yourself by 1 for each 5 points of basic damage (B379), as in `DR(torso): -2`. |
+| `tox` | Toxic | HP injury. |
+| `fat` | Fatigue | FP loss. |
+| `con` | Control | Adds Control Points in the CT. |
+| `aff` | Affliction | No injury. Make the HT roll to resist yourself (B269). |
+
+Add these after a type, as in `2d cr dkb`.
+
+| Keyword | Modifier | What the ruleset does |
+|---|---|---|
+| `dkb`, `nkb` | Double or no knockback | Doubles or removes knockback. |
+| `dbt`, `nbt` | Double or no blunt trauma | Changes or removes blunt trauma through flexible armor. |
+| `inc` | Incendiary | Adds 1 point of burning damage (B433). `DR(burn)`, `VULN(burn)` and `IMMUNE(burn)` affect that point alone. |
+| `ex`, `exp` | Explosion | Lifts the injury limit of Injury Tolerance (Diffuse). Work out damage to anyone nearby yourself (B414). Filters treat the two spellings as the same. |
+| `frag` | Fragmentation | A label only. Roll the dice in brackets, as in `3d [2d] cr ex`, as a separate `2d cut` (B414). |
+| `rad` | Radiation | `tox rad` causes no injury and `burn rad` burns as usual. Either way, the basic damage rolled is the dose in rads, which you track yourself (B105, B435). |
+| `sur` | Surge | A label only. Electronics that lose over 1/3 of their HP roll against HT (B105). |
+
+**A filter acts on the whole hit.** `IMMUNE(rad)` also stops the burning damage of `burn rad`. The extra point from `inc` is the exception, so `IMMUNE(pi)` still lets 1 point of a `pi inc` hit through.
 
 ## Costs, gains and direct damage
 
