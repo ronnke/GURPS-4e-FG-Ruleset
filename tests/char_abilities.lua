@@ -301,6 +301,23 @@ do
 end
 
 do
+	local pc = actor("charsheet.id-11", 11)
+	DB.setValue(pc, "attributes.intelligence", "number", 14)
+	local spell = add(pc, "spelllist", { name = "Shield", type = "IQ/H", points = 8 })
+	local buckler = add(pc, "skilllist", { name = "Shield (Buckler)", type = "DX/E", defaults = "Shield-2, DX-4", points = 4 })
+	expect(spell, 15)
+	expect(buckler, 13)
+	assert(DB.getValue(buckler, "basis") == "Attribute")
+	DB.setValue(spell, "points", "number", 20)
+	expect(buckler, 13)
+	local shield = add(pc, "skilllist", { name = "Shield", type = "DX/E", points = 20 })
+	expect(shield, 17)
+	expect(buckler, 16)
+	assert(DB.getValue(buckler, "basis") == "Shield")
+	print("PASS a skill defaults to a skill and not to a spell with the same name")
+end
+
+do
 	local names = { "Alpha", "Bravo", "Charlie", "Delta" }
 	math.randomseed(4)
 	for i = 1, 60 do

@@ -51,7 +51,7 @@ The GM can also turn these on. Both are off by default.
 ### Abilities (B168–175, B229–230)
 
 - Points in a skill, spell, power or other ability cannot go below 0. They buy Easy, Average, Hard and Very Hard skills at the book's costs. Improving from a default costs the difference between the two levels.
-- An attribute above 20 counts as 20 for defaults. A skill default from another skill needs points in that skill, after its point adjustment. A technique known only at default still gives a default to another technique (B232).
+- An attribute above 20 counts as 20 for defaults. A skill default from another skill needs points in that skill, after its point adjustment. A spell with the same name does not count, though a technique can default to a spell. A technique known only at default still gives a default to another technique (B232).
 - Average techniques rise 1 level per point. Hard techniques need 2 points for the first level.
 - Wildcard skills cost triple a Very Hard skill and have no default.
 

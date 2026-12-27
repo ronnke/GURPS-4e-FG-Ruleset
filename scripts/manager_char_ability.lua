@@ -332,7 +332,7 @@ local function getDefaultLevel(tStat, nModifier, bRequiresPoints)
 	return tStat.level + nModifier;
 end
 
-local function getBestDefaultStat(vActor, sName, sDefaults)
+local function getBestDefaultStat(vActor, sName, sDefaults, bIgnoreSpells)
 	local tNames, tModifiers = {}, {};
 	for _,sDefault in ipairs(StringManager.split(sDefaults or "", ",", true)) do
 		local sDefaultName, nModifier = CharAbilityManager.splitAbilityModifier(sDefault);
@@ -352,7 +352,8 @@ local function getBestDefaultStat(vActor, sName, sDefaults)
 	local nBest, tBest = 0, nil;
 	for i,sDefaultName in ipairs(tNames) do
 		local tStat = tStats[sDefaultName];
-		local nLevel = tStat and getDefaultLevel(tStat, tModifiers[i], bRequiresPoints) or 0;
+		local bUsable = tStat and not (bIgnoreSpells and (tStat.statType == "spell"));
+		local nLevel = bUsable and getDefaultLevel(tStat, tModifiers[i], bRequiresPoints) or 0;
 		if (nLevel > nBest) and not isBasedOnAbility(rActor, tStat, sName) then
 			nBest, tBest = nLevel, tStat;
 		end
@@ -360,8 +361,8 @@ local function getBestDefaultStat(vActor, sName, sDefaults)
 	return nBest, tBest;
 end
 
-function getBestDefault(nodeChar, sName, sDefaults)
-	local nBest, tBest = getBestDefaultStat(nodeChar, sName, sDefaults);
+function getBestDefault(nodeChar, sName, sDefaults, bIgnoreSpells)
+	local nBest, tBest = getBestDefaultStat(nodeChar, sName, sDefaults, bIgnoreSpells);
 	local sBasis = tBest and (tBest.statType ~= "attribute") and tBest.name or nil;
 	return nBest, sBasis;
 end
@@ -515,7 +516,9 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 	end
 
 	local rActor = ActorManager.resolveActor(nodeChar);
-	local nDefault, sDefaultBasis = CharAbilityManager.getBestDefault(rActor, tName.name, sDefaults);
+	-- Only a technique can default to a spell. A skill's default can share a spell's name, such as Shield
+	local bIgnoreSpells = (tType.basis ~= TECHNIQUE_BASIS);
+	local nDefault, sDefaultBasis = CharAbilityManager.getBestDefault(rActor, tName.name, sDefaults, bIgnoreSpells);
 	local nLevel, sRelative, bUsesDefault = nLevelAdj, "", false;
 	if tType.basis == TECHNIQUE_BASIS then
 		if nDefault > 0 then
