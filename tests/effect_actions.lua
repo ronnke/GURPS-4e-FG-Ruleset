@@ -716,6 +716,57 @@ case("duplicate notices are private when the new effect, a matching one or the c
 	assert(GameManager.callFunction("onEffectPreAdd", hero, {sName="Bless", nGMOnly=0}) and #chat == 0)
 end)
 
+case("a limited effect that only charges for a kind of roll is spent by that roll", function()
+	local handlers = {
+		[EffectManager.OOB_MSGTYPE_EFFECT_ADD_USE] = EffectManager.handleAddUseEffect, [EffectManager.OOB_MSGTYPE_EFFECT_SET_ACTIVE] = EffectManager.handleSetActiveEffect,
+		[EffectManager.OOB_MSGTYPE_EXPIREEFFECT] = EffectManager.handleExpireEffect,
+	}
+	local function deliver()
+		local messages = sent
+		sent = {}
+		for _,msg in ipairs(messages) do (handlers[msg.type] or OOBManager.processOOBMessage)(msg) end
+	end
+	local label = "Focused; COST(defense): 1 fp on use"
+	for _,row in ipairs({{"", 7}, {"action", 9}, {"roll", 9}, {"single", 9}, {"onceperturn", 9}, {"onceperround", 9}, {"twiceperround", 8}}) do
+		for _,host in ipairs({true, false}) do
+			reset()
+			put(hero, label, {apply=row[1], remaininguses=row[1] == "twiceperround" and 2 or 1})
+			for _ = 1,3 do
+				Session.IsHost = host
+				defend(hero, foe)
+				Session.IsHost = true
+				deliver()
+			end
+			check("HP 12 FP " .. row[2])
+			local left = hero.effects[1] and hero.effects[1].label
+			assert(left == (row[1] == "single" and "Focused" or (row[1] ~= "action" and row[1] ~= "roll") and label or nil), row[1] .. ": " .. tostring(left))
+		end
+	end
+
+	reset()
+	put(hero, label, {apply="roll"})
+	local first, second = prepare(), prepare()
+	ActionsManagerGURPS4e.commitRollUses(second)
+	ActionsManagerGURPS4e.commitRollUses(first)
+	check("HP 12 FP 9")
+
+	reset()
+	put(hero, "ATK: +2; COST(defense): 1 fp on use; COST(attack): 1 fp on use", {apply="single"})
+	defend(hero, foe)
+	assert(attack(hero, foe).nMod == 2)
+	check("HP 12 FP 8")
+	assert(#hero.effects == 0, "spent parts stayed on the tracker")
+
+	reset()
+	put(hero, label .. "; COST: 5 fp on use", {isactive=2})
+	for i,expected in ipairs({"HP 12 FP 10", "HP 12 FP 9"}) do
+		defend(hero, foe)
+		deliver()
+		check(expected)
+		assert(hero.effects[1].isactive == 1, "a skipped effect stayed skipped after defense " .. i)
+	end
+end)
+
 case("the second effect acts at once when the first had used up its turn or round", function()
 	for _,row in ipairs({{"onceperturn", 1}, {"onceperround", 1}, {"twiceperround", 0}}) do
 		reset()

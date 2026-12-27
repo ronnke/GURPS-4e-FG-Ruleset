@@ -361,7 +361,7 @@ The amount is a positive number, dice or a value such as `[IQ/2]`. A total of 0 
 - Editing, reactivating or removing an effect does not repeat or undo a cost or gain.
 - Deleting an effect by hand, clearing the tracker or replacing it with another posture, cover or maneuver is not expiring.
 - A switched-off effect does nothing, including `on turn` and `on expire`.
-- With **Apply Each Once**, these parts stay on the tracker after the bonuses are spent, so `on expire` may never happen. The Effect Builder warns about this.
+- With **Apply Each Once**, these parts stay on the tracker after the bonuses are spent, so `on expire` may never happen. The Effect Builder warns about this. Only a part with [brackets](#choose-which-rolls-count) is spent itself, by the first roll it counts.
 - The bearer pays. A cost inside an effect cast on someone else charges that person, so keep the caster's cost off it.
 - In the CT's **Global Effects** window, an effect belongs to everyone. `on turn` acts at the start of each combatant's own turn, and `on use` charges whoever used the effect. `on add` and `on expire` do nothing there, because the effect has no single bearer.
 - When [`AFTER`](#start-a-second-effect-with-after) changes the effect over, the parts before it expire and the parts after it are added.
@@ -387,7 +387,7 @@ Write the damage as you would on a weapon, including an armor divisor, as in `TA
 
 ### Choose which rolls count
 
-With `on use`, brackets name the rolls that count. The bearer's own matching roll is then enough, even if no other part changes it.
+With `on use`, brackets name the rolls that count. The bearer's own matching roll is then enough, even if no other part changes it. It also spends a use of a [limited effect](#timing).
 
 | Write | Happens when |
 |---|---|

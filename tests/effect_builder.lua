@@ -283,4 +283,5 @@ for text,words in pairs({
 end
 local onUse = { sName = "Test", tParts = { part("ATK: +2"), part("COST: 1 fp on use") } }
 assert(#builder.getWarnings(onUse) == 0 and table.concat(builder.getWarnings(onUse, false, "single")):find("may never expire", 1, true))
+assert(#builder.getWarnings({ sName = "Test", tParts = { part("ATK: +2"), part("COST(attack): 1 fp on use") } }, false, "single") == 0)
 print("PASS mistakes, notes, unused costs and unknown conditions show warnings")

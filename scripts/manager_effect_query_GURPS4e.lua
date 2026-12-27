@@ -161,17 +161,20 @@ end
 --
 
 function recordUses(tQuery, tUses)
-	local sActor = ActorManager.getCTNodeName(tQuery.rActor);
 	for nEffect,tMatch in pairs(tQuery.tMatch) do
-		if #tMatch > 0 then
-			local nodeEffect = tQuery.tEffectsData[nEffect].node;
-			local tUse = tUses[nodeEffect] or { tParts = {}, tActors = {} };
-			tUses[nodeEffect] = tUse;
-			tUse.tActors[sActor] = true;
-			for _,nPart in ipairs(tMatch) do
-				tUse.tParts[nPart] = true;
-			end
-		end
+		EffectQueryManagerGURPS4e.recordEffectUse(tUses, tQuery.rActor, tQuery.tEffectsData[nEffect].node, tMatch);
+	end
+end
+
+function recordEffectUse(tUses, rActor, nodeEffect, tMatch)
+	if #tMatch == 0 then
+		return;
+	end
+	local tUse = tUses[nodeEffect] or { tParts = {}, tActors = {} };
+	tUses[nodeEffect] = tUse;
+	tUse.tActors[ActorManager.getCTNodeName(rActor)] = true;
+	for _,nPart in ipairs(tMatch) do
+		tUse.tParts[nPart] = true;
 	end
 end
 

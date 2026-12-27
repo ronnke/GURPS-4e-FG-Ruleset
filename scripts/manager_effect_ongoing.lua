@@ -226,16 +226,18 @@ end
 
 local function collectUses(tCharges, rActor, tRoll)
 	for _,nodeEffect in ipairs(rActor and getAppliedEffectNodes(rActor) or {}) do
-		if DB.getValue(nodeEffect, "isactive", 0) == 1 and not EffectUseManager.isHeld(nodeEffect) then
-			local tParts = {};
-			for _,tCompData in ipairs(getDueParts(rActor, nodeEffect, EffectSyntaxManager.TIMING_USE, tRoll.rOther)) do
-				if isRollCounted(rActor, nodeEffect, tCompData, tRoll) then
-					table.insert(tParts, tCompData);
+		local tParts, tCounted = {}, {};
+		for _,tCompData in ipairs(getDueParts(rActor, nodeEffect, EffectSyntaxManager.TIMING_USE, tRoll.rOther)) do
+			if not EffectUseManager.isHeld(nodeEffect, tCompData.kComp) and isRollCounted(rActor, nodeEffect, tCompData, tRoll) then
+				table.insert(tParts, tCompData);
+				if tCompData.tGroups then
+					table.insert(tCounted, tCompData.kComp);
 				end
 			end
-			if #tParts > 0 then
-				table.insert(tCharges, { rActor = rActor, nodeEffect = nodeEffect, tParts = tParts });
-			end
+		end
+		EffectQueryManagerGURPS4e.recordEffectUse(tRoll.tUses, rActor, nodeEffect, tCounted);
+		if #tParts > 0 and DB.getValue(nodeEffect, "isactive", 0) == 1 then
+			table.insert(tCharges, { rActor = rActor, nodeEffect = nodeEffect, tParts = tParts });
 		end
 	end
 end

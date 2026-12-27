@@ -835,7 +835,8 @@ end
 
 local function addActionWarnings(tWarnings, tPart, tModel, sApply)
 	local bOnUse = (tPart.sTiming == EffectSyntaxManager.TIMING_USE);
-	if bOnUse and (buildFilters(tPart) == "") then
+	local bFiltered = (buildFilters(tPart) ~= "");
+	if bOnUse and not bFiltered then
 		local bChangesRoll = false;
 		for _,tOther in ipairs(tModel.tParts) do
 			bChangesRoll = bChangesRoll or ((tOther.sKind == PART_MODIFIER) and not EffectSyntaxManager.isActionTag(tOther.sTag) and not _tNoUseTags[tOther.sTag]);
@@ -847,7 +848,7 @@ local function addActionWarnings(tWarnings, tPart, tModel, sApply)
 	if not bOnUse and (tPart.sIf == KEYWORD_IFT) then
 		addWarning(tWarnings, "effect_builder_warn_noother", tPart.sTag);
 	end
-	if sApply == "single" then
+	if (sApply == "single") and not bFiltered then
 		addWarning(tWarnings, "effect_builder_warn_eachonce", tPart.sTag);
 	end
 end
