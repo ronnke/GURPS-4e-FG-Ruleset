@@ -119,14 +119,12 @@ end
 function modRoll(rSource, rTarget, rRoll)
 	ActionsManagerGURPS4e.prepareCombatRoll(rSource, rTarget, rRoll);
 	rRoll.bPrivateResult = rRoll.bPrivateResult or rRoll.bSecret or false;
-	if rRoll.aDice then
-		if rRoll.bDiceFormula then
-			for i = #rRoll.aDice, 1, -1 do
-				table.remove(rRoll.aDice, i);
-			end
-		else
-			rRoll.aDice.expr = nil;
+	if rRoll.bDiceFormula then
+		for i = #rRoll.aDice, 1, -1 do
+			table.remove(rRoll.aDice, i);
 		end
+	else
+		rRoll.aDice.expr = nil;
 	end
 	ActionDamage.applyDamageEffects(rSource, rTarget, rRoll);
 	ActionDamage.applyTargetDamageDice(rSource, rTarget, rRoll);
@@ -158,7 +156,7 @@ local function countDice(tDice)
 end
 
 function applyDamageEffects(rSource, rTarget, rRoll)
-	if not rSource or not rRoll.aDice then
+	if not rSource then
 		return;
 	end
 	local bFormula = ((rRoll.aDice.expr or "") ~= "");
@@ -226,7 +224,7 @@ local function hasLocationFilter(tComp)
 end
 
 function applyTargetDamageDice(rSource, rTarget, rRoll)
-	if not rTarget or not rRoll.aDice or rRoll.bHalfDamage or rRoll.nMultiplier then
+	if not rTarget or rRoll.bHalfDamage or rRoll.nMultiplier then
 		return;
 	end
 	local bFormula = ((rRoll.aDice.expr or "") ~= "");
