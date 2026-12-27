@@ -518,10 +518,6 @@ end
 -- Effect modifiers
 --
 
-function getRollQueryOptions(rRoll)
-	return rRoll and rRoll.bPreview and { bIgnoreExpire = true } or nil;
-end
-
 function discardRollUses(sId)
 	if RequestManager.take(_tPendingUses, sId) then
 		EffectUseManager.release(sId);
@@ -529,7 +525,7 @@ function discardRollUses(sId)
 end
 
 local function prepareRollUses(rRoll, rSource, rTarget, tUses, tCharges)
-	if not rRoll or not rRoll.sType then
+	if not rRoll.sType then
 		EffectOngoingManager.applyRollCharges(rSource, rTarget, tCharges);
 		EffectQueryManagerGURPS4e.spendUses(tUses);
 		return;
@@ -600,11 +596,8 @@ function commitRollUses(rRoll)
 	ActionsManagerGURPS4e.finishRollUses(rRoll, true);
 end
 
-function getRollAmounts(rSource, rTarget, tSourceTags, tDescriptors, tTargetTags, tExtra, rRoll)
-	local tQuery = { tUses = {} };
-	for k,v in pairs(tExtra or {}) do
-		tQuery[k] = v;
-	end
+function getRollAmounts(rSource, rTarget, rRoll, tSourceTags, tDescriptors, tTargetTags)
+	local tQuery = { tUses = {}, bIgnoreExpire = rRoll.bPreview };
 	local tAmounts = nil;
 	local function addAmounts(rActor, tTags, rOther)
 		for _,sTag in ipairs(rActor and tTags or {}) do
@@ -645,36 +638,7 @@ local function applyAmountsToDice(rRoll, tAmounts)
 	rRoll.sDiceWork = EffectAmountManager.getAmountsWorkText(DICE_MARK, tAmounts);
 end
 
-function applyEffectModifiers(rSource, rTarget, rRoll, tSourceTags, tDescriptors, tTargetTags)
-	if not rRoll then
-		return;
-	end
-
-	local tAmounts = ActionsManagerGURPS4e.getRollAmounts(rSource, rTarget, tSourceTags, tDescriptors, tTargetTags, ActionsManagerGURPS4e.getRollQueryOptions(rRoll), rRoll);
-	if tAmounts.nCount <= 0 then
-		return;
-	end
-	rRoll.bDisabled = tAmounts.bDisabled;
-
-	local sValueText = EffectAmountManager.getAmountsValueText(tAmounts);
-	if sValueText ~= "" then
-		if rRoll.nTarget ~= nil then
-			applyAmountsToTarget(rRoll, tAmounts);
-		else
-			applyAmountsToDice(rRoll, tAmounts);
-		end
-	end
-	ActionsManagerGURPS4e.applyRollEffectNote(rRoll, sValueText, EffectAmountManager.roundValue(tAmounts.nAdd, tAmounts.sAddRound), #tAmounts.tAdd);
-end
-
-function applyRollEffectNote(rRoll, sValueText, nAdd, nAddCount)
-	if (sValueText or "") == "" then
-		if nAddCount > 0 then
-			ActionsManagerGURPS4e.applyRollEffectModifier(rRoll, nAdd, nAddCount);
-		end
-		return;
-	end
-	local sText = sValueText;
+local function addValueNote(rRoll, sText, nAdd)
 	if nAdd ~= 0 then
 		sText = string.format("%s, %+d", sText, nAdd);
 	end
@@ -687,12 +651,33 @@ function applyRollEffectNote(rRoll, sValueText, nAdd, nAddCount)
 	end
 end
 
-function applyRollEffectModifier(rRoll, nMod, nCount)
+local function addModifierNote(rRoll, nAdd, nCount)
 	if rRoll.nEffectMod then
-		ActionCore.applyModRollEffect(rRoll, nil, nMod, nCount);
+		ActionCore.applyModRollEffect(rRoll, nil, nAdd, nCount);
 	else
-		rRoll.nMod = (rRoll.nMod or 0) + nMod;
-		rRoll.sDesc = string.format("%s %s", rRoll.sDesc or "", EffectManager.buildEffectOutput(nMod));
+		rRoll.nMod = (rRoll.nMod or 0) + nAdd;
+		rRoll.sDesc = string.format("%s %s", rRoll.sDesc or "", EffectManager.buildEffectOutput(nAdd));
+	end
+end
+
+function applyEffectModifiers(rSource, rTarget, rRoll, tSourceTags, tDescriptors, tTargetTags)
+	local tAmounts = ActionsManagerGURPS4e.getRollAmounts(rSource, rTarget, rRoll, tSourceTags, tDescriptors, tTargetTags);
+	if tAmounts.nCount <= 0 then
+		return;
+	end
+	rRoll.bDisabled = tAmounts.bDisabled;
+
+	local sValueText = EffectAmountManager.getAmountsValueText(tAmounts);
+	local nAdd = EffectAmountManager.roundValue(tAmounts.nAdd, tAmounts.sAddRound);
+	if sValueText ~= "" then
+		if rRoll.nTarget ~= nil then
+			applyAmountsToTarget(rRoll, tAmounts);
+		else
+			applyAmountsToDice(rRoll, tAmounts);
+		end
+		addValueNote(rRoll, sValueText, nAdd);
+	elseif #tAmounts.tAdd > 0 then
+		addModifierNote(rRoll, nAdd, #tAmounts.tAdd);
 	end
 end
 

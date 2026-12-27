@@ -179,9 +179,9 @@ do
 	local original = EffectManager.applyEffectExpiration
 	local tExpired = {}
 	EffectManager.applyEffectExpiration = function(node, part) table.insert(tExpired, node.label .. "#" .. part) end
-	local function roll(source, other, extra)
+	local function roll(source, preview)
 		tExpired = {}
-		local amounts = ActionsManagerGURPS4e.getRollAmounts(source, other, {"CHECK", "ATK"}, {"attack", "melee"}, nil, extra)
+		local amounts = ActionsManagerGURPS4e.getRollAmounts(source, nil, {bPreview=preview}, {"CHECK", "ATK"}, {"attack", "melee"})
 		return amounts.nAdd, table.concat(tExpired, "|")
 	end
 	local label = "Luck; CHECK: +1; ATK: +2; DMG: +3"
@@ -194,7 +194,7 @@ do
 	local mod, expired = roll(actor)
 	assert(mod == 0 and expired == label .. "#3", expired)
 	nodes[1].isactive = 1
-	mod, expired = roll(actor, nil, {bIgnoreExpire=true})
+	mod, expired = roll(actor, true)
 	assert(mod == 3 and expired == "")
 	nodes = {{label='Focus; SKILL: +2; SKILL("stealth"): +1', apply="single", isactive=1}}
 	tExpired = {}

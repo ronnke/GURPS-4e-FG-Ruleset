@@ -161,8 +161,7 @@ function applyDamageEffects(rSource, rTarget, rRoll)
 	end
 	local bFormula = ((rRoll.aDice.expr or "") ~= "");
 
-	local tAmounts = ActionsManagerGURPS4e.getRollAmounts(rSource, rTarget, { EffectManagerGURPS4e.TAG_DAMAGE }, getDamageDescriptors(rRoll, "damage"), nil,
-			ActionsManagerGURPS4e.getRollQueryOptions(rRoll), rRoll);
+	local tAmounts = ActionsManagerGURPS4e.getRollAmounts(rSource, rTarget, rRoll, { EffectManagerGURPS4e.TAG_DAMAGE }, getDamageDescriptors(rRoll, "damage"));
 	if tAmounts.nCount <= 0 then
 		return;
 	end
