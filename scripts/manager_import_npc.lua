@@ -54,8 +54,8 @@ local _tDamageWords = {
 local _tRangedFields = {
 	{ sField = "acc", sType = "number", sPattern = "%f[%a][Aa]cc%s+(%d+)" },
 	{ sField = "range", sType = "string", sPattern = "%f[%a][Rr]ange%s+(%d[%d,]*/?[%d,]*)" },
-	{ sField = "rof", sType = "string", sPattern = "%f[%a][Rr]o[Ff]%s+(%d[%dx]*)" },
-	{ sField = "shots", sType = "string", sPattern = "%f[%a][Ss]hots%s+([%w/]*%(?%w*%)?)" },
+	{ sField = "rof", sType = "string", sPattern = "%f[%a][Rr]o[Ff]%s+(%d[%dx]*!?)" },
+	{ sField = "shots", sType = "string", sPattern = "%f[%a][Ss]hots%s+([%w/%+]*%(?%w*%)?)" },
 	{ sField = "rcl", sType = "number", sPattern = "%f[%a][Rr]cl%s+(%d+)" },
 	{ sField = "bulk", sType = "number", sPattern = "%f[%a][Bb]ulk%s+(%-?%d+)", bWeapon = true },
 };

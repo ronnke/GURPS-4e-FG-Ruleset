@@ -520,10 +520,12 @@ for _,case in ipairs({
 	expectList(expectList(node, "combat.meleecombatlist", {{name="Strike"}})[1], "meleemodelist", case[2])
 end
 local spitter = import(stats .. "Spit (14): Costs 1 FP per use. 1d corrosion. Ranged, with Acc 3, 1/2D 10, Max 1,100.\n"
-	.. "Dart (13): 1d-2 impaling. Ranged, with Acc 1, Max 20, RoF 1, Shots 1(2), Bulk ‑3.")
-local spit, dart = unpack(expectList(spitter, "combat.rangedcombatlist", {{name="Spit"}, {name="Dart", bulk=-3}}))
+	.. "Dart (13): 1d-2 impaling. Ranged, with Acc 1, Max 20, RoF 1, Shots 1(2), Bulk ‑3.\n"
+	.. "Rifle (13): 5d pi. Acc 5, Range 500/3,500, RoF 9!, Shots 30+1(3), Bulk -5, Rcl 2.")
+local spit, dart, rifle = unpack(expectList(spitter, "combat.rangedcombatlist", {{name="Spit"}, {name="Dart", bulk=-3}, {name="Rifle", bulk=-5}}))
 expectList(spit, "rangedmodelist", {{level=14, damage="1d cor", acc=3, range="10/1,100", notes="Costs 1 FP per use."}})
 expectList(dart, "rangedmodelist", {{level=13, damage="1d-2 imp", acc=1, range="20", rof="1", shots="1(2)", notes=""}})
+expectList(rifle, "rangedmodelist", {{level=13, damage="5d pi", acc=5, range="500/3,500", rof="9!", shots="30+1(3)", rcl=2, notes=""}})
 print("PASS imported attacks keep their damage, reach and ranged values, and anything else goes to the mode's notes")
 
 local odd = import("Ogre & Son\r\nBig.\r\n\r\nMean.\r\nST: 20 HP: 20 Parry: 11 (x2)\r\nDR: 2 (4 on\r\nskull)\r\nUnlabelled <text>\r\n"
