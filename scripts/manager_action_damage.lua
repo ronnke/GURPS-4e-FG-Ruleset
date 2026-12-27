@@ -524,7 +524,8 @@ function buildDamageRoll(rActor, sWeapon, sMode, sDamage, bHalfDamage, sAttackTy
 		return rRoll;
 	end
 	local nDamage = tonumber((sBase:gsub("%s+", "")));
-	if nDamage then
+	-- "+1 if mounted" and "10 yards" are not damage
+	if nDamage and ((tResult.sDamageType ~= "") or not tResult.sUnread) then
 		rRoll.nMod = nDamage;
 		rRoll.nDamageMod = nDamage;
 		return rRoll;

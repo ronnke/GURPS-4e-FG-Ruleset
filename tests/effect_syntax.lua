@@ -494,6 +494,7 @@ case("costs, gains and damage read their amount, pools, timing, filters and cond
 		return table.concat(read(text).tHits, "|")
 	end
 	assert(readHits("TAKEDMG: 1d(2) imp on turn") == "1d(2) imp" and read("TAKEDMG: 6d cr ex on expire").sTiming == "expire")
+	assert(readHits("TAKEDMG: 1d crushing") == "1d crushing" and readHits("TAKEDMG: 1d cut +2") == "1d cut +2")
 	assert(readHits('TAKEDMG: 1d "silver"') == '1d "silver"' and readHits('TAKEDMG: 1d cut, 1d "holy" burn, "9mm" on turn') == '1d cut|1d "holy" burn "9mm"')
 	assert(read("TAKEDMG: 1d cut, [IQ] burn").bUnresolved and read("takedmg: 1d-1 burn on turn").type == "TAKEDMG")
 	assert(parse("Cost: 5 fp").type ~= "COST")

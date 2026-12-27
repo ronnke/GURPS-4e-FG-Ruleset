@@ -381,9 +381,8 @@ local function readHits(sDamage)
 		if not tDamage.sDamage:match("^%d") then
 			return nil, getError("amount", EffectManagerGURPS4e.TAG_TAKE_DAMAGE);
 		end
-		local sUnknown = tDamage.sDamage:match("%s(%a.*)$") or tDamage.sUnread;
-		if sUnknown then
-			return nil, getError("type", sUnknown);
+		if tDamage.sUnread then
+			return nil, getError("type", tDamage.sUnread);
 		elseif tDamage.sDamageType == "" then
 			return nil, getError("notype");
 		end

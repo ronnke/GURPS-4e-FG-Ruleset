@@ -153,6 +153,13 @@ aDamageTypeData = {
 	"con",
 };
 
+-- The words of a stat block for each damage type
+tDamageWords = {
+	["small piercing"] = "pi-", ["large piercing"] = "pi+", ["huge piercing"] = "pi++", piercing = "pi",
+	affliction = "aff", burning = "burn", corrosion = "cor", corrosive = "cor", crushing = "cr", cutting = "cut",
+	explosion = "exp", explosive = "exp", fatigue = "fat", impaling = "imp", incendiary = "inc", radiation = "rad", toxic = "tox",
+};
+
 -- The equipment tables write explosive damage as "ex" (B269), Innate Attacks as "exp" (B104)
 tDamageTypeAliases = {
 	["ex"] = "exp",

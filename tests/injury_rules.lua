@@ -182,9 +182,11 @@ case("everything a weapon adds to thrust or swing counts once (B272, B274, B406)
 		-- damage as written, the mode's damage, the dice rolled, the armor divisor
 		{"sw+1d cut", "4d+1 cut", "4d+1"}, {"sw+1d-2(10) cut", "4d-1(10) cut", "4d-1", 10}, {"thr+1d(10) cut", "3d-1(10) cut", "3d-1", 10},
 		{"sw + 1d6 - 2 (10) cut", "4d-1(10) cut", "4d-1", 10}, {"thr+2d+1 imp", "4d imp", "4d"}, {"sw+1d-1", "4d", "4d"},
-		{"sw cut (2)", "3d+1 cut (2)", "3d+1", 2}, {"thr imp (0.5)", "2d-1 imp (0.5)", "2d-1", 0.5}, {"sw+1 cut (2)", "3d+2 cut (2)", "3d+2", 2},
-		{"sw x2 cut", "3d+1 x2 cut", "(3d+1)x2"}, {"sw×2 cut", "3d+1 x2 cut", "(3d+1)x2"}, {"sw+1x2 cut", "3d+2x2 cut", "(3d+2)x2"},
-		{"sw−1 cut", "3d cut", "3d"}, {"thr+2 (inf) imp", "2d+1(inf) imp", "2d+1", 0}, {"thr+2(1/2) imp", "2d+1(1/2) imp", "2d+1", 0.5},
+		{"sw cut (2)", "3d+1(2) cut", "3d+1", 2}, {"thr imp (0.5)", "2d-1(0.5) imp", "2d-1", 0.5}, {"sw+1 cut (2)", "3d+2(2) cut", "3d+2", 2},
+		{"sw+2cut(2)", "3d+3(2) cut", "3d+3", 2}, {"thr+2imp(0.5)", "2d+1(0.5) imp", "2d+1", 0.5}, {"swcutex", "3d+1 cut ex", "3d+1"},
+		{"sw x2 cut", "(3d+1)x2 cut", "(3d+1)x2"}, {"sw×2 cut", "(3d+1)x2 cut", "(3d+1)x2"}, {"sw+1x2 cut", "(3d+2)x2 cut", "(3d+2)x2"},
+		{"sw−1 cut", "3d cut", "3d"}, {"thr+2 (inf) imp", "2d+1(∞) imp", "2d+1", 0}, {"thr+2(1/2) imp", "2d+1(0.5) imp", "2d+1", 0.5},
+		{"sw cut + 2", "3d+3 cut", "3d+3"}, {"sw cut +2 (2)", "3d+3(2) cut", "3d+3", 2}, {"sw+2 crushing", "3d+3 cr", "3d+3"}, {"sw+2 cut silver", "3d+3 cut silver", "3d+3"},
 		{"sw cut +2", "3d+3 cut", "3d+3"}, {"sw+1.5 cut", "3d+2.5 cut", "3d+2.5"}, {'sw+2 "x-ray"', '3d+3 "x-ray"', "3d+3"},
 	}) do
 		local text = DamageManager.resolveBasicDamage(row[1], "2d-1", "3d+1")
@@ -195,11 +197,28 @@ case("everything a weapon adds to thrust or swing counts once (B272, B274, B406)
 	assert(DamageManager.resolveBasicDamage("sw+1d cut", "1d6-1", "1D6+2") == "2d+2 cut")
 end)
 
+case("damage copied from a book keeps its type, and words that are not damage stay out of the dice", function()
+	for _,row in ipairs({
+		-- damage as written, dice, adds, damage type, armor divisor
+		{"1d+2 crushing", 1, 2, "cr"}, {"2d6 cutting", 2, 0, "cut"}, {"2d(5) Large  Piercing explosive", 2, 0, "pi+ exp", 5}, {"1d+2impaling", 1, 2, "imp"},
+		{"1d+2 cr.", 1, 2, "cr"}, {"2d cut*", 2, 0, "cut"}, {"1d+2 cr/cut", 1, 2, "cr cut"}, {"1d(0.5) tox/hour", 1, 0, "tox", 0.5}, {"1d(Inf) cut", 1, 0, "cut", 0},
+		{"2d cut +2", 2, 2, "cut"}, {"2d + poison", 2, 0, ""}, {"2d+1 silver cut", 2, 1, "cut"}, {"1d(x2) cut", 1, 0, "cut"}, {"5 points burning", 0, 5, "burn"},
+	}) do
+		local roll = ActionDamage.buildDamageRoll(nil, "Club", "", row[1], false, "melee")
+		assert(roll and not roll.bDiceFormula and #roll.aDice == row[2] and roll.nMod == row[3], row[1] .. " rolls " .. (roll and roll.sDamage or "nothing"))
+		assert(roll.sDamageType == row[4] and select(2, DamageManager.parseDamageString(roll.sDamage)).nDivisor == row[5], row[1] .. " is read as " .. roll.sDamage)
+	end
+	assert(ActionDamage.buildDamageRoll(nil, "Bomb", "", "6D×10 cr", false, "").aDice.expr == "6d6*10")
+	for _,text in ipairs({"10 yards", "+1 if mounted", "HT -4", "HT-4 aff", "Spec."}) do
+		assert(not ActionDamage.buildDamageRoll(nil, "Club", "", text, false, "melee"), text .. " is rolled as damage")
+	end
+end)
+
 case("a multiplier applies to the whole roll, with or without spaces", function()
 	for _,row in ipairs({
 		{"1d+1x2 cr", "(1d+1)x2"}, {"1d+1 x2 cr", "(1d+1)x2"}, {"1d+1 x 2 cr", "(1d+1)x2"}, {"1d+1 * 2 cr", "(1d+1)x2"}, {"1d+1 × 2 cr", "(1d+1)x2"},
 		{"(1d+1) x 2 cr", "(1d+1)x2"}, {"1d+1 x 1.5 cr", "(1d+1)x1.5"}, {"6d x 10(10) cr ex", "6dx10"}, {"6d(10) x 10 cr ex", "6dx10"},
-		{"6d x 3 [6d x 2] cr ex", "6dx3"}, {"5 x 2 cr", "5x2"},
+		{"6d x 3 [6d x 2] cr ex", "6dx3"}, {"5 x 2 cr", "5x2"}, {"1d+1 x2 cr +2", "(1d+1)x2 +2"},
 	}) do
 		local text, data = DamageManager.parseDamageString(row[1])
 		assert(data.sDamage == row[2] and DamageManager.parseDamageString(text) == text, row[1] .. " rolls " .. data.sDamage)

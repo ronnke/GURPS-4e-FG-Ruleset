@@ -301,7 +301,7 @@ A sword inflicts 10 cutting damage to the torso. DR 4 stops 4 points. The remain
 
 ### Damage types
 
-All of these work in weapon damage, **Damage** steps, `TAKEDMG` and the filters above. A hit needs one of the types in the first table.
+All of these work in weapon damage, **Damage** steps, `TAKEDMG` and the filters above. A hit needs one of the types in the first table. Damage, but not a filter, also takes the full words, as in `1d crushing` or `2d large piercing`.
 
 | Keyword | Damage | What the ruleset does |
 |---|---|---|

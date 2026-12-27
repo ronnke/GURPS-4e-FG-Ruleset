@@ -65,6 +65,7 @@ The GM can also turn these on. Both are off by default.
 
 ### Damage and injury (B104, B111, B161, B325, B378–381, B398–400, B47)
 
+- Damage text takes the short damage types and the full words, such as `crushing`. Words it cannot read are left out of the dice.
 - Damage has a minimum of 1, or 0 for crushing, after any effects on it.
 - The armor divisor divides DR and rounds down. A divisor below 1 multiplies DR and treats DR 0 as 1. Each level of Hardened reduces the divisor by one step (B47), and a divisor between two steps drops to the lower one.
 - Damage that penetrates DR is multiplied by any Vulnerability, then by the wounding modifier for its type, the hit location and any Injury Tolerance, and rounded once at the end, down by default. Any penetrating damage causes at least 1 injury. Damage Reduction then divides the injury, rounding up (B325).

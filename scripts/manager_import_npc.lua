@@ -45,12 +45,6 @@ local _tReachWords = { at = true, give = true, gives = true, has = true, have = 
 -- Words that show which stat a remark on its own line belongs to
 local _tRemarkStats = { move = "move", unarmed = "parry" };
 
-local _tDamageWords = {
-	["small piercing"] = "pi-", ["large piercing"] = "pi+", ["huge piercing"] = "pi++", piercing = "pi",
-	affliction = "aff", burning = "burn", corrosion = "cor", corrosive = "cor", crushing = "cr", cutting = "cut",
-	explosion = "exp", explosive = "exp", fatigue = "fat", impaling = "imp", incendiary = "inc", radiation = "rad", toxic = "tox",
-};
-
 local _tRangedFields = {
 	{ sField = "acc", sType = "number", sPattern = "%f[%a][Aa]cc%s+(%d+)" },
 	{ sField = "range", sType = "string", sPattern = "%f[%a][Rr]ange%s+(%d[%d,]*/?[%d,]*)" },
@@ -468,7 +462,7 @@ local function takeDamageType(s)
 	for _,sPattern in ipairs({ "^(%a+%s+%a+)%f[%A](.*)$", "^(%a+[%+%-]*)(.*)$" }) do
 		local sWord, sRest = s:match(sPattern);
 		sWord = sWord and sWord:lower():gsub("%s+", " ");
-		local sType = _tDamageWords[sWord] or (StringManager.contains(DataCommon.aDamageTypeData, sWord) and sWord);
+		local sType = DataCommon.tDamageWords[sWord] or (StringManager.contains(DataCommon.aDamageTypeData, sWord) and sWord);
 		if sType then
 			return sType, StringManager.trim(sRest);
 		end

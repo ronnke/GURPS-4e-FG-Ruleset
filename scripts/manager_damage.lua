@@ -19,24 +19,22 @@ function getTypeLabel(sType)
 	return _tDamageTypes[sType] and Interface.getString(_tDamageTypes[sType]) or sType;
 end
 
-local _tTypeSet, _tTypesLongestFirst;
+local _tTypesLongestFirst, _tWordPatterns;
 
 local function loadTables()
-	if _tTypeSet then
+	if _tTypesLongestFirst then
 		return;
 	end
-	_tTypeSet, _tTypesLongestFirst = {}, {};
-	for _,s in ipairs(DataCommon.aDamageTypeData) do
-		local sType = StringManager.trim(s);
-		_tTypeSet[sType] = true;
+	_tTypesLongestFirst, _tWordPatterns = {}, {};
+	for _,sType in ipairs(DataCommon.aDamageTypeData) do
 		table.insert(_tTypesLongestFirst, sType);
 	end
-	table.sort(_tTypesLongestFirst, function(a, b)
-		if #a == #b then
-			return a > b;
-		end
-		return #a > #b;
-	end);
+	table.sort(_tTypesLongestFirst, function(a, b) return #a > #b; end);
+	for sWord,sType in pairs(DataCommon.tDamageWords) do
+		local sAnyCase = sWord:gsub("%a", function(sLetter) return "[" .. sLetter:upper() .. sLetter .. "]"; end);
+		table.insert(_tWordPatterns, { sPattern = sAnyCase .. "%f[%A]", sType = sType });
+	end
+	table.sort(_tWordPatterns, function(a, b) return #a.sPattern > #b.sPattern; end);
 end
 
 local function normalizeSymbols(s)
@@ -44,13 +42,21 @@ local function normalizeSymbols(s)
 end
 
 local function normalizeInput(s)
-	s = normalizeSymbols(s):gsub("[,&;]", " ");
+	s = normalizeSymbols(s):gsub("[,&;]", " "):gsub("/(%a)", " %1");
 	s = s:gsub("[^%a%d%s%(%)%[%]%+%-%./xX%*∞]", "");
 	return StringManager.strip(s);
 end
 
 local function normalizeMultipliers(s)
 	return (s:gsub("([%w%)])%s*[xX%*]%s*(%d)", "%1x%2"));
+end
+
+-- Reads "2d cutting", "2d cut*" and "2d cut." as "2d cut"
+local function shortenDamageWords(s)
+	for _,tWord in ipairs(_tWordPatterns) do
+		s = s:gsub(tWord.sPattern, tWord.sType);
+	end
+	return (s:gsub("(%a[%+%-]*)[%.%*]+%f[^%w%.%*]", "%1"));
 end
 
 local function takeOwnTypes(s)
@@ -75,7 +81,7 @@ end
 
 function getArmorDivisor(sBracket)
 	local nDivisor = tonumber(sBracket:match("^%(([%d%.]+)%)$")) or 0;
-	return (nDivisor > 0) and nDivisor or DataCommon.tArmorDivisors[sBracket];
+	return (nDivisor > 0) and nDivisor or DataCommon.tArmorDivisors[sBracket:lower()];
 end
 
 local function takeArmorDivisor(s)
@@ -91,46 +97,67 @@ local function takeArmorDivisor(s)
 	return s, nil, nil;
 end
 
+-- Separates "2d+1cut" into "2d+1" and its types
 local function splitCompactToken(sToken)
-	local sLower = sToken:lower();
 	for _,sType in ipairs(_tTypesLongestFirst) do
-		if (#sToken > #sType) and (sLower:sub(-#sType) == sType) then
-			return sToken:sub(1, #sToken - #sType), sType;
+		if sToken:sub(-#sType):lower() == sType then
+			local sPrefix, tTypes = splitCompactToken(sToken:sub(1, -#sType - 1));
+			table.insert(tTypes, sType);
+			return sPrefix, tTypes;
 		end
 	end
+	return sToken, {};
+end
+
+-- Leaves "+2" of "sw+2"
+local function removeDamageBase(s)
+	return DamageManager.getDamageBase(s) and s:gsub("^%a-([xX]?%f[%A])", "%1") or s;
+end
+
+local function isDiceText(s)
+	local sFormula = DiceManagerGURPS4e.normalizeDice(removeDamageBase((s:gsub("^%(", ""))));
+	return (sFormula == "") or (not sFormula:find("%w%(") and DiceManager.isDiceMathString(sFormula));
 end
 
 local function splitDamageAndTypes(s)
-	local tDamage, tTypes, tUnread = {}, {}, {};
+	-- A word or bracket right after a number is not part of it
+	s = s:gsub("(%d)([^dDxX%A]%a)", "%1 %2"):gsub("(%w)%(", "%1 (");
+	local sDamage, tTypes, tUnread = "", {}, {};
 	for sToken in s:gmatch("%S+") do
-		local sPrefix, sType;
-		if _tTypeSet[sToken:lower()] then
-			sType = sToken:lower();
-		else
-			sPrefix, sType = splitCompactToken(sToken);
-		end
-		if sType then
-			if sPrefix and (#tTypes == 0) then
-				table.insert(tDamage, sPrefix);
-			end
-			table.insert(tTypes, sType);
-		elseif #tTypes == 0 then
-			table.insert(tDamage, sToken);
-		else
+		local bDamage = (#tTypes + #tUnread == 0);
+		local sPrefix, tTokenTypes = splitCompactToken(sToken);
+		if not isDiceText(bDamage and (sDamage .. sPrefix) or sPrefix) then
 			table.insert(tUnread, sToken);
+		else
+			if bDamage then
+				sDamage = sDamage .. sPrefix .. " ";
+			elseif sPrefix ~= "" then
+				table.insert(tUnread, sPrefix);
+			end
+			for _,sType in ipairs(tTokenTypes) do
+				table.insert(tTypes, sType);
+			end
 		end
 	end
-	return table.concat(tDamage, " "), tTypes, (#tUnread > 0) and table.concat(tUnread, " ") or nil;
+
+	-- Adds may also follow the types, as in "2d cut +2"
+	local sUnread = table.concat(tUnread, " ");
+	local sWords, sAdds = (" " .. sUnread):match("^(.*)%s([%+%-]%s*%d+)$");
+	if sAdds and sDamage:find("%S") then
+		sDamage, sUnread = sDamage .. sAdds, StringManager.trim(sWords);
+	end
+	return sDamage, tTypes, (sUnread ~= "") and sUnread or nil;
 end
 
 local function tidyMultiplier(sDamage)
-	sDamage = normalizeMultipliers(StringManager.trim(sDamage));
+	-- "2d + poison" leaves an operator behind
+	sDamage = normalizeMultipliers(StringManager.strip(sDamage)):gsub("[%s%+%-xX%*/]+$", "");
 
-	local sBase, sTimes = sDamage:match("^(.-)x(%d+%.?%d*)$");
+	local sBase, sTimes = sDamage:match("^(.-)(x%d.*)$");
 	if sBase then
 		sBase = StringManager.trim(sBase);
 		if sBase:find("[%+%-]") and not sBase:match("^%b()$") then
-			sDamage = "(" .. sBase .. ")x" .. sTimes;
+			sDamage = "(" .. sBase .. ")" .. sTimes;
 		end
 	end
 	return sDamage;
@@ -155,7 +182,7 @@ function parseDamageString(s)
 
 	local sFragmentation, nDivisor, sDivisor, tOwnTypes;
 	s, tOwnTypes = takeOwnTypes(s);
-	s = normalizeMultipliers(normalizeInput(s:match("^([^,]*)") or s));
+	s = shortenDamageWords(normalizeMultipliers(normalizeInput(s:match("^([^,]*)") or s)));
 	s, sFragmentation = takeFragmentation(s);
 	s, nDivisor, sDivisor = takeArmorDivisor(s);
 	local sDamage, tTypes, sUnread = splitDamageAndTypes(s);
@@ -426,35 +453,15 @@ function getDamageBase(sDamage)
 	return nil;
 end
 
--- Joins signed adds and the armor divisor to thr or sw. The adds may also follow the damage type
-local function joinDamageAdds(sDamage)
-	sDamage = sDamage:gsub("^(%a+)%s+(%a[%a%s]*)%s([%+%-]%d+)$", "%1%3 %2");
-	sDamage = sDamage:gsub("^(%a-)[xX]%s*(%d)", "%1 x%2");
-	sDamage = sDamage:gsub("^(%a+)%s*(%d)", "%1+%2");
-	sDamage = sDamage:gsub("^(%a+)%s*([%+%-])%s*(%d)", "%1%2%3");
-	sDamage = sDamage:gsub("^(%S+%d[dD]?)%s*([%+%-])%s*(%d)", "%1%2%3");
-	return (sDamage:gsub("^(%S+)%s+%(", "%1("));
-end
-
-local function separateDamageType(sDamage)
-	loadTables();
-	local sAdds, sRest = sDamage:match("^(%S*)(.*)$");
-	local sPrefix, sType = splitCompactToken(sAdds);
-	return sType and (sPrefix .. " " .. sType .. sRest) or sDamage;
-end
-
 local _sTermPattern = "^([%+%-]?%d*%.?%d+)([dD]?)6?(.*)$";
 
 local function addToBasicDamage(sBasic, sDamage)
-	if not sBasic or not sDamage then
-		return "";
-	end
-	sDamage = separateDamageType(StringManager.trim((sDamage:gsub('^[^"]+', normalizeSymbols))));
-	sDamage = separateDamageType(joinDamageAdds(sDamage));
-	local sAdds, sRest = sDamage:match("^%a+(%S*)(.*)$");
+	local _, tBasic = DamageManager.parseDamageString(sBasic);
+	local sText, tDamage = DamageManager.parseDamageString(sDamage);
+	local sAdds = removeDamageBase((tDamage.sDamage:gsub("[%s%(%)]", ""))):gsub("^%d", "+%0");
 
 	local nDice, nAdds = 0, 0;
-	local sTerms = normalizeSymbols(sBasic):gsub("%s+", "") .. sAdds;
+	local sTerms = tBasic.sDamage:gsub("%s+", "") .. sAdds;
 	local sNumber, sDie, sNext = sTerms:match(_sTermPattern);
 	while sNumber and not sNext:match("^%d") do
 		if sDie == "" then
@@ -466,9 +473,15 @@ local function addToBasicDamage(sBasic, sDamage)
 		sNumber, sDie, sNext = sTerms:match(_sTermPattern);
 	end
 
-	-- Keep a multiplier, armor divisor or fragmentation joined to the adds
-	local sKept = sTerms:match("^[%+%-xX%*]%d.*$") or sTerms:match("[%(%[\"].*$") or "";
-	return nDice .. "d" .. ((nAdds ~= 0) and string.format("%+g", nAdds) or "") .. sKept .. sRest;
+	local sRolled = nDice .. "d";
+	if nAdds ~= 0 then
+		sRolled = sRolled .. string.format("%+g", nAdds);
+		if sTerms:match("^[x/]") then
+			sRolled = "(" .. sRolled .. ")";
+		end
+	end
+	local sRest = sText:sub(#tDamage.sDamage + 1) .. (tDamage.sUnread and (" " .. tDamage.sUnread) or "");
+	return sRolled .. sTerms .. sRest;
 end
 
 function resolveBasicDamage(sDamage, sThrust, sSwing)

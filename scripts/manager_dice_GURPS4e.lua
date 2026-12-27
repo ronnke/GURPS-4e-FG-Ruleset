@@ -53,14 +53,14 @@ end
 --
 
 function normalizeDice(sDice)
-	local s = sDice:gsub("%s+", ""):gsub("x", "*");
+	local s = sDice:lower():gsub("%s+", ""):gsub("x", "*");
 	s = s:gsub("(%d*)d([^%d])", "%1d6%2");
 	s = s:gsub("(%d*)d$", "%1d6");
 	return s;
 end
 
 function parseSimpleDice(sDice)
-	local sCount, sSides, sMods = DiceManagerGURPS4e.normalizeDice((sDice or ""):lower()):match("^(%d*)d(%d+)(.*)$");
+	local sCount, sSides, sMods = DiceManagerGURPS4e.normalizeDice(sDice or ""):match("^(%d*)d(%d+)(.*)$");
 	if not sSides then
 		return nil;
 	end
