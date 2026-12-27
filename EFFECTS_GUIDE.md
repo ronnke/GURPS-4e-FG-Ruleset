@@ -338,7 +338,7 @@ These parts act on the bearer by themselves instead of changing a roll. Write th
 | `GAIN` | Adds points to a pool | `GAIN: 1 hp on turn` |
 | `TAKEDMG` | Deals damage, which then goes through DR, damage types and injury | `TAKEDMG: 1d-1 burn on turn` |
 
-The amount is a positive number, dice or a value such as `[IQ/2]`. A total of 0 or less does nothing.
+The amount is a positive number, dice or a value such as `[IQ/2]`. A total with a fraction is rounded down, and a total of 0 or less does nothing.
 
 ### When they happen
 

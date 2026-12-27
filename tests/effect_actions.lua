@@ -154,7 +154,7 @@ for _,case in ipairs({
 	{'COST: 2 fp; COST: 6 "Power Stone"', "HP 12 FP 10"}, {'GAIN: 20 "Power Stone"', "HP 12 FP 10", 10}, {'GAIN: 20 "Focus"', "HP 12 FP 10", 5, 22},
 	{'GAIN: 5 "Power Stone"; COST: 5 "Power Stone"', "HP 12 FP 10"}, {'COST: 1 "Ki"', "HP 12 FP 10"}, {'COST: 1 "Mana" then fp', "HP 12 FP 9"}, {'GAIN: 1 "Mana"', "HP 12 FP 10"},
 	{"COST: 0 fp", "HP 12 FP 10"}, {"COST: 2 fp IF Prone", "HP 12 FP 10"}, {"COST: 2 fp IF !Prone", "HP 12 FP 8"}, {"IF: Prone; COST: 2 fp", "HP 12 FP 10"}, {"COST: [IQ/2] fp", "HP 12 FP 10"},
-	{"COST: 2 fp on end", "HP 12 FP 10"}, {"DEF: +2; AFTER; COST: 2 fp", "HP 12 FP 10"},
+	{"COST: 2 fp on end", "HP 12 FP 10"}, {"DEF: +2; AFTER; COST: 2 fp", "HP 12 FP 10"}, {"COST: 1.5 fp", "HP 12 FP 9"}, {"COST: 0.5 fp", "HP 12 FP 10"},
 }) do
 	reset()
 	add(hero, case[1])
@@ -166,6 +166,9 @@ add(hero, 'GAIN: 3 hp; GAIN: 9 fp then "Power Stone"')
 check("HP 10 FP 10", 6)
 add(hero, "GAIN: 5 hp")
 check("HP 12 FP 10", 6)
+hero.injury = 5
+add(hero, "GAIN: 1.5 hp; GAIN: 0.5 hp")
+check("HP 8 FP 10", 6)
 print("PASS costs and gains on adding use pools in order, stop at their limits and pay all or nothing")
 
 for _,case in ipairs({
@@ -218,6 +221,9 @@ add(hero, 'COST: 1d fp; COST: 2d "Power Stone"; GAIN: 1 hp')
 land(3, 6)
 assert(#thrown == 0)
 check("HP 12 FP 10")
+add(hero, "COST: 1d+0.5 fp")
+land(3.5)
+check("HP 12 FP 7")
 print("PASS nothing is taken until every cost die has landed, even after the effect is gone")
 
 reset()

@@ -39,7 +39,7 @@ local function openPool(tPayment, tLedger, tPool)
 end
 
 local function takeCost(tPayment, tLedger, tPart)
-	local nLeft = math.max(0, tPart.nTotal);
+	local nLeft = math.max(0, math.floor(tPart.nTotal));
 	for nPool,tPool in ipairs(tPart.tPools) do
 		if nLeft > 0 then
 			local tEntry = openPool(tPayment, tLedger, tPool);
@@ -55,7 +55,7 @@ local function takeCost(tPayment, tLedger, tPart)
 end
 
 local function giveGain(tPayment, tLedger, tPart)
-	local nLeft = math.max(0, tPart.nTotal);
+	local nLeft = math.max(0, math.floor(tPart.nTotal));
 	for _,tPool in ipairs(tPart.tPools) do
 		if nLeft > 0 then
 			local tEntry = openPool(tPayment, tLedger, tPool);
