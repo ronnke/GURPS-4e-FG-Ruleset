@@ -677,6 +677,7 @@ def load_suite(suite, repeat=False):
         record = ET.fromstring(files["campaign/record_ability.xml"])
         runtime.globals().abilityFields = runtime.table_from(
             {"name": True, **{e.get("name"): True for e in record.iter() if e.get("name")}})
+    runtime.globals().loadedForCase = repeat
     if repeat:
         # The first load has already reported the checks outside cases.
         runtime.execute("print = function() end")
