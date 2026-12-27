@@ -2,6 +2,7 @@
 Interface = { getString = function(sKey) return builderStrings[sKey] or "" end }
 Session = { IsHost = true }
 DB = { addHandler = function() end }
+ActorCommonManager = { getBonus = function() return 0 end, getEffectsBonus = function() return 0 end }
 EffectVarManager.type = type
 EffectQueryManager.onInit()
 EffectVarManager.onInit()
@@ -292,7 +293,7 @@ for text,words in pairs({
 	["ATK(mele): +2"] = "does nothing", ["ATK: +2 melee"] = "does nothing", ["IMMUNE: tox"] = "does nothing", ["ATK[melee]: +2"] = "only a note", ["ATT(melee): +2"] = "only a note", ["HEALO: 1 fp"] = "only a note",
 	["DR(torso,cut): 3"] = "DR(torso)(cut)", ["COST: 1 fp on use"] = "never happens", ["COST: 1 fp IFT Prone"] = "only \"on use\"",
 	["ATK: +2 IF Sleepy"] = "not a known condition", ["ATK: +2 IF Sleepy (deep)"] = "has brackets", ["ATK: disabled IF Sleepy"] = "not a known condition",
-	["IF: Sleepy"] = "\"Sleepy\" is not a known condition",
+	["IF: Sleepy"] = "\"Sleepy\" is not a known condition", ["DEF: [ST+2]"] = "[ST+2] cannot be worked out",
 }) do
 	assert(warns(text, words), text .. ": " .. warnings(part(text)))
 end

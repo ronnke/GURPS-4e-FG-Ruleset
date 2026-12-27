@@ -436,6 +436,7 @@ case("mistakes apply nothing and keep their text", function()
 		{"COST: 1", "nopool"}, {"COST: 5 Power Stone", "pool"}, {"COST: 5 fp Power", "then"}, {"COST: 5 fp then", "then"}, {"COST(fp): 1", "afteramount"}, {"TAKEDMG(burn): 1d", "afteramount"},
 		{"COST(attack): 1 fp", "needsuse"}, {"COST(attack): 1 fp on turn", "needsuse"}, {"COST(death): 1 hp on use", "hurtroll"}, {"COST: 1 fp on end", "timing"}, {"COST: -1 fp", "amount"}, {"COST: x2 fp", "amount"},
 		{"COST:", "noamount"}, {"TAKEDMG: 1d", "notype"}, {"TAKEDMG: 1d silver", "type"}, {"TAKEDMG: burn", "amount"},
+		{"DEF: [ST+2]", "value"}, {"def: [ht/5^]", "value"}, {"MOVE: =[ST/2.5]", "value"}, {"COST: [IQ-10] fp", "value"}, {"TAKEDMG: 1d cut, [HT 5] burn", "value"},
 		{"TAKEDMG: 1d burn silver", "type"}, {"TAKEDMG: 1d cut, 1d", "notype"}, {"TAKEDMG: 1d cut, 1d silver", "type"}, {"TAKEDMG: 1d cut, silver", "type"},
 	}
 	for _,mistake in ipairs(mistakes) do

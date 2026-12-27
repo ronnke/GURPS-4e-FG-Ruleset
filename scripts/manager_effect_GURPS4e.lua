@@ -586,7 +586,7 @@ function keepAmountText()
 	local fnEffectTags = ActorEffectManager.evalEffectTags;
 	ActorEffectManager.evalEffectTags = function(rActor, rEffect, ...)
 		if rEffect and rEffect.sName then
-			rEffect.sName = EffectSyntaxManager.capitalizeEffectValues(rEffect.sName);
+			rEffect.sName = EffectSyntaxManager.normalizeEffectValues(rEffect.sName);
 		end
 		if not rActor or not rEffect or not rEffect.sName then
 			return;

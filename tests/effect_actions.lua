@@ -333,6 +333,16 @@ case("a condition that nothing can check is reported, and a part that ends with 
 	end
 end)
 
+case("a score in brackets that cannot be worked out is reported", function()
+	for label,mistakes in pairs({
+		["DEF: [ST+2]"]=1, ["SKILL: =[ST/2.5]"]=1, ["COST: [IQ-10] fp"]=1, ["DEF: [ST/2]"]=0, ["DEF: [ st / 2 ]"]=0, ["DEF: [–ST]"]=0, ["COST: [ST ^/ 2] fp"]=0,
+	}) do
+		reset()
+		add(hero, saved("Ward; " .. label))
+		assert(#chat == mistakes, label)
+	end
+end)
+
 case("a VULN or DMGRED that cannot change injury is reported", function()
 	for label,mistakes in pairs({
 		["VULN(cut): /2"]=1, ["VULN: x1"]=1, ["VULN: 0"]=1, ["DMGRED: x2"]=1, ["DMGRED: 1"]=1, ["DMGRED: -2"]=1,

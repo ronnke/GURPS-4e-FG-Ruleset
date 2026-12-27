@@ -63,7 +63,8 @@ assert(parse("INJ: 1d4+2").dice[1] == "d4")
 assert(EffectAmountManager.evalSetValue("Wrestling+2", {wrestling=11}, {"wrestling"}) == 13)
 assert(EffectAmountManager.roundValue(2.5, "nearest") == 3 and EffectAmountManager.roundValue(2.9) == 2)
 for text,expected in pairs({["DR: [HT]"]="DR: 12", ["DR: [HP]; DX: [-HT5]"]="DR: 13; DX: -5", ["DR: [ST/5]"]="DR: 3", ["Ward [HP]"]="Ward 13",
-		["DEF: /[HT] [up]"]="DEF: /12 [up]", ["DEF: /2 [UP]"]="DEF: /2 [UP]", ["Ward [other]"]="Ward [other]"}) do
+		["DEF: /[HT] [up]"]="DEF: /12 [up]", ["DEF: /2 [UP]"]="DEF: /2 [UP]", ["Ward [other]"]="Ward [other]",
+		["DR: [HT / 4]"]="DR: 3", ["DX: [–HT]"]="DX: -12", ["COST: [ ht /4 ] fp"]="COST: 3 fp", ["DR: [HT 5]"]="DR: [HT 5]"}) do
 	local effect = {sName=text}
 	ActorEffectManager.evalEffectTags(actor, effect)
 	assert(effect.sName == expected and not effect.sGurpsMarginError, text .. " -> " .. effect.sName)

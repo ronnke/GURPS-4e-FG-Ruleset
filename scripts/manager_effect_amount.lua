@@ -463,7 +463,7 @@ function resolveRollMargins(sText, tOpening)
 	if not sText:upper():find("MO[SFV]") then
 		return sText;
 	end
-	sText = EffectSyntaxManager.capitalizeEffectValues(sText);
+	sText = EffectSyntaxManager.normalizeEffectValues(sText);
 	local sError;
 	local sResolved = sText:gsub("%[[^%[%]]+%]", function(sTag)
 		if sError or not EffectAmountManager.isMarginTag(sTag) then

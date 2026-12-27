@@ -73,6 +73,7 @@ assert(regular(13,20,11,17).sOutcome == "success")
 assert(regular(2,8,4,6).sOutcome == "failure" and regular(8,2,6,4).sOutcome == "tie" and regular(2,3,4,4).sOutcome == "tie")
 print("PASS Regular Contest checks every pair of 3d6 totals, tying matched outcomes regardless of margins or criticals")
 
+ActorCommonManager = {getBonus=function() return 0 end, getEffectsBonus=function() return 0 end}
 local margins = {nMOV=5, nMOS=7, nMOF=0}
 assert(EffectAmountManager.resolveRollMargins("MOVE: [MOV]; DX: [MOVE]", margins) == "MOVE: 5; DX: [MOVE]")
 assert(EffectAmountManager.resolveRollMargins("[MOV] [-MOV] [MOV*2] [MOV/2] [MOV^/2] [MOV3] [MOS] [MOF]", margins)

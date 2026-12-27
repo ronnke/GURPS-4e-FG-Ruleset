@@ -81,6 +81,7 @@ Name; TAG(filter)(filter): amount; TAG: amount IF condition
 | `ATK(melee: +2`, `ATK(melee,): +2` | A bracket is missing, or a filter is empty. |
 | `ATK(melee): +2 torso`, `DR: 4/2`, `DEF: /2 +1` | Nothing may follow the amount except rounding or a condition. |
 | `ATK: 1d`, `MOVE: =DX-` | The tag takes no dice, or the formula is not complete. |
+| `DEF: [ST+2]` | This [value in square brackets](#sheet-scores-and-formulas) cannot be worked out. |
 | `COST: 5 Power Stone` | The name of a resource needs quotes. |
 | `DEF: -4 IF Phisical Stun` | Unknown condition. Use [`CUSTOM`](#checks-you-can-use) to look for your own labels. |
 

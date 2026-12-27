@@ -212,9 +212,32 @@ local function unmaskQuotes(s, tQuotes)
 	end):gsub(MARK_ESCAPE, '\\"'));
 end
 
+-- The value as CoreRPG reads it, or nil if it cannot be worked out
+local function getBracketValue(s)
+	local sValue = StringManagerGURPS4e.normalizeMinus(s):gsub("%s*([%[%]%+%-%*/%^])%s*", "%1");
+	if sValue:match("%a%a") then
+		sValue = sValue:upper();
+	end
+	if EffectAmountManager.isMarginTag(sValue) or DiceManager.isDiceString(sValue:match("^%[(.*)%]$")) or
+			(EffectAmountManager.hasBracketScore(sValue) and ActorEffectManager.evalEffectTagsBonus(nil, sValue)) then
+		return sValue;
+	end
+end
+
 local function isBracketValue(s)
-	return EffectAmountManager.hasBracketScore(s) or EffectAmountManager.isMarginTag(s) or
-			DiceManager.isDiceString((s or ""):match("^%[(.*)%]$"));
+	return s and (getBracketValue(s) or EffectAmountManager.hasBracketScore(s));
+end
+
+local function normalizeValues(s)
+	return (s:gsub("%[[^%[%]]*%]", getBracketValue));
+end
+
+local function getUnreadValue(s)
+	for sValue in s:gmatch("%[[^%[%]]*%]") do
+		if isBracketValue(sValue) and not getBracketValue(sValue) then
+			return sValue;
+		end
+	end
 end
 
 function quoteName(sName)
@@ -236,7 +259,7 @@ end
 local function maskValues(s)
 	local nValues = 0;
 	local function maskValue(sValue)
-		if (sValue:sub(1, 1) == "{") or isBracketValue(sValue) then
+		if (sValue:sub(1, 1) == "{") or getBracketValue(sValue) then
 			nValues = nValues + 1;
 			return "1";
 		end
@@ -460,7 +483,11 @@ local function readTag(tPart, sText)
 		end
 	end
 
-	local sAmount = StringManager.trim(sMasked:match("^:(.*)$") or "");
+	local sAmount = normalizeValues(StringManager.trim(sMasked:match("^:(.*)$") or ""));
+	local sUnread = getUnreadValue(sAmount);
+	if sUnread then
+		return getError("value", sUnread);
+	end
 	if tRules.bAction then
 		if sAmount == "" then
 			return getError("noamount", sTag);
@@ -628,26 +655,15 @@ end
 -- Working out bracketed values
 --
 
-local function capitalizeValues(sPart)
-	local tPart = EffectSyntaxManager.readPart(sPart);
-	if not tPart.sTag then
+local function normalizePartValues(sPart)
+	if not EffectSyntaxManager.readPart(sPart).bUnresolved then
 		return sPart;
 	end
-	local sCapital, nValues = sPart, 0;
-	sCapital = sCapital:gsub("%[[^%[%]]*%]", function(sValue)
-		if isBracketValue(sValue) then
-			nValues = nValues + 1;
-			return sValue:match("%a%a") and sValue:upper() or nil;
-		end
-	end);
-	if nValues == 0 then
-		return sPart;
-	end
-	return (sCapital:gsub("^(%s*)(@?%a+)", function(sSpace, sTag)
+	return (normalizeValues(sPart):gsub("^(%s*)(@?%a+)", function(sSpace, sTag)
 		return sSpace .. sTag:upper();
 	end));
 end
 
-function capitalizeEffectValues(sEffect)
-	return ((sEffect or ""):gsub("[^;]+", capitalizeValues));
+function normalizeEffectValues(sEffect)
+	return ((sEffect or ""):gsub("[^;]+", normalizePartValues));
 end

@@ -673,6 +673,7 @@
 	<string name="effect_syntax_error_then">"%s" cannot follow the pool. Join pools with "then".</string>
 	<string name="effect_syntax_error_timing">"on %s" is not a known timing. Use on add, on use, on turn or on expire.</string>
 	<string name="effect_syntax_error_type">"%s" is not a damage type. Put it in quotes if it is your own.</string>
+	<string name="effect_syntax_error_value">%s cannot be worked out. Use a value such as [ST], [-HT5], [WILL/3] or [HP*2].</string>
 	<string name="effectdice_message">[EFFECT]\n%s</string>
 	<string name="pool_message_dead">[GAIN]\n[ No Gain! ] Already dead</string>
 	<string name="pool_message_none_cost">[ No Cost! ]</string>
