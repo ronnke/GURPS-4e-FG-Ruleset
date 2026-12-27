@@ -300,19 +300,14 @@ end
 --
 
 local function getAdjustedDamage(rRoll)
-	local tAdjusted = {
-		bHalfDamage = rRoll.bHalfDamage and true or false,
-		nMult = tonumber(rRoll.nMultiplier),
-		sMult = rRoll.sMultiplier or "",
-		sRound = rRoll.sMultRound,
-	};
-	tAdjusted.nBase = tonumber(rRoll.nTotal) or 0;
-	tAdjusted.nHalf = tAdjusted.bHalfDamage and math.floor(tAdjusted.nBase / 2) or tAdjusted.nBase;
-	tAdjusted.nTotal = tAdjusted.nHalf;
-	if tAdjusted.nMult then
-		tAdjusted.nTotal = EffectAmountManager.roundValue(tAdjusted.nHalf * tAdjusted.nMult, tAdjusted.sRound);
+	local nTotal, nMult = tonumber(rRoll.nTotal) or 0, tonumber(rRoll.nMultiplier);
+	if rRoll.bHalfDamage then
+		nTotal = math.floor(nTotal / 2);
 	end
-	return tAdjusted;
+	if nMult then
+		nTotal = EffectAmountManager.roundValue(nTotal * nMult, rRoll.sMultRound);
+	end
+	return { nTotal = nTotal, bHalfDamage = rRoll.bHalfDamage, nMult = nMult, sMult = rRoll.sMultiplier or "" };
 end
 
 local function getDiceLabel(tDice)
@@ -412,8 +407,7 @@ local function outputDamageMessage(rSource, rTarget, rRoll, tAdjusted)
 		showAdjustedTotal(rMessage, rRoll, tAdjusted);
 	end
 
-	local nLimited, sLimit = DamageManager.limitDamage(rRoll.nTotal, rRoll.sDamageType);
-	rMessage.nTotal = nLimited;
+	local _, sLimit = DamageManager.limitDamage(rRoll.nTotal, rRoll.sDamageType);
 	if sLimit then
 		rMessage.text = rMessage.text .. "\n" .. sLimit;
 	end
@@ -442,16 +436,14 @@ function onRoll(rSource, rTarget, rRoll)
 		return;
 	end
 
-	local _, _, sDamage = DamageManager.decodeDamageRoll(rRoll.sDesc or "");
-	sDamage = rRoll.sDamage or sDamage;
-	if (sDamage or "") == "" then
+	local sDamage = rRoll.sDamage or DamageManager.decodeDamageRoll(rRoll.sDesc or "") or "";
+	if sDamage == "" then
 		return;
 	end
 
 	local sResult, tResult = DamageManager.parseDamageString(sDamage);
 	rRoll.sDamage = sResult;
 	rRoll.nDivisor = tResult.nDivisor;
-	rRoll.sFragmentation = tResult.sFragmentation;
 	rRoll.sDamageType = tResult.sDamageType;
 
 	local tAdjusted = nil;
@@ -482,8 +474,7 @@ function queueDamageFromDrop(rTarget, draginfo)
 	if not nTotal then
 		return;
 	end
-	local _, _, sDamage = DamageManager.decodeDamageRoll(draginfo.getDescription());
-	local _, tDamage = DamageManager.parseDamageString(sDamage);
+	local _, tDamage = DamageManager.parseDamageString(DamageManager.decodeDamageRoll(draginfo.getDescription() or ""));
 	InjuryManager.queueDamageEntry(nil, rTarget, {
 		nTotal = nTotal,
 		sDamageType = tDamage.sDamageType,
@@ -500,7 +491,7 @@ function buildDamageRoll(rActor, sWeapon, sMode, sDamage, bHalfDamage, sAttackTy
 	sDamage = CharCombatManager.resolveActorDamage(rActor and ActorManager.getCreatureNode(rActor), sDamage, nWeaponST);
 	local sResult, tResult = DamageManager.parseDamageString(sDamage);
 
-	local sBase = tResult.sDamage or "";
+	local sBase = tResult.sDamage;
 	local rRoll = {
 		sType = "damage",
 		sDesc = bHalfDamage and "[HALF DAMAGE]" or "[DAMAGE]",
@@ -576,7 +567,7 @@ end
 
 function performOngoingRoll(rActor, sDamage, sLabel, bSecret)
 	local sResult, tResult = DamageManager.parseDamageString(sDamage);
-	local sExpr = tResult.sDamage or "";
+	local sExpr = tResult.sDamage;
 
 	local rRoll = {
 		sType = "damage",

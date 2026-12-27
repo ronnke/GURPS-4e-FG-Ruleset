@@ -37,12 +37,8 @@ local function loadTables()
 	table.sort(_tWordPatterns, function(a, b) return #a.sPattern > #b.sPattern; end);
 end
 
-local function normalizeSymbols(s)
-	return (StringManagerGURPS4e.normalizeMinus(s):gsub("×", "x"));
-end
-
 local function normalizeInput(s)
-	s = normalizeSymbols(s):gsub("[,&;]", " "):gsub("/(%a)", " %1");
+	s = StringManagerGURPS4e.normalizeMinus(s):gsub("×", "x"):gsub("[&;]", " "):gsub("/(%a)", " %1");
 	s = s:gsub("[^%a%d%s%(%)%[%]%+%-%./xX%*∞]", "");
 	return StringManager.strip(s);
 end
@@ -94,7 +90,7 @@ local function takeArmorDivisor(s)
 		end
 		nStart, nEnd = s:find("%b()", nEnd + 1);
 	end
-	return s, nil, nil;
+	return s;
 end
 
 -- Separates "2d+1cut" into "2d+1" and its types
@@ -175,14 +171,11 @@ function limitDamage(nTotal, sDamageType)
 end
 
 function parseDamageString(s)
-	if not s or s:match("^%s*$") then
-		return "", { sDamage = "", sFragmentation = "", sDamageType = "" };
-	end
 	loadTables();
 
 	local sFragmentation, nDivisor, sDivisor, tOwnTypes;
-	s, tOwnTypes = takeOwnTypes(s);
-	s = shortenDamageWords(normalizeMultipliers(normalizeInput(s:match("^([^,]*)") or s)));
+	s, tOwnTypes = takeOwnTypes(s or "");
+	s = shortenDamageWords(normalizeMultipliers(normalizeInput(s:match("^[^,]*"))));
 	s, sFragmentation = takeFragmentation(s);
 	s, nDivisor, sDivisor = takeArmorDivisor(s);
 	local sDamage, tTypes, sUnread = splitDamageAndTypes(s);
@@ -206,7 +199,6 @@ function parseDamageString(s)
 	return StringManager.trim(sResult), {
 		sDamage = sDamage,
 		nDivisor = nDivisor,
-		sFragmentation = sFragmentation,
 		sDamageType = sDamageType,
 		sUnread = sUnread,
 	};
@@ -252,51 +244,26 @@ end
 -- Damage rolls in chat
 --
 
-local function matchDamageTag(sText)
-	return sText:match("^%[HALF%s+DAMAGE[%]%}]%s*(.*)$") or sText:match("^%[DAMAGE[%]%}]%s*(.*)$");
+local function startsWithDamageTag(sText)
+	return sText:match("^%[DAMAGE[%]%}]") or sText:match("^%[HALF%s+DAMAGE[%]%}]");
 end
 
 function decodeDamageRoll(sDesc)
-	if type(sDesc) ~= "string" then
-		return nil, nil, nil;
-	end
-
 	local sHeader, sBody = sDesc:match("^([^\r\n]+)[\r\n]+(.*)$");
-	local nTag = sHeader and (sHeader:find("[DAMAGE]", 1, true) or sHeader:find("[HALF DAMAGE]", 1, true));
-	if nTag then
-		local sTarget = StringManager.trim(sHeader:sub(1, nTag - 1):gsub(",%s*$", ""));
+	if sHeader and (sHeader:find("[DAMAGE]", 1, true) or sHeader:find("[HALF DAMAGE]", 1, true)) then
 		for sLine in sBody:gmatch("[^\r\n]+") do
-			sLine = StringManager.trim(sLine);
-			if sLine:sub(1, 1) ~= "[" then
-				local sLabel, sDamage = sLine:match("^([^:]+):%s*(.+)$");
-				if sLabel then
-					sDamage = sDamage:gsub("%s*:%s*%[%s*[%+%-]?%d+%s*%]%s*$", "");
-					return sTarget, StringManager.trim(sLabel), sDamage;
-				end
+			local sDamage = StringManager.trim(sLine):match("^[^%[:][^:]*:%s*(.+)$");
+			if sDamage then
+				return (sDamage:gsub("%s*:%s*%[%s*[%+%-]?%d+%s*%]%s*$", ""));
 			end
 		end
 	end
 
 	local sLine = sDesc:match("^(.-):%s*%[%s*[%+%-]?%d+%s*%]%s*$") or sDesc;
 	local sCore, sDamage = sLine:match("^(.-):%s*(.-)%s*$");
-	if not sCore or not sDamage then
-		return nil, nil, nil;
+	if sCore and (startsWithDamageTag(sCore) or startsWithDamageTag((sCore:gsub("^[^,]*,%s*", "")))) then
+		return sDamage;
 	end
-
-	local sName, sAfterTag = sCore:match("^(.-)%s*,%s*(.*)$");
-	if sAfterTag then
-		sAfterTag = matchDamageTag(sAfterTag);
-	end
-	if not sAfterTag then
-		sName = "";
-		sAfterTag = matchDamageTag(sCore);
-		if not sAfterTag then
-			return nil, nil, nil;
-		end
-	end
-
-	local sMode = sAfterTag:match("^%[.-%]%s*(.-)%s*$") or sAfterTag:match("^(.-)%s*$") or "";
-	return sName, sMode, sDamage;
 end
 
 --
@@ -445,12 +412,7 @@ end
 
 function getDamageBase(sDamage)
 	local s = StringManager.trim(sDamage or ""):lower();
-	if s:match("^thr") then
-		return "thr";
-	elseif s:match("^sw") then
-		return "sw";
-	end
-	return nil;
+	return s:match("^thr") or s:match("^sw");
 end
 
 local _sTermPattern = "^([%+%-]?%d*%.?%d+)([dD]?)6?(.*)$";
