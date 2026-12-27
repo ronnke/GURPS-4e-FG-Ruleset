@@ -1556,8 +1556,10 @@ do
 				assert(rolled.sType=="injuryrollmanual" and rolled.sKind==kind and rolled.sPendingNode==held.path)
 				assert(drop(held,pc,"ATTRIBUTE","WILL") and not rolled)
 				assert(notice=="This roll needs "..name..", not WILL.")
-				assert(not drop(held,foe,"ATTRIBUTE",name) and not rolled and not notice, "another combatant's attribute rolled the check")
-				assert(not drop(held,pc,"SKILL",name) and not rolled and not notice)
+				assert(drop(held,pc,"SKILL","Stealth") and not rolled and notice=="This roll needs "..name..", not Stealth.", "a skill was not refused")
+				for _,other in ipairs({"ATTRIBUTE","SKILL"}) do
+					assert(not drop(held,foe,other,name) and not rolled and not notice, "another combatant's check was taken for the PC's")
+				end
 				DB.deleteNode(held)
 				DB.deleteNode(later)
 			end

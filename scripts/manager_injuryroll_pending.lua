@@ -311,14 +311,14 @@ end
 
 function handleDrop(nodePending, draginfo)
 	local rSource, rDropped = ActionsManagerGURPS4e.getDroppedCheck(draginfo);
-	if not rSource or rDropped.sKind ~= "ATTRIBUTE" then
+	if not rSource then
 		return;
 	end
 	local rActor, rRoll = InjuryRollPendingManager.getPendingRoll(nodePending);
 	if not rRoll or ActorManager.getCreatureNodeName(rSource) ~= ActorManager.getCreatureNodeName(rActor) then
 		return;
 	end
-	if not matchesAttribute(rDropped, rRoll) then
+	if rDropped.sKind ~= "ATTRIBUTE" or not matchesAttribute(rDropped, rRoll) then
 		ChatManager.SystemMessage(string.format(Interface.getString("ct_prompt_wrong_check"), rRoll.sTargetDesc, rDropped.sTargetDesc));
 	else
 		InjuryRollPendingManager.performPendingRoll(nodePending, false, rDropped.bSecret);
