@@ -656,6 +656,17 @@ do
 	assert(take("miss",0).sAttacker == ct.path)
 	assert(playerAttack(1) == "gurps_attack_result:melee:-")
 	assert(take("criticalhit",1).sWeapon == "Rapier")
+	do
+		local msg = {}
+		Session.IsHost = false
+		queue.outputAttackResult(msg,pc,nil,{sType="melee",sNode=mode.path,aDice={{result=1},{result=1},{result=1}}},3,13)
+		Session.IsHost = true
+		handlers["charsheet.*.gurps_defense_results.*onUpdate"](assert(DB.getChildList(pc,"gurps_defense_results")[1]))
+		assert(not next(resolved))
+		queue.handleAttackDrop({sResult=msg.type:match("melee:(.+)$"),sDefender=other.path})
+		assert(take("criticalhit",1).sDefender == other.path)
+		print("PASS a player's critical hit rolled without a target resolves when it is dropped on the defender")
+	end
 	playerAttack(3)
 	row = DB.getChildList(queue.getQueuePath(other))[1]
 	assert(row and not next(resolved))

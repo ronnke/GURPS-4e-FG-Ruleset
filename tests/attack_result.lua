@@ -201,6 +201,37 @@ case("a delayed GM chat drop preserves hidden attacker privacy after reveal", fu
 	checkChat(true,"[DEFENSE] Dodge — Success by 1\n[ Defended! ]")
 end)
 
+case("a hit rolled without a target resolves once on each defender it is dropped on, critical or not", function()
+	local function dropOn(key, target)
+		assert(queue.onChatAttackDrop({sTargetPath=target.path,draginfo={getMetaData=function() return key end,getSecret=function() return false end}}))
+	end
+	for _,total in ipairs({10,4}) do
+		local msg = {}
+		queue.outputAttackResult(msg,other,nil,{sType="melee",sWeapon="Test",sMode="Strike"},total,13)
+		assert(not next(resolved) and #pending()==0)
+		local key = msg.type:match("melee:(.+)$")
+		for _ = 1,2 do
+			dropOn(key,ct)
+			if total==10 and pending()[1] then queue.markUndefended(pending()[1]) end
+		end
+		assert(take(total==4 and "criticalhit" or "hit",1).sDefender==ct.path)
+		checkChat(false,total==4 and "[ Critical Hit! ] No defense allowed" or "[DEFENSE] Not defended\n[ Hit! ]")
+	end
+	local msg = {}
+	queue.outputAttackResult(msg,other,nil,{sType="melee",sWeapon="Test",sMode="Strike"},4,13)
+	setScope("off")
+	dropOn(msg.type:match("melee:(.+)$"),ct)
+	setScope("all")
+	assert(not next(resolved) and #pending()==0)
+	dropOn(msg.type:match("melee:(.+)$"),ct)
+	take("criticalhit",1)
+	checkChat(false,"[ Critical Hit! ] No defense allowed")
+	queue.outputAttackResult(msg,other,nil,{sType="melee",sWeapon="Test",sMode="Strike"},17,13)
+	assert(msg.type=="gurps_attack_result:melee:-")
+	dropOn("-",ct)
+	assert(not next(resolved) and #pending()==0 and #results==0)
+end)
+
 case("burst chat reports avoided and remaining hits for partial, complete and private critical results", function()
 	for _,total in ipairs({9,4}) do
 		open(other,total,3)

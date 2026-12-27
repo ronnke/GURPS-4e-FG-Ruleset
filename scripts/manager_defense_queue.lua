@@ -98,19 +98,22 @@ function findWeaponMode(nodeCombatant, sType, sModePath)
 	end
 end
 
-local function getDefenseRequirement(tAttack)
+local function prepareAttack(tAttack, sDefender)
 	local nTotal, nTarget = tonumber(tAttack.nTotal), tonumber(tAttack.nTarget);
 	if not nTotal or not nTarget or not ActionsManagerGURPS4e.isRollSuccess(nTotal, nTarget) then
-		return false;
+		return;
 	end
-	if not ActionsManagerGURPS4e.isRollCriticalSuccess(nTotal, nTarget) then
-		return true;
+	if ActionsManagerGURPS4e.isRollCriticalSuccess(nTotal, nTarget) then
+		local nRapidFireHits = tonumber(tAttack.nRapidFireHits) or 0;
+		if nRapidFireHits >= 2 and nRapidFireHits < math.huge then
+			tAttack.nCriticalFollowUpHits = math.floor(nRapidFireHits) - 1;
+		end
+		tAttack.bUndefendable = not tAttack.nCriticalFollowUpHits;
 	end
-	local nRapidFireHits = tonumber(tAttack.nRapidFireHits) or 0;
-	if nRapidFireHits >= 2 and nRapidFireHits < math.huge then
-		return true, math.floor(nRapidFireHits) - 1;
+	-- The hit can be dropped on a defender from chat, unless it is already settled
+	if sDefender == "" or not tAttack.bUndefendable then
+		tAttack.tDefenders = {};
 	end
-	return false;
 end
 
 local function remind(rDefender, rAttacker, sWeapon, bPrivate)
@@ -178,7 +181,10 @@ local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 		return;
 	end
 	local bPrivateDefense = ActionsManagerGURPS4e.isInjuryResultPrivate(rAttacker, rDefender, tAttack.bSecret or bPrivate);
-	if not tAttack.tDefenders then
+	if not tAttack.tDefenders or tAttack.bUndefendable then
+		if tAttack.tDefenders and AttackResolutionManager.isEnabled(rAttacker) then
+			tAttack.tDefenders[sDefender] = sDefenderID;
+		end
 		AttackResolutionManager.begin(tAttack, rAttacker, sDefender, bPrivateDefense);
 		return;
 	end
@@ -207,10 +213,8 @@ local function applyAttack(tAttack, sDefender, rAttacker, bPrivate)
 	end
 end
 
-local function recordAttack(tAttack, sDefender, rAttacker, bNeedsDefense, nCriticalFollowUpHits)
-	if bNeedsDefense then
-		tAttack.nCriticalFollowUpHits = nCriticalFollowUpHits;
-		tAttack.tDefenders = {};
+local function recordAttack(tAttack, sDefender, rAttacker)
+	if tAttack.tDefenders then
 		_tAttackResults[tAttack.sResult] = tAttack;
 		local tResults = _tResultsByAttacker[tAttack.sAttacker];
 		if not tResults then
@@ -278,7 +282,8 @@ function onPlayerAttackResult(nodeResult)
 		bSecret = tResult.bSecret == true or CombatManager.isCTHidden(ActorManager.getCTNode(rAttacker)),
 	};
 	_tReceivedPlayerResults[sResult] = true;
-	recordAttack(tAttack, tResult.sDefender, rAttacker, getDefenseRequirement(tAttack));
+	prepareAttack(tAttack, tResult.sDefender);
+	recordAttack(tAttack, tResult.sDefender, rAttacker);
 end
 
 local function getPlayerAttackResult(sKey, tAttack, sDefender, rSource, rRoll)
@@ -322,9 +327,9 @@ function outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, 
 		bSecret = bHidden or ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll, rMessage) or false,
 	};
 	local sDefender = ActorManager.getCTNodeName(rTarget);
-	local bNeedsDefense, nFollowUp = getDefenseRequirement(tAttack);
+	prepareAttack(tAttack, sDefender);
 	local sPlayerData;
-	if bNeedsDefense or (sDefender ~= "" and AttackResolutionManager.isEnabled(rSource)) then
+	if tAttack.tDefenders or (sDefender ~= "" and AttackResolutionManager.isEnabled(rSource)) then
 		local sKey = string.format("attack-%d-%d-%s", os.time(), math.random(1, 1000000000), RequestManager.nextId());
 		if Session.IsHost then
 			tAttack.sResult = sKey;
@@ -333,14 +338,14 @@ function outputAttackResult(rMessage, rSource, rTarget, rRoll, nTotal, nTarget, 
 		end
 	end
 	if rMessage then
-		rMessage.type = CHAT_ATTACK_PREFIX .. rRoll.sType .. ":" .. (bNeedsDefense and tAttack.sResult or "-");
+		rMessage.type = CHAT_ATTACK_PREFIX .. rRoll.sType .. ":" .. (tAttack.tDefenders and tAttack.sResult or "-");
 		RollPresentationManager.presentRoll(rRoll, rMessage);
 	end
 	ActionsManagerGURPS4e.commitRollUses(rRoll);
 	if sPlayerData then
 		DB.setValue(tAttack.sResult, "string", sPlayerData);
 	elseif Session.IsHost and tAttack.sResult then
-		recordAttack(tAttack, sDefender, rSource, bNeedsDefense, nFollowUp);
+		recordAttack(tAttack, sDefender, rSource);
 	end
 end
 
