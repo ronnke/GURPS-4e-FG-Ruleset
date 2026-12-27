@@ -716,6 +716,21 @@ case("duplicate notices are private when the new effect, a matching one or the c
 	assert(GameManager.callFunction("onEffectPreAdd", hero, {sName="Bless", nGMOnly=0}) and #chat == 0)
 end)
 
+case("the second effect acts at once when the first had used up its turn or round", function()
+	for _,row in ipairs({{"onceperturn", 1}, {"onceperround", 1}, {"twiceperround", 0}}) do
+		reset()
+		local rush = put(hero, "Rush; ATK: +4; AFTER: 10; Tired; DEF: -2; COST: 1 fp on turn", {apply=row[1], remaininguses=row[2]})
+		assert(attack(hero, foe).nMod == 4)
+		countUses()
+		assert(rush.isactive == 2, row[1] .. ": the bonus was not used up")
+		EffectManager.expireEffectByNode(hero, rush)
+		assert(rush.label == "Tired; DEF: -2; COST: 1 fp on turn" and rush.apply == "", rush.label)
+		assert(defend(hero, foe).nMod == -2, row[1] .. ": the second effect was skipped although it uses All Rolls")
+		EffectOngoingManager.applyOngoingEffects(hero)
+		check("HP 12 FP 9")
+	end
+end)
+
 case("the duration after AFTER ignores capitals", function()
 	CombatManager.isActive = function() return false end
 	for _,row in ipairs({{"10 end", 10, "end"}, {"10 END", 10, "end"}, {"10 End", 10, "end"}, {"endnext", 1, "end"}, {"ENDNEXT", 1, "end"}, {"10", 10, ""}}) do

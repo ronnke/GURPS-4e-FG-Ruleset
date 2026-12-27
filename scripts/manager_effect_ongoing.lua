@@ -24,8 +24,12 @@ end
 
 local _tTurnLimits = { ["onceperturn"] = true, ["onceperround"] = true, ["twiceperround"] = true };
 
+local function isUsedUp(nodeEffect)
+	return (DB.getValue(nodeEffect, "isactive", 0) == 2) and (_tTurnLimits[EffectVarManager.getEffectVarFromNode(nodeEffect, "sApply", "")] == true);
+end
+
 local function isTurnSkipped(nodeEffect)
-	return (DB.getValue(nodeEffect, "isactive", 0) == 2) and not _tTurnLimits[EffectVarManager.getEffectVarFromNode(nodeEffect, "sApply", "")];
+	return (DB.getValue(nodeEffect, "isactive", 0) == 2) and not isUsedUp(nodeEffect);
 end
 
 function applyOngoingEffects(rActor)
@@ -94,8 +98,12 @@ function registerTimings()
 		end
 		local sOldEffect = EffectVarManager.getEffectVarFromNode(nodeEffect, "sName", "");
 		local tAction = EffectOngoingManager.getTimingAction(rActor, nodeEffect, EffectSyntaxManager.TIMING_EXPIRE);
+		local bUsedUp = isUsedUp(nodeEffect);
 		local bChanged = fnEffectAfter(rActor, nodeEffect, { bSkipAnnounce = true });
 		if bChanged then
+			if bUsedUp then
+				DB.setValue(nodeEffect, "isactive", "number", 1);
+			end
 			EffectManagerGURPS4e.replaceGroupedEffects(rActor, nodeEffect);
 			if not (tData and tData.bSkipAnnounce) then
 				EffectNoticeManager.announceChanged(rActor, nodeEffect, sOldEffect);
