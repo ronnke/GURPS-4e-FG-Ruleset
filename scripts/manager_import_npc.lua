@@ -180,10 +180,10 @@ local function isStatLine(sLine)
 	return sLabel ~= nil and getStatKeys(sLabel) ~= nil;
 end
 
--- Returns whether every entry before the first stat is a label with a number, as in "Damage 1d/2d-1; BL 34; "
+-- Returns whether every entry before the first stat is a label with a number, as in "Damage 1d/2d-1; BL 34 lbs.; "
 local function isShortList(s)
 	for _,sEntry in ipairs(StringManager.split((s:gsub("[;,]%s*$", "")), ";,", true)) do
-		if not sEntry:match("^%u[%a ]*%s[%+%-]?%d%S*$") then
+		if not sEntry:gsub("%s+lbs?%.?$", ""):match("^%u[%a ]*%s[%+%-]?%d%S*$") then
 			return false;
 		end
 	end
