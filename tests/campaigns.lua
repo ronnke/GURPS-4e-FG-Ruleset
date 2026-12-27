@@ -854,6 +854,20 @@ case("an effect or Global Effect set to Current Turn in the tracker counts on th
 	for _,effect in ipairs(lists) do expect(effect, {duration=1}) end
 end)
 
+case("an effect given a duration later counts on its own combatant's turn", function()
+	local archer, orc, _, npc = newTracker()
+	local effect = addEffect(orc, {sName="Blessed", nDuration=0, sExpiration="end"})
+	npc("Scout", "9")
+	expect(orc, {initresult=3})
+	DB.setValue(effect, "expiration", "string", "end")
+	DB.setValue(effect, "duration", "number", 1)
+	CombatManager.requestActivation(archer)
+	CombatManager.nextActor()
+	assert(CombatManager.getActiveCT() == orc and #effects(orc) == 1, "the effect ended with the turn before")
+	CombatManager.nextActor()
+	assert(#effects(orc) == 0, "the effect did not end with its combatant's turn")
+end)
+
 case("clearing expiring effects never calls for a consciousness roll", function()
 	local _, orc = newTracker()
 	options.AUTOINJROLL, options.INJROLLCONSC = "all", "on"

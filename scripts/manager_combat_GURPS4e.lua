@@ -249,9 +249,10 @@ function syncTurnOrder(bForce)
 	end
 end
 
-local function moveCurrentTurnEffects(tMoved)
+-- CoreRPG moves the effects that have a duration and count on the source's or bearer's turn
+local function moveOtherEffects(tMoved)
 	local function moveEffect(nodeEffect)
-		if EffectVarManager.getEffectVarFromNode(nodeEffect, "sInitSource", "") == "turn" then
+		if (EffectVarManager.getEffectVarFromNode(nodeEffect, "sInitSource", "") == "turn") or not EffectManager.hasDuration(nodeEffect) then
 			local nPosition = tMoved[EffectVarManager.getEffectVarFromNode(nodeEffect, "nInit", 0)];
 			if nPosition then
 				EffectVarManager.setEffectVarToNode(nodeEffect, "nInit", nPosition);
@@ -287,7 +288,7 @@ function syncTurnOrderMain(bForce)
 		end
 	end
 	if next(tMoved) then
-		moveCurrentTurnEffects(tMoved);
+		moveOtherEffects(tMoved);
 	end
 
 	if bForce then

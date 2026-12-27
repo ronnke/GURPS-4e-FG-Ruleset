@@ -196,7 +196,7 @@ do
 	DB.setValue(rows[3], "speed", "number", 9)
 	assert(rows[3].initresult == 1 and rows[5].initresult == 2)
 
-	effects = {{sInitSource="turn", nInit=3}, {sInitSource="target", nInit=3}, {sInitSource="turn", nInit=0}}
+	effects = {{sInitSource="turn", nInit=3}, {sInitSource="target", nInit=3, nDuration=1}, {sInitSource="turn", nInit=0}}
 	global = {{sInitSource="turn", nInit=5}}
 	assert(rows[1].initresult == 3 and rows[2].initresult == 5)
 	table.insert(rows, {path="f", speed=20, base=20, name="Late", friendfoe="foe"})
