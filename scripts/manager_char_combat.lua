@@ -298,7 +298,7 @@ function getRangeForST(nST, sRange)
 end
 
 local function isSTRange(sRange)
-	for _,sPart in ipairs(StringManager.split(tostring(sRange or ""), "/", true)) do
+	for _,sPart in ipairs(StringManager.split(sRange, "/", true)) do
 		local _, bScales = getRangePartForST(1, sPart);
 		if bScales then
 			return true;
@@ -308,8 +308,7 @@ local function isSTRange(sRange)
 end
 
 function getModeWeaponST(nodeMode)
-	local nodeModes = nodeMode and DB.getParent(nodeMode);
-	if not nodeModes or DB.getName(nodeModes) ~= "rangedmodelist" then
+	if DB.getName(DB.getParent(nodeMode)) ~= "rangedmodelist" then
 		return nil;
 	end
 	local nST = DB.getValue(nodeMode, "rangest", 0);
@@ -329,7 +328,7 @@ end
 
 local function getModeRange(nodeMode, nodeActor)
 	local sBase = DB.getValue(nodeMode, "baserange", "");
-	if (sBase == "") or not isSTRange(sBase) then
+	if not isSTRange(sBase) then
 		return nil;
 	end
 	local nST = CharCombatManager.getModeWeaponST(nodeMode) or DB.getValue(nodeActor, "attributes.strength", 0);
@@ -494,10 +493,6 @@ local function forEachLinkedEntry(nodeItem, fn)
 end
 
 function removeItem(nodeItem)
-	if not nodeItem then
-		return false;
-	end
-
 	local tLinked = {};
 	forEachLinkedEntry(nodeItem, function(nodeEntry) table.insert(tLinked, nodeEntry); end);
 	for _,nodeEntry in ipairs(tLinked) do
@@ -521,21 +516,11 @@ function getItemDisplayName(nodeItem)
 	return "** " .. sName .. " **";
 end
 
-local function itemIDChange(nodeCombatItem, nodeItem)
-	if not nodeItem then
-		local _, sRecord = DB.getValue(nodeCombatItem, "shortcut", "", "");
-		nodeItem = (sRecord ~= "") and DB.findNode(sRecord);
-		if not nodeItem then
-			return;
-		end
-	end
-	DB.setValue(nodeCombatItem, "name", "string", CharCombatManager.getItemDisplayName(nodeItem));
-end
-
 function onItemIDChanged(nodeItem)
+	local sName = CharCombatManager.getItemDisplayName(nodeItem);
 	forEachLinkedEntry(nodeItem, function(nodeEntry)
 		if DB.getValue(nodeEntry, "manualinventorylink", 0) == 0 then
-			itemIDChange(nodeEntry, nodeItem);
+			DB.setValue(nodeEntry, "name", "string", sName);
 		end
 	end);
 end
@@ -560,9 +545,6 @@ end
 --
 
 local function createEntry(nodeActor, nodeItem, sList, bPC)
-	if not nodeActor or not nodeItem then
-		return nil;
-	end
 	local nodeEntry = DB.createChild(DB.createChild(nodeActor, sList));
 	if not nodeEntry then
 		return nil;
