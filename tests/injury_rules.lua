@@ -195,6 +195,17 @@ case("everything a weapon adds to thrust or swing counts once (B272, B274, B406)
 	assert(DamageManager.resolveBasicDamage("sw+1d cut", "1d6-1", "1D6+2") == "2d+2 cut")
 end)
 
+case("a multiplier applies to the whole roll, with or without spaces", function()
+	for _,row in ipairs({
+		{"1d+1x2 cr", "(1d+1)x2"}, {"1d+1 x2 cr", "(1d+1)x2"}, {"1d+1 x 2 cr", "(1d+1)x2"}, {"1d+1 * 2 cr", "(1d+1)x2"}, {"1d+1 × 2 cr", "(1d+1)x2"},
+		{"(1d+1) x 2 cr", "(1d+1)x2"}, {"1d+1 x 1.5 cr", "(1d+1)x1.5"}, {"6d x 10(10) cr ex", "6dx10"}, {"6d(10) x 10 cr ex", "6dx10"},
+		{"6d x 3 [6d x 2] cr ex", "6dx3"}, {"5 x 2 cr", "5x2"},
+	}) do
+		local text, data = DamageManager.parseDamageString(row[1])
+		assert(data.sDamage == row[2] and DamageManager.parseDamageString(text) == text, row[1] .. " rolls " .. data.sDamage)
+	end
+end)
+
 print("PASS location knockdown penalties apply only to major wounds")
 
 case("toxic and fatigue damage treat the skull and eyes like the torso (B398-399)", function()

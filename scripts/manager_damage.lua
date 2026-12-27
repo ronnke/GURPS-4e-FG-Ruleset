@@ -50,12 +50,7 @@ local function normalizeInput(s)
 end
 
 local function normalizeMultipliers(s)
-	for _,sTimes in ipairs({ "%*", "[xX]" }) do
-		s = s:gsub("(%d[dD])%s*" .. sTimes .. "%s*(%d+)", "%1x%2");
-		s = s:gsub("(%a+)%s*" .. sTimes .. "%s*(%d+)", "%1x%2");
-		s = s:gsub("(%b())%s*" .. sTimes .. "%s*(%d+)", "%1x%2");
-	end
-	return s;
+	return (s:gsub("([%w%)])%s*[xX%*]%s*(%d)", "%1x%2"));
 end
 
 local function takeOwnTypes(s)
@@ -132,11 +127,9 @@ local function splitDamageAndTypes(s)
 end
 
 local function tidyMultiplier(sDamage)
-	sDamage = StringManager.trim(sDamage);
-	sDamage = sDamage:gsub("(%b())%s+x(%d+)", "%1x%2");
-	sDamage = sDamage:gsub("([%a%d%+%-]+)%s+x(%d+)", "%1x%2");
+	sDamage = normalizeMultipliers(StringManager.trim(sDamage));
 
-	local sBase, sTimes = sDamage:match("^(.-)x(%d+)$");
+	local sBase, sTimes = sDamage:match("^(.-)x(%d+%.?%d*)$");
 	if sBase then
 		sBase = StringManager.trim(sBase);
 		if sBase:find("[%+%-]") and not sBase:match("^%b()$") then
