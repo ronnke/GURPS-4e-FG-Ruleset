@@ -344,6 +344,13 @@ do
 		queue.outputAttackResult({}, defender == pc and foe or pc, defender, {sType="melee", sWeapon="Test"}, 10, 13)
 		return DB.getChildList(queue.getQueuePath(ActorManager.getCTNode(defender)))
 	end
+	local function setHelper(value)
+		local isOption = OptionsManager.isOption
+		OptionsManager.isOption = function(k, v)
+			if k == "PROMPTDEF" then return v == value end
+			return isOption(k, v)
+		end
+	end
 
 	case("a combatant hidden while its dice are rolling keeps the result with the GM", function()
 		local chat, land = landing()
@@ -368,11 +375,7 @@ do
 	case("a saved roll thrown while a combatant is hidden stays with the GM after a reveal", function()
 		local chat, land = landing()
 		setScope("all")
-		local isOption = OptionsManager.isOption
-		OptionsManager.isOption = function(k, v)
-			if k == "PROMPTDEF" then return v == "off" end
-			return isOption(k, v)
-		end
+		setHelper("off")
 		local public
 		ActionsManagerGURPS4e.outputResultSummary = function(_, _, bPublic) public = bPublic end
 		-- A hotkey starts here, past the check the sheet makes for a hidden roller.
@@ -489,13 +492,8 @@ do
 	case("changing the GM's helper changes which waiting attack a PC's sheet answers", function()
 		landing()
 		setScope("all")
-		local isOption, helper = OptionsManager.isOption, nil
-		OptionsManager.isOption = function(k, v)
-			if k == "PROMPTDEF" then return v == helper end
-			return isOption(k, v)
-		end
 		local function set(value)
-			helper = value
+			setHelper(value)
 			world.helperChanged()
 		end
 		for _,first in ipairs({"prompt", "off"}) do
@@ -544,11 +542,7 @@ do
 	case("the GM's sheet answers for a hidden defender while the helper is off", function()
 		local chat, land = landing()
 		setScope("all")
-		local isOption = OptionsManager.isOption
-		OptionsManager.isOption = function(k, v)
-			if k == "PROMPTDEF" then return v == "off" end
-			return isOption(k, v)
-		end
+		setHelper("off")
 		local finish, results = AttackResolutionManager.finish, {}
 		AttackResolutionManager.finish = function(sPending, roll, answered)
 			table.insert(results, roll and answered and roll.sType or "cancelled")
@@ -573,14 +567,9 @@ do
 	case("a hidden attacker leaves the sheet free to answer a visible one", function()
 		local _, land, getThrow = landing()
 		setScope("all")
-		local isOption, helper = OptionsManager.isOption, nil
-		OptionsManager.isOption = function(k, v)
-			if k == "PROMPTDEF" then return v == helper end
-			return isOption(k, v)
-		end
 		local function waiting() return DB.getChildList(queue.getQueuePath(ActorManager.getCTNode(pc))) end
 		for _,setting in ipairs({"prompt", "off"}) do
-			helper = setting
+			setHelper(setting)
 			for _,hidden in ipairs({foe, other}) do
 				local visible = hidden == foe and other or foe
 				foe.hidden, other.hidden = false, false

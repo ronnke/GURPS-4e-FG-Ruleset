@@ -179,7 +179,6 @@ print("PASS healing previews, recipient modifiers, caps, privacy and host valida
 
 local checks = {}
 ActionsManagerGURPS4e.onInit()
-local effects = EffectManagerGURPS4e
 ActionInjury.isCombatant = function() return false end
 ActionsManager.roll = function(actor, _, r)
 	assert(not r.bPreview)
@@ -247,9 +246,6 @@ WindowManager = {
 	getTopWindow = function() return topClass and {getClass = function() return topClass end} end,
 	getWindowReadOnlyState = function() return locked end,
 	getReadOnlyState = function() return locked end,
-	callSafeControlsSetVisible = function(w, names, visible)
-		for _,name in ipairs(names) do w[name].setVisible(visible) end
-	end,
 }
 local function control()
 	local c = { value = 0, setAnchor = noop, setFocus = noop }

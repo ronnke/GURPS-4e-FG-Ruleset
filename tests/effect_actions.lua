@@ -512,7 +512,7 @@ put(foe, "Curse; @DEF: -1; TAKEDMG: 1 burn on use")
 defend(hero, foe)
 assert(#hits == 1 and hits[1][2] == foe)
 reset()
-local listed = put(hero, "ATK: +2; COST: 1 fp on use; COST(attack): 1 fp on use", {targets={{noderef="other"}}})
+put(hero, "ATK: +2; COST: 1 fp on use; COST(attack): 1 fp on use", {targets={{noderef="other"}}})
 attack(hero, foe)
 check("HP 12 FP 10")
 attack(hero, other)
@@ -1203,14 +1203,15 @@ case("a RANGE condition takes every comparison, and every side as IF and IFT", f
 	end
 end)
 
+local function getDR(check, target)
+	reset()
+	put(hero, "Ward; DR: 3 IFT " .. check)
+	return EffectQueryManagerGURPS4e.getEffectModifier(hero, "DR", {"torso"}, target)
+end
+
 case("FACTION ignores capitals", function()
 	reset()
 	placeTokens({actor=hero, x=0, space=1}, {actor=foe, x=6, space=1})
-	local function getDR(check, target)
-		reset()
-		put(hero, "Ward; DR: 3 IFT " .. check)
-		return EffectQueryManagerGURPS4e.getEffectModifier(hero, "DR", {"torso"}, target)
-	end
 	for _,check in ipairs({"FACTION(foe)", "FACTION(Foe)", "FACTION(ENEMY)", "Foe", "!FACTION(Friend)", "!FACTION(Ally)"}) do
 		assert(getDR(check, foe) == 3 and getDR(check, hero) == 0, check .. " does not tell a foe from a friend")
 	end
@@ -1221,11 +1222,6 @@ case("NAME reads its text as plain text", function()
 	reset()
 	placeTokens({actor=hero, x=0, space=1}, {actor=foe, x=6, space=1})
 	foe.name, other.name = "Half-Orc 2", "Orc"
-	local function getDR(check, target)
-		reset()
-		put(hero, "Ward; DR: 3 IFT " .. check)
-		return EffectQueryManagerGURPS4e.getEffectModifier(hero, "DR", {"torso"}, target)
-	end
 	for _,name in ipairs({"half", "Orc 2", "Half-Orc", "half-orc 2"}) do
 		assert(getDR("NAME(" .. name .. ")", foe) == 3 and getDR("!NAME(" .. name .. ")", foe) == 0, name .. " misses Half-Orc 2")
 		assert(getDR("NAME(" .. name .. ")", other) == 0, name .. " matches Orc")

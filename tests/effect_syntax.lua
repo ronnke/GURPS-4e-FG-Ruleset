@@ -1,7 +1,7 @@
 -- Effect text read by the real query code, with every roll type built by its own action manager.
 Session = { IsHost = true, UserName = "" }
 local function identity(x) return x end
-local nodes, sheetNodes, handlers = {}, {}, {}
+local nodes, sheetNodes = {}, {}
 
 local function record(path, fields, parent)
 	local node = fields or {}
