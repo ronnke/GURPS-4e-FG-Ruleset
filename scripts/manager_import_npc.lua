@@ -696,6 +696,9 @@ local function parseAbility(tBlock, sText)
 end
 
 local function parseAbilities(tBlock, tSection)
+	if _tBlankValues[trimSentence(normalizeSymbols(tSection.sText)):lower()] then
+		return;
+	end
 	local tItems, sSeparator = splitList(trimSentence(tSection.sText));
 	local tUnread = {};
 	for _,sItem in ipairs(tItems) do
