@@ -263,6 +263,15 @@ do
 	DB.setValue(arm, "defaults", "string", "Wrestling")
 	expect(arm, 0)
 	expect(finger, 0)
+	DB.setValue(arm, "type", "string", "DX/A")
+	DB.setValue(arm, "defaults", "string", "Judo")
+	expect(arm, 11)
+	expect(finger, 0)
+	DB.setValue(arm, "type", "string", "Tech/A")
+	expect(arm, 11)
+	expect(finger, 8)
+	DB.setValue(arm, "type", "string", "DX/A")
+	expect(finger, 0)
 	print("PASS a technique known at default gives a default to another technique (B232)")
 end
 

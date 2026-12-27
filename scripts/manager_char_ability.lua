@@ -33,9 +33,9 @@ function onTabletopInit()
 	end
 
 	local tDataFields = {
-		["skilllist"] = { "type", "defaults", "level_adj" },
-		["spelllist"] = { "type", "level_adj" },
-		["powerlist"] = { "type", "defaults", "level_adj" },
+		["skilllist"] = { "defaults", "level_adj" },
+		["spelllist"] = { "level_adj" },
+		["powerlist"] = { "defaults", "level_adj" },
 		["otherlist"] = { "otherlevel", "defaults" },
 	};
 	for sList,tFields in pairs(tDataFields) do
@@ -43,8 +43,8 @@ function onTabletopInit()
 		for _,sField in ipairs(tFields) do
 			DB.addHandler(sListPath .. ".*." .. sField, "onUpdate", CharAbilityManager.onAbilityDataChanged);
 		end
-		for _,sField in ipairs({ "points", "points_adj" }) do
-			DB.addHandler(sListPath .. ".*." .. sField, "onUpdate", CharAbilityManager.onAbilityPointsChanged);
+		for _,sField in ipairs({ "type", "points", "points_adj" }) do
+			DB.addHandler(sListPath .. ".*." .. sField, "onUpdate", CharAbilityManager.onAbilityTrainingChanged);
 		end
 		DB.addHandler(sListPath .. ".*.level", "onUpdate", CharAbilityManager.onAbilityLevelChanged);
 		DB.addHandler(sListPath .. ".*.name", "onUpdate", CharAbilityManager.onAbilityNameChanged);
@@ -62,7 +62,8 @@ function onAbilityDataChanged(nodeField)
 	CharAbilityManager.reconcileAbility(DB.getParent(nodeField));
 end
 
-function onAbilityPointsChanged(nodeField)
+-- The type and points also decide whether anything can default to the ability
+function onAbilityTrainingChanged(nodeField)
 	local nodeAbility = DB.getParent(nodeField);
 	CharAbilityManager.reconcileAbility(nodeAbility);
 	CharAbilityManager.reconcileDependentAbilities(nodeAbility);
