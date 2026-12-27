@@ -54,7 +54,7 @@ local _tDoubleBluntTraumaPoints = { cr = 5, cut = 5, imp = 5, ["pi-"] = 5, pi = 
 local _tNoSkullOrEye = { tox = true, fat = true };
 local _tNoLocation = { fat = true };
 local _tNoHeadOrVitals = { Homogeneous = true, Diffuse = true };
-local _tHardenedStep = { [0] = 100, [100] = 10, [10] = 5, [5] = 3, [3] = 2, [2] = 1 };
+local _tHardenedSteps = { 100, 10, 5, 3, 2, 1 };
 local _tCrippleDivisor = { Arm = 2, Leg = 2, Hand = 3, Foot = 3 };
 local _tHeadAndVitals = { Skull = true, Face = true, Eye = true, ["Eye Only"] = true, Vitals = true };
 local _tKnockdownModifier = { Skull = -10, Eye = -10, Face = -5, Vitals = -5, ["Eye Only"] = -5, Groin = -5 };
@@ -100,9 +100,18 @@ function getWoundModifier(sDamageType, sHitLocation, sInjuryTolerance)
 	return tByTolerance and tByTolerance[sInjuryTolerance] or 1;
 end
 
+local function getHardenedStep(nDivisor)
+	for _,nStep in ipairs(_tHardenedSteps) do
+		if (nDivisor == 0) or (nDivisor > nStep) then
+			return nStep;
+		end
+	end
+	return nDivisor;
+end
+
 local function applyHardened(nDivisor, sHardened)
 	for _ = 1, tonumber(sHardened) or 0 do
-		nDivisor = _tHardenedStep[nDivisor] or nDivisor;
+		nDivisor = getHardenedStep(nDivisor);
 	end
 	return nDivisor;
 end

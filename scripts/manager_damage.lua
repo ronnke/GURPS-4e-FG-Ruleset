@@ -73,25 +73,22 @@ local function takeFragmentation(s)
 	return StringManager.trim(s:sub(1, nStart - 1) .. s:sub(nEnd + 1)), StringManager.trim(s:sub(nStart + 1, nEnd - 1));
 end
 
+function getArmorDivisor(sBracket)
+	local nDivisor = tonumber(sBracket:match("^%(([%d%.]+)%)$")) or 0;
+	return (nDivisor > 0) and nDivisor or DataCommon.tArmorDivisors[sBracket];
+end
+
 local function takeArmorDivisor(s)
-	local nStart, nEnd;
-	local nFrom = 1;
-	while true do
-		local nTokenStart, nTokenEnd = s:find("%b()", nFrom);
-		if not nTokenStart then
-			break;
+	local nStart, nEnd = s:find("%b()");
+	while nStart do
+		local nDivisor = DamageManager.getArmorDivisor(s:sub(nStart, nEnd));
+		if nDivisor then
+			local sDisplay = (nDivisor == 0) and "(∞)" or string.format("(%g)", nDivisor);
+			return StringManager.trim(s:sub(1, nStart - 1) .. " " .. s:sub(nEnd + 1)), nDivisor, sDisplay;
 		end
-		if DataCommon.tArmorDivisors[s:sub(nTokenStart, nTokenEnd)] then
-			nStart, nEnd = nTokenStart, nTokenEnd;
-		end
-		nFrom = nTokenEnd + 1;
+		nStart, nEnd = s:find("%b()", nEnd + 1);
 	end
-	if not nStart then
-		return s, nil, nil;
-	end
-	local nDivisor = DataCommon.tArmorDivisors[s:sub(nStart, nEnd)];
-	local sDisplay = (nDivisor == 0) and "(∞)" or string.format("(%g)", nDivisor);
-	return StringManager.trim(s:sub(1, nStart - 1) .. " " .. s:sub(nEnd + 1)), nDivisor, sDisplay;
+	return s, nil, nil;
 end
 
 local function splitCompactToken(sToken)

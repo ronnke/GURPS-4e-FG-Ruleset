@@ -499,6 +499,7 @@ print("PASS wrapped columns, split words, shared stats, weapon choices and remar
 
 for _,case in ipairs({
 	{"2d+1(2) impaling. Reach 1, 2*.", {damage="2d+1(2) imp", reach="1, 2*", notes=""}},
+	{"2d+1(4) impaling. Reach 1.", {damage="2d+1(4) imp", reach="1", notes=""}},
 	{"1d – 1 large piercing damage. Reach C-1.", {damage="1d-1 pi+", reach="C-1", notes=""}},
 	{"1d cutting plus 2d toxic follow-up. Reach C, 2 attacks per turn.", {damage="1d cut, 2d tox", reach="C", notes="follow-up. 2 attacks per turn."}},
 	{"No damage, but grapples the target. Reach C.", {damage="", reach="C", notes="No damage, but grapples the target."}},

@@ -486,7 +486,7 @@ local function takeDamage(s)
 		end
 	end
 	local sDivisor, sAfterDivisor = sRest:match("^(%b())%s*(.*)$");
-	if sDivisor and DataCommon.tArmorDivisors[sDivisor] then
+	if sDivisor and DamageManager.getArmorDivisor(sDivisor) then
 		sDamage, sRest = sDamage .. sDivisor, sAfterDivisor;
 	end
 

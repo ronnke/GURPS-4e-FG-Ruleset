@@ -206,6 +206,26 @@ case("a multiplier applies to the whole roll, with or without spaces", function(
 	end
 end)
 
+case("any positive armor divisor divides DR, and Hardened moves it to the next step (B47, B378)", function()
+	for _,row in ipairs({
+		{"1d+2(4) pi", "1d+2", 4}, {"1d+2(1.5) pi", "1d+2", 1.5}, {"3d(0.25) burn", "3d", 0.25}, {"1d+2(4) cr", "1d+2", 4}, {"1d(inf) cut", "1d", 0},
+	}) do
+		local _, data = DamageManager.parseDamageString(row[1])
+		assert(data.sDamage == row[2] and data.nDivisor == row[3], row[1] .. " rolls " .. data.sDamage)
+	end
+	for _,text in ipairs({"1d(0) cut", "1d(x2) cut", "1d(1.2.3) cut"}) do
+		assert(not select(2, DamageManager.parseDamageString(text)).nDivisor, text)
+	end
+	-- Divisor, levels of Hardened, resulting divisor
+	for _,row in ipairs({
+		{0, 1, 100}, {100, 1, 10}, {10, 1, 5}, {5, 1, 3}, {3, 1, 2}, {2, 1, 1}, {0, 6, 1}, {1, 2, 1}, {0.5, 1, 0.5},
+		{4, 1, 3}, {1.5, 1, 1}, {50, 1, 10}, {200, 2, 10}, {0.25, 1, 0.25},
+	}) do
+		local result = calculate({nDivisor=row[1], sHardened=tostring(row[2]), sDamageType="cut"})
+		assert(result.nDivisor == row[3], string.format("(%g) at Hardened %d gave (%g)", row[1], row[2], result.nDivisor))
+	end
+end)
+
 print("PASS location knockdown penalties apply only to major wounds")
 
 case("toxic and fatigue damage treat the skull and eyes like the torso (B398-399)", function()

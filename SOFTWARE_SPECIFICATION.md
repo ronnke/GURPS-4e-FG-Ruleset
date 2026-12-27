@@ -66,7 +66,7 @@ The GM can also turn these on. Both are off by default.
 ### Damage and injury (B104, B111, B161, B325, B378–381, B398–400, B47)
 
 - Damage has a minimum of 1, or 0 for crushing.
-- The armor divisor divides DR and rounds down. A divisor below 1 multiplies DR and treats DR 0 as 1. Each level of Hardened reduces the divisor by one step.
+- The armor divisor divides DR and rounds down. A divisor below 1 multiplies DR and treats DR 0 as 1. Each level of Hardened reduces the divisor by one step (B47), and a divisor between two steps drops to the lower one.
 - Damage that penetrates DR is multiplied by any Vulnerability, then by the wounding modifier for its type, the hit location and any Injury Tolerance, and rounded once at the end, down by default. Any penetrating damage causes at least 1 injury. Damage Reduction then divides the injury, rounding up (B325).
 - Armor with `*` after its DR is flexible. When it stops a hit completely, the target takes blunt trauma: 1 HP for each full 5 points of crushing damage stopped, or 10 points of cutting, impaling or piercing. No wounding multiplier or vulnerability applies.
 - Double Blunt Trauma (`dbt`, B104) makes that 5 points for cutting, impaling and piercing, and gives burning and corrosion 1 HP for each full 10 points. No Blunt Trauma (`nbt`, B111) causes none.
