@@ -3685,6 +3685,27 @@ assert(fatigue == 0 and pool.resource_level == 7)
 idle()
 print("PASS secret sequences keep every linked roll secret")
 
+do
+	local isOption = OptionsManager.isOption
+	local action = node(pc.path .. ".combat.actionlist.id-potion", {name="Potion", parent=pc, gurpsactions={
+		{path="id-1", type="gain", expression="1 HP", seqtarget="self"},
+		{path="id-2", type="gain", expression="2 HP", seqtarget="self"}}})
+	for _,case in ipairs({{"the GM", false, true}, {"a player with the dice tower on", true, true}, {"a player with the dice tower off", false, false}}) do
+		OptionsManager.isOption = function(k, v) return case[2] and k == "TBOX" and v == "on" end
+		if case[1] ~= "the GM" then Session.IsHost, Session.UserName = false, "Pat" end
+		seq.start(action)
+		Session.IsHost, Session.UserName = true, "GM"
+		flush()
+		for _ = 1,2 do
+			assert((step("gain", pc).roll.bSecret or false) == case[3], "wrong privacy when Ctrl is held by " .. case[1])
+			flush()
+		end
+		idle()
+	end
+	OptionsManager.isOption = isOption
+	print("PASS a player's Ctrl hides a sequence without an opening roll only while the dice tower is on")
+end
+
 Input.isControlPressed = no
 a.owner = nil
 local damage = {path = "id-0", type = "damage", expression = "1d burn", condition = "success"}

@@ -674,7 +674,7 @@ local function beginUse(tAction, rSource, rRoll, bSkipCheck, rTarget)
 		warn("target");
 		return;
 	end
-	rRoll = rRoll or { bSecret = Input.isControlPressed() };
+	rRoll = rRoll or { bSecret = Input.isControlPressed() and (Session.IsHost or ActionsManagerGURPS4e.isTowerRequested()) };
 	rRoll.sGurpsSettings = getSettings(tAction, rSource);
 	if Session.IsHost then
 		rRoll.nGurpsRollCap = getOpeningCap(tAction, rSource, tPaths[1]);
