@@ -927,7 +927,7 @@ local function validateUse(tUse, msg, rSource, node)
 		return;
 	end
 	local tTargets = resolveTargets(tUse);
-	if tUse.sTargets ~= "" and #tTargets == 0 then
+	if tUse.sTargets ~= "" and #tTargets == 0 and tUse.sTargetMode ~= "mixed" then
 		warn("target");
 		return;
 	end
@@ -941,7 +941,7 @@ local function dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bPriva
 		warn("changed");
 		return;
 	end
-	if tUse.sTargets == "" and tUse.sTargetMode == "mixed" then
+	if #tTargets == 0 and tUse.sTargetMode == "mixed" then
 		local bHasSelf = false;
 		for i = #tRows, 1, -1 do
 			local nodeStep = tRows[i];

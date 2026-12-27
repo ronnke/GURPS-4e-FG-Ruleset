@@ -4975,6 +4975,21 @@ do
 	assert(step("effect",pc).targets[1] == pc and pool.resource_level == 7)
 	flush()
 	idle()
+	targets = {b}
+	pressRun(action)
+	targets = {}
+	CombatManager.onDeleteCombatantEvent(b)
+	records[b.path] = nil
+	CombatManager.onPostDeleteCombatantEvent()
+	step("ability", pc, 8)
+	flush()
+	assert(#thrown > 0, "removing the only target during the opening roll also dropped the Self steps")
+	assert(step("gain",pc).targets[1] == pc)
+	flush()
+	assert(step("effect",pc).targets[1] == pc)
+	flush()
+	idle()
+	node(b.path, b)
 	restore.condition, focus.condition = "failure", "failure"
 	pressRun(action)
 	step("ability", pc, 8)
