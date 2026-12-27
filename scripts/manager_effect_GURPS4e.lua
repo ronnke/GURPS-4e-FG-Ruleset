@@ -149,7 +149,7 @@ function getConditionEffect(sCondition)
 	end
 	return {
 		sName = sName,
-		nDuration = tPreset.nDuration or 0,
+		nDuration = 0,
 		sExpiration = tPreset.sExpiration or "",
 		sApply = tPreset.sApply or "",
 		sInitSource = "target",
@@ -260,7 +260,6 @@ end
 --
 
 function registerConditionGroups()
-	_tConditionGroups = {};
 	for sGroup,tConditions in pairs(DataCommon.conditiongroups) do
 		for _,sCondition in ipairs(tConditions) do
 			local tPreset = DataCommon.conditionpresets[sCondition] or {};
@@ -340,8 +339,6 @@ end
 
 local function registerConditions()
 	local tConditions = {};
-	_tConditionNames = {};
-	_tConditionButtons = {};
 	local function addCondition(s, bNoButton)
 		local sLower = s:lower();
 		if (sLower ~= "") and not _tConditionNames[sLower] then
@@ -494,16 +491,11 @@ function registerEffectQueries()
 end
 
 function onConditionCheck(rActor, sCheck, ...)
-	local sLower = StringManager.trim(sCheck or ""):lower();
-	if EffectQueryManager.onConditionCheck(rActor, _tConditionNames[sLower] or sCheck, ...) then
+	if EffectQueryManager.onConditionCheck(rActor, EffectManagerGURPS4e.getConditionName(sCheck), ...) then
 		return true;
 	end
-	for _,s in ipairs(EffectQueryManagerGURPS4e.getHealthStatusNames()) do
-		if s:lower() == sLower then
-			return EffectQueryManagerGURPS4e.onStatusCheck(rActor, sCheck);
-		end
-	end
-	return false;
+	return StringManager.contains(EffectQueryManagerGURPS4e.getHealthStatusNames(), StringManager.trim(sCheck or ""), true) and
+			EffectQueryManagerGURPS4e.onStatusCheck(rActor, sCheck);
 end
 
 function hasConditionButton(s)

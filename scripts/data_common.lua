@@ -337,9 +337,9 @@ DX_IQ_PENALTY = "CHECK(dx,iq,will,per,ability,!resistance,!recovery): ";
 INCAPACITATED = "SKIPTURN; MOVE: =0; ATK: disabled; DEF: disabled";
 
 conditionpresets = {
-	["Physical Stun"] = { nDuration = 0, sExpiration = "incend", sTags = "SKIPTURN; DEF: -4" },
-	["Mental Stun"] = { nDuration = 0, sExpiration = "incend", sTags = "SKIPTURN; DEF: -4 IF !Physical Stun" },
-	["Mental Stun (Will)"] = { sEffectName = "Mental Stun", nDuration = 0, sExpiration = "incend", sTags = "RECOVER: Will; SKIPTURN; DEF: -4 IF !Physical Stun" },
+	["Physical Stun"] = { sExpiration = "incend", sTags = "SKIPTURN; DEF: -4" },
+	["Mental Stun"] = { sExpiration = "incend", sTags = "SKIPTURN; DEF: -4 IF !Physical Stun" },
+	["Mental Stun (Will)"] = { sEffectName = "Mental Stun", sExpiration = "incend", sTags = "RECOVER: Will; SKIPTURN; DEF: -4 IF !Physical Stun" },
 	["Consciousness Roll"] = { sApply = "action", bNoButton = true },
 	["Unconscious"] = { sTags = INCAPACITATED },
 	["Mortally Wounded"] = { sTags = INCAPACITATED },
@@ -356,11 +356,11 @@ conditionpresets = {
 	["Tipsy"] = { sTags = DX_IQ_PENALTY .. "-1" },
 	["Drunk"] = { sTags = DX_IQ_PENALTY .. "-2" },
 	["Nauseated"] = { sTags = "CHECK(!defense): -2; DEF: -1" },
-	["On Fire"] = { nDuration = 0, sExpiration = "incend", sTags = "TAKEDMG: 1d-1 burn on turn; CHECK(dx): -3" },
-	["On Fire (Partial)"] = { nDuration = 0, sExpiration = "incend", sTags = "TAKEDMG: 1d-4 burn on turn; CHECK(dx): -2" },
-	["Shock"] = { nDuration = 0, sExpiration = "endnext", sTags = DX_IQ_PENALTY .. "-1; STACK" },
-	["Spell On"] = { nDuration = 0, sExpiration = "incend", sTags = "SPELL: -1; STACK" },
-	["Surprised"] = { nDuration = 0, sExpiration = "incend" },
+	["On Fire"] = { sExpiration = "incend", sTags = "TAKEDMG: 1d-1 burn on turn; CHECK(dx): -3" },
+	["On Fire (Partial)"] = { sExpiration = "incend", sTags = "TAKEDMG: 1d-4 burn on turn; CHECK(dx): -2" },
+	["Shock"] = { sExpiration = "endnext", sTags = DX_IQ_PENALTY .. "-1; STACK" },
+	["Spell On"] = { sExpiration = "incend", sTags = "SPELL: -1; STACK" },
+	["Surprised"] = { sExpiration = "incend" },
 	-- Names of effects in the GURPS 4e Effects module
 	["Deceptive Attack"] = { bNoButton = true },
 	["Extra Effort (Feverish Defense)"] = { bNoButton = true },
