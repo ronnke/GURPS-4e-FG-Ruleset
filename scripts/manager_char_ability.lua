@@ -276,39 +276,10 @@ function splitAbilityModifier(sExpression)
 	return sTrimmed, nil;
 end
 
-local function parseAbilityExpression(sExpression)
-	if (sExpression or "") == "" then
-		return nil;
-	end
-
-	local tAbility = {};
-	local sRemainder;
-	sRemainder, tAbility.modifier = CharAbilityManager.splitAbilityModifier(sExpression);
-	tAbility.name = sRemainder;
-
-	local sBefore, sSpecialty = sRemainder:match("(.+)%((.+)%)$");
-	if sSpecialty then
-		tAbility.specialty = sSpecialty;
-		sRemainder = StringManager.trim(sBefore);
-	end
-
-	local sTechLevel;
-	sBefore, sTechLevel = sRemainder:match("(.+)%/TL(.*)$");
-	if sTechLevel then
-		tAbility.tl = sTechLevel;
-		sRemainder = StringManager.trim(sBefore);
-	end
-
-	if sRemainder == "" then
-		return tAbility;
-	end
-
-	tAbility.wild = (sRemainder:sub(-1) == "!");
-	if tAbility.wild then
-		sRemainder = sRemainder:sub(1, -2);
-	end
-	tAbility.root_name = sRemainder;
-	return tAbility;
+-- A wildcard skill has a ! before any tech level and specialty
+local function isWildcard(sName)
+	local sBaseName = CharAbilityManager.splitAbilityModifier(sName):gsub("%s*%(.+%)$", ""):gsub("%s*/TL.*$", "");
+	return sBaseName:sub(-1) == "!";
 end
 
 function parseAbilityDefaultNames(sDefaults)
@@ -535,14 +506,13 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 		return nil;
 	end
 	local tType = CharAbilityManager.getBasisAndDiffFromType(sType);
-	local tName = parseAbilityExpression(sName);
-	if not tType or not tName then
+	if not tType or (sName == "") then
 		return nil;
 	end
 
 	local rActor = ActorManager.resolveActor(nodeChar);
 	local bTechnique = (tType.basis == TECHNIQUE_BASIS);
-	local nDefault, sDefaultBasis = CharAbilityManager.getBestDefault(rActor, tName.name, sDefaults, bTechnique);
+	local nDefault, sDefaultBasis = CharAbilityManager.getBestDefault(rActor, sName, sDefaults, bTechnique);
 	local nLevel, sRelative, bUsesDefault = nLevelAdj, "", false;
 	if bTechnique then
 		if nDefault > 0 then
@@ -551,7 +521,7 @@ function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevel
 		end
 	else
 		local tBaseStat = ActorManagerGURPS4e.getStat(rActor, tType.basis);
-		if tBaseStat and not tName.wild then
+		if tBaseStat and not isWildcard(sName) then
 			nLevel, sRelative, bUsesDefault = getSkillLevel(tType, tBaseStat.level, nPoints, nDefault, nLevelAdj);
 		elseif tBaseStat and (tBaseStat.statType == "attribute") then
 			nLevel, sRelative = getWildcardLevel(tType.basis, tBaseStat.level, nPoints, nLevelAdj);
@@ -566,8 +536,7 @@ end
 --
 
 local function getNewAbilityPoints(sName)
-	local tName = parseAbilityExpression(sName);
-	return tName and tName.wild and MIN_WILDCARD_POINTS or DEFAULT_NEW_ABILITY_POINTS;
+	return isWildcard(sName) and MIN_WILDCARD_POINTS or DEFAULT_NEW_ABILITY_POINTS;
 end
 
 local function createAbility(nodeChar, sList, nodeAbility)

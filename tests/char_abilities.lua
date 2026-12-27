@@ -531,9 +531,11 @@ end
 
 do
 	local npc = actor("npc.id-2", 12)
-	assert(CharAbilityManager.addAbility(npc, record(DB.createChild(resolve("ability", nil, true)),
-		{ name = "Sword!", type = "Skill", skilltype = "DX/VH" })))
-	expect(DB.getChildList(npc, "abilities.abilitieslist")[1], 9)
+	for i,name in ipairs({ "Sword!", "Gun!/TL8", "Fist! (Karate)", "Drive!/TL8 (Any)" }) do
+		assert(CharAbilityManager.addAbility(npc, record(DB.createChild(resolve("ability", nil, true)),
+			{ name = name, type = "Skill", skilltype = "DX/VH" })))
+		expect(DB.getChildList(npc, "abilities.abilitieslist")[i], 9)
+	end
 
 	local tall = actor("npc.id-3", 22)
 	assert(CharCombatManager.getWeaponSkillLevel(tall, "DX-5") == 15)
