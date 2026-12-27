@@ -452,7 +452,7 @@ Mental Stun; RECOVER: Will; SKIPTURN; DEF: -4 IF !Physical Stun
 | `IFT: FACTION(foe)` | CT faction. Use `friend`, `neutral` or `foe`. In an `IFT` check, use `ally` or `enemy` for a comparison with the bearer. |
 | `IFT: NAME(Guard)` | The CT name contains “Guard”, ignoring case. |
 | `IFT: RANGE(2)` | The centres of the tokens are at most 2 map distance units apart in a straight line, including any difference in height. Both tokens must be on a map with a measurable distance. Use a whole number. `RANGE(>5)` means more than 5, and `>=`, `<` and `=` also work. |
-| `IF: RANGE(1,enemy)` | At least one enemy of the bearer is within 1 map distance unit. Use `friend`, `neutral`, `foe`, `ally` or `enemy` in lower case. With `IFT`, the distance and sides are measured from the other participant. `>` and the other signs have no effect in this form. |
+| `IF: RANGE(1,enemy)` | At least one enemy of the bearer is within 1 map distance unit. Use `friend`, `neutral`, `foe`, `ally` or `enemy`. With `IFT`, the distance and sides are measured from the other participant. `>` and the other signs have no effect in this form. |
 
 Join checks with `AND` and `OR`, with spaces around them, and put `!` before a check to reverse it. `AND` is evaluated first. For example, `IFT: Prone OR Supine` matches either posture. To choose between alternatives, use `ELSEIF:` for another bearer check, `ELSEIFT:` for another check of the other participant, or `ELSE` for the fallback. Only the first matching branch applies.
 

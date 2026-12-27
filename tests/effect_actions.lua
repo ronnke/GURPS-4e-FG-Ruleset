@@ -1064,6 +1064,21 @@ case("range to a large token is measured from its centre for pointers, attacks a
 	local function check(text, target) return EffectQueryManager.getConditionalCheck("RANGE")(hero, text, {rCondTarget=target}) end
 	assert(not check("5", foe) and check("6", foe) and check("=6", foe) and check(">5", foe))
 	assert(not check("5,foe") and check("6,foe") and not check("6,friend"))
+	assert(check("6,Foe") and check("6,Enemy") and check("6,!Friend") and not check("6,Friend"), "RANGE reads a faction with a capital as a name")
+end)
+
+case("FACTION ignores capitals", function()
+	reset()
+	placeTokens({actor=hero, x=0, space=1}, {actor=foe, x=6, space=1})
+	local function getDR(check, target)
+		reset()
+		put(hero, "Ward; DR: 3 IFT " .. check)
+		return EffectQueryManagerGURPS4e.getEffectModifier(hero, "DR", {"torso"}, target)
+	end
+	for _,check in ipairs({"FACTION(foe)", "FACTION(Foe)", "FACTION(ENEMY)", "Foe", "!FACTION(Friend)", "!FACTION(Ally)"}) do
+		assert(getDR(check, foe) == 3 and getDR(check, hero) == 0, check .. " does not tell a foe from a friend")
+	end
+	assert(EffectQueryManager.checkConditionParse("Neutral") == "FACTION", "the factions are no longer known without the word FACTION")
 end)
 
 case("range between heights uses the straight distance, and range penalties follow B407", function()

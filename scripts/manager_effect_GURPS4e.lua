@@ -406,6 +406,13 @@ local function extendConditionParse()
 	end;
 end
 
+-- CoreRPG finds friend, foe and neutral only in lower case
+local function registerFactionCheck()
+	EffectManager.setConditionalCheck("FACTION", function(rActor, sCheck, ...)
+		return EffectQueryManager.onFactionCheck(rActor, sCheck:lower(), ...);
+	end, EffectQueryManager.getConditionalCheckDescriptors("FACTION"));
+end
+
 -- Extends EffectQueryManager.onRangeCheckTargetMatch
 -- The client finds nearby tokens without their height, so measure each one again.
 local function extendRangeCheck()
@@ -416,7 +423,8 @@ local function extendRangeCheck()
 	end;
 	EffectManager.setConditionalCheck("RANGE", function(rActor, sCheck, tCheckData)
 		local nOuterRange = nRange;
-		nRange = tonumber((sCheck or ""):match("%d+"));
+		sCheck = (sCheck or ""):lower();
+		nRange = tonumber(sCheck:match("%d+"));
 		local bResult = EffectQueryManager.onRangeCheck(rActor, sCheck, tCheckData);
 		nRange = nOuterRange;
 		return bResult;
@@ -456,6 +464,7 @@ function registerEffectQueries()
 	EffectManager.registerBasicConditionals();
 	registerConditions();
 	registerStatusChecks();
+	registerFactionCheck();
 	EffectManager.setConditionalCheck("HP", EffectQueryManagerGURPS4e.onHitPointsCheck, {});
 	extendConditionParse();
 	extendRangeCheck();
