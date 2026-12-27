@@ -136,7 +136,8 @@ end
 -- Fantasy Grounds services
 --
 
-local options = {}
+-- Injury rolls are automated, so that damage and turns run their checks too.
+local options = {[ActionInjury.OPTION_SCOPE] = ActionInjury.SCOPE_ALL}
 Session = {IsHost = true, RulesetName = "GURPS", UserName = "GM"}
 Module = {addEventHandler = function() end}
 Interface = {
@@ -1029,7 +1030,6 @@ end)
 case("an injury causes Shock, a death roll at each multiple of HP below zero, then death and destruction", function()
 	local _, _, orc = newParty()
 	local rolls
-	options[ActionInjury.OPTION_SCOPE] = ActionInjury.SCOPE_ALL
 	ActionInjury.request = function(_, kind, modifier) table.insert(rolls, kind .. modifier) end
 	for _,case in ipairs({
 		-- B419: injury, HP left of 14, death rolls at no modifier, conditions
