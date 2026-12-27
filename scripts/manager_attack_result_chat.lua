@@ -71,8 +71,7 @@ local function resultText(t)
 end
 
 local function report(t)
-	if not Session.IsHost or not AttackResolutionManager.isEnabled()
-			or t.sOutcome == "cancelled" or t.sOutcome == "unreported" then
+	if t.sOutcome == "cancelled" or t.sOutcome == "unreported" then
 		return;
 	end
 	local rAttacker = ActorManager.resolveActor(t.sAttacker);

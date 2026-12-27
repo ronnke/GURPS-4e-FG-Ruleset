@@ -607,9 +607,6 @@ local function withdrawOffer(nodePending)
 end
 
 function performPending(nodePending, sDefense, sModePath)
-	if not Session.IsHost or not nodePending then
-		return;
-	end
 	local sPending = DB.getPath(nodePending);
 	if _tRolling[sPending] then
 		return;
@@ -631,20 +628,18 @@ function performPending(nodePending, sDefense, sModePath)
 end
 
 function cancelPendingRoll(sPending)
-	if Session.IsHost and sPending then
+	if sPending then
 		_tRolling[sPending] = nil;
 	end
 end
 
 local function closePending(nodePending, rRoll, bAnswered)
-	if Session.IsHost and nodePending then
-		local sPending = DB.getPath(nodePending);
-		withdrawOffer(nodePending);
-		DefenseQueueManager.cancelPendingRoll(sPending);
-		DB.deleteNode(DefenseQueueManager.getSheetAttackPath(DB.getValue(nodePending, "defender", ""), DB.getName(nodePending)));
-		DB.deleteNode(nodePending);
-		AttackResolutionManager.finish(sPending, rRoll, bAnswered);
-	end
+	local sPending = DB.getPath(nodePending);
+	withdrawOffer(nodePending);
+	DefenseQueueManager.cancelPendingRoll(sPending);
+	DB.deleteNode(DefenseQueueManager.getSheetAttackPath(DB.getValue(nodePending, "defender", ""), DB.getName(nodePending)));
+	DB.deleteNode(nodePending);
+	AttackResolutionManager.finish(sPending, rRoll, bAnswered);
 end
 
 function removePending(nodePending)
@@ -665,7 +660,7 @@ function closeHiddenAttacks()
 end
 
 function markUndefended(nodePending)
-	if nodePending and not _tRolling[DB.getPath(nodePending)] then
+	if not _tRolling[DB.getPath(nodePending)] then
 		closePending(nodePending, { bUndefended = true }, true);
 	end
 end
@@ -727,9 +722,6 @@ local function submitPlayerDefense(rSource, rRoll)
 end
 
 function onPlayerDefenseResult(nodeAnswer)
-	if not Session.IsHost then
-		return;
-	end
 	local sData = DB.getValue(nodeAnswer, "");
 	if sData == "" then
 		return;
@@ -770,9 +762,6 @@ function onPlayerDefenseResult(nodeAnswer)
 end
 
 function onDefenseResult(rSource, rRoll)
-	if rRoll.bPreview then
-		return;
-	end
 	if rRoll.sDefenseAttack then
 		if Session.IsHost then
 			finishSheetDefense(ActorManager.getCTNode(rSource), rRoll.sDefenseAttack, rRoll);

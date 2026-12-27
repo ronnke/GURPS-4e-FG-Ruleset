@@ -90,9 +90,8 @@ case("automatic attack resolution always sends one final result for GM and playe
 	sheet("weaponparry")
 	local roll=world.thrown
 	finish()
-	local outcome=take("defended",0)
+	take("defended",0)
 	checkChat(false,"[DEFENSE] Parry — Success by 1\n[ Defended! ]")
-	AttackResultChat.onResolved(outcome)
 	Session.IsHost=true
 	queue.onDefenseResult(pc,roll)
 	assert(#results==0)

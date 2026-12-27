@@ -66,20 +66,13 @@ local function getParrySkill(nodeMode)
 	return sSkill;
 end
 
-local function getWeaponParryScore(nodeMode)
-	local nParry, sFlags = ActionDefense.getParryTarget(DB.getValue(nodeMode, "parry", ""), DB.getValue(nodeMode, "level", 0));
-	if nParry then
-		return tostring(nParry) .. sFlags, sFlags;
-	end
-end
-
 function getWeaponParryRoll(nodeMode, sWeapon)
-	local sScore, sFlags = getWeaponParryScore(nodeMode);
-	if not sScore then
+	local nParry, sFlags = ActionDefense.getParryTarget(DB.getValue(nodeMode, "parry", ""), DB.getValue(nodeMode, "level", 0));
+	if not nParry then
 		return;
 	end
 	local sMode = DB.getValue(nodeMode, "name", "");
-	local rRoll = buildRoll("parry", sMode, sScore, sWeapon or DB.getValue(DB.getChild(nodeMode, "..."), "name", ""), sMode);
+	local rRoll = buildRoll("parry", sMode, nParry .. sFlags, sWeapon or DB.getValue(DB.getChild(nodeMode, "..."), "name", ""), sMode);
 	rRoll.sParryFlags = sFlags;
 	rRoll.sSkill = getParrySkill(nodeMode);
 	return rRoll;

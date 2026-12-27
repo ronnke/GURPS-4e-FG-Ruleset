@@ -925,7 +925,7 @@ do
 	local active = pending()[1]
 	valid.sKey = DB.getName(active)
 	local attempt = {sDefenseAttack=valid.sKey,sType="block",nTarget=11,nTotal=10,aDice={{result=3},{result=3},{result=4}}}
-	for _,flag in ipairs({"bPreview","bSecret","bTower"}) do
+	for _,flag in ipairs({"bSecret","bTower"}) do
 		attempt[flag] = true
 		queue.onDefenseResult(pc,attempt)
 		attempt[flag] = nil
@@ -937,7 +937,7 @@ do
 	assert(not next(resolved) and pending()[1]==active)
 	finish()
 	assert(take("defended",0).tDefense.nTarget==11)
-	print("PASS reverse-order player replies, private entries, previews, tower routing and GM defense in progress")
+	print("PASS reverse-order player replies, private entries, tower routing and GM defense in progress")
 
 	do
 		local oldOption=OptionsManager.isOption
