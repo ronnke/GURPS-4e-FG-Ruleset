@@ -48,10 +48,5 @@
 		</sheetdata>
 	</windowclass>
 
-	<windowclass name="char_reactionmodifier" copy="common_listitem_modifier">
-		<sheetdata>
-			<string_listitem_center name="name">
-			</string_listitem_center>
-		</sheetdata>
-	</windowclass>
+	<windowclass name="char_reactionmodifier" copy="common_listitem_modifier" />
 </root>
