@@ -90,8 +90,7 @@ function getWeaponSkillLevel(nodeActor, sSkill, tStats)
 			end
 		end
 		if tStat and tStat.level then
-			local bAttributeDefault = nMod and (tStat.statType == "attribute");
-			local nLevel = (bAttributeDefault and math.min(tStat.level, CharAbilityManager.ATTRIBUTE_DEFAULT_MAX) or tStat.level) + (nMod or 0);
+			local nLevel = nMod and CharAbilityManager.getDefaultLevel(tStat, nMod, ActorManager.isPC(nodeActor)) or tStat.level;
 			if not nBest or (nLevel > nBest) then
 				nBest, sBest, tBest = nLevel, sName, tStat;
 			end
@@ -106,12 +105,13 @@ function getModeAttribute(nodeMode)
 	return CharAbilityManager.getStatAttribute(tStat) or DEFAULT_ATTACK_ATTRIBUTE;
 end
 
-local function modeNamesSkill(sModeSkill, sName)
+local function modeNamesSkill(sModeSkill, sName, bAsDefault)
 	if ((sModeSkill or "") == "") or ((sName or "") == "") then
 		return false;
 	end
 	for _,sAlternative in ipairs(StringManager.split(sModeSkill, ",", true)) do
-		if CharAbilityManager.splitAbilityModifier(sAlternative) == sName then
+		local sAlternativeName, nMod = CharAbilityManager.splitAbilityModifier(sAlternative);
+		if (sAlternativeName == sName) and (nMod or not bAsDefault) then
 			return true;
 		end
 	end
@@ -131,6 +131,16 @@ function updateWeaponLevels(nodeActor, sSkill, sOldSkill)
 	forEachWeaponMode(nodeActor, function(nodeMode)
 		local sModeSkill = DB.getValue(nodeMode, "skill", "");
 		if modeNamesSkill(sModeSkill, sSkill) or modeNamesSkill(sModeSkill, sOldSkill) then
+			updateModeLevel(nodeMode, nodeActor, tStats);
+		end
+	end);
+end
+
+-- Points and types decide whether weapons can default to the skill, even when its level stays the same
+function updateWeaponDefaults(nodeActor, sSkill)
+	local tStats = {};
+	forEachWeaponMode(nodeActor, function(nodeMode)
+		if modeNamesSkill(DB.getValue(nodeMode, "skill", ""), sSkill, true) then
 			updateModeLevel(nodeMode, nodeActor, tStats);
 		end
 	end);

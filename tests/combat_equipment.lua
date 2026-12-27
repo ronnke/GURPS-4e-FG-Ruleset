@@ -634,7 +634,7 @@ print("PASS pending parries follow equipment changes and reject stale selections
 do
 	pc.sType = "charsheet"
 	local skill = DB.createChild(pc, "abilities.skilllist.id-001")
-	skill.name, skill.level = "Spear", 14
+	skill.name, skill.level, skill.points = "Spear", 14, 4
 	local field = DB.createChild(skill, "level")
 	local meleeMode = DB.createChild(pc, "combat.meleecombatlist.spear.meleemodelist.thrust")
 	local rangedMode = DB.createChild(pc, "combat.rangedcombatlist.spear.rangedmodelist.throw")
@@ -648,7 +648,7 @@ do
 	assert(meleeMode.level == 14 and rangedMode.level == 12)
 	assert(reads.Spear == 1 and reads.Throwing == 1, "repeated skill scans across weapon modes")
 	local throwing = DB.createChild(pc, "abilities.skilllist.id-002")
-	throwing.name, throwing.level, skill.level, reads = "Throwing", 13, 15, {}
+	throwing.name, throwing.level, throwing.points, skill.level, reads = "Throwing", 13, 4, 15, {}
 	CharCombatManager.onWeaponSkillFieldChanged(field)
 	assert(meleeMode.level == 15 and rangedMode.level == 14)
 	assert(reads.Spear == 1 and reads.Throwing == 1)

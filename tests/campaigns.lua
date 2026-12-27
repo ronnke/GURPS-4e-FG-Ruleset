@@ -739,6 +739,34 @@ end
 
 do
 	local knight = newCharacter()
+	addSkill(knight, {name="Broadsword", type="DX/A", points=20})
+	local rapier = addSkill(knight, {name="Rapier", type="DX/A", defaults="Broadsword-4"})
+	expect(rapier, {level=13})
+	addItem(knight, {name="Main-Gauche", type="Melee Weapon", skill="Main-Gauche, Rapier-3, DX-5", damage="thr imp"})
+	addItem(knight, {name="Rapier", type="Melee Weapon", skill="Rapier", damage="thr+1 imp"})
+	local entries = DB.getChildList(knight, "combat.meleecombatlist")
+	local offhand, main = DB.getChildList(entries[1], "meleemodelist")[1], DB.getChildList(entries[2], "meleemodelist")[1]
+	expect(offhand, {level=7})
+	expect(main, {level=13})
+	DB.setValue(main, "level", "number", 14)
+	-- The first point does not raise Rapier above its default, but makes it a skill of its own
+	DB.setValue(rapier, "points", "number", 1)
+	expect(rapier, {level=13})
+	expect(offhand, {level=10})
+	DB.setValue(rapier, "points", "number", 0)
+	expect(offhand, {level=7})
+	DB.setValue(rapier, "type", "string", "Tech/A")
+	expect(offhand, {level=10})
+	expect(main, {level=14})
+
+	local orc = fill(DB.createChild(DB.createNode("npc")), {name="Orc", ["attributes.dexterity"]=10})
+	fill(DB.createChild(DB.createChild(orc, "abilities.abilitieslist")), {name="Rapier", level=13})
+	assert(CharCombatManager.getWeaponSkillLevel(orc, "Main-Gauche, Rapier-3, DX-5") == 10, "an NPC's abilities have no points")
+	print("PASS a weapon does not default to a skill that a PC knows only by default (B173)")
+end
+
+do
+	local knight = newCharacter()
 	addItem(knight, {name="Spear", type="Melee Weapon", skill="Spear", damage="thr+2 imp| thr+3 imp", reach="1|1, 2", parry="0|-1"})
 	expectList(DB.getChildList(knight, "combat.meleecombatlist")[1], "meleemodelist", {
 		{name="Thrust", skill="Spear", damage="1d+1 imp", reach="1", parry="0"}, {name="Thrust", skill="Spear", damage="1d+2 imp", reach="1, 2", parry="-1"},

@@ -5,8 +5,8 @@
 
 DEFAULT_BASIS_NAME = "Attribute";
 TECHNIQUE_BASIS = "Tech";
-ATTRIBUTE_DEFAULT_MAX = 20;
 
+local ATTRIBUTE_DEFAULT_MAX = 20;
 local MIN_ABILITY_NAME_LENGTH = 2;
 local DEFAULT_NEW_ABILITY_POINTS = 1;
 local MIN_WILDCARD_POINTS = 3;
@@ -81,6 +81,7 @@ function onAbilityTrainingChanged(nodeField)
 	local nodeAbility = DB.getParent(nodeField);
 	CharAbilityManager.reconcileAbility(nodeAbility);
 	CharAbilityManager.reconcileDependentAbilities(nodeAbility);
+	CharCombatManager.updateWeaponDefaults(DB.getChild(nodeAbility, "...."), DB.getValue(nodeAbility, "name", ""));
 end
 
 local function hasDefault(sDefaults, sName)
@@ -339,9 +340,9 @@ local function isBasedOnAbility(rActor, tStat, sNameToFind)
 	return false;
 end
 
-local function getDefaultLevel(tStat, nModifier, bRequiresPoints)
+function getDefaultLevel(tStat, nModifier, bRequiresPoints)
 	if tStat.statType == "attribute" then
-		return math.min(tStat.level, CharAbilityManager.ATTRIBUTE_DEFAULT_MAX) + nModifier;
+		return math.min(tStat.level, ATTRIBUTE_DEFAULT_MAX) + nModifier;
 	end
 	if bRequiresPoints and (getTotalPoints(tStat.node) <= 0) and not isTechnique(tStat.node) then
 		return 0;
@@ -370,7 +371,7 @@ local function getBestDefaultStat(vActor, sName, sDefaults, bTechnique)
 	local nBest, tBest = 0, nil;
 	for i,sDefaultName in ipairs(tNames) do
 		local tStat = tStats[sDefaultName];
-		local nLevel = tStat and getDefaultLevel(tStat, tModifiers[i], bRequiresPoints) or 0;
+		local nLevel = tStat and CharAbilityManager.getDefaultLevel(tStat, tModifiers[i], bRequiresPoints) or 0;
 		if (nLevel > nBest) and not isBasedOnAbility(rActor, tStat, sName) then
 			nBest, tBest = nLevel, tStat;
 		end
