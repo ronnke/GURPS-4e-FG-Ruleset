@@ -116,9 +116,12 @@ function onDrop(x, y, draginfo)
 		local nTarget = ActionsManagerGURPS4e.getRollTargetNumber({ nTarget = getValue() }) + nRelativeLevel;
 
 		ActionAbility.performRelativeSkillRoll(nil, rActor, sTargetDesc, nTarget, DB.getPath(node), stat[1]);
+		return true;
 	end
 
-	return true;
+	if super and super.onDrop then
+		return super.onDrop(x, y, draginfo);
+	end
 end
 
 function onDragStart(button, x, y, draginfo)

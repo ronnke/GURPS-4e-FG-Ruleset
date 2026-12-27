@@ -98,6 +98,7 @@ with ZipFile(args.core) as core:
         "LibraryData", "RecordDataManager", "RecordIndexViewManager", "RecordShareManager", "ListManager")]
     core_tracker = [(name, core.read(managers[name]), managers[name]) for name in (
         "ActorCommonManager", "CharEncumbranceManager", "CombatRecordManager", "EffectIndexManager")]
+    core_number = [core.read(f"common/scripts/{name}.lua") for name in ("number", "number_crosslink")]
     core_presets = core.read("utility/scripts/effectlist_presets.lua")
     core_preset_item = core.read("utility/scripts/effect_preset.lua")
     select_dialog = core.read("utility/scripts/dialog_select.lua")
@@ -661,6 +662,8 @@ def load_suite(suite, repeat=False):
                      "combat_action_list", "combat_action_add", "combat_action_fields", "combat_linked_actions"):
             path = f"campaign/scripts/{name}.lua"
             load_manager(name, files[path], path)
+        codes = runtime.table_from([*core_number, files["campaign/scripts/campaign_rollable.lua"]])
+        runtime.eval(layered_loader)(load_manager, "tracker_number", codes, "ct/template_ct_entry_section.xml")
     runtime.execute((ROOT / "tests/presentation.lua").read_bytes(), name="@tests/presentation.lua")
     if suite == "tests/char_abilities.lua":
         for name in ("skill", "spell", "power", "other"):

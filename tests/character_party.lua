@@ -965,6 +965,23 @@ button.onHover(true)
 assert(child.execute.tooltip:find("Targets / Manual", 1, true))
 current.condition, current.seqtarget = "success", "self"
 print("PASS compact step tooltips show the live name, expression, recipient and trigger")
+case("a tracker attribute rolls a skill dropped on it and leaves other drops to the tracker", function()
+	local field, rolled = tracker_number, nil
+	field.self, field.rollable_attribute, field.stat, field.getValue = field, true, {"DX"}, function() return 10 end
+	ActorManagerGURPS4e.resolveActor = function() return {} end
+	ActionAbility.performRelativeSkillRoll = function(_, _, desc, target) rolled = desc .. " " .. target end
+	local function drop(kind, desc)
+		return field.onDrop(0, 0, {
+			getType = function() return kind end, getDescription = function() return desc or "" end,
+			getDatabaseNode = function() return {name="Judo", relativelevel="DX+2"} end,
+		})
+	end
+	assert(drop("ability", "[SKILL]") == true and rolled == "Judo [DX+2] 12", rolled)
+	for _,kind in ipairs({"damage", "attack", "effect", "shortcut"}) do
+		assert(drop(kind) == false, "the field swallowed a dropped " .. kind)
+	end
+	assert(drop("number") == nil, "a number dropped on the field does not reach Fantasy Grounds")
+end)
 current = list[1]
 child.updateMode()
 assert(child.execute.icon == "button_roll")
