@@ -245,18 +245,14 @@ function updateEffectMove(nodeCT)
 		return;
 	end
 	if ActorManager.isRecordType(rActor, "vehicle") then
-		ActorManagerGURPS4e.updateVehicleEffectMove(nodeCT, rActor);
+		applyEffectMove(nodeCT, "move", "", function(sBase)
+			return EffectQueryManagerGURPS4e.getEffectMoveText(rActor, sBase);
+		end);
 		return;
 	end
 
 	applyEffectMove(nodeCT, "attributes.move", "0", function(sBase)
 		return EffectQueryManagerGURPS4e.getEffectMove(rActor, string.match(sBase, "%d+") or "0");
-	end);
-end
-
-function updateVehicleEffectMove(nodeCT, rActor)
-	applyEffectMove(nodeCT, "move", "", function(sBase)
-		return EffectQueryManagerGURPS4e.getEffectMoveText(rActor, sBase);
 	end);
 end
 
