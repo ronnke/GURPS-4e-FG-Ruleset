@@ -654,6 +654,7 @@
 	<string name="effect_syntax_error_amount">The amount after %s cannot be read, or the tag does not take it.</string>
 	<string name="effect_syntax_error_bracket">A bracket is missing.</string>
 	<string name="effect_syntax_error_condition">A part can have only one IF or IFT.</string>
+	<string name="effect_syntax_error_dice">%s takes no dice. Use a number.</string>
 	<string name="effect_syntax_error_empty">A filter is empty.</string>
 	<string name="effect_syntax_error_filter">"%s" is not a known filter for %s. Put it in quotes if it is a name.</string>
 	<string name="effect_syntax_error_hurtroll">A %s roll cannot count as a use.</string>
@@ -1044,7 +1045,6 @@
 	<string name="effect_builder_warn_attribute">%s changes rolls against %s only. Add CHECK with the filter "%s" to reach skills, spells and powers too.</string>
 	<string name="effect_builder_warn_brackets">%s has a score in brackets. It is only filled in when an effect is applied, and this one already is. Type the number.</string>
 	<string name="effect_builder_warn_changed">The effect was changed elsewhere. Apply replaces that change; Reload shows it.</string>
-	<string name="effect_builder_warn_dice">%s takes no dice. Use a number.</string>
 	<string name="effect_builder_warn_eachonce">%s stays in the tracker after the bonuses of an Apply Each Once effect are spent, so the effect may never expire.</string>
 	<string name="effect_builder_warn_emptycheck">A condition check has no value. Pick or type one.</string>
 	<string name="effect_builder_warn_emptycondition">A condition has no part after it, so it controls nothing.</string>

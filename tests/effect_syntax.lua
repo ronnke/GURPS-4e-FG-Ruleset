@@ -463,6 +463,22 @@ case("nothing but rounding or a condition may follow a multiplier, a divisor or 
 	end
 end)
 
+case("dice a tag does not take and formulas no sheet can complete are mistakes", function()
+	for _,mistake in ipairs({
+		{"ATK: 1d", "dice"}, {"ATK: 1d+2", "dice"}, {"MOVE: +1d", "dice"}, {"DR: 1d", "dice"}, {"VULN(cut): 1d", "dice"},
+		{"DEF: =", "amount"}, {"MOVE: =DX-", "amount"}, {"ATK: =(DX+2", "amount"}, {"ATK: =DX)/2", "amount"}, {'ATK: ="Guns (Pistol)-2', "quote"}, {'ATK: =DX+"Guns', "quote"},
+		{"ATK: =5 torso", "text"}, {"SKILL: =DX-5 Stealth", "text"}, {'SKILL: ="Karate"/2+3 Traps', "text"}, {"SKILL: =11 Guns (Pistol, Rifle)", "text"},
+	}) do
+		assert(parse(mistake[1]).sError == "effect_syntax_error_" .. mistake[2], mistake[1] .. " -> " .. tostring(parse(mistake[1]).sError))
+	end
+	for _,text in ipairs({
+		"DMG: 1d+2", "@DMG: 1d", "INJ: 1d", "VULN: x2", "DMGRED: /2", "MOVE: =(DX+HT)/4", "MOVE: =1 [up]", "ATK: = DX x 2", "ATK: =-5", "MOVE: =[MOVE/2]", "ATK: =[MOS]-2", 'ATK: ="Karate" [-MOF]',
+		'ATK: ="No Such Skill"-2', "ATK: =Fast-Draw", "DEF: =2+Short Staff/2", "ATK: =Guns (9 mm)+1", "ATK: =AK-47 Rifle", "ATK: =ST Based Skill", "SKILL: =Intelligence Analysis/2", 'ATK: =Guns "Betsy"+1',
+	}) do
+		assert(not parse(text).sError, text .. " -> " .. tostring(parse(text).sError))
+	end
+end)
+
 case("costs, gains and damage read their amount, pools, timing, filters and condition", function()
 	local function read(text)
 		local comp = parse(text)

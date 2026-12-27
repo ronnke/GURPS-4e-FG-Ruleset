@@ -882,9 +882,6 @@ local function addModifierWarnings(tWarnings, tPart, tModel, tTags, bApplied, sA
 	if bApplied and EffectAmountManager.hasBracketScore(sValue) then
 		addWarning(tWarnings, "effect_builder_warn_brackets", tPart.sTag);
 	end
-	if (tPart.sAmount == AMOUNT_ADD) and sValue:match("%d[dD]") and not tRules.bDice then
-		addWarning(tWarnings, "effect_builder_warn_dice", tPart.sTag);
-	end
 	local sPhrase = getPhraseFilter(tPart);
 	if sPhrase then
 		addWarning(tWarnings, "effect_builder_warn_phrase", sPhrase);

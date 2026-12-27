@@ -514,12 +514,17 @@ local function getFilterList(tGroups)
 end
 
 local function checkAmount(tPart, tCompData)
-	if not tPart.sTag or tCompData.sSet then
+	if not tPart.sTag or (tCompData.sSet and tPart.bUnresolved) then
 		return nil;
+	elseif tCompData.sSet then
+		local sKey, sExtra = EffectAmountManager.getSetValueError(tCompData.sSet);
+		return sKey and getError(sKey, sExtra or tPart.sTag);
 	elseif (tCompData.sExtra or "") ~= "" then
 		return getError("text", tCompData.sExtra);
 	elseif tCompData.dice2 then
 		return getError("amount", tPart.sTag);
+	elseif (#tCompData.dice > 0) and not EffectManagerGURPS4e.getTagRules(tPart.sTag).bDice then
+		return getError("dice", tPart.sTag);
 	elseif #tCompData.remainder == 0 then
 		return nil;
 	end

@@ -357,6 +357,32 @@ function evalSetValue(sText, tValues, tNames)
 	return nValue, sText:sub(nPos);
 end
 
+-- An unknown name can be an ability on some sheet, so only a formula that no sheet could complete is a mistake
+function getSetValueError(sText)
+	local sPlain = sText:gsub('"[^"]*"', function(sQuoted)
+		return "1" .. string.rep(" ", #sQuoted - 1);
+	end);
+	if sPlain:match('^"') or sPlain:match('[%+%-%*/%(]%s*"') then
+		return "quote";
+	end
+	local _, nOpen = sPlain:gsub("%(", "");
+	local _, nClose = sPlain:gsub("%)", "");
+	if (sPlain == "") or sPlain:match("[%+%-%*/]$") or (nOpen ~= nClose) then
+		return "amount";
+	end
+
+	local tValues, tNames = { ["basic move"] = 1 }, { "basic move" };
+	for sName in pairs(_tScoreFields) do
+		tValues[sName] = 1;
+		table.insert(tNames, sName);
+	end
+	local _, sRest = EffectAmountManager.evalSetValue(sPlain, tValues, tNames);
+	local nRest = #sText - #(sRest or "") + 1;
+	if (nRest <= #sText) and not sText:sub(1, nRest - 1):match("%a%s*$") then
+		return "text", sText:sub(nRest);
+	end
+end
+
 function getCompSetValue(tCompData, rActor)
 	if not tCompData or not tCompData.sSet then
 		return nil, nil;

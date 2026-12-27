@@ -207,6 +207,7 @@ local ownMove = builder.newPart("modifier")
 ownMove.sTag, ownMove.sValue, ownMove.sSelf = "MOVE", "1", "self"
 assert(warnings(ownMove):find("involves nobody else", 1, true) and not warns("ATK(self): +1", "involves nobody else"))
 assert(not EffectSyntaxManager.hasOtherCombatant("MOVE") and EffectSyntaxManager.hasOtherCombatant("ATK"))
+assert(editedWarns("ATK", "add", "1d") and warns("DR: 1d", "does nothing"))
 print("PASS unreadable amounts and pointless self filters show warnings")
 
 do
