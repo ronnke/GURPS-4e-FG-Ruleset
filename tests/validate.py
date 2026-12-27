@@ -140,7 +140,11 @@ def validate(files, core, compile_lua):
         if path.endswith(".lua"):
             code = read(path)
             compile_lua(code, path)
-            used_strings.update(literal_strings(code.decode("utf-8-sig")))
+            source = code.decode("utf-8-sig")
+            used_strings.update(literal_strings(source))
+            unknown = set(re.findall(r'"(action_\w+)"', source)) - icons
+            if unknown:
+                raise AssertionError(f"{path}: unknown icons {sorted(unknown)}")
         if path.endswith((".xml", ".lua")) and path not in referenced:
             raise AssertionError(f"Unreferenced ruleset file {path}")
     if referenced - available:

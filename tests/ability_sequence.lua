@@ -599,6 +599,7 @@ do
 	assert(messages[3].text == "[QUICK CONTEST]\nRestore vs WILL\n[ Success! ] by 3", messages[3].text)
 	assert(messages[3].sender == "Mage ► Guard" and messages[3].font == "chat_record_share" and not messages[3].dice)
 	assert(not messages[3].secret and recipients[messages[3]] == nil)
+	assert(messages[1].icon == "action_roll" and messages[2].icon == "action_contest" and messages[3].icon == "action_contest")
 	assert(finish("success", "Won; DX: -3; DR: 5", 2).nMOV == 3)
 	seq.onStepResolved(a, nil, opposed)
 	idle()
@@ -644,6 +645,7 @@ do
 					assert(#sent == 2 and sent[2].to == activeUsers and not sent[2].msg.secret)
 					assert(sent[2].msg.sender == (i == 1 and "Mage ► Guard" or "Guard ► Mage") and sent[1].msg.sender == sent[2].msg.sender)
 					assert(sent[2].msg.text == mode .. "\n" .. case[i+1], sent[2].msg.text)
+					assert(sent[1].msg.icon == "action_contest" and sent[2].msg.icon == "action_contest")
 				else
 					assert(#sent == 1, "players heard about an enemy's failed attempt")
 				end
@@ -1794,7 +1796,7 @@ do
 				local chat, deliver = {}, Comm.deliverChatMessage
 				Comm.deliverChatMessage = function(msg, user)
 					if msg.text:find("^%[[%u ]+%]\nMust roll ") then
-						assert(msg.sender == "Mage ► Guard", msg.sender)
+						assert(msg.sender == "Mage ► Guard" and msg.icon == "action_contest", msg.sender)
 						table.insert(chat, {text=msg.text, user=user, secret=msg.secret})
 					else
 						deliver(msg, user)

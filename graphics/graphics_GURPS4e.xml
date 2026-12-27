@@ -116,6 +116,11 @@
 	<icon name="action_heal" file="graphics/icons/action_heal.png" />
 	<icon name="action_cost" file="graphics/icons/action_cost.png" />
 	<icon name="action_sequence" file="graphics/icons/action_sequence.png" />
+	<icon name="action_knockdown" file="graphics/icons/action_knockdown.png" />
+	<icon name="action_consciousness" file="graphics/icons/action_consciousness.png" />
+	<icon name="action_death" file="graphics/icons/action_death.png" />
+	<icon name="action_stun" file="graphics/icons/action_stun.png" />
+	<icon name="action_contest" file="graphics/icons/action_contest.png" />
 
 	<icon name="field_rollable" file="graphics/icons/field_rollable.png" />
 	<icon name="field_modifier" file="graphics/icons/field_modifier.png" />

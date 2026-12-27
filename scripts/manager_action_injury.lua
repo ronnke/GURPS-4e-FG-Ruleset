@@ -47,11 +47,11 @@ EFFECT_CONSCIOUSNESS = "Consciousness Roll";
 TAG_RECOVER = "RECOVER";
 
 local _tKinds = {
-	[KIND_KNOCKDOWN] = { sTag = "[KNOCKDOWN]", sAttribute = "HT", sOption = OPTION_AUTOMATE_KNOCKDOWN, tImmune = { "knockdown" } },
-	[KIND_CONSCIOUSNESS] = { sTag = "[CONSCIOUSNESS]", sAttribute = "HT", sOption = OPTION_AUTOMATE_CONSCIOUSNESS, tImmune = { "consciousness", "consciousness roll", "consciousness rolls", "roll for consciousness", "unconscious" }, bOnePending = true },
-	[KIND_DEATH] = { sTag = "[DEATH ROLL]", sAttribute = "HT", sOption = OPTION_AUTOMATE_DEATH, tImmune = { "death", "dead" } },
-	[KIND_STUN] = { sTag = "[PHYSICAL STUN RECOVERY]", sAttribute = "HT", sOption = OPTION_AUTOMATE_STUN, sFilter = "stun", bOnePending = true, sStun = EFFECT_PHYSICAL_STUN },
-	[KIND_MENTALSTUN] = { sTag = "[MENTAL STUN RECOVERY]", sAttribute = "IQ", sOption = OPTION_AUTOMATE_STUN, sFilter = "stun", bOnePending = true, sStun = EFFECT_MENTAL_STUN },
+	[KIND_KNOCKDOWN] = { sTag = "[KNOCKDOWN]", sIcon = "action_knockdown", sAttribute = "HT", sOption = OPTION_AUTOMATE_KNOCKDOWN, tImmune = { "knockdown" } },
+	[KIND_CONSCIOUSNESS] = { sTag = "[CONSCIOUSNESS]", sIcon = "action_consciousness", sAttribute = "HT", sOption = OPTION_AUTOMATE_CONSCIOUSNESS, tImmune = { "consciousness", "consciousness roll", "consciousness rolls", "roll for consciousness", "unconscious" }, bOnePending = true },
+	[KIND_DEATH] = { sTag = "[DEATH ROLL]", sIcon = "action_death", sAttribute = "HT", sOption = OPTION_AUTOMATE_DEATH, tImmune = { "death", "dead" } },
+	[KIND_STUN] = { sTag = "[PHYSICAL STUN RECOVERY]", sIcon = "action_stun", sAttribute = "HT", sOption = OPTION_AUTOMATE_STUN, sFilter = "stun", bOnePending = true, sStun = EFFECT_PHYSICAL_STUN },
+	[KIND_MENTALSTUN] = { sTag = "[MENTAL STUN RECOVERY]", sIcon = "action_stun", sAttribute = "IQ", sOption = OPTION_AUTOMATE_STUN, sFilter = "stun", bOnePending = true, sStun = EFFECT_MENTAL_STUN },
 };
 local _tKindPriorities = { [KIND_DEATH] = 1, [KIND_KNOCKDOWN] = 2 };
 local LAST_PRIORITY = 3;
@@ -294,7 +294,7 @@ local function updateDeathEffect(rActor, sEffect, nLine, nAfter, bCanHave, sMess
 	end
 	if sMessageRes then
 		RollPresentationManager.present("injury threshold", ActionInjury.deliverMessage, rActor, Interface.getString(sMessageRes),
-			bPrivateResult or EffectManager.isGMEffect(rActor, nodeThreshold), nil, nil, ActorManager.resolveDisplayName(rActor));
+			bPrivateResult or EffectManager.isGMEffect(rActor, nodeThreshold), nil, nil, ActorManager.resolveDisplayName(rActor), _tKinds[ActionInjury.KIND_DEATH].sIcon);
 	end
 	fall(rActor);
 	ActionInjury.removeUnneededPending(rActor);
@@ -374,7 +374,7 @@ local function lapseStunRecovery(rActor, sKind)
 	if nodePending and InjuryRollPendingManager.isHeldForGM(nodePending) then
 		local bPrivate = InjuryRollPendingManager.isPendingPrivate(nodePending);
 		InjuryRollPendingManager.lapsePending(nodePending);
-		RollPresentationManager.present("injury reminder", ActionInjury.deliverRequest, rActor, ActorManager.resolveDisplayName(rActor), _tKinds[sKind].sTag,
+		RollPresentationManager.present("injury reminder", ActionInjury.deliverRequest, rActor, ActorManager.resolveDisplayName(rActor), _tKinds[sKind].sIcon, _tKinds[sKind].sTag,
 			string.format(Interface.getString("injuryroll_message_lapsed"), Interface.getString("injuryroll_result_" .. sKind .. "_remains")), bPrivate, RequestManager.getActiveOwner(rActor));
 	end
 end
@@ -500,8 +500,8 @@ function request(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
 	RollPresentationManager.present("injury reminder", ActionInjury.remind, rActor, rRoll);
 end
 
-function deliverMessage(rActor, sText, bPrivateResult, sUser, sUserText, sSender)
-	local rMessage = { font = "sheetlabel", icon = "action_roll", sender = sSender, text = sText };
+function deliverMessage(rActor, sText, bPrivateResult, sUser, sUserText, sSender, sIcon)
+	local rMessage = { font = "sheetlabel", icon = sIcon, sender = sSender, text = sText };
 	if bPrivateResult or ActionInjury.isSecret(rActor) then
 		rMessage.secret = true;
 		Comm.deliverChatMessage(rMessage, "");
@@ -513,9 +513,9 @@ function deliverMessage(rActor, sText, bPrivateResult, sUser, sUserText, sSender
 	end
 end
 
-function deliverRequest(rActor, sSender, sTag, sText, bPrivateResult, sUser, sUserText)
+function deliverRequest(rActor, sSender, sIcon, sTag, sText, bPrivateResult, sUser, sUserText)
 	local sHeader = sTag .. "\n";
-	ActionInjury.deliverMessage(rActor, sHeader .. sText, bPrivateResult, sUser, sUserText and (sHeader .. sUserText), sSender);
+	ActionInjury.deliverMessage(rActor, sHeader .. sText, bPrivateResult, sUser, sUserText and (sHeader .. sUserText), sSender, sIcon);
 end
 
 function remind(rActor, rRoll)
@@ -527,7 +527,7 @@ function remind(rActor, rRoll)
 		sRoll = string.format("%s%+d", sRoll, nMod);
 	end
 	local sUser = ActionInjury.getRollMode(rActor, sKind) == ActionInjury.MODE_HOLD and RequestManager.getActiveOwner(rActor);
-	ActionInjury.deliverRequest(rActor, ActorManager.resolveDisplayName(rActor), _tKinds[sKind].sTag,
+	ActionInjury.deliverRequest(rActor, ActorManager.resolveDisplayName(rActor), _tKinds[sKind].sIcon, _tKinds[sKind].sTag,
 		string.format(Interface.getString("injuryroll_remind_" .. sKind), sRoll), rRoll.sHidden == "1", sUser);
 end
 
@@ -674,6 +674,10 @@ end
 
 local function outputInjuryRoll(rSource, rRoll, sOutcome)
 	local rMessage = ActionsManagerGURPS4e.createActionMessage(rSource, rRoll);
+	local tKind = _tKinds[rRoll.sKind or ""];
+	if tKind then
+		rMessage.icon = tKind.sIcon;
+	end
 	if ActionInjury.isSecret(rSource) or isPrivateRoll(rRoll) then
 		rMessage.secret = true;
 	elseif ActorManager.isPC(rSource) then
@@ -694,7 +698,7 @@ local function outputInjurySummary(rActor, sKind, sOutcome, tSummary)
 	end
 	table.insert(tLines, Interface.getString("injuryroll_result_" .. sOutcome));
 	local bPublic = not tSummary.bPrivate and not ActionInjury.isSecret(rActor) and ActionsManager.getShowResultToPlayer(rActor, rActor);
-	ActionsManagerGURPS4e.outputResultSummary(ActorManager.resolveDisplayName(rActor), table.concat(tLines, "\n"), bPublic);
+	ActionsManagerGURPS4e.outputResultSummary(ActorManager.resolveDisplayName(rActor), table.concat(tLines, "\n"), bPublic, _tKinds[sKind].sIcon);
 end
 
 function onRoll(rSource, _, rRoll)

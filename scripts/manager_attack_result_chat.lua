@@ -81,7 +81,8 @@ local function report(t)
 		return;
 	end
 	local bPublic = AttackResolutionManager.isPublic(rAttacker, rDefender, t.bSecret);
-	ActionsManagerGURPS4e.outputResultSummary(AttackResultChat.getSender(rAttacker, rDefender), resultText(t), bPublic);
+	ActionsManagerGURPS4e.outputResultSummary(AttackResultChat.getSender(rAttacker, rDefender), resultText(t), bPublic,
+		ActionsManagerGURPS4e.actionIcon(t));
 end
 
 function onResolved(t)
