@@ -374,12 +374,13 @@ local function migrateTraits3(nodeChar)
 end
 
 local function migrateAbilities3(nodeChar)
+	-- During an import, the other fields recalculate the level, so it comes last
 	local tSkillFields = {
 		{ sFrom = "skill_name", sTo = "name", sType = "string" },
-		{ sFrom = "skill_level", sTo = "level", sType = "number" },
 		{ sFrom = "skill_type", sTo = "type", sType = "string" },
 		{ sFrom = "skill_relative_level", sTo = "relativelevel", sType = "string" },
 		{ sFrom = "skill_points", sTo = "points", sType = "number" },
+		{ sFrom = "skill_level", sTo = "level", sType = "number" },
 	};
 	if DB.getChild(nodeChar, "skilllist") then
 		moveList(nodeChar, "skilllist", "abilities.skilllist", tSkillFields);
@@ -390,9 +391,9 @@ local function migrateAbilities3(nodeChar)
 	if DB.getChild(nodeChar, "spelllist") then
 		moveList(nodeChar, "spelllist", "abilities.spelllist", {
 			{ sFrom = "skill_name", sTo = "name", sType = "string" },
-			{ sFrom = "skill_level", sTo = "level", sType = "number" },
 			{ sFrom = "skill_type", sTo = "type", sType = "string" },
 			{ sFrom = "skill_points", sTo = "points", sType = "number" },
+			{ sFrom = "skill_level", sTo = "level", sType = "number" },
 		});
 	end
 	if DB.getChild(nodeChar, "powerlist") then

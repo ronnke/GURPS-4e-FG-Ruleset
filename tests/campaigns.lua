@@ -1057,3 +1057,17 @@ case("an NPC from a file or a module of an older data version is converted", fun
 		end
 	end
 end)
+
+case("a character file from before data version 3 keeps the skill and spell levels typed on the sheet", function()
+	newDatabase()
+	store("charsheet.id-00001", history["charsheet.id-00001"], 2)
+	load(dataVersion)
+	CharCombatManager.onTabletopInit()
+	DB.getImportRulesetVersion = function() return nil, nil, {GURPS = 2} end
+	local hero = DB.findNode("charsheet.id-00001")
+	VersionManagerGURPS4e.onImport(hero)
+	expect(hero, {
+		["abilities.skilllist.id-00001.level"]=16, ["abilities.skilllist.id-00001.level_adj"]=2, ["abilities.skilllist.id-00001.relativelevel"]="DX+3",
+		["abilities.spelllist.id-00001.level"]=10, ["abilities.spelllist.id-00001.level_adj"]=1,
+	})
+end)
