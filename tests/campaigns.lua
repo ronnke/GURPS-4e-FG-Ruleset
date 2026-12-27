@@ -931,13 +931,14 @@ local history = {
 		{1, [2]="attributes.halfmovedodge", [12]=false}, {1, [2]="attributes.halfmovedodge_auto", [12]=false},
 		{"5", [2]="basemove"}, {"3", [2]="attributes.move"}, {1, [12]="moveeffects"}, {9, [2]="basedodge", [12]="combat.dodge"},
 		{4, [2]="hps"}, {5, [12]="effdodge"},
-		-- Effects: 2 minutes, 10 seconds, an upward counter, hours, days and one without a duration
+		-- Effects: 2 minutes, 10 seconds, an upward counter, hours, days, one without a duration and one without a unit, which never counted down
 		{120, [2]={"effects.id-00001.duration", 2}, [11]="effects.id-00001.duration"}, {"end", [2]={"effects.id-00001.units", "min"}, [11]="effects.id-00001.expiration"},
 		{10, [2]="effects.id-00002.duration"}, {"end", [2]={"effects.id-00002.units", "sec"}, [11]="effects.id-00002.expiration"},
 		{3, [2]="effects.id-00003.duration"}, {"incend", [2]={"effects.id-00003.units", "sec+"}, [11]="effects.id-00003.expiration"},
 		{4, [2]="effects.id-00004.duration"}, {"hour", [2]={"effects.id-00004.units", "hr"}, [11]="effects.id-00004.expiration"},
 		{5, [2]="effects.id-00005.duration"}, {"day", [2]={"effects.id-00005.units", "day"}, [11]="effects.id-00005.expiration"},
 		{0, [2]="effects.id-00006.duration"}, {"perm", [2]={"effects.id-00006.units", "sec"}, [11]="effects.id-00006.expiration"},
+		{0, [2]={"effects.id-00007.duration", 5}, [11]="effects.id-00007.duration"}, {"perm", [2]={"effects.id-00007.units", ""}, [11]="effects.id-00007.expiration"},
 		{"Rage; ATK: +2 melee", [2]="effects.id-00002.label"},
 		{"Tipsy; CHECK: -1 dx, iq; ATK: -1", [2]="effects.id-00003.label"},
 		{"Bless; ATK: +1", [2]="effects.id-00001.label"}, {"on", [2]="effects.id-00001.status", [11]=false},
@@ -952,6 +953,7 @@ local history = {
 	["effects.id-00004"] = {{4, [2]="duration"}, {"hour", [2]={"unit", "hr"}, [11]="unit"}},
 	["effects.id-00005"] = {{5, [2]="duration"}, {"day", [2]={"units", "day"}, [11]="unit"}},
 	["effects.id-00006"] = {{0, [2]="duration"}, {"perm", [2]={"units", "sec"}, [11]="expiration"}},
+	["effects.id-00007"] = {{0, [2]={"duration", 5}, [11]="duration"}, {"perm", [2]={"units", ""}, [11]="expiration"}},
 }
 local function stored(row, version)
 	for v = version, OLDEST, -1 do

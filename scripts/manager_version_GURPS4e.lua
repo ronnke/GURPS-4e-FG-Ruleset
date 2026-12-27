@@ -604,13 +604,17 @@ function convertEffects11()
 	local tLegacyUnitNoTick = { ["hr"] = EffectManagerGURPS4e.EXPIRATION_HOUR, ["day"] = EffectManagerGURPS4e.EXPIRATION_DAY };
 	local tLegacyUnitCoreRPG = { ["hr"] = "hour", ["day"] = "day" };
 
+	-- A duration without a unit never counted down
 	local function migratePermanentEffect(nodeEffect)
-		if DB.getValue(nodeEffect, "duration", 0) ~= 0 then
+		local sExpiration = DB.getValue(nodeEffect, "expiration", "");
+		local bHasUnit = (sExpiration ~= "") or (DB.getValue(nodeEffect, "unit", "") ~= "");
+		if bHasUnit and (DB.getValue(nodeEffect, "duration", 0) ~= 0) then
 			return;
 		end
-		if not EffectDurationManager.isCountDownExpiration(DB.getValue(nodeEffect, "expiration", "")) then
+		if not EffectDurationManager.isCountDownExpiration(sExpiration) then
 			return;
 		end
+		DB.setValue(nodeEffect, "duration", "number", 0);
 		DB.setValue(nodeEffect, "expiration", "string", EffectManagerGURPS4e.EXPIRATION_PERM);
 		DB.deleteChild(nodeEffect, "unit");
 	end
