@@ -7,3 +7,4 @@
 - NPC text import: find a way to count the other DR that is only listed under Defenses, such as DR against cold/ice, electricity or supernatural attacks, and DR on the back only.
 - NPC text import: create bite, claw, kick and striker attacks for the Basic Set animals from their traits and ST (Damage for Animals, B460). Their entries list no attacks.
 - NPC text import: fill in traits, DR and skills that refer to another animal, such as "As the larger kind, plus one more trait". Only the wording is imported.
+- Let a language be dragged from the character sheet to the chat window to speak it, and from the Languages window onto the character sheet to add it, as in CoreRPG.
