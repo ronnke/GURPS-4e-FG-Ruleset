@@ -738,6 +738,19 @@ case("tabs, line breaks and hidden characters of web pages and word processors k
 				ranged={{"Sling", {{range="150/200", notes=""}}}}, melee={{"Tail", {{reach="1-4*"}}}}, text=""}},
 		{"Newt\nST:\t13\tHP:\t14\nSize:\t2\tHT:\t12\nHeight:\n7\nDodge: 9", {fields={["attributes.health"]=12, ["combat.dodge"]=9}, text="<p><b>Size:</b> 2</p><p><b>Height:</b> 7</p>"}},
 		{"Newt\nST: 13 HP: 14\nBlock:\n\n• Bite (12): 1d cutting. Reach C.\n\tTreat as a weapon.", {melee={{"Bite", {{damage="1d cut", reach="C", notes="Treat as a weapon."}}}}, text=""}},
+		{"Newt\nST: 13 HP: 14 Will:\n\n11\n\nDodge: 9 Block:\n9mm Pistol (14): 2d+2 piercing. Acc 2, Range 150/1,900.",
+			{fields={["attributes.will"]=11, ["combat.dodge"]=9, ["combat.block"]=0}, ranged={{"9mm Pistol", {{level=14, damage="2d+2 pi", range="150/1,900"}}}}, text=""}},
+		{"Newt\nST: 13 HP: 14\nWeapons:\n\n9mm Pistol (14 or 15): 2d+2 piercing. Acc 2, Range 150/1,900.", {ranged={{"9mm Pistol", {{level=14}}}}}},
+		{"Newt\n•\tST: 13\n•\tHP: 14\n•\tBite (12): 1d cutting. Reach C.\n•\tTraits: Brave\n•\tSkills: Brawling-13\n•\tNotes: It bites.",
+			{fields={["traits.description"]="Brave"}, melee={{"Bite", {{level=12, reach="C"}}}}, abilities={{name="Brawling", level=13}}, text="<p><b>Notes:</b> It bites.</p>"}},
+		{"Newt\n•\tST: 13\n•\tDamage: 1d/2d-1\n•\tHP: 14\n•\tSM +1\n•\tDR: 2\n•\tBite (12): 1d cutting. Reach C.\n\nFrog\n•\tST: 7\n•\tTongue (10): 1d-3 crushing. Reach C.\n•\tTraits: Shy; DR 1.",
+			{fields={["attributes.hitpoints"]=14, ["traits.sizemodifier"]="+1", ["combat.dr"]="2", ["traits.description"]=""}, melee={{"Bite", {{level=12, reach="C"}}}}, messages=1}},
+		{"Newt\n•\tST 13\n•\tHT 12\n•\tDamage: Thrust 1d, Swing 2d-1; Basic Lift: 34 lbs.\n•\tHP 14\n•\tDR 2\n•\tParry:\n•\tTraits: Brave",
+			{fields={["attributes.hitpoints"]=14, ["combat.dr"]="2", ["combat.parry"]=0, ["traits.description"]="Brave"}, text="<p><b>Damage:</b> Thrust 1d, Swing 2d-1; Basic Lift: 34 lbs.</p>"}},
+		-- An empty cell at the end of a line, an attack in the cell after a label, and a value that is not a number
+		{"Newt\nST:\t13\tHP:\t14\nDodge:\t9\tBlock:\t\nAttacks:\tBite (12): 1d cutting. Reach C.\nLanguages:\tCommon\nSpells:\t\nSkills:\tBrawling-13",
+			{fields={["combat.dodge"]=9, ["combat.block"]=0}, melee={{"Bite", {{level=12, damage="1d cut", reach="C"}}}}, abilities={{name="Brawling", level=13}}}},
+		{"Newt\nST:\t13\tHP:\t14\nLanguages:\tCommon\nDodge:\t9", {fields={["combat.dodge"]=9}, text="<p><b>Languages:</b> Common</p>"}},
 		-- Page numbers without blank lines around them
 		{"Newt\nST: 13 HP: 14\nSkills: Brawling-13, Stealth-12\n64\nClass: Animal\n65\nNotes: It bites.",
 			{fields={type="Animal"}, abilities={{name="Brawling"}, {name="Stealth", level=12}}, text="<p><b>Notes:</b> It bites.</p>"}},
@@ -757,6 +770,20 @@ case("labels the sheet does not know and remarks between the stats leave the sta
 		{"ST 11; DX 12; IQ 9; HT 12.\nWeight: 90 lbs.\nWill 11; Dodge 9.", {fields={["attributes.will"]=11, ["combat.dodge"]=9}, text="<p><b>Weight:</b> 90 lbs.</p>"}},
 		{"ST: 13 HP: 14\nLanguages: Common (Native), Goblin (Broken), Draconic\nHT: 12 Dodge: 9", {fields={["attributes.health"]=12, ["combat.dodge"]=9}, text="<p><b>Languages:</b> Common (Native), Goblin (Broken), Draconic</p>"}},
 		{"ST: 13 HP: 14\nBasic Speed/Move: 5.75/5", {fields={["attributes.basicspeed"]="5.75", ["attributes.move"]="5"}, text=""}},
+		{"ST: 13, Move: 5/10\n(Air), Dodge: 9, Parry: 10, DR: 2, SM: +1, HP: 14",
+			{fields={["attributes.move"]="5/10 (Air)", ["attributes.hitpoints"]=14, ["combat.dodge"]=9, ["combat.parry"]=10, ["combat.dr"]="2", ["traits.sizemodifier"]="+1"}, text=""}},
+		-- The rest of a value at the start of a line
+		{"ST: 13 HP: 14 BL:\n34 Speed: 5.75 Move: 5", {fields={["attributes.basicspeed"]="5.75", ["attributes.move"]="5"}, text="<p><b>HP:</b> 14 BL: 34</p>"}},
+		{"ST: 13 HP: 14 Move: 5/\n10 SM: +1", {fields={["attributes.move"]="5/10", ["traits.sizemodifier"]="+1"}, text=""}},
+		{"ST 13; DX 11; IQ 9; HT 12.\nLanguages: Common (Native), Goblin (Broken), Draconic\nHP 14; Will 10.\nDodge 9.",
+			{fields={["attributes.hitpoints"]=14, ["attributes.will"]=10, ["combat.dodge"]=9}, text="<p><b>Languages:</b> Common (Native), Goblin (Broken), Draconic</p>"}},
+		{"ST: 13 HP: 14 DR: 2\n\n30 newts live in the swamp north of the village.\nTraits: Brave", {fields={["combat.dr"]="2", ["traits.description"]="Brave"}, messages=1}},
+		{"ST: 13 HP: 14\nDamage: Thrust 1d, Swing 2d-1; Basic Lift: 34 lbs.\nBasic Speed: 5.75\nDodge: 9",
+			{fields={["attributes.basicspeed"]="5.75", ["combat.dodge"]=9}, text="<p><b>Damage:</b> Thrust 1d, Swing 2d-1; Basic Lift: 34 lbs.</p>"}},
+		{"ST 13 [30]; DX 11 [20]; IQ 9 [–20]; HT 12 [20].\nWill 10 [5]; Dodge 9.", {fields={["attributes.strength"]=13, ["attributes.hitpoints"]=13, ["attributes.will"]=10, ["combat.dodge"]=9}}},
+		-- Two lines of the short form in one
+		{"ST 13; DX 11; IQ 6; HT 12. Will 10; Per 11; Dodge 9. Basic Speed 5.75. SM +1; 300 lbs.",
+			{fields={["attributes.health"]=12, ["attributes.will"]=10, ["attributes.basicspeed"]="5.75", ["combat.dodge"]=9, ["traits.sizemodifier"]="+1"}, text="<p><b>SM:</b> +1; 300 lbs</p>"}},
 		{"ST: 13; DX: 12; IQ: 5; HT: 12.\nDamage: 1d/2d-1; BL: 34 lbs.; HP: 15; Will: 11; Per: 12; FP: 13.\nBasic Speed: 6.00; Basic Move: 6; Dodge: 9.",
 			{fields={["attributes.hitpoints"]=15, ["attributes.will"]=11, ["attributes.fatiguepoints"]=13, ["attributes.move"]="6", ["combat.dodge"]=9}, text="<p><b>Damage:</b> 1d/2d-1; BL: 34 lbs.</p>"}},
 		{"ST: 13 HP: 14\nTerror Aura: Everyone who sees the newt must make a Will: roll or lose HP: 3.",
@@ -790,6 +817,7 @@ case("only the first of two stat blocks is imported, and the rest is kept in Not
 	-- A line that starts with ST can also go on with a trait or a sentence
 	for _,case in ipairs({
 		{"Traits: Combat Reflexes; Brave; Arm\nST 2\nSkills: Brawling-13", {fields={["traits.description"]="Combat Reflexes; Brave; Arm ST 2"}, abilities={{name="Brawling"}}, text=""}},
+		{"Traits: Brave.\n\nWind Witch\nShe rides the storms and\nhates iron.\nST 9\nHP 10\nDX 12\nTraits: Voice.", {fields={["traits.description"]="Brave"}, messages=1}},
 		{"Traits: Combat Reflexes; Night\nVision 5; Striking\nST 2;\nWild Animal.", {fields={["traits.description"]="Combat Reflexes; Night Vision 5; Striking ST 2; Wild Animal"}, text=""}},
 		{"Notes: It is big.\nElite specimens have\nST 14, DX 13, and HP 16.\nTraits: Brave", {fields={["traits.description"]="Brave"}, text="<p><b>Notes:</b> It is big. Elite specimens have ST 14, DX 13, and HP 16.</p>"}},
 	}) do
@@ -816,8 +844,11 @@ case("each attack, special ability and list ends where the next one starts", fun
 		{"• Claw (14): 2d cutting. Reach C.\n• Traits: Brave.\n• Skills: Brawling-13.", {melee={claw}, fields={["traits.description"]="Brave"}, abilities={{name="Brawling"}}, text=""}},
 		{"Claw (14): 2d cutting. Reach C\ntraits: Brave\nskills: Brawling-13", {melee={claw}, fields={["traits.description"]="Brave"}, abilities={{name="Brawling"}}, text=""}},
 		{"Claw (14):\nTraits: Brave.", {melee={{"Claw", {{level=14, damage="", notes=""}}}}, fields={["traits.description"]="Brave"}}},
+		{"DR: 2\nclaw (14): 2d cutting. Reach C.\nbite (13): 1d cutting. Reach C.", {fields={["combat.dr"]="2"}, melee={claw, {"Bite", {{level=13}}}}, text=""}},
+		{"Claw (14): 2d cutting, reach C, 1*\nBog Fire: 3d burning, range 20", {melee={{"Claw", {{damage="2d cut", reach="C, 1*", notes=""}}}}, text="<p><b>Bog Fire:</b> 3d burning, range 20</p>"}},
 		{"skills: Brawling-13\ntraits: Brave", {abilities={{name="Brawling", level=13}}, fields={["traits.description"]="Brave"}, text=""}},
 		{"Skills : Brawling-13", {abilities={{name="Brawling", level=13}}, text=""}},
+		{"Skills: Brawling-13; and Stealth-12.", {abilities={{name="Brawling"}, {name="Stealth", level=12}}, text=""}},
 		{"Traits: Luck; DR 3\n\nThe newt sleeps all day.", {fields={["combat.dr"]="3", ["traits.description"]="Luck; DR 3"}, text="<h>import_npc_notes_unplaced</h><p>The newt sleeps all day.</p>", messages=1}},
 		{"Grapple (14): Reach C.\nDrag into the Mire: On a grapple, 1d crushing per turn.\nTraits: Brave.\nAttack from the Shadows: Gets +4 to Stealth.",
 			{melee={{"Grapple", {{damage="", reach="C", notes=""}}}}, fields={["traits.description"]="Brave"},
@@ -829,6 +860,9 @@ case("each attack, special ability and list ends where the next one starts", fun
 		{"Traits: Luck; DR 3\n\nThe newt sleeps all day; it hunts at night.", {fields={["combat.dr"]="3", ["traits.description"]="Luck; DR 3"}, messages=1}},
 		{"Traits: Luck;\n\nFur.", {fields={["traits.description"]="Luck; Fur"}}},
 		{"Class: Undead [p. 5].", {fields={type="Undead"}}}, {"Class: N/A", {fields={type=""}, text=""}},
+		{"Claw (14): Works on those of noble\nclass: they get no roll, as in the\nnotes: below. Reach C.",
+			{melee={{"Claw", {{notes="Works on those of noble class: they get no roll, as in the notes: below."}}}}, fields={type=""}, text=""}},
+		{"Class: Animal\n\nThe newt sleeps; Grik tells more.", {fields={type="Animal"}, messages=1}},
 	}) do
 		checkImport(stats .. case[1], case[2])
 	end
@@ -846,10 +880,13 @@ case("DR counts once, against every type and location that the DR line or a trai
 		{"2* (4* on skull)", "Brave", nil, {{dr="2*", locations="Skull"}}, {{"Skull", "cr", 4}}},
 		{"0 (4 on torso)", "Brave", nil, {{dr="4", locations="Torso"}}, {{"Torso", "cr", 4}, {"Arm", "cr", 0}}},
 		{"6 (Tough Skin; 4 vs. crushing)", "Brave", "6* (Tough Skin; 4 vs. crushing)", {{dr="6/4*"}}, {{"Torso", "cr", 4}, {"Torso", "cut", 6}}},
+		{"2, 4 on skull", "Brave", "2, 4 on skull", {{dr="2", locations="Skull"}}, {{"Skull", "cr", 4}, {"Torso", "cr", 2}}},
+		{"2 and 4 vs. crushing", "Brave", nil, {{dr="2/4", drtypes="*/cr"}}, {{"Torso", "cr", 4}, {"Torso", "cut", 2}}},
 		{"5", "DR 3 (Tough Skin); DR 2", "5", {}, {{"Torso", "cr", 5}}},
 		-- Listed or kept for the GM
 		{"3 (10 vs. heat)", "Brave", nil, {{dr="7", locations=""}}, {{"Torso", "burn", 3}}, 1},
 		{"3 (1 on face)", "Brave", "3 (1 on face)", {}, {{"Torso", "cr", 3}}, 1}, {"6 (2 vs. fire, 3 on belly)", "Brave", nil, {}, {{"Torso", "cr", 6}}, 1},
+		{"5 on torso, 2 on legs", "Brave", nil, {}, {{"Torso", "cr", 5}}, 1},
 		{"+2 (Skull only)", "Brave", "+2 (Skull only)", {}},
 		{"10 (vs. heat)", "Brave", "", {{dr="10", locations="", name="DR 10 (vs. heat)"}}, {{"Torso", "burn", 0}}, 1}, {"10 against heat", "Brave", "", {{dr="10", locations=""}}, {{"Torso", "burn", 0}}, 1},
 		-- Traits only
@@ -894,7 +931,9 @@ case("an attack's text gives its own damage and values, and sentences about some
 		{"Costs 1 FP. Ranged, with Acc 2, 1/2D 10, Max 20. 1d burning or corrosion.", "ranged",
 			{{damage="1d burn", acc=2, range="10/20", notes="Costs 1 FP."}, {damage="1d cor", acc=2, range="10/20", notes="Costs 1 FP."}}},
 		{"Reach C. 2d cutting or 1d impaling at reach 1.", "melee", {{damage="2d cut", reach="C"}, {damage="1d imp", reach="1"}}},
+		{"Costs 1 FP. 2d cutting, at reach 1-3.", "melee", {{damage="2d cut", reach="1-3", notes="Costs 1 FP."}}},
 		{"2d cutting. Reach C. If the prey is at range 2, it leaps.", "melee", {{damage="2d cut", reach="C", notes="If the prey is at range 2, it leaps."}}},
+		{"1d+3 impaling. Reach 1, or thrown with acc 2 and range 10/15.", "ranged", {{damage="1d+3 imp", acc=2, range="10/15"}}},
 		{"Up to two attacks! Axe (2d cutting) or mace (2d+1 crushing). Reach 1.", "melee", {{name="Axe", damage="2d cut", reach="1"}, {name="Mace", damage="2d+1 cr", reach="1"}}},
 		{"9mm pistol (2d+2 pi) or revolver (2d pi). Acc 2, Range 150/1,900.", "ranged", {{name="9mm pistol", damage="2d+2 pi", acc=2}, {name="Revolver", damage="2d pi", range="150/1,900"}}},
 		{"Reach C. 1d impaling, reach 1, or 1d-1 cutting.", "melee", {{damage="1d imp", reach="1"}, {damage="1d-1 cut", reach="C"}}},
@@ -943,6 +982,7 @@ case("every skill in a list or choice is added with its own level", function()
 		{"Skills: Stealth−12; Brawling−14. A pack leader has Tactics−14.", {{name="Stealth", level=12}, {name="Brawling", level=14}}, "<p><b>Skills:</b> A pack leader has Tactics−14.</p>"},
 		{"Skills: Brawling-14; a weapon skill such as Axe/Mace-13 or Flail-12.", {{name="Brawling"}, {name="Axe/Mace", level=13}, {name="Flail", level=12}}},
 		{"Skills: one of the following: Axe/Mace-13, Shortsword-14, or Flail-13.", {{name="Axe/Mace", level=13}, {name="Shortsword", level=14}, {name="Flail", level=13}}},
+		{"Skills: Two of Axe/Mace-13, Shortsword-14 and Flail-13; Stealth-12.", {{name="Axe/Mace", level=13}, {name="Shortsword", level=14}, {name="Flail", level=13}, {name="Stealth", level=12}}},
 	}) do
 		checkImport(stats .. case[1], {abilities=case[2], text=case[3]})
 	end

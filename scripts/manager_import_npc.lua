@@ -58,8 +58,8 @@ local function cleanText(s)
 	-- Characters without width
 	s = s:gsub("\226\128[\139-\143]", ""):gsub("\226\129\160", ""):gsub("\239\187\191", "");
 	s = s:gsub("\239\172[\128-\132]", _tLigatures);
-	-- Tabs separate the stat columns, and also a label from its value
-	s = s:gsub("\n[ \t]+", "\n"):gsub(": *\t%s*(%S)", ": %1"):gsub("\t%s*(%S)", "\n%1");
+	-- Tabs separate the stat columns, and also a label from its value. A cell with a colon of its own is not a value.
+	s = s:gsub("\n[ \t]+", "\n"):gsub("(\n\226\128\162)\t", "%1 "):gsub(": *\t[ \t]*([^\t\n:]+%f[%c])", ": %1"):gsub("\t%s*(%S)", "\n%1");
 	s = s:gsub("\226\128[\144\145]", "-");
 	-- A soft hyphen only marks where a word was split
 	s = s:gsub("\194\173%s*\n%s*", ""):gsub("\194\173", "");
@@ -92,6 +92,11 @@ end
 
 local function trimSentence(s)
 	return StringManager.trim((s:gsub("%.%s*$", "")));
+end
+
+-- Returns whether a value is left out, as in "N/A" or "–"
+local function isBlank(s)
+	return _tBlankValues[trimSentence(normalizeSymbols(s)):lower()] ~= nil;
 end
 
 -- Joins the text on either side of a value that was taken out, without doubled punctuation
@@ -179,16 +184,20 @@ local function joinLabels(s)
 	local function join(sLabel, sValue)
 		return getStatKeys(sLabel) and (sLabel .. sValue) or nil;
 	end
+	-- An attack such as "9mm Pistol (14): " or a line with a bullet is not the value of a label left blank
+	local function isEntry(nStart)
+		return s:find("^[^\n:]*%(%d+[^%(%)\n]*%)%s*:", nStart) ~= nil or s:find("^\226\128\162", nStart) ~= nil;
+	end
 	s = s:gsub("(%a/) *\n *(%a+%s*:)", "%1%2");
 	s = s:gsub("(%f[%a]%a[%a/]*) *\n( *[^%a%(\n]-%d)", function(sLabel, sNumber) return join(sLabel, " " .. sNumber); end);
 	s = s:gsub("(%f[%a]%a[%a/]*) *\n( *[Nn]/[Aa]%f[%A])", function(sLabel, sBlank) return join(sLabel, " " .. sBlank); end);
-	s = s:gsub("(%f[%a]%a[%a/]*)( *:) *\n *%f[^%a%s]", join);
-	-- After a blank line, only a value alone on its line belongs to the label
+	s = s:gsub("(%f[%a]%a[%a/]*)( *:) *\n *()%f[^%a%s]", function(sLabel, sColon, nValue) return not isEntry(nValue) and join(sLabel, sColon) or nil; end);
+	-- A value alone on its line can also come after a blank line
 	s = s:gsub("(%f[%a]%a[%a/]*)( *:) *\n%s*([^%a%s][^%a\n]*\n)", function(sLabel, sColon, sValue) return join(sLabel, sColon .. " " .. sValue); end);
-	-- A label the sheet does not know, as in "Height:" and "7"
-	s = s:gsub("(\n%u[%a ]*:) *\n%s*([%+%-]?%d)", "%1 %2");
+	-- So can the number of a label the sheet does not know, as in "Height:" and "7"
+	s = s:gsub("(\n%u[%a ]*:) *\n%s*()([%+%-]?%d)", function(sLabel, nValue, sNumber) return not isEntry(nValue) and (sLabel .. " " .. sNumber) or nil; end);
 	return (s:gsub("(%f[%a]%a[%a/]*)( *:) *\n%s*(%a[%a/]*)", function(sLabel, sColon, sWord)
-		return _tBlankValues[sWord:lower()] and join(sLabel, sColon .. " " .. sWord) or nil;
+		return isBlank(sWord) and join(sLabel, sColon .. " " .. sWord) or nil;
 	end));
 end
 
@@ -235,14 +244,15 @@ local function isShortList(s)
 	return true;
 end
 
--- Adds the colons to a line such as "ST 11; DX 12; IQ 6; HT 12." The first one must start with ST, so a sentence does not count.
+-- Adds the colons to a line such as "ST 11; DX 12; IQ 6; HT 12." or "ST 11 [10]; DX 12 [40]". The first one must start with ST, so a sentence does not count.
 -- Also returns the entries before the first stat.
 local function labelShortStats(sLine, bAfterStats)
-	if not bAfterStats and not sLine:match("^ST%s+%d[%d,]*[;,]%s*DX%s") and not sLine:match("^ST%s+%d[%d,]*;?$") then
+	if not bAfterStats and not sLine:gsub("%s*%b[]", ""):match("^ST%s+%d[%d,]*[;,]%s*DX%s") and not sLine:match("^ST%s+%d[%d,]*;?$") then
 		return sLine;
 	end
-	local sLabelled = ("; " .. normalizeSymbols(sLine)):gsub("([;,]%s+)(%a[%a/]*)%s+([^%s;,]+)", function(sSeparator, sLabel, sValue)
-		local bValue = sValue:match("^[%+%-]?%d") or _tBlankValues[(sValue:lower():gsub("%.$", ""))];
+	-- The value leaves out a full stop at its end, because "HT 12. Will 11" can stand on one line
+	local sLabelled = ("; " .. normalizeSymbols(sLine)):gsub("([;,%.]%s+)(%a[%a/]*)%s+([^%s;,]*[^%s;,%.])", function(sSeparator, sLabel, sValue)
+		local bValue = sValue:match("^[%+%-]?%d") or isBlank(sValue);
 		return bValue and getStatKeys(sLabel) and string.format("%s%s: %s", sSeparator, sLabel, sValue) or nil;
 	end);
 	local tFirst = findStats(sLabelled)[1];
@@ -263,7 +273,7 @@ local function startsStats(sLine)
 		return false;
 	end
 	local sValue = labelShortStats(sLine):match("^ST%s*:%s*([^%s,;]+)");
-	return sValue ~= nil and (sValue:match("^%d") ~= nil or _tBlankValues[normalizeSymbols(sValue):lower()] ~= nil);
+	return sValue ~= nil and (sValue:match("^%d") ~= nil or isBlank(sValue));
 end
 
 -- Returns whether the text before a colon belongs to a sentence, as in "Effects depend on the brood: 2d burning for red newts."
@@ -280,6 +290,8 @@ local function getHeading(sLine, bNewParagraph, bAfterEntry, tSection)
 	if _tNamedSections[(sEntry:match("^(%a[%a ]-)%s*:") or ""):lower()] then
 		sLine = sEntry;
 	end
+	-- After an entry, an attack can start in lower case, as in "bite (12): "
+	sEntry = bAfterEntry and StringManager.capitalize(sEntry) or sEntry;
 	for _,sLevel in ipairs({ "%((%d+)%)", "%((%d+) or %d+%)" }) do
 		local sName, sSkill, sText = sEntry:match(ATTACK_NAME .. sLevel .. "%s*:%s*(.*)$");
 		if sName then
@@ -290,9 +302,9 @@ local function getHeading(sLine, bNewParagraph, bAfterEntry, tSection)
 	local nColon, nText = maskGroups(sLine):match("^[%a%d\"'\195\226][^:%.]*():%s*()");
 	local sName = nColon and StringManager.trim(sLine:sub(1, nColon - 1)) or "";
 	local sBareName = sName:gsub("%s*%b()", "");
-	-- "“Death Gaze”: ", "Élan Vital: " or "360° Vision: "
+	-- "“Death Gaze”: ", "Élan Vital: " or "360° Vision: ", but not "20 Speed: " after "BL:"
 	local sStart = sName:gsub("^[\"']", ""):gsub("^\226\128[\152\156]", "");
-	local bCapital = sStart:match("^[%u\195]") ~= nil or sStart:match("^%d%S*%s+%u") ~= nil;
+	local bCapital = sStart:match("^[%u\195]") ~= nil or (sStart:match("^%d%S*%s+%u") ~= nil and not getStatKeys(sStart:match("%S+$")));
 	local sText = sLine:sub(nText or 1);
 	if _tNamedSections[sName:lower()] and (bCapital or bAfterEntry or not _tProseSections[sName:lower()]) then
 		return { sKind = sName:lower(), sName = StringManager.capitalize(sName), sText = sText };
@@ -319,6 +331,20 @@ local function getNextLine(tLines, nLine)
 	return "";
 end
 
+-- Returns a line without a bullet before its stat, as in "• ST: 13"
+local function trimBullet(sLine)
+	return (sLine:gsub("^\226\128\162%s*(%u[%a/ ]*[%+%-\226\136\146\128\147]*%f[%d:])", "%1"));
+end
+
+-- Returns a line without the bullet before a stat and the "Basic" of Move and Speed
+local function trimStatLine(sLine)
+	sLine = trimBullet(sLine);
+	for _,sLabel in ipairs({ "Move", "Speed" }) do
+		sLine = sLine:gsub("%f[%a]Basic%s+(" .. sLabel .. "%f[%A][%a/]*%s*:)", "%1"):gsub("^Basic%s+(" .. sLabel .. "%s+%d)", "%1"):gsub("([;,%.]%s+)Basic%s+(" .. sLabel .. "%s+%d)", "%1%2");
+	end
+	return sLine;
+end
+
 -- Returns the heading of a line among the stats that starts with a label the sheet does not know, as in "Size: 2 HT: 12", and the stats after it
 local function splitUnknownStat(tLines, nLine, sLine)
 	local tHeading = getHeading(sLine, true, true);
@@ -327,7 +353,11 @@ local function splitUnknownStat(tLines, nLine, sLine)
 	end
 	local tFirst = findStats(tHeading.sText)[1];
 	local bNumber = tFirst and tHeading.sText:match("^%s*[%+%-]?%d", tFirst.nEnd);
-	local sNextLine = getNextLine(tLines, nLine);
+	local sNextLine = trimStatLine(getNextLine(tLines, nLine));
+	-- "HP 12; Will 9" is a stat line too, but "SM 0 or smaller" belongs to an ability
+	if (sNextLine .. ";"):match("^%a+%s+[%+%-]?%d[%d%.]*;") then
+		sNextLine = labelShortStats(sNextLine, true);
+	end
 	-- A long text belongs to a special ability, unless a stat with a number comes right after it
 	if (bNumber and tFirst.nStart or #tHeading.sText) > MAX_WRAPPED_STAT_LENGTH and not (isStatLine(sNextLine) and sNextLine:match("^[^:]*:%A*%d")) then
 		return nil;
@@ -347,7 +377,12 @@ local function isUnfinished(sValue)
 	return nOpened > nClosed or sValue:match("/$") ~= nil;
 end
 
+-- Returns whether a line starts with the rest of the value above it
 local function isWrappedStat(tStatLines, sLine)
+	local tFirst = findStats(sLine)[1];
+	if (tFirst and tFirst.nStart or #sLine) > MAX_WRAPPED_STAT_LENGTH then
+		return false;
+	end
 	return sLine:match("^[%l%d%(]") ~= nil or sLine:match("^[^%(]*%)") ~= nil or isUnfinished(table.concat(tStatLines, " "));
 end
 
@@ -355,10 +390,11 @@ local function endsSentence(sLine)
 	return sLine:match("[%.!%?]%W*$") ~= nil;
 end
 
--- Returns whether a section can end with this line. A list of traits or skills needs no full stop.
+-- Returns whether a section can end with this line. A list of traits or skills needs no full stop, nor does an attack that ends with its reach or a number.
 local function endsSection(tSection, sLine)
 	local bList = _tNamedSections[tSection.sKind] and tSection.sKind ~= "notes";
-	return endsSentence(sLine) or (bList and not sLine:match("[,;:%-]$") and not isUnfinished(sLine));
+	local bAttackValue = tSection.sKind == "attack" and sLine:match("[%dC][%*%)]?$") ~= nil;
+	return endsSentence(sLine) or bAttackValue or (bList and not sLine:match("[,;:%-]$") and not isUnfinished(sLine));
 end
 
 -- Returns whether a paragraph goes on with a list that a page or column break cut, as in "Threshold; DR 2."
@@ -366,17 +402,10 @@ local function isListRest(tSection, sLine)
 	return _tNamedSections[tSection.sKind] and not _tProseSections[tSection.sKind] and sLine:find(";%s*%f[%u%z]") ~= nil;
 end
 
-local function shortenLabels(sLine)
-	for _,sLabel in ipairs({ "Move", "Speed" }) do
-		sLine = sLine:gsub("%f[%a]Basic%s+(" .. sLabel .. "%f[%A][%a/]*%s*:)", "%1"):gsub("^Basic%s+(" .. sLabel .. "%s+%d)", "%1"):gsub("([;,]%s+)Basic%s+(" .. sLabel .. "%s+%d)", "%1%2");
-	end
-	return sLine;
-end
-
 -- Returns whether more stats follow a line, with no more than labels the sheet does not know between them
 local function isBeforeStats(tLines, nLine)
 	for k = nLine + 1, #tLines do
-		local sLine = labelShortStats(shortenLabels(tLines[k]), true);
+		local sLine = labelShortStats(trimStatLine(tLines[k]), true);
 		local tHeading, sStats = splitUnknownStat(tLines, k, sLine);
 		if isStatLine(sLine) or (sStats or "") ~= "" then
 			return true;
@@ -389,7 +418,7 @@ end
 
 -- Returns a line with a colon after each stat, and adds anything before its first stat to tOtherStats
 local function readStatLine(tLines, nLine, bAfterStats, tOtherStats)
-	local sLine, sOther = labelShortStats(shortenLabels(tLines[nLine]), bAfterStats);
+	local sLine, sOther = labelShortStats(trimStatLine(tLines[nLine]), bAfterStats);
 	if (sOther or "") ~= "" then
 		table.insert(tOtherStats, { sKind = "unknown", sText = sOther });
 	end
@@ -409,7 +438,7 @@ end
 local function isNextCreature(sLine, sNextLine, bAfterEntry)
 	-- "ST 2" on a line of its own can be the end of the trait "Striking ST 2"
 	if sLine:match("^ST%s+[%d,]+;?$") then
-		return sNextLine:match("^DX%s") ~= nil;
+		return sNextLine:match("^DX%s") ~= nil or sNextLine:match("^HP%s+%d") ~= nil;
 	end
 	return startsStats(sLine) or (bAfterEntry and not sLine:find("[:;]") and startsStats(sNextLine));
 end
@@ -435,7 +464,7 @@ local function splitSections(sText)
 	for nLine,sLine in ipairs(tLines) do
 		local sNextLine = getNextLine(tLines, nLine);
 		-- Only the first creature is imported
-		if bStrength and isNextCreature(sLine, sNextLine, bAfterEntry) then
+		if bStrength and isNextCreature(trimBullet(sLine), trimBullet(sNextLine), bAfterEntry) then
 			for k = nLine, #tLines do
 				if tLines[k] ~= "" then
 					table.insert(tSections, { sKind = "unknown", sText = tLines[k] });
@@ -468,7 +497,7 @@ local function splitSections(sText)
 			if tHeading then
 				table.insert(tSections, tHeading);
 				bStatsEnded = true;
-			elseif not tSection and #sLine <= MAX_WRAPPED_STAT_LENGTH and isWrappedStat(tStatLines, sLine) then
+			elseif not tSection and isWrappedStat(tStatLines, sLine) then
 				table.insert(tStatLines, sLine);
 			elseif not tSection or (bNewParagraph and bAfterEntry and (bAfterSentence or (sLine:match("^%u") and not isListRest(tSection, sLine)))) then
 				local bNotes = tSection and tSection.sKind == "notes";
@@ -558,7 +587,7 @@ local function parseStat(tBlock, sKey, sLabel, sValue)
 		end
 		vValue, sRest = (tField.sType == "number") and tonumber(sNumber) or sNumber, sAfter or sValue;
 	end
-	if _tBlankValues[sValue:lower()] then
+	if isBlank(sValue) then
 		return;
 	elseif tBlock.tStats[sKey] ~= nil then
 		addUnplaced(tBlock, sValue, sLabel);
@@ -672,7 +701,7 @@ local function takeReach(s)
 		end
 		local sBefore, sRest = s:sub(1, nStart - 1), s:sub(nEnd + 1);
 		-- "Until both reach 5" is not a reach
-		local bReach = sWord == "Reach" or sBefore:match("^%s*$") or sBefore:match("[,;%(]%s*$") or _tReachWords[sBefore:match("(%a+)%s*$")];
+		local bReach = sWord == "Reach" or sBefore:match("^%s*$") or sBefore:match("[,;%(]%s*$") or _tReachWords[(sBefore:match("(%a+)%s*$") or ""):lower()];
 		-- "Any polearm with reach 2+" does not give the reach
 		if bReach and not sRest:match("^[%w%+]") then
 			while true do
@@ -720,8 +749,9 @@ local function takeRanged(s)
 	for _,tField in ipairs(_tRangedFields) do
 		local sValue;
 		local nStart = s:find(tField.sPattern) or 1;
-		-- "If the prey is at range 2, it leaps" does not make an attack with a reach ranged
-		if not (s:find("^%l", nStart) and s:sub(1, nStart - 1):find("%a%s+$") and takeReach(s)) then
+		-- "If the prey is at range 2, it leaps" does not make an attack with a reach ranged, but an Acc does
+		local bSentence = tField.sField ~= "acc" and not tRanged and s:find("^%l", nStart) and s:sub(1, nStart - 1):find("%a%s+$") and takeReach(s);
+		if not bSentence then
 			sValue, s = takeMatch(s, tField.sPattern);
 		end
 		if sValue then
@@ -887,10 +917,6 @@ end
 -- Other sections
 --
 
-local function isBlank(s)
-	return _tBlankValues[trimSentence(normalizeSymbols(s)):lower()] ~= nil;
-end
-
 -- Separates the abilities from a sentence after them, as in "Brawling-14; Tactics-10. A pack leader has Tactics-14."
 local function splitAbilities(sText)
 	local nEnd, nRest = maskGroups(sText):match("^.-[%-–—−]%s*%d+[^;,%.]*%.()%s+()%u");
@@ -977,7 +1003,7 @@ end
 local function parseEntry(tBlock, sEntry, sSection)
 	local bChoice = false;
 	for _,sPart in ipairs(splitOutside(getChoice(sEntry) or "", ",?%s+or%s+%f[%u]")) do
-		for _,sOption in ipairs(splitOutside(sPart, ",")) do
+		for _,sOption in ipairs(splitEntries(sPart, true)) do
 			bChoice = parseAbility(tBlock, (sOption:gsub("^%l[%l%s:]*%f[%u]", ""))) or bChoice;
 		end
 	end
@@ -1248,8 +1274,9 @@ end
 -- Lists the exceptions of the DR stat and returns them
 local function parseDRExceptions(tBlock)
 	local sStat = tBlock.tStats.dr or "";
-	local sGeneral, sFlexible, sExceptions = sStat:match("^(%d+)(%*?)%s*%((.*)%)$");
-	local tExceptions = sGeneral and getDRExceptions(sExceptions) or {};
+	-- The exceptions can also stand without brackets, as in "2, 4 on skull"
+	local sGeneral, sFlexible, sExceptions = sStat:match("^(%d+)(%*?)(.*)$");
+	local tExceptions = sGeneral and getDRExceptions(sExceptions:match("^%s*%((.*)%)$") or sExceptions) or {};
 	local sName = "DR " .. sStat;
 	local sValues, sTypes = sGeneral, "*";
 	local bBelowGeneral = false;
