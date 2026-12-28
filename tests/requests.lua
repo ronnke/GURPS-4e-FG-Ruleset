@@ -200,7 +200,7 @@ assert(playerRoll.sThrownId==req.sId)
 ActionsManagerGURPS4e.createActionMessage=function() return {text="test"} end
 ActionsManagerGURPS4e.setSuccessRollText=function() return 8,11 end
 ActionsManagerGURPS4e.outputRollMessage=noop
-injury.getOutcome=function() return "valid" end
+injury.getOutcome=function() return "death_success" end
 withDisplayFailure(ActionsManagerGURPS4e,"outputRollMessage",{"injury roll"},function()
 	injury.onRoll(actor,nil,playerRoll)
 end)

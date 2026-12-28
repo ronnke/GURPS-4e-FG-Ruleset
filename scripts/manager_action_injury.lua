@@ -200,8 +200,13 @@ local function addOutcomeCondition(rActor, sCondition)
 	EffectManagerGURPS4e.addAutoCondition(rActor, sCondition, nil, true);
 end
 
+local function isImmuneToCondition(rActor, sCondition)
+	return EffectQueryManagerGURPS4e.isImmuneToEffect(rActor, { sName = sCondition });
+end
+
 local function fall(rActor)
-	if ActionInjury.hasEffect(rActor, ActionInjury.EFFECT_PRONE) or ActionInjury.hasEffect(rActor, ActionInjury.EFFECT_SUPINE) then
+	if isImmuneToCondition(rActor, ActionInjury.EFFECT_PRONE) or
+			ActionInjury.hasEffect(rActor, ActionInjury.EFFECT_PRONE) or ActionInjury.hasEffect(rActor, ActionInjury.EFFECT_SUPINE) then
 		return;
 	end
 	for _,sPosture in ipairs(_tRaisedPostures) do
@@ -213,10 +218,6 @@ end
 function isImmune(rActor, sKind)
 	local tWords = _tKinds[sKind].tImmune;
 	return (tWords ~= nil) and EffectQueryManagerGURPS4e.hasImmunity(rActor, tWords);
-end
-
-local function isImmuneToCondition(rActor, sCondition)
-	return EffectQueryManagerGURPS4e.isImmuneToEffect(rActor, { sName = sCondition });
 end
 
 local function hasConditionEffect(rActor, sEffect)
@@ -559,6 +560,9 @@ function getOutcome(sKind, nTotal, nTarget)
 end
 
 local function kneel(rActor)
+	if isImmuneToCondition(rActor, ActionInjury.EFFECT_KNEELING) then
+		return;
+	end
 	for _,sPosture in ipairs({ ActionInjury.EFFECT_KNEELING, ActionInjury.EFFECT_SEATED, ActionInjury.EFFECT_CRAWLING, ActionInjury.EFFECT_PRONE, ActionInjury.EFFECT_SUPINE }) do
 		if ActionInjury.hasEffect(rActor, sPosture) then
 			return;
@@ -568,19 +572,20 @@ local function kneel(rActor)
 	addOutcomeCondition(rActor, ActionInjury.EFFECT_KNEELING);
 end
 
-local function getKnockdownEffects(fnPosture, bDisarm)
-	return function(rActor)
-		if ActionInjury.isDown(rActor) then
-			return;
-		end
-		addOutcomeCondition(rActor, ActionInjury.EFFECT_PHYSICAL_STUN);
-		if fnPosture then
-			fnPosture(rActor);
-		end
-		if bDisarm then
-			addOutcomeCondition(rActor, ActionInjury.EFFECT_DISARMED);
-		end
-	end
+local _tConditionFunctions = { [EFFECT_PRONE] = fall, [EFFECT_KNEELING] = kneel };
+
+local function getKnockdownOutcome(tConditions, bDropsHeld)
+	return {
+		sKind = KIND_KNOCKDOWN, tConditions = tConditions, bDropsHeld = bDropsHeld,
+		fnApply = function(rActor)
+			if ActionInjury.isDown(rActor) then
+				return;
+			end
+			for _,sCondition in ipairs(tConditions) do
+				(_tConditionFunctions[sCondition] or addOutcomeCondition)(rActor, sCondition);
+			end
+		end,
+	};
 end
 
 local function fallWith(sCondition)
@@ -612,11 +617,11 @@ end
 
 local _tOutcomes = {
 	knockdown_success = { sKind = KIND_KNOCKDOWN },
-	knockdown_stunned = { sKind = KIND_KNOCKDOWN, fnApply = getKnockdownEffects(fall, false) },
-	knockdown_fail1 = { sKind = KIND_KNOCKDOWN, fnApply = getKnockdownEffects(nil, false) },
-	knockdown_fail2 = { sKind = KIND_KNOCKDOWN, fnApply = getKnockdownEffects(kneel, false) },
-	knockdown_fail3 = { sKind = KIND_KNOCKDOWN, fnApply = getKnockdownEffects(kneel, true) },
-	knockdown_fail4 = { sKind = KIND_KNOCKDOWN, fnApply = getKnockdownEffects(fall, true) },
+	knockdown_stunned = getKnockdownOutcome({ EFFECT_PHYSICAL_STUN, EFFECT_PRONE }, true),
+	knockdown_fail1 = getKnockdownOutcome({ EFFECT_PHYSICAL_STUN }),
+	knockdown_fail2 = getKnockdownOutcome({ EFFECT_PHYSICAL_STUN, EFFECT_KNEELING }),
+	knockdown_fail3 = getKnockdownOutcome({ EFFECT_PHYSICAL_STUN, EFFECT_KNEELING, EFFECT_DISARMED }),
+	knockdown_fail4 = getKnockdownOutcome({ EFFECT_PHYSICAL_STUN, EFFECT_PRONE, EFFECT_DISARMED }),
 	knockdown_unconscious = {
 		sKind = KIND_KNOCKDOWN, fnApply = fallUnconscious,
 		sImmunity = EFFECT_UNCONSCIOUS, sImmuneOutcome = "knockdown_stunned", sImmuneGradedOutcome = "knockdown_fail4",
@@ -627,14 +632,22 @@ local _tOutcomes = {
 		sImmunity = EFFECT_UNCONSCIOUS, sImmuneOutcome = "conscious",
 	},
 	death_success = { sKind = KIND_DEATH },
-	death_mortalwound = { sKind = KIND_DEATH, fnApply = fallWith(EFFECT_MORTAL_WOUND) },
+	death_mortalwound = {
+		sKind = KIND_DEATH, fnApply = fallWith(EFFECT_MORTAL_WOUND),
+		sImmunity = EFFECT_MORTAL_WOUND, sImmuneOutcome = "death_success",
+	},
 	death_dead = { sKind = KIND_DEATH, fnApply = die, sImmunity = EFFECT_DEAD, sImmuneOutcome = "death_success" },
 	stun_recovered = { sKind = KIND_STUN, fnApply = getStunRecovery(KIND_STUN) },
 	stun_remains = { sKind = KIND_STUN },
 	mentalstun_recovered = { sKind = KIND_MENTALSTUN, fnApply = getStunRecovery(KIND_MENTALSTUN) },
 	mentalstun_remains = { sKind = KIND_MENTALSTUN },
 };
-local _tStunOutcomes = { knockdown_stunned = true, knockdown_fail1 = true, knockdown_fail2 = true, knockdown_fail3 = true, knockdown_fail4 = true };
+local _tConditionTextRes = {
+	[EFFECT_PHYSICAL_STUN] = "injuryroll_result_part_stun",
+	[EFFECT_KNEELING] = "injuryroll_result_part_kneeling",
+	[EFFECT_PRONE] = "injuryroll_result_part_prone",
+	[EFFECT_DISARMED] = "injuryroll_result_part_disarmed",
+};
 
 function isOutcomeOfKind(sOutcome, sKind)
 	local tOutcome = _tOutcomes[sOutcome or ""];
@@ -652,12 +665,36 @@ local function getActorOutcome(rActor, sOutcome)
 	return (isGradedKnockdown() and tOutcome.sImmuneGradedOutcome) or tOutcome.sImmuneOutcome;
 end
 
-local function getOutcomeText(rActor, sOutcome)
-	local sRes = "injuryroll_result_" .. sOutcome;
-	if _tStunOutcomes[sOutcome] and isImmuneToCondition(rActor, ActionInjury.EFFECT_PHYSICAL_STUN) then
-		sRes = sRes .. "_nostun";
+local function getKnockdownText(rActor, tOutcome)
+	local tParts = {};
+	for _,sCondition in ipairs(tOutcome.tConditions) do
+		if not isImmuneToCondition(rActor, sCondition) then
+			table.insert(tParts, Interface.getString(_tConditionTextRes[sCondition]));
+		end
 	end
-	return Interface.getString(sRes);
+	local sLast = table.remove(tParts);
+	local sText = table.concat(tParts, ", ");
+	if sText ~= "" then
+		sText = string.format(Interface.getString("injuryroll_result_part_last"), sText, sLast);
+	else
+		sText = sLast or "";
+	end
+	if tOutcome.bDropsHeld and not isImmuneToCondition(rActor, ActionInjury.EFFECT_DISARMED) then
+		local sDrops = Interface.getString("injuryroll_result_part_drops");
+		sText = (sText ~= "") and (sText .. "; " .. sDrops) or sDrops;
+	end
+	if sText == "" then
+		return Interface.getString("injuryroll_result_knockdown_success");
+	end
+	return StringManager.capitalize(sText) .. "!";
+end
+
+local function getOutcomeText(rActor, sOutcome)
+	local tOutcome = _tOutcomes[sOutcome];
+	if tOutcome.tConditions then
+		return getKnockdownText(rActor, tOutcome);
+	end
+	return Interface.getString("injuryroll_result_" .. sOutcome);
 end
 
 local function isPrivateRoll(rRoll)

@@ -588,7 +588,7 @@ Use a filter to change just one follow-up roll. `HT: +1` affects every HT roll, 
 | Recover from Physical Stun | `HT` | `stun` or `recovery` | Prevent the condition with `IMMUNE(physical stun)` |
 | Recover from Mental Stun | `IQ`, or `WILL` with `RECOVER: Will` | `stun` or `recovery` | Prevent the condition with `IMMUNE(mental stun)` |
 
-`IMMUNE` can block a named effect as it is added, or as it takes over at `AFTER`. A condition can be written with or without quotes, and your own effect names need them, as in `IMMUNE(shock,"Poison Cloud")`. `IMMUNE(stunned)` blocks both kinds of stun. `IMMUNE(unconscious)` also blocks Unconscious after a failed knockdown roll. Death immunity prevents the automatic Dead condition at −5×HP. Destruction at −10×HP requires separate `IMMUNE(destroyed)` protection.
+`IMMUNE` can block a named effect as it is added, or as it takes over at `AFTER`. A condition can be written with or without quotes, and your own effect names need them, as in `IMMUNE(shock,"Poison Cloud")`. `IMMUNE(stunned)` blocks both kinds of stun. `IMMUNE(unconscious)` also blocks Unconscious after a failed knockdown roll. `IMMUNE(prone)` and `IMMUNE(kneeling)` leave the posture as it is, and with `IMMUNE(mortally wounded)` a death roll failed by 1 or 2 is survived. Death immunity prevents the automatic Dead condition at −5×HP. Destruction at −10×HP requires separate `IMMUNE(destroyed)` protection.
 
 These examples cover the indicated parts of GURPS advantages. Check what the sheet already includes before adding them.
 

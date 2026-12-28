@@ -1373,6 +1373,36 @@ case("a failed knockdown roll follows the Graded Knockdown option", function()
 	end
 end)
 
+case("a combatant immune to a posture or a mortal wound keeps its posture after a failed injury roll", function()
+	local _, orc = newTracker()
+	local bearer = ActorManager.resolveActor(orc)
+	for _,row in ipairs({
+		-- the posture, the immunity, the roll and its 3d6 total against HT 10, then the conditions with Graded Knockdown off and on
+		{"Kneeling", "prone", "knockdown", 14, "Kneeling, Physical Stun, Ward", "Disarmed, Kneeling, Physical Stun, Ward"},
+		{"Kneeling", "prone", "knockdown", 15, "Kneeling, Unconscious, Ward", "Kneeling, Unconscious, Ward"},
+		{"Kneeling", "prone", "death", 13, "Dead, Kneeling, Ward", "Dead, Kneeling, Ward"},
+		{"Crouched", "kneeling", "knockdown", 12, "Physical Stun, Prone, Ward", "Crouched, Physical Stun, Ward"},
+		{"Kneeling", "disarmed", "knockdown", 14, "Physical Stun, Prone, Ward", "Physical Stun, Prone, Ward"},
+		{"Kneeling", "mortally wounded", "death", 12, "Kneeling, Ward", "Kneeling, Ward"},
+		{"Kneeling", "shock", "death", 12, "Mortally Wounded, Prone, Ward", "Mortally Wounded, Prone, Ward"},
+	}) do
+		for i,option in ipairs({"off", "on"}) do
+			options.KDGRADED = option
+			addEffect(orc, {sName=row[1]})
+			addEffect(orc, {sName="Ward; IMMUNE(" .. row[2] .. ")"})
+			local roll = ActionInjury.getRoll(bearer, row[3], 0)
+			roll.nTotal = row[4] + roll.nMod
+			ActionInjury.onRoll(bearer, nil, roll)
+			local names = {}
+			for _,v in ipairs(effects(orc)) do table.insert(names, (DB.getValue(v, "label"):match("^[^;]+"))) end
+			table.sort(names)
+			names = table.concat(names, ", ")
+			assert(names == row[i + 4], string.format("%s and immune to %s, %d on a %s roll with the option %s: %s", row[1], row[2], row[4], row[3], option, names))
+			DB.deleteChildren(orc, "effects")
+		end
+	end
+end)
+
 case("clearing expiring effects never calls for a consciousness roll", function()
 	local _, orc = newTracker()
 	options.AUTOINJROLL, options.INJROLLCONSC = "all", "on"

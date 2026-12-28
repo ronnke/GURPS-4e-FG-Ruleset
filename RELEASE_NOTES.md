@@ -63,7 +63,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Current Move:** `MOVE` changes the current Move on the sheet and combat tracker, as in `MOVE: /2 [up]` or `MOVE: =0`. The Move and defenses shown also follow the HP, FP, attributes and skills an effect depends on.
 - **Parry filters:** `DEF` can pick out a weapon's parry by its skill, or with `fencing` or `unbalanced` when its Parry field has F or U, as in `DEF(fencing,"Karate"): +2`.
 - **Conditionals:** `IF:` and `IFT:` recognise GURPS conditions and health statuses (`IF: Prone`, `IF: Serious`). `IF: Dead` is true for the Dead health status or a Dead effect.
-- **Immunity:** `IMMUNE(physical stun)` stops an effect of that name being added.
+- **Immunity:** `IMMUNE(physical stun)` stops an effect of that name being added. The result of an injury roll in chat leaves out the conditions that an immunity stopped.
 - **Expirations:** count up at start or end of turn, hours, days and permanent.
 - **Condition buttons** appear under **POSTURE**, **HEALTH & INJURY**, **HAZARDS** and **OTHER** in the Effects window and apply their GURPS modifiers and duration.
 - **Postures** also change Move (B551). Crouched gives 2/3 Move, Kneeling 1/3, Prone and Supine 1 yard, and Seated none. The new Crawling posture gives -4 to melee attacks, -3 to defenses, -2 to be hit by ranged attacks and 1/3 Move.

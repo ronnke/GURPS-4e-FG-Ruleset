@@ -38,7 +38,7 @@ queue.onInit()
 InjuryRollPendingManager.findPendingNode=function(path) return rows[path] end
 InjuryRollPendingManager.getPendingNodes=function() return {} end
 EffectManagerGURPS4e.getEffectNodesByName=function() return {} end
-EffectQueryManagerGURPS4e.isImmuneToEffect=function() return immune end
+EffectQueryManagerGURPS4e.isImmuneToEffect=function(_,effect) return immune==true or (immune and immune[effect.sName]) or false end
 EffectManagerGURPS4e.addAutoCondition=noop
 EffectManagerGURPS4e.removeEffectsByName=noop
 injury.removeUnneededPending=noop
@@ -77,18 +77,37 @@ immune=true
 injury.onRoll(actor,nil,roll("death",15))
 check("[DEATH ROLL]\n[ Failure! ] by 4\nSurvives!",false)
 do
-	local isOption,outcomes=OptionsManager.isOption,{"Not stunned!","Kneeling!","Kneeling and disarmed!","Knocked down and disarmed!","Knocked down and disarmed!"}
-	for margin=1,5 do
-		injury.onRoll(actor,nil,roll("knockdown",11+margin))
-		check(("[KNOCKDOWN]\n[ Failure! ] by %d\nKnocked down; drops anything held!"):format(margin),false)
-	end
-	OptionsManager.isOption=function(k,v) return k==injury.OPTION_GRADED_KNOCKDOWN and v=="on" or isOption(k,v) end
-	for margin,outcome in ipairs(outcomes) do
-		injury.onRoll(actor,nil,roll("knockdown",11+margin))
-		check(("[KNOCKDOWN]\n[ Failure! ] by %d\n%s"):format(margin,outcome),false)
+	local isOption=OptionsManager.isOption
+	for _,case in ipairs({
+		-- immunities, the outcome of a failure by 1 to 4, then by 1, 2, 3 and 4 with Graded Knockdown
+		{"", "Physically Stunned and knocked down; drops anything held!", "Physically Stunned!", "Physically Stunned and kneeling!",
+			"Physically Stunned, kneeling and disarmed!", "Physically Stunned, knocked down and disarmed!"},
+		{"Physical Stun", "Knocked down; drops anything held!", "No Knockdown or Stun!", "Kneeling!", "Kneeling and disarmed!", "Knocked down and disarmed!"},
+		{"Prone", "Physically Stunned; drops anything held!", "Physically Stunned!", "Physically Stunned and kneeling!",
+			"Physically Stunned, kneeling and disarmed!", "Physically Stunned and disarmed!"},
+		{"Kneeling", "Physically Stunned and knocked down; drops anything held!", "Physically Stunned!", "Physically Stunned!",
+			"Physically Stunned and disarmed!", "Physically Stunned, knocked down and disarmed!"},
+		{"Disarmed", "Physically Stunned and knocked down!", "Physically Stunned!", "Physically Stunned and kneeling!",
+			"Physically Stunned and kneeling!", "Physically Stunned and knocked down!"},
+		{"Physical Stun, Prone", "Drops anything held!", "No Knockdown or Stun!", "Kneeling!", "Kneeling and disarmed!", "Disarmed!"},
+		{"Physical Stun, Prone, Kneeling, Disarmed", "No Knockdown or Stun!", "No Knockdown or Stun!", "No Knockdown or Stun!", "No Knockdown or Stun!", "No Knockdown or Stun!"},
+	}) do
+		immune={}
+		for name in case[1]:gmatch("[^,]+") do immune[name:match("^%s*(.*)$")]=true end
+		for margin=1,4 do
+			OptionsManager.isOption=isOption
+			injury.onRoll(actor,nil,roll("knockdown",11+margin))
+			check(("[KNOCKDOWN]\n[ Failure! ] by %d\n%s"):format(margin,case[2]),false)
+			OptionsManager.isOption=function(k,v) return k==injury.OPTION_GRADED_KNOCKDOWN and v=="on" or isOption(k,v) end
+			injury.onRoll(actor,nil,roll("knockdown",11+margin))
+			check(("[KNOCKDOWN]\n[ Failure! ] by %d\n%s"):format(margin,case[margin+2]),false)
+		end
 	end
 	OptionsManager.isOption=isOption
-	print("PASS a failed knockdown roll does not claim a stun for a combatant who is immune to it")
+	immune={["Mortally Wounded"]=true}
+	injury.onRoll(actor,nil,roll("death",12))
+	check("[DEATH ROLL]\n[ Failure! ] by 1\nSurvives!",false)
+	print("PASS a failed knockdown or death roll names only the conditions that the combatant is not immune to")
 end
 immune=false
 due=false
