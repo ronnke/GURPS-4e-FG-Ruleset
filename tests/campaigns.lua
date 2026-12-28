@@ -696,6 +696,203 @@ case("flexible DR on the DR line or in a trait that repeats it stays flexible", 
 	end
 end)
 
+-- Imports a text and compares the sheet fields, abilities, attacks, defense entries, notes and number of chat messages
+local function checkImport(text, result)
+	local ok, err = pcall(function()
+		local node = import(text)
+		for path,value in pairs(result.fields or {}) do
+			local got = DB.getValue(node, path, type(value) == "number" and 0 or "")
+			assert(got == value, string.format("%s: expected %s, got %s", path, value, got))
+		end
+		for path,rows in pairs({["abilities.abilitieslist"]=result.abilities, ["combat.defenseslist"]=result.defenses}) do expectList(node, path, rows) end
+		for _,kind in ipairs({"melee", "ranged"}) do
+			local attacks = result[kind] or {}
+			for i,weapon in ipairs(expectList(node, "combat." .. kind .. "combatlist", attacks and (function()
+				local names = {}
+				for _,attack in ipairs(attacks) do table.insert(names, {name=attack[1]}) end
+				return names
+			end)())) do expectList(weapon, kind .. "modelist", attacks[i][2]) end
+		end
+		if result.text then expect(node, {text=result.text}) end
+		for _,hit in ipairs(result.hits or {}) do
+			local dr, unmatched = InjuryManager.getLocationDR(node, hit[1], hit[2])
+			assert(dr == hit[3] and #unmatched == 0, string.format("%s at %s is DR %s", hit[2], hit[1], dr))
+		end
+		assert(#messages == (result.messages or 0), "messages: " .. table.concat(messages, "; "))
+	end)
+	assert(ok, text .. "\n" .. tostring(err))
+end
+
+case("tabs, line breaks and hidden characters of web pages and word processors keep the stats", function()
+	local newt = {["attributes.strength"]=13, ["attributes.hitpoints"]=14, ["attributes.health"]=12, ["traits.sizemodifier"]="+1", ["combat.dodge"]=9, ["combat.dr"]="2"}
+	for _,text in ipairs({
+		"Newt\nST:\t13\tHP:\t14\nHT:\t12\tSM:\t+1\nDodge:\t9\tFP:\tN/A\tDR:\t2",
+		"Newt\nST:\n13 HP:\n14\nHT:\n12\nSM:\n+1\nFP:\nNone\nDodge:\n9\nDR:\n2",
+		"\239\187\191Newt\r\n\226\128\139ST:\226\128\139 13 HP: 14\11HT: 12 SM: +1\226\128\168Dodge: 9 FP: – DR: 2",
+	}) do
+		checkImport(text, {fields=newt, text=""})
+		assert(not DB.getValue(imported, "attributes.fatiguepoints"), "a blank FP was filled in")
+	end
+	for _,case in ipairs({
+		-- A remark or a name over several lines
+		{"Newt\nST: 13 HP: 14\nTail (14): 2d cutting. Reach C.\nBog Wail (Resisted\nby Will-3): 3d toxic. Range 20.",
+			{melee={{"Tail", {{damage="2d cut", reach="C"}}}}, text="<p><b>Bog Wail (Resisted by Will-3):</b> 3d toxic. Range 20.</p>"}},
+		{"Newt\nST: 13 HP: 14\nDR: 4 (8 vs. crushing and cutting attacks,\nbut none at all against cold or\nenchanted iron)\nTraits: Brave.",
+			{fields={["combat.dr"]="4 (8 vs. crushing and cutting attacks, but none at all against cold or enchanted iron)", ["traits.description"]="Brave"}, defenses={{dr="4/8", drtypes="*/cr, cut"}}}},
+		{"Newt\nST: 13 HP: 14\nTail\n(14 or 15): 2d cutting. Reach C.", {melee={{"Tail", {{level=14, damage="2d cut"}}}}}},
+		-- Values split at a slash or hyphen
+		{"Newt\nST: 13 HP: 14\nParry/\nBlock: 10\nSling (14): 1d+2 impaling. Acc 2, Range 150/\n200, RoF 1.\nTail (13): 1d cutting. Reach 1-\n4*.\nTraits: Terrain Adaptation (Ice/\nSnow).\nSkills: Two-Handed Axe/\nMace-14.",
+			{fields={["combat.parry"]=10, ["combat.block"]=10, ["traits.description"]="Terrain Adaptation (Ice/Snow)"}, abilities={{name="Two-Handed Axe/Mace", level=14}},
+				ranged={{"Sling", {{range="150/200", notes=""}}}}, melee={{"Tail", {{reach="1-4*"}}}}, text=""}},
+		-- Page numbers without blank lines around them
+		{"Newt\nST: 13 HP: 14\nBite (12): 1d cutting. Reach C.\n57\nSkills: Brawling-13; Stealth-12.\n58\nNotes: Its cooldown is long.\n12\nseconds pass.",
+			{melee={{"Bite", {{damage="1d cut", notes=""}}}}, abilities={{name="Brawling"}, {name="Stealth", level=12}}, text="<p><b>Notes:</b> Its cooldown is long. 12 seconds pass.</p>"}},
+		{"Newt\nST: 13 HP: 14\nSpeed: 5½\nTail (12): 1d crushing. Takes 2½ seconds.\nTraits: DR 4 (\239\172\130exible).",
+			{fields={["attributes.basicspeed"]="5.5", ["combat.dr"]="4*"}, melee={{"Tail", {{notes="Takes 2.5 seconds."}}}}}},
+		{"Newt\nST 1,300; DX 12; IQ 6; HT 12.", {fields={["attributes.strength"]=1300, ["attributes.dexterity"]=12, ["attributes.hitpoints"]=1300}}},
+	}) do
+		checkImport(case[1], case[2])
+	end
+end)
+
+case("labels the sheet does not know and remarks between the stats leave the stats around them alone", function()
+	for _,case in ipairs({
+		{"ST: 13 HP: 14\nBasic Lift: 34 lbs.\nDamage: 1d/2d-1\nDodge: 8\nTraits: Brave", {fields={["combat.dodge"]=8, ["traits.description"]="Brave"}, text="<p><b>Basic Lift:</b> 34 lbs.</p><p><b>Damage:</b> 1d/2d-1</p>"}},
+		{"ST 11; DX 12; IQ 9; HT 12.\nWeight: 90 lbs.\nWill 11; Dodge 9.", {fields={["attributes.will"]=11, ["combat.dodge"]=9}, text="<p><b>Weight:</b> 90 lbs.</p>"}},
+		{"Size: 2 ST: 13 HP: 14\nHT: 12", {fields={["attributes.strength"]=13, ["attributes.hitpoints"]=14, ["attributes.health"]=12}, text="<p><b>Size:</b> 2</p>"}},
+		{"Beware: Its ST: 13 at birth.\nST: 15", {fields={["attributes.strength"]=15}, text="<p>Beware: Its ST: 13 at birth.</p>"}},
+		{"ST: 13 HP: 14\nDodge: 9 Parry: 10\n(unarmed) DR: 4", {fields={["combat.dodge"]=9, ["combat.parry"]=10, ["combat.dr"]="4"}, text="<p><b>Parry:</b> 10 (unarmed)</p>"}},
+		{"ST: 13 HP: 14\nDodge/Parry/Block: 9/10/N/A", {fields={["combat.dodge"]=9, ["combat.parry"]=10}, text=""}},
+		{"ST: 13 HP: 14\nParry/Block: 10 (two/turn)/9", {fields={["combat.parry"]=10, ["combat.block"]=9}, text="<p><b>Parry:</b> 10 (two/turn)</p>"}},
+		{"ST: 13 HP: 14 Air Move: 14\nDX: 11 Move: 6", {fields={["attributes.move"]="6"}, text="<p><b>Air Move:</b> 14</p>"}},
+		{"ST: 13 HP: 14\nMove: 6 (Air Move: 14)\nDX: 11", {fields={["attributes.move"]="6 (Air Move: 14)", ["attributes.dexterity"]=11}, text=""}},
+		{"ST: 13 HP: 14\nDR: Special (see p. 14)", {fields={["combat.dr"]=""}, text="<p><b>DR:</b> Special (see p. 14)</p>"}},
+		{"ST: 13 HP: 14\nTraits: Luck.\nDodge: 9 Parry: 10", {fields={["combat.dodge"]=0}, text="<h>import_npc_notes_unplaced</h><p>Dodge: 9 Parry: 10</p>", messages=1}},
+	}) do
+		checkImport("Newt\n" .. case[1], case[2])
+	end
+end)
+
+case("only the first of two stat blocks is imported, and the rest is kept in Notes", function()
+	for _,rat in ipairs({"Bog Rat\nST 1; DX 14; IQ 2; HT 11.\nTraits: DR 1; Sharp Teeth.\nSkills: Stealth-15.", "Bog Rat\nST: 1 HP: 2\nTraits: DR 1; Sharp Teeth.\nSkills: Stealth-15."}) do
+		local lines = "<p>" .. rat:gsub("\n", "</p><p>") .. "</p>"
+		checkImport("Hog\nST 9; DX 13; IQ 3; HT 12.\nTraits: DR 2; Brave.\nSkills: Brawling-14.\n" .. rat, {
+			fields={name="Hog", ["attributes.strength"]=9, ["combat.dr"]="2", ["traits.description"]="DR 2; Brave"}, abilities={{name="Brawling", level=14}},
+			text="<h>import_npc_notes_unplaced</h>" .. lines, messages=1,
+		})
+	end
+end)
+
+case("each attack, special ability and list ends where the next one starts", function()
+	local claw = {"Claw", {{level=14, damage="2d cut", reach="C", notes=""}}}
+	for _,case in ipairs({
+		{"Claw (14): 2d cutting. Reach C.\nBog Fire (see p. 12): 3d burning. Range 20.", {melee={claw}, text="<p><b>Bog Fire (see p. 12):</b> 3d burning. Range 20.</p>"}},
+		{"Claw (14): 2d cutting. Reach C.\nBreath of the Bog (Exhales a cloud of gas): 3d toxic.", {melee={claw}, text="<p><b>Breath of the Bog (Exhales a cloud of gas):</b> 3d toxic.</p>"}},
+		{"Claw (14): 2d cutting. Reach C.\n9mm Pistol (14): 2d+2 piercing. Acc 2, Range 150/1,900.\n• Éclair (12): 1d burning. Reach 1.\n- Bite (13): 1d cutting. Reach C.",
+			{melee={claw, {"Éclair", {{level=12, damage="1d burn"}}}, {"Bite", {{level=13}}}}, ranged={{"9mm Pistol", {{level=14, damage="2d+2 pi", range="150/1,900"}}}}}},
+		{"Breath (14): A two-yard cone once per day.\nEffects depend on the brood: 2d burning for red newts. Reach C.\nRoll a Quick Contest: Will vs. HT.",
+			{melee={{"Breath", {{damage="2d burn", reach="C", notes="A two-yard cone once per day. Effects depend on the brood: 2d burning for red newts. Roll a Quick Contest: Will vs. HT."}}}}, text=""}},
+		{"Grab (12): Treat like any grapple, but hot! Reach C.\nSizzling! Anyone who touches it takes 1d burning.\nClaw (14): 2d cutting. Reach C.",
+			{melee={{"Grab", {{damage="", reach="C"}}}, claw}, text="<p><b>Sizzling:</b> Anyone who touches it takes 1d burning.</p>"}},
+		{"Claw (14):\nTraits: Brave.", {melee={{"Claw", {{level=14, damage="", notes=""}}}}, fields={["traits.description"]="Brave"}}},
+		{"skills: Brawling-13\ntraits: Brave", {abilities={{name="Brawling", level=13}}, fields={["traits.description"]="Brave"}, text=""}},
+		{"Skills : Brawling-13", {abilities={{name="Brawling", level=13}}, text=""}},
+		{"Traits: Luck; DR 3\n\nThe newt sleeps all day.", {fields={["combat.dr"]="3", ["traits.description"]="Luck; DR 3"}, text="<h>import_npc_notes_unplaced</h><p>The newt sleeps all day.</p>", messages=1}},
+		{"Skills: Brawling-13\nBog Fire: 3d burning.", {abilities={{name="Brawling", level=13}}, text="<p><b>Bog Fire:</b> 3d burning.</p>"}},
+		{"Traits: Luck; High\n\nPain Threshold.", {fields={["traits.description"]="Luck; High"}, text="<h>import_npc_notes_unplaced</h><p>Pain Threshold.</p>", messages=1}},
+		{"Traits: Luck;\n\nFur.", {fields={["traits.description"]="Luck; Fur"}}},
+		{"Class: Undead [p. 5].", {fields={type="Undead"}}}, {"Class: N/A", {fields={type=""}, text=""}},
+	}) do
+		checkImport(stats .. case[1], case[2])
+	end
+end)
+
+case("DR counts once, against every type and location that the DR line or a trait names", function()
+	for _,case in ipairs({
+		-- DR line, traits, DR on the sheet, defense entries, hits, chat messages
+		{"4 (12 vs. cutting)", "DR 4; DR 8 vs. cutting only", nil, {{dr="4/12"}}, {{"Torso", "cut", 12}, {"Torso", "cr", 4}}},
+		{"2 (4 on arms and legs)", "DR 2; DR 2 (Limbs)", nil, {{dr="2", locations="Arms and legs"}}, {{"Arm", "cut", 4}, {"Leg", "cut", 4}, {"Torso", "cut", 2}}},
+		{"2 (4 on skull)", "DR 2; DR 3 (Neck)", nil, {{dr="2", locations="Skull"}, {dr="3", locations="Neck"}}, {{"Skull", "cut", 4}, {"Neck", "cut", 5}}},
+		{"6 (4 vs. crushing, cutting, and impaling)", "Brave", nil, {{dr="6/4", drtypes="*/cr, cut, imp"}}, {{"Torso", "cr", 4}, {"Torso", "cut", 4}, {"Arm", "imp", 4}, {"Arm", "burn", 6}}},
+		{"2 (4 on skull, face and neck)", "Brave", nil, {{dr="2"}}, {{"Skull", "cr", 4}, {"Face", "cr", 4}, {"Neck", "cr", 4}, {"Arm", "cr", 2}}},
+		{"6 (4 vs. crushing and 9 vs. burning)", "Brave", nil, {{dr="6/4/9"}}, {{"Torso", "cr", 4}, {"Torso", "burn", 9}}},
+		{"2* (4* on skull)", "Brave", nil, {{dr="2*", locations="Skull"}}, {{"Skull", "cr", 4}}},
+		{"0 (4 on torso)", "Brave", nil, {{dr="4", locations="Torso"}}, {{"Torso", "cr", 4}, {"Arm", "cr", 0}}},
+		{"6 (Tough Skin; 4 vs. crushing)", "Brave", "6* (Tough Skin; 4 vs. crushing)", {{dr="6/4*"}}, {{"Torso", "cr", 4}, {"Torso", "cut", 6}}},
+		{"5", "DR 3 (Tough Skin); DR 2", "5", {}, {{"Torso", "cr", 5}}},
+		-- Listed or kept for the GM
+		{"3 (10 vs. heat)", "Brave", nil, {{dr="7", locations=""}}, {{"Torso", "burn", 3}}, 1},
+		{"3 (1 on face)", "Brave", "3 (1 on face)", {}, {{"Torso", "cr", 3}}, 1},
+		-- Traits only
+		{nil, "DR 2, Keen Eyes; Brave", "2", {}}, {nil, "Luck, Brave, and Damage Resistance 3", "3", {}}, {nil, "DR 3*; Quadruped", "3*", {}},
+		{nil, "DR 3†; Quadruped", "3", {}}, {nil, "Brave; DR 2. The hide is thin", "2", {}}, {nil, "DR 4 (Tough Skin, -40%); Brave", "4*", {}},
+		{nil, "DR 2 (Except eyes)", "2", {}}, {nil, "DR 10 (Absorption)", "10", {}}, {nil, "DR 10 (Reflection)", "10", {}},
+		{nil, "DR 2 (Skull only) [3]; DR 4 (Tough Skin) [12]", "4*", {{dr="2", locations="Skull", name="DR 2 (Skull only) [3]"}}, {{"Skull", "cr", 6}, {"Torso", "cr", 4}}},
+		{nil, "DR 2 (Skull only, –70%)", "", {{dr="2", locations="Skull"}}, {{"Skull", "cr", 2}, {"Torso", "cr", 0}}},
+		{nil, "DR 3 (Tough Skin; Skull only)", "", {{dr="3*", locations="Skull"}}, {{"Skull", "cr", 3}, {"Torso", "cr", 0}}},
+		{nil, "DR 5 vs. crushing, cutting, and impaling only; Luck", "", {{dr="0/5", drtypes="*/cr, cut, imp"}}, {{"Torso", "imp", 5}, {"Torso", "burn", 0}}},
+		{nil, "DR 8 vs. Cutting only; Luck", "", {{dr="0/8", drtypes="*/cut"}}, {{"Torso", "cut", 8}}},
+		{nil, "DR 2 (Skull), Keen Eyes; Brave", "", {{dr="2", locations="Skull"}}, {{"Skull", "cut", 2}}},
+	}) do
+		checkImport("Beast\nST: 10 HP: 10\n" .. (case[1] and "DR: " .. case[1] .. "\n" or "") .. "Traits: " .. case[2] .. ".",
+			{fields={["combat.dr"]=case[3]}, defenses=case[4], hits=case[5], messages=case[6]})
+	end
+end)
+
+case("an attack's text gives its own damage and values, and sentences about something else stay in the notes", function()
+	for _,case in ipairs({
+		-- text, melee or ranged, modes
+		{"Up to two attacks! 2d cutting (3d cutting on a slam). Reach C, 1.", "melee", {{name="", damage="2d cut", reach="C, 1", notes="Up to two attacks! (3d cutting on a slam)."}}},
+		{"Axe (2d cutting) or mace (2d+1 crushing). Add 1d for a charge. Reach 1.", "melee", {{name="Axe", damage="2d cut", reach="1"}, {name="Mace", damage="2d+1 cr", reach="1"}}},
+		{"Costs 1 FP. 1d burning (plus 1d toxic follow-up). Reach C.", "melee", {{damage="1d burn", reach="C", notes="Costs 1 FP. (plus 1d toxic follow-up)."}}},
+		{"1d burning (plus 1d toxic follow-up) or 1d cutting.", "melee", {{damage="1d burn", notes="(plus 1d toxic follow-up)"}, {damage="1d cut"}}},
+		{"6d × 5 crushing explosive. Acc 3, Range 100 / 1,000, RoF 3 × 9, Shots 6(3), Rcl 1.", "ranged", {{damage="6dx5 cr exp", acc=3, range="100/1,000", rof="3x9", shots="6(3)", rcl=1, notes=""}}},
+		{"2d+1 × 2 cutting (x2 vs. plants). Reach 1.", "melee", {{damage="2d+1x2 cut", notes="(x2 vs. plants)."}}},
+		{"1d-2 impaling. Reach C. The victim is dazed for 10 seconds or 1d minutes if the HT roll fails by 5.", "melee",
+			{{damage="1d-2 imp", reach="C", notes="The victim is dazed for 10 seconds or 1d minutes if the HT roll fails by 5."}}},
+		{"2d crushing. It ignores shots from behind while it charges. Reach C, 1.", "melee", {{damage="2d cr", reach="C, 1", notes="It ignores shots from behind while it charges."}}},
+		{"2d burning. Shots T(1), Range 5.", "ranged", {{shots="T(1)", range="5", notes=""}}},
+		{"5d [2d] cr ex. Range 30.", "ranged", {{damage="5d [2d] cr ex", range="30", notes=""}}},
+		{"4d(10) [2d] cr ex. Range 30.", "ranged", {{damage="4d(10) [2d] cr ex", notes=""}}},
+		{"5d [2d](2) cr ex. Range 30.", "ranged", {{damage="5d [2d](2) cr ex", notes=""}}},
+		{"Up to two attacks! 2d cutting or 1d impaling. Reach C, 1.", "melee",
+			{{damage="2d cut", reach="C, 1", notes="Up to two attacks!"}, {damage="1d imp", reach="C, 1", notes="Up to two attacks!"}}},
+		{"2d burning. Max 3 bolts per turn. Acc 3, Range 10/100.", "ranged", {{acc=3, range="10/100", notes="Max 3 bolts per turn."}}},
+		{"2d burning. Acc 3, Max 100 yards.", "ranged", {{acc=3, range="100", notes=""}}},
+		{"2d burning. 1/2D 5, Max 10.", "ranged", {{damage="2d burn", range="5/10", notes=""}}},
+		{"2d burning. 1/2D 100 yards; Max 1,000 yards.", "ranged", {{range="100/1,000", notes=""}}},
+		{"Any polearm with reach 2+; e.g., glaive, 1d+3 impaling, reach 2, 3*.", "melee", {{damage="1d+3 imp", reach="2, 3*", notes="Any polearm with reach 2+; e.g., glaive."}}},
+		{"Axe (2d cutting) or spear (1d+3 impaling). Acc 2, Range 10/15, Shots 1(2).", "ranged",
+			{{name="Axe", damage="2d cut", acc=2, range="10/15", shots="1(2)"}, {name="Spear", damage="1d+3 imp", acc=2, range="10/15", shots="1(2)"}}},
+	}) do
+		checkImport(stats .. "Strike (12): " .. case[1], {[case[2]]={{"Strike", case[3]}}})
+	end
+end)
+
+case("every skill in a list or choice is added with its own level", function()
+	local three = {{name="Brawling", level=14}, {name="Stealth", level=12}, {name="Tracking", level=11}}
+	for _,case in ipairs({
+		{"Skills: Brawling-14, Stealth-12 and Tracking-11.", three, ""}, {"Skills:\nBrawling-14\nStealth-12\nTracking-11", three, ""},
+		{"Skills:\tBrawling-14\tStealth-12\tTracking-11", three, ""}, {"Traits and Skills: Luck; Brawling-14, Stealth-12 and Tracking-11", three, ""},
+		{"Skills: Search and Rescue-11; Guns (AK-47 Rifle)-12", {{name="Search and Rescue", level=11}, {name="Guns (AK-47 Rifle)", level=12}}, ""},
+		{"Skills: Stealth-12 (15 in reeds)\nTracking-11", {{name="Stealth", level=12}, {name="Tracking", level=11}}, "<p><b>Stealth:</b> 12 (15 in reeds)</p>"},
+		{"Skills: Brawling-14; and one of Axe/Mace-13, Shortsword-14, or Flail-13.", {{name="Brawling"}, {name="Axe/Mace", level=13}, {name="Shortsword", level=14}, {name="Flail", level=13}},
+			"<p><b>Skills:</b> and one of Axe/Mace-13, Shortsword-14, or Flail-13</p>"},
+		{"Skills: Brawling-14, one of Axe/Mace-13, Shortsword-14, or Flail-13.", {{name="Brawling"}, {name="Axe/Mace"}, {name="Shortsword"}, {name="Flail"}},
+			"<p><b>Skills:</b> one of Axe/Mace-13, Shortsword-14, or Flail-13</p>"},
+		{"Skills: One of Axe/Mace-13 or Flail-12, Stealth-10.", {{name="Axe/Mace", level=13}, {name="Flail", level=12}, {name="Stealth", level=10}}, "<p><b>Skills:</b> One of Axe/Mace-13 or Flail-12</p>"},
+		{"Skills: either Axe/Mace-13 or Flail-12.", {{name="Axe/Mace"}, {name="Flail"}}, "<p><b>Skills:</b> either Axe/Mace-13 or Flail-12</p>"},
+		{"Traits and Skills: Luck; one of Axe/Mace-13, Flail-12.", {{name="Axe/Mace", level=13}, {name="Flail", level=12}}},
+		{"Traits and Skills: Luck; Axe/Mace-13 or Flail-12.", {{name="Axe/Mace", level=13}, {name="Flail", level=12}}},
+		{"Skills: Stealth-12 [4] and Brawling-13 [2].", {{name="Stealth", level=12}, {name="Brawling", level=13}}, "<p><b>Stealth:</b> 12 [4]</p><p><b>Brawling:</b> 13 [2]</p>"},
+		{"Skills: Stealth (A) DX+2 [8]-12; Guns (Pistol) (E) DX+1 [2]-13", {{name="Stealth", level=12}, {name="Guns (Pistol)", level=13}},
+			"<p><b>Stealth:</b> 12 (A) DX+2 [8]</p><p><b>Guns (Pistol):</b> 13 (E) DX+1 [2]</p>"},
+		{"Traits and Skills: Luck; Status -1; Brawling-12.", {{name="Brawling", level=12}}, ""},
+	}) do
+		checkImport(stats .. case[1], {abilities=case[2], text=case[3]})
+	end
+end)
+
 --
 -- Abilities and weapons
 --
