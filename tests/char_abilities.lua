@@ -654,6 +654,29 @@ do
 	end
 	print("PASS vehicle HP accepts thousands separators and Size Modifiers accept notes")
 
+	-- Pyramid #3/77, p. 4: the longer side of each footprint at the low end of its range
+	local sizes = {
+		[""] = { [0] = 1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70 },
+		s = { [0] = 2, 3, 4, 6, 8, 11, 16, 21, 31, 51, 71 },
+		b = { [0] = 1, 2, 3, 4, 6, 8, 11, 16, 21, 31, 51 },
+		u = { [0] = 1, 1, 2, 3, 4, 6, 8, 11, 16, 21, 31 },
+	}
+	for letter,row in pairs(sizes) do
+		for sm = -3, 10 do
+			for _,text in ipairs({ sm .. letter, sm .. letter:upper(), ((sm > 0) and "+" or "") .. sm .. letter }) do
+				local size = combat.getSizeGridUnits(text)
+				assert(size == (row[sm] or 1), text .. " gives " .. size)
+			end
+		end
+	end
+	for text,size in pairs({ ["−1S"] = 1, ["+1S (3 hexes)"] = 3, ["+20S"] = 100, ["+20U"] = 100 }) do
+		assert(combat.getSizeGridUnits(text) == size, text)
+	end
+	for _,text in ipairs({ "+3 S", "+3 Small", "+3Small", "+3SM", "+3X", "+3 (S)", "+3/+4S" }) do
+		assert(combat.getSizeGridUnits(text) == 5, text)
+	end
+	print("PASS a body shape letter directly after the Size Modifier sets the token size")
+
 	local isRecordType, addFieldHandler = ActorManager.isRecordType, CombatManager.addAllCombatantFieldChangeHandler
 	ActorManager.isRecordType = function(_, kind) return kind == "vehicle" end
 	CombatManager.addAllCombatantFieldChangeHandler = function(field, event, fn)

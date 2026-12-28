@@ -205,8 +205,9 @@
 				<static textres="ct_label_sizemodifier" />
 			</label>
 			<string_ct name="sizemodifier" source="traits.sizemodifier">
-				<anchored to="label_sizemodifier" position="right" offset="10" width="30" />
+				<anchored to="label_sizemodifier" position="right" offset="10" width="40" />
 				<description textres="ct_label_sizemodifier" />
+				<tooltip textres="gurps_tooltip_sizemodifier" />
 				<default>0</default>
 				<readonly />
 				<center />
@@ -477,8 +478,9 @@
 				<static textres="ct_label_sizemodifier" />
 			</label>
 			<string_ct name="sizemodifier" source="sm">
-				<anchored to="label_sizemodifier" position="right" offset="10" width="30" />
+				<anchored to="label_sizemodifier" position="right" offset="10" width="40" />
 				<description textres="ct_label_sizemodifier" />
+				<tooltip textres="gurps_tooltip_sizemodifier" />
 				<default>0</default>
 				<center />
 			</string_ct>

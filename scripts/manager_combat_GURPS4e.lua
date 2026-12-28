@@ -7,6 +7,9 @@ local MAX_SIZE_GRID_UNITS = 100;
 local MAX_RELATIVE_SIZE_BONUS = 4;
 
 local _tSizeGridUnits = { 2, 3, 5, 7, 10, 15, 20, 30, 50, 70 };
+-- Sleek, boxy and upright bodies read their length at a lower SM (Pyramid #3/77, p. 4)
+local _tShapeSizeSteps = { s = 0, b = 1, u = 2 };
+local _tShapeGridUnits = { [0] = 2, 3, 4, 6, 8, 11, 16, 21, 31, 51, 71 };
 local _tVehicleCopies = { sm = "traits.sizemodifier", dr = "combat.dr" };
 local _tSortKeyFields = { "speed", "attributes.dexterity", "friendfoe", "name" };
 local _tCharSortKeyFields = { ["attributes.dexterity"] = true, ["name"] = true };
@@ -106,6 +109,12 @@ end
 
 function getSizeGridUnits(vSizeModifier)
 	local nSizeModifier = StringManagerGURPS4e.toNumber(vSizeModifier, 0);
+	local sLetters = tostring(vSizeModifier or ""):match("%d+%.?%d*(%a*)") or "";
+	local nShapeSteps = _tShapeSizeSteps[sLetters:lower()];
+	if nShapeSteps then
+		local nShapeSize = nSizeModifier - nShapeSteps;
+		return (nShapeSize < 0) and 1 or _tShapeGridUnits[nShapeSize] or MAX_SIZE_GRID_UNITS;
+	end
 	if nSizeModifier <= 0 then
 		return 1;
 	end

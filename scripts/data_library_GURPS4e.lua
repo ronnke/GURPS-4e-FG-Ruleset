@@ -185,7 +185,7 @@ local function getVehicleListView(sType, tOptions)
 		{ sName = sMoveField, sType = "string", sHeadingRes = "vehicle_grouped_label_" .. sMoveField, nWidth = 80, bCentered = true },
 		{ sName = "lwt", sType = "string", sHeadingRes = "vehicle_grouped_label_lwt", sTooltipRes = "vehicle_grouped_tooltip_lwt", nWidth = 40, bCentered = true },
 		{ sName = "load", sType = "string", sHeadingRes = "vehicle_grouped_label_load", nWidth = 40, bCentered = true },
-		{ sName = "sm", sType = "string", sHeadingRes = "vehicle_grouped_label_sm", sTooltipRes = "vehicle_grouped_tooltip_sm", nWidth = 30, bCentered = true },
+		{ sName = "sm", sType = "string", sHeadingRes = "vehicle_grouped_label_sm", sTooltipRes = "vehicle_grouped_tooltip_sm", nWidth = 40, bCentered = true },
 		{ sName = "occ", sType = "string", sHeadingRes = "vehicle_grouped_label_occ", sTooltipRes = "vehicle_grouped_tooltip_occ", nWidth = 40, bCentered = true },
 		{ sName = "dr", sType = "string", sHeadingRes = "vehicle_grouped_label_dr", sTooltipRes = "vehicle_grouped_tooltip_dr", nWidth = 30, bCentered = true },
 	};

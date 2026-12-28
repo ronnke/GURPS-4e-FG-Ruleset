@@ -17,7 +17,7 @@ local _tStatFields = {
 	fp = { sPath = "attributes.fatiguepoints", sType = "number" },
 	speed = { sPath = "attributes.basicspeed", sType = "string" },
 	move = { sPath = "attributes.move", sType = "string" },
-	sm = { sPath = "traits.sizemodifier", sType = "string", bNumberOnly = true },
+	sm = { sPath = "traits.sizemodifier", sType = "string", bSizeModifier = true },
 	dodge = { sPath = "combat.dodge", sType = "number" },
 	parry = { sPath = "combat.parry", sType = "number" },
 	block = { sPath = "combat.block", sType = "number" },
@@ -390,8 +390,11 @@ local function parseStat(tBlock, sKey, sLabel, sValue)
 	local vValue, sRest = sValue, "";
 	if not sValue:find("%d") then
 		vValue, sRest = nil, sValue;
-	elseif tField.sType == "number" or tField.bNumberOnly then
+	elseif tField.sType == "number" or tField.bSizeModifier then
 		local sNumber, sAfter = sValue:match("^([%+%-]?%d+)(.*)$");
+		if tField.bSizeModifier and sAfter and sAfter:match("^[SsBbUu]%f[%A]") then
+			sNumber, sAfter = sNumber .. sAfter:sub(1, 1), sAfter:sub(2);
+		end
 		vValue, sRest = (tField.sType == "number") and tonumber(sNumber) or sNumber, sAfter or sValue;
 	end
 	if _tBlankValues[sValue:lower()] then

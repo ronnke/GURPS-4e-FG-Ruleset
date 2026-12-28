@@ -141,6 +141,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Basic damage between table rows and above ST 100 follows the Basic Set.
 - Ranges accept STx10, x10, ST*1.5 and ST+5.
 - CT space and reach follow SM and weapon reach.
+- **Token size by body shape:** add a letter to the SM of a PC, NPC or vehicle to size its token from *Pyramid* #3/77. `+5S` (sleek, such as a horse or dragon) is 11 squares or hexes, `+5B` (boxy, such as a bear or most vehicles) is 8, and `+5U` (upright, such as a giant) is 6. SM without a letter gives the same size as before, 10 for `+5`. The letter does not change attack rolls. The NPC text import keeps a letter that is in the text.
 - Range to a large token is measured to its centre instead of its nearest square or hex. This applies to map pointers, automatic range penalties and `RANGE` checks.
 - Token height counts toward range. A pointer between two tokens shows the straight distance, and its range penalty follows Firing Upward and Downward (B407), as automatic range penalties do. Firing up at a target 40 yards away and 10 yards higher counts as 50 yards, and firing down as 35. Beam weapons ignore height, so adjust those rolls by hand.
 - Condition buttons time their duration on the bearer's turn.

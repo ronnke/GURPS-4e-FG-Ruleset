@@ -486,6 +486,17 @@ Cost: $90.
 	assert(not DB.getValue(ghost, "attributes.hitpoints") and not DB.getValue(ghost, "attributes.fatiguepoints"), "HP or FP of N/A were filled in")
 end)
 
+case("a Size Modifier keeps a body shape letter only when the text has one", function()
+	for text,result in pairs({
+		["SM: +1S"]={"+1S"}, ["SM: 2u"]={"2u"}, ["SM: −1B"]={"-1B"}, ["SM +4b; 2 tons."]={"+4b", "+4b; 2 tons"},
+		["SM: +1S (3 hexes)"]={"+1S", "+1S (3 hexes)"}, ["SM: +1 (3 hexes)"]={"+1", "+1 (3 hexes)"},
+		["SM: +1 Sleek"]={"+1", "+1 Sleek"}, ["SM: +1Small"]={"+1", "+1Small"},
+	}) do
+		local beast = import("Beast\nST 20; DX 12; IQ 3; HT 12.\n" .. text .. "\nTraits: Quadruped.")
+		expect(beast, {["traits.sizemodifier"]=result[1], text=result[2] and "<p><b>SM:</b> " .. result[2] .. "</p>" or ""})
+	end
+end)
+
 case("a sentence after the skills does not become part of a skill's name", function()
 	for label,note in pairs({Skills="<p><b>Skills:</b> A pack leader has Leadership-12, and Tactics-14.</p>", ["Traits and Skills"]=""}) do
 		local wolf = import(stats .. label .. ": Brawling-14; Tactics-10. A pack leader has Leadership-12, and Tactics-14.")
@@ -705,6 +716,22 @@ case("a Size Modifier written with a printed minus sign or dash is negative", fu
 		local modifier = CombatManagerGURPS4e.getAttackSizeModifier(nil, ActorManager.resolveActor(imp), "ranged")
 		assert(modifier == -3, dash .. "3 is read as " .. modifier)
 		expect(imp, {space=1})
+	end
+end)
+
+case("a body shape letter on the Size Modifier resizes a combatant and leaves attacks alone", function()
+	options.TARGETSM = "standard"
+	local pc, hero, orc, van = newParty()
+	for letter,size in pairs({[""]=10, S=11, b=8, U=6}) do
+		local sm = "+5" .. letter
+		DB.setValue(hero, "traits.sizemodifier", "string", sm)
+		DB.setValue(orc, "traits.sizemodifier", "string", sm)
+		DB.setValue(van, "sm", "string", sm)
+		for _,combatant in ipairs({pc, orc, van}) do
+			expect(combatant, {space=size})
+			local modifier = CombatManagerGURPS4e.getAttackSizeModifier(nil, ActorManager.resolveActor(combatant), "ranged")
+			assert(modifier == 5, sm .. " is attacked at " .. modifier)
+		end
 	end
 end)
 

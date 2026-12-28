@@ -97,7 +97,9 @@
 			<label_column name="sm_label">
 				<static textres="vehicle_label_sm" />
 			</label_column>
-			<string_columnh name="sm" />
+			<string_columnh name="sm">
+				<tooltip textres="gurps_tooltip_sizemodifier" />
+			</string_columnh>
 
 			<label_column name="occ_label">
 				<static textres="vehicle_label_occ" />

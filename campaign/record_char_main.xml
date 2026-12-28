@@ -46,6 +46,7 @@
 			<string_labeled name="sizemodifier" source="traits.sizemodifier">
 				<anchored to="weight" position="righthigh" offset="5,0" width="40" />
 				<labelres>char_label_sizemodifier</labelres>
+				<tooltip textres="gurps_tooltip_sizemodifier" />
 				<tabtarget next="reach" prev="weight" />
 			</string_labeled>
 			<string_labeled name="reach" source="traits.reach">

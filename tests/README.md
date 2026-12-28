@@ -48,6 +48,13 @@ Run these checks with a GM and a connected player using the same build and a cop
 - On a map with range modifiers on, target an SM 0 token and then an SM +4 token from ten squares away. Check that the pointer shows the distance to the centre of the large token and that a ranged roll with **GURPS: Apply Range Penalties** on takes the same penalty. Draw a circle and a cone from the large token and check that they keep the length you drew. Repeat on a hex map and as a player.
 - Raise the target with Alt and the mouse wheel to 44 yards at 6 yards over the ground. Check that the pointer shows 44.41yd (-8), then target the attacker from the raised token and check for 44.41yd (-1). Check that the ranged rolls match.
 
+### Token size by body shape
+
+- Put a PC, an NPC and a vehicle at SM +5 on a square map. Change each SM to `+5S`, `+5B`, `+5U` and back to `+5`, the PC on its sheet and the others in the tracker. Check that the tokens on the map change to 11, 8, 6 and 10 squares at once for the GM and a player. Repeat on a hex map.
+- With **Token: Auto-scale to grid** at each of its settings, check how a long, a wide and a square token image fill the space at `+5S`, `+5B` and `+5U`. Check the facing, health bar and name.
+- Check that `+10U` fits the SM field on the PC and NPC sheets, in the vehicle list and in the tracker, and that Move, Reach, Thrust and Swing fit beside it at the minimum NPC window size. Hover over each SM field and check the help text.
+- Import a stat block with `SM: +1S`, then one with `SM: +1 (3 hexes)`. Check that the sheets show `+1S` and `+1`.
+
 ### Multiplayer and visibility
 
 - Release a PC with a held contest and an open manual roll. Reclaim it, start a fresh roll and close the old one. Only the new roll should settle the contest. Repeat after hiding the opponent and confirm that the GM alone sees the request.

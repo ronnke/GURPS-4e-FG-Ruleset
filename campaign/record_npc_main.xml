@@ -120,14 +120,15 @@
 			</string_labeled>
 
 			<string_labeled name="move" source="attributes.move">
-				<anchored to="basicspeed" position="righthigh" offset="10,0" width="115" />
+				<anchored to="basicspeed" position="righthigh" offset="10,0" width="95" />
 				<labelres>npc_label_move</labelres>
 				<tabtarget prev="basicspeed" next="sizemodifier" />
 			</string_labeled>
 
 			<string_labeled name="sizemodifier" source="traits.sizemodifier">
-				<anchored to="move" position="righthigh" offset="10,0" width="20" />
+				<anchored to="move" position="righthigh" offset="10,0" width="40" />
 				<labelres>npc_label_sizemodifier</labelres>
+				<tooltip textres="gurps_tooltip_sizemodifier" />
 				<tabtarget prev="move" next="reach" />
 			</string_labeled>
 

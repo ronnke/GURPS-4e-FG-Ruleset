@@ -168,6 +168,7 @@
 	<string name="char_label_armorshield">ARMOR/SHIELD</string>
 	<string name="char_label_block">BLOCK</string>
 	<string name="char_label_combat_defenses">DEFENSES</string>
+	<string name="gurps_tooltip_sizemodifier">Add a letter to set the token size, as in +1S: S for sleek (horse, snake, dragon), B for boxy (boar, bear, most vehicles), U for upright (giant)</string>
 	<string name="gurps_equipment_link">Link Inventory Item</string>
 	<string name="gurps_equipment_unlink">Unlink Inventory Item</string>
 	<string name="gurps_equipment_prompt">Choose an item for "%s". This entry appears only while the item is equipped.</string>

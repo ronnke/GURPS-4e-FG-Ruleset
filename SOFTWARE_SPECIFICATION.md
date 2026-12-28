@@ -23,6 +23,7 @@ These differ from the Basic Set on purpose. Do not change them to match the book
 | Minimum score | A success roll below an effective score of 3 cannot be attempted, except for active defenses (B345). | Injury rolls and contest responses can also be attempted, because the character has no choice about making them. |
 | Tied turn order | When PCs are involved, ties that remain after DX are settled at random at the start of combat (B363). | Friendly combatants go first, then the order is by name. It stays the same in every round. |
 | Cover | Cover protects hit locations. Aiming at a half-exposed location or shooting through light cover takes −2, and rolling randomly for location takes no penalty. A target completely concealed by cover is attacked blind, typically at −10 (B407–408, B548). | Cover has five levels on the target. Very Light, Light, Medium and Heavy give ranged attacks −1, −2, −3 and −4 whatever the location. Full stops every attack against the target. |
+| Token size | The Size Modifier Table gives a longest dimension, and large creatures and vehicles can fill several hexes (B19, B392). No rule turns SM into a hex count. | SM alone gives a square token as wide as the longest dimension, rounded down. A letter after the number gives the longer side of the footprint for that body shape in *Pyramid* #3/77, p. 4, at the low end of its range. [Records and sheets](#records-and-sheets) lists the sizes. |
 | Defenses after stun | A stunned character has −4 to active defenses until their next turn, even if they recover at the end of this one (B364). | The −4 ends with the stun, as soon as the recovery roll succeeds. |
 
 The GM can also turn these on. Both are off by default.
@@ -135,7 +136,24 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - Editing a PC updates every value that depends on the change, including points, damage, Basic Lift, encumbrance, Move, ability levels and weapon ranges. Manual adjustments survive.
 - Items supply weapon modes and defenses. Linked entries appear in combat only while the item is equipped, and keep their edits when it is unequipped.
 - Each NPC or vehicle in the combat tracker is an independent copy of its record.
-- The GM can paste the text of a GURPS stat block to create an NPC. The import reads the stats, attacks, traits, skills, spells and class, across the line breaks of a PDF copy. The description, special abilities and notes go to the **Notes** tab. The wording left over from an attack goes to the notes of its weapon mode. A choice of weapons or damage types becomes one mode for each, and a skill choice adds every skill listed. A remark on a stat or skill, such as `Parry: 10 (unarmed)`, keeps its number on the sheet and the full text on the **Notes** tab. Other text that has no place on the sheet is kept under its own heading on the **Notes** tab, and chat says so. It also reads the short form of the Basic Set's animals, such as `ST 11; DX 12; IQ 6; HT 12.` If HP, FP or DR is not listed, HP is ST, FP is HT, and DR comes from the traits (B456). Remarks that do not limit where DR counts, such as `DR 4 (Tough Skin)`, still make it general DR, and Tough Skin and Flexible mark it as flexible, whether they stand with the DR stat or with a trait of the same DR. A label the sheet does not know, such as `Size: 2`, goes to the **Notes** tab, and the stats after it are still read. DR for a hit location or damage type, such as `DR 2 (Skull only)` or `DR 8 vs. cutting only`, becomes a defense entry and counts in the damage window. DR that depends on anything else, such as heat or magic, is listed without a location, so it does not count, and chat says so. Text without stats creates nothing.
+- The SM of a PC, NPC or vehicle sets the size of its token in squares or hexes. S (sleek), B (boxy) or U (upright), in either case and directly after the number as in `+1S`, sets the body shape. Any other text after the number is a note and changes nothing. The letter affects only the token, so attacks use the same SM with or without it. Editing the field resizes a token already on the map. The largest size is 100.
+
+  | SM | No letter | S | B | U |
+  |---|---|---|---|---|
+  | Below 0 | 1 | 1 | 1 | 1 |
+  | 0 | 1 | 2 | 1 | 1 |
+  | +1 | 2 | 3 | 2 | 1 |
+  | +2 | 3 | 4 | 3 | 2 |
+  | +3 | 5 | 6 | 4 | 3 |
+  | +4 | 7 | 8 | 6 | 4 |
+  | +5 | 10 | 11 | 8 | 6 |
+  | +6 | 15 | 16 | 11 | 8 |
+  | +7 | 20 | 21 | 16 | 11 |
+  | +8 | 30 | 31 | 21 | 16 |
+  | +9 | 50 | 51 | 31 | 21 |
+  | +10 | 70 | 71 | 51 | 31 |
+
+- The GM can paste the text of a GURPS stat block to create an NPC. The import reads the stats, attacks, traits, skills, spells and class, across the line breaks of a PDF copy. The description, special abilities and notes go to the **Notes** tab. The wording left over from an attack goes to the notes of its weapon mode. A choice of weapons or damage types becomes one mode for each, and a skill choice adds every skill listed. A remark on a stat or skill, such as `Parry: 10 (unarmed)`, keeps its number on the sheet and the full text on the **Notes** tab. An SM keeps a body shape letter written in the text, such as `SM: +1S`. The import never works one out from a remark such as `(2 hexes)`. Other text that has no place on the sheet is kept under its own heading on the **Notes** tab, and chat says so. It also reads the short form of the Basic Set's animals, such as `ST 11; DX 12; IQ 6; HT 12.` If HP, FP or DR is not listed, HP is ST, FP is HT, and DR comes from the traits (B456). Remarks that do not limit where DR counts, such as `DR 4 (Tough Skin)`, still make it general DR, and Tough Skin and Flexible mark it as flexible, whether they stand with the DR stat or with a trait of the same DR. A label the sheet does not know, such as `Size: 2`, goes to the **Notes** tab, and the stats after it are still read. DR for a hit location or damage type, such as `DR 2 (Skull only)` or `DR 8 vs. cutting only`, becomes a defense entry and counts in the damage window. DR that depends on anything else, such as heat or magic, is listed without a location, so it does not count, and chat says so. Text without stats creates nothing.
 - Numbers, skill defaults and damage on sheets and items can use a printed minus sign or dash, such as `DX–5` or `1d−2`. A list of defaults can be written as the book prints it, with commas, the word *or* and a final period.
 - A character resource never drops below its minimum. Its maximum applies only when it is above the minimum.
 - A locked sheet blocks editing but keeps rolls and actions usable.
