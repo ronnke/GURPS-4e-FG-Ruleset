@@ -1,5 +1,6 @@
 """Run with Python 3 and lupa (pip install lupa). Pass the CoreRPG.pak path if needed."""
 import argparse
+import locale
 import sys
 import traceback
 import xml.etree.ElementTree as ET
@@ -35,6 +36,8 @@ else:
             if path.is_file():
                 files[path.relative_to(ROOT).as_posix()] = path.read_bytes()
 
+# Python uses the locale of Windows, where Lua patterns can take a byte of a character such as "†" for a space
+locale.setlocale(locale.LC_CTYPE, "C")
 lua = LuaRuntime()
 lua.execute("io.stdout:setvbuf('no')")
 compile_lua = lua.eval("function(s, name) return assert(loadstring(s, '@' .. name)) end")
