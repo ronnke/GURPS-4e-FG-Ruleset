@@ -169,6 +169,7 @@
 	<icon name="cond_GURPS4e_crippled_leg" file="graphics/token/gurps-cond-crippled-leg.png" />
 	<icon name="cond_GURPS4e_mounted" file="graphics/token/gurps-cond-mounted.png" />
 	<icon name="cond_GURPS4e_flying" file="graphics/token/gurps-cond-flying.png" />
+	<icon name="cond_GURPS4e_posture_crawling" file="graphics/token/gurps-cond-posture-crawling.png" />
 	<icon name="cond_GURPS4e_posture_crouched" file="graphics/token/gurps-cond-posture-crouched.png" />
 	<icon name="cond_GURPS4e_posture_kneeling" file="graphics/token/gurps-cond-posture-kneeling.png" />
 	<icon name="cond_GURPS4e_posture_seated" file="graphics/token/gurps-cond-posture-seated.png" />

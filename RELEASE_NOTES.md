@@ -258,7 +258,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - The Type column in the library's list of powers is filled in.
 - Minimized advantage, disadvantage and feature windows show their type in the tooltip.
 - The "Delete Effect" CT menu entry shows its icon.
-- The condition icons on tokens have a new look, with a colour for each kind of condition. All five Cover levels share one icon. Effects named `Crippled (Arm)`, `Crippled (Hand)`, `Crippled (Leg)` or `Crippled (Foot)` show an arm or leg icon, and `IF: Crippled` matches them all.
+- The condition icons on tokens have a new look, with a colour for each kind of condition. All five Cover levels share one icon, and Crawling has its own. Effects named `Crippled (Arm)`, `Crippled (Hand)`, `Crippled (Leg)` or `Crippled (Foot)` show an arm or leg icon, and `IF: Crippled` matches them all.
 - Sharing a library skill, spell or power to chat no longer repeats the "Type" line.
 - The add button no longer covers the Cultural Familiarities heading on the character sheet.
 
