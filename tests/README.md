@@ -175,6 +175,7 @@ Save these in a v3.19.2 campaign first, and open a copy of it in the new version
 - Hotkeys for a melee attack, a ranged attack, damage, half damage and Stunned for 3 seconds. Press each and check that it names the weapon, rolls against its level, keeps its adds, halves the half damage, spends ammo and applies Physical Stun for 3 seconds.
 - Characters with weapons, armor and shields. Check that nothing is missing from the **Combat** tab, that Move, Dodge and the encumbrance level match the weight now equipped, and that hand-edited weapon levels are unchanged.
 - Effects on combatants and in the Effects window. Check that their text is unchanged and that their durations read the same.
+- Vehicles with text in the notes box on the **Main** tab, on the **Notes** tab, and in both, in the campaign, in the tracker and in a module. Check that the **Notes** tab shows all of it once, also after the campaign and module load again.
 - A module with NPCs, effects and a pregenerated character. Load it and check the NPCs' notes, HP and abilities, the time units of its effects, and the character's HP, FP, languages, weapons and unspent points.
 - Open the campaign again and check that nothing else changes and that the console shows no errors.
 
@@ -185,6 +186,7 @@ Save these in a v3.19.2 campaign first, and open a copy of it in the new version
 - Give a PC `DEF: +1 IF Wounded` and `MOVE: =DX-5`. Change HP and DX, and check that the defenses and Move on the sheet and in the tracker follow.
 - Click the menu button in the header of the Combat Tracker and use **Reset**, **Clear Expiring Effects** and the delete entries. Check that **Reset** keeps effects with a duration.
 - Drop damage, an attack and an effect on the HP, defense and attribute fields of a combatant in the tracker. Check that each reaches the combatant. Drop a weapon and a shield on each section of an unlocked NPC's **Combat** tab and check that both are added.
+- Open an item and a vehicle as the GM. Check that the Non-ID name can be edited at the top of the window while it is unlocked, and that the player sees it while the record is unidentified.
 - As a player, open an unidentified vehicle and an unidentified item from a shared link, the library and chat. Check that only the public name shows. Identify them and check that the details appear.
 - Edit the name, count and weight of a weapon in a treasure parcel with the console open. Check for no errors.
 - Unlock a PC sheet at the minimum size and check that the add buttons leave the **Languages** and **Cultural Familiarities** headings readable.

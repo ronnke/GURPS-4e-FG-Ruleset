@@ -86,6 +86,38 @@ for recordType,window in pairs({ npc = npcWindow, vehicle = vehicleWindow }) do
 end
 print("PASS an unidentified NPC or vehicle opens for a player without its statistics and notes")
 
+-- CoreRPG's record header edits the public name of anything that can be unidentified
+for recordType,window in pairs({ item = itemMain, vehicle = vehicleMain }) do
+	assert(RecordDataManager.getIDMode(recordType))
+	WindowManager = {}
+	window.self = window
+	for _,name in ipairs(window.control_names) do
+		window[name] = { setVisible = function(value) window[name].visible = value end, setReadOnly = function(value) window[name].readonly = value end }
+	end
+	WindowManager.callSafeControlUpdate = function(w, name, readonly, hide)
+		local value = w.getDatabaseNode()[name]
+		w[name].visible = not hide and (not readonly or (value or "") ~= "")
+		return w[name].visible
+	end
+	assert(not window.nonid_name, recordType .. ": the Main tab repeats the public name of the header")
+	for _,host in ipairs({ true, false }) do
+		for _,locked in ipairs({ true, false }) do
+			for _,node in ipairs(records[recordType]) do
+				Session = { IsHost = host }
+				WindowManager.getReadOnlyState = function() return locked end
+				window.getDatabaseNode = function() return node end
+				window.onInit()
+				assert(window.type.visible and window.divider2.visible, recordType .. ": the type is hidden")
+				if window.nonid_notes then
+					local shown = (host or node.isidentified == 0) and (not locked or node.nonid_notes ~= nil)
+					assert(window.nonid_notes.visible == shown and window.divider1.visible == shown, node.name .. ": wrong public notes")
+				end
+			end
+		end
+	end
+end
+print("PASS items and vehicles have one field for the public name, and vehicles one notes box")
+
 local function listed(recordType, view)
 	local info = { bView = true, tListDef = RecordIndexViewManager.getRecordTypeView(recordType, view), tRecords = {}, tGroups = {} }
 	for _,node in ipairs(records[recordType]) do ListManager.helperAddDataRecord(info, node) end

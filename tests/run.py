@@ -156,6 +156,14 @@ def load_suite(suite, repeat=False):
             path = f"campaign/record_{name}.xml"
             window = ET.fromstring(files[path]).find(f"windowclass[@name='{name}']")
             load_manager(name + "Window", "".join(script.text for script in window.findall("script")), path)
+        for name in ("itemMain", "vehicleMain"):
+            window = read_window(windows, name.replace("Main", "_main"))
+            load_window(name, window)
+            runtime.globals()[name].control_names = runtime.table_from(
+                [c.get("name") for c in window.find("sheetdata") if c.get("name")])
+        # A vehicle has one notes box, and it shows the field that is shared to chat
+        tabs = [read_window(windows, tab.findtext("class")) for tab in read_window(windows, "vehicle").findall("tab")]
+        assert [[name for name in ("notes", "text") if tab.find(f"sheetdata/*[@name='{name}']") is not None] for tab in tabs] == [[], ["notes"]]
     if suite in ("tests/effects.lua", "tests/effect_actions.lua", "tests/defense.lua", "tests/attack_result.lua"):
         load_manager(*core_tracker[-1])
     if suite == "tests/effect_actions.lua":

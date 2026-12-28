@@ -21,6 +21,7 @@ local function getMigrations()
 		{ nVersion = 12, fnChar = VersionManagerGURPS4e.migrateChar12, fnCampaign = VersionManagerGURPS4e.migrateCombatants12 },
 		-- A test build used version 13 without this step
 		{ nVersion = 14, fnNPC = VersionManagerGURPS4e.migrateNPC14, fnCampaign = VersionManagerGURPS4e.migrateCombatants14 },
+		{ nVersion = 15, fnVehicle = VersionManagerGURPS4e.migrateVehicle15, fnCampaign = VersionManagerGURPS4e.migrateCombatants15 },
 	};
 end
 
@@ -110,17 +111,21 @@ function onImport(node)
 		VersionManagerGURPS4e.onCharImport(node);
 	elseif UtilityManager.isPathMatch(DB.getPath(node), "npc.*") then
 		updateRecord(node, "fnNPC", getImportVersion());
+	elseif UtilityManager.isPathMatch(DB.getPath(node), "vehicle.*") then
+		updateRecord(node, "fnVehicle", getImportVersion());
 	end
 end
 
 function onModuleLoad(sModule)
 	local _, _, tMajorVersions = DB.getRulesetVersion(sModule);
-	local nVersion = getMajorVersion(tMajorVersions);
+	local nVersion = getMajorVersion(tMajorVersions) or 0;
 	local nodeRoot = DB.getRoot(sModule);
-	if not isOutdated(nVersion) or not nodeRoot then
+	if not nodeRoot or (nVersion > 0 and not isOutdated(nVersion)) then
 		return;
 	end
-	for sRecordType,sMigration in pairs({ npc = "fnNPC", effect = "fnEffect" }) do
+	-- v3.19.2 showed both notes boxes of a vehicle whatever the module's version
+	local tMigrations = (nVersion > 0) and { npc = "fnNPC", effect = "fnEffect", vehicle = "fnVehicle" } or { vehicle = "fnVehicle" };
+	for sRecordType,sMigration in pairs(tMigrations) do
 		for _,sPath in ipairs(RecordDataManager.getDataPaths(sRecordType)) do
 			for _,node in ipairs(DB.getChildList(nodeRoot, sPath)) do
 				updateRecord(node, sMigration, nVersion);
@@ -151,7 +156,7 @@ function updateCampaign()
 	_tTabletopMigrations = {};
 	for _,tMigration in ipairs(getMigrations()) do
 		if nVersion < tMigration.nVersion then
-			for sPath,sMigration in pairs({ charsheet = "fnChar", npc = "fnNPC", effects = "fnEffect" }) do
+			for sPath,sMigration in pairs({ charsheet = "fnChar", npc = "fnNPC", effects = "fnEffect", vehicle = "fnVehicle" }) do
 				local fnRecord = tMigration[sMigration];
 				for _,node in ipairs(fnRecord and DB.getChildList(sPath) or {}) do
 					fnRecord(node);
@@ -777,6 +782,14 @@ local function getFormattedText(node, sField)
 	return sText:gsub("</?p%s*/?>", ""):match("%S") and sText or "";
 end
 
+local function joinFormattedText(node, sFrom, sTo)
+	local sText, sTarget = getFormattedText(node, sFrom), getFormattedText(node, sTo);
+	if not sTarget:find(sText, 1, true) then
+		DB.setValue(node, sTo, "formattedtext", sTarget .. sText);
+	end
+	DB.deleteChild(node, sFrom);
+end
+
 function migrateNPC14(nodeNPC)
 	for _,tField in ipairs({
 		{ sFrom = "attributes.hps", sTo = "attributes.hitpoints", sType = "number" },
@@ -796,11 +809,7 @@ function migrateNPC14(nodeNPC)
 	end
 	DB.deleteChild(nodeNPC, "abilitieslist");
 
-	local sNotes = getFormattedText(nodeNPC, "notes");
-	if sNotes ~= "" then
-		DB.setValue(nodeNPC, "text", "formattedtext", getFormattedText(nodeNPC, "text") .. sNotes);
-	end
-	DB.deleteChild(nodeNPC, "notes");
+	joinFormattedText(nodeNPC, "notes", "text");
 end
 
 function migrateCombatants14()
@@ -810,6 +819,22 @@ function migrateCombatants14()
 			-- Entries from before data version 8 have no injury, which the current HP are now calculated from
 			migratePool8(nodeCT, "attributes.hitpoints", "hps", "injury");
 			migratePool8(nodeCT, "attributes.fatiguepoints", "fps", "fatigue");
+		end
+	end
+end
+
+--
+-- The Notes tab of vehicles, which had a second notes box on the Main tab
+--
+
+function migrateVehicle15(nodeVehicle)
+	joinFormattedText(nodeVehicle, "text", "notes");
+end
+
+function migrateCombatants15()
+	for _,nodeCT in ipairs(DB.getChildList(CombatManager.CT_LIST)) do
+		if DB.getValue(nodeCT, "link", "") == "vehicle" then
+			VersionManagerGURPS4e.migrateVehicle15(nodeCT);
 		end
 	end
 end

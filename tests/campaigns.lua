@@ -1579,7 +1579,7 @@ end)
 -- Each row is one stored value: the value, then where each data version from there on kept it. Column 2 is any version before 3.
 -- A path ending in "!" holds the value as text, and {path, value} holds another value. The last column is what the migrations must produce.
 -- A new migration step needs a column for the version that it converts to. Version 3 is the oldest that the specification supports.
-local OLDEST, NEWEST = 2, 14
+local OLDEST, NEWEST = 2, 15
 local history = {
 	["charsheet.id-00001"] = {
 		{"Hero", [2]="name"},
@@ -1719,6 +1719,15 @@ local history = {
 		{"<p>Fled.</p><p>Hides by day.</p>", [2]={"text!", "<p>Fled.</p>"}, [14]="text!"}, {"<p>Hides by day.</p>", [2]="notes!", [14]=false},
 		{15, [2]="attributes.hitpoints"}, {14, [2]="attributes.hps", [14]=false},
 	},
+	-- Vehicles had a notes box on the Main tab and one on the Notes tab. The Notes tab now shows the text of both.
+	["vehicle.id-00001"] = {
+		{"Truck", [2]="name"}, {"<p>Rusty.</p><p>Stolen.</p>", [2]={"notes!", "<p>Rusty.</p>"}, [15]="notes!"}, {"<p>Stolen.</p>", [2]="text!", [15]=false},
+	},
+	["vehicle.id-00002"] = {{"Boat", [2]="name"}, {"<p>Leaks.</p>", [2]="text!", [15]="notes!"}},
+	["vehicle.id-00003"] = {{"Jet", [2]="name"}, {"<p>Loud.</p>", [2]="notes!"}, {"<p />", [2]="text!", [15]=false}},
+	["combattracker.list.id-00002"] = {
+		{"Van", [2]="name"}, {"<p>Slow.</p><p>Bugged.</p>", [2]={"notes!", "<p>Slow.</p>"}, [15]="notes!"}, {"<p>Bugged.</p>", [2]="text!", [15]=false},
+	},
 	-- Library effects keep the unit for the next time they are used.
 	["effects.id-00001"] = {{"Ward; IMMUNE: tox", [2]="label"}, {2, [2]="duration"}, {"end", [2]={"units", "min"}, [11]="expiration"}, {"minute", [11]="unit"}, {"on", [2]="status", [11]=false}},
 	["effects.id-00002"] = {{10, [2]="duration"}, {"end", [2]={"units", "sec"}, [11]="expiration"}, {"", [11]="unit"}},
@@ -1771,6 +1780,7 @@ case("campaigns of every older data version convert completely after one backup 
 	for version = OLDEST, NEWEST - 1 do
 		newDatabase()
 		DB.setValue("combattracker.list.id-00001.link", "", "windowreference", "npc", "")
+		DB.setValue("combattracker.list.id-00002.link", "", "windowreference", "vehicle", "")
 		for record,rows in pairs(history) do store(record, rows, version) end
 		local before = dump(root)
 		backups = 0
@@ -1852,34 +1862,58 @@ case("an effect hotkey saved by v3.19.2 adds the effect under its own name and w
 	end
 end)
 
-case("an NPC from a file and the NPCs and effects of a module from an older data version are converted", function()
+case("NPCs and vehicles from a file and the NPCs, vehicles and effects of a module from an older data version are converted", function()
 	local module = "Old Monsters"
 	DB.getRoot = function(name) return name == module and DB.createNode("module") end
-	RecordDataManager.getDataPaths = function(kind) return ({npc={"npc", "reference.npcs"}, effect={"effects"}})[kind] end
+	RecordDataManager.getDataPaths = function(kind)
+		return ({npc={"npc", "reference.npcs"}, vehicle={"vehicle", "reference.vehicles"}, effect={"effects"}})[kind]
+	end
+	local function inReference(id) return "module.reference." .. id:gsub("^%a+", "%0s") end
 	for version = OLDEST, NEWEST - 1 do
 		newDatabase()
 		for id,rows in pairs(history) do
-			if id:match("^npc") then
+			if id:match("^npc") or id:match("^vehicle") then
 				store(id, rows, version)
 				store("module." .. id, rows, version)
-				store("module.reference." .. id:gsub("npc", "npcs"), rows, version)
+				store(inReference(id), rows, version)
 			elseif id:match("^effects") then
 				store("module." .. id, rows, version)
 			end
 		end
 		DB.getImportRulesetVersion = function() return nil, nil, {GURPS = version} end
 		DB.getRulesetVersion = function(name) return nil, nil, {GURPS = name == module and version} end
-		for _,node in ipairs(DB.getChildList("npc")) do VersionManagerGURPS4e.onImport(node) end
+		for _,kind in ipairs({"npc", "vehicle"}) do
+			for _,node in ipairs(DB.getChildList(kind)) do VersionManagerGURPS4e.onImport(node) end
+		end
 		VersionManagerGURPS4e.onModuleLoad(module)
 		for id,rows in pairs(history) do
-			if id:match("^npc") then
+			if id:match("^npc") or id:match("^vehicle") then
 				expectConverted(id, rows, version)
 				expectConverted("module." .. id, rows, version)
-				expectConverted("module.reference." .. id:gsub("npc", "npcs"), rows, version)
+				expectConverted(inReference(id), rows, version)
 			elseif id:match("^effects") then
 				expectConverted("module." .. id, rows, version)
 			end
 		end
+	end
+end)
+
+case("a module without a data version keeps both notes of its vehicles, however often it loads", function()
+	local module, id = "Old Garage", "vehicle.id-00001"
+	DB.getRoot = function(name) return name == module and DB.createNode("module") end
+	RecordDataManager.getDataPaths = function(kind) return {kind} end
+	for _,version in ipairs({ {}, {GURPS = 0} }) do
+		DB.getRulesetVersion = function() return nil, nil, version end
+		newDatabase()
+		store("module.npc.id-00001", history["npc.id-00001"], 2)
+		store("module." .. id, history[id], 14)
+		local goblin = dump(DB.findNode("module.npc.id-00001"))
+		for _ = 1,2 do
+			VersionManagerGURPS4e.onModuleLoad(module)
+			expectConverted("module." .. id, history[id], 14)
+			DB.setValue("module." .. id .. ".text", "", "formattedtext", "<p>Stolen.</p>")
+		end
+		assert(dump(DB.findNode("module.npc.id-00001")) == goblin)
 	end
 end)
 

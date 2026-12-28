@@ -152,7 +152,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - The Advantages total includes perks.
 - Updated for the current CoreRPG health, size and effect hooks.
 - The Combat Tracker does much less work in large fights when a combatant is added, Speed changes, an effect is added or removed, or damage is applied.
-- Existing campaigns update on load (data version 14).
+- Existing campaigns update on load (data version 15).
 
 ## Fixes
 
@@ -265,6 +265,8 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 
 ## Removed
 - The empty **Systems** and **Combat** tabs on vehicle sheets. Vehicle details, notes and combat tracker controls remain available.
+- The second notes box of vehicles, on the **Main** tab. Its text is now on the **Notes** tab, followed by any text that was already there. Sharing a vehicle to chat includes both.
+- The **Non-ID Name** row on the **Main** tab of items and vehicles. The same name is edited at the top of the window.
 - The Half Move/Dodge checkbox on the sheet and combat tracker, replaced by the automatic effect.
 - The effect unit button (SEC+/SEC/MIN/HR/DAY), replaced by the expiration button.
 - The plain Cover condition button. Choose the level of cover from the **GURPS 4e Effects** module. `IF:` checks name the level too, as in `IF: Cover (Light)`.

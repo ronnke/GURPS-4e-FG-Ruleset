@@ -17,11 +17,6 @@
 		<sheetdata>
 			<anchor_column name="columnanchor" />
 
-			<label_column name="nonid_name_label">
-				<static textres="item_label_unidentified" />
-			</label_column>
-			<string_columnh name="nonid_name" />
-
 			<label_column name="nonid_notes_label">
 				<static textres="item_label_unidentifiednotes" />
 			</label_column>

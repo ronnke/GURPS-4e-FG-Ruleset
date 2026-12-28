@@ -20,7 +20,7 @@
 		<tab merge="add">
 			<name>notes</name>
 			<resource>tab_notes</resource>
-			<class>record_content_text</class>
+			<class>record_content_notes</class>
 			<embed />
 		</tab>
 		<script>
@@ -39,13 +39,6 @@
 		<script file="campaign/scripts/vehicle_main.lua" />
 		<sheetdata>
 			<anchor_column name="columnanchor" />
-
-			<label_column name="nonid_name_label">
-				<static textres="npc_label_unidentified" />
-			</label_column>
-			<string_columnh name="nonid_name" />
-
-			<line_column name="divider1" />
 
 			<label_column name="type_label">
 				<static textres="item_label_type" />
@@ -140,12 +133,6 @@
 				<static textres="vehicle_label_stall" />
 			</label_column>
 			<string_columnh name="stall" />
-
-			<line_column name="divider3" />
-
-			<ft_columnh name="notes">
-				<empty textres="ft_empty" hidereadonly="true" />
-			</ft_columnh>
 		</sheetdata>
 	</windowclass>
 
