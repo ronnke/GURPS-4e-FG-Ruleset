@@ -891,6 +891,15 @@ case("every skill in a list or choice is added with its own level", function()
 	end
 end)
 
+case("a long text is read in a moment", function()
+	local sentence = "The beast waits in the reeds until its prey walks past, and then it leaps (see p. 5) on "
+	for _,text in ipairs({"Notes: " .. (sentence .. "\n"):rep(330), "Bite (12): 2d cutting. Reach C. " .. sentence:rep(330)}) do
+		local start = os.clock()
+		import(stats .. text)
+		assert(os.clock() - start < 1, "30 KB took " .. os.clock() - start .. " s")
+	end
+end)
+
 --
 -- Abilities and weapons
 --

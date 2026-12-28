@@ -5,6 +5,7 @@
 
 local MAX_HEADING_LENGTH = 40;
 local MAX_WRAPPED_STAT_LENGTH = 40;
+local MAX_WORD_LENGTH = 40;
 
 local _tStatFields = {
 	st = { sPath = "attributes.strength", sType = "number" },
@@ -70,11 +71,13 @@ local function normalizeSymbols(s)
 end
 
 local function joinLines(sFirst, sSecond)
+	-- A search of the whole text for its end would take far longer
+	local sEnd = sFirst:sub(-MAX_WORD_LENGTH);
 	-- Keeps the hyphen of a compound such as "10-yard-long"
-	local sSplitWord = sFirst:match("(%S*%l)%-$");
+	local sSplitWord = sEnd:match("(%S*%l)%-$");
 	if sSplitWord and not sSplitWord:find("-", 1, true) and sSecond:match("^%l") then
 		return sFirst:sub(1, -2) .. sSecond;
-	elseif sFirst == "" or sFirst:match("%w[%-/]$") then
+	elseif sFirst == "" or sEnd:match("%w[%-/]$") then
 		return sFirst .. sSecond;
 	end
 	return sFirst .. " " .. sSecond;
@@ -382,7 +385,8 @@ local function splitSections(sText)
 	local tDescription, tStatLines, tSections, tOtherStats = {}, {}, {}, {};
 	local bNewParagraph, bAfterSentence, bAfterEntry = true, false, true;
 	local bStrength, bStatsEnded = false, false;
-	local tLines = StringManager.splitByPattern(joinRemarks(joinLabels(cleanText(sText))), "\n", true, true);
+	-- The search for a line without a line break at its end would take far longer
+	local tLines = StringManager.splitByPattern(joinRemarks(joinLabels(cleanText(sText))) .. "\n", "\n", true, true);
 	for nLine,sLine in ipairs(tLines) do
 		local sNextLine = getNextLine(tLines, nLine);
 		-- Only the first creature is imported
