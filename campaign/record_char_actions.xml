@@ -234,6 +234,7 @@
 		<sheetdata>
 			<button_listitem_idelete_left name="idelete" merge="delete" />
 			<string_listitem_narrow_center name="name" merge="delete" />
+			<spacer_listitem_idelete_left name="idelete_spacer" insertbefore="isteps" />
 			<simplestringc name="source_name" insertbefore="isteps">
 				<anchored to="rightanchor" height="20">
 					<top />

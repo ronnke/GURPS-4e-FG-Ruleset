@@ -1451,7 +1451,7 @@ do
 	toggle(field)
 	assert(changes == 2)
 	assert(#windows == 2 and windows[2].getDatabaseNode() == source and windows[1] == original)
-	row.source_name, row.idelete, row.name = control(), nil, nil
+	row.source_name, row.idelete, row.name, row.idelete_spacer = control(), nil, nil, control()
 	row.onInit()
 	assert(row.source_name.getValue() == spell.name)
 	trait.name = "Recovery"
@@ -1470,7 +1470,7 @@ do
 	assert(row.abilityroll.after == "run")
 	row.isteps.setValue(1)
 	row.onLockModeChanged(true)
-	assert(row.isteps.getValue() == 1 and row.run.after == "isteps")
+	assert(row.isteps.getValue() == 1 and row.run.after == "isteps" and not row.idelete_spacer.visible)
 	local prefix = other.path .. ".gurpsactions:"
 	local step = other.gurpsactions[1]
 	for _,condition in ipairs({"manual","success","failure",""}) do
@@ -1490,6 +1490,7 @@ do
 	assert(row.run.visible)
 	row.onLockModeChanged(false)
 	assert(row.isteps.getValue() == 1 and row.run.after == "isteps")
+	assert(row.idelete_spacer.visible, "an unlocked linked action lines up with the heading and the other actions")
 	row.onClose()
 	assert(not watches[prefix .. "onChildUpdate"])
 	print("PASS linked Combat Run counts the automatic opener and any configured non-manual step")

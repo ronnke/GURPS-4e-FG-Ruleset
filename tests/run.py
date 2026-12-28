@@ -551,7 +551,8 @@ def load_suite(suite, repeat=False):
         linked = actions.find("windowclass[@name='gurps_linked_action']/sheetdata")
         assert linked.find("*[@name='idelete']").get("merge") == "delete"
         # New controls in a copied class otherwise follow the inherited arrow.
-        assert linked.find("*[@name='source_name']").get("insertbefore") == "isteps"
+        names = [c.get("name") for c in read_window(windows, "gurps_linked_action").find("sheetdata")]
+        assert names.index("idelete_spacer") < names.index("source_name") < names.index("isteps")
         assert linked.find("*[@name='isteps']/anchored").get("to") == "source_name"
         assert linked.find("*[@name='abilityroll']").get("insertbefore") == "icons"
         assert linked.find("*[@name='abilityroll']/rollable_button_linkedability") is not None

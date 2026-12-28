@@ -73,5 +73,7 @@ function onLockModeChanged(bReadOnly)
 	if idelete then
 		name.setReadOnly(bReadOnly);
 		idelete.setVisible(not bReadOnly);
+	elseif idelete_spacer then
+		idelete_spacer.setVisible(not bReadOnly);
 	end
 end
