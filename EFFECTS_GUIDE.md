@@ -447,7 +447,7 @@ Mental Stun; RECOVER: Will; SKIPTURN; DEF: -4 IF !Physical Stun
 
 | Check | What it tests |
 |---|---|
-| `IF: Prone`, `IFT: Stunned` | A recognized condition or module effect, such as `Retreat`. `Stunned` matches either kind of stun. `All Out Attack` and `All Out Defense` each match all their variants. |
+| `IF: Prone`, `IFT: Stunned` | A recognized condition or module effect, such as `Retreat`. `Stunned` matches either kind of stun. `All Out Attack` and `All Out Defense` each match all their variants, and `Crippled` matches `Crippled (Arm)`, `(Hand)`, `(Leg)` and `(Foot)`. |
 | `IFT: CUSTOM(Undead)` | An active effect with a matching text part on the other combatant. Use `CUSTOM(...)` for your own labels. A trait on the sheet alone will not match. |
 | `IF: Wounded` | Any HP injury. For a particular health status use `Healthy`, `Good`, `Fair` (below half HP), `Serious`, `Critical`, `Dead` or `Destroyed`. The last two also match active conditions of those names. |
 | `IF: -0HP`, `IF: -2HP` | Current HP at or below zero, or at or below −2 times full HP. `-2xHP` also works. For full HP 12, `-2HP` starts at −24. |
@@ -570,7 +570,7 @@ The ruleset does not add effects to the Custom list. Load the **GURPS 4e Effects
 | Retreat | +3 Dodge, +1 Block and +1 Parry for one defense. An unused one ends with the bearer's turn. Add it again for each further defense against the same attacker (B377). Weapon parries with fencing, Boxing, Judo or Karate get another +2. |
 | Cover | The four partial cover effects penalize incoming ranged attacks by −1 through −4. Full disables all attacks against the bearer, including melee. These levels are a [house rule](SOFTWARE_SPECIFICATION.md#house-rules). |
 | Supine | Uses the Prone modifiers |
-| Bound, Crippled, Disarmed, Flying, Reloading, Surrendered, Unready | Reminders without roll modifiers. |
+| Bound, Crippled, Disarmed, Flying, Reloading, Surrendered, Unready | Reminders without roll modifiers. Rename Crippled to `Crippled (Arm)`, `Crippled (Hand)`, `Crippled (Leg)` or `Crippled (Foot)` to show an arm or leg icon on the token. |
 
 The Strong attacks and Mighty Blow raise only crushing, cutting and impaling melee damage, so a force sword gets no bonus. Damage with no type, such as `3d`, gets none either, so write `3d cut`. A weapon that does one of these types without using ST still gets it, so remove the effect for that roll.
 

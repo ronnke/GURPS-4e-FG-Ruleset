@@ -121,7 +121,7 @@ for id,effect in pairs(customEffects) do
 	assert((groups.Posture ~= nil) == (id == "supine"), name)
 	assert((groups.Maneuver ~= nil) == (id:match("^ao[ad]_") ~= nil or id:match("^committed_") ~= nil), name)
 end
-for _,name in ipairs({"Bound", "Crippled", "Disarmed", "Flying", "Supine", "Surrendered", "Cover (Very Light)", "Cover (Light)", "Cover (Medium)", "Cover (Heavy)", "Cover (Full)"}) do
+for _,name in ipairs({"Bound", "Crippled", "Crippled (Arm)", "Crippled (Hand)", "Crippled (Leg)", "Crippled (Foot)", "Disarmed", "Flying", "Supine", "Surrendered", "Cover (Very Light)", "Cover (Light)", "Cover (Medium)", "Cover (Heavy)", "Cover (Full)"}) do
 	assert(DataCommon.condcomps[name], name)
 end
 print("PASS module effects keep their condition checks, groups and token icons without a button or preset")

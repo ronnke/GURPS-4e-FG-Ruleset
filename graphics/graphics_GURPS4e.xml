@@ -160,15 +160,13 @@
 	<icon name="cond_GURPS4e_aoa" file="graphics/token/gurps-cond-aoa.png" />
 	<icon name="cond_GURPS4e_aod" file="graphics/token/gurps-cond-aod.png" />
 	<icon name="cond_GURPS4e_committed" file="graphics/token/gurps-cond-committed.png" />
-	<icon name="cond_GURPS4e_cover_full" file="graphics/token/gurps-cond-cover-full.png" />
-	<icon name="cond_GURPS4e_cover_heavy" file="graphics/token/gurps-cond-cover-heavy.png" />
-	<icon name="cond_GURPS4e_cover_medium" file="graphics/token/gurps-cond-cover-medium.png" />
-	<icon name="cond_GURPS4e_cover_light" file="graphics/token/gurps-cond-cover-light.png" />
-	<icon name="cond_GURPS4e_cover_vlight" file="graphics/token/gurps-cond-cover-vlight.png" />
+	<icon name="cond_GURPS4e_cover" file="graphics/token/gurps-cond-cover.png" />
 	<icon name="cond_GURPS4e_grappled" file="graphics/token/gurps-cond-grappled.png" />
 	<icon name="cond_GURPS4e_pinned" file="graphics/token/gurps-cond-pinned.png" />
 	<icon name="cond_GURPS4e_disarmed" file="graphics/token/gurps-cond-disarmed.png" />
 	<icon name="cond_GURPS4e_crippled" file="graphics/token/gurps-cond-crippled.png" />
+	<icon name="cond_GURPS4e_crippled_arm" file="graphics/token/gurps-cond-crippled-arm.png" />
+	<icon name="cond_GURPS4e_crippled_leg" file="graphics/token/gurps-cond-crippled-leg.png" />
 	<icon name="cond_GURPS4e_mounted" file="graphics/token/gurps-cond-mounted.png" />
 	<icon name="cond_GURPS4e_flying" file="graphics/token/gurps-cond-flying.png" />
 	<icon name="cond_GURPS4e_posture_crouched" file="graphics/token/gurps-cond-posture-crouched.png" />
