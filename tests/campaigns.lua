@@ -481,6 +481,13 @@ Cost: $90.
 	expect(kid, {["attributes.hitpoints"]=4, ["traits.description"]="As crag goat, but DR 1 (Skull only), plus Climbing-13"})
 	assert(DB.getValue(kid, "combat.dr", "") == "" and #messages == 0)
 	expectList(kid, "abilities.abilitieslist", {{name="Climbing", level=13}})
+	-- Line breaks after the first stat and between a label and its number
+	for _,sStats in ipairs({"ST 11;\nDX 12; IQ 6; HT 13.", "ST\n11; DX 12; IQ 6; HT 13.", "ST 11; DX\n12; IQ 6; HT\n13.", "ST\n11\nDX\n12\nIQ\n6\nHT\n13"}) do
+		expect(import("Stoat\n" .. sStats .. "\nWill 11; SM\n−2.\nTraits: Brave."), {
+			name="Stoat", ["attributes.strength"]=11, ["attributes.dexterity"]=12, ["attributes.intelligence"]=6, ["attributes.health"]=13,
+			["attributes.will"]=11, ["traits.sizemodifier"]="-2", ["traits.description"]="Brave", text="",
+		})
+	end
 	local ghost = import("Ghost\nST: 0 HP: N/A\nHT: 10 FP: N/A\nTraits: DR 3.")
 	expect(ghost, {["combat.dr"]="3"})
 	assert(not DB.getValue(ghost, "attributes.hitpoints") and not DB.getValue(ghost, "attributes.fatiguepoints"), "HP or FP of N/A were filled in")
@@ -525,6 +532,13 @@ case("DR for a location or damage type is listed under Defenses and counts where
 		{"6 (4 vs. crushing, 9 vs. burning)", "Tough", {{name="DR 6 (4 vs. crushing, 9 vs. burning)", dr="6/4/9", drtypes="*/cr/burn", locations="All, Eyes"}},
 			{{"Torso", "cr", 4}, {"Foot", "cut", 6}, {"Eye", "cut", 6}, {"Torso", "burn", 9}}},
 		{"2 (4 on skull)", "Tough", {{dr="2", locations="Skull"}}, {{"Skull", "cr", 4}, {"Torso", "cr", 2}}},
+		-- A condition on the DR stat itself, which a trait can repeat
+		{"2 (Skull only)", "Tough", {{dr="2", locations="Skull", name="DR 2 (Skull only)"}}, {{"Skull", "cr", 2}, {"Torso", "cr", 0}, {"Arm", "cr", 0}}},
+		{"2 (Skull)", "DR 1; DR 2 (Skull only)", {{dr="2", locations="Skull"}}, {{"Skull", "cr", 3}, {"Torso", "cr", 1}}},
+		{"2 (4 on skull)", "DR 2; DR 2 (Skull only)", {{dr="2", locations="Skull"}}, {{"Skull", "cr", 4}, {"Torso", "cr", 2}}},
+		{"3* (torso only)", "Tough", {{dr="3*", locations="Torso"}}, {{"Torso", "cut", 3}, {"Arm", "cut", 0}}},
+		{"5 (Limited, Crushing)", "DR 5 (Limited, Crushing)", {{dr="0/5", locations="All, Eyes", drtypes="*/cr"}}, {{"Torso", "cr", 5}, {"Torso", "cut", 0}}},
+		{"2 (front only)", "Tough", {{dr="2", locations="", name="DR 2 (front only)"}}, {{"Torso", "cr", 0}}},
 		-- Listed for the GM, but not counted
 		{"3", "DR 10 vs. heat/fire only; DR 2 vs. attacks on back torso only; DR 9 vs. all magic; DR 1 (Torso only)",
 			{{dr="10", locations="", name="DR 10 vs. heat/fire only"}, {dr="2", locations=""}, {dr="9", locations=""}, {dr="1", locations=""}},
@@ -569,6 +583,10 @@ case("imported attacks keep their damage, reach and ranged values, and anything 
 		{"2d cutting or impaling. Reach C-3.", {{damage="2d cut", reach="C-3"}, {damage="2d imp", reach="C-3"}}},
 		{"2d+1 cutting, 2d impaling (may get stuck), or 1d impaling. Reach 1.",
 			{{damage="2d+1 cut", reach="1"}, {damage="2d imp", reach="1", notes="(may get stuck)"}, {damage="1d imp", reach="1"}}},
+		{"2d cutting, crushing, or impaling. Reach 1.",
+			{{name="ct_damage_type_cut", damage="2d cut", reach="1", notes=""}, {damage="2d cr", reach="1", notes=""}, {damage="2d imp", reach="1", notes=""}}},
+		{"1d+1 cutting or impaling or crushing. Reach C.", {{damage="1d+1 cut", reach="C"}, {damage="1d+1 imp", reach="C"}, {damage="1d+1 cr", reach="C", notes=""}}},
+		{"2d cutting or impaling, toxic follow-up.", {{damage="2d cut", notes="toxic follow-up."}, {damage="2d imp", notes="toxic follow-up."}}},
 	}) do
 		local node = import(stats .. "Strike (12): " .. case[1])
 		expectList(expectList(node, "combat.meleecombatlist", {{name="Strike"}})[1], "meleemodelist", case[2])
@@ -597,6 +615,20 @@ case("text the import cannot place is kept in Notes, and text without stats adds
 		assert(not ImportNPCManager.performImport(text) and messages[1] == "import_npc_message_nostats")
 	end
 	assert(DB.getChildCount("npc") == count, "a refused import added an NPC")
+end)
+
+case("a skill list can mix commas and semicolons", function()
+	for _,case in ipairs({
+		{"Skills: Brawling-14, Stealth-12 (15 in reeds); Guns (Pistol, Rifle)-13, and Tracking–11",
+			{{name="Brawling", level=14}, {name="Stealth", level=12}, {name="Guns (Pistol, Rifle)", level=13}, {name="Tracking", level=11}}, "<p><b>Stealth:</b> 12 (15 in reeds)</p>"},
+		{"Skills: Brawling-14; two of Climbing, Swimming and Tracking", {{name="Brawling", level=14}},
+			"<h>import_npc_notes_unplaced</h><p><b>Skills:</b> two of Climbing, Swimming and Tracking</p>"},
+		{"Traits and Skills: Brave, Keen Eyes, Climbing-10; Brawling-14, Stealth-12", {{name="Climbing", level=10}, {name="Brawling", level=14}, {name="Stealth", level=12}}, ""},
+	}) do
+		local node = import(stats .. case[1] .. ".")
+		expectList(node, "abilities.abilitieslist", case[2])
+		expect(node, {text=case[3]})
+	end
 end)
 
 case("other labels, commas in numbers, DR remarks and tight beams keep the values around them", function()
