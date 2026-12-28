@@ -23,9 +23,9 @@ local _tStatFields = {
 	block = { sPath = "combat.block", sType = "number" },
 	dr = { sPath = "combat.dr", sType = "string" },
 };
+-- The name of an attack before its skill level, as in "9mm Pistol (14): "
+local ATTACK_NAME = "^([%u%d%.\"'\128-\255][^:]-)%s*";
 local _tNamedSections = { traits = true, ["traits and skills"] = true, skills = true, spells = true, class = true, notes = true };
--- A list of traits or skills needs no full stop at its end
-local _tListSections = { traits = true, ["traits and skills"] = true, skills = true, spells = true, class = true };
 local _tBlankValues = { [""] = true, ["-"] = true, ["n/a"] = true, ["none"] = true };
 -- Words before "reach" when it is an attack's reach
 local _tReachWords = { at = true, give = true, gives = true, has = true, have = true, ["with"] = true };
@@ -120,21 +120,23 @@ end
 
 -- Splits the text where a pattern matches outside brackets. fnAccept can refuse a cut by the text on either side of it.
 local function splitOutside(s, sPattern, fnAccept)
-	local sMasked, tParts = maskGroups(s), {};
+	local tParts = {};
+	local function addPart(sPart)
+		sPart = StringManager.trim(sPart);
+		if sPart ~= "" then
+			table.insert(tParts, sPart);
+		end
+	end
+	local sMasked = maskGroups(s);
 	local nFrom, nStart, nEnd = 1, sMasked:find(sPattern);
 	while nStart do
 		if not fnAccept or fnAccept(s:sub(nFrom, nStart - 1), s:sub(nEnd + 1)) then
-			table.insert(tParts, StringManager.trim(s:sub(nFrom, nStart - 1)));
+			addPart(s:sub(nFrom, nStart - 1));
 			nFrom = nEnd + 1;
 		end
 		nStart, nEnd = sMasked:find(sPattern, nEnd + 1);
 	end
-	table.insert(tParts, StringManager.trim(s:sub(nFrom)));
-	for k = #tParts, 1, -1 do
-		if tParts[k] == "" then
-			table.remove(tParts, k);
-		end
-	end
+	addPart(s:sub(nFrom));
 	return tParts;
 end
 
@@ -252,8 +254,8 @@ end
 -- Returns the heading of a line. The end of an entry before it allows any name, and tSection is the section the line would go on in otherwise.
 local function getHeading(sLine, bNewParagraph, bAfterEntry, tSection)
 	local sAttack = sLine:gsub("^[%*%-]%s+", ""):gsub("^\226\128[\147\148\162]%s*", "");
-	for _,sPattern in ipairs({ "^([%u%d%.\"'\128-\255][^:]-)%s*%((%d+)%)%s*:%s*(.*)$", "^([%u%d%.\"'\128-\255][^:]-)%s*%((%d+) or %d+%)%s*:%s*(.*)$" }) do
-		local sName, sSkill, sText = sAttack:match(sPattern);
+	for _,sLevel in ipairs({ "%((%d+)%)", "%((%d+) or %d+%)" }) do
+		local sName, sSkill, sText = sAttack:match(ATTACK_NAME .. sLevel .. "%s*:%s*(.*)$");
 		if sName then
 			return { sKind = "attack", sName = sName, nSkill = tonumber(sSkill), sText = sText };
 		end
@@ -310,8 +312,10 @@ local function endsSentence(sLine)
 	return sLine:match("[%.!%?]%W*$") ~= nil;
 end
 
-local function endsEntry(tSection, sLine)
-	return endsSentence(sLine) or (_tListSections[tSection.sKind] and not sLine:match("[,;:%-]$") and not isUnfinished(sLine)) or false;
+-- Returns whether a section can end with this line. A list of traits or skills needs no full stop.
+local function endsSection(tSection, sLine)
+	local bList = _tNamedSections[tSection.sKind] and tSection.sKind ~= "notes";
+	return endsSentence(sLine) or (bList and not sLine:match("[,;:%-]$") and not isUnfinished(sLine)) or false;
 end
 
 local function shortenLabels(sLine)
@@ -344,6 +348,34 @@ local function isBeforeStats(tLines, nLine)
 	return false;
 end
 
+-- Returns a line with a colon after each stat, and adds anything before its first stat to tOtherStats
+local function readStatLine(tLines, nLine, bAfterStats, tOtherStats)
+	local sLine, sOther = labelShortStats(shortenLabels(tLines[nLine]), bAfterStats);
+	if (sOther or "") ~= "" then
+		table.insert(tOtherStats, { sKind = "unknown", sText = sOther });
+	end
+	-- "Size: 2 ST: 13" can be the first stats
+	if isStatLine(sLine) or not (bAfterStats or sLine:match("^%u[%a ]-:%s*[%+%-]?%d[^:%.]*%f[%a]ST%s*:%s*%d")) then
+		return sLine;
+	end
+	local tHeading, sStats = splitUnknownStat(sLine);
+	if tHeading and (sStats ~= "" or isBeforeStats(tLines, nLine)) then
+		table.insert(tOtherStats, tHeading);
+		return sStats;
+	end
+	return sLine;
+end
+
+-- Returns whether another creature starts at a line, with its name or with its stats
+local function isNextCreature(sLine, sNextLine, bAfterEntry)
+	return startsStats(sLine) or (bAfterEntry and not sLine:find(":", 1, true) and startsStats(sNextLine));
+end
+
+-- Returns whether a line is a number alone between paragraphs or sentences
+local function isPageNumber(sLine, sNextLine, bNewParagraph, bAfterSentence)
+	return sLine:match("^%d+$") ~= nil and (bNewParagraph or (bAfterSentence and not sNextLine:match("^%l")));
+end
+
 -- Returns the name, the description paragraphs, the stat lines and the sections after them
 local function splitSections(sText)
 	local sName;
@@ -353,8 +385,8 @@ local function splitSections(sText)
 	local tLines = StringManager.splitByPattern(joinRemarks(joinLabels(cleanText(sText))), "\n", true, true);
 	for nLine,sLine in ipairs(tLines) do
 		local sNextLine = getNextLine(tLines, nLine);
-		-- Only the first creature is imported. The name of the next one stands before its stats.
-		if bStrength and (startsStats(sLine) or (bAfterEntry and not sLine:find(":", 1, true) and startsStats(sNextLine))) then
+		-- Only the first creature is imported
+		if bStrength and isNextCreature(sLine, sNextLine, bAfterEntry) then
 			for k = nLine, #tLines do
 				if tLines[k] ~= "" then
 					table.insert(tSections, { sKind = "unknown", sText = tLines[k] });
@@ -363,21 +395,9 @@ local function splitSections(sText)
 			break;
 		end
 		if not bStatsEnded then
-			local sOther;
-			sLine, sOther = labelShortStats(shortenLabels(sLine), #tStatLines > 0);
-			if (sOther or "") ~= "" then
-				table.insert(tOtherStats, { sKind = "unknown", sText = sOther });
-			end
-			if not isStatLine(sLine) and (#tStatLines > 0 or sLine:match("^%u[%a ]-:%s*[%+%-]?%d[^:%.]*%f[%a]ST%s*:%s*%d")) then
-				local tHeading, sStats = splitUnknownStat(sLine);
-				if tHeading and (sStats ~= "" or isBeforeStats(tLines, nLine)) then
-					table.insert(tOtherStats, tHeading);
-					sLine = sStats;
-				end
-			end
+			sLine = readStatLine(tLines, nLine, #tStatLines > 0, tOtherStats);
 		end
-		-- A number alone between paragraphs or sentences is a page number
-		if sLine == "" or (sName and sLine:match("^%d+$") and (bNewParagraph or (bAfterSentence and not sNextLine:match("^%l")))) then
+		if sLine == "" or (sName and isPageNumber(sLine, sNextLine, bNewParagraph, bAfterSentence)) then
 			bNewParagraph = bNewParagraph or sLine == "";
 		elseif isStatLine(sLine) and not bStatsEnded then
 			table.insert(tStatLines, sLine);
@@ -409,7 +429,7 @@ local function splitSections(sText)
 			end
 			bNewParagraph = false;
 			bAfterSentence = endsSentence(sLine);
-			bAfterEntry = #tSections == 0 or endsEntry(tSections[#tSections], sLine);
+			bAfterEntry = #tSections == 0 or endsSection(tSections[#tSections], sLine);
 		end
 	end
 	for k,tOther in ipairs(tOtherStats) do
@@ -501,13 +521,14 @@ end
 local function parseStats(tBlock, tStatLines)
 	for _,tValue in ipairs(readStatValues(tStatLines)) do
 		local sValue = trimSentence(trimPunctuation(normalizeSymbols(tValue.sValue)));
-		local tLabels = getStatKeys(tValue.sLabel) and StringManager.split(tValue.sLabel, "/", true) or {};
-		-- The slash of "N/A" does not separate two values
-		local tParts = splitOutside(sValue:gsub("%f[%a][Nn]/[Aa]%f[%A]", "-"), "/");
-		for k,sLabel in ipairs(tLabels) do
-			parseStat(tBlock, sLabel:lower(), sLabel, (#tLabels > 1 and #tParts == #tLabels) and tParts[k] or sValue);
-		end
-		if #tLabels == 0 then
+		if getStatKeys(tValue.sLabel) then
+			local tLabels = StringManager.split(tValue.sLabel, "/", true);
+			-- The slash of "N/A" does not separate two values
+			local tParts = splitOutside(sValue:gsub("%f[%a][Nn]/[Aa]%f[%A]", "-"), "/");
+			for k,sLabel in ipairs(tLabels) do
+				parseStat(tBlock, sLabel:lower(), sLabel, (#tLabels > 1 and #tParts == #tLabels) and tParts[k] or sValue);
+			end
+		else
 			addNote(tBlock, sValue, tValue.sLabel);
 		end
 	end
@@ -707,9 +728,11 @@ local function splitDamage(s)
 		local _,_,sType = takeDamage(sAfter);
 		return sType ~= nil and not maskGroups(sBefore):find("follow%-?up");
 	end
+	local tChoices = splitOutside(s, ",?%s+or%s+%f[%d]", startsDamage);
 	local tTexts = {};
-	for _,sChoice in ipairs(splitOutside(s, ",?%s+or%s+%f[%d]", startsDamage)) do
-		for _,sDamage in ipairs(sChoice == s and { s } or splitOutside(sChoice, ",%s+%f[%d]", startsDamage)) do
+	for _,sChoice in ipairs(tChoices) do
+		-- Commas separate the damages only where an "or" does too
+		for _,sDamage in ipairs((#tChoices > 1) and splitOutside(sChoice, ",%s+%f[%d]", startsDamage) or tChoices) do
 			for _,sText in ipairs(splitDamageTypes(sDamage)) do
 				table.insert(tTexts, sText);
 			end
@@ -719,11 +742,12 @@ local function splitDamage(s)
 end
 
 local function parseModes(s, sName)
-	-- "Up to two attacks! 2d cutting or 1d impaling." gives the sentence once for both
+	local sLead, tTexts = "", { s };
 	local nDamage = s:match("^()%d+d") or maskGroups(s):match("^.-[%.!%?]%s+()%d+d");
-	local sLead, tTexts = s:sub(1, (nDamage or 1) - 1), nDamage and splitDamage(s:sub(nDamage)) or {};
-	if #tTexts < 2 then
-		sLead, tTexts = "", { s };
+	local tChoices = nDamage and splitDamage(s:sub(nDamage)) or {};
+	if #tChoices > 1 then
+		-- "Up to two attacks! 2d cutting or 1d impaling." gives the sentence once for both
+		sLead, tTexts = s:sub(1, nDamage - 1), tChoices;
 	end
 	local tModes = {};
 	for _,sText in ipairs(tTexts) do
@@ -766,8 +790,9 @@ local function parseWeaponChoice(s)
 	return tModes;
 end
 
-local function parseAttack(tBlock, tSection)
-	local s = normalizeSymbols(tSection.sText);
+-- Writes the damage and the ranged values as the sheet does, as in "6dx5", "RoF 3x9" and "Range 100/1,000" for "1/2D 100, Max 1,000"
+local function normalizeAttack(s)
+	s = normalizeSymbols(s);
 	s = s:gsub("(%d+d)%s*([%+%-])%s*(%d+)%f[^%w]", "%1%2%3"):gsub("(%d+d[%+%-%d]*)%s*x%s*(%d)", "%1x%2");
 	s = s:gsub("(%f[%a][Rr]o[Ff]%s+%d+)%s*x%s*(%d)", "%1x%2"):gsub("(%f[%a][Rr]ange%s+%d[%d,]*)%s*/%s*(%d)", "%1/%2");
 	if s:find("%f[%a][Rr]anged%f[%A]") or s:find("%f[%a]Acc%s+%d") or s:find("1/2D%s+%d") then
@@ -777,6 +802,11 @@ local function parseAttack(tBlock, tSection)
 			s = s:gsub("%f[%a]Max%s+(%d)", "Range %1", 1);
 		end
 	end
+	return s;
+end
+
+local function parseAttack(tBlock, tSection)
+	local s = normalizeAttack(tSection.sText);
 	local tAttack = { sName = tSection.sName, nSkill = tSection.nSkill, tModes = {} };
 	if not s:match("^%d") then
 		tAttack.tModes = parseWeaponChoice(s);
@@ -870,7 +900,6 @@ end
 
 -- Adds the skills or spells of an entry, and returns the parts of it that are anything else
 local function parseEntry(tBlock, sEntry, sSection)
-	local tUnread = {};
 	local bChoice = false;
 	for _,sPart in ipairs(splitOutside(getChoice(sEntry) or "", ",?%s+or%s+%f[%u]")) do
 		for _,sOption in ipairs(splitOutside(sPart, ",")) do
@@ -879,8 +908,9 @@ local function parseEntry(tBlock, sEntry, sSection)
 	end
 	if bChoice then
 		addNote(tBlock, sEntry, sSection);
-		return tUnread;
+		return {};
 	end
+	local tUnread = {};
 	for _,sPart in ipairs(splitSharedEntry(sEntry)) do
 		if not parseAbility(tBlock, sPart) then
 			table.insert(tUnread, sPart);
@@ -974,15 +1004,11 @@ local _tSectionParsers = {
 -- DR
 --
 
+-- The hit locations that each word stands for
 local _tLocationWords = {
-	skull = true, head = true, face = true, eye = true, eyes = true, neck = true, groin = true, vitals = true,
-	arm = true, arms = true, leg = true, legs = true, limbs = true, hand = true, hands = true, foot = true, feet = true,
-	["and"] = true, ["or"] = true,
-};
--- What a word stands for when a location is compared with another
-local _tLocationParts = {
-	head = { "skull", "face" }, limbs = { "arm", "leg" }, arms = { "arm" }, legs = { "leg" }, hands = { "hand" }, feet = { "foot" }, eyes = { "eye" },
-	["and"] = {}, ["or"] = {},
+	skull = { "skull" }, face = { "face" }, head = { "skull", "face" }, eye = { "eye" }, eyes = { "eye" }, neck = { "neck" }, groin = { "groin" }, vitals = { "vitals" },
+	arm = { "arm" }, arms = { "arm" }, leg = { "leg" }, legs = { "leg" }, limbs = { "arm", "leg" },
+	hand = { "hand" }, hands = { "hand" }, foot = { "foot" }, feet = { "foot" }, ["and"] = {}, ["or"] = {},
 };
 local _tTorsoWords = { torso = true, body = true, chest = true };
 -- Remarks on DR that do not limit where or when it counts. Flexible DR lets blunt trauma through (B47)
@@ -1030,7 +1056,7 @@ end
 local function getDRTargets(sCondition)
 	local tTargets = {};
 	for sWord in (getDRTypes(sCondition) or sCondition):gmatch("[^%s,/]+") do
-		for _,sTarget in ipairs(_tLocationParts[sWord] or { sWord }) do
+		for _,sTarget in ipairs(_tLocationWords[sWord] or { sWord }) do
 			table.insert(tTargets, sTarget);
 		end
 	end
@@ -1170,29 +1196,26 @@ local function parseDR(tBlock)
 	end
 	setGeneralDR(tBlock, tTraits);
 
-	local tListed;
+	local tExceptions = { tStat };
 	if tStat then
 		addExtraDR(tBlock, tStat);
-		tListed = { tStat };
 	else
-		tListed = parseDRExceptions(tBlock);
+		tExceptions = parseDRExceptions(tBlock);
 	end
 	-- A trait can repeat what the DR stat gives, as in "2 (4 on skull)" and "DR 2 (Skull only)"
-	local tCovered = {};
-	for _,tDR in ipairs(tListed) do
-		for _,sTarget in ipairs(getDRTargets(tDR.sCondition)) do
-			tCovered[sTarget] = true;
+	local tGiven = {};
+	for _,tException in ipairs(tExceptions) do
+		for _,sTarget in ipairs(getDRTargets(tException.sCondition)) do
+			tGiven[sTarget] = true;
 		end
 	end
+	local nGeneral = StringManagerGURPS4e.toNumber(tBlock.tStats.dr, 0);
 	for _,tTrait in ipairs(tTraits) do
-		local bCovered = true;
+		local bGiven = (tTrait.sCondition ~= "") or (tTrait.nDR <= nGeneral);
 		for _,sTarget in ipairs(getDRTargets(tTrait.sCondition)) do
-			bCovered = bCovered and tCovered[sTarget];
+			bGiven = bGiven and tGiven[sTarget];
 		end
-		if tTrait.sCondition == "" then
-			bCovered = tTrait.nDR <= StringManagerGURPS4e.toNumber(tBlock.tStats.dr, 0);
-		end
-		if not bCovered then
+		if not bGiven then
 			addExtraDR(tBlock, tTrait);
 		end
 	end

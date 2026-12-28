@@ -707,11 +707,9 @@ local function checkImport(text, result)
 		for path,rows in pairs({["abilities.abilitieslist"]=result.abilities, ["combat.defenseslist"]=result.defenses}) do expectList(node, path, rows) end
 		for _,kind in ipairs({"melee", "ranged"}) do
 			local attacks = result[kind] or {}
-			for i,weapon in ipairs(expectList(node, "combat." .. kind .. "combatlist", attacks and (function()
-				local names = {}
-				for _,attack in ipairs(attacks) do table.insert(names, {name=attack[1]}) end
-				return names
-			end)())) do expectList(weapon, kind .. "modelist", attacks[i][2]) end
+			local names = {}
+			for i,attack in ipairs(attacks) do names[i] = {name=attack[1]} end
+			for i,weapon in ipairs(expectList(node, "combat." .. kind .. "combatlist", names)) do expectList(weapon, kind .. "modelist", attacks[i][2]) end
 		end
 		if result.text then expect(node, {text=result.text}) end
 		for _,hit in ipairs(result.hits or {}) do
