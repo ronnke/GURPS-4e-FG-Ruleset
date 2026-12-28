@@ -76,7 +76,7 @@
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
 			function onLockModeChanged(bReadOnly)
-				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd" }, bReadOnly);
+				WindowManager.callSafeControlsSetLockMode(self, { "list_iadd", "idelete_header" }, bReadOnly);
 			end
 		</script>
 		<sheetdata>

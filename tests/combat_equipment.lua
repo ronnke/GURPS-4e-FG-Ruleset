@@ -111,10 +111,11 @@ for _,section in ipairs({section_meleecombat, section_rangedcombat, section_defe
 	combat_header.window, combat_toggle.window, combat_toggle.self = section, section, combat_toggle
 	local toggle = section.section_toggle
 	combat_toggle.getValue = toggle.getValue
-	toggle.updateAddButton = combat_toggle.updateAddButton
+	toggle.updateEditControls = combat_toggle.updateEditControls
 	toggle.setValue = function(value) toggle.value = value; combat_toggle.onValueChanged() end
 	section.onInit()
 	assert(toggle.value == 0 and section.list.visible and section.list_iadd.visible)
+	assert(section.idelete_header.visible, "the headings of an unlocked list make room for the delete buttons")
 	assert(not combat_header.onClickDown(2) and combat_header.onClickDown(1))
 	combat_header.onClickRelease(1)
 	for _,c in ipairs(items) do
@@ -130,11 +131,28 @@ for _,section in ipairs({section_meleecombat, section_rangedcombat, section_defe
 	toggle.setValue(1)
 	locked = false
 	section.onLockModeChanged(locked)
-	assert(not section.list_iadd.visible)
+	assert(not section.list_iadd.visible and not section.idelete_header.visible)
 	toggle.setValue(0)
-	assert(section.list_iadd.visible)
+	assert(section.list_iadd.visible and section.idelete_header.visible)
 end
 print("PASS all four Combat sections collapse and restore their lists and columns across lock changes")
+
+for _,list in ipairs(heading_lists) do
+	list.self, list.getDatabaseNode = list, function() return pc end
+	WindowManager.callSafeControlsSetLockMode = function(w, names, lock)
+		for _,name in ipairs(names) do
+			if name == "idelete_header" then w.headings_moved = not lock end
+		end
+	end
+	for _,lock in ipairs({ false, true }) do
+		locked, list.headings_moved = lock, nil
+		list.onLockModeChanged(lock)
+		assert(list.headings_moved == not lock, list.window_name .. ": the headings stay beside the rows when the sheet is unlocked")
+	end
+end
+locked = false
+WindowManager.callSafeControlsSetLockMode = noop
+print("PASS the headings of " .. #heading_lists .. " other lists move with their rows when the delete buttons show")
 
 local w, filter = combat_contents, combat_equipment_filter
 local inventory = DB.createChild(pc, "inventorylist")

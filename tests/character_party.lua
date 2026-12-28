@@ -264,7 +264,7 @@ local function controls(w, names)
 	for name in names:gmatch("%w[%w_]*") do w[name] = control() end
 end
 local section, draft, fields = combat_action_list, combat_action_add, combat_action_fields
-controls(section, "list_iadd list")
+controls(section, "list_iadd idelete_header list")
 section.section_toggle = combat_toggle
 combat_toggle.window, combat_toggle.getValue = section, function() return 0 end
 controls(row, "name isteps run icons idelete")

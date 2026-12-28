@@ -8,7 +8,7 @@ function onInit()
 end
 
 function onLockModeChanged(bReadOnly)
-	section_toggle.updateAddButton(bReadOnly);
+	section_toggle.updateEditControls(bReadOnly);
 	list.setReadOnly(bReadOnly);
 end
 

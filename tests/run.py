@@ -437,6 +437,16 @@ def load_suite(suite, repeat=False):
                 [c.get("name") for c in section.find("sheetdata") if c.get("name")])
             if row_name:
                 load_window("row_" + name, read_window(windows, "common_listitem_" + row_name))
+        lists = []
+        for name in sorted({e.get("name") for doc in documents(files.__getitem__).values() for e in doc.findall("windowclass")}):
+            window = read_window(windows, name)
+            # The tracker is read-only
+            if not name.startswith("ct_") and window.find("sheetdata/*[@name='idelete_header']") is not None \
+                    and window.find("sheetdata/*[@name='section_toggle']") is None:
+                load_window("list_" + name, window)
+                lists.append(runtime.globals()["list_" + name])
+                lists[-1].window_name = name
+        runtime.globals().heading_lists = runtime.table_from(lists)
         for sheet, prefix in (("char", "charsheet"), ("npc", "npc")):
             combat = ET.fromstring(files[f"campaign/record_{sheet}_combat.xml"])
             contents = combat.find(f"windowclass[@name='{prefix}_combat_contents']/sheetdata")

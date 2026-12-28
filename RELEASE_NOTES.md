@@ -261,6 +261,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - The condition icons on tokens have a new look, with a colour for each kind of condition. All five Cover levels share one icon, and Crawling has its own. Effects named `Crippled (Arm)`, `Crippled (Hand)`, `Crippled (Leg)` or `Crippled (Foot)` show an arm or leg icon, and `IF: Crippled` matches them all.
 - Sharing a library skill, spell or power to chat no longer repeats the "Type" line.
 - The add button no longer covers the Cultural Familiarities heading on the character sheet.
+- On unlocked PC and NPC sheets, the name headings of lists such as Skills, Advantages, Languages and Melee Combat line up with their rows. They were too far left.
 
 ## Removed
 - The empty **Systems** and **Combat** tabs on vehicle sheets. Vehicle details, notes and combat tracker controls remain available.
