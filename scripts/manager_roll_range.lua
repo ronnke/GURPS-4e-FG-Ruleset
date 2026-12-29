@@ -18,10 +18,6 @@ function getMode(node)
 	return _tModeLabels[sMode] and sMode or "";
 end
 
-function getOpeningMode(nodeAbility)
-	return RollRangeManager.getMode(nodeAbility and DB.getChild(nodeAbility, "combataction"));
-end
-
 function getModeLabel(sMode)
 	return Interface.getString(_tModeLabels[sMode] or "gurps_action_range_off");
 end
@@ -32,11 +28,17 @@ function hasRange(rRoll)
 end
 
 function addTooltip(sText, rRoll)
-	if not RollRangeManager.hasRange(rRoll) then
-		return sText;
+	local tLines = {};
+	if sText then
+		table.insert(tLines, sText);
 	end
-	local sRange = string.format("%s: %s", Interface.getString("gurps_action_range"), RollRangeManager.getModeLabel(rRoll.sGurpsRange));
-	return sText and (sText .. "\r" .. sRange) or sRange;
+	if RollRangeManager.hasRange(rRoll) then
+		table.insert(tLines, string.format("%s: %s", Interface.getString("gurps_action_range"), RollRangeManager.getModeLabel(rRoll.sGurpsRange)));
+	end
+	if rRoll.bGurpsShared then
+		table.insert(tLines, Interface.getString("gurps_action_shared"));
+	end
+	return #tLines > 0 and table.concat(tLines, "\r") or nil;
 end
 
 --
@@ -63,7 +65,7 @@ end
 
 -- Returns the one combatant to measure to. A roll at several has no single range.
 function getTarget(rSource, rTarget, rRoll)
-	if not RollRangeManager.hasRange(rRoll) then
+	if not RollRangeManager.hasRange(rRoll) or SharedRollManager.isShared(rRoll) then
 		return nil;
 	end
 	local rResult;
@@ -104,14 +106,33 @@ function getPenalty(rSource, rTarget, rRoll, tDescriptors)
 		return ActionRanged.getRangePenalty(nRange);
 	end
 	local tUses = {};
-	local nReach, nBaseReach = EffectQueryManagerGURPS4e.getEffectReach(rSource, tDescriptors, rTarget, { tUses = tUses, bIgnoreExpire = rRoll.bPreview });
+	local rReachTarget = not SharedRollManager.isShared(rRoll) and rTarget or nil;
+	local nReach, nBaseReach = EffectQueryManagerGURPS4e.getEffectReach(rSource, tDescriptors, rReachTarget, { tUses = tUses, bIgnoreExpire = rRoll.bPreview });
 	local nPenalty = getYardPenalty(nYards, nReach);
 	return nPenalty, nPenalty ~= getYardPenalty(nYards, nBaseReach) and tUses or nil;
+end
+
+-- Returns the penalty for each target of a shared roll, then the effects that changed any of them.
+-- Effects that depend on one target don't count.
+function getSharedPenalties(rSource, rRoll, tDescriptors)
+	if not RollRangeManager.hasRange(rRoll) then
+		return;
+	end
+	local tPenalties, tUses = {}, nil;
+	for i,t in ipairs(SharedRollManager.getTargets(rRoll)) do
+		local nPenalty, tTargetUses = RollRangeManager.getPenalty(rSource, ActorManager.resolveActor(t.sPath), rRoll, tDescriptors);
+		tPenalties[i], tUses = string.format("%d", nPenalty), tUses or tTargetUses;
+	end
+	return table.concat(tPenalties, "|"), tUses;
+end
+
+function getNote(nPenalty)
+	return string.format("[%s %+d]", Interface.getString("gurps_action_range"), nPenalty);
 end
 
 function applyPenalty(rRoll, nPenalty)
 	if nPenalty ~= 0 and not rRoll.bDisabled then
 		rRoll.nMod = (rRoll.nMod or 0) + nPenalty;
-		rRoll.sDesc = string.format("%s [%s %+d]", rRoll.sDesc or "", Interface.getString("gurps_action_range"), nPenalty);
+		rRoll.sDesc = string.format("%s %s", rRoll.sDesc or "", RollRangeManager.getNote(nPenalty));
 	end
 end

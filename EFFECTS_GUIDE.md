@@ -194,8 +194,8 @@ With Reach C and a spell set to [-1/Yard](#add-a-range-modifier), a target 10 ya
 
 - Reach never drops below 0. An amount can also be `x2`, `/2` or `=3`.
 - The Reach field keeps the value you typed. Hover over it to see the longest Reach after effects.
-- A roll uses up a limited `REACH` effect, or charges its `on use` cost, only when `REACH` changes the range modifier.
-- A roll at a selected target counts `REACH` effects aimed at that target. Other effects aimed at one target, such as a targeted `SPELL: +1`, count only in a Contest or when you drop the roll on that target.
+- A roll uses up a limited `REACH` effect, or charges its `on use` cost, only when `REACH` changes the range modifier. [One roll for all targets](#make-one-roll-for-all-targets) uses it up once and helps with every target.
+- A roll at a selected target counts `REACH` effects aimed at that target. Other effects aimed at one target, such as a targeted `SPELL: +1`, count only in a Contest or when you drop the roll on that target. One roll for all targets counts neither.
 - Melee attacks do not check distance, and the Speed/Range Table does not use Reach, so `REACH` changes neither.
 
 ### Attack resolution
@@ -426,7 +426,7 @@ With `on use`, brackets name the rolls that count. The bearer's own matching rol
 | `GAIN(parry): 1 "Focus" on use` | The bearer parries |
 
 - They take the same keywords and names as `CHECK`, except `knockdown`, `consciousness` and `death`. Those three rolls never count, because losing HP can cause them.
-- One roll charges once, even if several parts apply to it. A contest against three opponents is three rolls.
+- One roll charges once, even if several parts apply to it. A contest against three opponents is three rolls, or one with [One roll for all targets](#make-one-roll-for-all-targets).
 - Previews and disabled rolls are free.
 - Changes to Move, `DR`, `VULN`, `DMGRED`, `IMMUNE`, `@DMG`, `INJ` and `@INJ` do not count as a use.
 - To limit the other timings, use a condition, as in `COST: 1 fp on turn IF !Physical Stun`.
@@ -437,7 +437,7 @@ An action's **Cost** and **Gain** steps change the same [pools](#pools) without 
 
 - **Priority.** `5 "Powerstone1" then "Powerstone2" then fp` empties the first stone, then the second, and takes the rest from FP. **Pools** in the Add step window lists HP, FP, CP and the character's resources, and adds the one you pick in the right form.
 - **Recipient.** **Self** changes the acting character's pools. **Targets** changes each target's own, with separate dice. CP belong to the grappled combatant, so spend them with a Cost on **Targets**.
-- **Unpaid costs.** A cost that cannot be paid in full takes nothing, chat says so, and the later steps of that use are skipped. With several targets, the sequence continues if at least one pays. In a Contest, or with [Range](#add-a-range-modifier) on, only that target's steps stop. A cost ending in `fp` or `hp` can always be paid.
+- **Unpaid costs.** A cost that cannot be paid in full takes nothing, chat says so, and the later steps of that use are skipped. With several targets, the sequence continues if at least one pays. In a Contest, or with [Range](#add-a-range-modifier) on, only that target's steps stop, unless you make [one roll for all targets](#make-one-roll-for-all-targets). A cost ending in `fp` or `hp` can always be paid.
 - **Gains** beyond the last pool's maximum are lost. A dead recipient gains nothing.
 - **Not here.** Timings such as `on turn`, `IF` conditions and brackets such as `[MOS]` work only in effects. Effects do not change Cost and Gain rolls. The modifier box adds to a Gain used alone and never to a Cost.
 - With no target, the roll shows the amount and changes nothing.
@@ -720,11 +720,30 @@ For a spell such as Hypnotism, unlock the sheet and open its steps. The **Openin
 
 Select your targets, or drop the roll on one, with the tokens on the same map. Chat shows the modifier as `[Range -5]`. It counts before **Cap roll** and the Contest cap. Range works whether or not **Apply Range Penalties** is on, as that option is only for ranged attacks.
 
-- **Several targets.** You make one roll for each selected target, and chat names the target of each. Every roll has its own distance and result and runs the steps for its own target. A **Cost** on **Self** is therefore paid once per target. Effects limited to **One Roll** help only the first roll. With Range **Off** and no Contest, one roll still covers all your targets.
+- **Several targets.** You make one roll for each selected target, and chat names the target of each. Every roll has its own distance and result and runs the steps for its own target. A **Cost** on **Self** is therefore paid once per target. Effects limited to **One Roll** help only the first roll. To roll once instead, see [Make one roll for all targets](#make-one-roll-for-all-targets). With Range **Off** and no Contest, one roll still covers all your targets.
 - **Maps in metres.** 1 metre counts as 1.0936 yards, so a target 10 metres away gives -11 at -1/Yard with Reach C. The GM can turn on **GURPS: Treat Metres as Yards for Range** under **Options → House Rules** to count it as 10 yards, for -10. The option also applies to ranged attacks and the penalty on the map's distance pointer.
-- **Later Roll steps** measure to the target of the opening roll. If that was one roll for several targets, they take no range modifier.
+- **Later Roll steps** measure to the target of the opening roll. If it covered several targets because Range was **Off** and there was no **Contest**, they take no range modifier.
 - **Longer reach.** Use a [`REACH`](#reach) effect for a staff or similar help.
 - **Hotkeys.** A hotkey made from the ability follows the current setting. A hotkey made from a Roll step keeps the setting it was made with, as it does the modifier and cap.
+
+### Make one roll for all targets
+
+Some abilities affect a group with a single roll. Check **One roll for all targets** on the **Opening roll** row, or on the first **Roll** step of a standalone action. It shows once **Range** is on or the action has a **Contest**, and it matters only with several targets selected.
+
+You then throw the dice once and compare them with a separate score for each target. For example, with Hypnotism 14 at -1/Yard, Reach C and a roll of 8:
+
+| Target | Range | Score | Result |
+|---|---|---|---|
+| Goblin | 3 yards | 11 | Success by 3 |
+| Orc | 5 yards | 9 | Success by 1 |
+| Troll | 8 yards | 6 | Failure by 2 |
+
+- **Targets** steps run for each target whose result matches **Run on**. A **Success** effect of `Dazed; DX: [-MOS]` gives the Goblin -3 and the Orc -1. A **Failure** effect reaches only the Troll.
+- **Self** steps run once. They use **Success** if at least one target succeeded, otherwise **Tie** if one tied, otherwise **Failure**. The margins are those of your best target, here the Goblin's 3. A spell therefore costs its energy once.
+- In a **Contest**, every opponent makes their own opposing roll. The steps wait until all of them have answered or dropped out. An opponent whose contest is discarded or cancelled, or who has no matching check, gets no steps.
+- If nobody can pay a **Cost**, the later steps are skipped for every target.
+- Effects limited to **One Roll** are used up once and help with every target. Effects aimed at one of the targets do not count.
+- If one of the targets is hidden, only the GM sees the roll and what follows.
 
 ### Let one or more targets oppose a roll
 
@@ -735,7 +754,7 @@ Select your targets, or drop the roll on one, with the tokens on the same map. C
 
    The **Skills** dropdown lists names from the acting sheet and available skill records. The GM also sees names from selected targets. Each opponent rolls against their own current level. The name must match a single skill on a PC or a single ability on an NPC. If the match is missing or ambiguous, that opponent's contest stops.
 3. Choose a **Mode** from the table below. To limit the actor's opening score, check **Cap roll** and enter the cap. The opponent's score replaces the cap when it is higher. Add follow-up steps for **Success**, **Failure**, **Tie** or **Always**.
-4. Select one or more opponents in the tracker. Run the sequence with the lightning button or roll the linked ability from its original entry. The actor makes a separate opening roll against each opponent.
+4. Select one or more opponents in the tracker. Run the sequence with the lightning button or roll the linked ability from its original entry. The actor makes a separate opening roll against each opponent, or [one roll for all targets](#make-one-roll-for-all-targets).
 
 When the contest resolves, chat shows each check in its usual roll format, then gives the contest result in bold. The sender line identifies the actor and opponent, such as **Mage ► Knight**. For example, if Fast Talk succeeds by 3 and WILL succeeds by 4 in a Resistance roll, the target resists by 1.
 
@@ -760,6 +779,8 @@ When a player makes the opening roll, chat shows the score before the Contest ca
 **Success** means the actor won. **Always** also runs on ties. The target's own action sequence does not run. A missing or ambiguous opposing check stops only that opponent's contest.
 
 ### Resolve several opponents
+
+This section describes a separate opening roll for each opponent. For a single one, see [Make one roll for all targets](#make-one-roll-for-all-targets).
 
 Each distinct opponent gets an independent contest. The ruleset ignores duplicate selections and the acting character. Dropping the linked ability directly onto a combatant chooses that opponent alone. Changing the selection after rolling does not redirect a contest.
 
@@ -850,7 +871,7 @@ A successful spell costs its full energy and an ordinary failure costs 1 (B235).
 | Effect | Targets | Success | `Armor; DR: 2` |
 | Cost | Self | Failure | `1 "Powerstone" then fp` |
 
-Steps run in list order, so put a Cost above whatever it pays for. Against several opponents in a Contest, or several targets with [Range](#add-a-range-modifier) on, a Self cost is paid once per target.
+Steps run in list order, so put a Cost above whatever it pays for. Against several opponents in a Contest, or several targets with [Range](#add-a-range-modifier) on, a Self cost is paid once per target. With [one roll for all targets](#make-one-roll-for-all-targets) it is paid once.
 
 A critical success is free and a critical failure costs the full amount. **Run on** has no critical choices, so correct those two by hand. Enter any discount for high skill (B236) as a lower cost.
 

@@ -235,6 +235,8 @@ function holdLinkedCheck(rSource, tRolls, fnResume)
 	return ConsciousnessManager.holdIfRequired(rSource, tRolls, function()
 		local tEntry = AbilitySequenceManager.getCurrentStep(rSource, sStep);
 		if tEntry and AbilitySequenceManager.matchesRecipient(rSource, tEntry.sGurpsCaster) then
+			-- A target can be hidden during the check
+			AbilitySequenceManager.updateStepSecrecy(rSource, tRolls[1], true);
 			fnResume();
 		else
 			cancel();
@@ -309,12 +311,13 @@ end
 
 function onCombatantDeleted(nodeCT)
 	local sPath = DB.getPath(nodeCT);
-	ActionContest.onCombatantDeleted(sPath);
 	local sRecipient = _tCombatants[sPath];
 	if sRecipient then
 		_tPendingApplies[sRecipient] = nil;
 	end
 	_tCombatants[sPath] = nil;
+	-- The end of a contest can start the steps of a shared roll, which must not reach this combatant
+	ActionContest.onCombatantDeleted(sPath);
 end
 
 function onPostCombatantDeleted()
@@ -394,6 +397,9 @@ local function getSettings(tAction, rSource)
 	if sRange ~= "" then
 		table.insert(tSettings, "range " .. sRange);
 	end
+	if SharedRollManager.isEnabled(tAction.node, tAction.tSteps) then
+		table.insert(tSettings, "shared");
+	end
 	local nodeFirst = tAction.nodeFirst;
 	if nodeFirst then
 		table.insert(tSettings, DB.getName(nodeFirst));
@@ -421,6 +427,15 @@ local function getOpeningCap(tAction, rSource, sOpponentCT)
 		return math.min(nRollCap, nContestCap);
 	end
 	return nRollCap or nContestCap;
+end
+
+-- Either every opponent has a cap or none does
+local function getOpeningCaps(tAction, rSource, tPaths)
+	local tCaps = {};
+	for i,sPath in ipairs(tPaths) do
+		tCaps[i] = getOpeningCap(tAction, rSource, sPath);
+	end
+	return tCaps;
 end
 
 local function getTargeting(rRoll, sRecipient)
@@ -579,11 +594,21 @@ function handleBegin(msg, bLocal)
 	end
 	local tAction = readAction(node);
 	local sMode, bHasCheck = getTargetMode(tAction);
-	if sMode == "invalid" or sMode ~= msg.sTargetMode
-			or (sMode == "contest" and (#tPaths ~= 1 or tPaths[1] == sSourceCT))
+	if sMode == "invalid" or sMode ~= msg.sTargetMode or (sSourceCT == "" and needsCaster(tAction, rSource, sMode)) then
+		return;
+	end
+	local bShared, bRange = msg.sShared == "1", getOpeningRange(tAction) ~= "";
+	if bShared and not SharedRollManager.isEnabled(node, tAction.tSteps) or (not bShared and bRange and #tPaths > 1) then
+		warn("changed");
+		return;
+	elseif bShared then
+		if #tPaths < 2 or msg.sRangeTargets ~= msg.sTargets
+				or #SharedRollManager.getDistinctPaths(tPaths, sMode == "contest" and sSourceCT) ~= #tPaths then
+			return;
+		end
+	elseif (sMode == "contest" and (#tPaths ~= 1 or tPaths[1] == sSourceCT))
 			or (#tPaths == 0 and sMode ~= "none" and sMode ~= "mixed")
-			or (sMode == "self" and (#tPaths ~= 1 or tPaths[1] ~= sSourceCT))
-			or (sSourceCT == "" and needsCaster(tAction, rSource, sMode)) then
+			or (sMode == "self" and (#tPaths ~= 1 or tPaths[1] ~= sSourceCT)) then
 		return;
 	end
 	local tCombatants = {};
@@ -599,13 +624,16 @@ function handleBegin(msg, bLocal)
 		end
 	end
 	local tRangeTargets = {};
-	for _,sPath in ipairs(StringManager.split(msg.sRangeTargets or "", "|", true)) do
-		tRangeTargets[sPath] = _tCombatants[sPath];
+	for _,sPath in ipairs(SharedRollManager.getDistinctPaths(StringManager.split(msg.sRangeTargets or "", "|", true))) do
+		if _tCombatants[sPath] then
+			table.insert(tRangeTargets, { sPath = sPath, sID = _tCombatants[sPath] });
+		end
 	end
 	_tUses[sKey] = { tGurpsCombatants = tCombatants, sTargets = msg.sTargets, sAbility = msg.sAbility, bHasCheck = bHasCheck,
-		sSettings = getSettings(tAction, rSource), nCap = getOpeningCap(tAction, rSource, tPaths[1]),
+		sSettings = getSettings(tAction, rSource), nCap = not bShared and getOpeningCap(tAction, rSource, tPaths[1]) or nil,
+		tPaths = bShared and tPaths or nil, tCaps = bShared and getOpeningCaps(tAction, rSource, tPaths) or nil,
 		sSourceCT = sSourceCT, sTargetMode = sMode, sOwner = not bLocal and msg.sUser or nil,
-		tBranches = getBranches(tAction, rSource), tRangeTargets = tRangeTargets, bRange = getOpeningRange(tAction) ~= "",
+		tBranches = getBranches(tAction, rSource), tRangeTargets = tRangeTargets, bRange = bRange,
 	};
 end
 
@@ -637,7 +665,7 @@ local function sendBegin(node, rSource, rRoll, sMode, tPaths)
 	local msg = { type = BEGIN, sSource = ActorManager.getCreatureNodeName(rSource), sUser = Session.UserName,
 		sSourceID = sSourceID, sTargetMode = sMode, sTargetIDs = table.concat(tTargetIDs, "|"),
 		sUse = rRoll.sGurpsUse, sAbility = rRoll.sGurpsAction, sTargets = rRoll.sGurpsTargets,
-		sRangeTargets = rRoll.sGurpsRangeTargets };
+		sRangeTargets = rRoll.sGurpsRangeTargets, sShared = SharedRollManager.isShared(rRoll) and "1" or nil };
 	if Session.IsHost then
 		AbilitySequenceManager.handleBegin(msg, true);
 	else
@@ -658,10 +686,11 @@ local function canBegin(tAction, rRoll, bSkipCheck)
 	return true;
 end
 
-local function beginUse(tAction, rSource, rRoll, rTarget)
+-- tShared holds the paths of the targets of a roll for all of them
+local function beginUse(tAction, rSource, rRoll, rTarget, tShared)
 	local sMode = getTargetMode(tAction);
-	local tPaths = {};
-	if sMode ~= "none" then
+	local tPaths = tShared or {};
+	if not tShared and sMode ~= "none" then
 		if sMode == "self" or rTarget then
 			tPaths = getTargetPaths({ sMode == "self" and rSource or rTarget });
 		else
@@ -669,7 +698,7 @@ local function beginUse(tAction, rSource, rRoll, rTarget)
 		end
 	end
 	if sMode == "contest" then
-		if #tPaths ~= 1 or tPaths[1] == "" or tPaths[1] == ActorManager.getCTNodeName(rSource) then
+		if not tShared and (#tPaths ~= 1 or tPaths[1] == "" or tPaths[1] == ActorManager.getCTNodeName(rSource)) then
 			warn("contest_target");
 			return;
 		end
@@ -689,8 +718,10 @@ local function beginUse(tAction, rSource, rRoll, rTarget)
 	rRoll = rRoll or { bSecret = Input.isControlPressed() and (Session.IsHost or ActionsManagerGURPS4e.isTowerRequested()) };
 	rRoll.sGurpsSettings = getSettings(tAction, rSource);
 	rRoll.sGurpsRange = getOpeningRange(tAction);
-	rRoll.sGurpsRangeTargets = table.concat(getTargetPaths(RollRangeManager.getSelectedTargets(rSource, rTarget)), "|");
-	if Session.IsHost then
+	rRoll.sGurpsRangeTargets = table.concat(tShared or getTargetPaths(RollRangeManager.getSelectedTargets(rSource, rTarget)), "|");
+	if Session.IsHost and tShared then
+		rRoll.sGurpsTargetCaps = table.concat(getOpeningCaps(tAction, rSource, tPaths), "|");
+	elseif Session.IsHost then
 		rRoll.nGurpsRollCap = getOpeningCap(tAction, rSource, tPaths[1]);
 	else
 		rRoll.nGurpsRollCap = AbilityActionManager.getRollCap(tAction.nodeFirst);
@@ -726,8 +757,8 @@ function prepareSheetRoll(rSource, rTarget, rRoll)
 	end
 end
 
--- Returns one roll per target for a Contest or a range, or nothing if the roll needs no target.
--- With an action, each roll begins its own use.
+-- Returns one roll per target for a Contest or a range, or nothing if there is no target or the roll needs none.
+-- One roll for all targets stays a single roll. With an action, each roll begins its own use.
 local function getTargetRolls(tAction, rSource, rRoll, tTargets)
 	local nodeContest = tAction and tAction.nodeContest;
 	if not nodeContest and not RollRangeManager.hasRange(rRoll) then
@@ -735,6 +766,13 @@ local function getTargetRolls(tAction, rSource, rRoll, tTargets)
 	end
 	local tRolls, tSeen = {}, {};
 	local sExcluded = nodeContest and ActorManager.getCTNodeName(rSource);
+	local tShared = rRoll.bGurpsShared and SharedRollManager.getDistinctPaths(getTargetPaths(tTargets), sExcluded) or {};
+	if #tShared > 1 then
+		local rSharedRoll = UtilityManager.copyDeep(rRoll);
+		rSharedRoll.sGurpsRangeTargets = table.concat(tShared, "|");
+		rSharedRoll.bSecret = rSharedRoll.bSecret or SharedRollManager.hasHiddenTarget(rSharedRoll) or nil;
+		return { (not tAction or beginUse(tAction, rSource, rSharedRoll, nil, tShared)) and rSharedRoll or nil };
+	end
 	local sSplit = (Session.UserName or "") .. "-" .. RequestManager.nextId();
 	for _,rTarget in ipairs(tTargets) do
 		local sPath = ActorManager.getCTNodeName(rTarget);
@@ -753,25 +791,23 @@ local function getTargetRolls(tAction, rSource, rRoll, tTargets)
 			end
 		end
 	end
-	if not next(tSeen) then
-		if not nodeContest then
-			return;
-		end
-		warn("contest_target");
-	end
-	return tRolls;
+	return next(tSeen) and tRolls;
 end
 
--- Replaces a roll that needs one for each target, before a consciousness check can hold it.
+-- Replaces a roll that needs one for each target, before a consciousness check can hold it and again after the check.
 -- Returns true if the new rolls no longer share a target.
 function splitByTarget(rSource, tRolls, tGroups)
 	local rRoll = tRolls[1];
 	if #tRolls ~= 1 or rRoll.bPreview or rRoll.sGurpsRangeTargets then
 		return;
 	end
+	if rRoll.bGurpsSheetRoll or rRoll.bGurpsOpening then
+		SharedRollManager.readOpening(rRoll, DB.findNode(rRoll.sAbilityNode or ""));
+	end
 	local node = rRoll.bGurpsSheetRoll and getSheetSequence(rSource, rRoll);
 	local tAction = node and readAction(node);
-	if not (tAction and tAction.nodeContest) and not RollRangeManager.hasRange(rRoll) then
+	local nodeContest = tAction and tAction.nodeContest;
+	if not nodeContest and not RollRangeManager.hasRange(rRoll) then
 		return;
 	end
 	local tTargets = {};
@@ -783,12 +819,13 @@ function splitByTarget(rSource, tRolls, tGroups)
 	if #tTargets == 0 then
 		tTargets = RollRangeManager.getSelectedTargets(rSource);
 	end
+	-- Targets can still be selected while a check holds the roll
+	if #SharedRollManager.getDistinctPaths(getTargetPaths(tTargets), nodeContest and ActorManager.getCTNodeName(rSource)) == 0 then
+		return;
+	end
 	local tTargetRolls;
 	if tAction and canBegin(tAction, rRoll) then
 		tTargetRolls = getTargetRolls(tAction, rSource, rRoll, tTargets);
-		if not tTargetRolls then
-			return;
-		end
 	end
 	if not tTargetRolls or #tTargetRolls == 0 then
 		-- The entry still makes its ordinary check
@@ -877,7 +914,7 @@ function onCheck(rSource, rRoll, sOutcome)
 		type = RESULT, sSource = ActorManager.getCreatureNodeName(rSource), sUser = Session.UserName,
 		sUse = rRoll.sGurpsUse, sAbility = rRoll.sGurpsAction, sTargets = rRoll.sGurpsTargets,
 		sSettings = rRoll.sGurpsSettings, sOutcome = sOutcome,
-		sSecret = ActionsManagerGURPS4e.isRollSecret(rRoll) and "1" or "0",
+		sSecret = ActionsManagerGURPS4e.isRollSecret(rRoll) and "1" or "0", sRangeMods = rRoll.sGurpsRangeMods,
 	};
 	if not sOutcome then
 		local nTotal, nTarget = ActionsManagerGURPS4e.getUncappedCheckValues(rRoll);
@@ -905,9 +942,13 @@ local function getResultContext(tUse, msg)
 	elseif msg.sOutcome ~= "success" or msg.sTotal or msg.sTarget then
 		return;
 	end
+	local tMods = tUse.tPaths and SharedRollManager.readModifiers(msg.sRangeMods, #tUse.tPaths, tUse.bRange);
+	if tUse.tPaths and not tMods then
+		return;
+	end
 	return {
 		sUse = msg.sUse, sSource = msg.sSource, sAbility = tUse.sAbility, sTargets = tUse.sTargets,
-		sOutcome = msg.sOutcome, tOpening = tOpening,
+		sOutcome = msg.sOutcome, tOpening = tOpening, tRangeMods = tMods,
 	};
 end
 
@@ -923,6 +964,16 @@ local function resolveTargets(tUse)
 	return tTargets;
 end
 
+-- Nothing may reveal the score or the result against a combatant hidden in the meantime
+local function hasHiddenRangeTarget(tUse)
+	for _,t in ipairs((tUse.bRange or tUse.tPaths) and tUse.tRangeTargets or {}) do
+		if CombatManager.isCTHidden(t.sPath) then
+			return true;
+		end
+	end
+	return false;
+end
+
 local function hasHiddenParticipant(rSource, tTargets)
 	if CombatManager.isCTHidden(ActorManager.getCTNode(rSource)) then
 		return true;
@@ -935,9 +986,12 @@ local function hasHiddenParticipant(rSource, tTargets)
 	return false;
 end
 
-function updateStepSecrecy(rSource, rRoll)
+-- A resumed roll can be secret only because the GM's dice are hidden, which hides no other step
+function updateStepSecrecy(rSource, rRoll, bResumed)
 	local tQueue = ActionsPerformManager.peekActorActionQueueData(rSource);
-	if tQueue.bGurpsSecret or ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll) or hasHiddenParticipant(rSource, tQueue.tTargets) then
+	local tSharedUse = tQueue.tSet[1].tSharedUse;
+	if tQueue.bGurpsSecret or (not bResumed and ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll)) or hasHiddenParticipant(rSource, tQueue.tTargets)
+			or (tSharedUse and hasHiddenRangeTarget(tSharedUse)) then
 		makeSecret(tQueue, rRoll);
 	-- An effect has no dice of the GM's to hide
 	elseif rRoll.sType ~= "effect" and (tQueue.tSet[1].tGurpsContext.bHiddenDice or ActionsManagerGURPS4e.isRollSecret(rRoll)) then
@@ -968,6 +1022,25 @@ local function validateUse(tUse, msg)
 	return rSource, tAction, tTargets;
 end
 
+-- An entry without its own context or combatants uses those of the whole use
+local function performEntries(tUse, tContext, rSource, tTargets, tEntries, bPrivate)
+	local sCasterID = tUse.tGurpsCombatants[tUse.sSourceCT];
+	for _,tEntry in ipairs(tEntries) do
+		tEntry.tGurpsContext = tEntry.tGurpsContext or tContext;
+		tEntry.sGurpsCaster = sCasterID;
+		tEntry.tGurpsCombatants = tEntry.tGurpsCombatants or tUse.tGurpsCombatants;
+		tEntry.tGurpsRangeTargets = tUse.tRangeTargets;
+		tEntry.tSharedUse = tUse.tPaths and tUse or nil;
+		if bPrivate then
+			tEntry.rGurpsRoll.bSecret = true;
+		elseif tUse.sOwner then
+			tEntry.rGurpsRoll.bGurpsPlayerDice = true;
+			tEntry.sGurpsOwner = tUse.sOwner;
+		end
+	end
+	ActionsPerformManager.performActionQueue(rSource, tTargets, tEntries);
+end
+
 local function dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bPrivate)
 	local node = tAction.node;
 	local tBranches, tRows = getBranches(tAction, rSource, tContext.sOutcome);
@@ -993,23 +1066,86 @@ local function dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bPriva
 		end
 	end
 	local tEntries = buildEntries(rSource, node, tRows);
-	if not tEntries then
-		return;
+	if tEntries then
+		performEntries(tUse, tContext, rSource, tTargets, tEntries, bPrivate);
 	end
-	local sCasterID = tUse.tGurpsCombatants[tUse.sSourceCT];
-	for _,tEntry in ipairs(tEntries) do
-		tEntry.tGurpsContext = tContext;
-		tEntry.sGurpsCaster = sCasterID;
-		tEntry.tGurpsCombatants = tUse.tGurpsCombatants;
-		tEntry.tGurpsRangeTargets = tUse.tRangeTargets;
-		if bPrivate then
-			tEntry.rGurpsRoll.bSecret = true;
-		elseif tUse.sOwner then
-			tEntry.rGurpsRoll.bGurpsPlayerDice = true;
-			tEntry.sGurpsOwner = tUse.sOwner;
+end
+
+-- Returns one ordered queue for all targets. tRuns holds the steps that run for each outcome, and tContexts the result
+-- of each target. A step reaches only the combatants named in its entry.
+local function buildSharedEntries(tUse, rSource, tAction, tTargets, tContexts, tRuns)
+	local tBest = SharedRollManager.getBest(tContexts);
+	local tEntries = {};
+	for _,nodeStep in ipairs(tAction.tSteps) do
+		local tMatching, tCombatants = {}, {};
+		for i,rTarget in ipairs(tTargets) do
+			if tRuns[tContexts[i].sOutcome][nodeStep] then
+				local sPath = ActorManager.getCTNodeName(rTarget);
+				tCombatants[sPath] = tUse.tGurpsCombatants[sPath];
+				table.insert(tMatching, { sPath = sPath, tContext = tContexts[i] });
+			end
+		end
+		local tStepEntries = #tMatching > 0 and buildEntries(rSource, tAction.node, { nodeStep }) or {};
+		if #tMatching > 0 and #tStepEntries == 0 then
+			return;
+		end
+		for _,tEntry in ipairs(tStepEntries) do
+			if tEntry.sTargeting == "all" then
+				-- An effect reads the margins of its target
+				for _,t in ipairs(tMatching) do
+					local tCopy = UtilityManager.copyDeep(tEntry);
+					tCopy.sType = "gurpslinked" .. RequestManager.nextId();
+					tCopy.rGurpsRoll.sGurpsStep = tCopy.sType;
+					tCopy.tGurpsContext, tCopy.tGurpsCombatants = t.tContext, { [t.sPath] = tCombatants[t.sPath] };
+					table.insert(tEntries, tCopy);
+				end
+			elseif tEntry.sTargeting == "each" or tRuns[tBest.sOutcome][nodeStep] then
+				-- The targets share any other step, so that one who can't pay a Cost doesn't stop the rest
+				tEntry.tGurpsContext = tBest;
+				if tEntry.sTargeting == "each" or tEntry.sTargeting == "totargets" then
+					tEntry.tGurpsCombatants = tCombatants;
+				end
+				tEntry.rGurpsRoll.bGurpsShared = RollRangeManager.hasRange(tEntry.rGurpsRoll) or nil;
+				table.insert(tEntries, tEntry);
+			end
 		end
 	end
-	ActionsPerformManager.performActionQueue(rSource, tTargets, tEntries);
+	return tEntries;
+end
+
+-- Runs the steps of a shared use once. tResults holds the context of each target with a result, by path.
+local function dispatchShared(tUse, msg, tResults, bPrivate)
+	local rSource, tAction, tCurrentTargets = validateUse(tUse, msg);
+	if not rSource or (tAction.nodeContest and not ActionContest.isEnabled(rSource)) then
+		return;
+	end
+	local tTargets, tContexts, tRuns = {}, {}, {};
+	for _,rTarget in ipairs(tCurrentTargets) do
+		local tContext = tResults[ActorManager.getCTNodeName(rTarget)];
+		if tContext then
+			table.insert(tTargets, rTarget);
+			table.insert(tContexts, tContext);
+			tRuns[tContext.sOutcome] = {};
+		end
+	end
+	if #tTargets == 0 then
+		warn("target");
+		return;
+	end
+	for sOutcome,tRun in pairs(tRuns) do
+		local tBranches, tRows = getBranches(tAction, rSource, sOutcome);
+		if tUse.tBranches[sOutcome] ~= tBranches[sOutcome] then
+			warn("changed");
+			return;
+		end
+		for _,nodeStep in ipairs(tRows) do
+			tRun[nodeStep] = true;
+		end
+	end
+	local tEntries = buildSharedEntries(tUse, rSource, tAction, tTargets, tContexts, tRuns);
+	if tEntries then
+		performEntries(tUse, nil, rSource, tTargets, tEntries, bPrivate or hasHiddenRangeTarget(tUse));
+	end
 end
 
 -- Finds the use a result belongs to, unless the sender may not report it
@@ -1037,7 +1173,8 @@ local function findReportedUse(msg, bLocal)
 	return tUse, sKey;
 end
 
-local function startContest(tUse, msg, tContext, rSource, tAction, tTargets, bPrivate)
+-- With fnEnd, the contest only reports whether it has a result, and whether that result is private
+local function startContest(tUse, msg, tContext, rSource, tAction, tTargets, bPrivate, fnEnd)
 	local sOpponent = ActorManager.getCreatureNodeName(tTargets[1]);
 	local function validateContest(sAbility, bPrivateRoll)
 		local rActor, tCurrent, tCurrentTargets = validateUse(tUse, msg);
@@ -1055,15 +1192,67 @@ local function startContest(tUse, msg, tContext, rSource, tAction, tTargets, bPr
 				return;
 			end
 		end
-		bPrivate = bPrivate or bPrivateRoll or hasHiddenParticipant(rActor, tCurrentTargets);
+		bPrivate = bPrivate or bPrivateRoll or hasHiddenParticipant(rActor, tCurrentTargets) or hasHiddenRangeTarget(tUse);
 		return rActor, tCurrent, tCurrentTargets, bPrivate;
 	end
-	local function finishContest(rActor, tCurrent, tCurrentTargets)
-		dispatchBranch(tUse, tContext, rActor, tCurrent, tCurrentTargets, bPrivate);
+	local function endContest(rActor, tCurrent, tCurrentTargets)
+		if fnEnd then
+			fnEnd(rActor ~= nil, bPrivate);
+		elseif rActor then
+			dispatchBranch(tUse, tContext, rActor, tCurrent, tCurrentTargets, bPrivate);
+		end
 	end
 	local rOpeningRoll = getOpeningRoll(tAction, rSource);
 	local sAction = rOpeningRoll and rOpeningRoll.sTargetDesc or AbilityActionManager.getActionName(tAction.node);
-	ActionContest.start(rSource, tTargets[1], tAction.nodeContest, tContext, bPrivate, validateContest, finishContest, sAction);
+	ActionContest.start(rSource, tTargets[1], tAction.nodeContest, tContext, bPrivate, validateContest, endContest, sAction);
+end
+
+-- Starts a contest for each target. The steps wait until each of them has ended once, with or without a result.
+local function startSharedContests(tUse, msg, tContexts, rSource, tAction, tTargets, bPrivate)
+	local tWaiting, tResults, vError = {}, {}, nil;
+	for _,rTarget in ipairs(tTargets) do
+		tWaiting[ActorManager.getCTNodeName(rTarget)] = true;
+	end
+	for _,rTarget in ipairs(tTargets) do
+		local sPath = ActorManager.getCTNodeName(rTarget);
+		local function endTarget(bResult, bPrivateResult)
+			tWaiting[sPath] = nil;
+			tResults[sPath] = bResult and tContexts[sPath] or nil;
+			bPrivate = bPrivate or bPrivateResult;
+			local bCaster = _tCombatants[tUse.sSourceCT] == tUse.tGurpsCombatants[tUse.sSourceCT];
+			if bCaster and not next(tWaiting) and next(tResults) then
+				dispatchShared(tUse, msg, tResults, bPrivate);
+			end
+		end
+		local tTargetUse = UtilityManager.copyDeep(tUse);
+		tTargetUse.sTargets = sPath;
+		local tTargetMsg = { sSource = msg.sSource, sSettings = msg.sSettings, sTargets = sPath };
+		-- An error must not keep the other opponents from their contests
+		local bOK, vResult = pcall(startContest, tTargetUse, tTargetMsg, tContexts[sPath], rSource, tAction, { rTarget }, bPrivate, endTarget);
+		vError = vError or (not bOK and vResult) or nil;
+	end
+	if vError then
+		error(vError, 0);
+	end
+end
+
+-- Works out the result for each target from one roll
+local function resolveShared(tUse, msg, tContext, rSource, tAction, tTargets, bPrivate, bLocal)
+	local nRollCap = AbilityActionManager.getRollCap(tAction.nodeFirst);
+	local tContexts, tMods = {}, tContext.tRangeMods;
+	tContext.tRangeMods = nil;
+	for i,sPath in ipairs(tUse.tPaths) do
+		local nCap = tUse.tCaps[i];
+		local tTargetContext = SharedRollManager.getTargetContext(tContext, tMods[i] or 0, nCap);
+		tTargetContext.nRollCap = nRollCap;
+		tTargetContext.bReportCap = not bLocal and tTargetContext.nUncapped ~= nil and nCap ~= nRollCap;
+		tContexts[sPath] = tTargetContext;
+	end
+	if tUse.sTargetMode ~= "contest" then
+		dispatchShared(tUse, msg, tContexts, bPrivate);
+	elseif ActionContest.isEnabled(rSource) then
+		startSharedContests(tUse, msg, tContexts, rSource, tAction, tTargets, bPrivate);
+	end
 end
 
 function handleResult(msg, bLocal, rOpening)
@@ -1082,6 +1271,11 @@ function handleResult(msg, bLocal, rOpening)
 	end
 	local tContext = getResultContext(tUse, msg);
 	if not tContext then
+		-- After a change of Range, the range modifiers no longer fit the use
+		if tUse.tPaths and msg.sSettings ~= tUse.sSettings then
+			_tUses[sKey] = true;
+			warn("changed");
+		end
 		return;
 	end
 	_tUses[sKey] = true;
@@ -1095,12 +1289,10 @@ function handleResult(msg, bLocal, rOpening)
 	if rOpening then
 		bPrivate = ActionsManagerGURPS4e.isPrivateCombatRoll(rOpening);
 	end
-	bPrivate = bPrivate or hasHiddenParticipant(rSource, tTargets);
-	-- Steps on Self must not reveal the result of a roll at a combatant hidden in the meantime
-	for sPath in pairs(tUse.bRange and tUse.tRangeTargets or {}) do
-		bPrivate = bPrivate or CombatManager.isCTHidden(sPath);
-	end
-	if tUse.sTargetMode ~= "contest" then
+	bPrivate = bPrivate or hasHiddenParticipant(rSource, tTargets) or hasHiddenRangeTarget(tUse);
+	if tUse.tPaths then
+		resolveShared(tUse, msg, tContext, rSource, tAction, tTargets, bPrivate, bLocal);
+	elseif tUse.sTargetMode ~= "contest" then
 		dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bPrivate);
 	elseif ActionContest.isEnabled(rSource) then
 		tContext.nRollCap = AbilityActionManager.getRollCap(tAction.nodeFirst);
@@ -1112,9 +1304,9 @@ end
 -- A follow-up roll measures to the targets of the opening roll, not to the GM's selection
 local function getRangeTargets(tEntry)
 	local tPaths = {};
-	for sPath,sID in pairs(tEntry.tGurpsRangeTargets) do
-		if _tCombatants[sPath] == sID then
-			table.insert(tPaths, sPath);
+	for _,t in ipairs(tEntry.tGurpsRangeTargets) do
+		if _tCombatants[t.sPath] == t.sID then
+			table.insert(tPaths, t.sPath);
 		end
 	end
 	return table.concat(tPaths, "|");

@@ -38,6 +38,67 @@ assert(contest("resist", 20, 13, 18, nil, "failure", 0, 12).tMargins.nMOF == 1)
 assert(contest("", 20, 13, 14, 18, "success", 3, 12).tMargins.nMOF == 1)
 print("PASS a fixed cap can reduce only the originating score, even against stronger opponents")
 
+-- One roll for all targets: one total compared with each target's own score
+do
+	local shared, resolve = SharedRollManager, ContestManager.resolve
+	local function open(total, score, rows, mode)
+		local context, list = {tOpening = result(total, score), sUse = "use"}, {}
+		for i,row in ipairs(rows) do
+			local own = shared.getTargetContext(context, row[1], row.cap)
+			if row.resist then
+				if mode == "regular" then ContestManager.prepareRegular(own, row.resist) end
+				resolve(own, mode or "", result(row.roll, mode == "regular" and own.nDefense or row.resist))
+			end
+			list[i] = own
+		end
+		assert(context.tOpening.nTarget == score and not context.sOutcome and not context.tMargins, "a target changed the roll that they share")
+		return list
+	end
+	local function same(list, best, ...)
+		for i,want in ipairs({...}) do
+			local margins = list[i].tMargins or list[i].tOpening
+			local got = string.format("%s %d/%d/%s", list[i].sOutcome, margins.nMOS, margins.nMOF, margins.nMOV or "-")
+			assert(got == want, string.format("target %d: %s, not %s", i, got, want))
+		end
+		assert(shared.getBest(list) == list[best], "wrong best target")
+	end
+
+	-- Hypnotism 14 against targets at -3, -5 and -8
+	local ranges = {{-3}, {-5}, {-8}}
+	same(open(8, 14, ranges), 1, "success 3/0/-", "success 1/0/-", "failure 0/2/-")
+	same(open(16, 14, ranges), 1, "failure 0/5/-", "failure 0/7/-", "failure 0/10/-")
+	same(open(8, 14, {{-8}, {-5}, {-5}, {-3, cap = 9}}), 2, "failure 0/2/-", "success 1/0/-", "success 1/0/-", "success 1/0/-")
+	local capped = open(10, 20, {{-3, cap = 16}, {-5, cap = 16}, {0, cap = 18}})
+	same(capped, 3, "success 6/0/-", "success 5/0/-", "success 8/0/-")
+	assert(capped[1].nUncapped == 17 and not capped[2].nUncapped and capped[3].nUncapped == 20)
+	-- B348: 3 and 4 are critical successes, but nobody may try a score below 3
+	same(open(4, 14, {{-14}, {-12}, {-11}, {-3}}), 4, "failure 0/4/-", "failure 0/2/-", "success 0/0/-", "success 7/0/-")
+
+	-- Quick Contest: the highest margin of victory wins, not the best opening margin
+	same(open(8, 14, {{0, resist = 12, roll = 11}, {-3, resist = 12, roll = 16}, {-3, resist = 12, roll = 9}}), 2, "success 6/0/5", "success 3/0/7", "tie 3/0/0")
+	same(open(8, 14, {{0, resist = 14, roll = 3}, {-3, resist = 12, roll = 9}, {0, resist = 14, roll = 8}}), 3, "failure 6/0/0", "tie 3/0/0", "tie 6/0/0")
+	same(open(16, 14, {{-8, resist = 12, roll = 3}, {-3, resist = 12, roll = 3}, {-5, resist = 12, roll = 3}}), 2, "failure 0/10/0", "failure 0/5/0", "failure 0/7/0")
+	-- Resistance: the resister wins ties
+	same(open(8, 14, {{0, resist = 14, roll = 8}, {-3, resist = 12, roll = 10}}, "resist"), 2, "failure 6/0/0", "success 3/0/1")
+	-- Regular Contest: the adjusted score sets the margin, and no margin of victory exists
+	same(open(10, 25, {{0, resist = 24, roll = 9}, {-3, resist = 13, roll = 14}, {0, resist = 15, roll = 16}}, "regular"), 2, "tie 0/0/-", "success 12/0/-", "success 10/0/-")
+	assert(shared.getBest({}) == nil)
+	print("PASS one roll gives every target its own score, cap, outcome and margins, and picks the best target")
+
+	local function read(mods, count, range)
+		local list = shared.readModifiers(mods, count, range)
+		return list and table.concat(list, ",")
+	end
+	assert(read("-3|-5|0", 3, true) == "-3,-5,0" and read(nil, 3, false) == "" and read("", 2, false) == "")
+	for _,mods in ipairs({"-3|-5", "-3|-5|0|0", "-3|-5|1", "-3|-5|-0.5", "-3|-5|-inf", "-3|-5|nan", "-3|-5|-1e2", "-3|-5|", "-3|x|-5", ""}) do
+		assert(read(mods, 3, true) == nil, "accepted " .. mods)
+	end
+	assert(read(nil, 3, true) == nil and read("0|0|0", 3, false) == nil, "accepted modifiers without a range")
+	local function distinct(excluded, ...) return table.concat(shared.getDistinctPaths({...}, excluded), ",") end
+	assert(distinct(nil, "b", "a", "", "b", "c") == "b,a,c" and distinct("a", "b", "a") == "b" and distinct(nil) == "")
+	print("PASS only one whole range modifier of 0 or less for each target is accepted")
+end
+
 local function regular(a, b, x, y, cap)
 	local context = {tOpening=result(x, a)}
 	ActionsManagerGURPS4e.applyOpeningCap(context, cap)

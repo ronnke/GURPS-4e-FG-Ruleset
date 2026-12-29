@@ -16,6 +16,7 @@ local function bindHandlers(fn)
 	bindFields(fn, { "contestmode", "contestcapenabled", "contestcap" }, self.refreshContest);
 	bindFields(fn, { "contestkind", "expression" }, contestkind.refreshSelection);
 	bindFields(fn, { "type", "seqtarget" }, self.updateDisplay);
+	fn(DB.getParent(getDatabaseNode()), "onChildUpdate", self.updateShared);
 	fn(DB.getParent(getDatabaseNode()), "onChildDeleted", self.updateDisplay);
 end
 
@@ -99,6 +100,15 @@ function actionDrag(draginfo)
 	return true;
 end
 
+function updateShared()
+	local nodeStep = getDatabaseNode();
+	local nodeAction = nodeStep and DB.getChild(nodeStep, "...");
+	if rollshared and nodeAction and WindowManager.getTopWindow(self) then
+		SharedRollManager.showCheckbox(self, AbilityActionManager.getOpeningStep(nodeAction) == nodeStep
+			and SharedRollManager.isAvailable(nodeAction, nodeStep));
+	end
+end
+
 function updateDisplay()
 	-- Removing another step can close the linked row before this runs
 	if not condition or not WindowManager.getTopWindow(self) then
@@ -113,10 +123,11 @@ function updateDisplay()
 	local bOpening = sType == "roll" and AbilityActionManager.getOpeningStep(nodeAction) == node;
 	local bLock = AbilityActionManager.isTrackerAction(self) or WindowManager.getWindowReadOnlyState(self);
 	AbilityActionManager.showFields(self, sType, bOpening, bLock);
+	self.updateShared();
 	recipient_label.setVisible(sType ~= "roll" and sType ~= "contest");
 	expression.setAnchor("left", "", "left", "absolute", sType == "contest" and 176 or 66);
 	expression.setAnchor("right", "", "right", "absolute", sType == "effect" and -38 or -8);
 	self.refreshContest();
 	self.updateTarget();
-	WindowManager.callSafeControlsSetLockMode(self, { "expression", "duration", "unit", "expiration", "initsource", "condition", "seqtarget", "contestmode", "contestmod", "contestcapenabled", "contestcap", "rollrange" }, bLock);
+	WindowManager.callSafeControlsSetLockMode(self, { "expression", "duration", "unit", "expiration", "initsource", "condition", "seqtarget", "contestmode", "contestmod", "contestcapenabled", "contestcap", "rollrange", "rollshared" }, bLock);
 end

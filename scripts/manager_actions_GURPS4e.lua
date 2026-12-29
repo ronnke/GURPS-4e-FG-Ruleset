@@ -145,6 +145,25 @@ function answerWaitingCheck(rSource, tRolls, bSequence)
 	return true;
 end
 
+-- The targets and the settings of a roll can change while a consciousness check holds it
+local function splitHeldActions(rSource, tActions)
+	local tSplit = {};
+	for _,tAction in ipairs(tActions) do
+		local rRoll, tGroups = tAction.tRolls[1], tAction.tGroups;
+		if AbilitySequenceManager.splitByTarget(rSource, tAction.tRolls, tGroups) then
+			tGroups = { {} };
+		end
+		if tAction.tRolls[1] == rRoll then
+			table.insert(tSplit, tAction);
+		else
+			for _,tEnabled in ipairs(DisabledRollManager.groupTargetsByEnabledRolls(rSource, tGroups, tAction.tRolls)) do
+				table.insert(tSplit, tEnabled);
+			end
+		end
+	end
+	return tSplit;
+end
+
 function onPostTargeting(rSource, tGroups, tRolls)
 	if ActionsManagerGURPS4e.answerWaitingCheck(rSource, tRolls) then
 		return {};
@@ -180,6 +199,9 @@ function onPostTargeting(rSource, tGroups, tRolls)
 		tActions = DisabledRollManager.groupTargetsByEnabledRolls(rSource, tGroups, tRolls);
 	end
 	local function dispatch()
+		if tStack and tStack.bHeld then
+			tActions = splitHeldActions(rSource, tActions);
+		end
 		ActionsManagerGURPS4e.withLockedModifiers(rollResolvedGroups, rSource, tActions, tStack);
 	end
 	if bLinked then
@@ -367,7 +389,7 @@ local function updateSavedRoll(rRoll)
 	elseif rRoll.sType == "damage" then
 		ActionDamage.updateOldRoll(rRoll);
 	elseif rRoll.bGurpsSheetRoll or rRoll.bGurpsOpening then
-		rRoll.sGurpsRange = RollRangeManager.getOpeningMode(DB.findNode(rRoll.sAbilityNode or ""));
+		SharedRollManager.readOpening(rRoll, DB.findNode(rRoll.sAbilityNode or ""));
 	end
 end
 
@@ -923,20 +945,28 @@ end
 function setSuccessRollText(rMessage, rTarget, rRoll, sLabel, sTargetFlag)
 	local nTotal, nTarget, nBase, nUncapped = ActionsManagerGURPS4e.getCheckValues(rRoll);
 	local sWork = getTargetWorkText(rRoll, nBase);
-	if nUncapped and (rRoll.bGurpsContestOpening or sWork ~= "") then
-		sWork = string.format("%s(%d) -> ", sWork, nUncapped);
+	local sResult, nBest;
+	if SharedRollManager.isShared(rRoll) then
+		-- Each target has its own cap
+		nTarget = nUncapped or nTarget;
+		sResult, nBest = SharedRollManager.getResultText(rRoll, nTotal, nTarget);
+	else
+		if nUncapped and (rRoll.bGurpsContestOpening or sWork ~= "") then
+			sWork = string.format("%s(%d) -> ", sWork, nUncapped);
+		end
+		sResult = ActionsManagerGURPS4e.getRollResultText(nTotal, nTarget, ActionsManagerGURPS4e.isInvoluntaryRoll(rRoll));
 	end
 
-	rMessage.text = string.format("%s%s\n%s %s(%d%s)\n%s",
+	rMessage.text = string.format("%s%s\n%s %s(%d%s)%s",
 		ActionsManagerGURPS4e.getTargetPrefix(rTarget, rMessage.secret),
 		rMessage.text,
 		sLabel,
 		sWork,
 		nTarget,
 		sTargetFlag or "",
-		ActionsManagerGURPS4e.getRollResultText(nTotal, nTarget, ActionsManagerGURPS4e.isInvoluntaryRoll(rRoll))
+		sResult ~= "" and ("\n" .. sResult) or ""
 	);
-	return nTotal, nTarget;
+	return nTotal, nBest or nTarget;
 end
 
 function createSuccessMessage(rSource, rTarget, rRoll, sLabel, sFlag)

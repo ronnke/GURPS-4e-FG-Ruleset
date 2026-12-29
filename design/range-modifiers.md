@@ -4,7 +4,7 @@ Written against commit `4fe2abb` (v3.20.0). The design below was agreed with Bri
 
 ## How to run this plan
 
-Start Claude Code in the `GURPS-4e-FG-Ruleset` folder and paste one prompt per run. A workflow can't stop to ask a question, so the feature is split into runs with a review between them. Runs 1, 1b and 2 are done.
+Start Claude Code in the `GURPS-4e-FG-Ruleset` folder and paste one prompt per run. A workflow can't stop to ask a question, so the feature is split into runs with a review between them. Runs 1, 1b, 2 and 3 are done.
 
 1. `ultracode: carry out Run 1 of design/range-modifiers.md. Create the local branch range-modifiers first and commit there when its gate passes. Don't push.`
 2. `ultracode: carry out Run 1b of design/range-modifiers.md on the range-modifiers branch. Commit when its gate passes. Don't push.`

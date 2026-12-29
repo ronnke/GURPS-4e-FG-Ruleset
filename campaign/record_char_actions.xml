@@ -152,9 +152,7 @@
 		<script>
 			local _sSteps, _sRange;
 			local function bindHandlers(fn)
-				AbilityActionManager.bindStepHandlers(_sSteps, fn, self.refresh);
-				fn(_sRange, "onAdd", self.refresh);
-				fn(_sRange, "onUpdate", self.refresh);
+				AbilityActionManager.bindOpeningHandlers(_sSteps, _sRange, fn, self.refresh);
 			end
 			function onInit()
 				_sSteps = DB.getPath(getDatabaseNode(), "gurpsactions");
@@ -291,6 +289,11 @@
 			</parameters>
 		</button_stringcycler>
 	</template>
+	<template name="button_action_shared">
+		<button_checkbox>
+			<tooltip textres="gurps_action_shared_hint" />
+		</button_checkbox>
+	</template>
 	<template name="button_action_ability_roll">
 		<buttoncontrol>
 			<icon normal="button_roll" pressed="button_roll_down" />
@@ -367,11 +370,31 @@
 	<windowclass name="gurps_action_opening_details">
 		<margins control="0,4,0,6" />
 		<script>
+			local _sSteps, _sRange;
+			local function bindHandlers(fn)
+				AbilityActionManager.bindOpeningHandlers(_sSteps, _sRange, fn, self.updateShared);
+			end
 			function onInit()
+				_sSteps = DB.getPath(getDatabaseNode(), "gurpsactions");
+				_sRange = DB.getPath(getDatabaseNode(), "rollrange");
+				bindHandlers(DB.addHandler);
+				self.updateShared();
 				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
 			end
+			function onClose()
+				bindHandlers(DB.removeHandler);
+			end
+			function updateShared()
+				-- Removing the last step can close the linked row before this runs
+				if WindowManager.getTopWindow(self) then
+					local node = getDatabaseNode();
+					SharedRollManager.showCheckbox(self, SharedRollManager.isAvailable(node, node));
+				end
+			end
 			function onLockModeChanged(bReadOnly)
-				rollrange.setReadOnly(bReadOnly or AbilityActionManager.isTrackerAction(self));
+				bReadOnly = bReadOnly or AbilityActionManager.isTrackerAction(self);
+				rollrange.setReadOnly(bReadOnly);
+				rollshared.setReadOnly(bReadOnly);
 			end
 		</script>
 		<sheetdata>
@@ -382,6 +405,13 @@
 			<button_action_range name="rollrange">
 				<anchored position="insidetopleft" offset="66,3" width="154" height="20" />
 			</button_action_range>
+			<button_action_shared name="rollshared">
+				<bounds>232,3,20,20</bounds>
+			</button_action_shared>
+			<label_modedetail name="rollshared_label">
+				<bounds>256,3,150,20</bounds>
+				<static textres="gurps_action_shared" />
+			</label_modedetail>
 		</sheetdata>
 	</windowclass>
 
@@ -726,6 +756,13 @@
 			<button_action_range name="rollrange">
 				<anchored position="insidetopleft" offset="66,87" width="154" height="20" />
 			</button_action_range>
+			<button_action_shared name="rollshared">
+				<bounds>232,87,20,20</bounds>
+			</button_action_shared>
+			<label_modedetail name="rollshared_label">
+				<bounds>256,87,150,20</bounds>
+				<static textres="gurps_action_shared" />
+			</label_modedetail>
 			<label_modedetail name="duration_label">
 				<bounds>3,59,54,20</bounds>
 				<static textres="ability_grouped_label_duration" />
@@ -854,7 +891,7 @@
 
 	<windowclass name="gurps_action_add">
 		<frame>utilitybox</frame>
-		<placement><size width="460" height="348" /></placement>
+		<placement><size width="460" height="385" /></placement>
 		<script file="campaign/scripts/combat_action_add.lua" />
 		<sheetdata>
 			<windowtitlebar_utilitybox name="title">
@@ -863,7 +900,7 @@
 			<windowmenubar_utilitybox name="menubar" />
 			<anchor_content_utilitybox_top />
 			<area_content_framed_groupbox_top name="form">
-				<anchored height="226" />
+				<anchored height="263" />
 			</area_content_framed_groupbox_top>
 
 			<label name="type_label">
@@ -961,7 +998,20 @@
 			<button_action_range name="rollrange">
 				<anchored position="insidetopleft" offset="125,240" width="154" height="20" />
 				<sourceless />
+				<script>
+					function onValueChanged()
+						window.updateShared();
+					end
+				</script>
 			</button_action_range>
+			<buttonc_checkbox name="rollshared">
+				<bounds>125,277,20,20</bounds>
+				<tooltip textres="gurps_action_shared_hint" />
+			</buttonc_checkbox>
+			<label name="rollshared_label">
+				<bounds>157,277,246,20</bounds>
+				<static textres="gurps_action_shared" />
+			</label>
 			<label name="duration_label">
 				<bounds>47,166,70,20</bounds>
 				<static textres="ability_grouped_label_duration" />

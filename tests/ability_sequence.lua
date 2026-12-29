@@ -924,6 +924,1208 @@ case("a due consciousness check is made once for every target's roll", function(
 	end
 end)
 
+--
+-- One roll for all targets
+--
+
+local function gain(id, who, when, amount) return {path = id, type = "gain", expression = (amount or "1") .. " HP", seqtarget = who, condition = when} end
+local function cost(id, who, when, amount) return {path = id, type = "cost", expression = (amount or "1") .. ' "Mana"', seqtarget = who, condition = when} end
+local function mark(id, who, when, text, duration) return {path = id, type = "effect", expression = text, seqtarget = who, condition = when, durationexpr = duration} end
+local function contestStep(mode) return {path = "id-0", type = "contest", expression = "WILL", contestkind = "attribute", contestmode = mode or ""} end
+local function newSharedAction(mode, steps)
+	local action = newSpellAction(mode, steps)
+	action.rollshared = 1
+	return action
+end
+local messages
+local function placeShared()
+	placeThree()
+	spell.level, messages = 14, {}
+	EffectManager.message, ActionInjury.deliverRequest = noop, noop
+	ChatManager.createBaseMessage = function(actor) return {sender = name(actor)} end
+	Comm.deliverChatMessage = function(msg, recipient) table.insert(messages, {msg = msg, recipient = recipient}) end
+	results.ability = abilityResult
+end
+local function asPlayer(fn, ...)
+	Session.IsHost, Session.UserName = false, "Pat"
+	fn(...)
+	Session.IsHost, Session.UserName = true, "GM"
+end
+-- Resolves every waiting step and lists them, such as "gain>Goblin:1, effect>Mage:Edge (GM)"
+local function runSteps(nDice)
+	local ran = {}
+	flush()
+	while #thrown > 0 do
+		local t = thrown[1]
+		local text, names, roll = tostring(t.roll.nMod), {}, t.roll
+		if roll.sType == "effect" then
+			local effect = EffectManager.decodeEffect(roll)
+			text = effect.sName .. (effect.nDuration > 0 and " for " .. effect.nDuration or "")
+		elseif roll.sType == "ability" then
+			text = roll.sGurpsRangeMods or text
+		end
+		for i,target in ipairs(t.targets or {}) do names[i] = name(target) end
+		table.insert(ran, string.format("%s>%s:%s%s", roll.sType, table.concat(names, "+"), text, roll.bSecret and " (GM)" or ""))
+		step(roll.sType, t.actor, roll.sType == "ability" and (nDice or 10) or 0)
+		flush()
+	end
+	idle()
+	return table.concat(ran, ", ")
+end
+local function expect(actual, expected, what)
+	assert(actual == expected, string.format("%s\n     got: %s\nexpected: %s", what or "", tostring(actual), tostring(expected)))
+end
+local function answer(target, total)
+	for i,t in ipairs(thrown) do
+		if t.actor == target then
+			table.insert(thrown, 1, table.remove(thrown, i))
+			return step("ability", target, total)
+		end
+	end
+	error("no contest roll for " .. name(target))
+end
+local function deleteCombatant(target)
+	CombatManager.onDeleteCombatantEvent(target)
+	records[target.path] = nil
+	CombatManager.onPostDeleteCombatantEvent()
+end
+local ALL = a.path .. "|" .. b.path .. "|combattracker.list.id-4"
+
+case("one roll gives each target its own score and steps, however the roll is made", function()
+	placeShared()
+	local steps = {
+		mark("id-1", "targets", "success", "Asleep; DX: [-MOS]", "[MOS]"), mark("id-2", "targets", "failure", "Woozy; DX: [-MOF]", "[MOF]"),
+		mark("id-3", "self", "success", "Proud; DX: [MOS]", "[MOS]"), mark("id-4", "self", "failure", "Tired; DX: [-MOF]"),
+	}
+	local mixed = "effect>Goblin:Asleep; DX: -3 for 3, effect>Orc:Asleep; DX: -1 for 1, effect>Troll:Woozy; DX: -2 for 2, effect>Mage:Proud; DX: 3 for 3"
+	local failed = "effect>Goblin:Woozy; DX: -4 for 4, effect>Orc:Woozy; DX: -6 for 6, effect>Troll:Woozy; DX: -9 for 9, effect>Mage:Tired; DX: -4"
+	local succeeded = "effect>Goblin:Asleep; DX: -8 for 8, effect>Orc:Asleep; DX: -6 for 6, effect>Troll:Asleep; DX: -3 for 3, effect>Mage:Proud; DX: 8 for 8"
+	local action = newSharedAction("yard", steps)
+	local alone = rangeStep("id-0", "yard")
+	alone.rollshared = 1
+	local standalone = newStandaloneAction({alone, unpack(steps)})
+	local routes = {
+		{"a click", clickSpell, true}, {"Run on a linked ability", function() pressRun(action) end, true}, {"Run", function() pressRun(standalone) end, true},
+		{"a drop in chat", function() ActionsManager.actionDrop(dragSpell("spell")) end, true},
+		{"a hotkey", function() ActionsManager.actionHotkey(dragSpell("spell")) end, true},
+		{"the Combat dice", function() RollableManager.getKind({rollable_button_linkedability = true}).roll(nil, nil, action, pc) end},
+		{"a Roll step", function() PowerActionManagerCore.performAction(nil, alone) end},
+	}
+	for _,route in ipairs(routes) do
+		for total,expected in pairs({[8] = mixed, [15] = failed, [3] = succeeded}) do
+			for _,player in ipairs({false, true}) do
+				local function roll()
+					targets, messages = {a, b, troll, a}, {}
+					route[2]()
+					assert(#thrown == 1, route[1] .. " made " .. #thrown .. " rolls")
+					local roll = thrown[1].roll
+					assert(roll.nMod == 0 and roll.sGurpsRangeMods == "-3|-5|-8" and roll.sGurpsRangeTargets == ALL, route[1])
+					assert((roll.sGurpsUse ~= nil) == (route[3] or false) and (not route[3] or roll.sGurpsTargets == ALL), route[1])
+					step("ability", pc, total)
+					targets = {} -- a later selection doesn't matter
+				end
+				if player then asPlayer(roll) else roll() end
+				assert(#messages == 1 and not messages[1].msg.secret, route[1])
+				expect(runSteps(), route[3] and expected or "", string.format("%s, a roll of %d", route[1], total))
+			end
+		end
+	end
+
+	-- The table's modifiers follow the same path
+	targets = {a, b, troll}
+	newSharedAction("table", {gain("id-1", "targets", "success")})
+	clickSpell()
+	assert(thrown[1].roll.sGurpsRangeMods == "-1|-2|-4")
+	step("ability", pc, 12)
+	expect(runSteps(), "gain>Goblin:1, gain>Orc:1")
+end)
+
+case("one target, a drop and a checkbox that does nothing change neither the roll nor its steps", function()
+	placeShared()
+	local contest = contestStep()
+	EffectQueryManagerGURPS4e.getEffectComps = function(actor, tag, _, other) return actor == pc and tag == "SPELL" and other == b and {{mod = 1}} or {} end
+	for _,row in ipairs({
+		{"one target", {b}, "yard", {gain("id-1", "targets", "success"), selfStep()}}, {"no target", {}, "yard", {selfStep()}},
+		{"no target, no steps", {}, "yard", {}}, {"one target, no steps", {b}, "yard", {}},
+		{"a drop", {a, b, troll}, "yard", {gain("id-1", "targets", "success"), selfStep()}, b}, {"a drop without steps", {a, b, troll}, "yard", {}, b},
+		{"one opponent", {pc, b}, "", {contest, gain("id-1", "targets", "")}}, {"one opponent at range", {b, b}, "yard", {contest, gain("id-1", "targets", "")}},
+		{"Range Off", {a, b, troll}, "", {gain("id-1", "targets", "success"), mark("id-2", "targets", "", "Lit; DX: [MOS]"), selfStep()}},
+		{"Range Off with a later Roll", {a, b, troll}, "", {rangeStep("id-1", "yard"), selfStep()}},
+		{"an unknown setting", {a, b, troll}, "unknown", {gain("id-1", "targets", "success"), selfStep()}},
+	}) do
+		for _,hidden in ipairs({false, true}) do
+			for _,player in ipairs({false, true}) do
+				local seen = {}
+				for shared = 0, 1 do
+					newSpellAction(row[3], row[4]).rollshared = shared
+					targets, messages, b.hidden = row[2], {}, hidden or nil
+					local function roll()
+						if row[5] then ActionsManager.actionDrop(dragSpell("spell"), row[5]) else clickSpell() end
+						assert(#thrown == 1, row[1])
+						local made = thrown[1].roll
+						assert(not made.sGurpsRangeMods and not made.sGurpsTargetCaps, row[1])
+						seen[shared] = string.format("%d %s %s", made.nMod, tostring(made.bSecret or false), made.sDesc)
+						step("ability", pc, 8)
+					end
+					if player then asPlayer(roll) else roll() end
+					seen[shared] = seen[shared] .. " " .. runSteps()
+					for _,sent in ipairs(messages) do seen[shared] = seen[shared] .. " " .. sent.msg.text .. tostring(sent.msg.secret or false) end
+				end
+				expect(seen[1], seen[0], row[1])
+			end
+		end
+	end
+
+	-- A step that used to be the opening roll keeps its setting, but later Rolls ignore it
+	b.hidden, targets = nil, {a, b, troll}
+	local later = rangeStep("id-1", "yard")
+	later.rollshared = 1
+	newSpellAction("yard", {later})
+	local action = newStandaloneAction({rangeStep("id-0", "yard"), later})
+	assert(not SharedRollManager.isEnabled(action))
+	PowerActionManagerCore.performAction(nil, later)
+	assert(#thrown == 3, #thrown)
+	thrown = {}
+end)
+
+case("the steps of a shared roll keep their order, and a cost nobody can pay stops them for every target", function()
+	placeShared()
+	results.cost = ActionPool.onRoll
+	local steps = {
+		cost("id-1", "self", "", 1), gain("id-2", "targets", "success"), cost("id-3", "self", "", 2), mark("id-4", "targets", "", "Lit; DX: [MOS]"),
+		rangeStep("id-5", "yard"), gain("id-6", "self", "failure", 5), cost("id-7", "self", "", 3), gain("id-8", "self", "success", 3), rangeStep("id-9", ""),
+	}
+	local full = "cost>Mage:1, gain>Goblin:1, gain>Orc:1, cost>Mage:2, effect>Goblin:Lit; DX: 3, effect>Orc:Lit; DX: 1, effect>Troll:Lit; DX: 0, "
+			.. "ability>:-3|-5|-8, cost>Mage:3, gain>Mage:3, ability>:0"
+	-- The pool can't go below 1
+	for mana,row in pairs({[7] = {full, 1}, [6] = {"cost>Mage:3", 3}, [5] = {"cost>Mage:3", 2}, [3] = {"cost>Mage:2", 2}, [1] = {"cost>Mage:1", 1}}) do
+		pool.resource_level, targets = mana, {a, b, troll}
+		newSharedAction("yard", steps)
+		clickSpell()
+		step("ability", pc, 8)
+		targets = {}
+		messages = {}
+		expect(runSteps(), full:sub(1, select(2, full:find(row[1], 1, true))), mana .. " mana")
+		local lines = {}
+		for _,sent in ipairs(messages) do
+			if sent.msg.text:find("Restore (14)", 1, true) then table.insert(lines, sent.msg.text:find("Troll", 1, true) and "targets" or "one score") end
+		end
+		assert(mana < 7 or table.concat(lines, ", ") == "targets, one score", table.concat(lines, ", "))
+		assert(pool.resource_level == row[2], pool.resource_level)
+	end
+
+	-- A Failure cost is paid once when everyone fails, and not at all when anyone succeeds
+	newSharedAction("yard", {cost("id-1", "self", "failure", 2)})
+	for total,left in pairs({[14] = 5, [11] = 7, [8] = 7}) do
+		pool.resource_level, targets = 7, {a, b, troll}
+		clickSpell()
+		step("ability", pc, total)
+		expect(runSteps(), left == 5 and "cost>Mage:2" or "")
+		assert(pool.resource_level == left)
+	end
+
+	-- A cost on Targets stops the rest only when none of them can pay
+	newSharedAction("yard", {cost("id-1", "targets", "success"), gain("id-2", "targets", ""), gain("id-3", "self", "")})
+	for _,row in ipairs({{a, true}, {b, true}, {troll, false}, {nil, false}}) do
+		results.cost = function(source, target, roll) seq.recordPayment(source, roll.sGurpsStep, target == row[1]) end
+		clickSpell()
+		step("ability", pc, 8)
+		expect(runSteps(), "cost>Goblin:1, cost>Orc:1" .. (row[2] and ", gain>Goblin:1, gain>Orc:1, gain>Troll:1, gain>Mage:1" or ""))
+	end
+	idle()
+end)
+
+case("Self steps run once with the best target, and only a Self effect's matching targets are named", function()
+	placeShared()
+	local get = AbilityActionManager.getLinkedRolls
+	AbilityActionManager.getLinkedRolls = function(...)
+		local rolls, duration = get(...)
+		for _,roll in ipairs(rolls) do
+			if (roll.sDesc or ""):find("Edge", 1, true) then roll.bSelfTarget, roll.sTargets = true, "" end
+			if (roll.sDesc or ""):find("Ready", 1, true) then roll.bSelfTarget = true end
+		end
+		return rolls, duration
+	end
+	-- An effect can also name Self in its own text, whatever its recipient
+	newSharedAction("yard", {mark("id-1", "self", "success", "Edge; DX: [MOS]"), mark("id-2", "targets", "failure", "Edge"), mark("id-3", "targets", "", "Edge; DX: [MOS]"),
+		mark("id-4", "targets", "success", "Ready; DX: [MOS]")})
+	for _,order in ipairs({{a, b, troll}, {troll, b, a}}) do
+		targets = order
+		clickSpell()
+		step("ability", pc, 8)
+		flush()
+		local filters = {}
+		while thrown[1] do
+			assert(thrown[1].targets[1] == pc and #thrown[1].targets == 1)
+			local effect = EffectManager.decodeEffect(thrown[1].roll)
+			table.insert(filters, effect.sName .. ":" .. (thrown[1].roll.sTargets or "-"))
+			step("effect", pc)
+			flush()
+		end
+		local first, all = order[1] == a and a.path .. "|" .. b.path or b.path .. "|" .. a.path, order[1].path .. "|" .. b.path .. "|" .. order[3].path
+		expect(table.concat(filters, ", "), "Edge; DX: 3:" .. first .. ", Edge; DX: 3:" .. all .. ", Ready; DX: 3:-")
+		idle()
+	end
+
+	-- The first of several equal targets counts, and the caster can be a target
+	yards[b], yards[troll] = 3, 3
+	newSharedAction("yard", {mark("id-1", "targets", "success", "Held; DX: [MOS]"), gain("id-2", "self", "success")})
+	targets = {pc, troll}
+	clickSpell()
+	assert(thrown[1].roll.sGurpsRangeMods == "0|-3")
+	step("ability", pc, 8)
+	expect(runSteps(), "effect>Mage:Held; DX: 6, effect>Troll:Held; DX: 3, gain>Mage:1")
+end)
+
+case("a later Roll measures to every target once and never picks a branch", function()
+	placeShared()
+	newSharedAction("yard", {rangeStep("id-1", "yard"), gain("id-2", "self", "success"), gain("id-3", "self", "failure", 2)})
+	for total,ran in pairs({[8] = "ability>:-5|-3|-8, gain>Mage:1", [15] = "ability>:-5|-3|-8, gain>Mage:2"}) do
+		targets, messages = {b, a, troll}, {}
+		clickSpell()
+		step("ability", pc, total)
+		targets = {}
+		expect(runSteps(total == 8 and 18 or 3), ran)
+		assert(#messages == 2 and messages[2].msg.text:find("Goblin: [gurps_action_range -3] (11)", 1, true), messages[2].msg.text)
+	end
+	-- One combatant left is an ordinary roll
+	targets = {b, a}
+	newSharedAction("yard", {rangeStep("id-1", "yard")})
+	clickSpell()
+	step("ability", pc, 8)
+	flush()
+	assert(step("ability", pc, 8).roll.sGurpsRangeMods == "-5|-3")
+	flush()
+	idle()
+	clickSpell()
+	deleteCombatant(a)
+	step("ability", pc, 8)
+	flush()
+	assert(thrown[1].roll.nMod == -5 and not thrown[1].roll.sGurpsRangeMods)
+end)
+
+local contestSteps
+local function openShared(mode, range, extra)
+	contestSteps = {contestStep(mode), mark("id-1", "targets", "success", "Win; DX: [MOV]"), mark("id-2", "targets", "failure", "Lose; DX: [MOF]"), mark("id-3", "targets", "tie", "Tied"),
+		mark("id-4", "self", "success", "Won; DX: [MOV]"), mark("id-5", "self", "failure", "Lost; DX: [MOF]"), mark("id-6", "self", "tie", "Even")}
+	for k,v in pairs(extra or {}) do contestSteps[1][k] = v end
+	newSharedAction(range or "", contestSteps)
+	targets, warnings, messages = {pc, a, b, troll}, {}, {}
+	clickSpell()
+	assert(#thrown == 1 and thrown[1].roll.sGurpsTargets == ALL, "the caster can't be an opponent")
+	return thrown[1].roll
+end
+-- Will is 12 for the Goblin, 14 for the Orc and 13 for the Troll
+
+case("the steps of a shared Contest wait for every opponent, in any order", function()
+	placeShared()
+	local rolls = {[a] = 10, [b] = 8, [troll] = 5}
+	for _,order in ipairs({{a, b, troll}, {a, troll, b}, {b, a, troll}, {b, troll, a}, {troll, a, b}, {troll, b, a}}) do
+		openShared()
+		step("ability", pc, 8)
+		flush()
+		assert(#thrown == 3)
+		for i,target in ipairs(order) do
+			answer(target, rolls[target])
+			flush()
+			assert(#thrown == (i < 3 and 3 - i or 1), "the steps didn't wait")
+		end
+		expect(runSteps(), "effect>Goblin:Win; DX: 4, effect>Troll:Lose; DX: 0, effect>Orc:Tied, effect>Mage:Won; DX: 4")
+	end
+
+	local function run(mode, range, total, goblin, orc, ogre)
+		openShared(mode, range)
+		step("ability", pc, total)
+		flush()
+		for target,roll in pairs({[a] = goblin, [b] = orc, [troll] = ogre}) do answer(target, roll) end
+		return runSteps()
+	end
+	expect(run("", "", 8, 16, 18, 17), "effect>Goblin:Win; DX: 10, effect>Orc:Win; DX: 10, effect>Troll:Win; DX: 10, effect>Mage:Won; DX: 10", "all succeed")
+	expect(run("", "yard", 16, 3, 3, 3), "effect>Goblin:Lose; DX: 5, effect>Orc:Lose; DX: 7, effect>Troll:Lose; DX: 10, effect>Mage:Lost; DX: 5", "all fail")
+	expect(run("", "", 8, 6, 8, 3), "effect>Troll:Lose; DX: 0, effect>Goblin:Tied, effect>Orc:Tied, effect>Mage:Even", "no success and two ties")
+	-- Resistance has no ties, and a target out of reach of the roll needs no opposing roll
+	expect(run("resist", "yard", 8, 9, 13), "effect>Goblin:Lose; DX: 0, effect>Orc:Lose; DX: 0, effect>Troll:Lose; DX: 2, effect>Mage:Lost; DX: 0", "resisted")
+	expect(run("resist", "yard", 8, 16, 14), "effect>Goblin:Win; DX: 7, effect>Orc:Win; DX: 1, effect>Troll:Lose; DX: 2, effect>Mage:Won; DX: 7", "one failed opener")
+	expect(run("resist", "yard", 17), "effect>Goblin:Lose; DX: 6, effect>Orc:Lose; DX: 8, effect>Troll:Lose; DX: 11, effect>Mage:Lost; DX: 6", "every opener fails")
+
+	-- A Regular Contest has no margin of victory
+	for _,v in ipairs(contestSteps) do v.expression = v.expression:gsub("MOV", "MOS") end
+	local steps = contestSteps
+	openShared("regular", "yard")
+	seq.cancelOpening(pc, table.remove(thrown, 1).roll)
+	for i = 2, 7 do contestSteps[i].expression = steps[i].expression end
+	clickSpell()
+	step("ability", pc, 8)
+	flush()
+	for target,roll in pairs({[a] = 13, [b] = 12, [troll] = 14}) do answer(target, roll) end
+	expect(runSteps(), "effect>Goblin:Win; DX: 3, effect>Orc:Tied, effect>Troll:Tied, effect>Mage:Won; DX: 3")
+	idle()
+end)
+
+-- Fails if a contest of the group ends twice or never
+local ended
+local function countEndings()
+	ended = {}
+	local start = ActionContest.start
+	ActionContest.start = function(source, target, step, context, private, validate, finish, action)
+		local i = #ended + 1
+		ended[i] = 0
+		return start(source, target, step, context, private, validate, function(...)
+			ended[i] = ended[i] + 1
+			return finish(...)
+		end, action)
+	end
+end
+local function checkEndings(count, what)
+	assert(#ended == count, string.format("%s: %d contests", what, #ended))
+	for i,n in ipairs(ended) do assert(n == 1, string.format("%s: contest %d ended %d times", what, i, n)) end
+	ended = {}
+end
+local function pendingRows()
+	local rows = {}
+	DB.createNode = function(path) return {path = path} end
+	DB.createChild = function(parent, id)
+		local row = {path = DB.getPath(parent, id)}
+		rows[row.path] = row
+		return row
+	end
+	DB.deleteNode = function(v) rows[DB.getPath(v)] = nil end
+	WindowManagerGURPS4e.showPendingAction = noop
+	return function(target)
+		for path in pairs(rows) do
+			if path:find(target.path, 1, true) then return path end
+		end
+	end
+end
+local WINNERS = "effect>Goblin:Win; DX: 10, effect>Troll:Win; DX: 9, effect>Mage:Won; DX: 10"
+local EVERYONE = "effect>Goblin:Win; DX: 10, effect>Orc:Win; DX: 8, effect>Troll:Win; DX: 9, effect>Mage:Won; DX: 10"
+
+case("an opponent without a result drops out once and never holds up the others", function()
+	placeShared()
+	countEndings()
+	local row = pendingRows()
+	local function discard() ActionContest.answerHost(row(b), false) end
+	local isDisabled = DisabledRollManager.isRollDisabled
+	local function replaceCheck(fn)
+		local check = AbilityActionManager.getOpposingCheck
+		AbilityActionManager.getOpposingCheck = function(target, step) return target == b and fn(check(target, step)) or target ~= b and check(target, step) or nil end
+		return function() AbilityActionManager.getOpposingCheck = check end
+	end
+	local function take()
+		for i,t in ipairs(thrown) do
+			if t.actor == b then return table.remove(thrown, i).roll end
+		end
+	end
+	local function useOtherCheck()
+		return replaceCheck(function(check)
+			check.sAbilityNode = "another"
+			return check
+		end)
+	end
+	-- Each ending: the GM's option, what happens before the opening roll lands, then what ends the Orc's contest
+	local endings = {
+		["a cancelled roll"] = {"on", nil, function() ActionContest.cancel(take().sGurpsContest) end},
+		["a stopped contest"] = {"on", nil, function() ActionContest.stop(take().sGurpsContest) end},
+		["a deleted combatant"] = {"on", nil, function()
+			take()
+			deleteCombatant(b)
+			node(b.path, b)
+		end},
+		["a deleted combatant with a row"] = {"prompt", nil, function()
+			deleteCombatant(b)
+			node(b.path, b)
+		end},
+		["a discarded row"] = {"prompt", nil, discard},
+		["a row answered after its check changed"] = {"prompt", useOtherCheck, function() ActionContest.answerHost(row(b), true) end},
+		["a roll that landed after its check changed"] = {"on", useOtherCheck, function() answer(b, 16) end},
+		["a missing check"] = {"on", function() return replaceCheck(noop) end},
+		["a disabled check"] = {"on", function()
+			DisabledRollManager.outputNotice = noop
+			DisabledRollManager.isRollDisabled = function(actor, ...) return actor == b or isDisabled(actor, ...) end
+			return function() DisabledRollManager.isRollDisabled = isDisabled end
+		end},
+		["an error in the check"] = {"on", function() return replaceCheck(function() error("broken check") end) end},
+		["an error in the result"] = {"on", nil, function()
+			local commit = ActionsManagerGURPS4e.commitRollUses
+			ActionsManagerGURPS4e.commitRollUses = function() error("broken result") end
+			assert(not pcall(answer, b, 16))
+			ActionsManagerGURPS4e.commitRollUses = commit
+		end},
+	}
+	for what,ending in pairs(endings) do
+		for position = 1, 3 do
+			contestOptions.gm = ending[1]
+			openShared()
+			local restore = ending[2] and ending[2]()
+			local ok = pcall(step, "ability", pc, 8)
+			assert(ok == (what ~= "an error in the check"), what)
+			if restore then restore() end
+			flush()
+			local list = {a, troll}
+			table.insert(list, position, b)
+			for i,target in ipairs(list) do
+				if target == b then
+					if ending[3] then ending[3]() end
+				else
+					if ending[1] == "prompt" then ActionContest.answerHost(row(target), true) end
+					answer(target, 16)
+				end
+				flush()
+				local waiting = #thrown > 0 and thrown[1].roll.sType == "effect"
+				assert(waiting == (i == 3 or (i == 2 and position == 3 and ending[3] == nil)), string.format("%s, %d of 3: %s", what, i, waiting and "too early" or "too late"))
+			end
+			expect(runSteps(), WINNERS, what .. " as answer " .. position)
+			checkEndings(3, what)
+			assert(not row(a) and not row(b) and not row(troll), what .. " left a row")
+		end
+	end
+
+	-- Dice that the contest can't use end it, unless they come from the tower
+	local function throwAndEnd(what, change)
+		openShared()
+		step("ability", pc, 8)
+		flush()
+		answer(a, 16)
+		answer(troll, 16)
+		change(thrown[1])
+		if #thrown > 0 then step("ability", thrown[1].actor, 16) end
+		expect(runSteps(), WINNERS, what)
+		checkEndings(3, what)
+	end
+	throwAndEnd("a roller without a sheet", function(t) t.actor = nil end)
+	throwAndEnd("another entry of the same roller", function(t) t.actor = troll end)
+	throwAndEnd("another score", function(t) t.roll.nTarget = 9 end)
+	openShared()
+	step("ability", pc, 8)
+	flush()
+	thrown[2].roll.bTower = true
+	local forged = answer(b, 3).roll
+	assert(ActionContest.isRolling(forged.sGurpsContest), "a roll from the tower ended a contest")
+	ActionContest.cancel(forged.sGurpsContest)
+	answer(a, 16)
+	answer(troll, 16)
+	expect(runSteps(), WINNERS, "a roll from the tower")
+	checkEndings(3, "a roll from the tower")
+
+	-- The GM reads which contest ended, also when the caster has no tracker entry
+	local tracker, ct, deliver, resolveName, getString = records[pc.ct], pc.ct, ActionInjury.deliverRequest, ActorManager.resolveDisplayName, Interface.getString
+	local told
+	ActionInjury.deliverRequest = function(_, sender, _, text) told = text == "gurps_action_contest_ended" and sender end
+	Interface.getString = function(key) return key == "attack_result_sender" and "%s > %s" or key end
+	ActorManager.resolveDisplayName = function(actor) return assert(actor, "no actor").name end
+	records[ct], pc.ct = nil, ""
+	newSpellAction("", {contestStep(), gain("id-1", "targets", "")})
+	targets = {}
+	ActionsManager.actionDrop(dragSpell("spell"), a)
+	step("ability", pc, 8)
+	flush()
+	told = nil
+	ActionContest.stop(table.remove(thrown, 1).roll.sGurpsContest)
+	records[ct], pc.ct = tracker, ct
+	ActionInjury.deliverRequest, ActorManager.resolveDisplayName, Interface.getString = deliver, resolveName, getString
+	expect(tostring(told), "Mage > Goblin", "a contest of a caster outside the tracker")
+	idle()
+	ended = {}
+
+	-- An error in the throw itself, and dice that land before the throw returns
+	local throw = ActionsManager.roll
+	ActionsManager.roll = function(actor, ...)
+		if actor == b then error("broken throw") end
+		return throw(actor, ...)
+	end
+	openShared()
+	assert(not pcall(step, "ability", pc, 8))
+	ActionsManager.roll = throw
+	flush()
+	answer(a, 16)
+	answer(troll, 16)
+	expect(runSteps(), WINNERS, "an error in the throw")
+	checkEndings(3, "an error in the throw")
+	openShared()
+	ActionsManager.roll = function(actor, vTargets, roll, ...)
+		throw(actor, vTargets, roll, ...)
+		if roll.sGurpsContest then answer(actor, 16) end
+	end
+	step("ability", pc, 8)
+	ActionsManager.roll = throw
+	expect(runSteps(), EVERYONE, "dice that land at once")
+	checkEndings(3, "dice that land at once")
+
+	-- An error in the last contest to start, when the others have a result already
+	contestOptions.gm = "on"
+	yards[a] = 9
+	openShared("resist", "yard")
+	table.remove(thrown, 1)
+	targets = {troll, a, b}
+	clickSpell()
+	local restore = replaceCheck(function() error("broken check") end)
+	assert(not pcall(step, "ability", pc, 8))
+	restore()
+	expect(runSteps(), "effect>Troll:Lose; DX: 2, effect>Goblin:Lose; DX: 3, effect>Mage:Lost; DX: 2")
+	checkEndings(3, "an error in the last check")
+	yards[a] = 3
+
+	-- Nobody has a result: no step runs and nothing keeps waiting
+	contestOptions.gm = "off"
+	openShared()
+	step("ability", pc, 8)
+	expect(runSteps(), "")
+	checkEndings(3, "Off")
+	contestOptions.gm = "on"
+	openShared()
+	step("ability", pc, 8)
+	for _ = 1, 3 do ActionContest.cancel(table.remove(thrown, 1).roll.sGurpsContest) end
+	expect(runSteps(), "")
+	checkEndings(3, "all cancelled")
+
+	-- Contests turned off while the opening roll is in the air
+	openShared()
+	contestOptions.scope = "npc"
+	step("ability", pc, 8)
+	flush()
+	assert(#thrown == 0 and #ended == 0)
+	contestOptions.scope = "all"
+
+	-- An option turned off during the wait
+	contestOptions.gm = "prompt"
+	for option,ran in pairs({PROMPTCONTEST = "effect>Goblin:Win; DX: 10, effect>Mage:Won; DX: 10", AUTOCONTESTRES = ""}) do
+		openShared()
+		step("ability", pc, 8)
+		ActionContest.answerHost(row(a), true)
+		answer(a, 16)
+		contestOptions.gm, contestOptions.scope = option == "PROMPTCONTEST" and "off" or "prompt", option == "AUTOCONTESTRES" and "npc" or "all"
+		contestOptions.callbacks[option]()
+		expect(runSteps(), ran, option)
+		contestOptions.gm, contestOptions.scope = "prompt", "all"
+		checkEndings(3, option)
+	end
+end)
+
+case("a player opponent can answer, decline, pass, leave or be taken over without holding up a shared Contest", function()
+	placeShared()
+	countEndings()
+	local row = pendingRows()
+	local function join(mode)
+		b.owner, activeUsers, identities = "Sam", {"Sam"}, {Sam = {"id-3"}}
+		handlers.gurpscontestuser({sUser = "Sam", sRollMode = mode or "prompt"})
+	end
+	join()
+	local function reply(prompt, fields)
+		local msg = {sId = prompt.sId, sUser = "Sam", sRoller = prompt.sRoller, sRollerCT = prompt.sRollerCT, sRollerID = prompt.sRollerID, sOffer = prompt.sOffer}
+		for k,v in pairs(fields) do msg[k] = v end
+		handlers.gurpscontestreply(msg)
+		handlers.gurpscontestreply(msg) -- a repeated answer does nothing
+	end
+	local function rollForPlayer()
+		flush()
+		answer(b, 16)
+	end
+	local endings = {
+		{"an answer", EVERYONE, function(prompt) reply(prompt, {sDice = "655"}) end},
+		{"a decline", WINNERS, function(prompt) reply(prompt, {sDecline = "1"}) end},
+		{"a pass", EVERYONE, function(prompt) reply(prompt, {sPass = "1"}) rollForPlayer() end},
+		{"a player who left", EVERYONE, function()
+			activeUsers = {}
+			userEvents.onLogin("Sam", false)
+			rollForPlayer()
+			join()
+		end},
+		{"another option", WINNERS, function() join("on") join() end},
+		{"/contest", EVERYONE, function() slash.contest() rollForPlayer() end},
+		{"a held row, discarded", WINNERS, function()
+			join("off")
+			ActionContest.answerHost(row(b), false)
+			join()
+		end},
+		{"a combatant replaced at the same path", WINNERS, function(prompt)
+			seq.onCombatantDeleted = noop
+			dbHandlers["combattracker.list:onChildAdded"](nil, b)
+			reply(prompt, {sDice = "655"})
+		end},
+		{"a reply that raises an error", WINNERS, function(prompt)
+			local commit = ActionsManagerGURPS4e.commitRollUses
+			ActionsManagerGURPS4e.commitRollUses = function() error("broken result") end
+			assert(not pcall(reply, prompt, {sDice = "655"}))
+			ActionsManagerGURPS4e.commitRollUses = commit
+		end},
+	}
+	for _,ending in ipairs(endings) do
+		for _,last in ipairs({false, true}) do
+			openShared()
+			step("ability", pc, 8)
+			local prompt
+			for _,sent in ipairs(outgoing) do prompt = sent.msg.type == "gurpscontestprompt" and sent.msg or prompt end
+			flush()
+			assert(prompt and #thrown == 2, ending[1])
+			if last then answer(a, 16) answer(troll, 16) end
+			ending[3](prompt)
+			flush()
+			if not last then answer(a, 16) answer(troll, 16) end
+			expect(runSteps(), ending[2], ending[1] .. (last and " last" or " first"))
+			checkEndings(3, ending[1])
+		end
+	end
+
+	-- The GM's own option is Off: the others drop out, and so does a check that the player passes back
+	contestOptions.gm = "off"
+	for _,answered in ipairs({true, false}) do
+		openShared()
+		step("ability", pc, 8)
+		local prompt
+		for _,sent in ipairs(outgoing) do prompt = sent.msg.type == "gurpscontestprompt" and sent.msg or prompt end
+		flush()
+		reply(prompt, answered and {sDice = "655"} or {sPass = "1"})
+		expect(runSteps(), answered and "effect>Orc:Win; DX: 8, effect>Mage:Won; DX: 8" or "")
+		checkEndings(3, "the GM's option is Off")
+	end
+end)
+
+case("an edited action, another owner or a deleted caster stops every step of a shared use", function()
+	placeShared()
+	countEndings()
+	for what,change in pairs({
+		["a changed step"] = function() contestSteps[2].expression = "Win; DX: 9" end,
+		["a changed branch that another target uses"] = function() contestSteps[3].expression = "Lose; DX: 9" end,
+		["a changed contest"] = function() contestSteps[1].contestmod = 1 end,
+		["a cleared checkbox"] = function() spellAction = DB.getChild(spell, "combataction") spellAction.rollshared = 0 end,
+		["another owner"] = function() pc.owner = "Sam" return function() pc.owner = "Pat" end end,
+		["a deleted caster"] = function()
+			local tracker = records[pc.ct]
+			CombatManager.onDeleteCombatantEvent(tracker)
+			records[pc.ct] = nil
+			CombatManager.onPostDeleteCombatantEvent()
+			return function() node(pc.ct, tracker) end
+		end,
+	}) do
+		for changed = 0, 2 do
+			local restore
+			if what == "another owner" then
+				asPlayer(function() openShared() step("ability", pc, 8) end)
+			else
+				openShared()
+				step("ability", pc, 8)
+			end
+			flush()
+			for i,target in ipairs({a, b, troll}) do
+				if i > changed and not restore then restore = change() or noop end
+				if what ~= "a deleted caster" or i <= changed then answer(target, target == b and 3 or 16) end
+			end
+			if what == "a deleted caster" then
+				for _ = 1, 3 - changed do assert(not ActionContest.isRolling(table.remove(thrown, 1).roll.sGurpsContest)) end
+			end
+			expect(runSteps(), "", what .. " after " .. changed .. " answers")
+			assert((#warnings == 0) == (what == "a deleted caster"), what .. ": " .. #warnings)
+			checkEndings(3, what)
+			restore()
+		end
+	end
+
+	-- The last check comes when the steps start
+	openShared()
+	step("ability", pc, 8)
+	flush()
+	answer(a, 16)
+	answer(b, 16)
+	contestSteps[7].expression, warnings = "Even; DX: 1", {}
+	answer(troll, 16)
+	expect(runSteps(), EVERYONE, "a branch that nobody uses may change")
+	assert(#warnings == 0)
+	contestSteps[7].expression = "Even"
+end)
+
+case("a target that leaves gets no steps and doesn't count for Self", function()
+	placeShared()
+	-- During the throw, during the contests and between two steps
+	for _,mode in ipairs({"yard", "table"}) do
+		newSharedAction(mode, {gain("id-1", "targets", "success"), gain("id-2", "self", "success", 2), gain("id-3", "self", "failure", 3), gain("id-4", "targets", "", 4)})
+		targets = {a, b, troll}
+		clickSpell()
+		deleteCombatant(a)
+		step("ability", pc, mode == "yard" and 10 or 13)
+		assert(messages[#messages].msg.text:find("%)\nOrc: [^\n]+\nTroll: [^\n]+$"), messages[#messages].msg.text)
+		expect(runSteps(), "gain>Mage:3, gain>Orc:4, gain>Troll:4", "the only target that succeeded left")
+		node(a.path, a)
+		clickSpell()
+		step("ability", pc, mode == "yard" and 8 or 11)
+		flush()
+		assert(step("gain", pc).targets[1] == a)
+		deleteCombatant(troll)
+		expect(runSteps():gsub("^gain>Orc:1, ", ""), "gain>Mage:2, gain>Goblin:4, gain>Orc:4")
+		node(troll.path, troll)
+		clickSpell()
+		for _,target in ipairs({a, b, troll}) do deleteCombatant(target) end
+		warnings = {}
+		step("ability", pc, 8)
+		expect(runSteps(), "", "every target left")
+		assert(#warnings == 1 and warnings[1] == "gurps_sequence_target")
+		assert(messages[#messages].msg.text:sub(-4) == "(14)", messages[#messages].msg.text)
+		for _,target in ipairs({a, b, troll}) do node(target.path, target) end
+	end
+	openShared()
+	step("ability", pc, 8)
+	flush()
+	answer(a, 18)
+	answer(b, 16)
+	deleteCombatant(a)
+	answer(troll, 16)
+	expect(runSteps(), "effect>Orc:Win; DX: 8, effect>Troll:Win; DX: 9, effect>Mage:Won; DX: 9", "a winner left before the last answer")
+	node(a.path, a)
+end)
+
+case("the GM works out every outcome, and ignores a shared roll that doesn't fit the action", function()
+	placeShared()
+	local steps = {gain("id-1", "targets", "success")}
+	local action
+	local function send(range, contest, begin, result, change)
+		action = newSharedAction(range, contest and {contestStep(), unpack(steps)} or steps)
+		targets, outgoing = {a, b, troll}, {}
+		asPlayer(function()
+			clickSpell()
+			for k,v in pairs(begin or {}) do outgoing[1].msg[k] = v or nil end
+			step("ability", pc, 8)
+			outgoing[2].msg.sTargets = outgoing[1].msg.sTargets
+			for k,v in pairs(result or {}) do outgoing[2].msg[k] = v or nil end
+		end)
+		if change then change() end
+		local sent = {outgoing[1].msg, outgoing[2].msg}
+		flush()
+		for _,target in ipairs(contest and #thrown > 0 and {a, b, troll} or {}) do answer(target, 16) end
+		return runSteps(), sent
+	end
+	local ran, sent = send("yard")
+	expect(ran, "gain>Goblin:1, gain>Orc:1")
+	assert(sent[1].sShared == "1" and sent[1].sTargets == ALL and sent[2].sTarget == "14" and sent[2].sRangeMods == "-3|-5|-8" and sent[2].sTotal == "8")
+	-- Replays of either message do nothing
+	for _,msg in ipairs(sent) do handlers[msg.type](msg) end
+	handlers[sent[2].type](sent[2])
+	expect(runSteps(), "", "a replay")
+	expect(send("", true), "gain>Goblin:1, gain>Orc:1, gain>Troll:1")
+
+	local ids = {seq.getCombatantId(a.path), seq.getCombatantId(b.path)}
+	for i,row in ipairs({
+		{"yard", false, nil, {sRangeMods = "-3|-5"}}, {"yard", false, nil, {sRangeMods = "-3|-5|-8|-1"}}, {"yard", false, nil, {sRangeMods = "-3|-5|1"}},
+		{"yard", false, nil, {sRangeMods = "-3|-5|-0.5"}}, {"yard", false, nil, {sRangeMods = false}}, {"yard", false, nil, {sTotal = "2"}}, {"yard", false, nil, {sTarget = "14.5"}},
+		{"yard", false, nil, {sTargets = a.path}}, {"yard", false, nil, {sOutcome = "failure"}}, {"", true, nil, {sRangeMods = "0|0|0"}},
+		{"yard", false, {sShared = false}}, {"", true, {sShared = false}}, {"yard", false, {sRangeTargets = a.path}},
+		{"yard", false, {sTargets = a.path .. "|" .. a.path, sRangeTargets = a.path .. "|" .. a.path, sTargetIDs = ids[1] .. "|" .. ids[1]}, {sRangeMods = "-3|-3"}},
+		{"yard", false, {sTargets = a.path, sRangeTargets = a.path, sTargetIDs = ids[1]}, {sRangeMods = "-3"}},
+		{"", true, {sTargets = pc.ct .. "|" .. a.path, sRangeTargets = pc.ct .. "|" .. a.path, sTargetIDs = seq.getCombatantId(pc.ct) .. "|" .. ids[1]}},
+		{"yard", false, nil, nil, function() action.rollshared = 0 end}, {"", false, {sShared = "1"}}, {"yard", false, nil, nil, function() action.rollrange = "" end},
+	}) do
+		local forged = send(unpack(row, 1, 5))
+		expect(forged, "", "forgery " .. i)
+	end
+
+	-- A change of Range that arrives before the use begins
+	for _,row in ipairs({{"yard", ""}, {"", "yard"}}) do
+		warnings = {}
+		action = newSharedAction(row[1], {contestStep(), unpack(steps)})
+		targets, outgoing = {a, b, troll}, {}
+		asPlayer(function() clickSpell() step("ability", pc, 8) end)
+		action.rollrange = row[2]
+		local result = outgoing[2].msg
+		flush()
+		handlers[result.type](result)
+		assert(#thrown == 0 and #warnings == 1 and warnings[1] == "gurps_sequence_changed", "a changed Range was silent")
+	end
+
+	-- A list of repeated or unknown combatants doesn't grow what the later steps carry
+	action = newSpellAction("yard", {rangeStep("id-1", "yard")})
+	targets, outgoing = {a}, {}
+	asPlayer(function()
+		clickSpell()
+		outgoing[1].msg.sRangeTargets = (a.path .. "|gone|"):rep(20)
+		step("ability", pc, 8)
+	end)
+	flush()
+	assert(thrown[1].roll.sGurpsRangeTargets == a.path, thrown[1].roll.sGurpsRangeTargets)
+	step("ability", pc, 8)
+	expect(runSteps(), "")
+
+	-- A flag without the checkbox, and several targets for an action that needs one roll each.
+	-- The setting may have changed on the way, so the GM hears about it.
+	action = newSpellAction("yard", steps)
+	targets = {a}
+	local getTargetContext = SharedRollManager.getTargetContext
+	SharedRollManager.getTargetContext = function(context, ...)
+		assert(not context.tRangeMods, "each target copied the ranges of them all")
+		return getTargetContext(context, ...)
+	end
+	send("yard")
+	action = newSpellAction("yard", steps)
+	targets = {a}
+	for _,shared in ipairs({"1", false}) do
+		warnings = {}
+		asPlayer(function()
+			clickSpell()
+			local begin = outgoing[1].msg
+			begin.sShared, begin.sTargets, begin.sRangeTargets, begin.sTargetIDs = shared or nil, a.path .. "|" .. b.path, a.path .. "|" .. b.path, ids[1] .. "|" .. ids[2]
+			step("ability", pc, 3)
+			outgoing[2].msg.sTargets, outgoing[2].msg.sRangeMods = begin.sTargets, shared and "0|0" or nil
+		end)
+		expect(runSteps(), "", "one roll for two targets without the checkbox")
+		assert(#warnings == 1 and warnings[1] == "gurps_sequence_changed")
+	end
+end)
+
+case("chat shows the dice once with a line for each target, and caps only where they apply", function()
+	placeShared()
+	Interface.getString = function(key) return contestStrings[key] or key end
+	local function lines(i) return (messages[i or 1].msg.text:gsub("\n", " / ")) end
+	local range = "[gurps_action_range %s]"
+	newSharedAction("yard", {gain("id-1", "targets", "success")})
+	clickSpell()
+	ModifierStack.reset()
+	step("ability", pc, 8)
+	assert(#messages == 1 and messages[1].msg.sender == "Mage")
+	expect(lines(), "[SPELL] / Restore (14) / Goblin: " .. range:format(-3) .. " (11) [ Success! ] by 3 / Orc: " .. range:format(-5) .. " (9) [ Success! ] by 1 / Troll: "
+			.. range:format(-8) .. " (6) [ Failure! ] by 2")
+	runSteps()
+
+	-- Caps: 16 for everyone, or the opponent's score if that is higher, and a cap on the roll itself
+	spell.level, b["attributes.will"] = 30, 20
+	for _,player in ipairs({false, true}) do
+		local function open() assert(openShared("", "yard", {contestcapenabled = 1, contestcap = 16}).sGurpsTargetCaps == (not player and "16|20|16" or nil)) step("ability", pc, 10) end
+		if player then asPlayer(open) else open() end
+		local note = " / " .. contestStrings.gurps_action_contest_cap_note:format(16)
+		expect(lines(), "[SPELL] / Restore (30) / Goblin: " .. range:format(-3) .. (player and " (27) [ Success! ] by 17" or " (27) -> (16) [ Success! ] by 6") .. " / Orc: "
+				.. range:format(-5) .. (player and " (25) [ Success! ] by 15" or " (25) -> (20) [ Success! ] by 10") .. " / Troll: "
+				.. range:format(-8) .. (player and " (22) [ Success! ] by 12" .. note or " (22) -> (16) [ Success! ] by 6"))
+		flush()
+		messages = {}
+		for _,target in ipairs({a, b, troll}) do answer(target, 16) end
+		-- The GM sees the cap of each opponent once: in the opening, or in the result of a player's opening
+		for i,cap in ipairs({"27 / 16", "25 / 20", "22 / 16"}) do
+			local score, limit = cap:match("(%d+) / (%d+)")
+			assert((lines(2 * i):find(contestStrings.gurps_action_contest_capped:format(score, limit), 1, true) ~= nil) == player, lines(2 * i))
+		end
+		expect(runSteps(), "effect>Goblin:Win; DX: 10, effect>Orc:Win; DX: 6, effect>Troll:Win; DX: 9, effect>Mage:Won; DX: 10")
+	end
+	-- The note about the cap appears only if it limits a target
+	b["attributes.will"] = 14
+	asPlayer(function() openShared("", "yard", {contestcapenabled = 1, contestcap = 27}) step("ability", pc, 10) end)
+	assert(not lines():find(contestStrings.gurps_action_contest_cap_note:format(27), 1, true))
+	thrown, outgoing = {}, {}
+
+	local alone = rangeStep("id-0", "yard")
+	alone.rollshared, alone.rollcapenabled, alone.rollcap = 1, 1, 24
+	local action = newStandaloneAction({alone, contestStep(), mark("id-1", "targets", "success", "Win; DX: [MOS]")})
+	action.gurpsactions[2].contestcapenabled, action.gurpsactions[2].contestcap = 1, 26
+	for _,player in ipairs({false, true}) do
+		targets, messages = {a, b, troll}, {}
+		if player then asPlayer(pressRun, action) asPlayer(step, "ability", pc, 10) else pressRun(action) step("ability", pc, 10) end
+		expect(lines(), "[SPELL] / Restore (30) / Goblin: " .. range:format(-3) .. " (27) -> (24) [ Success! ] by 14 / Orc: " .. range:format(-5) .. " (25) -> (24) [ Success! ] by 14 / Troll: "
+				.. range:format(-8) .. " (22) [ Success! ] by 12")
+		flush()
+		messages = {}
+		for _,target in ipairs({a, b, troll}) do answer(target, 16) end
+		assert(not lines(2):find(contestStrings.gurps_action_contest_capped:format(27, 24), 1, true), "the opening already showed the cap on the roll")
+		expect(runSteps(), "effect>Goblin:Win; DX: 14, effect>Orc:Win; DX: 14, effect>Troll:Win; DX: 12")
+	end
+
+	-- A player's modifier can raise the Contest cap for their own score, up to the cap on the roll
+	action.gurpsactions[2].contestcap, action.gurpsactions[2].expression, action.gurpsactions[2].contestkind = 20, "12", nil
+	b.owner, activeUsers, identities = "Sam", {"Sam"}, {Sam = {"id-3"}}
+	handlers.gurpscontestuser({sUser = "Sam", sRollMode = "prompt"})
+	pressRun(action)
+	assert(thrown[1].roll.sGurpsTargetCaps == "20|20|20")
+	outgoing = {}
+	step("ability", pc, 10)
+	local prompt
+	for _,sent in ipairs(outgoing) do prompt = sent.msg.type == "gurpscontestprompt" and sent.msg or prompt end
+	flush()
+	answer(a, 16)
+	answer(troll, 16)
+	handlers.gurpscontestreply({sId = prompt.sId, sUser = "Sam", sRoller = prompt.sRoller, sRollerCT = prompt.sRollerCT, sRollerID = prompt.sRollerID, sOffer = prompt.sOffer,
+		sDice = "655", sMod = "13"})
+	expect(runSteps(), "effect>Goblin:Win; DX: 10, effect>Orc:Win; DX: 14, effect>Troll:Win; DX: 10")
+end)
+
+case("a hidden target keeps the whole shared roll with the GM", function()
+	placeShared()
+	local function allSecret(what)
+		assert(#messages > 0, what)
+		for _,sent in ipairs(messages) do assert(sent.msg.secret and sent.recipient == "", what .. ": " .. sent.msg.text) end
+	end
+	for _,when in ipairs({"before", "in the air"}) do
+		for _,player in ipairs({false, true}) do
+			for _,steps in ipairs({{}, {selfStep()}, {gain("id-1", "targets", ""), rangeStep("id-2", "yard"), gain("id-3", "self", "")}}) do
+				local function roll()
+					newSharedAction("yard", steps)
+					messages, targets, b.hidden = {}, {a, b, troll}, when == "before" or nil
+					clickSpell()
+					assert(#thrown == 1 and (thrown[1].roll.bSecret or false) == (when == "before"))
+					b.hidden = true
+					step("ability", pc, 8)
+				end
+				if player then asPlayer(roll) else roll() end
+				expect(runSteps(), ({"", "gain>Mage:1 (GM)", "gain>Goblin:1 (GM), gain>Orc:1 (GM), gain>Troll:1 (GM), ability>:-3|-5|-8 (GM), gain>Mage:1 (GM)"})[steps[2] and 3 or #steps + 1])
+				allSecret(when)
+			end
+		end
+	end
+
+	-- Hidden while the opponents answer: whatever comes afterwards stays with the GM
+	for _,hidden in ipairs({a, b, troll}) do
+		b.hidden = nil
+		openShared()
+		step("ability", pc, 8)
+		flush()
+		answer(a, 16)
+		hidden.hidden, messages = true, {}
+		answer(b, 16)
+		answer(troll, 16)
+		allSecret("during the contests")
+		expect(runSteps(), (EVERYONE:gsub(", ", " (GM), ")) .. " (GM)")
+		hidden.hidden = nil
+	end
+	-- So do the steps when the hidden opponent drops out, or is hidden after that
+	newSharedAction("", {contestStep(), selfStep(), gain("id-2", "self", "")})
+	clickSpell()
+	step("ability", pc, 8)
+	flush()
+	answer(a, 16)
+	answer(troll, 16)
+	ActionContest.cancel(table.remove(thrown, 1).roll.sGurpsContest)
+	flush()
+	assert(not thrown[1].roll.bSecret)
+	b.hidden = true
+	step("gain", pc)
+	expect(runSteps(), "gain>Mage:1 (GM)")
+	b.hidden = nil
+	openShared()
+	step("ability", pc, 8)
+	flush()
+	answer(a, 16)
+	answer(troll, 16)
+	b.hidden = true
+	ActionContest.cancel(table.remove(thrown, 1).roll.sGurpsContest)
+	expect(runSteps(), (WINNERS:gsub(", ", " (GM), ")) .. " (GM)")
+	b.hidden = nil
+	-- A player whose opponent list holds a hidden combatant isn't asked to roll
+	b.owner, activeUsers, identities = "Sam", {"Sam"}, {Sam = {"id-3"}}
+	handlers.gurpscontestuser({sUser = "Sam", sRollMode = "prompt"})
+	a.hidden = true
+	openShared()
+	step("ability", pc, 8)
+	for _,sent in ipairs(outgoing) do assert(sent.msg.type ~= "gurpscontestprompt") end
+	flush()
+	assert(#thrown == 3)
+	for _,target in ipairs({a, b, troll}) do answer(target, 16) end
+	runSteps()
+
+	-- One private opposing roll makes the steps private, not the other opponents' rolls
+	a.hidden, b.owner, activeUsers = nil, nil, {}
+	openShared()
+	step("ability", pc, 8)
+	flush()
+	messages, thrown[1].roll.bSecret = {}, true
+	answer(a, 16)
+	answer(b, 16)
+	assert(messages[1].msg.secret and messages[2].msg.secret and not messages[3].msg.secret and not messages[4].msg.secret)
+	answer(troll, 16)
+	expect(runSteps(), (EVERYONE:gsub(", ", " (GM), ")) .. " (GM)")
+
+	-- A disabled roll tells only the GM
+	b.hidden, targets = true, {a, b, troll}
+	local notices = {}
+	DisabledRollManager.isRollDisabled = yes
+	DisabledRollManager.outputNotice = function(_, _, _, secret) table.insert(notices, secret or false) end
+	for _,steps in ipairs({{}, {selfStep()}}) do
+		newSharedAction("yard", steps)
+		clickSpell()
+	end
+	assert(#notices == 2 and notices[1] and notices[2] and #thrown == 0)
+end)
+
+case("a shared roll goes through the tower, a consciousness check, secret dice and the dice window as one roll", function()
+	placeShared()
+	local steps = {gain("id-1", "targets", "success"), selfStep()}
+	local ran = "gain>Goblin:1, gain>Orc:1, gain>Mage:1"
+	local secret = ran:gsub(", ", " (GM), ") .. " (GM)"
+	newSharedAction("yard", steps)
+	goTower()
+	clickSpell()
+	reachTower(1)
+	assert(thrown[1].roll.bTower and thrown[1].roll.bSecret and thrown[1].roll.sGurpsRangeMods == "-3|-5|-8")
+	step("ability", pc, 8)
+	assert(#messages == 1 and messages[1].msg.secret)
+	expect(runSteps(), secret, "the tower")
+
+	OptionsManager.isOption, targets = no, {a, b, troll}
+	Input.isControlPressed = yes
+	clickSpell()
+	Input.isControlPressed = no
+	step("ability", pc, 8)
+	expect(runSteps(), secret, "Ctrl")
+
+	-- A held roll keeps its targets and measures again when it is made
+	local hold = ConsciousnessManager.holdIfRequired
+	local resume
+	ConsciousnessManager.holdIfRequired = function(_, rolls, fn)
+		assert(#rolls == 1)
+		resume = fn
+		return true
+	end
+	clickSpell()
+	assert(#thrown == 0)
+	targets, yards[b] = {troll}, 4
+	resume()
+	assert(#thrown == 1 and thrown[1].roll.sGurpsRangeMods == "-3|-4|-8" and thrown[1].roll.sGurpsTargets == ALL and not thrown[1].roll.bSecret)
+	step("ability", pc, 8)
+	expect(runSteps(), ran, "a held roll")
+	targets = {a, b, troll}
+	clickSpell()
+	b.hidden = true
+	resume()
+	assert(thrown[1].roll.bSecret, "a target was hidden during the hold")
+	step("ability", pc, 8)
+	expect(runSteps(), secret, "a hidden target of a held roll")
+	b.hidden = nil
+	yards[b] = 5
+
+	-- The targets and the settings of a held roll count when it is made
+	local each = "gain>Goblin:1, gain>Mage:1, gain>Orc:1, gain>Mage:1, gain>Mage:1"
+	for _,row in ipairs({
+		-- Range and checkbox at the click, the same when the roll is made, rolls, then what runs after an 8
+		{"yard", 1, "yard", 1, 1, ran}, {"yard", 0, "yard", 0, 3, each}, {"", 1, "yard", 1, 1, ran}, {"", 0, "yard", 0, 3, each}, {"", 0, "yard", 1, 1, ran},
+		{"yard", 1, "", 1, 1, "gain>Goblin:1, gain>Orc:1, gain>Troll:1, gain>Mage:1"},
+	}) do
+		for _,own in ipairs({false, true}) do
+			local action = newSpellAction(row[1], own and {selfStep()} or steps)
+			action.rollshared, targets, warnings = row[2], row[1] == "" and {a, b, troll} or {}, {}
+			clickSpell()
+			action.rollrange, action.rollshared, targets = row[3], row[4], {a, b, troll}
+			resume()
+			assert(#thrown == row[5], #thrown)
+			for _ = 1, row[5] do
+				assert((thrown[1].roll.sGurpsRangeMods ~= nil) == (row[5] == 1 and row[3] ~= ""))
+				table.insert(thrown, table.remove(thrown, 1))
+			end
+			for _ = 1, row[5] do step("ability", pc, 8) end
+			local expected = own and row[6]:gsub("gain>%u%l+:1, ", function(v) return v:find("Mage") and v or "" end) or row[6]
+			expect(runSteps(), expected, string.format("Range %s during a hold", row[3]))
+			assert(#warnings == 0, warnings[1])
+		end
+	end
+	-- An ability without steps, and the Combat dice, follow the settings too
+	for _,row in ipairs({{"yard", 0, "", 0, 1}, {"yard", 0, "yard", 1, 1}, {"", 0, "yard", 0, 3}}) do
+		for _,dice in ipairs({"spell", "Combat", "Combat with steps"}) do
+			local action = newSpellAction(row[1], dice == "Combat with steps" and steps or nil)
+			action.rollshared, targets = row[2], {}
+			RollableManager.getKind({["rollable_button_" .. (dice == "spell" and dice or "linkedability")] = true}).roll(nil, nil, dice == "spell" and spell or action, pc)
+			action.rollrange, action.rollshared, targets = row[3], row[4], {a, b, troll}
+			resume()
+			assert(#thrown == row[5], dice .. " made " .. #thrown .. " rolls")
+			for i = 1, row[5] do
+				local roll = step("ability", pc, 8).roll
+				assert(roll.nMod == (row[5] == 3 and ({-3, -5, -8})[i] or 0) and roll.sGurpsRangeMods == (row[4] == 1 and "-3|-5|-8" or nil))
+			end
+			expect(runSteps(), "", dice)
+		end
+	end
+
+	-- Each new roll is made once, also if the held roll had several targets of its own
+	local action = newSpellAction("")
+	assert(#ActionsManagerGURPS4e.onPostTargeting(pc, {{a}, {b}}, {AbilityActionManager.getOpeningCheck(spell)}) == 0)
+	action.rollrange = "yard"
+	resume()
+	expect(#thrown .. ":" .. thrown[1].roll.nMod .. ":" .. thrown[2].roll.nMod, "2:-3:-5")
+	for _ = 1, 2 do step("ability", pc, 8) end
+
+	-- Opponents selected during the hold oppose the roll, except one that the roll is disabled against
+	local isDisabled, notice = DisabledRollManager.isRollDisabled, DisabledRollManager.outputNotice
+	local notices = 0
+	DisabledRollManager.outputNotice = function() notices = notices + 1 end
+	for _,row in ipairs({
+		{0, {}, "effect>Goblin:Win; DX: 10, effect>Mage:Won; DX: 10, effect>Orc:Win; DX: 8, effect>Mage:Won; DX: 8, effect>Troll:Win; DX: 9, effect>Mage:Won; DX: 9"},
+		{0, {pc}, "effect>Goblin:Win; DX: 10, effect>Mage:Won; DX: 10, effect>Troll:Win; DX: 9, effect>Mage:Won; DX: 9", true},
+		{1, {pc}, EVERYONE}, {1, {}, nil}, {0, {}, nil},
+	}) do
+		local action = newSharedAction("", {contestStep(), mark("id-1", "targets", "success", "Win; DX: [MOV]"), mark("id-2", "self", "success", "Won; DX: [MOV]")})
+		action.rollshared, targets, warnings, notices = row[1], row[2], {}, 0
+		clickSpell()
+		assert(#warnings == 0 and #thrown == 0)
+		targets = row[3] and {a, b, troll} or {}
+		DisabledRollManager.isRollDisabled = row[4] and function(_, roll) return roll.sGurpsOpponent == b.name end or isDisabled
+		resume()
+		assert(notices == (row[4] and 1 or 0) and #warnings == (row[3] and 0 or 1) and (row[3] or warnings[1] == "gurps_sequence_contest_target"), "during a hold")
+		for _ = 1, #thrown do step("ability", pc, 8) end
+		flush()
+		for _ = 1, #thrown do answer(thrown[1].actor, 16) end
+		expect(runSteps(), row[3] or "", "opponents selected during a hold")
+	end
+	DisabledRollManager.isRollDisabled, DisabledRollManager.outputNotice = isDisabled, notice
+
+	-- A later Roll stays with the GM if a target was hidden while a check held it
+	ConsciousnessManager.holdIfRequired, targets = hold, {a, b, troll}
+	for _,row in ipairs({{false, "effect>Mage:Edge"}, {true, "effect>Mage:Edge (GM)"}, {true, "effect>Mage:Edge (GM)", true}, {false, "effect>Mage:Edge", true}}) do
+		-- Hidden GM dice alone don't make the effects private
+		OptionsManager.isOption = function(k, v) return k == "REVL" and v == "off" and row[3] or false end
+		ConsciousnessManager.holdIfRequired = hold
+		newSharedAction("yard", {rangeStep("id-1", ""), mark("id-2", "self", "success", "Edge")})
+		clickSpell()
+		ConsciousnessManager.holdIfRequired = function(_, _, fn) resume = fn return true end
+		step("ability", pc, 8)
+		flush()
+		assert(#thrown == 0)
+		troll.hidden = row[1]
+		resume()
+		troll.hidden = nil
+		assert((thrown[1].roll.bSecret or false) == (row[1] or row[3] or false), "wrong privacy for a held Roll step")
+		step("ability", pc, 8)
+		expect(runSteps(), row[2], "after a held Roll step")
+	end
+	OptionsManager.isOption = no
+	newSharedAction("yard", steps)
+	ConsciousnessManager.holdIfRequired = hold
+
+	-- Closing the dice window cancels the whole use, and a submitted throw counts
+	for _,submitted in ipairs({false, true}) do
+		clickSpell()
+		local made = submitted and thrown[1].roll or table.remove(thrown, 1).roll
+		local entry = setmetatable({super = {setData = noop, onClose = noop, processOK = noop}, desc = {setValue = noop}, closeEntry = noop}, {__index = _G})
+		entry.self = entry
+		setfenv(assert(loadstring(gurpsManualEntry)), entry)()
+		entry.setData(made, pc, {})
+		if submitted then entry.processOK() end
+		entry.onClose()
+		if not submitted then
+			made.nTotal = 8
+			ActionsManager.resolveAction(pc, nil, made)
+		else
+			step("ability", pc, 8)
+		end
+		expect(runSteps(), submitted and ran or "", submitted and "submitted" or "closed")
+	end
+end)
+
+case("two shared uses by one caster stay apart", function()
+	placeShared()
+	openShared("", "", nil)
+	clickSpell()
+	assert(#thrown == 2 and thrown[1].roll.sGurpsUse ~= thrown[2].roll.sGurpsUse)
+	step("ability", pc, 8)
+	step("ability", pc, 14)
+	flush()
+	assert(#thrown == 6)
+	-- The second use ends first, and the first one is still complete
+	for _ = 1, 3 do table.insert(thrown, table.remove(thrown, 1)) end
+	for i,target in ipairs({a, b, troll}) do
+		assert(thrown[1].actor == target)
+		step("ability", target, 16)
+		flush()
+		assert(#thrown == (i < 3 and 6 - i or 4))
+	end
+	local waiting = {}
+	for i = 1, 3 do waiting[i] = table.remove(thrown, 1) end
+	expect(EffectManager.decodeEffect(thrown[1].roll).sName, "Win; DX: 4")
+	for i = 3, 1, -1 do table.insert(thrown, 1, waiting[i]) end
+	for _,target in ipairs({troll, b, a}) do answer(target, target == a and 3 or 16) end
+	expect(runSteps(), "effect>Goblin:Win; DX: 4, effect>Orc:Win; DX: 2, effect>Troll:Win; DX: 3, effect>Mage:Won; DX: 4, "
+			.. "effect>Orc:Win; DX: 8, effect>Troll:Win; DX: 9, effect>Goblin:Lose; DX: 0, effect>Mage:Won; DX: 9")
+end)
+
 if loadedForCase then return end
 
 seq.start(spell)

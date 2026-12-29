@@ -3,6 +3,8 @@
 -- attribution and copyright information.
 --
 
+local _bOpening = false;
+
 function onInit()
 	duration.setValue("0");
 	rollcap.setValue(AbilityActionManager.DEFAULT_CAP);
@@ -41,8 +43,17 @@ function updateType()
 	local bOpening = sType == "roll" and not AbilityActionManager.getOpeningAbility(node)
 		and #DB.getChildList(node, "gurpsactions") == 0;
 	AbilityActionManager.showFields(self, sType, bOpening);
+	_bOpening = bOpening;
+	self.updateShared();
 	hint.setVisible(sType ~= "roll");
 	expression.setAnchor("right", "", "right", "absolute", sType == "effect" and -84 or -54);
+end
+
+-- An opening Roll is the first step, so there is no Contest yet
+function updateShared()
+	if rollshared then
+		SharedRollManager.showCheckbox(self, _bOpening and (rollrange.getValue() or "") ~= "");
+	end
 end
 
 function loadPools()
@@ -103,6 +114,7 @@ local function saveStep(nodeStep, sType, sText, sList, sRef)
 		DB.setValue(nodeStep, "rollmod", "number", rollmod.getValue());
 		AbilityActionManager.saveRollCap(nodeStep, rollcapenabled.getValue() == 1, rollcap.getValue());
 		DB.setValue(nodeStep, "rollrange", "string", rollrange.getValue());
+		DB.setValue(nodeStep, "rollshared", "number", rollshared.getValue());
 	elseif sType == "contest" then
 		DB.setValue(nodeStep, "contestkind", "string", contestkind.getValue());
 		DB.setValue(nodeStep, "expression", "string", sText);

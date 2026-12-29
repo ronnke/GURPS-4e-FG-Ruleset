@@ -190,6 +190,7 @@
 	<script name="ActionMelee" file="scripts/manager_action_melee.lua" />
 	<script name="ActionRanged" file="scripts/manager_action_ranged.lua" />
 	<script name="RollRangeManager" file="scripts/manager_roll_range.lua" />
+	<script name="SharedRollManager" file="scripts/manager_shared_roll.lua" />
 	<script name="ActionDefense" file="scripts/manager_action_defense.lua" />
 	<script name="ActionDamage" file="scripts/manager_action_damage.lua" />
 	<script name="ActionPool" file="scripts/manager_action_pool.lua" />

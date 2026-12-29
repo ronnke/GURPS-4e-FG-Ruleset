@@ -26,7 +26,7 @@ local function abilityKind(sName, sRollKind)
 			return AbilityActionManager.getOpeningCheck(DB.getParent(node));
 		end
 		local rRoll = ActionAbility.getNodeRoll(sRollKind, node);
-		rRoll.sGurpsRange = RollRangeManager.getOpeningMode(node);
+		SharedRollManager.readOpening(rRoll, node);
 		return rRoll;
 	end
 	return {

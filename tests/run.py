@@ -625,6 +625,22 @@ def load_suite(suite, repeat=False):
         # "Speed/Range Table" is 146 pixels wide.
         assert all(int(c.find("anchored").get("width")) >= 150 for c in ranges)
         assert [c.find("sourceless") is not None for c in ranges] == [False, False, True]
+        # The setting for a shared roll follows Range. "One roll for all targets" is 133 pixels wide beside it and 177 in the form.
+        for name, offset, width in (("opening_details", (28, 0), 140), ("step_details", (28, 0), 140), ("add", (0, 37), 180)):
+            parts = actions.find(f"windowclass[@name='gurps_action_{name}']/sheetdata")
+            names = [c.get("name") for c in parts]
+            assert names.index("rollrange") < names.index("rollshared") < names.index("rollshared_label")
+            x, y = map(int, parts.find("*[@name='rollrange']/anchored").get("offset").split(","))
+            box = [int(v) for v in parts.findtext("*[@name='rollshared']/bounds").split(",")]
+            label = [int(v) for v in parts.findtext("*[@name='rollshared_label']/bounds").split(",")]
+            assert box[1] == label[1] == y + offset[1] and box[0] == (x if offset[1] else x + 166) and label[2] >= width
+            assert parts.find("*[@name='rollshared_label']/static").get("textres") == "gurps_action_shared"
+        form = actions.find("windowclass[@name='gurps_action_add']")
+        lowest = max(int(c.findtext("bounds").split(",")[1]) for c in form.find("sheetdata") if c.findtext("bounds"))
+        # The rows start 55 pixels down, 15 below the top of the form.
+        assert lowest + 20 < 40 + int(form.find("sheetdata/*[@name='form']/anchored").get("height"))
+        assert int(form.find("placement/size").get("height")) - int(form.find("sheetdata/*[@name='form']/anchored").get("height")) == 122
+        load_manager("draft_range", form.findtext("sheetdata/*[@name='rollrange']/script"), xml)
         modes = actions.find("template[@name='button_action_range']/button_stringcycler/parameters")
         assert modes.findtext("values").split("|") == ["yard", "table"]
         assert modes.findtext("labelsres").split("|") == ["gurps_action_range_yard", "gurps_action_range_table"]

@@ -95,7 +95,9 @@ function onTabletopInit()
 	end
 end
 
-local function detachRequest(sId)
+-- The only way a request leaves the waiting list. fn settles it, throws it or offers it again.
+-- A request that isn't waiting afterwards has ended. Its contest hears that once, with whatever fn returns.
+local function proceed(sId, fn, ...)
 	local t = RequestManager.take(_tPending, sId);
 	if not t then
 		return;
@@ -107,7 +109,21 @@ local function detachRequest(sId)
 	if t.sHostPath then
 		closeHostRow(t);
 	end
-	return t;
+	local bOK, vActor, tAction, tTargets = pcall(fn, t, ...);
+	local sWaiting = RequestManager.matchingKeys(_tPending, function(v) return v == t; end)[1];
+	if sWaiting and not bOK and not t.sOwner and not t.sHostPath then
+		-- Its dice were never thrown
+		_tPending[sWaiting], sWaiting = nil, nil;
+	end
+	local fnEnd = not sWaiting and t.fnEnd;
+	if fnEnd then
+		t.fnEnd = nil;
+		ActionsManagerGURPS4e.discardRollUses(t.rRoll and t.rRoll.sGurpsEffectUse);
+		fnEnd(bOK and vActor or nil, tAction, tTargets);
+	end
+	if not bOK then
+		error(vActor, 0);
+	end
 end
 
 function cancel(sId, nOffer)
@@ -115,10 +131,7 @@ function cancel(sId, nOffer)
 		ContestPromptManager.cancel(sId, nOffer);
 		return;
 	end
-	local t = detachRequest(sId);
-	if t then
-		ActionsManagerGURPS4e.discardRollUses(t.rRoll.sGurpsEffectUse);
-	end
+	proceed(sId, function() end);
 end
 
 function onCombatantDeleted(sPath)
@@ -171,7 +184,8 @@ local function remind(t, rSource, rTarget, sUser)
 end
 
 local function announceEnd(t)
-	local rSource, rTarget = ActorManager.resolveActor(t.sOpponentCT), ActorManager.resolveActor(t.sRollerCT);
+	-- The caster doesn't have to be in the tracker
+	local rSource, rTarget = ActorManager.resolveActor(t.sOpponentCT) or t.rOpponent, ActorManager.resolveActor(t.sRollerCT);
 	local bPrivate = t.rRoll.bSecret or CombatManager.isCTHidden(t.sOpponentCT);
 	local sUser = not bPrivate and RequestManager.getActiveOwner(rTarget);
 	ActionInjury.deliverRequest(rTarget, AttackResultChat.getSender(rSource, rTarget), getModeTag(t),
@@ -180,8 +194,9 @@ end
 
 -- Cancels a contest that nobody will roll for, and says so
 function stop(sId)
-	RollPresentationManager.present("contest end", announceEnd, _tPending[sId]);
-	ActionContest.cancel(sId);
+	proceed(sId, function(t)
+		RollPresentationManager.present("contest end", announceEnd, t);
+	end);
 end
 
 local function queueHost(t, rSource, rTarget, sUser)
@@ -251,24 +266,14 @@ local function offerHeldAgain(sRoller, sUser)
 	end
 end
 
-function answerHost(sPath, bRoll, bSecret)
-	if not Session.IsHost then
-		return;
-	end
-	local t = _tPending[sPath];
-	if not t or t.sHostPath ~= sPath then
-		return;
-	end
-	detachRequest(sPath);
+local function answerRow(t, bRoll, bSecret)
 	t.rRoll.bSecret = t.rRoll.bSecret or bSecret or Input.isControlPressed();
 	if not bRoll or (t.sRollMode ~= ActionContest.MODE_HOLD and OptionsManager.getOption("PROMPTCONTEST") ~= "prompt") then
-		ActionsManagerGURPS4e.discardRollUses(t.rRoll.sGurpsEffectUse);
 		return;
 	end
 	t.sSheetUser = nil;
 	local rActor, _, tTargets, bPrivate = t.fnValidate(t.sAbility, t.rRoll.bSecret);
 	if not rActor then
-		ActionsManagerGURPS4e.discardRollUses(t.rRoll.sGurpsEffectUse);
 		return;
 	end
 	t.rRoll.bSecret = bPrivate;
@@ -279,6 +284,13 @@ function answerHost(sPath, bRoll, bSecret)
 		promptOwner(t, rActor, tTargets[1]);
 	else
 		throwAsHost(t, tTargets[1]);
+	end
+end
+
+function answerHost(sPath, bRoll, bSecret)
+	local t = Session.IsHost and _tPending[sPath];
+	if t and t.sHostPath == sPath then
+		proceed(sPath, answerRow, bRoll, bSecret);
 	end
 end
 
@@ -328,12 +340,11 @@ local function routeHost(t, rSource, rTarget)
 		queueHost(t, rSource, rTarget);
 	else
 		RollPresentationManager.present("contest end", announceEnd, t);
-		ActionsManagerGURPS4e.discardRollUses(t.rRoll.sGurpsEffectUse);
 	end
 end
 
 local function requestRoll(t, rRoller, rOther, rRoll)
-	t.sOpponentCT = ActorManager.getCTNodeName(rOther);
+	t.rOpponent, t.sOpponentCT = rOther, ActorManager.getCTNodeName(rOther);
 	t.sRollerCT = ActorManager.getCTNodeName(rRoller);
 	t.sRoller = ActorManager.getCreatureNodeName(rRoller);
 	t.rRoll = rRoll;
@@ -352,11 +363,11 @@ local function outputOpposingRoll(rTarget, rRoll, bPrivate)
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
 
+-- Returns the caster, the action and the targets of a contest that still counts
 local function finish(t, rRoll, nTotal)
 	local bPrivateRoll = rRoll and ActionsManagerGURPS4e.isPrivateCombatRoll(rRoll);
 	local rActor, tAction, tTargets, bPrivate = t.fnValidate(t.sAbility, bPrivateRoll);
 	if not rActor then
-		ActionsManagerGURPS4e.discardRollUses(rRoll and rRoll.sGurpsEffectUse);
 		return;
 	end
 	local tContext = t.tContext;
@@ -370,7 +381,7 @@ local function finish(t, rRoll, nTotal)
 	local tCheck = rRoll and ActionsManagerGURPS4e.getRollResult(nTotal, t.nTarget, true);
 	ContestManager.resolve(tContext, t.sMode, tCheck);
 	RollPresentationManager.present("contest result", ActionContest.report, rActor, tTargets[1], t, bPrivate);
-	t.fnFinish(rActor, tAction, tTargets);
+	return rActor, tAction, tTargets;
 end
 
 local function setRegularScores(t, rRoll)
@@ -409,15 +420,11 @@ local function prepareResponse(t, rSource, rTarget, rRoll)
 	requestRoll(t, rTarget, rSource, rRoll);
 end
 
-function start(rSource, rTarget, nodeStep, tContext, bPrivate, fnValidate, fnFinish, sAction)
-	local sMode = ContestManager.getOptions(nodeStep);
-	local t = { sMode = sMode, tContext = tContext, fnValidate = fnValidate, fnFinish = fnFinish, sAction = sAction,
-		nCap = ContestManager.getCap(nodeStep) };
-	if ContestManager.isResistance(sMode) and not tContext.tOpening.bSuccess then
+local function openRequest(t, rSource, rTarget, nodeStep, bPrivate)
+	if ContestManager.isResistance(t.sMode) and not t.tContext.tOpening.bSuccess then
 		local sName = AbilityActionManager.getText(nodeStep);
 		t.sCheck = DB.getValue(nodeStep, "contestkind", "") == "skill" and sName or EffectQueryManagerGURPS4e.getAttributeTag(sName) or sName;
-		finish(t);
-		return;
+		return finish(t);
 	end
 	t.sSourceKind = sourceKind(rSource);
 	t.sOwner = not bPrivate and RequestManager.getActiveOwner(rTarget) or nil;
@@ -448,36 +455,39 @@ function start(rSource, rTarget, nodeStep, tContext, bPrivate, fnValidate, fnFin
 	ActionsManagerGURPS4e.withLockedModifiers(prepareResponse, t, rSource, rTarget, rRoll);
 end
 
+-- Calls fnEnd once when the contest ends: with the caster, the action and the targets, or with nothing if it has no result
+function start(rSource, rTarget, nodeStep, tContext, bPrivate, fnValidate, fnEnd, sAction)
+	local sId = RequestManager.nextId();
+	_tPending[sId] = { sMode = ContestManager.getOptions(nodeStep), tContext = tContext, fnValidate = fnValidate, fnEnd = fnEnd,
+		sAction = sAction, nCap = ContestManager.getCap(nodeStep) };
+	proceed(sId, openRequest, rSource, rTarget, nodeStep, bPrivate);
+end
+
 function onResult(rActor, rRoll)
 	if not Session.IsHost then
 		ContestPromptManager.onResult(rActor, rRoll);
 		return;
 	end
 	local tRequest = _tPending[rRoll.sGurpsContest];
-	if not tRequest or tRequest.sOwner or tRequest.sHostPath or not rActor or rRoll.bPreview
-			or ActorManager.getCreatureNodeName(rActor) ~= tRequest.sRoller
-			or ActorManager.getCTNodeName(rActor) ~= tRequest.sRollerCT then
+	if not tRequest or tRequest.sOwner or tRequest.sHostPath or rRoll.bPreview or rRoll.bTower then
 		return;
 	end
 	local nTotal, nTarget = ActionsManagerGURPS4e.getCheckValues(rRoll);
-	if nTarget ~= tRequest.nTarget then
+	if not rActor or ActorManager.getCreatureNodeName(rActor) ~= tRequest.sRoller
+			or ActorManager.getCTNodeName(rActor) ~= tRequest.sRollerCT or nTarget ~= tRequest.nTarget then
+		-- These dice were thrown once, so the contest can't end any other way
+		ActionContest.stop(rRoll.sGurpsContest);
 		return;
 	end
-	_tPending[rRoll.sGurpsContest] = nil;
 	if nTotal < 3 or nTotal > 18 or nTotal % 1 ~= 0 then
 		ChatManager.SystemMessage(Interface.getString("gurps_action_contest_invaliddice"));
-		throwAsHost(tRequest, rActor);
+		proceed(rRoll.sGurpsContest, throwAsHost, rActor);
 		return;
 	end
-	finish(tRequest, rRoll, nTotal);
+	proceed(rRoll.sGurpsContest, finish, rRoll, nTotal);
 end
 
-local function takeOverRequest(sId, sMode)
-	local t = _tPending[sId];
-	if not t or not t.sOwner then
-		return;
-	end
-	detachRequest(sId);
+local function transfer(t, sMode)
 	local rActor, _, tTargets, bPrivate = t.fnValidate(t.sAbility, t.rRoll.bSecret);
 	local rTarget = rActor and tTargets[1];
 	if rTarget and ActorManager.getCreatureNodeName(rTarget) == t.sRoller then
@@ -485,8 +495,12 @@ local function takeOverRequest(sId, sMode)
 		t.bTransferred = true;
 		t.sRollMode = sMode or rollMode(OptionsManager.getOption("PROMPTCONTEST"));
 		routeHost(t, rActor, rTarget);
-	else
-		ActionsManagerGURPS4e.discardRollUses(t.rRoll.sGurpsEffectUse);
+	end
+end
+
+local function takeOverRequest(sId, sMode)
+	if _tPending[sId] and _tPending[sId].sOwner then
+		proceed(sId, transfer, sMode);
 	end
 end
 
@@ -496,6 +510,19 @@ function holdMatching(fn)
 	for _,sId in ipairs(tIds) do
 		takeOverRequest(sId, ActionContest.MODE_HOLD);
 	end
+end
+
+local function acceptReply(t, sId, nMod)
+	if nMod ~= 0 then
+		addReplyModifier(t, nMod);
+	end
+	local nTotal = 0;
+	for _,tDie in ipairs(t.rRoll.aDice) do
+		nTotal = nTotal + tDie.value;
+	end
+	t.rRoll.sGurpsContest = sId;
+	t.rRoll.nTotal = nTotal + t.rRoll.nMod;
+	return finish(t, t.rRoll, nTotal);
 end
 
 function handleReply(msg)
@@ -526,22 +553,13 @@ function handleReply(msg)
 	if nMod % 1 ~= 0 then
 		return;
 	end
-	_tPending[msg.sId] = nil;
-	if t.sHostPath then
-		closeHostRow(t);
-	end
-	local nTotal = 0;
 	for i = 1, 3 do
 		local n = tonumber(msg.sDice:sub(i, i));
 		t.rRoll.aDice[i] = { type = "d6", result = n, value = n };
-		nTotal = nTotal + n;
 	end
-	if nMod ~= 0 then
-		addReplyModifier(t, nMod);
-	end
-	t.rRoll.sGurpsContest = msg.sId;
-	t.rRoll.nTotal = nTotal + t.rRoll.nMod;
-	finish(t, t.rRoll, nTotal);
+	-- The player's prompt closed with the reply
+	t.sOwner, t.sSheetUser = nil, nil;
+	proceed(msg.sId, acceptReply, msg.sId, nMod);
 end
 
 function takeOver()

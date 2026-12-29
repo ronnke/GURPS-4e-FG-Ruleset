@@ -294,7 +294,7 @@ for _,w in ipairs({ fields, draft }) do
 	controls(w, "unit expiration initsource builder seqtarget duration_label")
 	controls(w, "contestmode contestmode_label contestmod contestmod_label contestcapenabled contestcap contestcap_label")
 	controls(w, "rollkind_label rollmod_label rollmod rolltarget_label rolltarget")
-	controls(w, "rollcap_label rollcapenabled rollcap rollrange_label rollrange")
+	controls(w, "rollcap_label rollcapenabled rollcap rollrange_label rollrange rollshared rollshared_label")
 	w.rollrange.setValue("")
 	for _,c in ipairs({w.rollkind, w.rollchoice, w.contestkind, w.contestchoice}) do
 		c.self, c.window, c.super = c, w, {onClose=noop}
@@ -494,7 +494,22 @@ assert(draft.rolltarget.value == "10" and not group.rollref)
 button_action_rollcap.window, number_action_rollcap.window = draft, draft
 draft.rollcapenabled.setValue(1)
 button_action_rollcap.onValueChanged()
+draft_range.window = draft
+for mode,visible in pairs({table = true, [""] = false}) do
+	draft.rollrange.setValue(mode)
+	draft_range.onValueChanged()
+	assert(draft.rollshared.visible == visible and draft.rollshared_label.visible == visible, "the form can't hold a Contest yet")
+end
 draft.rollrange.setValue("yard")
+draft_range.onValueChanged()
+for kind,visible in pairs({gain = false, contest = false, [""] = true}) do
+	draft.kind.setValue(kind)
+	draft.updateType()
+	assert(draft.rollshared.visible == visible and draft.rollshared_label.visible == visible, kind)
+end
+draft.kind.setValue("")
+draft.updateType()
+draft.rollshared.setValue(1)
 draft.rollcap.setValue(9)
 number_action_rollcap.onValueChanged()
 assert(draft.rolltarget.value == "9" and not group.rollcap and not group.rollcapenabled)
@@ -513,9 +528,44 @@ assert(current.rolllist == "spelllist" and current.rollref == DB.getName(spell) 
 assert(fields.rolltarget.value == "9" and fields.rollmod.value == -2 and fields.rollchoice.getValue() == current.rollref)
 assert(current.rollcapenabled == 1 and current.rollcap == 9 and not current.contestcapenabled)
 assert(current.rollrange == "yard" and fields.rollrange.visible and fields.rollrange_label.visible)
-assert(power.getActionTooltip(current):find("Range: -1/Yard", 1, true))
-current.rollrange = ""
-assert(not power.getActionTooltip(current):find("Range", 1, true))
+assert(power.getActionTooltip(current):find("Range: -1/Yard\rOne roll for all targets", 1, true))
+do
+	-- The checkbox shows only while it can do something, and keeps its value
+	assert(current.rollshared == 1 and fields.rollshared.visible and fields.rollshared_label.visible)
+	local add, changed = DB.addHandler, nil
+	DB.addHandler = function(path, event, fn)
+		if path == list and event == "onChildUpdate" then changed = fn end
+	end
+	fields.onInit()
+	DB.addHandler = add
+	local function check(visible)
+		changed()
+		assert(fields.rollshared.visible == visible and fields.rollshared_label.visible == visible and current.rollshared == 1)
+		assert((power.getActionTooltip(current):find("One roll for all targets", 1, true) ~= nil) == visible)
+	end
+	current.rollrange = ""
+	check(false)
+	assert(not power.getActionTooltip(current):find("Range", 1, true))
+	local contest = {type="contest", contestkind="attribute", expression="HT", steporder=9}
+	table.insert(list, contest)
+	check(true)
+	table.remove(list)
+	check(false)
+	current.rollrange = "yard"
+	check(true)
+	current.condition = "manual"
+	check(false)
+	current.condition, current.type = nil, "gain"
+	changed()
+	assert(not fields.rollshared.visible)
+	current.type = "roll"
+	fields.updateDisplay()
+	assert(fields.rollshared.visible)
+	fields.getDatabaseNode = noop
+	changed()
+	fields.getDatabaseNode = function() return current end
+	current.rollrange, current.rollshared = "", nil
+end
 assert(fields.rollcap.visible and fields.rollcapenabled.visible and not fields.contestcap.visible)
 assert(power.getActionTooltip(current):find("Cap roll 9", 1, true))
 button_action_rollcap.window, number_action_rollcap.window = fields, fields
@@ -564,7 +614,7 @@ do
 	locked = true
 	fields.onLockModeChanged()
 	assert(picker.readonly and fields.rollchoice.readonly and fields.rollmod.readonly)
-	assert(fields.rollcap.readonly and fields.rollcapenabled.readonly and fields.rollrange.readonly)
+	assert(fields.rollcap.readonly and fields.rollcapenabled.readonly and fields.rollrange.readonly and fields.rollshared.readonly)
 	fields.rollcapenabled.setValue(1)
 	button_action_rollcap.onValueChanged()
 	assert(current.rollcapenabled == 0)
@@ -1780,8 +1830,45 @@ do
 		local action = DB.createChild(owner, "combataction")
 		header.self, details.self = header, details
 		controls(header, "title more")
-		controls(details, "rollrange")
+		controls(details, "rollrange rollshared rollshared_label")
 		header.getDatabaseNode = function() return action end
+		details.getDatabaseNode = header.getDatabaseNode
+		action.rollshared = 1
+		details.onInit()
+		local function check(event, visible)
+			watches[action.path .. event]()
+			assert(details.rollshared.visible == visible and details.rollshared_label.visible == visible and action.rollshared == 1, event)
+		end
+		assert(not details.rollshared.visible)
+		for mode,visible in pairs({yard = true, table = true, [""] = false, unknown = false}) do
+			action.rollrange = mode
+			check(".rollrange:onUpdate", visible)
+		end
+		action.rollrange, action.gurpsactions = nil, {{type = "contest", contestkind = "attribute", expression = "HT"}}
+		check(".gurpsactions:onChildAdded", true)
+		assert(aa.getCheckTooltip(a, aa.getOpeningCheck(owner)):find("\rOne roll for all targets", 1, true))
+		action.gurpsactions = {}
+		check(".gurpsactions:onChildDeleted", false)
+		assert(not aa.getCheckTooltip(a, aa.getOpeningCheck(owner)):find("One roll", 1, true))
+		-- A linked row closes on the same event
+		local top = topClass
+		topClass = nil
+		details.rollshared.visible = "closed"
+		watches[action.path .. ".gurpsactions:onChildDeleted"]()
+		assert(details.rollshared.visible == "closed")
+		topClass = top
+		details.onClose()
+		-- A record in a module keeps its module after the field
+		local getPath = DB.getPath
+		DB.getPath = function(node, field)
+			local path = getPath(node, field)
+			return node == action and path .. "@Bestiary" or path
+		end
+		details.onInit()
+		assert(watches[action.path .. ".rollrange@Bestiary:onUpdate"] and watches[action.path .. ".gurpsactions@Bestiary:onChildUpdate"])
+		details.onClose()
+		DB.getPath = getPath
+		assert(not watches[action.path .. ".rollrange:onUpdate"] and not watches[action.path .. ".gurpsactions:onChildUpdate"])
 		header.onInit()
 		assert(header.title.value:find("Fishing", 1, true) and header.title.tooltip == header.title.value and header.more.value == 1)
 		owner.name = "Angling"
@@ -1792,7 +1879,7 @@ do
 		for _,row in ipairs({{false, false, false}, {true, false, true}, {false, true, true}}) do
 			aa.isTrackerAction = function() return row[2] end
 			details.onLockModeChanged(row[1])
-			assert(details.rollrange.readonly == row[3])
+			assert(details.rollrange.readonly == row[3] and details.rollshared.readonly == row[3])
 		end
 		aa.isTrackerAction = isTracker
 		for _,row in ipairs({{action, true}, {group, false}, {npcTraits, false}}) do

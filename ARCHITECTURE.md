@@ -32,6 +32,7 @@ Managers that extend a CoreRPG manager end in `GURPS4e`. Others have plain names
 | Rolls | ActionsManagerGURPS4e, RollableManager, RollPresentationManager, DisabledRollManager | Success rolls, targeting, controls and previews, safe chat output, disabled rolls |
 | | ActionGeneral, ActionAbility, ActionMelee, ActionRanged, ActionDefense, ActionDamage, ActionPool, ActionReaction, ActionInitiative | One roll type each |
 | | RollRangeManager | The Range setting of an ability roll: which combatant to measure to, and the penalty |
+| | SharedRollManager | One roll for all targets: its setting and checkbox, its targets, and the outcome for each of them |
 | Pools | PoolManager | Paying costs and giving gains in priority order, for effects and action steps |
 | Actors | ActorManagerGURPS4e, CombatManagerGURPS4e, TokenManagerGURPS4e | Scores and health, turns and order, tokens |
 | Characters | CharManager, CharAbilityManager, CharTraitManager, CharCombatManager, CharDropManager, CharEncumbranceManagerGURPS4e, ResourceManager | Derived values, points, weapon entries, record drops and resource limits |
@@ -77,6 +78,7 @@ Each action has ordered `gurpsactions` steps with `name`, `type`, `expression`, 
 | `rolllist`, `rollref`, `level`, `rollmod` | A Roll's category, attribute or ability row, fixed level and modifier |
 | `rollcapenabled`, `rollcap` | A Roll's own cap |
 | `rollrange` | A Roll's range modifier: blank for Off, `yard` or `table`. Anything else counts as Off. A linked action keeps the setting of the ability's own roll in its own `rollrange`. |
+| `rollshared` | 1 for one roll for all targets, saved beside `rollrange`. It counts only on an opening roll with Range on or a Contest in the action. |
 | `contestkind`, `contestmode`, `contestmod`, `contestcapenabled`, `contestcap` | A Contest's opposing check, mode, modifier and cap |
 | `duration`, `durationexpr`, `unit`, `expiration`, `initsource` | An Effect's timing. `durationexpr` holds a margin expression. |
 
@@ -106,7 +108,7 @@ Request details and running sequences live in host memory. Reloading drops them,
 3. The roll type's modifier handler applies effects and modifiers. Previews call the same handler with `bPreview`, which spends nothing.
 4. The result handler sends the chat message, applies or submits the result, and then sends notices and follow-up rolls.
 
-A held roll keeps its targets and modifiers, and resumes without running the targeting listeners again.
+A held roll keeps its targets and modifiers, and resumes without running the targeting listeners again. The exception is a roll without targets in `sGurpsRangeTargets`. With Range on or a Contest, it reads the selection again. An ability's own roll and its Combat dice also read Range and the checkbox again. A roll started with Run keeps what it had.
 
 ### Attack to injury
 
@@ -127,6 +129,13 @@ A held roll keeps its targets and modifiers, and resumes without running the tar
 6. Cancelling, failing a held consciousness roll or disabling the opening roll ends that use. Its ID is remembered so late results are ignored.
 
 A Contest, or a roll with Range on, makes one copy of the roll per target. This fixes the selected targets before a consciousness check can hold the roll. `AbilitySequenceManager.splitByTarget` does this for sheet, Combat and tower rolls, and `start` for Run. If the action has steps, each copy is a separate use.
+
+With **One roll for all targets**, one roll and one use cover every target.
+
+1. The roll lists its targets in `sGurpsRangeTargets`, and their range modifiers and caps in `sGurpsRangeMods` and `sGurpsTargetCaps`, in the same order. Only the host fills in the caps.
+2. The result message carries one score without range and `sRangeMods`. The host works out a context for each target in `resolveShared`, using the caps it saved when the use began.
+3. In a Contest, `startSharedContests` starts an ordinary contest for each target, with its own context. Each reports once when it ends, with or without a result. The last one calls `dispatchShared`.
+4. `buildSharedEntries` makes one queue. An effect on Targets gets an entry per matching target, with that target's context. A Self step, Cost, Gain or Damage gets the entries it would have for a single target, because an unpaid Cost cancels the rest of the queue. Self entries use the context from `SharedRollManager.getBest`.
 
 In a Contest, the host prepares the opposing roll with its effects, sends it to whoever must roll and compares the results in `ContestManager.resolve`. If a player passes, the GM rolls the same prepared roll, so effects are never spent twice. `AbilityActionManager.getOpposingCheck` sets `bResistance`, which adds the `resistance` filter word in a Resistance contest. The host also applies the Contest cap, because a player's client may not be able to read the opponent's score.
 
@@ -151,7 +160,7 @@ CoreRPG passes a message to its handler without a verified sender, so every fiel
 
 | Message | Direction and purpose |
 |---|---|
-| `gurpssequencebegin`, `gurpssequence` | Player to host. Starts a sequence and reports the opening result. |
+| `gurpssequencebegin`, `gurpssequence` | Player to host. Starts a sequence and reports the opening result. For one roll for all targets they add `sShared` and `sRangeMods`. |
 | `gurpssequencethrow`, `gurpssequencedice`, `gurpssequencewithdraw` | Follow-up dice request, answer and withdrawal. The answer can also stop the sequence. |
 | `gurpscontestuser`, `injuryrolluser` | Player to host. The player's roll preferences. |
 | `gurpscontestprompt`, `gurpscontestreply` | Contest offer and answer. |
@@ -275,6 +284,10 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 - `sGurpsRangeTargets` holds the combatants a sequence measures to, and `sGurpsTargets` the ones its steps apply to. They differ when every step is on Self.
 - `bGurpsOpening` marks an ability's own roll, so that a hotkey reads its Range setting again. A Roll step names the same ability in `sAbilityNode`, but keeps its own setting.
 - An ability roll at a selected target has no `rTarget`. Range and `REACH` use the target from `RollRangeManager.getTarget`, and other effects still see none. The same goes for rolls split by target, except in two cases: a roll dropped on a combatant keeps it, and `ActionAbility.modRoll` fills in the opponent of a Contest opening. Each split roll carries its target in `sGurpsRangeTargets`, and a roll that has this field is never split again.
+- `bGurpsShared` is the setting. `SharedRollManager.isShared` also needs several targets, so use it to decide how a roll works. `RollRangeManager.getTarget` returns nothing for a shared roll.
+- `StringManager.split` drops empty entries. A list that pairs with `sGurpsRangeTargets` needs a value for every target, also for one that has left.
+- A contest leaves `_tPending` in ActionContest only through `proceed`, which reports its end once. A contest that ends any other way leaves a shared roll waiting forever.
+- `onCombatantDeleted` forgets the combatant before it ends their contest, because that can start the steps of a shared roll.
 - The tower receives split rolls one at a time. `sGurpsSplit` tells the host that they are one action, so that they wait for the same consciousness check.
 - A suppressed roll never reports completion. Remove it from the step's targets first.
 - CoreRPG advances the queue on any completion while its tracking list is empty, so one completion is tracked against the caster.

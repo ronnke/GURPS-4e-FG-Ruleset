@@ -41,7 +41,9 @@ function modRoll(rSource, rTarget, rRoll)
 		rRoll.bGurpsSheetRoll = nil;
 		AbilitySequenceManager.prepareSheetRoll(rSource, rTarget, rRoll);
 	end
-	if rRoll.bGurpsContestOpening and rRoll.sGurpsTargets then
+	if SharedRollManager.isShared(rRoll) then
+		rRoll.bSecret = rRoll.bSecret or SharedRollManager.hasHiddenTarget(rRoll) or nil;
+	elseif rRoll.bGurpsContestOpening and rRoll.sGurpsTargets then
 		rTarget = ActorManager.resolveActor(rRoll.sGurpsTargets) or rTarget;
 	end
 	local rRangeTarget = RollRangeManager.getTarget(rSource, rTarget, rRoll);
@@ -91,7 +93,12 @@ function applyEffects(rSource, rTarget, rRoll, rRangeTarget)
 		table.insert(tDescriptors, "resistance");
 	end
 
-	local nRangePenalty, tReachUses = RollRangeManager.getPenalty(rSource, rRangeTarget, rRoll, tDescriptors);
+	local nRangePenalty, tReachUses = 0, nil;
+	if SharedRollManager.isShared(rRoll) then
+		rRoll.sGurpsRangeMods, tReachUses = RollRangeManager.getSharedPenalties(rSource, rRoll, tDescriptors);
+	else
+		nRangePenalty, tReachUses = RollRangeManager.getPenalty(rSource, rRangeTarget, rRoll, tDescriptors);
+	end
 	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors, nil, tReachUses, rRangeTarget);
 	RollRangeManager.applyPenalty(rRoll, nRangePenalty);
 end
@@ -106,8 +113,14 @@ end
 local function outputAbilityMessage(rSource, rTarget, rRoll)
 	local rMessage, nTotal, nTarget = ActionsManagerGURPS4e.createSuccessMessage(rSource, rTarget, rRoll, rRoll.sTargetDesc or "");
 	-- The opponent, or the combatant the range was measured to, may have been hidden while the dice were rolling
-	if (rRoll.bGurpsContestOpening and CombatManager.isCTHidden(rRoll.sGurpsTargets))
-			or (rRoll.sGurpsRangeTarget and CombatManager.isCTHidden(rRoll.sGurpsRangeTarget)) then
+	local bHidden;
+	if SharedRollManager.isShared(rRoll) then
+		bHidden = SharedRollManager.hasHiddenTarget(rRoll);
+	else
+		bHidden = (rRoll.bGurpsContestOpening and CombatManager.isCTHidden(rRoll.sGurpsTargets))
+			or (rRoll.sGurpsRangeTarget and CombatManager.isCTHidden(rRoll.sGurpsRangeTarget));
+	end
+	if bHidden then
 		rMessage.secret = true;
 	end
 	if rRoll.sGurpsOpponent then

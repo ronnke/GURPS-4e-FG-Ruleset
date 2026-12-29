@@ -1529,6 +1529,68 @@ case("with one roll per target, each spends its own REACH use and a One Roll eff
 	assert(first.nMod == -10 and second.nMod == -4)
 end)
 
+case("one roll for all targets applies REACH to each of them and spends it once", function()
+	local function place(near)
+		reset()
+		hero["traits.reach"] = nil
+		placeTokens({actor=hero, x=0, space=1}, {actor=foe, x=near or 10, space=1}, {actor=other, x=6, space=1})
+	end
+	local function cast(preview, paths)
+		local roll = rangeRoll("yard")
+		roll.bGurpsShared, roll.sGurpsRangeTargets, roll.bPreview = true, paths or "foe|other", preview
+		ActionAbility.modRoll(hero, nil, roll)
+		assert(roll.nMod == 0 and not roll.sDesc:find("Range", 1, true))
+		return roll
+	end
+	-- Each range penalty with the effect, then what the roll costs
+	for _,row in ipairs({
+		{10, "Staff; REACH(spell): +2; COST: 1 fp on use", "-8|-4", 1}, {2, "Staff; REACH(spell): +2; COST: 1 fp on use", "0|-4", 1},
+		{10, "Staff; REACH(melee): +2; COST: 1 fp on use", "-10|-6", 0}, {10, "IFT: FACTION(foe); REACH: +2; COST: 1 fp on use", "-10|-6", 0},
+		{10, "REACH: +2; COST: 1 fp on use", "-10|-6", 0, {targets={{noderef="foe"}}}}, {10, "REACH: +2; COST: 1 fp on use", "-10|-6", 0, {targets={{noderef="foe"}, {noderef="other"}}}},
+	}) do
+		place(row[1])
+		foe.friendfoe, other.friendfoe = "foe", "foe"
+		put(hero, row[2], row[5])
+		assert(cast(true).sGurpsRangeMods == row[3])
+		local roll = cast()
+		assert(roll.sGurpsRangeMods == row[3], row[2] .. ": " .. roll.sGurpsRangeMods)
+		ActionsManagerGURPS4e.commitRollUses(roll)
+		check("HP 12 FP " .. 10 - row[4])
+	end
+
+	-- One target left is still a shared roll
+	place()
+	put(hero, "Staff; REACH(spell): +2")
+	put(hero, "Vow; COST(spell): 1 fp on use", {targets={{noderef="foe"}}})
+	local resolve = ActorManager.resolveActor
+	ActorManager.resolveActor = function(v) return v ~= "gone" and resolve(v) or nil end
+	local left = cast(false, "foe|gone")
+	ActorManager.resolveActor = resolve
+	assert(left.sGurpsRangeMods == "-8|0")
+	ActionsManagerGURPS4e.commitRollUses(left)
+	check("HP 12 FP 10")
+
+	-- The caster needs no range, and one target that the effect helps is enough to use it
+	place(2)
+	put(hero, "Staff; REACH(spell): +2; COST: 1 fp on use")
+	local mixed = cast(false, "other|foe|hero")
+	assert(mixed.sGurpsRangeMods == "-4|0|0", mixed.sGurpsRangeMods)
+	ActionsManagerGURPS4e.commitRollUses(mixed)
+	check("HP 12 FP 9")
+
+	-- A One Roll effect helps every target, once, and only a roll that lands spends it
+	place()
+	put(hero, "Staff; REACH(spell): +2; COST: 1 fp on use", {apply="roll"})
+	local held = cast()
+	assert(held.sGurpsRangeMods == "-8|-4" and cast().sGurpsRangeMods == "-10|-6", "a second roll in the air shared the effect")
+	ActionsManagerGURPS4e.discardRollUses(held.sGurpsEffectUse)
+	assert(#hero.effects == 1)
+	held = cast()
+	ActionsManagerGURPS4e.commitRollUses(held)
+	assert(held.sGurpsRangeMods == "-8|-4" and #hero.effects == 0)
+	check("HP 12 FP 9")
+end)
+
 case("the Reach tooltip gives the Reach after effects and leaves the field alone", function()
 	reset()
 	local tooltip

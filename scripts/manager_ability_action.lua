@@ -72,6 +72,13 @@ function bindStepHandlers(sPath, fnBind, fnOnChanged)
 	fnBind(sPath, "onChildDeleted", fnOnChanged);
 end
 
+-- Everything the settings of the opening roll depend on
+function bindOpeningHandlers(sSteps, sRange, fnBind, fnOnChanged)
+	AbilityActionManager.bindStepHandlers(sSteps, fnBind, fnOnChanged);
+	fnBind(sRange, "onAdd", fnOnChanged);
+	fnBind(sRange, "onUpdate", fnOnChanged);
+end
+
 local function hasSheetContent(w)
 	if w.idetails then
 		local node = w.getDatabaseNode();
@@ -305,7 +312,7 @@ function getOpeningCheck(nodeAbility)
 	local rRoll = AbilityActionManager.getCheck(nodeAbility);
 	if rRoll then
 		rRoll.bGurpsOpening = true;
-		rRoll.sGurpsRange = RollRangeManager.getOpeningMode(nodeAbility);
+		SharedRollManager.readOpening(rRoll, nodeAbility);
 	end
 	return rRoll;
 end
@@ -521,6 +528,11 @@ local function resolveCheck(nodeAction, rActor, sName, sText)
 		rRoll.nMod = (rRoll.nMod or 0) + DB.getValue(nodeAction, "rollmod", 0);
 		rRoll.nGurpsRollCap = AbilityActionManager.getRollCap(nodeAction);
 		rRoll.sGurpsRange = RollRangeManager.getMode(nodeAction);
+		if DB.getValue(nodeAction, "rollshared", 0) == 1 then
+			-- A step keeps the setting when it is no longer the opening roll
+			local node = DB.getChild(nodeAction, "...");
+			rRoll.bGurpsShared = AbilityActionManager.getOpeningStep(node) == nodeAction and SharedRollManager.isEnabled(node) or nil;
+		end
 		return rRoll;
 	end
 	if sLookup or sList ~= "" or sRef ~= "" then

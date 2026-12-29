@@ -1052,6 +1052,8 @@
 	<string name="gurps_action_range_table">Speed/Range Table</string>
 	<string name="gurps_action_range_off_hint">No range penalty.</string>
 	<string name="gurps_action_range_yard_hint">-1 for each yard to the target beyond the character's Reach. REACH effects count.</string>
+	<string name="gurps_action_shared">One roll for all targets</string>
+	<string name="gurps_action_shared_hint">Compares one roll with a separate score for each target. Unchecked, each target gets its own roll.</string>
 	<string name="gurps_action_range_table_hint">The range penalty of a ranged attack at the same target.</string>
 	<string name="gurps_action_roll_only">Roll this ability only.</string>
 	<string name="gurps_action_show_steps">Show or hide action steps</string>
