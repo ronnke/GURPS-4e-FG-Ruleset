@@ -366,6 +366,8 @@ local function updateSavedRoll(rRoll)
 		ActionsManagerGURPS4e.updateAttackRoll(rRoll);
 	elseif rRoll.sType == "damage" then
 		ActionDamage.updateOldRoll(rRoll);
+	elseif rRoll.bGurpsSheetRoll or rRoll.bGurpsOpening then
+		rRoll.sGurpsRange = RollRangeManager.getOpeningMode(DB.findNode(rRoll.sAbilityNode or ""));
 	end
 end
 
@@ -596,8 +598,9 @@ function commitRollUses(rRoll)
 	ActionsManagerGURPS4e.finishRollUses(rRoll, true);
 end
 
-function getRollAmounts(rSource, rTarget, rRoll, tSourceTags, tDescriptors, tTargetTags)
-	local tQuery = { tUses = {}, bIgnoreExpire = rRoll.bPreview };
+-- tUses holds effects that the roll already uses, against rUseTarget if the roll has no target of its own
+function getRollAmounts(rSource, rTarget, rRoll, tSourceTags, tDescriptors, tTargetTags, tUses, rUseTarget)
+	local tQuery = { tUses = tUses or {}, bIgnoreExpire = rRoll.bPreview };
 	local tAmounts = nil;
 	local function addAmounts(rActor, tTags, rOther)
 		for _,sTag in ipairs(rActor and tTags or {}) do
@@ -607,10 +610,11 @@ function getRollAmounts(rSource, rTarget, rRoll, tSourceTags, tDescriptors, tTar
 	addAmounts(rSource, tSourceTags, rTarget);
 	addAmounts(rTarget, tTargetTags, rSource);
 	if not tQuery.bIgnoreExpire and not (tAmounts and tAmounts.bDisabled) then
-		local tCharges = EffectOngoingManager.getRollCharges(rSource, rTarget, tQuery.tUses, tDescriptors,
+		local rOther = rTarget or (tUses and rUseTarget);
+		local tCharges = EffectOngoingManager.getRollCharges(rSource, rOther, tQuery.tUses, tDescriptors,
 			StringManager.contains(tSourceTags, EffectManagerGURPS4e.TAG_CHECK));
 		if next(tQuery.tUses) or #tCharges > 0 then
-			prepareRollUses(rRoll, rSource, rTarget, tQuery.tUses, tCharges);
+			prepareRollUses(rRoll, rSource, rOther, tQuery.tUses, tCharges);
 		end
 	end
 	return tAmounts or EffectQueryManagerGURPS4e.getEffectAmounts(nil, "", tDescriptors);
@@ -660,8 +664,8 @@ local function addModifierNote(rRoll, nAdd, nCount)
 	end
 end
 
-function applyEffectModifiers(rSource, rTarget, rRoll, tSourceTags, tDescriptors, tTargetTags)
-	local tAmounts = ActionsManagerGURPS4e.getRollAmounts(rSource, rTarget, rRoll, tSourceTags, tDescriptors, tTargetTags);
+function applyEffectModifiers(rSource, rTarget, rRoll, tSourceTags, tDescriptors, tTargetTags, tUses, rUseTarget)
+	local tAmounts = ActionsManagerGURPS4e.getRollAmounts(rSource, rTarget, rRoll, tSourceTags, tDescriptors, tTargetTags, tUses, rUseTarget);
 	if tAmounts.nCount <= 0 then
 		return;
 	end

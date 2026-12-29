@@ -49,8 +49,8 @@ local function getTagKeywords()
 	end
 	local tDamageTypes = DataCommon.aDamageTypeData;
 	local tLocations = DataCommon.aHitLocationData;
-	local tRollWords = joinLists(ATTRIBUTE_WORDS, { "attribute", "skill", "ability", "tech", "spell", "power", "other" },
-			ATTACK_WORDS, DEFENSE_WORDS, { "stun" }, RESIST_WORDS);
+	local tAbilityWords = joinLists(ATTRIBUTE_WORDS, { "attribute", "skill", "ability", "tech", "spell", "power", "other" });
+	local tRollWords = joinLists(tAbilityWords, ATTACK_WORDS, DEFENSE_WORDS, { "stun" }, RESIST_WORDS);
 	_tTagKeywords = {
 		["CHECK"] = joinLists(tRollWords, HURT_WORDS),
 		["SKILL"] = joinLists({ "skill", "ability" }, ATTRIBUTE_WORDS),
@@ -60,6 +60,7 @@ local function getTagKeywords()
 		["ATK"] = ATTACK_WORDS, ["@ATK"] = ATTACK_WORDS,
 		["DEF"] = DEFENSE_WORDS, ["@DEF"] = DEFENSE_WORDS,
 		["REACT"] = { "reaction" }, ["INIT"] = { "initiative" }, ["MOVE"] = { "move" },
+		["REACH"] = joinLists({ "melee" }, tAbilityWords),
 		["DMG"] = joinLists({ "damage", "melee", "ranged" }, tDamageTypes),
 		["IMMUNE"] = joinLists(tDamageTypes, INJURY_ROLL_WORDS, { "unconscious", "dead", "shock", "stunned" }),
 		["COST"] = tRollWords, ["GAIN"] = tRollWords, ["TAKEDMG"] = tRollWords,

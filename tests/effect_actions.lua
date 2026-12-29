@@ -1280,3 +1280,181 @@ case("range between heights uses the straight distance, and range penalties foll
 	foe.hidden, Session.IsHost = true, false
 	assert(pointer("arrow", 0, 5) == "5yd (-2)")
 end)
+
+--
+-- Range on ability rolls
+--
+
+local function rangeRoll(mode, kind, name)
+	local roll = ActionAbility.getRoll(kind or "SPELL", name or "Hypnotism", 14)
+	roll.sGurpsRange = mode
+	return roll
+end
+local function modify(roll, target)
+	ActionAbility.modRoll(hero, target, roll)
+	return roll.nMod
+end
+local function placeFoe(yards, height)
+	reset()
+	hero["traits.reach"] = nil
+	ModifierStack = {getTargeting = function() return false end}
+	return placeTokens({actor=hero, x=0, space=1}, {actor=foe, x=yards, space=1, height=height})
+end
+
+case("Range reads the distance as -1 for each yard beyond Reach or from the Speed/Range Table", function()
+	-- yards, then the penalty for each setting (B239, B550)
+	for _,row in ipairs({{0, 0, 0}, {1, -1, 0}, {2, -2, 0}, {2.5, -3, -1}, {3, -3, -1}, {10, -10, -4}, {30, -30, -7}}) do
+		for i,mode in ipairs({"yard", "table"}) do
+			placeFoe(row[1])
+			for _,option in ipairs({"on", "off"}) do
+				OptionsManager.getOption = function() return option end
+				assert(modify(rangeRoll(mode), foe) == row[i + 1], string.format("%s at %s yards", mode, row[1]))
+			end
+			assert(modify(rangeRoll(""), foe) == 0 and modify(rangeRoll("hex"), foe) == 0 and modify(rangeRoll(mode), hero) == 0)
+			assert(modify(rangeRoll(mode), other) == 0, "a combatant without a token has a range")
+			assert(modify(rangeRoll(mode)) == 0)
+		end
+	end
+	placeFoe(10)
+	for reach,penalty in pairs({[""] = -10, C = -10, ["C, 1"] = -9, ["1, 2"] = -8, ["2*"] = -8, ["1-4"] = -6, ["10"] = 0, ["12"] = 0, ["9"] = -1}) do
+		hero["traits.reach"] = reach
+		assert(modify(rangeRoll("yard"), foe) == penalty, "Reach " .. reach)
+		assert(modify(rangeRoll("table"), foe) == -4, "the table ignores Reach " .. reach)
+	end
+	hero["traits.reach"] = nil
+	assert(ActionRanged.getYardsBetween(hero, foe) == 10)
+	local getYardsBetween = ActionRanged.getYardsBetween
+	ActionRanged.getYardsBetween = function() return 3.0000001, 3 end
+	assert(modify(rangeRoll("yard"), foe) == -3)
+	ActionRanged.getYardsBetween = getYardsBetween
+
+	-- Straight distance for -1/Yard, effective range for the table (B407)
+	placeFoe(6, 44)
+	assert(modify(rangeRoll("yard"), foe) == -45 and modify(rangeRoll("table"), foe) == -8)
+	placeFoe(6, -44)
+	assert(modify(rangeRoll("yard"), foe) == -45 and modify(rangeRoll("table"), foe) == -1)
+
+	placeFoe(9)
+	for units,expected in pairs({yd = {-9, -4}, [""] = {-9, -4}, ft = {-3, -1}, m = {-10, -4}, ly = {0, 0}}) do
+		Image.getDistanceSuffix = function() return units end
+		assert(modify(rangeRoll("yard"), foe) == expected[1] and modify(rangeRoll("table"), foe) == expected[2], units)
+	end
+	Image.getDistanceSuffix, hero["traits.reach"] = function() return "ft" end, "1"
+	assert(modify(rangeRoll("yard"), foe) == -2, "Reach is in yards, not in the units of the map")
+	hero["traits.reach"] = nil
+	Image.getDistanceSuffix = function() return "yd" end
+	local getToken = ActorManager.getToken
+	ActorManager.getToken = function(actor)
+		local token = getToken(actor)
+		if actor == foe then token.getContainerNode = function() return "another map" end end
+		return token
+	end
+	assert(modify(rangeRoll("yard"), foe) == 0 and modify(rangeRoll("table"), foe) == 0)
+end)
+
+case("Range leaves relative skill rolls, opposing rolls and disabled rolls alone", function()
+	placeFoe(5)
+	local relative = ActionAbility.getRoll("RELATIVE SKILL", "Traps [IQ+1]", 12)
+	assert(modify(relative, foe) == 0)
+	local opposing = rangeRoll("yard")
+	opposing.sGurpsContest = "contest"
+	assert(modify(opposing, foe) == 0)
+	put(hero, "SPELL: disabled; REACH: +1; COST: 1 fp on use")
+	local roll = rangeRoll("yard")
+	assert(modify(roll, foe) == 0 and roll.bDisabled and not roll.sGurpsEffectUse)
+end)
+
+case("REACH changes the reach that -1/Yard starts from", function()
+	for _,row in ipairs({
+		-- effect, Reach on the sheet, then the penalty of a spell, of Hypnotism as a skill and of a skill named Staff
+		{"Staff; REACH(spell): +2", "C", -8, -10, -10}, {"REACH: +2", "C", -8, -8, -8}, {'REACH("Hypnotism"): +2', "C", -8, -8, -10},
+		{'REACH(spell,"Staff"): +2', "C", -8, -10, -8}, {"REACH: +2; REACH(spell): +1", "C, 1", -6, -7, -7}, {"REACH: x2", "1-4", -2, -2, -2},
+		{"REACH: /2", "1-4", -8, -8, -8}, {"REACH: =3", "1-4", -7, -7, -7}, {"REACH: -9", "1-4", -10, -10, -10}, {"REACH(melee): +2", "C", -10, -10, -10},
+		{"REACH: +2 IF Prone", "C", -10, -10, -10}, {"REACH: +2 IF !Prone", "C", -8, -8, -8}, {"REACH: +12", "C", 0, 0, 0},
+	}) do
+		placeFoe(10)
+		put(hero, row[1])
+		hero["traits.reach"] = row[2]
+		local got = {modify(rangeRoll("yard"), foe), modify(rangeRoll("yard", "SKILL"), foe), modify(rangeRoll("yard", "SKILL", "Staff"), foe)}
+		for i = 1, 3 do assert(got[i] == row[i + 2], string.format("%s, roll %d: %d", row[1], i, got[i])) end
+		assert(modify(rangeRoll("table"), foe) == -4)
+	end
+	placeFoe(10)
+	put(hero, "REACH: +2", {targets={{noderef="other"}}})
+	assert(modify(rangeRoll("yard"), foe) == -10)
+	hero.effects = {}
+	put(hero, "REACH: +2", {targets={{noderef="foe"}}})
+	assert(modify(rangeRoll("yard"), foe) == -8)
+	hero.effects[1].isactive = 0
+	assert(modify(rangeRoll("yard"), foe) == -10)
+	hero["traits.reach"] = nil
+end)
+
+case("a roll spends REACH only when it changes the range penalty", function()
+	local function cast(mode, kind, preview)
+		local roll = rangeRoll(mode, kind)
+		roll.bPreview = preview
+		modify(roll, foe)
+		return roll
+	end
+	placeFoe(10)
+	put(hero, "Staff; REACH(spell): +2; COST: 1 fp on use", {apply="roll"})
+	assert(cast("yard", "SPELL", true).nMod == -8)
+	for _,row in ipairs({{"table", "SPELL"}, {"", "SPELL"}, {"yard", "SKILL"}}) do
+		ActionsManagerGURPS4e.commitRollUses(cast(unpack(row)))
+	end
+	hero["traits.reach"] = "10"
+	ActionsManagerGURPS4e.commitRollUses(cast("yard"))
+	hero["traits.reach"] = nil
+	local held = cast("yard")
+	assert(held.nMod == -8 and cast("yard").nMod == -10, "a second roll in the air shared the effect")
+	ActionsManagerGURPS4e.discardRollUses(held.sGurpsEffectUse)
+	check("HP 12 FP 10")
+	assert(#hero.effects == 1)
+	held = cast("yard")
+	ActionsManagerGURPS4e.commitRollUses(held)
+	assert(held.nMod == -8 and #hero.effects == 0)
+	check("HP 12 FP 9")
+
+	-- A selected combatant counts for the effect's costs as one the roll is dropped on does
+	for _,row in ipairs({{"A; IFT: FACTION(foe); REACH: +2; COST: 1 fp on use"}, {"A; REACH: +2; COST(spell): 1 fp on use", {targets={{noderef="foe"}}}}}) do
+		placeFoe(10)
+		foe.friendfoe = "foe"
+		ModifierStack = {getTargeting = function() return true end}
+		TargetingManager = {getFullTargets = function() return {foe} end}
+		put(hero, row[1], row[2])
+		held = rangeRoll("")
+		ActionAbility.modRoll(hero, nil, held)
+		assert(not held.sGurpsEffectUse, "an effect for one target was used without Range")
+		held = rangeRoll("yard")
+		ActionAbility.modRoll(hero, nil, held)
+		assert(held.nMod == -8, row[1])
+		ActionsManagerGURPS4e.commitRollUses(held)
+		check("HP 12 FP 9")
+	end
+
+	-- One effect that changes the score and the reach is one use
+	placeFoe(10)
+	put(hero, "Focus; SPELL: +1; REACH: +2; COST: 1 fp on use")
+	held = cast("yard")
+	assert(held.nMod == -7)
+	ActionsManagerGURPS4e.commitRollUses(held)
+	check("HP 12 FP 9")
+end)
+
+case("the Reach tooltip gives the Reach after effects and leaves the field alone", function()
+	reset()
+	local tooltip
+	field_reach.window = {getDatabaseNode = function() return hero end}
+	field_reach.setTooltipText = function(text) tooltip = text end
+	ActorManagerGURPS4e.resolveActor = function(v) return v end
+	Interface.getString = function(key) return key == "gurps_tooltip_reach" and "%s" or key end
+	for _,row in ipairs({{"C, 1", nil, "1"}, {"C, 1", "REACH: +2", "3"}, {"C", "REACH(spell): +2", "C"}, {"C", "REACH(melee): +1", "1"}, {"1", "REACH: -1", "C"}}) do
+		hero.effects = {}
+		if row[2] then put(hero, row[2], {apply="roll"}) end
+		hero["traits.reach"] = row[1]
+		field_reach.onHover(true)
+		assert(tooltip == row[3] and hero["traits.reach"] == row[1] and #hero.effects == (row[2] and 1 or 0), tooltip)
+	end
+	hero["traits.reach"] = nil
+end)

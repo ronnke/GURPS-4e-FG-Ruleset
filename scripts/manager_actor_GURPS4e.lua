@@ -155,7 +155,7 @@ function getFatigue(rActor)
 end
 
 --
--- Effects on Move and defenses
+-- Effects on Move, defenses and Reach
 --
 
 local function isRefreshNeeded(nodeField)
@@ -179,6 +179,7 @@ end
 function refreshEffects(nodeCT)
 	ActorManagerGURPS4e.updateEffectMove(nodeCT);
 	ActorManagerGURPS4e.updateEffectDefenses(nodeCT);
+	ActorManagerGURPS4e.updateEffectReach(nodeCT);
 end
 
 local function refreshDependentValues(rActor, tScores, bConditions)
@@ -186,12 +187,15 @@ local function refreshDependentValues(rActor, tScores, bConditions)
 	if not nodeCT then
 		return;
 	end
-	local bMove, bDefenses = EffectQueryManagerGURPS4e.getDependentValues(rActor, tScores, bConditions);
+	local bMove, bDefenses, bReach = EffectQueryManagerGURPS4e.getDependentValues(rActor, tScores, bConditions);
 	if bMove then
 		ActorManagerGURPS4e.updateEffectMove(nodeCT);
 	end
 	if bDefenses then
 		ActorManagerGURPS4e.updateEffectDefenses(nodeCT);
+	end
+	if bReach then
+		ActorManagerGURPS4e.updateEffectReach(nodeCT);
 	end
 end
 
@@ -262,6 +266,17 @@ function updateEffectMove(nodeCT)
 	applyEffectMove(nodeCT, "attributes.move", "0", function(sBase)
 		return EffectQueryManagerGURPS4e.getEffectMove(rActor, string.match(sBase, "%d+") or "0");
 	end);
+end
+
+-- The circle around a token shows the Reach after effects
+function updateEffectReach(nodeCT)
+	if not Session.IsHost then
+		return;
+	end
+	local _, nReach = ActorCommonManager.getSpaceReach(nodeCT);
+	if DB.getValue(nodeCT, "reach", 0) ~= nReach then
+		ActorCommonManager.onSizeChanged(nodeCT);
+	end
 end
 
 function getBaseDefense(nodeCT, sDefense, rActor)

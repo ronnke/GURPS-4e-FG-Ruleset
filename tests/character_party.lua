@@ -205,7 +205,12 @@ ps.rollParty("per", true)
 assert(#checks == 2 and checks[1].bSecret and checks[2].bSecret)
 assert(checks[1].nMod == 5 and checks[2].nMod == 3)
 assert(not ModifierManager.isLocked() and ModifierStack.getSum() == 0)
+DB.createChild(skill, "combataction").rollrange = "yard"
+assert(aa.getOpeningCheck(skill).sGurpsRange == "yard")
 ps.rollParty("STEALTH", false)
+nodes[skill.path .. ".combataction"] = nil
+table.remove(skill)
+assert(not checks[3].sGurpsRange, "a party check took the range setting of the skill")
 assert(#checks == 3 and not checks[3].bSecret and checks[3].sAbilityNode == skill.path)
 ability(a, "skilllist", "Stealth", 12)
 assert(ps.getPreview(a, "Stealth") == "gurps_party_ambiguous")
@@ -240,6 +245,7 @@ assert(#checks == 5 and checks[5].nMod == 2, "held party check lost its original
 assert(ModifierStack.getSum() == 5, "held party check spent a later modifier")
 print("PASS deferred party member keeps the shared modifier")
 
+TargetingManager = {getFullTargets = function() return {} end}
 local locked = false
 local topClass = "charsheet"
 WindowManager = {
@@ -288,7 +294,8 @@ for _,w in ipairs({ fields, draft }) do
 	controls(w, "unit expiration initsource builder seqtarget duration_label")
 	controls(w, "contestmode contestmode_label contestmod contestmod_label contestcapenabled contestcap contestcap_label")
 	controls(w, "rollkind_label rollmod_label rollmod rolltarget_label rolltarget")
-	controls(w, "rollcap_label rollcapenabled rollcap")
+	controls(w, "rollcap_label rollcapenabled rollcap rollrange_label rollrange")
+	w.rollrange.setValue("")
 	for _,c in ipairs({w.rollkind, w.rollchoice, w.contestkind, w.contestchoice}) do
 		c.self, c.window, c.super = c, w, {onClose=noop}
 		c.refreshDisplay = function()
@@ -487,6 +494,7 @@ assert(draft.rolltarget.value == "10" and not group.rollref)
 button_action_rollcap.window, number_action_rollcap.window = draft, draft
 draft.rollcapenabled.setValue(1)
 button_action_rollcap.onValueChanged()
+draft.rollrange.setValue("yard")
 draft.rollcap.setValue(9)
 number_action_rollcap.onValueChanged()
 assert(draft.rolltarget.value == "9" and not group.rollcap and not group.rollcapenabled)
@@ -504,6 +512,10 @@ assert(not fields.recipient_label.visible and not fields.expression.visible)
 assert(current.rolllist == "spelllist" and current.rollref == DB.getName(spell) and current.rollmod == -2)
 assert(fields.rolltarget.value == "9" and fields.rollmod.value == -2 and fields.rollchoice.getValue() == current.rollref)
 assert(current.rollcapenabled == 1 and current.rollcap == 9 and not current.contestcapenabled)
+assert(current.rollrange == "yard" and fields.rollrange.visible and fields.rollrange_label.visible)
+assert(power.getActionTooltip(current):find("Range: -1/Yard", 1, true))
+current.rollrange = ""
+assert(not power.getActionTooltip(current):find("Range", 1, true))
 assert(fields.rollcap.visible and fields.rollcapenabled.visible and not fields.contestcap.visible)
 assert(power.getActionTooltip(current):find("Cap roll 9", 1, true))
 button_action_rollcap.window, number_action_rollcap.window = fields, fields
@@ -552,7 +564,7 @@ do
 	locked = true
 	fields.onLockModeChanged()
 	assert(picker.readonly and fields.rollchoice.readonly and fields.rollmod.readonly)
-	assert(fields.rollcap.readonly and fields.rollcapenabled.readonly)
+	assert(fields.rollcap.readonly and fields.rollcapenabled.readonly and fields.rollrange.readonly)
 	fields.rollcapenabled.setValue(1)
 	button_action_rollcap.onValueChanged()
 	assert(current.rollcapenabled == 0)
@@ -1494,9 +1506,8 @@ do
 	row.onClose()
 	assert(not watches[prefix .. "onChildUpdate"])
 	print("PASS linked Combat Run counts the automatic opener and any configured non-manual step")
-	editor.label_steps = control()
 	editor.onInit()
-	assert(editor.showincombat.visible and not editor.run.visible and editor.label_steps.getValue() == "Steps after roll")
+	assert(editor.showincombat.visible and not editor.run.visible)
 	editor.onLockModeChanged(true)
 	assert(not editor.toolbar.visible and not editor.showincombat.visible)
 	editor.onLockModeChanged(false)
@@ -1676,7 +1687,7 @@ do
 		if owner == npc then w.traits_label = control() end
 		local icons, panel = sheet_icons, w.actioneditor
 		icons.self = icons
-		controls(icons, "run icons")
+		controls(icons, "run icons opening opening_range")
 		local left, filtered, bindings = nil, 0, 0
 		icons.icons.setAnchor = function(_, _, _, _, n) left = n end
 		icons.icons.applyFilter = function() filtered = filtered + 1 end
@@ -1702,14 +1713,37 @@ do
 			return
 		end
 		assert(panel.visible and value == 1 and panel.subwindow == icons)
-		assert(icons.run.visible == isTrait and left == (isTrait and 25 or 0))
+		assert(icons.run.visible == isTrait and icons.opening.visible == not isTrait and left == 25)
+		assert(not icons.opening_range.visible)
+		if not isTrait then
+			icons.opening_range.setAnchoredWidth = function(n) icons.opening_range.width = n end
+			for mode,offset in pairs({yard=80, table=150}) do
+				action.rollrange = mode
+				watches[action.path .. ".rollrange:onUpdate"]()
+				assert(icons.opening_range.visible and icons.opening_range.value == RollRangeManager.getModeLabel(mode) and left == offset)
+				assert(26 + icons.opening_range.width < offset, "the setting reaches under the step icons")
+			end
+			-- Range is something to show even without steps
+			local steps = action.gurpsactions
+			action.gurpsactions = {}
+			assert(aa.updateSheetActions(w, true) and panel.visible and value == 1)
+			action.rollrange = "unknown"
+			watches[action.path .. ".rollrange:onUpdate"]()
+			assert(not icons.opening_range.visible and left == 25)
+			action.rollrange = nil
+			assert(not aa.hasSheetSettings(action))
+			action.gurpsactions = steps
+			watches[action.path .. ".rollrange:onUpdate"]()
+		end
+		filtered = 0
+
 		local original = action.gurpsactions
 		local blank, manual = {type="gain", expression=" "}, {type="gain", expression="1 HP", condition="manual"}
 		action.gurpsactions = {blank, manual}
 		assert(not configured_steps.onFilter(windowFor(blank)))
 		assert(configured_steps.onFilter(windowFor(manual)))
 		watches[action.path .. ".gurpsactions:onChildUpdate"]()
-		assert(left == 0 and not icons.run.visible and filtered == 2)
+		assert(left == (isTrait and 0 or 25) and not icons.run.visible and filtered == 1)
 		arrow.setValue(0)
 		action.gurpsactions = original
 		watches[action.path .. ".gurpsactions:onChildUpdate"]()
@@ -1740,6 +1774,35 @@ do
 	checkDropdown(trick, npcAbility, false)
 	checkDropdown(npc, npcTraits, true)
 	checkDropdown(DB.createChild(traitList), nil, false)
+	do
+		local header, details, isTracker = combat_action_opening, opening_details, aa.isTrackerAction
+		local owner = ability(a, "skilllist", "Fishing", 12)
+		local action = DB.createChild(owner, "combataction")
+		header.self, details.self = header, details
+		controls(header, "title more")
+		controls(details, "rollrange")
+		header.getDatabaseNode = function() return action end
+		header.onInit()
+		assert(header.title.value:find("Fishing", 1, true) and header.title.tooltip == header.title.value and header.more.value == 1)
+		owner.name = "Angling"
+		watches[owner.path .. ".name:onUpdate"]()
+		assert(header.title.value:find("Angling", 1, true))
+		header.onClose()
+		assert(not watches[owner.path .. ".name:onUpdate"])
+		for _,row in ipairs({{false, false, false}, {true, false, true}, {false, true, true}}) do
+			aa.isTrackerAction = function() return row[2] end
+			details.onLockModeChanged(row[1])
+			assert(details.rollrange.readonly == row[3])
+		end
+		aa.isTrackerAction = isTracker
+		for _,row in ipairs({{action, true}, {group, false}, {npcTraits, false}}) do
+			opening_control.window = {getDatabaseNode = function() return row[1] end}
+			opening_control.setVisible = function(b) opening_control.visible = b end
+			opening_control.onInit()
+			assert(opening_control.visible == row[2])
+		end
+		print("PASS the Opening roll row follows the ability's name, locks with the sheet and stays off standalone and Traits actions")
+	end
 	print("PASS PC and NPC dropdowns retain expansion and switch between locked icons and unlocked editors")
 
 end

@@ -125,7 +125,7 @@ do
 		drag.setSecret(true)
 		Input.isControlPressed = no
 		local quick = ActionAbility.getRoll("ATTRIBUTE", "HT", 12)
-		quick.bSecret = true
+		quick.bSecret, quick.sGurpsRange = true, "yard"
 		for _,answer in ipairs({
 			function(row) assert(InjuryRollPendingManager.handleDrop(row, drag)) end,
 			function() assert(InjuryRollPendingManager.answerFromSheet(pc, quick, true)) end,
@@ -133,6 +133,7 @@ do
 			local row = InjuryRollPendingManager.addPending(pc, ActionInjury.getRoll(pc, "death", 0))
 			answer(row)
 			local throw = table.remove(throws)
+			assert(not throw.slots[1].metadata.sGurpsRange, "an injury check took a range setting")
 			assert(#throws == 0 and throw.type == ActionInjury.ACTION_TYPE_MANUAL)
 			assert(throw.secret, "the players see the dice of a secret injury check")
 			DB.deleteNode(row)

@@ -228,6 +228,7 @@ do
 		local move, defend, parent = actors.updateEffectMove, actors.updateEffectDefenses, DB.getParent
 		actors.updateEffectMove = function() moved = moved + 1 end
 		actors.updateEffectDefenses = function() defended = defended + 1 end
+		ActorCommonManager = {getSpaceReach = function() return 1, 0 end}
 		DB.getParent = function(n) return n.parent end
 		DB.getName = function(n) return n.name end
 		EffectIndexManager = {clearEffectData = function(n) cleared = n end}

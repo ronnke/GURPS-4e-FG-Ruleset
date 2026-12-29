@@ -246,20 +246,34 @@ function getEffectMoveText(rActor, sMove)
 	return sResult, true;
 end
 
--- Returns whether effects make Move, then the defenses, depend on one of the named scores or, with bConditions, on a condition
+-- Returns the Reach after effects, then the Reach on the sheet
+function getEffectReach(rActor, tDescriptors, rTarget, tExtra)
+	local nReach = CombatManagerGURPS4e.getReach(rActor);
+	local tAmounts = EffectQueryManagerGURPS4e.getEffectAmounts(rActor, EffectManagerGURPS4e.TAG_REACH, tDescriptors, rTarget, tExtra);
+	return math.max(0, EffectAmountManager.getAmountsValue(nReach, tAmounts)), nReach;
+end
+
+-- Returns the Reach that tooltips and the circle around a token show
+function getDisplayReach(rActor)
+	local nReach = EffectQueryManagerGURPS4e.getEffectReach(rActor, { "melee" }, nil, { bIgnoreExpire = true });
+	return nReach;
+end
+
+-- Returns whether effects make Move, the defenses, then Reach, depend on one of the named scores or, with bConditions, on a condition
 function getDependentValues(rActor, tScores, bConditions)
-	local bMove, bDefenses = false, false;
+	local bMove, bDefenses, bReach = false, false, false;
 	for _,tEffectData in ipairs(ActorEffectManager.getEffectsData(rActor, { bIncludeGlobal = true })) do
 		local bGated = false;
 		for _,tCompData in ipairs(EffectManager.parseEffectComps(tEffectData)) do
 			bGated = bGated or (bConditions and StringManager.contains({ "IF", "ELSEIF" }, tCompData.type));
 			if bGated or (bConditions and tCompData.tCondition) or EffectAmountManager.hasScoreName(tCompData, tScores) then
 				bMove = bMove or (tCompData.type == EffectManagerGURPS4e.TAG_MOVE);
+				bReach = bReach or (tCompData.type == EffectManagerGURPS4e.TAG_REACH);
 				bDefenses = bDefenses or StringManager.contains({ EffectManagerGURPS4e.TAG_CHECK, EffectManagerGURPS4e.TAG_DEFENSE }, tCompData.type);
 			end
 		end
 	end
-	return bMove, bDefenses;
+	return bMove, bDefenses, bReach;
 end
 
 --

@@ -9,9 +9,6 @@ local _bAbility;
 
 function onInit()
 	_bAbility = AbilityActionManager.getOpeningAbility(getDatabaseNode()) ~= nil;
-	if _bAbility then
-		label_steps.setValue(Interface.getString("gurps_action_after_roll"));
-	end
 	if showincombat then
 		_sSteps = DB.getPath(getDatabaseNode(), "gurpsactions");
 		AbilityActionManager.bindStepHandlers(_sSteps, DB.addHandler, self.updateActions);

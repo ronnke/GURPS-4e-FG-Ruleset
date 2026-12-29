@@ -435,7 +435,7 @@ end)
 
 case("mistakes apply nothing and keep their text", function()
 	local mistakes = {
-		{"ATK(meele): +2", "filter"}, {"MOVE(self): 1", "filter"}, {"ATK(cut): 1", "filter"}, {"ATK(melee: +2", "bracket"}, {'ATK("Kick): -2', "quote"},
+		{"ATK(meele): +2", "filter"}, {"MOVE(self): 1", "filter"}, {"REACH(ranged): 1", "filter"}, {'REACH(spell): +2 "Staff"', "text"}, {"REACH: disabled", "amount"}, {"REACH: 1d", "dice"}, {"ATK(cut): 1", "filter"}, {"ATK(melee: +2", "bracket"}, {'ATK("Kick): -2', "quote"},
 		{"ATK(): +2", "empty"}, {"ATK(melee,): +2", "empty"}, {"IMMUNE()", "empty"}, {'ATK(""): 1', "empty"}, {"ATK(!): 1", "empty"},
 		{"ATK: 1 per die", "text"}, {"DMG: 2 or 3", "text"}, {"DMG: 1 per 0 dice", "text"}, {"DMG: 1d or 1 per die", "text"}, {"@DMG: 1 per die", "text"},
 		{"ATK(melee)", "noamount"}, {"ATK(melee):", "noamount"}, {"ATK(melee) IF Prone", "noamount"}, {"ATK(melee): +2 torso", "text"}, {"ATK: +2 melee", "text"}, {"DR: 4 torso, cut", "text"}, {"ATK: disabled ranged", "text"}, {"ATK: melee", "amount"}, {"IMMUNE(tox) skull", "text"}, {"IMMUNE: tox", "text"}, {"DR(cut): =5", "amount"}, {"DR: 4/2", "amount"}, {"DR(torso): 4 / 2 IF Prone", "amount"}, {"DMG: 1d/2", "amount"},

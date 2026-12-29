@@ -142,6 +142,15 @@ Run these checks with a GM and a connected player using the same build and a cop
 - With a second client, test public, secret and dice-tower checks, changing targets mid-roll, disconnecting a targeted player and cancelling a pending request. Verify the chat recipients and unchanged resource balances. Check that a late reply has no effect.
 - Load a campaign with existing tracker entries, then add a new NPC and a duplicate. From the player client, run a sequence on each. Remove and re-add the caster or target as the player clicks the lightning button. Verify a stale use cannot affect a replaced caster or sole target. Once the tracker syncs, select the new entry and confirm a fresh cast succeeds.
 
+### Range on ability rolls
+
+- On a PC at the narrowest sheet width, open the steps of a skill, a spell and a long-named ability. Check that **Opening roll** is the first card, its cog starts pressed and closes the card, **Speed/Range Table** fits its button, and a cut-off name shows in the tooltip. Repeat on an NPC ability and at the minimum tracker width. Check that standalone actions and Traits show no Opening roll card and no gap under **Steps**.
+- Lock each sheet with Range set and no steps, then with several steps. Check that the arrow stays, the die and the setting come before the step icons, and every icon still answers hover, click and drag. Set Range to **Off** and check that its text goes. With the tracker open, change Range on the NPC sheet and check that the tracker follows and cannot be edited.
+- In Add Step, try every type. Check that Range shows only for **Roll** and that nothing overlaps the buttons.
+- Put a caster with Reach C and one target 10 yards apart on a map. Roll a spell at each setting from the spell entry, the dice icon, the lightning button, a drop and a hotkey. Check for `[Range -10]` and `[Range -4]`, and that the tooltip agrees beforehand. Repeat as a player and through the dice tower. Try a Contest against two targets at different distances.
+- Hide the target while the dice of a ranged spell roll are in the air. Check that only the GM sees the result.
+- Add `Staff; REACH(spell): +2` to the caster, then build the same effect in the Effect Builder. Check that a spell takes -8 and a skill -10. Replace it with `REACH: +2` and check that the circle around the token grows and the Reach tooltips on the sheet and the tracker change, while the field stays as typed. End the effect and check that both return.
+
 ### Queued actions and combatant removal
 
 - Queue two successful uses on the same NPC while the first linked healing dice are in flight. Delete the NPC, let the dice land, then run a third use on another target. Confirm the third use finishes without `/cq` and FP stays unchanged. Repeat with a surviving second target on the queued use and check it receives its actions once.

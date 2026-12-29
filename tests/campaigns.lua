@@ -2289,3 +2289,51 @@ case("a character file from before data version 3 keeps the skill and spell leve
 		["abilities.spelllist.id-00001.level"]=10, ["abilities.spelllist.id-00001.level_adj"]=1,
 	})
 end)
+
+--
+-- Reach
+--
+
+case("the circle around a token follows REACH effects and the Reach on the sheet stays as typed", function()
+	local pc, hero, orc, van = newParty()
+	fill(hero, {["traits.reach"]="C, 1", ["attributes.dexterity"]=12})
+	for _,row in ipairs({{pc, hero, 1, "C, 1"}, {orc, orc, 2, "1,2"}}) do
+		local node, sheet, reach, typed = unpack(row)
+		expect(node, {reach=reach})
+		addEffect(node, {sName="Test; REACH: +2"})
+		expect(node, {reach=reach + 2})
+		local effect = effects(node, "Test")[1]
+		fill(effect, {label="Test; REACH(spell): +2"})
+		expect(node, {reach=reach})
+		fill(effect, {label="Test; REACH(melee): +1"})
+		expect(node, {reach=reach + 1})
+		fill(effect, {isactive=0})
+		expect(node, {reach=reach})
+		fill(effect, {isactive=1})
+		expect(node, {reach=reach + 1})
+		fill(sheet, {["traits.reach"]="5"})
+		expect(node, {reach=6})
+		fill(sheet, {["traits.reach"]=typed})
+		DB.deleteNode(effect)
+		expect(node, {reach=reach})
+		expect(sheet, {["traits.reach"]=typed})
+	end
+
+	local moved = 0
+	local onSizeChanged = ActorCommonManager.onSizeChanged
+	ActorCommonManager.onSizeChanged = function(...) moved = moved + 1 return onSizeChanged(...) end
+	addEffect(orc, {sName="Aim; ATK: +1"})
+	assert(moved == 0, "an effect without REACH redrew the token's circle")
+	addEffect(orc, {sName="Rage; REACH: +1 IF Wounded"})
+	expect(orc, {reach=2})
+	fill(orc, {injury=1})
+	expect(orc, {reach=3})
+	fill(orc, {injury=0})
+	expect(orc, {reach=2, ["traits.reach"]="1,2"})
+	addEffect(van, {sName="Test; REACH: +2"})
+	expect(van, {reach=0})
+
+	addEffect(orc, {sName="Long; REACH: +4"})
+	expect(orc, {reach=6})
+	expect(track("npc", orc), {reach=2, ["traits.reach"]="1,2"})
+end)

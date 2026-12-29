@@ -82,6 +82,7 @@ Name; TAG(filter)(filter): amount; TAG: amount IF condition
 | `ATK(melee): +2 torso`, `DR: 4/2`, `DEF: /2 +1` | Nothing may follow the amount except rounding or a condition. |
 | `ATK: 1d`, `MOVE: =DX-` | The tag takes no dice, or the formula is not complete. |
 | `DEF: [ST+2]` | This [value in square brackets](#sheet-scores-and-formulas) cannot be worked out. |
+| `REACH(spell): +2 "Staff"` | A name goes in the brackets, as in `REACH(spell,"Staff"): +2`. |
 | `COST: 5 Power Stone` | The name of a resource needs quotes. |
 | `DEF: -4 IF Phisical Stun` | Unknown condition. Use [`CUSTOM`](#checks-you-can-use) to look for your own labels. |
 
@@ -125,7 +126,7 @@ The **source** is the combatant applying the effect. From the GM's Effects windo
 
 For a GURPS success roll, a bonus raises the effective target number. You still roll 3d6. An attribute effect leaves the underlying sheet score, derived statistics and weapon damage unchanged.
 
-All tags in this table accept a number, `x`, `/` or `=`. All except `INIT` and `MOVE` also accept `disabled`.
+All tags in this table accept a number, `x`, `/` or `=`. All except `INIT`, `MOVE` and `REACH` also accept `disabled`.
 
 | Tag | What it changes | Useful filters |
 |---|---|---|
@@ -138,6 +139,7 @@ All tags in this table accept a number, `x`, `/` or `=`. All except `INIT` and `
 | `REACT` | Reaction roll total | `reaction` |
 | `INIT` | Initiative bonus when using random initiative | `initiative` |
 | `MOVE` | Current Move shown on the sheet and CT | `move` |
+| `REACH` | The bearer's [Reach](#reach) | `melee`, `attribute`, `skill`, `spell`, `power`, `other`, `ability`, `tech`, an attribute such as `iq`, or the name of an ability |
 
 ### Which tag should I use for a DX penalty?
 
@@ -171,6 +173,30 @@ Rolls to resist or recover count unless you add `!resistance,!recovery`.
 For **weapon parries**, roll from the weapon to supply its name, mode, skill and any `fencing` (F) or `unbalanced` (U) flag in its Parry field. The general Parry box supplies none of those details.
 
 **`disabled` and `=0` behave differently.** `DEF: =0` still permits a roll. `DEF: disabled` prevents it. A disabled roll leaves the modifier stack and limited-use effects intact and triggers no consciousness check. If a defense is disabled, the pending attack stays in the CT so you can choose another defense or resolve it without one. `CHECK: disabled` leaves [injury rolls](#injury-rolls), reactions and damage alone.
+
+### Reach
+
+`REACH` changes how far the bearer reaches. A wizard with a two-yard quarterstaff can measure spells from its far end (B240):
+
+```text
+Staff; REACH(spell): +2
+```
+
+With Reach C and a spell set to [-1/Yard](#add-a-range-modifier), a target 10 yards away then gives -8 instead of -10. Skills and powers still take -10.
+
+| Write | It changes |
+|---|---|
+| `REACH: +2` | Every ability roll set to -1/Yard, the reach circle around the token and the Reach tooltip |
+| `REACH(spell): +2` | Spells only |
+| `REACH("Hypnotism"): +2` | Hypnotism only |
+| `REACH(spell,"Staff"): +2` | Every spell, and any ability named Staff. It does not check for a staff in hand. |
+| `REACH(melee): +1` | Only the circle and the tooltip |
+
+- Reach never drops below 0. An amount can also be `x2`, `/2` or `=3`.
+- The Reach field keeps the value you typed. Hover over it to see the longest Reach after effects.
+- A roll uses up a limited `REACH` effect, or charges its `on use` cost, only when `REACH` changes the range modifier.
+- A roll at a selected target counts `REACH` effects aimed at that target. Other effects aimed at one target, such as a targeted `SPELL: +1`, count only when you drop the roll on that target.
+- Melee attacks do not check distance, and the Speed/Range Table does not use Reach, so `REACH` changes neither.
 
 ### Attack resolution
 
@@ -679,6 +705,25 @@ In a **Roll** step, check **Cap roll** and enter a positive whole number. New st
 For example, with a score of 28 capped at 10, a roll of 12 fails by 2. If this is the opening Roll, the **Failure** steps run and `[MOF]` is 2. A follow-up Roll can have its own cap and leaves the opening margins unchanged.
 
 If both the opening Roll and the Contest have caps, the lower limit applies. A Contest cap first rises to the opponent's score if that is higher. A score at or below the cap stays unchanged. Chat shows the result without a separate cap notice.
+
+### Add a range modifier
+
+An ability roll and every **Roll** step can take a modifier for the distance to the target. Click **Range** to choose one.
+
+| Range | Modifier |
+|---|---|
+| **Off** | None. This is the default. |
+| **-1/Yard** | -1 for each yard beyond the character's Reach, as for regular spells (B239). At 10 yards that is -10 with Reach C, -9 with `C, 1` and -6 with `1-4`. |
+| **Speed/Range Table** | The same modifier as a ranged attack (B550) |
+
+For a spell such as Hypnotism, unlock the sheet and open its steps. The **Opening roll** row at the top holds the setting for the spell's own roll. No other step is needed. It counts from the spell entry, the dice icon and the lightning button.
+
+Select one target, or drop the roll on it, with both tokens on the same map. Chat shows the modifier as `[Range -5]`. It counts before **Cap roll** and the Contest cap. Range works whether or not **Apply Range Penalties** is on, as that option is only for ranged attacks.
+
+- **Several targets.** In a Contest, each opponent's opening roll uses its own distance. Without a Contest, one roll at several targets takes no range modifier.
+- **Later Roll steps** measure to the target of the opening roll.
+- **Longer reach.** Use a [`REACH`](#reach) effect for a staff or similar help.
+- **Hotkeys.** A hotkey made from the ability follows the current setting. A hotkey made from a Roll step keeps the setting it was made with, as it does the modifier and cap.
 
 ### Let one or more targets oppose a roll
 

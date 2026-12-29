@@ -22,10 +22,12 @@ end
 
 local function abilityKind(sName, sRollKind)
 	local function getRoll(node)
-		if sRollKind then
-			return ActionAbility.getNodeRoll(sRollKind, node);
+		if not sRollKind then
+			return AbilityActionManager.getOpeningCheck(DB.getParent(node));
 		end
-		return AbilityActionManager.getCheck(DB.getParent(node));
+		local rRoll = ActionAbility.getNodeRoll(sRollKind, node);
+		rRoll.sGurpsRange = RollRangeManager.getOpeningMode(node);
+		return rRoll;
 	end
 	return {
 		name = sName,
@@ -41,7 +43,7 @@ local function abilityKind(sName, sRollKind)
 			if not sRollKind then
 				return AbilityActionManager.getCheckTooltip(rActor, rRoll);
 			end
-			return ActionsManagerGURPS4e.getRollPreviewText(rActor, rRoll);
+			return RollRangeManager.addTooltip(ActionsManagerGURPS4e.getRollPreviewText(rActor, rRoll), rRoll);
 		end,
 	};
 end

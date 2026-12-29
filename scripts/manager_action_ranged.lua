@@ -53,21 +53,29 @@ function getYardsPerUnit(sUnits)
 	return _tYardsPerUnit[StringManager.trim(sUnits or ""):lower()];
 end
 
+-- Returns the distance in yards, then the effective range
+function getYardsBetween(rSource, rTarget)
+	local nDistance, nRange = TokenManagerGURPS4e.getDistanceBetween(rSource, rTarget);
+	if not nDistance then
+		return nil;
+	end
+	local _, sUnits = TokenManager.getImageGridUnits(ActorManager.getToken(rSource));
+	local nYardsPerUnit = ActionRanged.getYardsPerUnit(sUnits);
+	if not nYardsPerUnit then
+		return nil;
+	end
+	return nDistance * nYardsPerUnit, nRange * nYardsPerUnit;
+end
+
 function applyRangeModifier(rSource, rTarget, rRoll)
 	if not rSource or not rTarget or (OptionsManager.getOption("AUTORANGE") ~= "on") then
 		return;
 	end
-	local _, nRange = TokenManagerGURPS4e.getDistanceBetween(rSource, rTarget);
+	local _, nRange = ActionRanged.getYardsBetween(rSource, rTarget);
 	if not nRange then
 		return;
 	end
-
-	local _, sUnits = TokenManager.getImageGridUnits(ActorManager.getToken(rSource));
-	local nYardsPerUnit = ActionRanged.getYardsPerUnit(sUnits);
-	if not nYardsPerUnit then
-		return;
-	end
-	local nPenalty = ActionRanged.getRangePenalty(nRange * nYardsPerUnit);
+	local nPenalty = ActionRanged.getRangePenalty(nRange);
 	if nPenalty ~= 0 then
 		rRoll.nMod = (rRoll.nMod or 0) + nPenalty;
 		rRoll.sDesc = string.format("%s(%+d)", rRoll.sDesc or "", nPenalty);

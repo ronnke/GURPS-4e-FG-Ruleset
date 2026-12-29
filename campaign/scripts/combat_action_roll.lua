@@ -182,7 +182,7 @@ end
 function showPicker(bRoll, bOpening, bLocked)
 	_bLocked = bLocked or false;
 	for _,key in ipairs({ "rollkind_label", "rollkind", "rollmod_label", "rollmod", "rolltarget_label", "rolltarget",
-			"rollcap_label", "rollcapenabled", "rollcap" }) do
+			"rollcap_label", "rollcapenabled", "rollcap", "rollrange_label", "rollrange" }) do
 		window[key].setVisible(bRoll);
 	end
 	if not bRoll then

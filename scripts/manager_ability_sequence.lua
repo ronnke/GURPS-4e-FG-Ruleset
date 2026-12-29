@@ -372,6 +372,10 @@ local function getRollSettings(nodeStep, rSource)
 	if nCap then
 		sSettings = sSettings .. " cap " .. nCap;
 	end
+	local sRange = RollRangeManager.getMode(nodeStep);
+	if sRange ~= "" then
+		sSettings = sSettings .. " range " .. sRange;
+	end
 	return sLookup and (sSettings .. " " .. sLookup) or sSettings;
 end
 
@@ -386,6 +390,10 @@ end
 
 local function getSettings(tAction, rSource)
 	local tSettings = { "action" };
+	local sRange = tAction.nodeAbility and RollRangeManager.getMode(tAction.node) or "";
+	if sRange ~= "" then
+		table.insert(tSettings, "range " .. sRange);
+	end
 	local nodeFirst = tAction.nodeFirst;
 	if nodeFirst then
 		table.insert(tSettings, DB.getName(nodeFirst));
@@ -586,10 +594,14 @@ function handleBegin(msg, bLocal)
 			tCombatants[sPath] = tIDs[i];
 		end
 	end
+	local tRangeTargets = {};
+	for _,sPath in ipairs(StringManager.split(msg.sRangeTargets or "", "|", true)) do
+		tRangeTargets[sPath] = _tCombatants[sPath];
+	end
 	_tUses[sKey] = { tGurpsCombatants = tCombatants, sTargets = msg.sTargets, sAbility = msg.sAbility, bHasCheck = bHasCheck,
 		sSettings = getSettings(tAction, rSource), nCap = getOpeningCap(tAction, rSource, tPaths[1]),
 		sSourceCT = sSourceCT, sTargetMode = sMode, sOwner = not bLocal and msg.sUser or nil,
-		tBranches = getBranches(tAction, rSource),
+		tBranches = getBranches(tAction, rSource), tRangeTargets = tRangeTargets,
 	};
 end
 
@@ -620,7 +632,8 @@ local function sendBegin(node, rSource, rRoll, sMode, tPaths)
 	rRoll.sGurpsTargets = table.concat(tPaths, "|");
 	local msg = { type = BEGIN, sSource = ActorManager.getCreatureNodeName(rSource), sUser = Session.UserName,
 		sSourceID = sSourceID, sTargetMode = sMode, sTargetIDs = table.concat(tTargetIDs, "|"),
-		sUse = rRoll.sGurpsUse, sAbility = rRoll.sGurpsAction, sTargets = rRoll.sGurpsTargets };
+		sUse = rRoll.sGurpsUse, sAbility = rRoll.sGurpsAction, sTargets = rRoll.sGurpsTargets,
+		sRangeTargets = rRoll.sGurpsRangeTargets };
 	if Session.IsHost then
 		AbilitySequenceManager.handleBegin(msg, true);
 	else
@@ -644,8 +657,8 @@ local function beginUse(tAction, rSource, rRoll, bSkipCheck, rTarget)
 	if sMode ~= "none" then
 		if sMode == "self" or rTarget then
 			tPaths = getTargetPaths({ sMode == "self" and rSource or rTarget });
-		elseif ModifierStack.getTargeting() then
-			tPaths = getTargetPaths(TargetingManager.getFullTargets(rSource));
+		else
+			tPaths = getTargetPaths(RollRangeManager.getSelectedTargets(rSource));
 		end
 	end
 	if sMode == "contest" then
@@ -668,6 +681,8 @@ local function beginUse(tAction, rSource, rRoll, bSkipCheck, rTarget)
 	end
 	rRoll = rRoll or { bSecret = Input.isControlPressed() and (Session.IsHost or ActionsManagerGURPS4e.isTowerRequested()) };
 	rRoll.sGurpsSettings = getSettings(tAction, rSource);
+	rRoll.sGurpsRange = RollRangeManager.getMode(tAction.nodeAbility and tAction.node or tAction.nodeFirst);
+	rRoll.sGurpsRangeTargets = table.concat(getTargetPaths(RollRangeManager.getSelectedTargets(rSource, rTarget)), "|");
 	if Session.IsHost then
 		rRoll.nGurpsRollCap = getOpeningCap(tAction, rSource, tPaths[1]);
 	else
@@ -763,7 +778,7 @@ end
 
 local function getOpeningRoll(tAction, rSource)
 	if tAction.nodeAbility then
-		return AbilityActionManager.getCheck(tAction.nodeAbility);
+		return AbilityActionManager.getOpeningCheck(tAction.nodeAbility);
 	end
 	if tAction.nodeFirst then
 		return AbilityActionManager.getLinkedRolls(tAction.nodeFirst, rSource, AbilityActionManager.getActionName(tAction.node))[1];
@@ -959,6 +974,7 @@ local function dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bPriva
 		tEntry.tGurpsContext = tContext;
 		tEntry.sGurpsCaster = sCasterID;
 		tEntry.tGurpsCombatants = tUse.tGurpsCombatants;
+		tEntry.tGurpsRangeTargets = tUse.tRangeTargets;
 		if bPrivate then
 			tEntry.rGurpsRoll.bSecret = true;
 		elseif tUse.sOwner then
@@ -1062,6 +1078,17 @@ function handleResult(msg, bLocal, rOpening)
 	end
 end
 
+-- A follow-up roll measures to the targets of the opening roll, not to the GM's selection
+local function getRangeTargets(tEntry)
+	local tPaths = {};
+	for sPath,sID in pairs(tEntry.tGurpsRangeTargets) do
+		if _tCombatants[sPath] == sID then
+			table.insert(tPaths, sPath);
+		end
+	end
+	return table.concat(tPaths, "|");
+end
+
 function getQueuedRoll(rSource, tTargets, tEntry)
 	local rRoll, sTargeting = tEntry.rGurpsRoll, tEntry.sTargeting;
 	local sSource = ActorManager.getCreatureNodeName(rSource);
@@ -1077,6 +1104,7 @@ function getQueuedRoll(rSource, tTargets, tEntry)
 	end
 	AbilitySequenceManager.updateStepSecrecy(rSource, rRoll);
 	if sTargeting == "none" then
+		rRoll.sGurpsRangeTargets = getRangeTargets(tEntry);
 		ActionsManagerGURPS4e.prepareRollTarget(rRoll);
 		if DisabledRollManager.isRollDisabled(rSource, rRoll) then
 			DisabledRollManager.outputNotice(rSource, nil, rRoll, ActionsManagerGURPS4e.isRollSecret(rRoll));

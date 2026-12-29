@@ -220,6 +220,7 @@
 			<string_ct name="reach" source="traits.reach">
 				<anchored to="label_reach" position="right" offset="10" width="30" />
 				<description textres="ct_label_reach" />
+				<script file="campaign/scripts/field_reach.lua" />
 				<default>0</default>
 				<readonly />
 				<center />
@@ -411,15 +412,10 @@
 			<button_run_action name="run">
 				<anchored to="isteps" position="righthigh" offset="4,0" width="20" height="20" />
 			</button_run_action>
-			<buttoncontrol name="abilityroll">
+			<button_action_ability_roll name="abilityroll">
 				<anchored to="isteps" position="righthigh" offset="4,0" width="20" height="20" />
 				<invisible />
-				<icon normal="button_roll" pressed="button_roll_down" />
-				<cursor hover="hand" />
-				<rollable_button_linkedability />
-				<tooltip textres="gurps_action_roll_only" />
-				<script file="campaign/scripts/campaign_rollable.lua" />
-			</buttoncontrol>
+			</button_action_ability_roll>
 			<list_gurps_configured_steps name="icons">
 				<anchored to="contentanchor">
 					<top relation="relative" />
@@ -445,20 +441,24 @@
 			<anchor_content_top />
 			<anchor_content_bottom />
 			<frame_char_content name="frame" />
+			<label_listitem_string_narrow_noframe_sm name="label_steps">
+				<anchored merge="replace" to="contentanchor" height="18">
+					<top relation="relative" />
+					<left />
+					<right />
+				</anchored>
+				<center />
+				<static textres="gurps_action_steps" />
+			</label_listitem_string_narrow_noframe_sm>
+			<sub_action_opening name="opening" />
 			<list_gurps_configured_steps name="list">
 				<anchored to="contentanchor">
-					<top relation="relative" offset="18" />
+					<top relation="relative" />
 					<left />
 					<right />
 				</anchored>
 				<class>gurps_ability_action</class>
 			</list_gurps_configured_steps>
-			<anchor_list_content_label_left_sm />
-			<anchor_list_content_label_right_sm />
-			<label_listitem_string_narrow_noframe_sm name="label_steps">
-				<center />
-				<static textres="gurps_action_steps" />
-			</label_listitem_string_narrow_noframe_sm>
 		</sheetdata>
 	</windowclass>
 

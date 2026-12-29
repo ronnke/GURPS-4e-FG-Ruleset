@@ -203,6 +203,8 @@ end
 for _,word in ipairs({ "ability", "tech", "resistance", "recovery" }) do
 	assert(StringManager.contains(builder.getSuggestions("CHECK"), word), word)
 end
+assert(builder.getTagCategory("REACH") == "reach" and StringManager.contains(builder.getSuggestions("REACH"), "melee")
+	and not StringManager.contains(builder.getSuggestions("REACH"), "ranged"))
 assert(StringManager.contains(builder.getSuggestions("WILL"), "resistance") and StringManager.contains(builder.getSuggestions("HT"), "recovery"))
 print("PASS checks suggest the words for NPC abilities, techniques, resistance and stun recovery")
 
@@ -252,7 +254,7 @@ for _,text in ipairs({
 	"COST: 1 fp", "COST: 1d+1 \"Power Stone\" then fp then hp on turn", "GAIN(\"Healing\")(self): 2 hp on use IF Prone",
 	"TAKEDMG: 1d-1 burn on turn", "TAKEDMG(attack): 2d(2) pi++ on use", "TAKEDMG: 1d tox on expire", "TAKEDMG: 1d cut, 1d \"holy\" burn on turn",
 	"DMG(melee): +1 or +1 per 2 dice", "DMG: +1 per 2 dice [up]", "DMG: [ST/5] per die IF Prone",
-	"DR(torso)(cut): 3", "MOVE: /2 [up]", "ATK: disabled IF Prone",
+	"REACH(spell,\"Staff\"): +2", "REACH: =2 IF Prone", "DR(torso)(cut): 3", "MOVE: /2 [up]", "ATK: disabled IF Prone",
 }) do
 	local tPart = part(text)
 	assert(tPart.sKind == "modifier", text)

@@ -190,6 +190,12 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - A cost is paid in full or not at all. If nobody the step applies to can pay, the remaining steps of that use are skipped. In a Contest, that is one opponent's steps. Other queued uses still run.
 - A Contest directly follows the opening roll. Each opponent gets a separate opening roll, contest and set of follow-up steps. A missing or ambiguous opposing check stops only that opponent's contest.
 - A Roll step can have its own cap on its final score. It is off by default.
+- A linked ability's own roll and every Roll step have a Range setting: Off (the default), -1/Yard or Speed/Range Table. The ability's setting sits on a fixed **Opening roll** row above its steps, and works even when there are no steps. It ignores the **Apply Range Penalties** option.
+- -1/Yard takes -1 for each yard beyond the acting character's Reach, with part yards rounded up (B239). It uses the straight-line distance. The longest number in the Reach field counts, and C or a blank field is 0. At 10 yards the modifier is -10 with Reach C, -9 with `C, 1` and -6 with `1-4`.
+- Speed/Range Table uses the same distance as a ranged attack and ignores Reach.
+- Range is measured when the dice are thrown, to the one selected combatant or the one the roll is dropped on. A follow-up Roll measures to the target of the opening roll. In a Contest, each opening roll uses its own opponent's distance. Without a Contest, a roll at several targets has no range modifier.
+- The modifier counts before the Roll cap and the Contest cap. There is none without a target, against oneself, across different maps or on a map whose units have no yard conversion.
+- Range never changes an opponent's roll in a Contest, an injury check, a waiting check answered from the sheet, a party sheet roll or a relative skill roll.
 - Effects can use the margins of success, failure and victory for amounts and durations. A step that needs a missing margin is skipped, and the rest continue.
 - Late, repeated or cancelled results never apply, even if the same character has been removed and added again.
 
@@ -202,6 +208,8 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - Chat messages for an effect that is added, refused by immunity, changed over at `AFTER` or expired follow each user's own **Effect: Short summary display** option. **On** shows the first part of the effect, with `*` if there are more. **Off** shows the full text. The GM's and players' settings do not affect each other.
 - A `DMG` amount can count the dice of the weapon's own damage, before any dice that effects add.
 - Rolls multiply, then add. Damage and injury add, then multiply. Effects do not change Cost and Gain rolls. Both round down unless the effect says otherwise. Damage Reduction rounds up.
+- `REACH` changes the bearer's Reach, never below 0. Parts without filters and parts that match the roll change the -1/Yard modifier. Parts without filters and `REACH(melee)` change the circle around the token and the Reach in the tooltips. The Reach fields always show the value as typed.
+- A roll uses its `REACH` effects only when together they change its range modifier.
 - Each roll spends at most one use of a limited effect, when the roll or hit resolves.
 - `COST` and `GAIN` change a pool directly: HP, FP, Control Points or a resource. `TAKEDMG` deals a hit that DR, damage types and injury rolls apply to. All three act on the bearer when the effect is added, used, at the start of each turn or when it expires.
 - A global effect has no bearer. Its parts act at the start of each combatant's own turn and on the combatant who used it, and never when it is added or expires.
@@ -299,5 +307,7 @@ Use these as acceptance checks.
 | A critical burst against a critical defense | Exactly 1 hit lands |
 | A 12 HP character drops to 6 HP, then 5 | Health shows Good, then Fair (B421) |
 | A 12 HP character drops to 4 HP, then 3 | Half Move and Dodge starts at 3 |
+| Reach C, a spell at 14 set to -1/Yard, target 10 yards away | Roll against 4 |
+| The same with `Staff; REACH(spell): +2` | Roll against 6 |
 | Contest cap 16, skill 20, against Will 12, then 18 | Roll against 16, then 18 |
 | Regular Contest where both sides succeed | Tie, with no second roll |

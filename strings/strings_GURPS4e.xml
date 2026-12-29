@@ -168,6 +168,7 @@
 	<string name="char_label_armorshield">ARMOR/SHIELD</string>
 	<string name="char_label_block">BLOCK</string>
 	<string name="char_label_combat_defenses">DEFENSES</string>
+	<string name="gurps_tooltip_reach">Reach after effects: %s</string>
 	<string name="gurps_tooltip_sizemodifier">Add a letter to set the token size, as in +1S: S for sleek (horse, snake, dragon), B for boxy (boar, bear, most vehicles), U for upright (giant)</string>
 	<string name="gurps_equipment_link">Link Inventory Item</string>
 	<string name="gurps_equipment_unlink">Unlink Inventory Item</string>
@@ -776,6 +777,7 @@
 	<string name="effect_builder_category_injury">Injury</string>
 	<string name="effect_builder_category_move">Move</string>
 	<string name="effect_builder_category_protection">Protection</string>
+	<string name="effect_builder_category_reach">Reach</string>
 	<string name="effect_builder_category_react">Reactions</string>
 	<string name="effect_builder_check_condition">Has condition</string>
 	<string name="effect_builder_check_custom">Has effect</string>
@@ -923,6 +925,7 @@
 	<string name="effect_builder_tag_other">my Other ability rolls</string>
 	<string name="effect_builder_tag_per">my Per rolls</string>
 	<string name="effect_builder_tag_power">my power rolls</string>
+	<string name="effect_builder_tag_reach">my Reach</string>
 	<string name="effect_builder_tag_react">my reaction rolls</string>
 	<string name="effect_builder_tag_skill">my skill rolls</string>
 	<string name="effect_builder_tag_spell">my spell rolls</string>
@@ -958,6 +961,7 @@
 	<string name="effect_builder_tooltip_category_injury">Injury you cause or take, after DR.</string>
 	<string name="effect_builder_tooltip_category_move">Current Move on the sheet and in the combat tracker.</string>
 	<string name="effect_builder_tooltip_category_protection">DR, vulnerability, damage reduction and immunity.</string>
+	<string name="effect_builder_tooltip_category_reach">Reach for the -1/Yard penalty of ability rolls and for the circle around the token.</string>
 	<string name="effect_builder_tooltip_category_react">Reaction rolls.</string>
 	<string name="effect_builder_tooltip_check_condition">Passes if they have this condition. Stunned covers both Physical Stun and Mental Stun.</string>
 	<string name="effect_builder_tooltip_check_custom">Passes if they have an effect with this name.</string>
@@ -1040,7 +1044,14 @@
 	<string name="gurps_add_action">Add an action</string>
 	<string name="gurps_action_name">Action name</string>
 	<string name="gurps_action_steps">Steps</string>
-	<string name="gurps_action_after_roll">Steps after roll</string>
+	<string name="gurps_action_opening_roll">Opening roll: %s</string>
+	<string name="gurps_action_range">Range</string>
+	<string name="gurps_action_range_off">Off</string>
+	<string name="gurps_action_range_yard">-1/Yard</string>
+	<string name="gurps_action_range_table">Speed/Range Table</string>
+	<string name="gurps_action_range_off_hint">No range penalty.</string>
+	<string name="gurps_action_range_yard_hint">-1 for each yard to the target beyond the character's Reach. REACH effects count.</string>
+	<string name="gurps_action_range_table_hint">The range penalty of a ranged attack at the same target.</string>
 	<string name="gurps_action_roll_only">Roll this ability only.</string>
 	<string name="gurps_action_show_steps">Show or hide action steps</string>
 	<string name="gurps_action_show_in_combat">Show in Combat Actions</string>

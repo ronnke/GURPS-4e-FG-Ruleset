@@ -102,6 +102,7 @@ local function saveStep(nodeStep, sType, sText, sList, sRef)
 		AbilityActionManager.saveRollSelection(nodeStep, sList, sRef, sText);
 		DB.setValue(nodeStep, "rollmod", "number", rollmod.getValue());
 		AbilityActionManager.saveRollCap(nodeStep, rollcapenabled.getValue() == 1, rollcap.getValue());
+		DB.setValue(nodeStep, "rollrange", "string", rollrange.getValue());
 	elseif sType == "contest" then
 		DB.setValue(nodeStep, "contestkind", "string", contestkind.getValue());
 		DB.setValue(nodeStep, "expression", "string", sText);

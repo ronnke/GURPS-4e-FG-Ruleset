@@ -47,7 +47,7 @@ function openSheetEditor(w, bReadOnly)
 		bReadOnly = WindowManager.getWindowReadOnlyState(w);
 	end
 	local nodeAction = getSheetAction(w, not bReadOnly);
-	if not nodeAction or (bReadOnly and not AbilityActionManager.hasConfiguredStep(nodeAction)) then
+	if not nodeAction or (bReadOnly and not AbilityActionManager.hasSheetSettings(nodeAction)) then
 		w.actioneditor.setVisible(false);
 		return false;
 	end
@@ -82,7 +82,7 @@ local function hasSheetContent(w)
 		end
 	end
 	local nodeAction = getSheetAction(w, false);
-	return nodeAction and AbilityActionManager.hasConfiguredStep(nodeAction) or false;
+	return nodeAction and AbilityActionManager.hasSheetSettings(nodeAction) or false;
 end
 
 function updateSheetActions(w, bReadOnly)
@@ -300,6 +300,16 @@ function getCheck(nodeAbility)
 	end
 end
 
+-- The ability's own roll as its linked action makes it. A hotkey made from it reads the setting again.
+function getOpeningCheck(nodeAbility)
+	local rRoll = AbilityActionManager.getCheck(nodeAbility);
+	if rRoll then
+		rRoll.bGurpsOpening = true;
+		rRoll.sGurpsRange = RollRangeManager.getOpeningMode(nodeAbility);
+	end
+	return rRoll;
+end
+
 function addAction(nodeAbility, sType)
 	if not _tIcons[sType] or not nodeAbility or DB.isReadOnly(nodeAbility) then
 		return;
@@ -364,6 +374,12 @@ function hasConfiguredStep(node)
 		end
 	end
 	return false;
+end
+
+-- Returns whether a locked sheet has anything to show
+function hasSheetSettings(nodeAction)
+	return (AbilityActionManager.getOpeningAbility(nodeAction) ~= nil and RollRangeManager.getMode(nodeAction) ~= "")
+			or AbilityActionManager.hasConfiguredStep(nodeAction);
 end
 
 function isLinkedActionShown(nodeAction)
@@ -504,6 +520,7 @@ local function resolveCheck(nodeAction, rActor, sName, sText)
 	if ActionsManagerGURPS4e.getRollTargetNumber(rRoll) > 0 then
 		rRoll.nMod = (rRoll.nMod or 0) + DB.getValue(nodeAction, "rollmod", 0);
 		rRoll.nGurpsRollCap = AbilityActionManager.getRollCap(nodeAction);
+		rRoll.sGurpsRange = RollRangeManager.getMode(nodeAction);
 		return rRoll;
 	end
 	if sLookup or sList ~= "" or sRef ~= "" then
@@ -521,6 +538,7 @@ function getCheckTooltip(rActor, rRoll)
 	if rRoll.nGurpsRollCap then
 		sText = string.format("%s / %s %d", sText, Interface.getString("gurps_action_contest_cap"), rRoll.nGurpsRollCap);
 	end
+	sText = RollRangeManager.addTooltip(sText, rRoll);
 	local sPreview = ActionsManagerGURPS4e.getRollPreviewText(rActor, rRoll);
 	return sPreview and (sText .. "\r" .. sPreview) or sText;
 end

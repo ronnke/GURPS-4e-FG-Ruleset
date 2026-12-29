@@ -52,6 +52,7 @@
 			<string_labeled name="reach" source="traits.reach">
 				<anchored to="sizemodifier" position="righthigh" offset="5,0" width="40" />
 				<labelres>char_label_reach</labelres>
+				<script file="campaign/scripts/field_reach.lua" />
 				<tabtarget next="appearance" prev="sizemodifier" />
 			</string_labeled>
 			<string_labeled name="appearance" source="traits.appearance">

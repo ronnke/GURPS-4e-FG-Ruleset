@@ -31,6 +31,7 @@ Managers that extend a CoreRPG manager end in `GURPS4e`. Others have plain names
 | | EffectBuilderManager | The Effect Builder |
 | Rolls | ActionsManagerGURPS4e, RollableManager, RollPresentationManager, DisabledRollManager | Success rolls, targeting, controls and previews, safe chat output, disabled rolls |
 | | ActionGeneral, ActionAbility, ActionMelee, ActionRanged, ActionDefense, ActionDamage, ActionPool, ActionReaction, ActionInitiative | One roll type each |
+| | RollRangeManager | The Range setting of an ability roll: which combatant to measure to, and the penalty |
 | Pools | PoolManager | Paying costs and giving gains in priority order, for effects and action steps |
 | Actors | ActorManagerGURPS4e, CombatManagerGURPS4e, TokenManagerGURPS4e | Scores and health, turns and order, tokens |
 | Characters | CharManager, CharAbilityManager, CharTraitManager, CharCombatManager, CharDropManager, CharEncumbranceManagerGURPS4e, ResourceManager | Derived values, points, weapon entries, record drops and resource limits |
@@ -75,6 +76,7 @@ Each action has ordered `gurpsactions` steps with `name`, `type`, `expression`, 
 | `seqtarget` | `self` or `targets`. Blank inherits the action's value. |
 | `rolllist`, `rollref`, `level`, `rollmod` | A Roll's category, attribute or ability row, fixed level and modifier |
 | `rollcapenabled`, `rollcap` | A Roll's own cap |
+| `rollrange` | A Roll's range modifier: blank for Off, `yard` or `table`. Anything else counts as Off. A linked action keeps the setting of the ability's own roll in its own `rollrange`. |
 | `contestkind`, `contestmode`, `contestmod`, `contestcapenabled`, `contestcap` | A Contest's opposing check, mode, modifier and cap |
 | `duration`, `durationexpr`, `unit`, `expiration`, `initsource` | An Effect's timing. `durationexpr` holds a margin expression. |
 
@@ -268,6 +270,9 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 - Only simple values survive a dice throw or a trip through the dice tower. The tower also drops targets, so `bGurpsSelf` marks the rolls of a Self step. It applies wherever the roll has no target of its own, as in chat or on the hotkey bar.
 - A saved roll can carry data from an earlier sequence. A new manual roll must ignore it.
 - No migration reaches a hotkey. `ActionsManagerGURPS4e.onPostDecodeRoll` reads the weapon of a saved attack again and rebuilds a damage roll from v3.19.2. Fill in any new field that a roll needs there too.
+- `sGurpsRangeTargets` holds the combatants a sequence measures to, and `sGurpsTargets` the ones its steps apply to. They differ when every step is on Self.
+- `bGurpsOpening` marks an ability's own roll, so that a hotkey reads its Range setting again. A Roll step names the same ability in `sAbilityNode`, but keeps its own setting.
+- An ability roll at a selected target has no `rTarget`. Range and `REACH` use the target from `RollRangeManager.getTarget`, and other effects still see none.
 - A suppressed roll never reports completion. Remove it from the step's targets first.
 - CoreRPG advances the queue on any completion while its tracking list is empty, so one completion is tracked against the caster.
 - CoreRPG keys its queue by character sheet. Look up the caster's tracker entry again before each queued use.
@@ -281,6 +286,7 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 
 - `nil` from `ActionInjury.getRollMode` means the GM's Off, which drops the check. A player's Off is `hold`. The two must stay distinct.
 - Condition group names are case-sensitive.
+- Never write the Reach after effects to `traits.reach`. The effect would count twice and stay after it ends. The tracker's own `reach` field, which draws the circle, is the only place for it.
 - Names in a roll's descriptors go in `tNames`. A name left among the plain descriptors can match a keyword.
 - Keep the matched effects and `on use` parts locally under `sGurpsEffectUse` while the dice are pending. Discard them on cancellation. After the roll reaches chat, take the record once, skip deleted or replaced effects, and apply charges before expiry can delete the effect. A transferred contest keeps its original record.
 - Every pending record also holds its limited uses in `EffectUseManager`, so no other roll on any computer can take them. The holds are in memory only. `registerRollHandlers` releases whatever a result handler leaves unspent. Code that drops a prepared roll before its dice land must call `discardRollUses`, or the effect stays reserved until the campaign reloads.

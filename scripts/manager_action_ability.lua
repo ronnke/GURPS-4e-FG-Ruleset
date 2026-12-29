@@ -47,10 +47,15 @@ function modRoll(rSource, rTarget, rRoll)
 	if rRoll.bGurpsContestOpening and rRoll.sGurpsTargets then
 		rTarget = ActorManager.resolveActor(rRoll.sGurpsTargets) or rTarget;
 	end
-	ActionAbility.applyEffects(rSource, rTarget, rRoll);
+	local rRangeTarget = RollRangeManager.getTarget(rSource, rTarget, rRoll);
+	if rRangeTarget then
+		ActionsManagerGURPS4e.markHiddenParticipants(rSource, rRangeTarget, rRoll);
+	end
+	rRoll.sGurpsRangeTarget = rRangeTarget and ActorManager.getCTNodeName(rRangeTarget) or nil;
+	ActionAbility.applyEffects(rSource, rTarget, rRoll, rRangeTarget);
 end
 
-function applyEffects(rSource, rTarget, rRoll)
+function applyEffects(rSource, rTarget, rRoll, rRangeTarget)
 	local sKind = rRoll.sKind;
 	if (sKind or "") == "" then
 		sKind = (rRoll.sDesc or ""):match("^%[([^%]]+)%]");
@@ -86,7 +91,9 @@ function applyEffects(rSource, rTarget, rRoll)
 		table.insert(tDescriptors, "resistance");
 	end
 
-	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors);
+	local nRangePenalty, tReachUses = RollRangeManager.getPenalty(rSource, rRangeTarget, rRoll, tDescriptors);
+	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors, nil, tReachUses, rRangeTarget);
+	RollRangeManager.applyPenalty(rRoll, nRangePenalty);
 end
 
 function getAbilityAttribute(nodeAbility)
@@ -98,8 +105,9 @@ end
 
 local function outputAbilityMessage(rSource, rTarget, rRoll)
 	local rMessage, nTotal, nTarget = ActionsManagerGURPS4e.createSuccessMessage(rSource, rTarget, rRoll, rRoll.sTargetDesc or "");
-	-- The opponent may have been hidden while the dice were rolling
-	if rRoll.bGurpsContestOpening and CombatManager.isCTHidden(rRoll.sGurpsTargets) then
+	-- The opponent, or the combatant the range was measured to, may have been hidden while the dice were rolling
+	if (rRoll.bGurpsContestOpening and CombatManager.isCTHidden(rRoll.sGurpsTargets))
+			or (rRoll.sGurpsRangeTarget and CombatManager.isCTHidden(rRoll.sGurpsRangeTarget)) then
 		rMessage.secret = true;
 	end
 	if rRoll.sGurpsOpponent then

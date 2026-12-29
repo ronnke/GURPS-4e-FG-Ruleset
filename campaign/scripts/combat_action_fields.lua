@@ -118,5 +118,5 @@ function updateDisplay()
 	expression.setAnchor("right", "", "right", "absolute", sType == "effect" and -38 or -8);
 	self.refreshContest();
 	self.updateTarget();
-	WindowManager.callSafeControlsSetLockMode(self, { "expression", "duration", "unit", "expiration", "initsource", "condition", "seqtarget", "contestmode", "contestmod", "contestcapenabled", "contestcap" }, bLock);
+	WindowManager.callSafeControlsSetLockMode(self, { "expression", "duration", "unit", "expiration", "initsource", "condition", "seqtarget", "contestmode", "contestmod", "contestcapenabled", "contestcap", "rollrange" }, bLock);
 end

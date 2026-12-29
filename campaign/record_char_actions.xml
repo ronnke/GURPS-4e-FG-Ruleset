@@ -150,20 +150,36 @@
 
 	<windowclass name="gurps_sheet_action_icons">
 		<script>
-			local _sSteps;
+			local _sSteps, _sRange;
+			local function bindHandlers(fn)
+				AbilityActionManager.bindStepHandlers(_sSteps, fn, self.refresh);
+				fn(_sRange, "onAdd", self.refresh);
+				fn(_sRange, "onUpdate", self.refresh);
+			end
 			function onInit()
 				_sSteps = DB.getPath(getDatabaseNode(), "gurpsactions");
-				AbilityActionManager.bindStepHandlers(_sSteps, DB.addHandler, self.refresh);
+				_sRange = DB.getPath(getDatabaseNode(), "rollrange");
+				bindHandlers(DB.addHandler);
 				self.refresh();
 			end
 			function onClose()
-				AbilityActionManager.bindStepHandlers(_sSteps, DB.removeHandler, self.refresh);
+				bindHandlers(DB.removeHandler);
 			end
 			function refresh()
 				local node = getDatabaseNode();
-				local bRun = not AbilityActionManager.getOpeningAbility(node) and AbilitySequenceManager.hasSequence(node);
+				local bAbility = AbilityActionManager.getOpeningAbility(node) ~= nil;
+				local bRun = not bAbility and AbilitySequenceManager.hasSequence(node);
+				local sRange = bAbility and RollRangeManager.getMode(node) or "";
 				run.setVisible(bRun);
-				icons.setAnchor("left", "contentanchor", "left", "absolute", bRun and 25 or 0);
+				opening.setVisible(bAbility);
+				opening_range.setVisible(sRange ~= "");
+				opening_range.setValue(RollRangeManager.getModeLabel(sRange));
+				local nLeft = (bAbility or bRun) and 25 or 0;
+				if sRange ~= "" then
+					nLeft = (sRange == RollRangeManager.MODE_TABLE) and 150 or 80;
+					opening_range.setAnchoredWidth(nLeft - 30);
+				end
+				icons.setAnchor("left", "contentanchor", "left", "absolute", nLeft);
 				icons.applyFilter();
 			end
 		</script>
@@ -173,6 +189,14 @@
 			<button_run_action name="run">
 				<bounds>1,3,20,20</bounds>
 			</button_run_action>
+			<button_action_ability_roll name="opening">
+				<bounds>1,3,20,20</bounds>
+				<invisible />
+			</button_action_ability_roll>
+			<label_modedetail name="opening_range">
+				<anchored position="insidetopleft" offset="26,3" width="120" height="20" />
+				<invisible />
+			</label_modedetail>
 			<list_gurps_configured_steps name="icons">
 				<anchored to="contentanchor">
 					<top relation="relative" />
@@ -249,15 +273,115 @@
 			<button_listitem_isection_right name="isteps">
 				<anchored merge="replace" to="source_name" position="righthigh" offset="10,1" width="20" height="20" />
 			</button_listitem_isection_right>
-			<buttoncontrol name="abilityroll" insertbefore="icons">
+			<button_action_ability_roll name="abilityroll" insertbefore="icons">
 				<anchored to="isteps" position="righthigh" offset="4,0" width="20" height="20" />
 				<invisible />
-				<icon normal="button_roll" pressed="button_roll_down" />
-				<cursor hover="hand" />
-				<rollable_button_linkedability />
-				<tooltip textres="gurps_action_roll_only" />
-				<script file="campaign/scripts/campaign_rollable.lua" />
+			</button_action_ability_roll>
+		</sheetdata>
+	</windowclass>
+
+	<template name="button_action_range">
+		<button_stringcycler>
+			<parameters>
+				<defaultlabelres>gurps_action_range_off</defaultlabelres>
+				<labelsres>gurps_action_range_yard|gurps_action_range_table</labelsres>
+				<values>yard|table</values>
+				<defaulttooltipres>gurps_action_range_off_hint</defaulttooltipres>
+				<tooltipsres>gurps_action_range_yard_hint|gurps_action_range_table_hint</tooltipsres>
+			</parameters>
+		</button_stringcycler>
+	</template>
+	<template name="button_action_ability_roll">
+		<buttoncontrol>
+			<icon normal="button_roll" pressed="button_roll_down" />
+			<cursor hover="hand" />
+			<rollable_button_linkedability />
+			<tooltip textres="gurps_action_roll_only" />
+			<script file="campaign/scripts/campaign_rollable.lua" />
+		</buttoncontrol>
+	</template>
+	<template name="sub_action_opening">
+		<sub_content_top>
+			<class>gurps_action_opening</class>
+			<script>
+				function onInit()
+					setVisible(AbilityActionManager.getOpeningAbility(window.getDatabaseNode()) ~= nil);
+				end
+			</script>
+		</sub_content_top>
+	</template>
+
+	<!-- The ability's own roll, shown above its steps -->
+	<windowclass name="gurps_action_opening">
+		<frame>modecard</frame>
+		<script file="campaign/scripts/combat_action_opening.lua" />
+		<sheetdata>
+			<anchor_content_top />
+			<frame_modecard_header name="header_band" />
+			<anchor_listitem_left_card />
+			<anchor_listitem_right_card />
+			<buttoncontrol name="more">
+				<anchored to="rightanchor" width="20" height="20">
+					<top />
+					<right relation="relative" offset="-2" postoffset="-2" />
+				</anchored>
+				<state icon="button_details" tooltipres="gurps_action_more" />
+				<state icon="button_details_down" tooltipres="gurps_action_more" />
+				<script>
+					function onValueChanged()
+						window.details.setVisible(getValue() == 1);
+					end
+				</script>
 			</buttoncontrol>
+			<button_action_ability_roll name="execute">
+				<anchored to="rightanchor" width="20" height="20">
+					<top />
+					<right relation="relative" offset="-5" postoffset="-3" />
+				</anchored>
+			</button_action_ability_roll>
+			<label name="kind">
+				<anchored to="rightanchor" width="56" height="20">
+					<top />
+					<right relation="relative" offset="-2" postoffset="-4" />
+				</anchored>
+				<center />
+				<static textres="gurps_action_roll" />
+			</label>
+			<label name="title">
+				<anchored to="contentanchor">
+					<top relation="relative" offset="7" postoffset="3" />
+					<left parent="leftanchor" relation="current" offset="9" />
+					<right parent="rightanchor" relation="current" offset="-5" />
+				</anchored>
+			</label>
+			<sub_content_top name="details">
+				<anchored>
+					<left offset="8" />
+					<right offset="-10" />
+				</anchored>
+				<class>gurps_action_opening_details</class>
+			</sub_content_top>
+			<spacer_content_top name="spacer_bottom"><anchored height="4" /></spacer_content_top>
+		</sheetdata>
+	</windowclass>
+	<windowclass name="gurps_action_opening_details">
+		<margins control="0,4,0,6" />
+		<script>
+			function onInit()
+				self.onLockModeChanged(WindowManager.getWindowReadOnlyState(self));
+			end
+			function onLockModeChanged(bReadOnly)
+				rollrange.setReadOnly(bReadOnly or AbilityActionManager.isTrackerAction(self));
+			end
+		</script>
+		<sheetdata>
+			<label_modedetail name="rollrange_label">
+				<bounds>3,3,54,20</bounds>
+				<static textres="gurps_action_range" />
+			</label_modedetail>
+			<button_action_range name="rollrange">
+				<anchored position="insidetopleft" offset="66,3" width="154" height="20" />
+			</button_action_range>
 		</sheetdata>
 	</windowclass>
 
@@ -267,20 +391,24 @@
 			<anchor_content_top />
 			<anchor_content_bottom />
 			<frame_char_content name="frame" />
+			<label_listitem_string_narrow_noframe_sm name="label_steps">
+				<anchored merge="replace" to="contentanchor" height="18">
+					<top relation="relative" />
+					<left />
+					<right />
+				</anchored>
+				<center />
+				<static textres="gurps_action_steps" />
+			</label_listitem_string_narrow_noframe_sm>
+			<sub_action_opening name="opening" />
 			<list_gurps_action_parts name="list">
 				<anchored to="contentanchor">
-					<top relation="relative" offset="18" />
+					<top relation="relative" />
 					<left />
 					<right />
 				</anchored>
 				<class>gurps_ability_action</class>
 			</list_gurps_action_parts>
-			<anchor_list_content_label_left_sm />
-			<anchor_list_content_label_right_sm />
-			<label_listitem_string_narrow_noframe_sm name="label_steps">
-				<center />
-				<static textres="gurps_action_steps" />
-			</label_listitem_string_narrow_noframe_sm>
 			<line_modedetail name="toolbar">
 				<anchored><top relation="relative" offset="5" /></anchored>
 			</line_modedetail>
@@ -591,6 +719,13 @@
 			<number_action_rollcap name="rollcap">
 				<bounds>98,59,36,20</bounds>
 			</number_action_rollcap>
+			<label_modedetail name="rollrange_label">
+				<bounds>3,87,54,20</bounds>
+				<static textres="gurps_action_range" />
+			</label_modedetail>
+			<button_action_range name="rollrange">
+				<anchored position="insidetopleft" offset="66,87" width="154" height="20" />
+			</button_action_range>
 			<label_modedetail name="duration_label">
 				<bounds>3,59,54,20</bounds>
 				<static textres="ability_grouped_label_duration" />
@@ -719,7 +854,7 @@
 
 	<windowclass name="gurps_action_add">
 		<frame>utilitybox</frame>
-		<placement><size width="460" height="311" /></placement>
+		<placement><size width="460" height="348" /></placement>
 		<script file="campaign/scripts/combat_action_add.lua" />
 		<sheetdata>
 			<windowtitlebar_utilitybox name="title">
@@ -728,7 +863,7 @@
 			<windowmenubar_utilitybox name="menubar" />
 			<anchor_content_utilitybox_top />
 			<area_content_framed_groupbox_top name="form">
-				<anchored height="189" />
+				<anchored height="226" />
 			</area_content_framed_groupbox_top>
 
 			<label name="type_label">
@@ -819,6 +954,14 @@
 			<number_action_rollcap name="rollcap">
 				<bounds>157,203,48,20</bounds>
 			</number_action_rollcap>
+			<label name="rollrange_label">
+				<bounds>47,240,70,20</bounds>
+				<static textres="gurps_action_range" />
+			</label>
+			<button_action_range name="rollrange">
+				<anchored position="insidetopleft" offset="125,240" width="154" height="20" />
+				<sourceless />
+			</button_action_range>
 			<label name="duration_label">
 				<bounds>47,166,70,20</bounds>
 				<static textres="ability_grouped_label_duration" />

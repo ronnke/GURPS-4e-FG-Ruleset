@@ -52,6 +52,7 @@ local _tTagCategories = {
 	{ sKey = "react", tTags = { "REACT" } },
 	{ sKey = "init", tTags = { "INIT" } },
 	{ sKey = "move", tTags = { "MOVE" } },
+	{ sKey = "reach", tTags = { "REACH" } },
 };
 local _tUnsignedTags = { ["DR"] = true, ["VULN"] = true, ["DMGRED"] = true, ["COST"] = true, ["GAIN"] = true, ["TAKEDMG"] = true };
 local _tNoUseTags = { ["MOVE"] = true, ["DR"] = true, ["VULN"] = true, ["DMGRED"] = true, ["IMMUNE"] = true, ["@DMG"] = true, ["INJ"] = true, ["@INJ"] = true };
@@ -248,13 +249,15 @@ end
 -- Suggestions from the bearer
 --
 
+local _tAllAbilityLists = { "abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist", "abilities.abilitieslist" };
 local _tBearerAbilityLists = {
 	["SKILL"] = { "abilities.skilllist", "abilities.abilitieslist" },
 	["SPELL"] = { "abilities.spelllist", "abilities.abilitieslist" },
 	["POWER"] = { "abilities.powerlist", "abilities.abilitieslist" },
 	["OTHER"] = { "abilities.otherlist", "abilities.abilitieslist" },
 	["DEF"] = { "abilities.skilllist", "abilities.abilitieslist" },
-	["CHECK"] = { "abilities.skilllist", "abilities.spelllist", "abilities.powerlist", "abilities.otherlist", "abilities.abilitieslist" },
+	["CHECK"] = _tAllAbilityLists,
+	["REACH"] = _tAllAbilityLists,
 };
 local _tBearerWeaponTags = { ["ATK"] = true, ["DEF"] = true, ["DMG"] = true };
 local _tWeaponLists = {

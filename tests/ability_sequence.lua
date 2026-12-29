@@ -212,6 +212,283 @@ local function currentContext()
 	return assert(entry.tGurpsContext)
 end
 
+--
+-- Range on ability rolls. The combatants stand on one line, so a distance is the difference in yards.
+--
+
+local yards = {}
+local function name(actor) return actor and actor.name or "" end
+local function placeOnMap(tPositions)
+	yards = tPositions
+	ActorManager.getToken, ActorManager.resolveDisplayName, ActorManager.getDisplayName = identity, name, name
+	TokenManager = {getImageGridUnits = function() return 1, "yd" end}
+	TokenManagerGURPS4e.getDistanceBetween = function(x, y)
+		if yards[x] and yards[y] then return math.abs(yards[x] - yards[y]), math.abs(yards[x] - yards[y]) end
+	end
+end
+local function newSpellAction(mode, steps)
+	return node(spell.path .. ".combataction", {parent = spell, rollrange = mode, gurpsactions = steps or {}})
+end
+local function dragSpell(kind)
+	local drag = newDragData()
+	ActorManager.getRecordType = function() return "charsheet" end
+	RollableManager.getKind({["rollable_button_" .. kind] = true}).roll(drag, nil, kind == "spell" and spell or DB.getChild(spell, "combataction"), pc)
+	assert(#thrown == 0)
+	return drag
+end
+local function selfStep() return {path = "id-1", type = "gain", expression = "1 HP", seqtarget = "self"} end
+local function clickSpell() RollableManager.getKind({rollable_button_spell = true}).roll(nil, nil, spell, pc) end
+local function finishSelf(count)
+	for _ = 1, count do
+		flush()
+		assert(step("gain", pc).targets[1] == pc)
+	end
+	flush()
+	idle()
+end
+
+case("the opening roll takes its range penalty from the sheet, Run, the Combat dice, a drop and a hotkey", function()
+	placeOnMap({[pc] = 0, [a] = 5, [b] = 30})
+	targets = {a}
+	for mode,penalty in pairs({[""] = 0, yard = -5, table = -2, unknown = 0}) do
+		for _,steps in ipairs({{}, {selfStep()}}) do
+			local action = newSpellAction(mode, steps)
+			local routes = {
+				clickSpell,
+				function() RollableManager.getKind({rollable_button_linkedability = true}).roll(nil, nil, action, pc) end,
+			}
+			if #steps > 0 then
+				table.insert(routes, function() pressRun(action) end)
+			end
+			for i,route in ipairs(routes) do
+				route()
+				local roll = step("ability", pc, 8).roll
+				local text = penalty ~= 0 and string.format("[SPELL] [gurps_action_range %+d]", penalty) or "[SPELL]"
+				assert(roll.nMod == penalty and roll.sDesc == text, string.format("%s, route %d: %+d %s", mode, i, roll.nMod, roll.sDesc))
+				finishSelf(i ~= 2 and #steps or 0)
+			end
+		end
+	end
+
+	-- A drop measures to the combatant it lands on, whatever is selected
+	for kind,rolls in pairs({spell = 1, linkedability = 0}) do
+		newSpellAction("yard", {selfStep()})
+		ActionsManager.actionDrop(dragSpell(kind), b)
+		assert(step("ability", pc, 3).roll.nMod == -30, kind)
+		finishSelf(rolls)
+	end
+
+	-- A hotkey saved with another setting reads the current one
+	local contest = {path = "id-2", type = "contest", expression = "WILL", contestkind = "attribute"}
+	for _,kind in ipairs({"spell", "linkedability"}) do
+		for _,saved in ipairs({"", "yard"}) do
+			for _,steps in ipairs({{}, {selfStep()}, {contest}}) do
+				newSpellAction(saved, steps)
+				local hotkey = dragSpell(kind)
+				DB.getChild(spell, "combataction").rollrange = "table"
+				assert(ActionsManager.actionHotkey(hotkey))
+				assert(step("ability", pc, 3).roll.nMod == -2, kind .. " saved as " .. saved)
+				flush()
+				if kind == "spell" and steps[1] == contest then
+					ActionContest.cancel(table.remove(thrown, 1).roll.sGurpsContest)
+				elseif kind == "spell" and steps[1] then
+					assert(step("gain", pc))
+				end
+				flush()
+				idle()
+			end
+		end
+	end
+
+	-- A Roll step keeps its own setting, even for the same spell
+	local action = newSpellAction("table")
+	local check = {path = "id-1", type = "roll", rolllist = "spelllist", rollref = "id-1", expression = "Restore", rollrange = "yard", parent = action}
+	action.gurpsactions = {check}
+	local drag = newDragData()
+	ActionsManagerGURPS4e.performAction(drag, pc, AbilityActionManager.getLinkedRolls(check, pc, "Restore")[1])
+	assert(ActionsManager.actionHotkey(drag))
+	assert(step("ability", pc, 3).roll.nMod == -5)
+end)
+
+case("no single other combatant to measure to means no range penalty", function()
+	placeOnMap({[pc] = 0, [a] = 5, [b] = 5})
+	for _,steps in ipairs({{}, {selfStep()}}) do
+		newSpellAction("yard", steps)
+		for name,setup in pairs({
+			none = function() targets = {} end,
+			self = function() targets = {pc} end,
+			several = function() targets = {a, b} end,
+			["off the map"] = function() targets, yards[a] = {a}, nil end,
+			["targeting off"] = function() targets, ModifierStack.getTargeting = {b}, no end,
+		}) do
+			local targeting = ModifierStack.getTargeting
+			setup()
+			clickSpell()
+			local roll = step("ability", pc, 8).roll
+			assert(roll.nMod == 0 and roll.sDesc == "[SPELL]", name .. ": " .. roll.nMod)
+			finishSelf(#steps)
+			ModifierStack.getTargeting, yards[a] = targeting, 5
+		end
+		targets = {a, a}
+		clickSpell()
+		assert(step("ability", pc, 3).roll.nMod == -5, "one combatant selected twice is one target")
+		finishSelf(#steps)
+	end
+end)
+
+case("a Roll step uses its own range setting, alone, first or later", function()
+	placeOnMap({[pc] = 0, [a] = 5, [b] = 9})
+	targets = {a}
+	newSpellAction("table")
+	local first = {path = "id-1", type = "roll", rolllist = "spelllist", rollref = "id-1", expression = "Restore"}
+	local later = {path = "id-2", type = "roll", rolllist = "attribute", rollref = "WILL", expression = "Will", rollrange = "yard"}
+	pc["attributes.will"] = 12
+	local action = node(pc.path .. ".combat.actionlist.id-1", {parent = {parent = pc, path = pc.path .. ".combat.actionlist"}, name = "Cast", gurpsactions = {first, later}})
+	first.parent, later.parent = action, action
+	pressRun(action)
+	targets = {b}
+	assert(step("ability", pc, 8).roll.nMod == 0, "a Roll step took the setting of the spell it rolls")
+	flush()
+	local roll = step("ability", pc, 3).roll
+	assert(roll.sTargetDesc == "WILL" and roll.nMod == -5, "a later roll measures to the target of the sequence, not to the new selection")
+	flush()
+	idle()
+
+	first.rollrange = "yard"
+	targets = {a}
+	Session.IsHost, Session.UserName = false, "Pat"
+	pressRun(action)
+	Session.IsHost, Session.UserName = true, "GM"
+	targets = {}
+	flush()
+	assert(step("ability", pc, 3).roll.nMod == -5)
+	flush()
+	assert(step("ability", pc, 3).roll.nMod == -5, "the GM's selection replaced the player's")
+	flush()
+	idle()
+
+	-- A combatant that has left, or been replaced at the same path, is not measured to
+	targets = {a}
+	pressRun(action)
+	CombatManager.onDeleteCombatantEvent({path = a.path})
+	node(a.path, a)
+	assert(step("ability", pc, 3).roll.nMod == -5)
+	flush()
+	assert(step("ability", pc, 3).roll.nMod == 0, "a later roll measured to a replaced combatant")
+end)
+
+case("the range penalty comes before both caps and leaves the opposing roll alone", function()
+	placeOnMap({[pc] = 0, [a] = 2, [b] = 4})
+	spell.level = 20
+	local contest = {path = "id-1", type = "contest", expression = "WILL", contestkind = "attribute", contestcapenabled = 1, contestcap = 16}
+	newSpellAction("yard", {contest})
+	targets = {a, b}
+	clickSpell()
+	for _,row in ipairs({{a, -2, 16}, {b, -4, 16}}) do
+		local roll = table.remove(thrown, 1).roll
+		assert(roll.sGurpsTargets == row[1].path and roll.nMod == row[2])
+		roll.nTotal = 10 + roll.nMod
+		local _, nTarget, _, nUncapped = ActionsManagerGURPS4e.getCheckValues(roll)
+		assert(nTarget == row[3] and nUncapped == (row[2] == -2 and 18 or nil), row[2] .. ": " .. nTarget)
+		ActionsManager.resolveAction(pc, nil, roll)
+	end
+	flush()
+	assert(#thrown == 2 and thrown[1].actor == a and thrown[2].actor == b)
+	for _,opposing in ipairs(thrown) do
+		assert(opposing.roll.nMod == 0 and opposing.roll.sDesc == "[ATTRIBUTE]" and not opposing.roll.sGurpsRange)
+	end
+
+	local action = node(pc.path .. ".combat.actionlist.id-2", {parent = {parent = pc, path = pc.path .. ".combat.actionlist"}, name = "Shot"})
+	local shot = {path = "id-1", type = "roll", level = 20, rollcapenabled = 1, rollcap = 15, rollrange = "yard"}
+	action.gurpsactions, targets = {shot}, {b}
+	local roll = AbilityActionManager.getLinkedRolls(shot, pc, "Shot")[1]
+	ActionAbility.modRoll(pc, nil, roll)
+	assert(roll.nMod == -4 and select(2, ActionsManagerGURPS4e.getCheckValues(roll)) == 15)
+	yards[b] = 7
+	roll = AbilityActionManager.getLinkedRolls(shot, pc, "Shot")[1]
+	ActionAbility.modRoll(pc, nil, roll)
+	assert(select(2, ActionsManagerGURPS4e.getCheckValues(roll)) == 13)
+end)
+
+case("changing the range setting while the dice roll stops the sequence", function()
+	placeOnMap({[pc] = 0, [a] = 5})
+	targets = {a}
+	for _,mode in ipairs({"", "yard"}) do
+		local action = newSpellAction(mode, {selfStep()})
+		clickSpell()
+		action.rollrange = "table"
+		step("ability", pc, 3)
+		flush()
+		idle()
+		assert(warnings[#warnings] == "gurps_sequence_changed")
+	end
+	local later = {path = "id-2", type = "roll", rolllist = "attribute", rollref = "WILL", expression = "Will"}
+	pc["attributes.will"] = 12
+	newSpellAction("", {later})
+	warnings = {}
+	clickSpell()
+	later.rollrange = "yard"
+	step("ability", pc, 3)
+	flush()
+	idle()
+	assert(#warnings == 1 and warnings[1] == "gurps_sequence_changed")
+end)
+
+case("a roll measured to a hidden combatant stays with the GM, and tooltips never measure to one", function()
+	placeOnMap({[pc] = 0, [a] = 5})
+	targets, a.hidden = {a}, true
+	newSpellAction("yard")
+	clickSpell()
+	local roll = table.remove(thrown, 1).roll
+	assert(roll.bSecret and roll.nMod == -5)
+
+	-- Hidden while the dice roll
+	local messages = {}
+	ChatManager.createBaseMessage = function() return {} end
+	Comm.deliverChatMessage = function(msg) table.insert(messages, msg) end
+	results.ability = abilityResult
+	for _,steps in ipairs({{}, {selfStep()}}) do
+		for _,mode in ipairs({"yard", ""}) do
+			a.hidden = nil
+			newSpellAction(mode, steps)
+			clickSpell()
+			a.hidden = true
+			local before = #messages
+			assert(not step("ability", pc, 3).roll.bSecret)
+			assert(#messages > before and (messages[before + 1].secret or false) == (mode == "yard"), "wrong audience for a roll measured to a combatant hidden in the air")
+			thrown, outgoing = {}, {}
+		end
+	end
+
+	newSpellAction("yard")
+	local preview = RollableManager.getKind({rollable_button_spell = true}).preview
+	assert(preview(nil, spell, pc) == "Restore: roll_tooltip_aftereffects\rgurps_action_range: gurps_action_range_yard")
+	Session.IsHost, Session.UserName = false, "Pat"
+	assert(preview(nil, spell, pc) == "gurps_action_range: gurps_action_range_yard")
+	newSpellAction("")
+	assert(preview(nil, spell, pc) == nil)
+end)
+
+case("a player's tower roll is measured once, on the player's side", function()
+	placeOnMap({[pc] = 0, [a] = 5})
+	targets = {a}
+	newSpellAction("yard", {selfStep()})
+	Input.isControlPressed, Comm.addChatMessage = yes, noop
+	OptionsManager.isOption = function(k, v) return k == "TBOX" and v == "on" end
+	ChatIdentityManager = {getActorAsset = noop, getDiceTowerAsset = function() return {icon = "dicetower"} end}
+	Session.IsHost, Session.UserName = false, "Pat"
+	clickSpell()
+	Session.IsHost, Session.UserName = true, "GM"
+	Input.isControlPressed, targets = no, {}
+	deliver()
+	DiceTowerManager.handleDiceTower(table.remove(outgoing, 1).msg)
+	local roll = step("ability", pc, 3).roll
+	assert(roll.bTower and roll.nMod == -5 and select(2, roll.sDesc:gsub("gurps_action_range", "")) == 1, roll.sDesc)
+	finishSelf(1)
+end)
+
+if loadedForCase then return end
+
 seq.start(spell)
 idle()
 ActionsManager.performAction(nil, pc, AbilityActionManager.getCheck(spell))
@@ -2266,7 +2543,7 @@ do
 				do
 					local resolve = ActorManager.resolveActor
 					ActorManager.resolveActor = function(v) return v == defender and v or resolve(v) end
-					local opener = {path="id-1", type="roll", expression="Will", rollmod=2}
+					local opener = {path="id-1", type="roll", expression="Will", rollmod=2, rollrange="yard"}
 					local action = node(defender.path .. ".combat.actionlist.id-guard", {name="Focus", parent=defender,
 						gurpsactions={opener, {path="id-2", type="gain", expression="1 HP", condition="success", seqtarget="self"}}})
 					for _,host in ipairs({false, true}) do
@@ -2279,7 +2556,7 @@ do
 							else
 								ActionsManagerGURPS4e.performAction(nil, defender, AbilityActionManager.getLinkedRolls(opener, defender, "Focus")[1])
 							end
-							assert(#thrown==1 and thrown[1].roll.sGurpsContest and not thrown[1].roll.sGurpsUse)
+							assert(#thrown==1 and thrown[1].roll.sGurpsContest and not thrown[1].roll.sGurpsUse and not thrown[1].roll.sGurpsRange)
 							assert(warnings[count+1] == (run == "button" and "gurps_sequence_answered" or nil))
 							if host then
 								gm()

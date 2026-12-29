@@ -135,6 +135,7 @@
 			<string_labeled name="reach" source="traits.reach">
 				<anchored to="sizemodifier" position="righthigh" offset="10,0" width="40" />
 				<labelres>npc_label_reach</labelres>
+				<script file="campaign/scripts/field_reach.lua" />
 				<tabtarget prev="sizemodifier" next="thrust" />
 			</string_labeled>
 

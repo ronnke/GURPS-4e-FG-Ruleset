@@ -145,13 +145,18 @@ local function parseReach(vReach)
 	return nReach;
 end
 
+-- Returns the longest reach typed on the sheet, in yards
+function getReach(rActor)
+	return parseReach(DB.getValue(ActorManager.getCreatureNode(rActor), "traits.reach", ""));
+end
+
 function getSpaceReachFromActor(rActor)
 	local nodeActor = ActorManager.getCreatureNode(rActor);
 	if not nodeActor then
 		return GameSystem.getDistanceUnitsPerGrid(), GameSystem.getDistanceUnitsPerGrid();
 	end
 	return CombatManagerGURPS4e.getSizeGridUnits(DB.getValue(nodeActor, "traits.sizemodifier", "0")),
-			parseReach(DB.getValue(nodeActor, "traits.reach", ""));
+			EffectQueryManagerGURPS4e.getDisplayReach(rActor);
 end
 
 function getSpaceReachFromVehicle(rVehicle)
@@ -529,6 +534,7 @@ function onNPCPostAdd(tCustom)
 	DB.setValue(tCustom.nodeCT, "skip", "number", 0);
 	DB.setValue(tCustom.nodeCT, "speed", "number", getNewNPCSpeed(tCustom));
 	setNewMove(tCustom, "attributes.move", "0");
+	ActorManagerGURPS4e.updateEffectReach(tCustom.nodeCT);
 	DB.setValue(tCustom.nodeCT, "hps", "number", DB.getValue(tCustom.nodeRecord, "attributes.hitpoints", 0));
 	DB.setValue(tCustom.nodeCT, "fps", "number", DB.getValue(tCustom.nodeRecord, "attributes.fatiguepoints", 0));
 

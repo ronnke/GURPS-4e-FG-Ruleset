@@ -150,6 +150,9 @@ def load_suite(suite, repeat=False):
         runtime.execute((ROOT / "tests/prompt_paths.lua").read_bytes(), name="@tests/prompt_paths.lua")
     if suite in ("tests/regression.lua", "tests/effect_builder.lua", "tests/effect_syntax.lua", "tests/effect_actions.lua"):
         runtime.execute((ROOT / "tests/custom_effects.lua").read_bytes(), name="@tests/custom_effects.lua")
+    if suite == "tests/effect_actions.lua":
+        path = "campaign/scripts/field_reach.lua"
+        load_manager("field_reach", files[path], path)
     if suite == "tests/injury_chat.lua":
         runtime.globals().injuryStrings = strings_for(runtime, "injuryroll_", "attack_result_", "damage_message_", "roll_result_")
     if suite == "tests/record_visibility.lua":
@@ -558,7 +561,8 @@ def load_suite(suite, repeat=False):
         assert names.index("idelete_spacer") < names.index("source_name") < names.index("isteps")
         assert linked.find("*[@name='isteps']/anchored").get("to") == "source_name"
         assert linked.find("*[@name='abilityroll']").get("insertbefore") == "icons"
-        assert linked.find("*[@name='abilityroll']/rollable_button_linkedability") is not None
+        assert linked.find("button_action_ability_roll[@name='abilityroll']") is not None
+        assert actions.find("template[@name='button_action_ability_roll']/buttoncontrol/rollable_button_linkedability") is not None
         tracker = ET.fromstring(files["ct/ct_host_entry_section.xml"])
         npc_combat = tracker.find("windowclass[@name='ct_section_combat_npc']/sheetdata")
         npc_actions = npc_combat.find("*[@name='actions']")
@@ -582,7 +586,7 @@ def load_suite(suite, repeat=False):
         assert arrow.find("anchored").get("to") == "source_name" and arrow.findtext("target") == "editor"
         assert controls.find("*[@name='run']/anchored").get("to") == "isteps"
         assert controls.find("*[@name='abilityroll']/anchored").get("to") == "isteps"
-        assert controls.find("*[@name='abilityroll']/rollable_button_linkedability") is not None
+        assert controls.find("button_action_ability_roll[@name='abilityroll']") is not None
         icons = controls.find("list_gurps_configured_steps[@name='icons']")
         assert icons.find("anchored/left").get("parent") == "isteps"
         icon = actions.find(f"windowclass[@name='{icons.findtext('class')}']")
@@ -600,7 +604,30 @@ def load_suite(suite, repeat=False):
         assert panel.find("invisible") is not None
         steps = tracker.find(f"windowclass[@name='{panel.findtext('class')}']/sheetdata")
         assert steps.findtext("list_gurps_configured_steps[@name='list']/class") == "gurps_ability_action"
-        assert steps.find("*[@name='label_steps']/static").get("textres") == "gurps_action_steps"
+        # The heading, the opening roll and the steps follow each other down the panel.
+        for panel_steps in (steps, actions.find("windowclass[@name='gurps_action_editor']/sheetdata")):
+            names = [c.get("name") for c in panel_steps]
+            assert names.index("label_steps") + 1 == names.index("opening") == names.index("list") - 1
+            assert panel_steps.find("*[@name='label_steps']/static").get("textres") == "gurps_action_steps"
+            assert panel_steps.find("sub_action_opening[@name='opening']") is not None
+            for name in ("label_steps", "list"):
+                anchored = panel_steps.find(f"*[@name='{name}']/anchored")
+                assert anchored.get("to") == "contentanchor" and anchored.find("top").get("relation") == "relative"
+        opening = actions.find("windowclass[@name='gurps_action_opening']/sheetdata")
+        names = [c.get("name") for c in opening]
+        assert names.index("more") < names.index("execute") < names.index("kind") < names.index("title")
+        assert not {"idelete", "moveup", "movedown", "name"} & set(names)
+        opening_details = actions.find("windowclass[@name='gurps_action_opening_details']")
+        load_manager("opening_details", opening_details.findtext("script"), xml)
+        load_manager("opening_control", actions.find("template[@name='sub_action_opening']//script").text, xml)
+        ranges = [w.find("sheetdata/button_action_range[@name='rollrange']") for w in (
+            opening_details, *(actions.find(f"windowclass[@name='{n}']") for n in ("gurps_action_step_details", "gurps_action_add")))]
+        # "Speed/Range Table" is 146 pixels wide.
+        assert all(int(c.find("anchored").get("width")) >= 150 for c in ranges)
+        assert [c.find("sourceless") is not None for c in ranges] == [False, False, True]
+        modes = actions.find("template[@name='button_action_range']/button_stringcycler/parameters")
+        assert modes.findtext("values").split("|") == ["yard", "table"]
+        assert modes.findtext("labelsres").split("|") == ["gurps_action_range_yard", "gurps_action_range_table"]
         assert steps.find("*[@name='list_iadd']") is None
         load_manager("ct_arrow", ET.fromstring(files["campaign/template_campaign.xml"]).findtext(
             "template[@name='button_listitem_isection_right']//script"), "campaign/template_campaign.xml")
@@ -683,7 +710,7 @@ def load_suite(suite, repeat=False):
         assert "contest" in actions.findtext("windowclass[@name='gurps_action_add']//comboboxc[@name='kind']/parameters/values").split("|")
         path = "utility/scripts/effect_builder_GURPS4e.lua"
         load_manager("action_builder", files[path], path)
-        for name in ("combat_action", "combat_action_editor", "ability_action", "campaign_rollable",
+        for name in ("combat_action", "combat_action_editor", "combat_action_opening", "ability_action", "campaign_rollable",
                      "combat_action_list", "combat_action_add", "combat_action_fields", "combat_linked_actions"):
             path = f"campaign/scripts/{name}.lua"
             load_manager(name, files[path], path)
