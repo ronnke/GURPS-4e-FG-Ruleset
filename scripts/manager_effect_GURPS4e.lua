@@ -19,6 +19,7 @@ local _fnSetupDuration = nil;
 local _tConditionNames = {};
 local _tConditionButtons = {};
 local _tConditionGroups = {};
+local _tConditionClears = {};
 
 local function isEffectNoticePrivate(rActor, rEffect, nodeEffect)
 	return ((rEffect.nGMOnly or 0) == 1) or EffectManager.isGMEffect(rActor, nodeEffect);
@@ -267,22 +268,32 @@ function registerConditionGroups()
 			_tConditionGroups[(tPreset.sEffectName or sCondition):lower()] = sGroup;
 		end
 	end
+	for sCondition,tCleared in pairs(DataCommon.conditionclears) do
+		_tConditionClears[sCondition:lower()] = tCleared;
+	end
+end
+
+local function getActiveNames(rActor, nodeEffect)
+	local tNames = {};
+	for _,tCompData in ipairs(EffectQueryManager.getActiveEffectCompsData(rActor, nodeEffect)) do
+		table.insert(tNames, tCompData.original:lower());
+	end
+	return tNames;
 end
 
 function getEffectConditionGroups(rActor, nodeEffect)
 	local tGroups = {};
-	for _,tCompData in ipairs(EffectQueryManager.getActiveEffectCompsData(rActor, nodeEffect)) do
-		local sGroup = _tConditionGroups[tCompData.original:lower()];
-		if sGroup then
-			tGroups[sGroup] = true;
+	for _,sName in ipairs(getActiveNames(rActor, nodeEffect)) do
+		if _tConditionGroups[sName] then
+			tGroups[_tConditionGroups[sName]] = true;
 		end
 	end
 	return tGroups;
 end
 
-local function isInConditionGroups(rActor, nodeEffect, tGroups)
-	for sGroup in pairs(EffectManagerGURPS4e.getEffectConditionGroups(rActor, nodeEffect)) do
-		if tGroups[sGroup] then
+local function isReplaced(rActor, nodeEffect, tGroups, tCleared)
+	for _,sName in ipairs(getActiveNames(rActor, nodeEffect)) do
+		if tCleared[sName] or tGroups[_tConditionGroups[sName] or ""] then
 			return true;
 		end
 	end
@@ -290,13 +301,18 @@ local function isInConditionGroups(rActor, nodeEffect, tGroups)
 end
 
 function replaceGroupedEffects(rActor, nodeNew)
-	local tGroups = EffectManagerGURPS4e.getEffectConditionGroups(rActor, nodeNew);
-	if not next(tGroups) then
+	local tGroups, tCleared = EffectManagerGURPS4e.getEffectConditionGroups(rActor, nodeNew), {};
+	for _,sName in ipairs(getActiveNames(rActor, nodeNew)) do
+		for _,sCondition in ipairs(_tConditionClears[sName] or {}) do
+			tCleared[sCondition:lower()] = true;
+		end
+	end
+	if not next(tGroups) and not next(tCleared) then
 		return;
 	end
 	local sPathNew = DB.getPath(nodeNew);
 	for _,nodeEffect in ipairs(ActorEffectManager.getCombatantEffectNodes(rActor)) do
-		if (DB.getPath(nodeEffect) ~= sPathNew) and isInConditionGroups(rActor, nodeEffect, tGroups) then
+		if (DB.getPath(nodeEffect) ~= sPathNew) and isReplaced(rActor, nodeEffect, tGroups, tCleared) then
 			EffectManager.removeEffectByNode(rActor, nodeEffect);
 		end
 	end
@@ -330,6 +346,8 @@ TAG_INJURY_AGAINST = "@INJ";
 TAG_COST = "COST";
 TAG_GAIN = "GAIN";
 TAG_TAKE_DAMAGE = "TAKEDMG";
+TAG_RECOVER = "RECOVER";
+TAG_SKIP_TURN = "SKIPTURN";
 
 local FILTER_KEY = "gurps";
 local QUERY_KEY = "gurpsquery";
@@ -450,7 +468,11 @@ local function extendRangeCheck()
 end
 
 local function onEffectCheckApply(tCheckData)
-	return EffectQueryManager.checkEffectApplyDefault(tCheckData) and EffectQueryManagerGURPS4e.hasQueriedPart(tCheckData);
+	if not EffectQueryManager.checkEffectApplyDefault(tCheckData) or not EffectQueryManagerGURPS4e.hasQueriedPart(tCheckData) then
+		return false;
+	end
+	return (tCheckData.sEffectTag ~= TAG_SKIP_TURN) or
+			not EffectRecoveryManager.isTurnUndecided(tCheckData.rActor, tCheckData.tEffectsData[tCheckData.nEffectCheck].node);
 end
 
 local function onEffectCheckCompFilter(tCompData, tCheckData)
@@ -532,6 +554,7 @@ local RULES_VULNERABILITY = { bAdd = true, bMultiply = true, sFactorOp = "x" };
 local RULES_DAMAGE_REDUCTION = { bAdd = true, bMultiply = true, sFactorOp = "/", sRound = "up" };
 local RULES_ADD = { bAdd = true };
 local RULES_ACTION = { bAdd = true, bDice = true, bAction = true };
+local RULES_RECOVER = { bAction = true };
 local RULES_FILTERS = {};
 local _tTagRules = {
 	["ST"] = RULES_ROLL, ["DX"] = RULES_ROLL, ["IQ"] = RULES_ROLL, ["HT"] = RULES_ROLL, ["WILL"] = RULES_ROLL, ["PER"] = RULES_ROLL,
@@ -540,7 +563,7 @@ local _tTagRules = {
 	[TAG_REACTION] = RULES_ROLL, [TAG_INIT] = RULES_VALUE, [TAG_MOVE] = RULES_VALUE, [TAG_REACH] = RULES_VALUE,
 	[TAG_DAMAGE] = RULES_DAMAGE_ROLL, [TAG_DAMAGE_AGAINST] = RULES_DAMAGE, [TAG_INJURY] = RULES_DAMAGE, [TAG_INJURY_AGAINST] = RULES_DAMAGE,
 	[TAG_VULN] = RULES_VULNERABILITY, [TAG_DMGRED] = RULES_DAMAGE_REDUCTION, [TAG_DR] = RULES_ADD, [TAG_IMMUNE] = RULES_FILTERS,
-	[TAG_COST] = RULES_ACTION, [TAG_GAIN] = RULES_ACTION, [TAG_TAKE_DAMAGE] = RULES_ACTION,
+	[TAG_COST] = RULES_ACTION, [TAG_GAIN] = RULES_ACTION, [TAG_TAKE_DAMAGE] = RULES_ACTION, [TAG_RECOVER] = RULES_RECOVER,
 };
 
 function getTagRules(sTag)

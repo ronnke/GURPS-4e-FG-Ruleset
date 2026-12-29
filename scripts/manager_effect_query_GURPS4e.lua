@@ -11,6 +11,7 @@ local _tAttributeTags = {
 	["will"] = "WILL", ["willpower"] = "WILL",
 	["per"] = "PER", ["perception"] = "PER",
 };
+local _tAttributeNames = { ["WILL"] = "Will", ["PER"] = "Per" };
 
 --
 -- Conditions and filters
@@ -56,6 +57,11 @@ end
 
 function getAttributeTag(sAttribute)
 	return _tAttributeTags[StringManager.trim(sAttribute or ""):lower()];
+end
+
+function getAttributeName(sAttribute)
+	local sTag = EffectQueryManagerGURPS4e.getAttributeTag(sAttribute);
+	return _tAttributeNames[sTag or ""] or sTag;
 end
 
 function hasQueriedPart(tCheckData)
@@ -315,14 +321,8 @@ function getEffectNames(sEffect)
 	return tNames;
 end
 
-function isImmuneToEffect(rActor, rEffect, nodeIgnore)
-	if not rActor or not rEffect then
-		return false;
-	end
-	local tNames = EffectQueryManagerGURPS4e.getEffectNames(rEffect.sName);
-	if #tNames == 0 then
-		return false;
-	end
+-- Adds "stunned" for physical stun, and so on. Returns the names as a set.
+function addConditionAliases(tNames)
 	local tNameSet = EffectSyntaxManager.buildDescriptorSet(tNames).tAll;
 	for sAlias,tAliased in pairs(DataCommon.conditionaliases) do
 		for _,s in ipairs(tAliased) do
@@ -333,6 +333,18 @@ function isImmuneToEffect(rActor, rEffect, nodeIgnore)
 			end
 		end
 	end
+	return tNameSet;
+end
+
+function isImmuneToEffect(rActor, rEffect, nodeIgnore)
+	if not rActor or not rEffect then
+		return false;
+	end
+	local tNames = EffectQueryManagerGURPS4e.getEffectNames(rEffect.sName);
+	if #tNames == 0 then
+		return false;
+	end
+	local tNameSet = EffectQueryManagerGURPS4e.addConditionAliases(tNames);
 	local rSource = ((rEffect.sSource or "") ~= "") and EffectManager.getSourceActor(rEffect) or nil;
 	local tExtra = { bIgnoreExpire = true, tEffectsIgnore = { nodeIgnore } };
 	for _,tCompData in ipairs(EffectQueryManagerGURPS4e.getEffectComps(rActor, EffectManagerGURPS4e.TAG_IMMUNE, tNames, rSource, tExtra)) do

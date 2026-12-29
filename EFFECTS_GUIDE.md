@@ -4,7 +4,7 @@ An effect can change a roll, record a condition, or spend, restore or damage som
 
 This guide covers the GURPS 4e ruleset v3.20.0 for Fantasy Grounds Unity.
 
-[Write an effect](#write-an-effect) · [Rolls and Move](#rolls-and-move) · [Damage and injury](#damage-and-injury) · [Costs, gains and direct damage](#costs-gains-and-direct-damage) · [Conditions](#conditions) · [Timing](#timing) · [Conditions and maneuvers](#conditions-and-maneuvers) · [Injury rolls](#injury-rolls) · [Combat actions](#combat-actions) · [Effects from test builds](#effects-from-test-builds) · [Troubleshooting](#if-an-effect-seems-to-do-nothing)
+[Write an effect](#write-an-effect) · [Rolls and Move](#rolls-and-move) · [Damage and injury](#damage-and-injury) · [Costs, gains and direct damage](#costs-gains-and-direct-damage) · [Recovery rolls](#recovery-rolls) · [Conditions](#conditions) · [Timing](#timing) · [Conditions and maneuvers](#conditions-and-maneuvers) · [Injury rolls](#injury-rolls) · [Combat actions](#combat-actions) · [Effects from test builds](#effects-from-test-builds) · [Troubleshooting](#if-an-effect-seems-to-do-nothing)
 
 ## Write an effect
 
@@ -363,8 +363,8 @@ These parts act on the bearer by themselves instead of changing a roll. Write th
 | Tag | What it does | Example |
 |---|---|---|
 | `COST` | Takes points from a pool | `COST: 1 fp` |
-| `GAIN` | Adds points to a pool | `GAIN: 1 hp on turn` |
-| `TAKEDMG` | Deals damage, which then goes through DR, damage types and injury | `TAKEDMG: 1d-1 burn on turn` |
+| `GAIN` | Adds points to a pool | `GAIN: 1 hp on start` |
+| `TAKEDMG` | Deals damage, which then goes through DR, damage types and injury | `TAKEDMG: 1d-1 burn on start` |
 
 The amount is a positive number, dice or a value such as `[IQ/2]`. A total with a fraction is rounded down, and a total of 0 or less does nothing.
 
@@ -374,25 +374,26 @@ The amount is a positive number, dice or a value such as `[IQ/2]`. A total with 
 |---|---|
 | `COST: 2 fp` or `COST: 2 fp on add` | Once, when the effect is added in the CT |
 | `COST: 2 fp on use` | Each time the rest of the effect changes a real roll |
-| `COST: 2 fp on turn` | At the start of each of the bearer's turns |
+| `COST: 2 fp on start` | At the start of each of the bearer's turns |
+| `COST: 2 fp on end` | At the end of each of the bearer's turns |
 | `COST: 2 fp on expire` | When the duration runs out or the effect is used up |
 
 | What you want | Write |
 |---|---|
 | Pay 1 FP for one better defense, with **One Roll** | `Extra Effort (Feverish Defense); DEF: +2; COST: 1 fp on use` |
 | Pay 1 FP for every defense | `Guarded; DEF: +2; COST: 1 fp on use` |
-| Pay to start, then every second | `Costly Shield; DR: 3; COST: 3 fp; COST: 1 fp on turn` |
+| Pay to start, then every second | `Costly Shield; DR: 3; COST: 3 fp; COST: 1 fp on start` |
 | Pay when it finishes | `Great Haste; COST: 5 fp on expire` |
-| Regain 1 HP each second | `Regeneration (Very Fast); GAIN: 1 hp on turn` |
-| Burn each second, with −3 to DX | `On Fire; TAKEDMG: 1d-1 burn on turn; CHECK(dx): -3` |
+| Regain 1 HP each second | `Regeneration (Very Fast); GAIN: 1 hp on start` |
+| Burn each second, with −3 to DX | `On Fire; TAKEDMG: 1d-1 burn on start; CHECK(dx): -3` |
 | Explode at the end | `Time Bomb; TAKEDMG: 6d cr ex on expire` |
 
 - Editing, reactivating or removing an effect does not repeat or undo a cost or gain.
 - Deleting an effect by hand, clearing the tracker or replacing it with another posture, cover or maneuver is not expiring.
-- A switched-off effect does nothing, including `on turn` and `on expire`.
+- A switched-off effect does nothing, including `on start`, `on end` and `on expire`.
 - With **Apply Each Once**, these parts stay on the tracker after the bonuses are spent, so `on expire` may never happen. The Effect Builder warns about this. Only a part with [brackets](#choose-which-rolls-count) is spent itself, by the first roll it counts.
 - The bearer pays. A cost inside an effect cast on someone else charges that person, so keep the caster's cost off it.
-- In the CT's **Global Effects** window, an effect belongs to everyone. `on turn` acts at the start of each combatant's own turn, and `on use` charges whoever used the effect. `on add` and `on expire` do nothing there, because the effect has no single bearer.
+- In the CT's **Global Effects** window, an effect belongs to everyone. `on start` and `on end` act on each combatant's own turn, and `on use` charges whoever used the effect. `on add` and `on expire` do nothing there, because the effect has no single bearer.
 - When [`AFTER`](#start-a-second-effect-with-after) changes the effect over, the parts before it expire and the parts after it are added.
 
 ### Pools
@@ -410,9 +411,9 @@ Use `then` to name pools in order. `COST: 5 "Power Stone" then fp` empties the s
 Write the damage as you would on a weapon, including an armor divisor, as in `TAKEDMG: 1d(2) imp`. The hit waits in the CT like any other. The modifier box never changes it.
 
 - **Damage type.** One is required. Put your own damage word in quotes, as in `TAKEDMG: 1d "silver"` or `TAKEDMG: 1d burn "holy"`. `DR("silver")`, `VULN("silver")` and `IMMUNE("silver")` then match it. On its own, such a word does ordinary HP damage with no wounding modifier. Even `"cut"` is a name. Only unquoted `cut` gives cutting damage.
-- **Several hits.** Separate them with commas, as in `TAKEDMG: 1d cut, 1d burn on turn`. Each one is rolled and resisted on its own.
+- **Several hits.** Separate them with commas, as in `TAKEDMG: 1d cut, 1d burn on start`. Each one is rolled and resisted on its own.
 
-`TAKEDMG: 1 fat on turn` is a fatigue attack that DR and immunity can stop. `COST: 1 fp on turn` is a loss that they cannot.
+`TAKEDMG: 1 fat on start` is a fatigue attack that DR and immunity can stop. `COST: 1 fp on start` is a loss that they cannot.
 
 ### Choose which rolls count
 
@@ -429,7 +430,7 @@ With `on use`, brackets name the rolls that count. The bearer's own matching rol
 - One roll charges once, even if several parts apply to it. A contest against three opponents is three rolls, or one with [One roll for all targets](#make-one-roll-for-all-targets).
 - Previews and disabled rolls are free.
 - Changes to Move, `DR`, `VULN`, `DMGRED`, `IMMUNE`, `@DMG`, `INJ` and `@INJ` do not count as a use.
-- To limit the other timings, use a condition, as in `COST: 1 fp on turn IF !Physical Stun`.
+- To limit the other timings, use a condition, as in `COST: 1 fp on start IF !Physical Stun`.
 
 ### Cost and Gain steps
 
@@ -439,8 +440,51 @@ An action's **Cost** and **Gain** steps change the same [pools](#pools) without 
 - **Recipient.** **Self** changes the acting character's pools. **Targets** changes each target's own, with separate dice. CP belong to the grappled combatant, so spend them with a Cost on **Targets**.
 - **Unpaid costs.** A cost that cannot be paid in full takes nothing, chat says so, and the later steps of that use are skipped. With several targets, the sequence continues if at least one pays. In a Contest, or with [Range](#add-a-range-modifier) on, only that target's steps stop, unless you make [one roll for all targets](#make-one-roll-for-all-targets). A cost ending in `fp` or `hp` can always be paid.
 - **Gains** beyond the last pool's maximum are lost. A dead recipient gains nothing.
-- **Not here.** Timings such as `on turn`, `IF` conditions and brackets such as `[MOS]` work only in effects. Effects do not change Cost and Gain rolls. The modifier box adds to a Gain used alone and never to a Cost.
+- **Not here.** Timings such as `on start`, `IF` conditions and brackets such as `[MOS]` work only in effects. Effects do not change Cost and Gain rolls. The modifier box adds to a Gain used alone and never to a Cost.
 - With no target, the roll shows the amount and changes nothing.
+
+## Recovery rolls
+
+`RECOVER` ends an effect when the bearer makes a success roll. A success removes the whole effect and a failure leaves it on. The bearer then tries again on their next turn.
+
+```text
+Nauseated; RECOVER: HT-2; SKIPTURN
+```
+
+Name the attribute, then any modifier. Use `ST`, `DX`, `IQ`, `HT`, `Will` or `Per`. A condition can follow, as in `RECOVER: HT IF !Prone`. No roll is made while it is false.
+
+| Write | When the bearer rolls |
+|---|---|
+| `RECOVER: HT` or `RECOVER: HT on end` | At the end of each of their turns |
+| `RECOVER: HT on start` | At the start of each of their turns |
+
+Two options decide who rolls, as for the other [injury rolls](#follow-up-settings-and-outcomes). **GURPS: Automate Injury Resolution** must include the bearer. **GURPS: Automate Recovery Rolls** is then **On**, **Prompt** or **Off** for the bearer's player, or for the GM. A bearer who is never asked to roll keeps the effect until you remove it, and `SKIPTURN` skips their turns as usual.
+
+### Recover and skip a turn
+
+`SKIPTURN` makes the tracker pass over the bearer. Together with `RECOVER`, the timing decides whether a success gives the turn back.
+
+| Effect | What happens |
+|---|---|
+| `Nauseated; RECOVER: HT; SKIPTURN` | The bearer loses the turn, then rolls. After a success they act on their next turn. |
+| `Nauseated; RECOVER: HT on start; SKIPTURN` | The tracker stops on the bearer and waits for the roll. On a success they take this turn. On a failure the tracker moves on by itself. |
+
+With `on start`:
+
+- The tracker waits for a player who has a prompt open or a check waiting. If the GM goes to the next combatant first, or discards the check, the bearer has not recovered and loses the turn. If the player answers a prompt later, a success still ends the effect.
+- If another effect also skips the turn, the bearer is passed over as usual and the roll is made on the way.
+- A bearer who fails one of several such rolls loses the turn, but still makes the others.
+
+The Basic Set has stunned characters do nothing and roll at the end of their turn (B364), so the stun buttons use `on end`.
+
+### Rules for recovery rolls
+
+- **Shared rolls.** Effects with the same name and the same recovery roll share one roll, and a success removes them all. Effects with different names or modifiers have their own.
+- **Bonuses.** `HT(recovery): +1` helps with every recovery roll against HT. To help with one condition, use its name, as in `HT(nauseated): +2` or `IQ(stunned): +6`. Put your own effect names in quotes, as in `HT("Choking"): +2`.
+- **Who still rolls.** An Unconscious or Mortally Wounded combatant keeps rolling. A Dead or Destroyed one does not.
+- **Private effects.** A roll to recover from a GM-only effect stays with the GM.
+- **A success removes the effect outright.** That is not expiring, so parts with `on expire` do nothing and an [`AFTER`](#start-a-second-effect-with-after) does not take over. A `RECOVER` after `AFTER` starts working once the effect changes over.
+- **Global Effects and vehicles.** `RECOVER` does nothing in the **Global Effects** window, because the effect has no single bearer, or on a vehicle.
 
 ## Conditions
 
@@ -457,16 +501,17 @@ With the second form, write the parts that always apply first. Another `IF:` or 
 
 Use the full condition name, as in `IF: Cover (Heavy)`. Older spellings such as `Cover(Heavy)` and `!Cover(Heavy)` also work, and so do quotes, as in `CUSTOM("Undead")`. Chat and the Effect Builder report a condition they do not know. A part that ends with one never applies. In a separate `IF:` or `IFT:` it counts as false, or as true with `!`.
 
-On `COST`, `GAIN` and `TAKEDMG`, the condition is checked at the moment the part would act. Use `IFT` on them only with `on use`, because the other timings have no second combatant. Without a second combatant, a check with `!` counts as true and any other check as false.
+On `COST`, `GAIN`, `TAKEDMG` and `RECOVER`, the condition is checked at the moment the part would act. Use `IFT` on them only with `on use`, because the other timings have no second combatant. Without a second combatant, a check with `!` counts as true and any other check as false.
 
 The **Mental Stun (Will)** button builds this effect.
 
 ```text
-Mental Stun; RECOVER: Will; SKIPTURN; DEF: -4 IF !Physical Stun
+Mental Stun; RECOVER: Will on end; SKIPTURN; DEF: -4 IF !Physical Stun
 ```
 
-- `Mental Stun` names the condition. `RECOVER: Will` switches its recovery roll from IQ to Will.
-- `SKIPTURN` tells the CT to skip the bearer's turn. Stun recovery still takes place at the end of the turn.
+- `Mental Stun` names the condition.
+- `RECOVER: Will on end` calls for a [recovery roll](#recovery-rolls) against Will at the end of each turn. The **Mental Stun** button uses IQ.
+- `SKIPTURN` tells the CT to skip the bearer's turn. The recovery roll is still made.
 - `DEF: -4 IF !Physical Stun` applies the defense penalty only while Physical Stun is absent. A combatant with both kinds of stun takes the penalty once and rolls to recover from each.
 
 ### Checks you can use
@@ -572,6 +617,8 @@ The prone fighter takes −4 on melee attacks and −3 on active defenses. Range
 
 **Replacement.** Adding a posture, cover level, maneuver or Mental Stun replaces the previous effect in the same group. The ruleset checks every plain name in the new effect, so `Knocked Down; Prone` replaces Kneeling. A name after [`AFTER`](#start-a-second-effect-with-after) counts only once the effect changes over, and a name below an `IF:` only while its condition holds. Editing a CT label in place skips replacement.
 
+**Unconscious, Mortally Wounded, Dead and Destroyed** also remove Physical Stun and Mental Stun as they are added, and keep new stun away while they last. Adding stun never removes one of them.
+
 | Group | Members |
 |---|---|
 | Posture | Crawling, Crouched, Kneeling, Prone, Seated, Supine |
@@ -611,8 +658,9 @@ Use a filter to change just one follow-up roll. `HT: +1` affects every HT roll, 
 | Knockdown and stunning | `HT` | `knockdown` or the wound location | `IMMUNE(knockdown)` |
 | Stay conscious | `HT` | `consciousness` | `IMMUNE(consciousness)` or `IMMUNE(unconscious)` |
 | Death | `HT` | `death` | `IMMUNE(death)` or `IMMUNE(dead)` |
-| Recover from Physical Stun | `HT` | `stun` or `recovery` | Prevent the condition with `IMMUNE(physical stun)` |
-| Recover from Mental Stun | `IQ`, or `WILL` with `RECOVER: Will` | `stun` or `recovery` | Prevent the condition with `IMMUNE(mental stun)` |
+| Recover from Physical Stun | `HT` | `stunned`, `physical stun` or `recovery` | Prevent the condition with `IMMUNE(physical stun)` |
+| Recover from Mental Stun | `IQ` or `WILL` | `stunned`, `mental stun` or `recovery` | Prevent the condition with `IMMUNE(mental stun)` |
+| Recover from another effect | The one after [`RECOVER`](#recovery-rolls) | The name of the condition, your own name in quotes, or `recovery` | Prevent the effect with `IMMUNE` and its name |
 
 `IMMUNE` can block a named effect as it is added, or as it takes over at `AFTER`. A condition can be written with or without quotes, and your own effect names need them, as in `IMMUNE(shock,"Poison Cloud")`. `IMMUNE(stunned)` blocks both kinds of stun. `IMMUNE(unconscious)` also blocks Unconscious after a failed knockdown roll. `IMMUNE(prone)` and `IMMUNE(kneeling)` leave the posture as it is, and with `IMMUNE(mortally wounded)` a death roll failed by 1 or 2 is survived. Death immunity prevents the automatic Dead condition at −5×HP. Destruction at −10×HP requires separate `IMMUNE(destroyed)` protection.
 
@@ -622,7 +670,7 @@ These examples cover the indicated parts of GURPS advantages. Check what the she
 |---|---|
 | `High Pain Threshold; HT(knockdown): +3; IMMUNE(shock)` | +3 to knockdown and stunning rolls, and no Shock effect |
 | `Hard to Subdue 1; HT(consciousness): +1` | +1 to stay conscious |
-| `Combat Reflexes; DEF: +1; IQ(stun): +6` | +1 to active defenses and +6 to IQ rolls to recover from mental stun |
+| `Combat Reflexes; DEF: +1; IQ(stunned): +6` | +1 to active defenses and +6 to IQ rolls to recover from mental stun |
 
 ### Automatic conditions
 
@@ -633,14 +681,14 @@ The GM option **GURPS: Apply Automatic Conditions**, under **Options → Combat*
 | HP injury | Shock through the end of the next turn. For a −2 penalty the text is `Shock; CHECK(dx,iq,will,per,ability,!resistance,!recovery): -2`. Automatic shock combines with existing shock up to −4. Manual copies have no cap. |
 | Below one-third FP | `Fatigued; ST: /2 [up]` |
 | Below one-third HP or FP | `Half Move & Dodge; MOVE: /2 [up]; DEF(dodge): /2 [up]`. Crossing both thresholds gives one effect. |
-| At or below −5×HP or −10×HP | `Dead` or `Destroyed` respectively, each with `SKIPTURN; MOVE: =0; ATK: disabled; DEF: disabled` |
+| At or below −5×HP or −10×HP | `Dead` or `Destroyed` respectively, each with `SKIPTURN; MOVE: =0; ATK: disabled; DEF: disabled; IMMUNE(stunned)` |
 
-**What Shock, Tipsy and Drunk affect.** They lower DX, IQ, Will and Per rolls, skills, techniques and attacks based on any of these, and NPC Abilities. An attack based on ST or HT takes no penalty. Active defenses, stun recovery and the opposing roll in a **Resistance** contest take no penalty (B421). Two cases need the modifier box:
+**What Shock, Tipsy and Drunk affect.** They lower DX, IQ, Will and Per rolls, skills, techniques and attacks based on any of these, and NPC Abilities. An attack based on ST or HT takes no penalty. Active defenses, recovery rolls and the opposing roll in a **Resistance** contest take no penalty (B421). Two cases need the modifier box:
 
 - Add the penalty back yourself for a Fright Check, or when a character resists something without a **Contest** step. The ruleset cannot tell those from other rolls against the same attribute.
 - NPC Abilities do not record an attribute, so all of them take the penalty. Add it back for the few based on HT, such as Running.
 
-**What Unconscious, Mortally Wounded, Dead and Destroyed do.** They skip the bearer's turn, set Move to 0 and stop attacks and active defenses (B374, B423). Injury rolls still work. When the ruleset adds one of these, it also adds Prone unless the combatant is already Prone or Supine.
+**What Unconscious, Mortally Wounded, Dead and Destroyed do.** They skip the bearer's turn, set Move to 0 and stop attacks and active defenses (B374, B423). They also end stun and keep it away. Injury rolls still work, and so do [recovery rolls](#recovery-rolls) from other effects while the combatant lives. When the ruleset adds one of these, it also adds Prone unless the combatant is already Prone or Supine.
 
 **What On Fire affects.** On Fire gives −3 to DX rolls and to abilities and attacks based on DX, and On Fire (Partial) gives −2 (B434). Active defenses take no penalty. Add the −3 back when the character rolls to put out the fire, and the −2 when a partial fire cannot harm them.
 
@@ -652,7 +700,7 @@ Recovery clears the effects tied to those HP and FP thresholds. A Dead effect fr
 
 **GURPS: Automate Injury Resolution**, under **Options → Combat**, applies to the injured character. Choose **All**, **PCs Only**, **NPCs Only** or **Off** (default) independently of automatic conditions.
 
-Under **Per User - Settings**, choose a mode separately for death, knockdown, stun recovery and consciousness. The active player's settings apply to their PCs. The GM's settings apply to everyone else.
+Under **Per User - Settings**, choose a mode separately for death, knockdown, recovery and consciousness. The active player's settings apply to their PCs. The GM's settings apply to everyone else.
 
 | Mode | What happens |
 |---|---|
@@ -662,7 +710,7 @@ Under **Per User - Settings**, choose a mode separately for death, knockdown, st
 
 **When a player's setting is Off.** A chat message tells the GM and the player which check is waiting. The GM can roll it or discard it. The player rolls the named attribute from the sheet, which settles the check and clears it from the GM's tracker. Nothing appears in the player's own combat tracker.
 
-Death checks are listed first. If the PC dies, their other checks are cleared. A stun recovery check that nobody has rolled waits until that PC's own next turn starts. It is then cleared, and the PC stays stunned until their next recovery roll. Other checks wait until someone rolls or discards them.
+Death checks are listed first. If the PC dies, their other checks are cleared. A [recovery](#recovery-rolls) check does not wait forever. One from the end of a turn is cleared when that PC's own next turn starts, and one from the start of a turn is cleared when that turn ends. The effect stays, and the PC rolls again as usual. Other checks wait until someone rolls or discards them.
 
 An action never waits for the consciousness check, which follows the action as it does with **After Action**.
 
@@ -900,9 +948,13 @@ Test builds also added the effects now in the **GURPS 4e Effects** module to eve
 | `IMMUNE: tox` | `IMMUNE(tox)` |
 | `CHECK: -4 dx` | `CHECK(dx,!attack): -4` |
 | `FPCOST: 1` | `COST: 1 fp` |
-| `FATO: 1` | `COST: 1 fp on turn` |
-| `HEALO: 1`, `HEALO: 1 FP` | `GAIN: 1 hp on turn`, `GAIN: 1 fp on turn` |
-| `DMGO: 1d-1 burn` | `TAKEDMG: 1d-1 burn on turn` |
+| `FATO: 1` | `COST: 1 fp on start` |
+| `HEALO: 1`, `HEALO: 1 FP` | `GAIN: 1 hp on start`, `GAIN: 1 fp on start` |
+| `DMGO: 1d-1 burn` | `TAKEDMG: 1d-1 burn on start` |
+| `GAIN: 1 hp on turn` | `GAIN: 1 hp on start` |
+| `Physical Stun`, with no recovery roll | `Physical Stun; RECOVER: HT; SKIPTURN; DEF: -4` |
+| `Mental Stun; RECOVER: Will` | `Mental Stun; RECOVER: Will; SKIPTURN; DEF: -4 IF !Physical Stun`. The recovery roll now comes only from `RECOVER`, so `Mental Stun` alone is a label. |
+| `HT(stun): +2`, `IQ(stun): +6` | `HT(stunned): +2`, `IQ(stunned): +6` |
 | `HEAL`, `@HEAL` | None. These stay as plain text and do nothing. |
 
 ## If an effect seems to do nothing

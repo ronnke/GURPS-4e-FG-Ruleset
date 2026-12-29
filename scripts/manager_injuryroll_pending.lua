@@ -73,10 +73,16 @@ end
 -- Waiting rolls
 --
 
-function getPendingNodes(rActor, sKind)
+function getRecovery(nodePending)
+	local sRecovery = DB.getValue(nodePending, "recovery", "");
+	return (sRecovery ~= "") and sRecovery or nil;
+end
+
+function getPendingNodes(rActor, sKind, sRecovery)
 	local tNodes = {};
 	for _,nodePending in ipairs(DB.getChildList(ActorManager.getCTNode(rActor), InjuryRollPendingManager.PENDING_LIST)) do
-		if not sKind or (DB.getValue(nodePending, "kind", "") == sKind) then
+		if (not sKind or (DB.getValue(nodePending, "kind", "") == sKind)) and
+				(not sRecovery or (DB.getValue(nodePending, "recovery", ""):lower() == sRecovery:lower())) then
 			table.insert(tNodes, nodePending);
 		end
 	end
@@ -85,7 +91,7 @@ end
 
 function addPending(rActor, rRoll)
 	local nodeCT = ActorManager.getCTNode(rActor);
-	if not nodeCT or (ActionInjury.isOnePending(rRoll.sKind) and (#InjuryRollPendingManager.getPendingNodes(rActor, rRoll.sKind) > 0)) then
+	if not nodeCT or (ActionInjury.isOnePending(rRoll.sKind) and (#InjuryRollPendingManager.getPendingNodes(rActor, rRoll.sKind, rRoll.sRecovery) > 0)) then
 		return;
 	end
 	local nOrder = 0;
@@ -100,6 +106,7 @@ function addPending(rActor, rRoll)
 	DB.setValue(nodePending, "modifier", "number", rRoll.nMod);
 	DB.setValue(nodePending, "location", "string", rRoll.sLocation);
 	DB.setValue(nodePending, "malesonly", "number", bMalesOnly and 1 or 0);
+	DB.setValue(nodePending, "recovery", "string", rRoll.sRecovery or "");
 	DB.setValue(nodePending, "kind", "string", rRoll.sKind);
 	if InjuryRollPendingManager.isHeldForGM(nodePending) then
 		DB.setValue(nodePending, "held", "number", 1);
@@ -216,7 +223,8 @@ function getPendingRoll(nodePending, bApplyGroinPenalty)
 	if bChooseGroinPenalty and not bApplyGroinPenalty then
 		nMod = 0;
 	end
-	local rRoll = ActionInjury.getRoll(rActor, sKind, nMod, DB.getValue(nodePending, "location", ""), bChooseGroinPenalty and bApplyGroinPenalty, bPrivateResult);
+	local rRoll = ActionInjury.getRoll(rActor, sKind, nMod, DB.getValue(nodePending, "location", ""), bChooseGroinPenalty and bApplyGroinPenalty,
+			bPrivateResult, InjuryRollPendingManager.getRecovery(nodePending));
 	rRoll.sType = ActionInjury.ACTION_TYPE_MANUAL;
 	rRoll.sPendingNode = DB.getPath(nodePending);
 	return rActor, rRoll, bChooseGroinPenalty;
@@ -230,7 +238,7 @@ function getPendingInfo(nodePending)
 	local sKind, nMod, nScore, sLocation = rRoll.sKind, rRoll.nMod, rRoll.nTarget, rRoll.sLocation;
 	local nValue = ActionsManagerGURPS4e.getRollPreview(rActor, rRoll) or (nScore + nMod);
 
-	local sTitle = Interface.getString("injuryroll_title_" .. sKind);
+	local sTitle = string.format(Interface.getString("injuryroll_title_" .. sKind), EffectRecoveryManager.getName(rRoll.sRecovery));
 	if sLocation ~= "" then
 		sTitle = string.format("%s: %s", sTitle, sLocation);
 	end
@@ -352,11 +360,12 @@ end
 function findRolledCheck(sPath, sKind)
 	local nodePending = findPendingOfKind(sPath, sKind);
 	if nodePending then
-		return ActorManager.resolveActor(DB.getChild(nodePending, "...")), InjuryRollPendingManager.isPendingPrivate(nodePending);
+		return ActorManager.resolveActor(DB.getChild(nodePending, "...")), InjuryRollPendingManager.isPendingPrivate(nodePending),
+				InjuryRollPendingManager.getRecovery(nodePending);
 	end
 	local tLapsed = _tLapsed[sPath or ""];
 	if tLapsed and tLapsed.sKind == sKind and not InjuryRollQueueManager.hasTimedOut(tLapsed.nAt) then
-		return ActorManager.resolveActor(tLapsed.sCT), tLapsed.bPrivate;
+		return ActorManager.resolveActor(tLapsed.sCT), tLapsed.bPrivate, tLapsed.sRecovery;
 	end
 end
 
@@ -378,7 +387,7 @@ end
 function lapsePending(nodePending)
 	_tLapsed[DB.getPath(nodePending)] = {
 		sKind = DB.getValue(nodePending, "kind", ""), sCT = DB.getPath(DB.getChild(nodePending, "...")),
-		bPrivate = InjuryRollPendingManager.isPendingPrivate(nodePending), nAt = os.time(),
+		sRecovery = InjuryRollPendingManager.getRecovery(nodePending), bPrivate = InjuryRollPendingManager.isPendingPrivate(nodePending), nAt = os.time(),
 	};
 	DB.deleteNode(nodePending);
 end
@@ -389,7 +398,11 @@ function removePending(nodePending)
 		return;
 	end
 	local sPath = DB.getPath(nodePending);
-	local sCT = DB.getPath(DB.getChild(nodePending, "..."));
+	local nodeCT = DB.getChild(nodePending, "...");
+	local sRecovery = InjuryRollPendingManager.getRecovery(nodePending);
 	DB.deleteNode(nodePending);
-	ConsciousnessManager.onPendingRemoved(sCT, sPath);
+	ConsciousnessManager.onPendingRemoved(DB.getPath(nodeCT), sPath);
+	if sRecovery then
+		EffectRecoveryManager.onNotRecovered(ActorManager.resolveActor(nodeCT), sRecovery);
+	end
 end

@@ -38,6 +38,7 @@ ActorCommonManager = {getBonus=function(_, key) return ({DX=13, WILL=13})[key] o
 OptionsManager = {isOption=function() return false end, registerOptionData=function() end, registerCallback=function() end}
 Interface = {getString=function(s) return s end}
 CombatManager.isCTHidden = function() return false end
+EffectIndexManager = {getEffectCompsData=function(n) return EffectManager.parseEffectComps({sLabel=n.label, node=n}) end}
 CombatManagerGURPS4e.getAttackSizeModifier = function() return 0 end
 ActorEffectManager.getCombatantEffectNodes = function(a) return nodes[a] or {} end
 -- CoreRPG keeps the data of an effect, and its parsed text with it, until the effect changes.
@@ -81,9 +82,9 @@ local function ability(kind, name, attribute, resistance, node)
 		return checkResult(roll)
 	end
 end
-local function injury(kind, attribute, location)
+local function injury(kind, attribute, location, recovery)
 	return function(a)
-		local roll = {sKind=kind, sTargetDesc=attribute, sLocation=location or "", nTarget=12, nMod=0, bPreview=true}
+		local roll = {sKind=kind, sTargetDesc=attribute, sLocation=location or "", sRecovery=recovery, nTarget=12, nMod=0, bPreview=true}
 		ActionInjury.modRoll(a, nil, roll)
 		return checkResult(roll)
 	end
@@ -137,7 +138,8 @@ local rolls = {
 	{"Disarming", ability("SKILL", "Disarming", nil, nil, "pc.disarming")}, {"NPC ability", ability("ABILITY", "Climbing")},
 	{"Light", ability("SPELL", "Light", "IQ")}, {"Innate Attack", ability("POWER", "Innate Attack", "Will")}, {"Other", ability("OTHER", "Luck")},
 	{"knockdown", injury("knockdown", "HT", "Torso")}, {"consciousness", injury("consciousness", "HT")}, {"death", injury("death", "HT")},
-	{"stun", injury("stun", "HT")}, {"mental stun", injury("mentalstun", "IQ")}, {"mental stun Will", injury("mentalstun", "Will")},
+	{"stun", injury("recovery", "HT", nil, "Physical Stun; RECOVER: HT on end")}, {"mental stun", injury("recovery", "IQ", nil, "Mental Stun; RECOVER: IQ on end")},
+	{"mental stun Will", injury("recovery", "Will", nil, "Mental Stun; RECOVER: Will on end")}, {"choking", injury("recovery", "HT", nil, "Choking; RECOVER: HT on start")},
 	{"sword attack", attack("sword", "melee")}, {"kick attack", attack("kick", "melee")}, {"pistol attack", attack("pistol", "ranged")},
 	{"dodge", defense("dodge")}, {"block", defense("block")}, {"parry", defense("parry")},
 	{"sword parry", defense("parry", "Broadsword", "Swung", "Broadsword")}, {"rapier parry", defense("parry", "Rapier", "Thrust", "Rapier", "F")},
@@ -166,7 +168,7 @@ local sets = {
 	{"DX skills", {"Stealth", "Karate", "Guns", "Disarming"}},
 	{"abilities", {"DX skills", "Traps", "Observation", "Swimming", "NPC ability"}},
 	{"attributes", {"ST", "DX", "IQ", "HT", "Will", "Per"}},
-	{"injury rolls", {"knockdown", "consciousness", "death", "stun", "mental stun", "mental stun Will"}},
+	{"injury rolls", {"knockdown", "consciousness", "death", "stun", "mental stun", "mental stun Will", "choking"}},
 	{"DX and IQ", {"DX", "IQ", "Will", "Per", "DX skills", "Traps", "Observation", "NPC ability", "Light", "Innate Attack"}},
 	{"hits", {"cut torso", "silver torso", "pi skull", "imp torso", "cut arm", "burn", "tox", "fall"}},
 }
@@ -299,9 +301,11 @@ local examples = {
 	{"DX: -2", "DX: -2", "12-2: DX"},
 	{"HT: +2 death", "HT(death): +2", "12+2: death"},
 	{"HT: +1 consciousness, knockdown", "HT(consciousness,knockdown): +1", "12+1: knockdown, consciousness"},
-	{"HT: +3 recovery", "HT(recovery): +3", "12+3: stun"},
+	{"HT: +3 recovery", "HT(recovery): +3", "12+3: stun, choking"},
 	{"HT: +1 torso", "HT(torso): +1", "12+1: knockdown"},
-	{"IQ: +6 stun", "IQ(stun): +6", "12+6: mental stun"},
+	{"IQ: +6 stun", "IQ(stunned): +6", "12+6: mental stun"},
+	{nil, "CHECK(stunned): +2", "12+2: stun, mental stun, mental stun Will"}, {nil, "HT(physical stun,mental stun): +2", "12+2: stun"},
+	{nil, 'HT("Choking"): +2', "12+2: choking"}, {nil, "HT(recovery,!stunned): +2", "12+2: choking"},
 	{"ST: =DX+2", "ST(!torso): =DX+2 IF Kneeling", "15: ST"},
 	{"ST: /2 [up]", "ST(!recovery): /2 [up]", "6: ST"},
 	{"WILL: +1 resistance", "WILL(resistance): +1", "12+1: resist Will"},
@@ -441,7 +445,8 @@ case("mistakes apply nothing and keep their text", function()
 		{"ATK(melee)", "noamount"}, {"ATK(melee):", "noamount"}, {"ATK(melee) IF Prone", "noamount"}, {"ATK(melee): +2 torso", "text"}, {"ATK: +2 melee", "text"}, {"DR: 4 torso, cut", "text"}, {"ATK: disabled ranged", "text"}, {"ATK: melee", "amount"}, {"IMMUNE(tox) skull", "text"}, {"IMMUNE: tox", "text"}, {"DR(cut): =5", "amount"}, {"DR: 4/2", "amount"}, {"DR(torso): 4 / 2 IF Prone", "amount"}, {"DMG: 1d/2", "amount"},
 		{"DR(torso (cut)): 1", "nested"}, {"ATK: +1 IF Prone IFT Prone", "condition"},
 		{"COST: 1", "nopool"}, {"COST: 5 Power Stone", "pool"}, {"COST: 5 fp Power", "then"}, {"COST: 5 fp then", "then"}, {"COST(fp): 1", "afteramount"}, {"TAKEDMG(burn): 1d", "afteramount"},
-		{"COST(attack): 1 fp", "needsuse"}, {"COST(attack): 1 fp on turn", "needsuse"}, {"COST(death): 1 hp on use", "hurtroll"}, {"COST: 1 fp on end", "timing"}, {"COST: -1 fp", "amount"}, {"COST: x2 fp", "amount"},
+		{"COST(attack): 1 fp", "needsuse"}, {"COST(attack): 1 fp on start", "needsuse"}, {"COST(death): 1 hp on use", "hurtroll"}, {"COST: 1 fp on turn", "timing"}, {"RECOVER: HT on use", "recovertiming"}, {"RECOVER: Stealth", "recover"}, {"RECOVER: HT*2", "recover"},
+		{"RECOVER: HT-2 fp", "recover"}, {"RECOVER:", "noamount"}, {"IMMUNE(stun)", "filter"}, {"IQ(stun): +6", "filter"}, {"COST: -1 fp", "amount"}, {"COST: x2 fp", "amount"},
 		{"COST:", "noamount"}, {"TAKEDMG: 1d", "notype"}, {"TAKEDMG: 1d silver", "type"}, {"TAKEDMG: burn", "amount"},
 		{"DEF: [ST+2]", "value"}, {"def: [ht/5^]", "value"}, {"MOVE: =[ST/2.5]", "value"}, {"COST: [IQ-10] fp", "value"}, {"TAKEDMG: 1d cut, [HT 5] burn", "value"},
 		{"TAKEDMG: 1d burn silver", "type"}, {"TAKEDMG: 1d cut, 1d", "notype"}, {"TAKEDMG: 1d cut, 1d silver", "type"}, {"TAKEDMG: 1d cut, silver", "type"},
@@ -515,21 +520,27 @@ case("costs, gains and damage read their amount, pools, timing, filters and cond
 	local cost = read('COST(attack)(melee,!"Kick"): 1d+1 "Power Stone" then FP on Use IF !Prone')
 	assert(cost.type == "COST" and cost.sTiming == "use" and #cost.tGroups == 2 and #cost.dice == 1 and cost.mod == 1)
 	assert(cost.tPools[1].sName == "Power Stone" and cost.tPools[2].sPool == "FP" and cost.tCondition.type == "IF")
-	assert(read("COST: 2 fp").sTiming == "add" and read("GAIN: 1 hp on turn").sTiming == "turn" and read("COST: [IQ/2] fp").bUnresolved)
+	assert(read("COST: 2 fp").sTiming == "add" and read("GAIN: 1 hp on start").sTiming == "start" and read("GAIN: 1 hp on end").sTiming == "end" and read("COST: [IQ/2] fp").bUnresolved)
 	local function readHits(text)
 		return table.concat(read(text).tHits, "|")
 	end
-	assert(readHits("TAKEDMG: 1d(2) imp on turn") == "1d(2) imp" and read("TAKEDMG: 6d cr ex on expire").sTiming == "expire")
+	assert(readHits("TAKEDMG: 1d(2) imp on start") == "1d(2) imp" and read("TAKEDMG: 6d cr ex on expire").sTiming == "expire")
 	assert(readHits("TAKEDMG: 1d crushing") == "1d crushing" and readHits("TAKEDMG: 1d cut +2") == "1d cut +2")
-	assert(readHits('TAKEDMG: 1d "silver"') == '1d "silver"' and readHits('TAKEDMG: 1d cut, 1d "holy" burn, "9mm" on turn') == '1d cut|1d "holy" burn "9mm"')
-	assert(read("TAKEDMG: 1d cut, [IQ] burn").bUnresolved and read("takedmg: 1d-1 burn on turn").type == "TAKEDMG")
+	assert(readHits('TAKEDMG: 1d "silver"') == '1d "silver"' and readHits('TAKEDMG: 1d cut, 1d "holy" burn, "9mm" on start') == '1d cut|1d "holy" burn "9mm"')
+	assert(read("TAKEDMG: 1d cut, [IQ] burn").bUnresolved and read("takedmg: 1d-1 burn on start").type == "TAKEDMG")
 	assert(parse("Cost: 5 fp").type ~= "COST")
+	for text,expected in pairs({["RECOVER: HT"]="HT|HT|0|end", ["RECOVER: health - 2 on START"]="HT|HT-2|-2|start", ["recover: willpower+1 on end IF !Prone"]="Will|Will+1|1|end",
+			["Recover: Per"]="Per|Per|0|end"}) do
+		local comp = read(text)
+		assert(table.concat({comp.sAttribute, comp.sWhat, comp.mod, comp.sTiming}, "|") == expected and comp.type == "RECOVER", text)
+	end
+	assert(parse("Recover: rest a week").type ~= "RECOVER")
 end)
 
 case("bracket values are worked out in any case and save the tag in capitals", function()
-	local scored = {sName='dr: [will/5]; Atk("Kick [Low]"): [dx]; Note: [will/5]; COST: [Dx] fp on turn'}
+	local scored = {sName='dr: [will/5]; Atk("Kick [Low]"): [dx]; Note: [will/5]; COST: [Dx] fp on start'}
 	ActorEffectManager.evalEffectTags(bearer, scored)
-	assert(scored.sName == 'DR: 2; ATK("Kick [Low]"): 13; Note: [will/5]; COST: 13 fp on turn', scored.sName)
+	assert(scored.sName == 'DR: 2; ATK("Kick [Low]"): 13; Note: [will/5]; COST: 13 fp on start', scored.sName)
 end)
 
 case("conditions are checked once each, and only in effects with a part the roll asks for", function()

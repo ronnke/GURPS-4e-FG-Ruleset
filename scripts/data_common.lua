@@ -334,12 +334,12 @@ conditionbuttongroups = {
 };
 
 DX_IQ_PENALTY = "CHECK(dx,iq,will,per,ability,!resistance,!recovery): ";
-INCAPACITATED = "SKIPTURN; MOVE: =0; ATK: disabled; DEF: disabled";
+INCAPACITATED = "SKIPTURN; MOVE: =0; ATK: disabled; DEF: disabled; IMMUNE(stunned)";
 
 conditionpresets = {
-	["Physical Stun"] = { sExpiration = "incend", sTags = "SKIPTURN; DEF: -4" },
-	["Mental Stun"] = { sExpiration = "incend", sTags = "SKIPTURN; DEF: -4 IF !Physical Stun" },
-	["Mental Stun (Will)"] = { sEffectName = "Mental Stun", sExpiration = "incend", sTags = "RECOVER: Will; SKIPTURN; DEF: -4 IF !Physical Stun" },
+	["Physical Stun"] = { sExpiration = "incend", sTags = "RECOVER: HT on end; SKIPTURN; DEF: -4" },
+	["Mental Stun"] = { sExpiration = "incend", sTags = "RECOVER: IQ on end; SKIPTURN; DEF: -4 IF !Physical Stun" },
+	["Mental Stun (Will)"] = { sEffectName = "Mental Stun", sExpiration = "incend", sTags = "RECOVER: Will on end; SKIPTURN; DEF: -4 IF !Physical Stun" },
 	["Consciousness Roll"] = { sApply = "action", bNoButton = true },
 	["Unconscious"] = { sTags = INCAPACITATED },
 	["Mortally Wounded"] = { sTags = INCAPACITATED },
@@ -356,8 +356,8 @@ conditionpresets = {
 	["Tipsy"] = { sTags = DX_IQ_PENALTY .. "-1" },
 	["Drunk"] = { sTags = DX_IQ_PENALTY .. "-2" },
 	["Nauseated"] = { sTags = "CHECK(!defense): -2; DEF: -1" },
-	["On Fire"] = { sExpiration = "incend", sTags = "TAKEDMG: 1d-1 burn on turn; CHECK(dx): -3" },
-	["On Fire (Partial)"] = { sExpiration = "incend", sTags = "TAKEDMG: 1d-4 burn on turn; CHECK(dx): -2" },
+	["On Fire"] = { sExpiration = "incend", sTags = "TAKEDMG: 1d-1 burn on start; CHECK(dx): -3" },
+	["On Fire (Partial)"] = { sExpiration = "incend", sTags = "TAKEDMG: 1d-4 burn on start; CHECK(dx): -2" },
 	["Shock"] = { sExpiration = "endnext", sTags = DX_IQ_PENALTY .. "-1; STACK" },
 	["Spell On"] = { sExpiration = "incend", sTags = "SPELL: -1; STACK" },
 	["Surprised"] = { sExpiration = "incend" },
@@ -382,6 +382,10 @@ conditiongroups = {
 	["Mental Stun"] = { "Mental Stun", "Mental Stun (Will)" },
 	["Maneuver"] = { "All Out Attack (Double)", "All Out Attack (Determined)", "All Out Attack (Strong)", "All Out Defense (Dodge)", "All Out Defense (Parry)", "All Out Defense (Block)", "All Out Defense (Double)", "Committed Attack (Determined)", "Committed Attack (Strong)" },
 };
+
+-- Adding the condition removes these, but not the other way round
+local STUNS = { "Physical Stun", "Mental Stun" };
+conditionclears = { ["Unconscious"] = STUNS, ["Mortally Wounded"] = STUNS, ["Dead"] = STUNS, ["Destroyed"] = STUNS };
 
 --
 -- Effect icons on tokens

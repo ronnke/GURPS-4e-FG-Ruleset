@@ -32,12 +32,8 @@ manual.onInit()
 injury.isRollNeeded = function() return true end
 injury.resolveCombatant = ActorManager.resolveActor
 do
-	local clear, remove, has = 0, injury.removeUnneededPending, EffectManager.hasCondition
-	manual.getPendingNodes = function() clear = clear + 1 return {} end
-	CombatManager.onTurnEndEvent(actor)
-	assert(clear == 0, "ending a turn cleared unanswered stun recovery")
-	CombatManager.onTurnStartEvent(actor)
-	assert(clear == 2, "starting a turn never checked for unanswered stun recovery")
+	local remove, has = injury.removeUnneededPending, EffectManager.hasCondition
+	manual.getPendingNodes = function() return {} end
 	local condition, cleared
 	EffectManager.hasCondition = function(_, name) return name == condition end
 	injury.removeUnneededPending = function(target) assert(target == actor) cleared = true end
@@ -47,7 +43,7 @@ do
 	GameManager.callEventFunctions("onEffectAdd", actor, {})
 	assert(cleared)
 	injury.removeUnneededPending, EffectManager.hasCondition = remove, has
-	print("PASS turns look for unanswered stun recovery and marking a combatant dead clears its waiting checks")
+	print("PASS marking a combatant dead clears its waiting checks")
 end
 injury.isOutcomeOfKind = function(s,k) return (s=="valid" or s=="death_success") and k=="death" end
 injury.applyOutcome = function(a,s,path) table.insert(applied,{actor=a,outcome=s,path=path}) end
@@ -98,7 +94,7 @@ assert(#applied==3)
 print("PASS injury request matching, private host throws, identity fallback and late replies")
 
 req = request(false)
-for k,v in pairs({sUser="Jo", sActor="other", sKind="stun", sThrownId="missing"}) do
+for k,v in pairs({sUser="Jo", sActor="other", sKind="recovery", sThrownId="missing"}) do
 	local bad = reply(req,"Pat")
 	bad[k]=v
 	send(bad)
@@ -237,8 +233,8 @@ do
 	DB.getChildList = function() return {} end
 	manual.addPending = function(target,roll) assert(target==actor) table.insert(held,roll.sKind) end
 	injury.remind = function() reminded = reminded + 1 end
-	for i,kind in ipairs({"death","knockdown","stun","mentalstun"}) do
-		injury.request(actor,kind,0)
+	for i,kind in ipairs({"death","knockdown","consciousness","recovery"}) do
+		injury.request(actor,kind,0,nil,nil,nil,kind == "recovery" and "Nauseated; RECOVER: HT on end" or nil)
 		assert(held[i]==kind and reminded==i)
 	end
 	assert(#thrown==before)
@@ -259,8 +255,7 @@ end
 print("PASS a player's Off leaves each injury check waiting in the GM's tracker without dice, whatever the GM's own option")
 injury.handleUserChoices({user="Pat", INJROLLDEATH="on", INJROLLSTUN="prompt", INJROLLKD="off", INJROLLCONSC="prompt"})
 assert(injury.getRollMode(actor, "death") == injury.MODE_ROLL)
-assert(injury.getCombatantMode(actor, "stun")==injury.MODE_MANUAL)
-assert(injury.getCombatantMode(actor, "mentalstun")==injury.MODE_MANUAL)
+assert(injury.getCombatantMode(actor, "recovery")==injury.MODE_MANUAL)
 assert(injury.getCombatantMode(actor, "consciousness")==injury.MODE_MANUAL)
 assert(injury.getCombatantMode(actor, "knockdown")==injury.MODE_HOLD)
 User.getActiveUsers = function() return {"Jo"} end
@@ -382,19 +377,18 @@ assert(appliedAction)
 print("PASS bulk effect clearing and combatant deletion never count as standing up")
 
 local stunned = true
-injury.getStunEffect = function(kind) return kind == "stun" and "Physical Stun" or nil end
-injury.hasEffect = function() return stunned end
+EffectRecoveryManager.hasEffect = function(who, recovery) return who == actor and recovery == "Physical Stun; RECOVER: HT on end" and stunned end
 RequestManager.getActiveOwner = noop
 thrown = {}
 for _ = 1,3 do
-	queue.enqueue(actor, {sType="injuryroll", sKind="stun", nMod=0})
+	queue.enqueue(actor, {sType="injuryroll", sKind="recovery", sRecovery="Physical Stun; RECOVER: HT on end", nMod=0})
 end
 queue.startQueue(actor)
 assert(#thrown == 1)
 stunned = false
 queue.onThrownResult(thrown[1].sThrownId, "valid")
 assert(#thrown == 1)
-queue.enqueue(actor, {sType="injuryroll", sKind="stun", nMod=0})
+queue.enqueue(actor, {sType="injuryroll", sKind="recovery", sRecovery="Physical Stun; RECOVER: HT on end", nMod=0})
 queue.startQueue(actor)
 assert(#thrown == 1)
 print("PASS queued stun recovery rolls stop once the stun effect is gone")

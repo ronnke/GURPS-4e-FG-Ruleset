@@ -193,10 +193,19 @@ do
 	panel.suggestions.setValue("defense")
 	panel.addWord(panel.words, panel.suggestions)
 	assert(panel.words.getValue() == "attack, \"Lance, Heavy\", defense" and panel.suggestions.getValue() == "")
-	panel.timing.setValue("turn")
-	assert(rebuild(tPart) == "COST: 2 fp then hp on turn", rebuild(tPart))
+	panel.timing.setValue("start")
+	assert(rebuild(tPart) == "COST: 2 fp then hp on start", rebuild(tPart))
 	panel.category.setValue("attack")
 	assert(rebuild(tPart) == "ATK(attack,\"Lance, Heavy\",defense)(!ranged): +2" and not tPart.sTiming, rebuild(tPart))
+	tPart = part("COST: 2 fp")
+	panel.setPart(tPart)
+	panel.tag.setValue("RECOVER")
+	assert(table.concat(panel.timing.getValues(), "|") == "start|end" and panel.timing.getValue() == "end" and not panel.amount.isVisible() and not panel.applies.isVisible())
+	panel.what.setValue("HT-2")
+	panel.timing.setValue("start")
+	assert(rebuild(tPart) == "RECOVER: HT-2 on start", rebuild(tPart))
+	panel.tag.setValue("COST")
+	assert(panel.timing.getValue() == "start" and panel.amount.isVisible())
 	print("PASS the modifier editor edits costs, timings, a second filter and a part's own condition, and offers the rounding choices of the selected tag")
 end
 
@@ -250,9 +259,9 @@ for _,text in ipairs({
 	"DEF(parry)(!unbalanced)(self): +1 IFT Prone",
 	"ATK(!self): -2 IF !Physical Stun AND Shock",
 	"DMG(cut)(\"Longsword\"): +1d [up]",
-	"IMMUNE(shock,\"Poison Cloud\")", "IMMUNE(\"Shock\",\"Parry\")", "IMMUNE(stun) IF Prone",
-	"COST: 1 fp", "COST: 1d+1 \"Power Stone\" then fp then hp on turn", "GAIN(\"Healing\")(self): 2 hp on use IF Prone",
-	"TAKEDMG: 1d-1 burn on turn", "TAKEDMG(attack): 2d(2) pi++ on use", "TAKEDMG: 1d tox on expire", "TAKEDMG: 1d cut, 1d \"holy\" burn on turn",
+	"IMMUNE(shock,\"Poison Cloud\")", "IMMUNE(\"Shock\",\"Parry\")", "IMMUNE(stunned) IF Prone", "RECOVER: HT on end", "RECOVER: Will-2 on start IF !Unconscious",
+	"COST: 1 fp", "COST: 1d+1 \"Power Stone\" then fp then hp on start", "GAIN(\"Healing\")(self): 2 hp on use IF Prone",
+	"TAKEDMG: 1d-1 burn on start", "TAKEDMG(attack): 2d(2) pi++ on use", "TAKEDMG: 1d tox on expire", "TAKEDMG: 1d cut, 1d \"holy\" burn on start",
 	"DMG(melee): +1 or +1 per 2 dice", "DMG: +1 per 2 dice [up]", "DMG: [ST/5] per die IF Prone",
 	"REACH(spell,\"Staff\"): +2", "REACH: =2 IF Prone", "DR(torso)(cut): 3", "MOVE: /2 [up]", "ATK: disabled IF Prone",
 }) do

@@ -32,6 +32,10 @@ Comm = {
 	deliverChatMessage=function(m,user) table.insert(chat,{msg=m,user=user}) end,
 }
 ActionsManager.createActionMessage=function(_,r) return {text=r.sDesc,dice=r.aDice,secret=r.bSecret} end
+do
+	local parsePart=EffectManager.parseEffectCompSimple
+	EffectManager.parseEffectCompSimple=function(s) return EffectAmountManager.parseEffectCompSimple(s,parsePart) end
+end
 local injury, queue = ActionInjury, InjuryRollQueueManager
 injury.onInit()
 queue.onInit()
@@ -41,13 +45,16 @@ EffectManagerGURPS4e.getEffectNodesByName=function() return {} end
 EffectQueryManagerGURPS4e.isImmuneToEffect=function(_,effect) return immune==true or (immune and immune[effect.sName]) or false end
 EffectManagerGURPS4e.addAutoCondition=noop
 EffectManagerGURPS4e.removeEffectsByName=noop
+EffectRecoveryManager.hasEffect=function() return true end
+EffectRecoveryManager.removeEffects=noop
 injury.removeUnneededPending=noop
 injury.isDown=function() return false end
 ConsciousnessManager.isAtZeroOrBelow=function() return due end
 ConsciousnessManager.getRollModifier=function() return 0 end
 ConsciousnessManager.useEffect=noop
 local function roll(kind,total)
-	local r=injury.getRoll(actor,kind,0)
+	local recovery=({stun="Physical Stun; RECOVER: HT on end",mentalstun="Mental Stun; RECOVER: IQ on end"})[kind]
+	local r=injury.getRoll(actor,recovery and "recovery" or kind,0,nil,nil,nil,recovery)
 	r.nTotal=total
 	return r
 end
@@ -67,7 +74,7 @@ for _,case in ipairs({
 	{"death",7,"[DEATH ROLL]\n[ Success! ] by 4\nSurvives!"},
 	{"knockdown",12,"[KNOCKDOWN]\n[ Failure! ] by 1\nPhysically Stunned and knocked down; drops anything held!"},
 	{"stun",4,"[PHYSICAL STUN RECOVERY]\n[ Critical Success! ] by 7\nRecovers from Physical Stun!"},
-	{"mentalstun",18,"[MENTAL STUN RECOVERY]\n[ Critical Failure! ] by 6\nRemains Mentally Stunned!"},
+	{"mentalstun",18,"[MENTAL STUN RECOVERY]\n[ Critical Failure! ] by 6\nDoes not recover from Mental Stun!"},
 	{"consciousness",11,"[CONSCIOUSNESS]\n[ Success! ] by 0\nStays conscious!"},
 }) do
 	injury.onRoll(actor,nil,roll(case[1],case[2]))
@@ -113,7 +120,7 @@ immune=false
 due=false
 injury.onRoll(actor,nil,roll("consciousness",12))
 assert(#chat==0)
-print("PASS bold injury summaries use the final outcome, check margin and critical results for all five roll kinds")
+print("PASS bold injury summaries use the final outcome, check margin and critical results for every kind of roll")
 
 local success="[DEATH ROLL]\n[ Success! ] by 4\nSurvives!"
 reveal="off"
@@ -247,7 +254,7 @@ end)
 assert(#chat==1 and chat[1].msg.font=="chat_record_share" and chat[1].msg.text==success)
 chat={}
 local recovered=false
-EffectManagerGURPS4e.removeEffectsByName=function(_,name) recovered=name=="Physical Stun" end
+EffectRecoveryManager.removeEffects=function(who,name) recovered=who==actor and name=="Physical Stun; RECOVER: HT on end" end
 withDisplayFailure(ActionsManagerGURPS4e,"outputResultSummary",{"injury summary"},function()
 	injury.onRoll(actor,nil,roll("stun",7))
 end)

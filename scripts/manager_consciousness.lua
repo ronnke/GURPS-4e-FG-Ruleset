@@ -256,10 +256,10 @@ function onEffectDelete(nodeEffect)
 	end
 end
 
-function applyForcedPostureChange(fnApply, rActor)
+function applyForcedPostureChange(fnApply, ...)
 	local bPrevious = _bForcedPostureChange;
 	_bForcedPostureChange = true;
-	local bOK, sError = pcall(fnApply, rActor);
+	local bOK, sError = pcall(fnApply, ...);
 	_bForcedPostureChange = bPrevious;
 	if not bOK then
 		error(sError, 0);

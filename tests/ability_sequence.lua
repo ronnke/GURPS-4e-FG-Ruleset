@@ -7440,7 +7440,7 @@ do
 		return {type="applypool", sUser="Pat", sRequestID=RequestManager.nextId(), sSourceID=id, sTargetID=id,
 			sSourceNode=pc.path, sTargetNode=pc.path, sKind="cost", nTotal="2", sPools="fp", sLabel="Cast", sPrivateResult="0"}
 	end
-	for _,change in ipairs({{"sSourceNode", "gone"}, {"sUser", "Lee"}, {"sRequestID", ""}, {"sTargetID", "retired"}, {"nTotal", "1.2"}, {"nTotal", "-3"}, {"nTotal", "nan"}, {"nTotal", "1e999"}, {"nTotal", "x"}, {"sPools", "mana"}, {"sPools", ""}, {"sPools", "fp on turn"}, {"sKind", "damage"}, {"sTargetNode", "gone"}}) do
+	for _,change in ipairs({{"sSourceNode", "gone"}, {"sUser", "Lee"}, {"sRequestID", ""}, {"sTargetID", "retired"}, {"nTotal", "1.2"}, {"nTotal", "-3"}, {"nTotal", "nan"}, {"nTotal", "1e999"}, {"nTotal", "x"}, {"sPools", "mana"}, {"sPools", ""}, {"sPools", "fp on start"}, {"sKind", "damage"}, {"sTargetNode", "gone"}}) do
 		local message = poolMessage()
 		message[change[1]] = change[2]
 		reset()

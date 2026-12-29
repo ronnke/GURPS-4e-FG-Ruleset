@@ -18,12 +18,6 @@ function onInit()
 		_tCategoryTags[tCategory.sKey] = tCategory.tTags;
 	end
 	category.setItems(tItems);
-
-	local tTimings = {};
-	for _,sTiming in ipairs(EffectBuilderManager.getTimings()) do
-		table.insert(tTimings, { sValue = sTiming, sText = Interface.getString("effect_builder_timing_" .. sTiming), sTooltip = Interface.getString("effect_builder_tooltip_timing_" .. sTiming) });
-	end
-	timing.setItems(tTimings);
 end
 
 --
@@ -87,7 +81,7 @@ function setPart(tPart)
 	value.setValue(tPart.sValue);
 	round.setValue(tPart.sRound);
 	what.setValue(tPart.sWhat or "");
-	timing.setValue(tPart.sTiming or EffectSyntaxManager.TIMING_ADD);
+	timing.setValue(tPart.sTiming or EffectSyntaxManager.getDefaultTiming(tPart.sTag));
 	applies.setValue(sMode);
 	words.setValue(getWordsText(tPart, sMode));
 	also.setValue(table.concat(tPart.tAlso, ", "));
@@ -141,8 +135,12 @@ function refreshTagOptions()
 	suggestions.setItems(tWords);
 	also_suggestions.setItems(tWords);
 	if bAction then
-		local bDamage = (sTag == EffectManagerGURPS4e.TAG_TAKE_DAMAGE);
-		what_label.setValue(Interface.getString(bDamage and "effect_builder_label_what_takedmg" or "effect_builder_label_what_cost"));
+		local tTimings = {};
+		for _,sTiming in ipairs(EffectBuilderManager.getTimings(sTag)) do
+			table.insert(tTimings, { sValue = sTiming, sText = Interface.getString("effect_builder_timing_" .. sTiming), sTooltip = Interface.getString("effect_builder_tooltip_timing_" .. sTiming) });
+		end
+		timing.setItems(tTimings);
+		what_label.setValue(Interface.getString("effect_builder_label_what_" .. sTag:lower()));
 		what_suggestions.setItems(getListItems(EffectBuilderManager.getWhatSuggestions(sTag, parentcontrol.window.getBearerNode())));
 	end
 end
@@ -185,11 +183,12 @@ function onTagChanged()
 	if _bLoading then
 		return;
 	end
-	local sAmount, sRound = amount.getValue(), round.getValue();
+	local sAmount, sRound, sTiming = amount.getValue(), round.getValue(), timing.getValue();
 	_bLoading = true;
 	self.refreshTagOptions();
 	amount.setValue(sAmount);
 	round.setValue(sRound);
+	timing.setValue(StringManager.contains(EffectBuilderManager.getTimings(tag.getValue()), sTiming) and sTiming or EffectSyntaxManager.getDefaultTiming(tag.getValue()));
 	if (amount.getValue() == "") and (amount.getValueCount() > 0) then
 		amount.setValue(amount.getValues()[1]);
 	end

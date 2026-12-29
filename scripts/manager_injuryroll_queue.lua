@@ -27,17 +27,13 @@ function hasTimedOut(nSince)
 	return (os.time() - nSince) > QUEUE_TIMEOUT;
 end
 
-local function isStillDue(rActor, sKind)
+local function isStillDue(rActor, sKind, sRecovery)
 	if not ActionInjury.isRollNeeded(rActor, sKind) then
 		return false;
 	elseif sKind == ActionInjury.KIND_CONSCIOUSNESS then
 		return ConsciousnessManager.isAtZeroOrBelow(rActor) and (ConsciousnessManager.getActiveEffect(rActor) ~= nil);
 	end
-	local sStun = ActionInjury.getStunEffect(sKind);
-	if sStun then
-		return ActionInjury.hasEffect(rActor, sStun);
-	end
-	return true;
+	return not sRecovery or EffectRecoveryManager.hasEffect(rActor, sRecovery);
 end
 
 --
@@ -75,7 +71,7 @@ function rollNextQueued(rActor)
 	end
 	while tQueue.tRolls[1] do
 		local rRoll = table.remove(tQueue.tRolls, 1);
-		if isStillDue(rActor, rRoll.sKind) then
+		if isStillDue(rActor, rRoll.sKind, rRoll.sRecovery) then
 			tQueue.nRolledAt = os.time();
 			InjuryRollQueueManager.throw(rActor, rRoll);
 			return;
@@ -92,7 +88,7 @@ local function track(rActor, rRoll, sUser)
 	local sId = RequestManager.nextId();
 	_tThrown[sId] = {
 		sActor = ActorManager.getCTNodeName(rActor), sKind = rRoll.sKind, bQueued = (rRoll.sQueued == "1"),
-		sUser = sUser, nAt = os.time(), nMod = rRoll.nMod, sLocation = rRoll.sLocation, bPrivateResult = (rRoll.sHidden == "1"),
+		sUser = sUser, nAt = os.time(), nMod = rRoll.nMod, sLocation = rRoll.sLocation, sRecovery = rRoll.sRecovery, bPrivateResult = (rRoll.sHidden == "1"),
 	};
 	return sId;
 end
@@ -118,6 +114,7 @@ function throw(rActor, rRoll)
 		sKind = rRoll.sKind,
 		nMod = rRoll.nMod,
 		sLocation = rRoll.sLocation,
+		sRecovery = rRoll.sRecovery,
 	}, sOwner);
 end
 
@@ -131,7 +128,7 @@ function handleThrow(msgOOB)
 			sActor = msgOOB.sActor, sKind = msgOOB.sKind, sUser = Session.UserName, sDeclined = "1" }, "");
 		return;
 	end
-	local rRoll = ActionInjury.getRoll(rActor, msgOOB.sKind, tonumber(msgOOB.nMod) or 0, msgOOB.sLocation);
+	local rRoll = ActionInjury.getRoll(rActor, msgOOB.sKind, tonumber(msgOOB.nMod) or 0, msgOOB.sLocation, nil, nil, msgOOB.sRecovery);
 	rRoll.sThrownId = msgOOB.sId;
 	ActionsManager.performAction(nil, rActor, rRoll);
 end
@@ -159,6 +156,9 @@ function onThrownResult(sId, sOutcome, tSummary)
 	end
 	if tSummary and tThrown.bPrivateResult then
 		tSummary.bPrivate = true;
+	end
+	if tSummary then
+		tSummary.sRecovery = tThrown.sRecovery;
 	end
 	if tThrown.sPendingNode then
 		if ActionInjury.isOutcomeOfKind(sOutcome, tThrown.sKind) then
@@ -222,12 +222,12 @@ function rethrow(sId)
 		_tQueues[tThrown.sActor] = nil;
 		return;
 	end
-	if not isStillDue(rActor, tThrown.sKind) then
+	if not isStillDue(rActor, tThrown.sKind, tThrown.sRecovery) then
 		letGo(rActor, tThrown);
 		return;
 	end
 
-	local rRoll = ActionInjury.getRoll(rActor, tThrown.sKind, tThrown.nMod, tThrown.sLocation, false, tThrown.bPrivateResult);
+	local rRoll = ActionInjury.getRoll(rActor, tThrown.sKind, tThrown.nMod, tThrown.sLocation, false, tThrown.bPrivateResult, tThrown.sRecovery);
 	if tThrown.bQueued then
 		rRoll.sQueued = "1";
 		if _tQueues[tThrown.sActor] then
@@ -253,10 +253,10 @@ function setAside(sId)
 	end
 
 	local nodePending = nil;
-	if isStillDue(rActor, tThrown.sKind) then
-		nodePending = ActionInjury.isOnePending(tThrown.sKind) and InjuryRollPendingManager.getPendingNodes(rActor, tThrown.sKind)[1] or nil;
+	if isStillDue(rActor, tThrown.sKind, tThrown.sRecovery) then
+		nodePending = ActionInjury.isOnePending(tThrown.sKind) and InjuryRollPendingManager.getPendingNodes(rActor, tThrown.sKind, tThrown.sRecovery)[1] or nil;
 		if not nodePending then
-			local rRoll = ActionInjury.getRoll(rActor, tThrown.sKind, tThrown.nMod, tThrown.sLocation, false, tThrown.bPrivateResult);
+			local rRoll = ActionInjury.getRoll(rActor, tThrown.sKind, tThrown.nMod, tThrown.sLocation, false, tThrown.bPrivateResult, tThrown.sRecovery);
 			nodePending = InjuryRollPendingManager.addPending(rActor, rRoll);
 			if nodePending then
 				RollPresentationManager.present("injury reminder", ActionInjury.remind, rActor, rRoll);

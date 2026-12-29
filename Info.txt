@@ -65,6 +65,7 @@ Click the following link to have your input on future ruleset development/improv
 - Added: Import an NPC from the text of a GURPS stat block.
 - Added: Token size by body shape. Add S (sleek), B (boxy) or U (upright) to SM, as in +1S.
 - Added: Automatic conditions and rolls for knockdown, stun recovery, consciousness and death.
+- Added: Recovery rolls that end any effect, at the start or end of the turn.
 - Added: Crawling, Nauseated, Tipsy and other new conditions.
 - Added: House rule options for target SM, graded knockdown, consciousness rolls and FP loss below 0.
 - Added: Combat tracker helpers for rolling defenses and other rolls. 

@@ -27,7 +27,7 @@
 	<string name="option_label_INJROLLCONSC">GURPS: Automate Consciousness Rolls</string>
 	<string name="option_label_INJROLLDEATH">GURPS: Automate Death Rolls</string>
 	<string name="option_label_INJROLLKD">GURPS: Automate Knockdown Rolls</string>
-	<string name="option_label_INJROLLSTUN">GURPS: Automate Stun Recovery Rolls</string>
+	<string name="option_label_INJROLLSTUN">GURPS: Automate Recovery Rolls</string>
 	<string name="option_label_KDGRADED">GURPS: Graded Knockdown</string>
 	<string name="option_label_METREYARD">GURPS: Treat Metres as Yards for Range</string>
 	<string name="option_label_RNDINIT">GURPS: Randomize Turn/Initiative order</string>
@@ -646,9 +646,11 @@
 	<string name="effect_syntax_error_notype">The damage type is missing.</string>
 	<string name="effect_syntax_error_pool">"%s" is not a pool. Use hp, fp, cp or a resource name in quotes.</string>
 	<string name="effect_syntax_error_quote">A quotation mark is missing.</string>
+	<string name="effect_syntax_error_recover">"%s" is not a roll. Use ST, DX, IQ, HT, Will or Per, with a modifier if there is one, as in RECOVER: HT-2.</string>
+	<string name="effect_syntax_error_recovertiming">"on %s" does not work with RECOVER. Use on start or on end.</string>
 	<string name="effect_syntax_error_text">"%s" cannot follow the amount. Put filters in brackets before the colon.</string>
 	<string name="effect_syntax_error_then">"%s" cannot follow the pool. Join pools with "then".</string>
-	<string name="effect_syntax_error_timing">"on %s" is not a known timing. Use on add, on use, on turn or on expire.</string>
+	<string name="effect_syntax_error_timing">"on %s" is not a known timing. Use on add, on use, on start, on end or on expire.</string>
 	<string name="effect_syntax_error_type">"%s" is not a damage type. Put it in quotes if it is your own.</string>
 	<string name="effect_syntax_error_value">%s cannot be worked out. Use a value such as [ST], [-HT5], [WILL/3] or [HP*2].</string>
 	<string name="effectdice_message">[EFFECT]\n%s</string>
@@ -687,8 +689,7 @@
 	<string name="injuryroll_remind_consciousness">Must roll %s to stay conscious</string>
 	<string name="injuryroll_remind_death">Must roll %s or die</string>
 	<string name="injuryroll_remind_knockdown">Must roll %s to avoid Knockdown and Stunning</string>
-	<string name="injuryroll_remind_mentalstun">May roll %s to recover from Mental Stun</string>
-	<string name="injuryroll_remind_stun">May roll %s to recover from Physical Stun</string>
+	<string name="injuryroll_remind_recovery">May roll %s to recover from %s</string>
 	<string name="injuryroll_remind_malesonly">%s (%+d if male)</string>
 	<string name="injuryroll_result_conscious">Stays conscious!</string>
 	<string name="injuryroll_result_death_dead">Dies!</string>
@@ -696,22 +697,19 @@
 	<string name="injuryroll_result_death_success">Survives!</string>
 	<string name="injuryroll_result_knockdown_success">No Knockdown or Stun!</string>
 	<string name="injuryroll_result_knockdown_unconscious">Knocked unconscious!</string>
-	<string name="injuryroll_result_mentalstun_recovered">Recovers from Mental Stun!</string>
-	<string name="injuryroll_result_mentalstun_remains">Remains Mentally Stunned!</string>
 	<string name="injuryroll_result_part_disarmed">disarmed</string>
 	<string name="injuryroll_result_part_drops">drops anything held</string>
 	<string name="injuryroll_result_part_kneeling">kneeling</string>
 	<string name="injuryroll_result_part_last">%s and %s</string>
 	<string name="injuryroll_result_part_prone">knocked down</string>
 	<string name="injuryroll_result_part_stun">Physically Stunned</string>
-	<string name="injuryroll_result_stun_recovered">Recovers from Physical Stun!</string>
-	<string name="injuryroll_result_stun_remains">Remains Physically Stunned!</string>
+	<string name="injuryroll_result_recovery_failure">Does not recover from %s!</string>
+	<string name="injuryroll_result_recovery_success">Recovers from %s!</string>
 	<string name="injuryroll_result_unconscious">Falls unconscious!</string>
 	<string name="injuryroll_title_consciousness">Stay conscious at 0 HP or less</string>
 	<string name="injuryroll_title_death">Death Roll</string>
 	<string name="injuryroll_title_knockdown">Knockdown and Stunning</string>
-	<string name="injuryroll_title_mentalstun">Recover from Mental Stun</string>
-	<string name="injuryroll_title_stun">Recover from Physical Stun</string>
+	<string name="injuryroll_title_recovery">Recover from %s</string>
 	<string name="init_label">Initiative</string>
 	<string name="init_message_randomoff">Random initiative is off, so there is nothing to roll.</string>
 	<string name="ranged_result_maximum">[Maximum %d hit]</string>
@@ -768,7 +766,7 @@
 	<string name="effect_builder_button_reload">Reload</string>
 	<string name="effect_builder_button_up">Up</string>
 	<string name="effect_builder_category_ability">Skills, spells and powers</string>
-	<string name="effect_builder_category_action">Costs, gains and hits</string>
+	<string name="effect_builder_category_action">Costs, gains, hits and recovery</string>
 	<string name="effect_builder_category_attack">Attacks</string>
 	<string name="effect_builder_category_attribute">Attributes</string>
 	<string name="effect_builder_category_check">All success rolls</string>
@@ -806,6 +804,7 @@
 	<string name="effect_builder_choice_skill">Skills</string>
 	<string name="effect_builder_choice_spell">Spells</string>
 	<string name="effect_builder_choice_st">ST</string>
+	<string name="effect_builder_choice_recover">Recovery roll</string>
 	<string name="effect_builder_choice_takedmg">Damage taken</string>
 	<string name="effect_builder_choice_vs_atk">Attacks made against me</string>
 	<string name="effect_builder_choice_vs_def">Defenses against my attacks</string>
@@ -818,6 +817,7 @@
 	<string name="effect_builder_desc_add_dmgred">Injury divided by %s</string>
 	<string name="effect_builder_desc_add_dr">%s extra DR</string>
 	<string name="effect_builder_desc_add_gain">Gain %s</string>
+	<string name="effect_builder_desc_add_recover">Roll %s to end the effect</string>
 	<string name="effect_builder_desc_add_takedmg">Take %s damage</string>
 	<string name="effect_builder_desc_add_vuln">Penetrating damage multiplied by %s</string>
 	<string name="effect_builder_desc_check_condition">%s conditions include %s</string>
@@ -842,7 +842,6 @@
 	<string name="effect_builder_desc_else">Otherwise</string>
 	<string name="effect_builder_desc_elseif">Otherwise, if %s</string>
 	<string name="effect_builder_desc_except">except %s</string>
-	<string name="effect_builder_desc_flag_recover">Recover from Mental Stun on Will</string>
 	<string name="effect_builder_desc_flag_skipturn">Skip my turn</string>
 	<string name="effect_builder_desc_if">If %s</string>
 	<string name="effect_builder_desc_join_and">and</string>
@@ -860,8 +859,9 @@
 	<string name="effect_builder_desc_subject_other">the other party's</string>
 	<string name="effect_builder_desc_text">Text: %s</string>
 	<string name="effect_builder_desc_timing_add">when added</string>
+	<string name="effect_builder_desc_timing_end">at the end of each turn</string>
 	<string name="effect_builder_desc_timing_expire">when it expires</string>
-	<string name="effect_builder_desc_timing_turn">at the start of each turn</string>
+	<string name="effect_builder_desc_timing_start">at the start of each turn</string>
 	<string name="effect_builder_desc_timing_use">on each use</string>
 	<string name="effect_builder_if_always">Always</string>
 	<string name="effect_builder_if_bearer">If mine (IF)</string>
@@ -897,6 +897,8 @@
 	<string name="effect_builder_label_text">Text</string>
 	<string name="effect_builder_label_timing">When</string>
 	<string name="effect_builder_label_what_cost">Pool</string>
+	<string name="effect_builder_label_what_gain">Pool</string>
+	<string name="effect_builder_label_what_recover">Roll</string>
 	<string name="effect_builder_label_what_takedmg">Damage type</string>
 	<string name="effect_builder_label_words">Words</string>
 	<string name="effect_builder_negate_is">is</string>
@@ -938,8 +940,9 @@
 	<string name="effect_builder_tag_vuln">vulnerability</string>
 	<string name="effect_builder_tag_will">my Will rolls</string>
 	<string name="effect_builder_timing_add">When added (on add)</string>
+	<string name="effect_builder_timing_end">End of each turn (on end)</string>
 	<string name="effect_builder_timing_expire">When it expires (on expire)</string>
-	<string name="effect_builder_timing_turn">Each turn (on turn)</string>
+	<string name="effect_builder_timing_start">Start of each turn (on start)</string>
 	<string name="effect_builder_timing_use">Each use (on use)</string>
 	<string name="effect_builder_title">Effect Builder</string>
 	<string name="effect_builder_tooltip_also">A second set of words. The change applies only when both sets match, such as torso here and cut above.</string>
@@ -952,7 +955,7 @@
 	<string name="effect_builder_tooltip_applies_except">Applies to everything except what matches one of the words.</string>
 	<string name="effect_builder_tooltip_applies_only">Applies only to what matches one of the words.</string>
 	<string name="effect_builder_tooltip_category_ability">Rolls against skills, spells, powers and Other abilities.</string>
-	<string name="effect_builder_tooltip_category_action">Points paid or gained, or a hit taken, when the effect is added, used, each turn or when it expires.</string>
+	<string name="effect_builder_tooltip_category_action">Points paid or gained, or a hit taken, when the effect is added, used, each turn or when it expires. Also a roll each turn to end the effect.</string>
 	<string name="effect_builder_tooltip_category_attack">Attack rolls, made by you or against you.</string>
 	<string name="effect_builder_tooltip_category_attribute">Rolls against one attribute. Skills based on it do not change.</string>
 	<string name="effect_builder_tooltip_category_check">Attribute, skill, spell, power, attack and defense rolls. Add words to narrow it: dx changes DX rolls and DX-based skills.</string>
@@ -980,7 +983,7 @@
 	<string name="effect_builder_tooltip_choice_dr">Added to your DR. Narrow it with a hit location or a damage type.</string>
 	<string name="effect_builder_tooltip_choice_dx">Rolls against DX. DX-based skills do not change.</string>
 	<string name="effect_builder_tooltip_choice_gain">Adds points to HP, FP, CP or a resource, up to its maximum.</string>
-	<string name="effect_builder_tooltip_choice_ht">Rolls against HT, including knockdown, consciousness and death rolls. HT-based skills do not change.</string>
+	<string name="effect_builder_tooltip_choice_ht">Rolls against HT, including knockdown, consciousness and death rolls, and recovery from Physical Stun. HT-based skills do not change.</string>
 	<string name="effect_builder_tooltip_choice_immune">No injury from the damage types named, or from any if none is named. Also stops an effect or a roll after injury by name.</string>
 	<string name="effect_builder_tooltip_choice_inj">Added to what gets through the target's DR on each of your hits.</string>
 	<string name="effect_builder_tooltip_choice_iq">Rolls against IQ, including recovery from Mental Stun. IQ-based skills do not change.</string>
@@ -990,6 +993,7 @@
 	<string name="effect_builder_tooltip_choice_skill">Skill rolls. Narrow it with a name or an attribute.</string>
 	<string name="effect_builder_tooltip_choice_spell">Spell rolls. Narrow it with a name or an attribute.</string>
 	<string name="effect_builder_tooltip_choice_st">Rolls against ST. ST-based skills do not change.</string>
+	<string name="effect_builder_tooltip_choice_recover">Roll to end this effect, such as HT-2. A success removes it. A failure keeps it.</string>
 	<string name="effect_builder_tooltip_choice_takedmg">A real hit on you. DR, the damage type and injury rolls all count.</string>
 	<string name="effect_builder_tooltip_choice_vs_atk">Attack rolls that others make against you.</string>
 	<string name="effect_builder_tooltip_choice_vs_def">Works when you are the only attacker waiting on the defender, when they select you as their only target or drag the defense onto you, and for defense prompts.</string>
@@ -997,7 +1001,6 @@
 	<string name="effect_builder_tooltip_choice_vs_inj">Added to what gets through your DR on each hit.</string>
 	<string name="effect_builder_tooltip_choice_vuln">Multiplies the damage that penetrates DR. Only the highest one counts.</string>
 	<string name="effect_builder_tooltip_choice_will">Rolls against Will. Will-based skills do not change.</string>
-	<string name="effect_builder_tooltip_flag_recover">For a Mental Stun effect: the roll to recover is made on Will instead of IQ.</string>
 	<string name="effect_builder_tooltip_flag_skipturn">The combat tracker passes over your turn.</string>
 	<string name="effect_builder_tooltip_if_always">No condition on this part.</string>
 	<string name="effect_builder_tooltip_if_bearer">The part works only while the check is true of the combatant who has this effect, such as !Physical Stun.</string>
@@ -1022,8 +1025,9 @@
 	<string name="effect_builder_tooltip_subject_bearer">Checks the combatant who has this effect.</string>
 	<string name="effect_builder_tooltip_subject_other">Checks the other side of the roll, such as the target of an attack.</string>
 	<string name="effect_builder_tooltip_timing_add">Once, when the effect is added in the combat tracker.</string>
+	<string name="effect_builder_tooltip_timing_end">At the end of each of your turns, also when the turn is skipped.</string>
 	<string name="effect_builder_tooltip_timing_expire">When the duration runs out or the effect is used up. Deleting it by hand does not count.</string>
-	<string name="effect_builder_tooltip_timing_turn">At the start of each of your turns.</string>
+	<string name="effect_builder_tooltip_timing_start">At the start of each of your turns, also when the turn is skipped. In an effect with SKIPTURN, a recovery roll at the start decides if you have your turn.</string>
 	<string name="effect_builder_tooltip_timing_use">Each time another part changes a roll. With words, each time you make a matching roll.</string>
 	<string name="effect_builder_warn_attribute">%s changes rolls against %s only. Add CHECK with the filter "%s" to reach skills, spells and powers too.</string>
 	<string name="effect_builder_warn_brackets">%s has a score in brackets. It is only filled in when an effect is applied, and this one already is. Type the number.</string>

@@ -44,6 +44,7 @@ ActorManager = {resolveActor=function(a) return records[a] or a end, getOwner=fu
 	getCreatureNodeName=function(a) return a and a.path or "" end, resolveDisplayName=function(a) return a.path end,
 	getDisplayName=function(a) return a.path end, isRecordType=function(_, kind) return kind == "npc" end, isFaction=function() return false end}
 ActorCommonManager = {getBonus=function() return 0 end, getEffectsBonus=function() return 0 end}
+EffectRecoveryManager.requestRolls = function() end
 local fatigueOption = false
 OptionsManager = {isOption=function(key) return fatigueOption and key == InjuryManager.OPTION_FATIGUE_INJURY end, registerOptionData=function() end, registerCallback=function() end}
 Interface = {getString=function(s) return ({effect_action_message_nopool="nopool %s: %s", effect_action_message_resource="resource %s: %s %d %d",
@@ -148,7 +149,7 @@ end
 --
 
 for _,case in ipairs({
-	{"Shield; COST: 2 fp", "HP 12 FP 8"}, {"Shield; cost(self): 2 fp; COST: 1 hp on ADD", "HP 11 FP 10"}, {"COST: 2 fp on turn", "HP 12 FP 10"},
+	{"Shield; COST: 2 fp", "HP 12 FP 8"}, {"Shield; cost(self): 2 fp; COST: 1 hp on ADD", "HP 11 FP 10"}, {"COST: 2 fp on start", "HP 12 FP 10"},
 	{'Shield; COST: 5 "power stone"', "HP 12 FP 10", 0}, {'COST: 7 "Power Stone" then fp', "HP 12 FP 8", 0}, {"COST: 15 fp then hp", "HP 7 FP 0"},
 	{"COST: 15 fp", "HP 12 FP -5"}, {'COST: 6 "Power Stone"', "HP 12 FP 10"}, {'COST: 1 "Focus"', "HP 12 FP 10", 5, 1}, {'COST: 2 "Focus"', "HP 12 FP 10"},
 	{'COST: 2 fp; COST: 6 "Power Stone"', "HP 12 FP 10"}, {'GAIN: 20 "Power Stone"', "HP 12 FP 10", 10}, {'GAIN: 20 "Focus"', "HP 12 FP 10", 5, 22},
@@ -281,20 +282,20 @@ do
 end
 
 reset()
-add(hero, "Fire; TAKEDMG: 1d-1 burn on turn; TAKEDMG: 6d cr ex on expire; COST: 1 fp on turn; COST: 3 fp on expire", {targets={{noderef="foe"}}})
+add(hero, "Fire; TAKEDMG: 1d-1 burn on start; TAKEDMG: 6d cr ex on expire; COST: 1 fp on start; COST: 3 fp on expire", {targets={{noderef="foe"}}})
 assert(#hits == 0)
-EffectOngoingManager.applyOngoingEffects(hero)
+EffectOngoingManager.applyTurnEffects(hero, "start")
 assert(#hits == 1 and hits[1][2] == hero and hits[1][1].sDamageType == "burn" and hits[1][1].sWeapon == "Fire")
 check("HP 12 FP 9")
 hero.effects[1].isactive = 2
-EffectOngoingManager.applyOngoingEffects(hero)
+EffectOngoingManager.applyTurnEffects(hero, "start")
 assert(#hits == 1 and hero.effects[1].isactive == 1)
 DB.setValue(hero.effects[1], "isactive", "number", 0)
-EffectOngoingManager.applyOngoingEffects(hero)
+EffectOngoingManager.applyTurnEffects(hero, "start")
 EffectManager.expireEffectByNode(hero, hero.effects[1])
 check("HP 12 FP 9")
 assert(#hits == 1 and #hero.effects == 0, "a switched-off effect does nothing")
-add(hero, "Fire; TAKEDMG: 1d-1 burn on turn; TAKEDMG: 6d cr ex on expire; COST: 3 fp on expire")
+add(hero, "Fire; TAKEDMG: 1d-1 burn on start; TAKEDMG: 6d cr ex on expire; COST: 3 fp on expire")
 EffectManager.expireEffectByNode(hero, hero.effects[1])
 check("HP 12 FP 6")
 assert(#hits == 2 and hits[2][1].sDamageType == "cr ex")
@@ -315,7 +316,7 @@ check("HP 11 FP 3")
 print("PASS AFTER ends the parts before it and adds the parts after it")
 
 reset()
-add(hero, "Odd; ATK(mele): +2; DEF: +1; COST: 1 fp on end; a note")
+add(hero, "Odd; ATK(mele): +2; DEF: +1; COST: 1 fp on turn; a note")
 add(foe, "Hidden; DR(torso: 3", {isgmonly=1})
 add(hero, "Fine; ATK(melee): +2; FPCOST: 1")
 assert(#chat == 2 and select(2, chat[1]:gsub("\n", "")) == 1 and chat[2]:match("^private "), table.concat(chat, "|"))
@@ -427,17 +428,17 @@ end
 print("PASS IMMUNE stops a condition or effect by name, with or without quotes")
 
 reset()
-local fog = put(everyone, "Burning Fog; TAKEDMG: 1 burn on turn IF !Prone; COST: 1 fp on turn; COST: 5 fp; COST: 5 fp on expire")
+local fog = put(everyone, "Burning Fog; TAKEDMG: 1 burn on start IF !Prone; COST: 1 fp on start; COST: 5 fp; COST: 5 fp on expire")
 put(foe, "Prone")
 other.hidden = true
 for _,actor in ipairs({hero, foe}) do
-	EffectOngoingManager.applyOngoingEffects(actor)
+	EffectOngoingManager.applyTurnEffects(actor, "start")
 end
 assert(#hits == 1 and hits[1][2] == hero and pools(hero) == "HP 12 FP 9" and pools(foe) == "HP 12 FP 9" and pools(other) == "HP 12 FP 10")
-EffectOngoingManager.applyOngoingEffects(other)
+EffectOngoingManager.applyTurnEffects(other, "start")
 assert(#hits == 2 and hits[2][2] == other and hits[2][1].bPrivateResult and not hits[1][1].bPrivateResult, "a hidden combatant's damage stays hidden")
 fog.isactive = 0
-EffectOngoingManager.applyOngoingEffects(hero)
+EffectOngoingManager.applyTurnEffects(hero, "start")
 fog.isactive = 1
 EffectManager.expireEffectByNode(nil, fog)
 check("HP 12 FP 9")
@@ -478,7 +479,7 @@ local function test(kind, name, attribute)
 end
 local function injury(kind)
 	return function(a)
-		local roll = {sType="injuryroll", sKind=kind, sTargetDesc="HT", sLocation="", nTarget=12, nMod=0}
+		local roll = {sType="injuryroll", sKind=kind, sRecovery=(kind == "recovery") and "Physical Stun; RECOVER: HT on end" or nil, sTargetDesc="HT", sLocation="", nTarget=12, nMod=0}
 		ActionInjury.modRoll(a, nil, roll)
 		ActionsManagerGURPS4e.commitRollUses(roll)
 	end
@@ -498,8 +499,8 @@ for _,case in ipairs({
 	{"COST(defense): 1 fp on use", {defend, attack}, 9}, {"COST(attack)(melee): 1 fp on use", {defend, attack, kick}, 8}, {'COST(attack,!"Kick"): 1 fp on use', {attack, kick}, 9},
 	{'COST(attack)("Broadsword"): 1 fp on use', {attack, kick, damage}, 9}, {"COST(dx): 1 fp on use", {attack, defend, test("SKILL", "Stealth", "DX"), test("SKILL", "Traps", "IQ")}, 8},
 	{"DMG: +1; COST: 1 fp on use", {damage, attack}, 9}, {"CHECK: +1; COST(attribute): 1 fp on use; COST: 1 fp on use", {test("ATTRIBUTE", "ST")}, 8},
-	{"HT: +1; COST: 1 fp on use", {injury("knockdown"), injury("death"), injury("consciousness")}, 10}, {"COST(ht,!stun): 1 fp on use", {injury("knockdown"), injury("stun"), test("ATTRIBUTE", "HT")}, 9},
-	{"HT: +1; COST: 1 fp on use", {injury("stun")}, 9}, {"COST(!self): 1 fp on use", {attack}, 9}, {"COST(self): 1 fp on use", {attack}, 10},
+	{"HT: +1; COST: 1 fp on use", {injury("knockdown"), injury("death"), injury("consciousness")}, 10}, {"COST(ht,!stunned): 1 fp on use", {injury("knockdown"), injury("recovery"), test("ATTRIBUTE", "HT")}, 9},
+	{"HT: +1; COST: 1 fp on use", {injury("recovery")}, 9}, {"COST(!self): 1 fp on use", {attack}, 9}, {"COST(self): 1 fp on use", {attack}, 10},
 }) do
 	reset()
 	put(hero, case[1])
@@ -850,14 +851,14 @@ end)
 case("the second effect acts at once when the first had used up its turn or round", function()
 	for _,row in ipairs({{"onceperturn", 1}, {"onceperround", 1}, {"twiceperround", 0}}) do
 		reset()
-		local rush = put(hero, "Rush; ATK: +4; AFTER: 10; Tired; DEF: -2; COST: 1 fp on turn", {apply=row[1], remaininguses=row[2]})
+		local rush = put(hero, "Rush; ATK: +4; AFTER: 10; Tired; DEF: -2; COST: 1 fp on start", {apply=row[1], remaininguses=row[2]})
 		assert(attack(hero, foe).nMod == 4)
 		countUses()
 		assert(rush.isactive == 2, row[1] .. ": the bonus was not used up")
 		EffectManager.expireEffectByNode(hero, rush)
-		assert(rush.label == "Tired; DEF: -2; COST: 1 fp on turn" and rush.apply == "", rush.label)
+		assert(rush.label == "Tired; DEF: -2; COST: 1 fp on start" and rush.apply == "", rush.label)
 		assert(defend(hero, foe).nMod == -2, row[1] .. ": the second effect was skipped although it uses All Rolls")
-		EffectOngoingManager.applyOngoingEffects(hero)
+		EffectOngoingManager.applyTurnEffects(hero, "start")
 		check("HP 12 FP 9")
 	end
 end)

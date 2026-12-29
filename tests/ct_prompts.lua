@@ -86,7 +86,7 @@ do
 	ActionContest.handleDrop = function(path, drag) dropped = path return drag end
 	assert(contest.onDrop(0,0,"drag")=="drag" and dropped=="resist", "a drop missed the visible contest")
 	assert(contest.onDrop(0,0)==nil and defense.onDrop(0,0,"drag")==nil and damage.onDrop(0,0,"drag")==nil)
-	local death,stun = row("death",1,"death"),row("stun",2,"stun")
+	local death,stun = row("death",1,"death"),row("stun",2,"recovery")
 	init(injury,"injury",{stun,death})
 	InjuryRollPendingManager.handleDrop = function(node, drag) dropped = node return drag end
 	assert(injury.onDrop(0,0,"drag")=="drag" and dropped==death.getDatabaseNode())
@@ -149,8 +149,8 @@ for key in pairs(watched) do assert(not key:find(".scores:",1,true), "a closed t
 print("PASS independent prompt pages, wraparound, removal, deferred creation and focus")
 
 local hidden = row("secret",1,"death",1)
-local late,early = row("late",2,"stun"),row("early",3,"knockdown")
-local injuries = {late,hidden,early,row("incomplete",4),row("mental",5,"mentalstun"),row("public",6,"death"),
+local late,early = row("late",2,"recovery"),row("early",3,"knockdown")
+local injuries = {late,hidden,early,row("incomplete",4),row("mental",5,"recovery"),row("public",6,"death"),
 	row("conscious",7,"consciousness")}
 init(injury,"injury",injuries)
 check(injury,hidden,"Roll 1 of 6")

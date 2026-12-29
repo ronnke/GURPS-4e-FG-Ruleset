@@ -144,6 +144,7 @@
 	<script name="EffectUseManager" file="scripts/manager_effect_use.lua" />
 	<script name="EffectNoticeManager" file="scripts/manager_effect_notice.lua" />
 	<script name="EffectOngoingManager" file="scripts/manager_effect_ongoing.lua" />
+	<script name="EffectRecoveryManager" file="scripts/manager_effect_recovery.lua" />
 	<script name="EffectManagerGURPS4e" file="scripts/manager_effect_GURPS4e.lua" />
 	<script name="EffectBuilderManager" file="utility/scripts/manager_effect_builder.lua" />
 

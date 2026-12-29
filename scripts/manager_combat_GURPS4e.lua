@@ -69,7 +69,6 @@ end
 
 function onActorEndTurn(rActor)
 	EffectDurationManager.onActorEndTurn(rActor);
-	ActionInjury.onActorEndTurn(rActor);
 	DefenseQueueManager.closeHiddenAttacks();
 end
 

@@ -458,7 +458,7 @@ do
 	draft.stepname.setValue("")
 	for text, expected in pairs({
 		["3"]="", ["fp"]="", ["3 mana"]="", ["3 fp hp"]="", ["-3 fp"]="", ['3 "Big Stone']="",
-		["3 fp on turn"]="timing", ["3 fp IF Prone"]="condition", ["[MOS] fp"]="brackets",
+		["3 fp on start"]="timing", ["3 fp IF Prone"]="condition", ["[MOS] fp"]="brackets",
 	}) do
 		message = nil
 		draft.expression.setValue(text)

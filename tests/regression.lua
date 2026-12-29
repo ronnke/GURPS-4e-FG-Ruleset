@@ -393,7 +393,8 @@ end
 -- actor still needs one recovery request, even though it never becomes active.
 local current, stunned, nextActor = {}, {}, {}
 CombatManager.getSortedCombatantList = function() return {current, stunned, nextActor} end
-active = "Physical Stun; SKIPTURN"
+EffectRecoveryManager.isTurnUndecided = noop
+active = "Physical Stun; RECOVER: HT on end; SKIPTURN"
 assert(CombatManager.isActorToSkipTurn(stunned))
 assert(CombatManager.isActorToSkipTurn({ skip = 1 }))
 ActorEffectManager.getEffectsData = function() return {} end
@@ -411,13 +412,16 @@ InjuryRollPendingManager.removePendingKind = noop
 InjuryRollPendingManager.getPendingNodes = function() return {} end
 ActorManager.getCTNodeName = function() return "" end
 DefenseQueueManager.closeHiddenAttacks = noop
-ActionInjury.hasEffect = function(who, name)
-	return who == stunned and name == "Physical Stun"
-end
+ActorEffectManager.getCombatantEffectNodes = function(who) return who == stunned and {stunned} or {} end
+CombatManager.getGlobalEffectsData = function() return {} end
 local requests = 0
-ActionInjury.request = function(who, kind)
-	assert(who == stunned and kind == "stun")
-	requests = requests + 1
+EffectOngoingManager.getDueParts = function(who, _, timing)
+	return timing == "end" and {{type="RECOVER"}} or {}
+end
+EffectOngoingManager.isTurnSkipped = noop
+EffectRecoveryManager.requestRolls = function(who, parts)
+	assert(who == stunned or #parts == 0)
+	requests = requests + #parts
 end
 EffectManager.processEffects(current, nextActor)
 cm.onActorStartTurn = startConsciousnessTurn

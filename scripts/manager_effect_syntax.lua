@@ -5,7 +5,8 @@
 
 TIMING_ADD = "add";
 TIMING_USE = "use";
-TIMING_TURN = "turn";
+TIMING_START = "start";
+TIMING_END = "end";
 TIMING_EXPIRE = "expire";
 
 FILTER_SELF = "self";
@@ -15,14 +16,15 @@ RESIST_WORDS = { "resistance", "recovery" };
 ATTACK_WORDS = { "attack", "melee", "ranged" };
 DEFENSE_WORDS = { "defense", "dodge", "parry", "block", "fencing", "unbalanced" };
 HURT_WORDS = { "knockdown", "consciousness", "death" };
-INJURY_ROLL_WORDS = { "knockdown", "consciousness", "death", "stun" };
+INJURY_ROLL_WORDS = { "knockdown", "consciousness", "death", "stunned" };
 
 local _tTagKeywords, _tKnownWords;
 local _tBearerOnlyTags = { ["INIT"] = true, ["MOVE"] = true };
 local _tConditionalTags = { ["IF"] = true, ["IFT"] = true, ["ELSEIF"] = true, ["ELSEIFT"] = true };
 local _tInstructions = { ["ELSE"] = true, ["STACK"] = true };
 local _tAfterWords = { ["start"] = true, ["end"] = true, ["endnext"] = true, ["inherit"] = true, ["second"] = true, ["seconds"] = true };
-local _tTimings = { [TIMING_ADD] = true, [TIMING_USE] = true, [TIMING_TURN] = true, [TIMING_EXPIRE] = true };
+local _tTimings = { [TIMING_ADD] = true, [TIMING_USE] = true, [TIMING_START] = true, [TIMING_END] = true, [TIMING_EXPIRE] = true };
+local _tRecoveryTimings = { [TIMING_START] = true, [TIMING_END] = true };
 local _tPoolWords = { ["hp"] = "HP", ["fp"] = "FP", ["cp"] = "CP" };
 
 --
@@ -50,7 +52,7 @@ local function getTagKeywords()
 	local tDamageTypes = DataCommon.aDamageTypeData;
 	local tLocations = DataCommon.aHitLocationData;
 	local tAbilityWords = joinLists(ATTRIBUTE_WORDS, { "attribute", "skill", "ability", "tech", "spell", "power", "other" });
-	local tRollWords = joinLists(tAbilityWords, ATTACK_WORDS, DEFENSE_WORDS, { "stun" }, RESIST_WORDS);
+	local tRollWords = joinLists(tAbilityWords, ATTACK_WORDS, DEFENSE_WORDS, { "stunned" }, RESIST_WORDS);
 	_tTagKeywords = {
 		["CHECK"] = joinLists(tRollWords, HURT_WORDS),
 		["SKILL"] = joinLists({ "skill", "ability" }, ATTRIBUTE_WORDS),
@@ -62,7 +64,7 @@ local function getTagKeywords()
 		["REACT"] = { "reaction" }, ["INIT"] = { "initiative" }, ["MOVE"] = { "move" },
 		["REACH"] = joinLists({ "melee" }, tAbilityWords),
 		["DMG"] = joinLists({ "damage", "melee", "ranged" }, tDamageTypes),
-		["IMMUNE"] = joinLists(tDamageTypes, INJURY_ROLL_WORDS, { "unconscious", "dead", "shock", "stunned" }),
+		["IMMUNE"] = joinLists(tDamageTypes, INJURY_ROLL_WORDS, { "unconscious", "dead", "shock" }),
 		["COST"] = tRollWords, ["GAIN"] = tRollWords, ["TAKEDMG"] = tRollWords,
 	};
 	for _,s in ipairs(ATTRIBUTE_WORDS) do
@@ -82,12 +84,16 @@ function hasOtherCombatant(sTag)
 	return not _tBearerOnlyTags[sTag];
 end
 
+-- A recovery roll carries the conditions of the effect it can end
+local function takesConditions(sTag)
+	return (sTag == EffectManagerGURPS4e.TAG_IMMUNE) or StringManager.contains(EffectSyntaxManager.getKeywords(sTag), "recovery");
+end
+
 local function isKeyword(sTag, sWord)
 	if sWord == FILTER_SELF then
 		return EffectSyntaxManager.hasOtherCombatant(sTag);
 	end
-	return StringManager.contains(EffectSyntaxManager.getKeywords(sTag), sWord) or
-			((sTag == EffectManagerGURPS4e.TAG_IMMUNE) and ActionCore.isCondition(sWord));
+	return StringManager.contains(EffectSyntaxManager.getKeywords(sTag), sWord) or (takesConditions(sTag) and ActionCore.isCondition(sWord));
 end
 
 local function isKnownWord(sWord)
@@ -363,12 +369,18 @@ local function capitalizeJoins(s)
 	end));
 end
 
-local function readTiming(s)
+function getDefaultTiming(sTag)
+	return (sTag == EffectManagerGURPS4e.TAG_RECOVER) and TIMING_END or TIMING_ADD;
+end
+
+local function readTiming(s, sTag)
 	local sBefore, sTiming = s:match("^(.*%S)%s+[oO][nN]%s+(%S+)$");
 	if not sTiming then
-		return s, TIMING_ADD;
+		return s, EffectSyntaxManager.getDefaultTiming(sTag);
 	elseif not _tTimings[sTiming:lower()] then
 		return nil, nil, getError("timing", sTiming);
+	elseif (sTag == EffectManagerGURPS4e.TAG_RECOVER) and not _tRecoveryTimings[sTiming:lower()] then
+		return nil, nil, getError("recovertiming", sTiming);
 	end
 	return sBefore, sTiming:lower();
 end
@@ -422,8 +434,20 @@ local function readHits(sDamage)
 	return tHits;
 end
 
+local function readRecovery(tPart, sTag, sRoll)
+	local sAttribute, sModifier = sRoll:match("^(%a+)%s*(.*)$");
+	local sName = EffectQueryManagerGURPS4e.getAttributeName(sAttribute);
+	sModifier = (sModifier or ""):gsub("^([%+%-])%s+", "%1");
+	if not sName or not (sModifier == "" or sModifier:match("^[%+%-]%d+$")) then
+		return getError("recover", sRoll);
+	end
+	tPart.sAmount, tPart.sWhat = "", sName .. sModifier;
+	tPart.sAttribute = sName;
+	tPart.sText = sTag .. ": " .. sModifier;
+end
+
 local function readAction(tPart, sTag, sBody, tQuotes)
-	local sAct, sTiming, sError = readTiming(sBody);
+	local sAct, sTiming, sError = readTiming(sBody, sTag);
 	if not sAct then
 		return sError;
 	end
@@ -432,6 +456,9 @@ local function readAction(tPart, sTag, sBody, tQuotes)
 		return getError("needsuse", sTag);
 	end
 
+	if sTag == EffectManagerGURPS4e.TAG_RECOVER then
+		return readRecovery(tPart, sTag, unmaskQuotes(sAct, tQuotes));
+	end
 	local sAmount, sPools = sAct:match("^(%S+)%s*(.*)$");
 	tPart.sAmount, tPart.sWhat = sAmount, unmaskQuotes(sPools, tQuotes);
 	if sTag == EffectManagerGURPS4e.TAG_TAKE_DAMAGE then
@@ -464,7 +491,8 @@ local function readTag(tPart, sText)
 		if bGroups then
 			bRule = bFilterOnly or (sMasked:find("%)%s*:") ~= nil);
 		else
-			bRule = EffectSyntaxManager.isAmountText(StringManager.trim(sBody:sub(2)));
+			bRule = EffectSyntaxManager.isAmountText(StringManager.trim(sBody:sub(2))) or
+					((sTag == EffectManagerGURPS4e.TAG_RECOVER) and (EffectQueryManagerGURPS4e.getAttributeName(sBody:match("%a+")) ~= nil));
 		end
 		if not bRule then
 			return;
@@ -655,7 +683,7 @@ function completePart(tPart, tCompData, fnParse)
 		return tMistake;
 	end
 
-	for _,sField in ipairs({ "tGroups", "sAmount", "sWhat", "sTiming", "tPools", "tHits", "bUnresolved" }) do
+	for _,sField in ipairs({ "tGroups", "sAmount", "sWhat", "sAttribute", "sTiming", "tPools", "tHits", "bUnresolved" }) do
 		tCompData[sField] = tPart[sField];
 	end
 	if tPart.sTag then

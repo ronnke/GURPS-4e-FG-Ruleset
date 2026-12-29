@@ -29,7 +29,6 @@ JOIN_AND = "AND";
 JOIN_OR = "OR";
 
 FLAG_SKIPTURN = "SKIPTURN";
-FLAG_RECOVER_WILL = "RECOVER: Will";
 
 local CHECK_CONDITION = "CONDITION";
 local CHECK_HP = "HP";
@@ -48,7 +47,7 @@ local _tTagCategories = {
 	{ sKey = "damage", tTags = { "DMG", "@DMG" } },
 	{ sKey = "injury", tTags = { "INJ", "@INJ" } },
 	{ sKey = "protection", tTags = { "DR", "VULN", "DMGRED", "IMMUNE" } },
-	{ sKey = "action", tTags = { "COST", "GAIN", "TAKEDMG" } },
+	{ sKey = "action", tTags = { "COST", "GAIN", "TAKEDMG", "RECOVER" } },
 	{ sKey = "react", tTags = { "REACT" } },
 	{ sKey = "init", tTags = { "INIT" } },
 	{ sKey = "move", tTags = { "MOVE" } },
@@ -162,13 +161,21 @@ function hasFilters(sTag, sTiming)
 	return not EffectSyntaxManager.isActionTag(sTag) or (sTiming == EffectSyntaxManager.TIMING_USE);
 end
 
-function getTimings()
-	return { EffectSyntaxManager.TIMING_ADD, EffectSyntaxManager.TIMING_USE, EffectSyntaxManager.TIMING_TURN, EffectSyntaxManager.TIMING_EXPIRE };
+function getTimings(sTag)
+	if sTag == EffectManagerGURPS4e.TAG_RECOVER then
+		return { EffectSyntaxManager.TIMING_START, EffectSyntaxManager.TIMING_END };
+	end
+	return {
+		EffectSyntaxManager.TIMING_ADD, EffectSyntaxManager.TIMING_USE, EffectSyntaxManager.TIMING_START,
+		EffectSyntaxManager.TIMING_END, EffectSyntaxManager.TIMING_EXPIRE,
+	};
 end
 
 function getWhatSuggestions(sTag, nodeBearer)
 	if sTag == EffectManagerGURPS4e.TAG_TAKE_DAMAGE then
 		return DataCommon.aDamageTypeData;
+	elseif sTag == EffectManagerGURPS4e.TAG_RECOVER then
+		return { "HT", "Will", "IQ", "Per", "DX", "ST" };
 	end
 	local tPools = { "hp", "fp", "cp" };
 	for _,nodeResource in ipairs(nodeBearer and DB.getChildList(nodeBearer, "traits.resourcelist") or {}) do
@@ -181,17 +188,17 @@ function getWhatSuggestions(sTag, nodeBearer)
 end
 
 function addWhat(sTag, sWhat, sNew)
-	if StringManager.trim(sWhat or "") == "" then
+	if (StringManager.trim(sWhat or "") == "") or (sTag == EffectManagerGURPS4e.TAG_RECOVER) then
 		return sNew;
 	end
 	return string.format((sTag == EffectManagerGURPS4e.TAG_TAKE_DAMAGE) and "%s %s" or "%s then %s", StringManager.trim(sWhat), sNew);
 end
 
 function getFlags()
-	return { FLAG_SKIPTURN, FLAG_RECOVER_WILL };
+	return { FLAG_SKIPTURN };
 end
 
-local _tFlagKeys = { [FLAG_SKIPTURN] = "skipturn", [FLAG_RECOVER_WILL] = "recover" };
+local _tFlagKeys = { [FLAG_SKIPTURN] = "skipturn" };
 
 function getFlagLabel(sFlag)
 	local sKey = _tFlagKeys[sFlag];
@@ -466,8 +473,6 @@ function parsePart(sPhrase)
 		tPart = { sKind = tComp.sError and PART_TEXT or PART_NAME, sText = sPhrase };
 	elseif _tConditionalKeywords[sType] then
 		tPart = parseConditional(tComp);
-	elseif sType:upper() == ActionInjury.TAG_RECOVER then
-		tPart = { sKind = PART_FLAG, sText = sPhrase };
 	elseif tComp.sAmount then
 		tPart = parseModifier(tComp);
 	end
@@ -660,7 +665,7 @@ end
 local function describeAction(tPart)
 	local sAmount = StringManager.trim(string.format("%s %s", tPart.sValue, tPart.sWhat or ""));
 	return string.format("%s %s", string.format(Interface.getString("effect_builder_desc_add_" .. getStringKey(tPart.sTag)), sAmount),
-		Interface.getString("effect_builder_desc_timing_" .. (tPart.sTiming or EffectSyntaxManager.TIMING_ADD)));
+		Interface.getString("effect_builder_desc_timing_" .. (tPart.sTiming or EffectSyntaxManager.getDefaultTiming(tPart.sTag))));
 end
 
 local function describeAmountValue(tPart)

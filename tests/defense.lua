@@ -1911,6 +1911,8 @@ do
 		local getOption, onIdentity = OptionsManager.getOption, events.onIdentityActivation
 		local perform, preview = ActionsManagerGURPS4e.performAction, ActionsManagerGURPS4e.getRollPreview
 		local focused, rolled
+		local parsePart=EffectManager.parseEffectCompSimple
+		EffectManager.parseEffectCompSimple=function(s) return EffectAmountManager.parseEffectCompSimple(s,parsePart) end
 		Session.IsHost = false
 		injury.onInit()
 		injury.onTabletopInit()
@@ -1933,9 +1935,11 @@ do
 			assert(not Session.IsHost and actor==pc and not rolled and roll.sType=="injuryrollmanual")
 			rolled=roll
 		end
+		local recoveries={stun="Physical Stun; RECOVER: HT on end",mentalstun="Mental Stun; RECOVER: IQ on end"}
+		local function getRollKind(kind) return recoveries[kind] and "recovery" or kind end
 		local function add(secret,kind)
 			Session.IsHost=true
-			local row=injury.addPending(pc,ActionInjury.getRoll(pc,kind or "death",0,"",false,secret))
+			local row=injury.addPending(pc,ActionInjury.getRoll(pc,getRollKind(kind or "death"),0,"",false,secret,recoveries[kind]))
 			assert(focused==row.path)
 			return row
 		end
@@ -2105,7 +2109,7 @@ do
 				assert(not window and not rolled, "Off prompted the player")
 				assert(injury.isHeldForGM(held))
 				injury.performPendingRoll(held)
-				assert(rolled.sKind==kind and rolled.sPendingNode==held.path)
+				assert(rolled.sKind==getRollKind(kind) and rolled.sRecovery==recoveries[kind] and rolled.sPendingNode==held.path)
 				rolled=nil
 				DB.deleteNode(held)
 			end
@@ -2130,7 +2134,7 @@ do
 				local held=add(false,kind)
 				local later=add(false,"knockdown")
 				assert(drop(held,pc,"ATTRIBUTE",name) and not notice)
-				assert(rolled.sType=="injuryrollmanual" and rolled.sKind==kind and rolled.sPendingNode==held.path)
+				assert(rolled.sType=="injuryrollmanual" and rolled.sKind==getRollKind(kind) and rolled.sPendingNode==held.path)
 				assert(drop(held,pc,"ATTRIBUTE","WILL") and not rolled)
 				assert(notice=="This roll needs "..name..", not WILL.")
 				assert(drop(held,pc,"SKILL","Stealth") and not rolled and notice=="This roll needs "..name..", not Stealth.", "a skill was not refused")
@@ -2244,19 +2248,25 @@ do
 			local rows={}
 			ActionInjury.getRollMode=function() return ActionInjury.MODE_MANUAL end
 			for _,kind in ipairs({"death","knockdown","consciousness","stun","mentalstun"}) do rows[kind]=add(false,kind) end
-			ActionInjury.onTurnStart(ct)
+			local scope,has,remove,dead=ActionInjury.isCombatantInScope,EffectRecoveryManager.hasEffect,EffectRecoveryManager.removeEffects,ActionInjury.isDead
+			ActionInjury.isDead=function() return false end
+			ActionInjury.isCombatantInScope=function() return true end
+			EffectRecoveryManager.hasEffect=function() return true end
+			EffectRecoveryManager.requestRolls(pc,{})
 			assert(DB.findNode(rows.stun.path) and #chat==0, "a turn cleared a check that was not held")
 			ActionInjury.getRollMode=function() return ActionInjury.MODE_HOLD end
-			ActionInjury.onTurnStart(foe)
+			EffectRecoveryManager.requestRolls(foe,{})
 			assert(DB.findNode(rows.stun.path) and DB.findNode(rows.mentalstun.path) and #chat==0, "another combatant's turn cleared a stun check")
-			ActionInjury.onTurnStart(ct)
+			EffectRecoveryManager.requestRolls(pc,{})
 			for kind,row in pairs(rows) do
-				assert((DB.findNode(row.path)==nil)==(kind=="stun" or kind=="mentalstun"), "the turn handled a waiting check wrongly: "..kind)
+				assert((DB.findNode(row.path)==nil)==(recoveries[kind]~=nil), "the turn handled a waiting check wrongly: "..kind)
 				DB.deleteNode(row)
 			end
 			assert(#chat==4 and chat[1].user=="Pat" and chat[2].user=="" and chat[1].text==chat[2].text)
-			assert(chat[1].text=="[PHYSICAL STUN RECOVERY]\nRemains Physically Stunned! No recovery roll made")
-			assert(chat[3].text=="[MENTAL STUN RECOVERY]\nRemains Mentally Stunned! No recovery roll made", chat[3].text)
+			table.sort(chat,function(a,b) return a.text>b.text end)
+			assert(chat[1].text=="[PHYSICAL STUN RECOVERY]\nDoes not recover from Physical Stun! No recovery roll made")
+			assert(chat[3].text=="[MENTAL STUN RECOVERY]\nDoes not recover from Mental Stun! No recovery roll made", chat[3].text)
+			ActionInjury.isCombatantInScope,EffectRecoveryManager.hasEffect=scope,has
 			chat={}
 			ActionInjury.remind(pc,ActionInjury.getRoll(pc,"knockdown",-5))
 			assert(#chat==2 and chat[1].user=="Pat" and chat[2].user=="" and chat[1].text==chat[2].text)
@@ -2270,7 +2280,7 @@ do
 			assert(chat[5].text=="[KNOCKDOWN]\nMust roll HT (-5 if male) to avoid Knockdown and Stunning", chat[5].text)
 			Comm.deliverChatMessage,RequestManager.getActiveOwner,ActionInjury.getRollMode=deliverChat,owner,mode
 			do
-				local scope,has,down,apply,share=ActionInjury.isCombatantInScope,ActionInjury.hasEffect,ActionInjury.isDown,EffectManagerGURPS4e.removeEffectsByName,ActionsManager.getShowResultToPlayer
+				local down,share=ActionInjury.isDown,ActionsManager.getShowResultToPlayer
 				local say,recovered=Comm.deliverChatMessage,0
 				local held,combatant=ActionInjury.MODE_HOLD,ActionInjury.isCombatant
 				Comm.deliverChatMessage=noop
@@ -2278,38 +2288,46 @@ do
 				ActionInjury.getRollMode=function() return held end
 				ActionInjury.isCombatantInScope=function() return true end
 				ActionInjury.isCombatant=function(actor) return actor==pc end
-				ActionInjury.hasEffect=function(_,name) return name=="Physical Stun" end
+				EffectRecoveryManager.hasEffect=function(_,name) return name==recoveries.stun end
 				ActionInjury.isDown=function() return false end
-				EffectManagerGURPS4e.removeEffectsByName=function(_,name) assert(name=="Physical Stun") recovered=recovered+1 end
 				ActionsManager.getShowResultToPlayer=function() return true end
-				local function waiting() return injury.getPendingNodes(pc,"stun") end
+				local function waiting() return injury.getPendingNodes(pc,"recovery") end
+				EffectRecoveryManager.removeEffects=function(_,name)
+					assert(name==recoveries.stun)
+					recovered=recovered+1
+					for _,row in ipairs(waiting()) do DB.deleteNode(row) end
+				end
+				local effect=create(path(ct,"effects.id-00001"))
+				DB.setValue(effect,"label","string",recoveries.stun)
+				local stun={{type="RECOVER",sWhat="HT",sTiming="end",mod=0,node=effect}}
+				local function startTurn() EffectRecoveryManager.requestRolls(pc,{}) end
 				local function endTurn()
-					ActionInjury.onTurnEnd(ct)
-					ActionInjury.onActorEndTurn(pc)
+					EffectRecoveryManager.onTurnEnd()
+					EffectRecoveryManager.requestRolls(pc,stun)
 				end
 				-- Nobody else acts: each check lasts through the PC's own turn.
 				endTurn()
 				local first=waiting()[1]
-				ActionInjury.onTurnStart(ct)
+				startTurn()
 				assert(waiting()[1]==first, "a check created by the turn that just ended was cleared at once")
 				endTurn()
-				ActionInjury.onTurnStart(ct)
+				startTurn()
 				assert(#waiting()==1 and waiting()[1]~=first, "a check outlived the turn it belonged to")
 				-- Changing the option does not keep the old check.
-				ActionInjury.onTurnEnd(foe)
+				EffectRecoveryManager.onTurnEnd()
 				held=ActionInjury.MODE_ROLL
-				ActionInjury.onTurnStart(ct)
+				startTurn()
 				assert(#waiting()==0, "changing the option kept a held check")
 				held=ActionInjury.MODE_HOLD
 				-- Dice already on the table when the check is cleared still count, once.
 				local function lapse()
 					endTurn()
 					local row=waiting()[1]
-					ActionInjury.onTurnEnd(foe)
-					ActionInjury.onTurnStart(ct)
+					EffectRecoveryManager.onTurnEnd()
+					startTurn()
 					assert(#waiting()==0)
-					return {type=ActionInjury.OOB_MSGTYPE_RESULT,sUser="Pat",sActor=ct.path,sKind="stun",
-						sOutcome="stun_recovered",sTotal="9",sTarget="12",sPrivate="0",sPendingNode=row.path}
+					return {type=ActionInjury.OOB_MSGTYPE_RESULT,sUser="Pat",sActor=ct.path,sKind="recovery",
+						sTotal="9",sTarget="12",sPrivate="0",sPendingNode=row.path}
 				end
 				local late=lapse()
 				late.sUser="Jo"
@@ -2332,14 +2350,17 @@ do
 				os.time=clock
 				assert(recovered==2, "a cleared check could still be settled a minute later")
 				ActionInjury.isCombatant=combatant
-				ActionInjury.isCombatantInScope,ActionInjury.hasEffect,ActionInjury.isDown,EffectManagerGURPS4e.removeEffectsByName,ActionsManager.getShowResultToPlayer=scope,has,down,apply,share
+				DB.deleteNode(effect)
+				ActionInjury.isCombatantInScope,EffectRecoveryManager.hasEffect,ActionInjury.isDown,EffectRecoveryManager.removeEffects,ActionsManager.getShowResultToPlayer=scope,has,down,remove,share
 				Comm.deliverChatMessage,RequestManager.getActiveOwner,ActionInjury.getRollMode=say,owner,mode
 				print("PASS a held stun check lasts until the PC's next turn, even with nobody between, and late dice count once")
 			end
+			ActionInjury.isDead=dead
 			while next(packets) do table.remove(packets) end
 			print("PASS one chat line tells the GM and the player about a waiting check, and the PC's own turn clears only their stun recovery")
 		end
 		WindowManagerGURPS4e.showPendingAction=noop
+		EffectManager.parseEffectCompSimple=parsePart
 		OptionsManager.getOption,events.onIdentityActivation=getOption,onIdentity
 		ActionsManagerGURPS4e.performAction,ActionsManagerGURPS4e.getRollPreview=perform,preview
 		print("PASS GM injury focus and player dialog, delayed sync, privacy, removal, Let GM roll, ownership and one manual roll")

@@ -18,8 +18,31 @@ local function getAppliedEffectNodes(rActor)
 	return tNodes;
 end
 
+local function buildAction(rActor, nodeEffect, tParts)
+	if not rActor or (#tParts == 0) then
+		return nil;
+	end
+	local tAction = {
+		rActor = rActor,
+		sName = EffectManager.parseEffect(EffectVarManager.getEffectVarFromNode(nodeEffect, "sName", ""))[1] or "",
+		bSecret = EffectManager.isGMEffect(rActor, nodeEffect),
+		tCosts = {}, tGains = {}, tHits = {},
+	};
+	for _,tCompData in ipairs(tParts) do
+		if tCompData.type == EffectManagerGURPS4e.TAG_TAKE_DAMAGE then
+			for _,sDamage in ipairs(tCompData.tHits) do
+				table.insert(tAction.tHits, sDamage);
+			end
+		else
+			table.insert((tCompData.type == EffectManagerGURPS4e.TAG_COST) and tAction.tCosts or tAction.tGains,
+				{ sText = tCompData.original, dice = tCompData.dice, mod = tCompData.mod, tPools = tCompData.tPools });
+		end
+	end
+	return tAction;
+end
+
 --
--- Start of a turn
+-- Start and end of a turn
 --
 
 local _tTurnLimits = { ["onceperturn"] = true, ["onceperround"] = true, ["twiceperround"] = true };
@@ -28,22 +51,28 @@ local function isUsedUp(nodeEffect)
 	return (DB.getValue(nodeEffect, "isactive", 0) == 2) and (_tTurnLimits[EffectVarManager.getEffectVarFromNode(nodeEffect, "sApply", "")] == true);
 end
 
-local function isTurnSkipped(nodeEffect)
+function isTurnSkipped(nodeEffect)
 	return (DB.getValue(nodeEffect, "isactive", 0) == 2) and not isUsedUp(nodeEffect);
 end
 
-function applyOngoingEffects(rActor)
+function applyTurnEffects(rActor, sTiming)
 	if not Session.IsHost then
 		return;
 	end
+	local tRecoveries = {};
 	for _,nodeEffect in ipairs(getAppliedEffectNodes(rActor)) do
-		local tAction = EffectOngoingManager.getTimingAction(rActor, nodeEffect, EffectSyntaxManager.TIMING_TURN);
-		if tAction and isTurnSkipped(nodeEffect) then
+		local tParts = EffectOngoingManager.getDueParts(rActor, nodeEffect, sTiming);
+		if (#tParts > 0) and EffectOngoingManager.isTurnSkipped(nodeEffect) then
 			DB.setValue(nodeEffect, "isactive", "number", 1);
 		else
-			EffectOngoingManager.performAction(tAction);
+			local tActions = {};
+			for _,tCompData in ipairs(tParts) do
+				table.insert((tCompData.type == EffectManagerGURPS4e.TAG_RECOVER) and tRecoveries or tActions, tCompData);
+			end
+			EffectOngoingManager.performAction(buildAction(rActor, nodeEffect, tActions));
 		end
 	end
+	EffectRecoveryManager.requestRolls(rActor, tRecoveries);
 end
 
 function isEffectCompSecret(tCompData)
@@ -134,7 +163,7 @@ local function hasTiming(tEffectData, sTiming)
 end
 
 -- Most effects have no such part, so their conditions need no check
-local function getDueParts(rActor, nodeEffect, sTiming, rTarget)
+function getDueParts(rActor, nodeEffect, sTiming, rTarget)
 	local tParts = {};
 	local tEffectData = EffectIndexManager.getEffectData(nodeEffect);
 	if not rActor or not hasTiming(tEffectData, sTiming) or (DB.getValue(nodeEffect, "isactive", 0) == 0) then
@@ -150,31 +179,8 @@ local function getDueParts(rActor, nodeEffect, sTiming, rTarget)
 	return tParts;
 end
 
-local function buildAction(rActor, nodeEffect, tParts)
-	if not rActor or (#tParts == 0) then
-		return nil;
-	end
-	local tAction = {
-		rActor = rActor,
-		sName = EffectManager.parseEffect(EffectVarManager.getEffectVarFromNode(nodeEffect, "sName", ""))[1] or "",
-		bSecret = EffectManager.isGMEffect(rActor, nodeEffect),
-		tCosts = {}, tGains = {}, tHits = {},
-	};
-	for _,tCompData in ipairs(tParts) do
-		if tCompData.type == EffectManagerGURPS4e.TAG_TAKE_DAMAGE then
-			for _,sDamage in ipairs(tCompData.tHits) do
-				table.insert(tAction.tHits, sDamage);
-			end
-		else
-			table.insert((tCompData.type == EffectManagerGURPS4e.TAG_COST) and tAction.tCosts or tAction.tGains,
-				{ sText = tCompData.original, dice = tCompData.dice, mod = tCompData.mod, tPools = tCompData.tPools });
-		end
-	end
-	return tAction;
-end
-
 function getTimingAction(rActor, nodeEffect, sTiming)
-	return buildAction(rActor, nodeEffect, getDueParts(rActor, nodeEffect, sTiming));
+	return buildAction(rActor, nodeEffect, EffectOngoingManager.getDueParts(rActor, nodeEffect, sTiming));
 end
 
 function applyTiming(rActor, nodeEffect, sTiming)
@@ -227,7 +233,7 @@ function handleParts(msgOOB)
 		return;
 	end
 	local tUsed, tParts = EffectManager.parseEffect(msgOOB.sParts), {};
-	for _,tCompData in ipairs(getDueParts(rActor, nodeEffect, EffectSyntaxManager.TIMING_USE, rOther)) do
+	for _,tCompData in ipairs(EffectOngoingManager.getDueParts(rActor, nodeEffect, EffectSyntaxManager.TIMING_USE, rOther)) do
 		if StringManager.contains(tUsed, tCompData.original) then
 			table.insert(tParts, tCompData);
 		end
@@ -247,7 +253,7 @@ end
 local function collectUses(tCharges, rActor, tRoll)
 	for _,nodeEffect in ipairs(rActor and getAppliedEffectNodes(rActor) or {}) do
 		local tParts, tCounted = {}, {};
-		for _,tCompData in ipairs(getDueParts(rActor, nodeEffect, EffectSyntaxManager.TIMING_USE, tRoll.rOther)) do
+		for _,tCompData in ipairs(EffectOngoingManager.getDueParts(rActor, nodeEffect, EffectSyntaxManager.TIMING_USE, tRoll.rOther)) do
 			if not EffectUseManager.isHeld(nodeEffect, tCompData.kComp) and isRollCounted(rActor, nodeEffect, tCompData, tRoll) then
 				table.insert(tParts, tCompData);
 				if tCompData.tGroups then

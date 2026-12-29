@@ -27,6 +27,7 @@ Managers that extend a CoreRPG manager end in `GURPS4e`. Others have plain names
 | Effects | EffectManagerGURPS4e | CoreRPG registration, tags and conditions, add and remove decisions, privacy. Other code calls the managers below directly |
 | | EffectSyntaxManager | Reading one part of an effect: tag, bracket filters, own condition, pools, timing and mistakes. Keyword lists and filter matching |
 | | EffectAmountManager, EffectQueryManagerGURPS4e, EffectDurationManager, EffectUseManager, EffectOngoingManager | Amounts and rounding, lookups and conditions, time units, reserved uses, `COST`, `GAIN` and `TAKEDMG` |
+| | EffectRecoveryManager | `RECOVER`: which rolls are due, which effects they end, and turns that wait for one |
 | | EffectNoticeManager | Chat messages for effects that are added, refused, changed over or expired |
 | | EffectBuilderManager | The Effect Builder |
 | Rolls | ActionsManagerGURPS4e, RollableManager, RollPresentationManager, DisabledRollManager | Success rolls, targeting, controls and previews, safe chat output, disabled rolls |
@@ -152,7 +153,7 @@ When a connected player's option is Off, the roll mode is `hold`, and the host a
 - **Sheet rolls.** `ActionsManagerGURPS4e.answerWaitingCheck` offers a single ability roll to `InjuryRollPendingManager.answerFromSheet`, then `ActionContest.answerFromSheet`. It skips party rolls and rolls that already belong to a sequence or contest. `onPostTargeting` calls it for every roll, and `AbilitySequenceManager.start` calls it before a sequence begins. A match replaces the roll with the waiting check's own roll before modifiers apply, so effects are never spent twice.
 - **Loose dice.** `ActionGeneral.onRoll` offers every `dice` roll to `ContestPromptManager.answerFromDice`, which sends a player's 3d6 and its modifier as the reply to a contest against a fixed number. The host adds the modifier to the score, recalculates the opening cap and the Regular Contest adjustment, then shows the check, so the loose roll is not shown as well.
 - **Drops.** The prompt list handles `onDrop` and passes the drop to the visible row. A handler returns nothing for a drop it does not want, so the tracker still receives attacks, damage and effects.
-- **Turns.** Held stun recovery is cleared from CoreRPG's turn-start event, for the combatant whose turn is starting. The recovery check is created when that combatant's turn ends, so it waits for a full round. The turn-end event forgets which checks are new, so a check created by the same advance survives the turn start. The row stores `held`, so a later option change does not keep it. `InjuryRollPendingManager` remembers a cleared check for 30 seconds, so dice already in flight still settle it.
+- **Turns.** `EffectOngoingManager.applyTurnEffects` runs at the start and end of each combatant's turn and passes the due `RECOVER` parts to `EffectRecoveryManager.requestRolls`. That clears held recovery checks first, for the same combatant. A check from the end of a turn therefore waits for a full round, and one from the start waits for that turn. The turn-end event forgets which checks are new, so a check created by the same advance survives the turn start. The row stores `held`, so a later option change does not keep it. `InjuryRollPendingManager` remembers a cleared check for 30 seconds, so dice already in flight still settle it.
 
 ## Messages and trust
 
@@ -256,6 +257,8 @@ Wrap the function only if none of these will do, and record the reason under [Wr
 | Keep a mistaken part's text and give it no tag | It can never apply, and rebuilding the effect loses nothing. A mistake in a part that can still be read, such as an unknown condition, only sets `sError`, so the Effect Builder can still take the part apart. |
 | Keep a flat list of filters in `remainder` beside the bracket groups | Code that does not know about brackets sees a filtered part, never a bonus without limits. |
 | Send the GM one message per effect used on a player's roll | A player cannot change another combatant, and one roll must charge once. |
+| Name a recovery by its effect text, such as `Nauseated; RECOVER: HT-2 on end` | Effects that share it share a roll, and the row, the dice and a late result still find them after their nodes have changed. |
+| Decide a turn that waits for a recovery roll in `onEffectCheckApply` | CoreRPG asks for `SKIPTURN` before the turn starts. Ignoring that part until the roll fails makes its own turn order stop there, with no wrapped function. |
 | Record who used an effect, not only which effect | Both sides of a roll share a global effect, and only the one who used it pays. |
 | Replace CoreRPG's `initresult` handler in the tracker, and move the effects once after sorting | CoreRPG's handler searches every effect for each combatant that moves, which holds up a large fight. It still runs for any other change of the turn order. |
 | Store the current ability by row, not by copied score | An action always uses the current level. |
@@ -301,7 +304,8 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 **Damage, effects and prompts**
 
 - `nil` from `ActionInjury.getRollMode` means the GM's Off, which drops the check. A player's Off is `hold`. The two must stay distinct.
-- Condition group names are case-sensitive.
+- Condition group names are case-sensitive. So are the names in `DataCommon.conditionclears`, which lists the conditions that a new one ends. Those also need `IMMUNE` in their own text to keep them away.
+- `EffectRecoveryManager.onNotRecovered` calls `CombatManager.nextActor` only if the failed roll is what makes the active combatant skip. Any other caller could pass a turn twice, or pass the turn of whoever is active when a late result lands.
 - Never write the Reach after effects to `traits.reach`. The effect would count twice and stay after it ends. The tracker's own `reach` field, which draws the circle, is the only place for it.
 - Names in a roll's descriptors go in `tNames`. A name left among the plain descriptors can match a keyword.
 - Keep the matched effects and `on use` parts locally under `sGurpsEffectUse` while the dice are pending. Discard them on cancellation. After the roll reaches chat, take the record once, skip deleted or replaced effects, and apply charges before expiry can delete the effect. A transferred contest keeps its original record.

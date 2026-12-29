@@ -12,8 +12,7 @@ OOB_MSGTYPE_USER = "injuryrolluser";
 KIND_KNOCKDOWN = "knockdown";
 KIND_CONSCIOUSNESS = "consciousness";
 KIND_DEATH = "death";
-KIND_STUN = "stun";
-KIND_MENTALSTUN = "mentalstun";
+KIND_RECOVERY = "recovery";
 
 MODE_ROLL = "roll";
 MODE_MANUAL = "manual";
@@ -26,11 +25,10 @@ SCOPE_NPC = "npc";
 OPTION_AUTOMATE_KNOCKDOWN = "INJROLLKD";
 OPTION_AUTOMATE_CONSCIOUSNESS = "INJROLLCONSC";
 OPTION_AUTOMATE_DEATH = "INJROLLDEATH";
-OPTION_AUTOMATE_STUN = "INJROLLSTUN";
+OPTION_AUTOMATE_RECOVERY = "INJROLLSTUN";
 OPTION_GRADED_KNOCKDOWN = "KDGRADED";
 
 EFFECT_PHYSICAL_STUN = "Physical Stun";
-EFFECT_MENTAL_STUN = "Mental Stun";
 EFFECT_PRONE = "Prone";
 EFFECT_SUPINE = "Supine";
 EFFECT_KNEELING = "Kneeling";
@@ -43,24 +41,19 @@ EFFECT_MORTAL_WOUND = "Mortally Wounded";
 EFFECT_DEAD = "Dead";
 EFFECT_DESTROYED = "Destroyed";
 EFFECT_CONSCIOUSNESS = "Consciousness Roll";
-TAG_RECOVER = "RECOVER";
 
 local _tKinds = {
 	[KIND_KNOCKDOWN] = { sTag = "[KNOCKDOWN]", sIcon = "action_knockdown", sAttribute = "HT", sOption = OPTION_AUTOMATE_KNOCKDOWN, tImmune = { "knockdown" } },
 	[KIND_CONSCIOUSNESS] = { sTag = "[CONSCIOUSNESS]", sIcon = "action_consciousness", sAttribute = "HT", sOption = OPTION_AUTOMATE_CONSCIOUSNESS, tImmune = { "consciousness", "consciousness roll", "consciousness rolls", "roll for consciousness", "unconscious" }, bOnePending = true },
-	[KIND_DEATH] = { sTag = "[DEATH ROLL]", sIcon = "action_death", sAttribute = "HT", sOption = OPTION_AUTOMATE_DEATH, tImmune = { "death", "dead" } },
-	[KIND_STUN] = { sTag = "[PHYSICAL STUN RECOVERY]", sIcon = "action_stun", sAttribute = "HT", sOption = OPTION_AUTOMATE_STUN, sFilter = "stun", bOnePending = true, sStun = EFFECT_PHYSICAL_STUN },
-	[KIND_MENTALSTUN] = { sTag = "[MENTAL STUN RECOVERY]", sIcon = "action_stun", sAttribute = "IQ", sOption = OPTION_AUTOMATE_STUN, sFilter = "stun", bOnePending = true, sStun = EFFECT_MENTAL_STUN },
+	[KIND_DEATH] = { sTag = "[DEATH ROLL]", sIcon = "action_death", sAttribute = "HT", sOption = OPTION_AUTOMATE_DEATH, tImmune = { "death", "dead" }, bWhileDown = true },
+	[KIND_RECOVERY] = { sTag = "[%s RECOVERY]", sIcon = "action_stun", sOption = OPTION_AUTOMATE_RECOVERY, bOnePending = true, bWhileDown = true },
 };
 local _tKindPriorities = { [KIND_DEATH] = 1, [KIND_KNOCKDOWN] = 2 };
 local LAST_PRIORITY = 3;
-local _tStunKinds = { KIND_STUN, KIND_MENTALSTUN };
-local _tRecoverAttributes = { iq = "IQ", intelligence = "IQ", will = "Will", willpower = "Will" };
 
-local _tAutomateOptions = { OPTION_AUTOMATE_KNOCKDOWN, OPTION_AUTOMATE_CONSCIOUSNESS, OPTION_AUTOMATE_DEATH, OPTION_AUTOMATE_STUN };
+local _tAutomateOptions = { OPTION_AUTOMATE_KNOCKDOWN, OPTION_AUTOMATE_CONSCIOUSNESS, OPTION_AUTOMATE_DEATH, OPTION_AUTOMATE_RECOVERY };
 local _tRollModes = { on = MODE_ROLL, prompt = MODE_MANUAL };
 local _tUserChoices = {};
-local _tNewStunRecovery = {};
 
 local _tRaisedPostures = { EFFECT_CROUCHED, EFFECT_KNEELING, EFFECT_SEATED, EFFECT_CRAWLING };
 
@@ -68,8 +61,6 @@ function onInit()
 	EffectVarManager.setEffectVar("nInjuryThreshold", { sDBType = "number", sDBField = "injurythreshold" });
 	GameManager.addEventFunction("onInjuryPostApply", ActionInjury.onInjuryPostApply);
 	GameManager.addEventFunction("onEffectAdd", ActionInjury.onEffectAdd);
-	CombatManager.setCustomTurnStart(ActionInjury.onTurnStart);
-	CombatManager.setCustomTurnEnd(ActionInjury.onTurnEnd);
 	for _,sType in ipairs({ ActionInjury.ACTION_TYPE, ActionInjury.ACTION_TYPE_MANUAL }) do
 		ActionsManagerGURPS4e.registerRollHandlers(sType, ActionInjury.modRoll, ActionInjury.onRoll);
 	end
@@ -107,9 +98,8 @@ function isOnePending(sKind)
 	return _tKinds[sKind].bOnePending == true;
 end
 
-function getStunEffect(sKind)
-	local tKind = _tKinds[sKind or ""];
-	return tKind and tKind.sStun;
+local function getTag(sKind, sRecovery)
+	return string.format(_tKinds[sKind].sTag, EffectRecoveryManager.getName(sRecovery):upper());
 end
 
 function getKindPriority(sKind)
@@ -249,7 +239,7 @@ function isDown(rActor)
 end
 
 function isRollNeeded(rActor, sKind)
-	if sKind == ActionInjury.KIND_DEATH then
+	if _tKinds[sKind].bWhileDown then
 		return not ActionInjury.isDead(rActor);
 	end
 	return not ActionInjury.isDown(rActor);
@@ -359,47 +349,6 @@ function onInjury(rActor, nLostBefore, nInjury, tWound, bPrivateResult)
 	InjuryRollQueueManager.startQueue(rActor);
 end
 
-local function lapseStunRecovery(rActor, sKind)
-	local nodePending = InjuryRollPendingManager.getPendingNodes(rActor, sKind)[1];
-	if nodePending and InjuryRollPendingManager.isHeldForGM(nodePending) then
-		local bPrivate = InjuryRollPendingManager.isPendingPrivate(nodePending);
-		InjuryRollPendingManager.lapsePending(nodePending);
-		RollPresentationManager.present("injury reminder", ActionInjury.deliverRequest, rActor, ActorManager.resolveDisplayName(rActor), _tKinds[sKind].sTag,
-			string.format(Interface.getString("injuryroll_message_lapsed"), Interface.getString("injuryroll_result_" .. sKind .. "_remains")), bPrivate, RequestManager.getActiveOwner(rActor));
-	end
-end
-
-function onTurnStart(nodeCT)
-	if _tNewStunRecovery[DB.getPath(nodeCT)] then
-		return;
-	end
-	local rActor = ActorManager.resolveActor(nodeCT);
-	for _,sKind in ipairs(_tStunKinds) do
-		lapseStunRecovery(rActor, sKind);
-	end
-end
-
-function onTurnEnd()
-	_tNewStunRecovery = {};
-end
-
-function onActorEndTurn(rActor)
-	InjuryRollQueueManager.recoverLostRolls();
-	if not ActionInjury.isCombatantInScope(rActor) then
-		return;
-	end
-	for _,sKind in ipairs(_tStunKinds) do
-		if not ActionInjury.hasEffect(rActor, _tKinds[sKind].sStun) or ActionInjury.isDown(rActor) then
-			InjuryRollPendingManager.removePendingKind(rActor, sKind);
-		else
-			lapseStunRecovery(rActor, sKind);
-			_tNewStunRecovery[ActorManager.getCTNodeName(rActor)] = true;
-			ActionInjury.request(rActor, sKind, 0);
-		end
-	end
-	InjuryRollQueueManager.startQueue(rActor);
-end
-
 function onEffectAdd(rActor)
 	if Session.IsHost and hasDeathEffect(rActor) then
 		ActionInjury.removeUnneededPending(rActor);
@@ -421,22 +370,6 @@ end
 -- Rolls and reminders
 --
 
-local function getKindAttribute(rActor, sKind)
-	local tKind = _tKinds[sKind];
-	if sKind == ActionInjury.KIND_MENTALSTUN then
-		local sPattern = "^%s*" .. ActionInjury.TAG_RECOVER .. "%s*:%s*(%a+)%s*$";
-		for _,nodeEffect in ipairs(EffectManagerGURPS4e.getEffectNodesByName(rActor, tKind.sStun, true)) do
-			for _,sComp in ipairs(EffectManager.parseEffect(DB.getValue(nodeEffect, "label", ""))) do
-				local sAttribute = _tRecoverAttributes[(sComp:upper():match(sPattern) or ""):lower()];
-				if sAttribute then
-					return sAttribute;
-				end
-			end
-		end
-	end
-	return tKind.sAttribute;
-end
-
 local function getAttribute(rActor, sAttribute)
 	local vScore = EffectAmountManager.getAttributeScore(ActorManager.getCreatureNode(rActor), sAttribute);
 	return ActionsManagerGURPS4e.getRollTargetNumber({ nTarget = vScore });
@@ -452,11 +385,12 @@ function isSecret(rActor)
 	return OptionsManager.isOption("REVL", "off");
 end
 
-function getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
-	local sAttribute = getKindAttribute(rActor, sKind);
+function getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult, sRecovery)
+	local sAttribute = _tKinds[sKind].sAttribute or EffectRecoveryManager.getAttribute(sRecovery) or "HT";
 	local rRoll = ActionsManagerGURPS4e.build3d6Roll(ActionInjury.ACTION_TYPE,
-			_tKinds[sKind].sTag, sAttribute, getAttribute(rActor, sAttribute), nMod);
+			getTag(sKind, sRecovery), sAttribute, getAttribute(rActor, sAttribute), nMod);
 	rRoll.sKind = sKind;
+	rRoll.sRecovery = sRecovery;
 	rRoll.sLocation = sLocation or "";
 	if bMalesOnly then
 		rRoll.sDesc = string.format("%s %s", rRoll.sDesc, Interface.getString("injuryroll_note_malesonly"));
@@ -471,12 +405,12 @@ function getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
 	return rRoll;
 end
 
-function request(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult)
+function request(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult, sRecovery)
 	local sMode = ActionInjury.getCombatantMode(rActor, sKind);
 	if not sMode then
 		return;
 	end
-	local rRoll = ActionInjury.getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult);
+	local rRoll = ActionInjury.getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult, sRecovery);
 	if (sMode == ActionInjury.MODE_ROLL) and (rRoll.nTarget > 0) and not bMalesOnly then
 		InjuryRollQueueManager.enqueue(rActor, rRoll);
 		return;
@@ -512,8 +446,8 @@ function remind(rActor, rRoll)
 		sRoll = string.format("%s%+d", sRoll, nMod);
 	end
 	local sUser = ActionInjury.getRollMode(rActor, sKind) == ActionInjury.MODE_HOLD and RequestManager.getActiveOwner(rActor);
-	ActionInjury.deliverRequest(rActor, ActorManager.resolveDisplayName(rActor), _tKinds[sKind].sTag,
-		string.format(Interface.getString("injuryroll_remind_" .. sKind), sRoll), rRoll.sHidden == "1", sUser);
+	ActionInjury.deliverRequest(rActor, ActorManager.resolveDisplayName(rActor), getTag(sKind, rRoll.sRecovery),
+		string.format(Interface.getString("injuryroll_remind_" .. sKind), sRoll, EffectRecoveryManager.getName(rRoll.sRecovery)), rRoll.sHidden == "1", sUser);
 end
 
 function modRoll(rSource, rTarget, rRoll)
@@ -522,7 +456,10 @@ function modRoll(rSource, rTarget, rRoll)
 	local tKind = _tKinds[rRoll.sKind or ""] or {};
 	local sAttribute = rRoll.sTargetDesc or tKind.sAttribute or "HT";
 	local tTags = { EffectManagerGURPS4e.TAG_CHECK, EffectQueryManagerGURPS4e.getAttributeTag(sAttribute) };
-	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, tTags, { "attribute", sAttribute, tKind.sFilter or rRoll.sKind, rRoll.sLocation, tKind.sStun and "recovery" });
+	local tDescriptors = rRoll.sRecovery and EffectRecoveryManager.getDescriptors(rSource, rRoll.sRecovery) or { rRoll.sKind, rRoll.sLocation };
+	table.insert(tDescriptors, "attribute");
+	table.insert(tDescriptors, sAttribute);
+	ActionsManagerGURPS4e.applyEffectModifiers(rSource, rTarget, rRoll, tTags, tDescriptors);
 end
 
 --
@@ -554,8 +491,8 @@ function getOutcome(sKind, nTotal, nTarget)
 			return "death_mortalwound";
 		end
 		return "death_dead";
-	elseif ActionInjury.getStunEffect(sKind) then
-		return sKind .. (bSuccess and "_recovered" or "_remains");
+	elseif sKind == ActionInjury.KIND_RECOVERY then
+		return bSuccess and "recovery_success" or "recovery_failure";
 	end
 end
 
@@ -608,13 +545,6 @@ local function stayConscious(rActor)
 	ConsciousnessManager.useEffect(rActor);
 end
 
-local function getStunRecovery(sKind)
-	return function(rActor)
-		EffectManagerGURPS4e.removeEffectsByName(rActor, _tKinds[sKind].sStun);
-		InjuryRollPendingManager.removePendingKind(rActor, sKind);
-	end
-end
-
 local _tOutcomes = {
 	knockdown_success = { sKind = KIND_KNOCKDOWN },
 	knockdown_stunned = getKnockdownOutcome({ EFFECT_PHYSICAL_STUN, EFFECT_PRONE }, true),
@@ -637,10 +567,8 @@ local _tOutcomes = {
 		sImmunity = EFFECT_MORTAL_WOUND, sImmuneOutcome = "death_success",
 	},
 	death_dead = { sKind = KIND_DEATH, fnApply = die, sImmunity = EFFECT_DEAD, sImmuneOutcome = "death_success" },
-	stun_recovered = { sKind = KIND_STUN, fnApply = getStunRecovery(KIND_STUN) },
-	stun_remains = { sKind = KIND_STUN },
-	mentalstun_recovered = { sKind = KIND_MENTALSTUN, fnApply = getStunRecovery(KIND_MENTALSTUN) },
-	mentalstun_remains = { sKind = KIND_MENTALSTUN },
+	recovery_success = { sKind = KIND_RECOVERY, fnApply = function(...) EffectRecoveryManager.removeEffects(...); end },
+	recovery_failure = { sKind = KIND_RECOVERY },
 };
 local _tConditionTextRes = {
 	[EFFECT_PHYSICAL_STUN] = "injuryroll_result_part_stun",
@@ -689,12 +617,18 @@ local function getKnockdownText(rActor, tOutcome)
 	return StringManager.capitalize(sText) .. "!";
 end
 
-local function getOutcomeText(rActor, sOutcome)
+local function getOutcomeText(rActor, sOutcome, sRecovery)
 	local tOutcome = _tOutcomes[sOutcome];
 	if tOutcome.tConditions then
 		return getKnockdownText(rActor, tOutcome);
 	end
-	return Interface.getString("injuryroll_result_" .. sOutcome);
+	return string.format(Interface.getString("injuryroll_result_" .. sOutcome), EffectRecoveryManager.getName(sRecovery));
+end
+
+function announceLapsed(rActor, sRecovery, bPrivateResult)
+	ActionInjury.deliverRequest(rActor, ActorManager.resolveDisplayName(rActor), getTag(ActionInjury.KIND_RECOVERY, sRecovery),
+		string.format(Interface.getString("injuryroll_message_lapsed"), getOutcomeText(rActor, "recovery_failure", sRecovery)),
+		bPrivateResult, RequestManager.getActiveOwner(rActor));
 end
 
 local function isPrivateRoll(rRoll)
@@ -714,7 +648,7 @@ local function outputInjuryRoll(rSource, rRoll, sOutcome)
 	end
 	ActionsManagerGURPS4e.setSuccessRollText(rMessage, nil, rRoll, rRoll.sTargetDesc or "HT");
 	if sOutcome then
-		rMessage.text = string.format("%s\n%s", rMessage.text, getOutcomeText(rSource, sOutcome));
+		rMessage.text = string.format("%s\n%s", rMessage.text, getOutcomeText(rSource, sOutcome, rRoll.sRecovery));
 	end
 	ActionsManagerGURPS4e.outputRollMessage(rRoll, rMessage);
 end
@@ -724,11 +658,11 @@ local function isDiceTotal(nTotal)
 end
 
 local function outputInjurySummary(rActor, sKind, sOutcome, tSummary)
-	local tLines = { _tKinds[sKind].sTag };
+	local tLines = { getTag(sKind, tSummary.sRecovery) };
 	if tSummary.nTarget % 1 == 0 then
 		table.insert(tLines, ActionsManagerGURPS4e.getRollResultText(tSummary.nTotal, tSummary.nTarget, true));
 	end
-	table.insert(tLines, getOutcomeText(rActor, sOutcome));
+	table.insert(tLines, getOutcomeText(rActor, sOutcome, tSummary.sRecovery));
 	local bPublic = not tSummary.bPrivate and not ActionInjury.isSecret(rActor) and ActionsManager.getShowResultToPlayer(rActor, rActor);
 	ActionsManagerGURPS4e.outputResultSummary(ActorManager.resolveDisplayName(rActor), table.concat(tLines, "\n"), bPublic);
 end
@@ -761,7 +695,7 @@ function onRoll(rSource, _, rRoll)
 	end
 	local bPrivate = isPrivateRoll(rRoll);
 	if Session.IsHost then
-		local tSummary = { nTotal = nTotal, nTarget = nTarget, bPrivate = bPrivate };
+		local tSummary = { nTotal = nTotal, nTarget = nTarget, bPrivate = bPrivate, sRecovery = rRoll.sRecovery };
 		if (rRoll.sThrownId or "") ~= "" then
 			InjuryRollQueueManager.onThrownResult(rRoll.sThrownId, sOutcome, tSummary);
 		else
@@ -788,12 +722,12 @@ end
 
 function applyOutcome(rActor, sOutcome, sPendingNode, tSummary)
 	local bPending = (sPendingNode or "") ~= "";
-	local bPrivate;
+	local bPrivate, sRecovery;
 	if bPending then
 		if not _tOutcomes[sOutcome or ""] then
 			return;
 		end
-		rActor, bPrivate = InjuryRollPendingManager.findRolledCheck(sPendingNode, _tOutcomes[sOutcome].sKind);
+		rActor, bPrivate, sRecovery = InjuryRollPendingManager.findRolledCheck(sPendingNode, _tOutcomes[sOutcome].sKind);
 	end
 	if not ActionInjury.isCombatant(rActor) then
 		return;
@@ -805,6 +739,7 @@ function applyOutcome(rActor, sOutcome, sPendingNode, tSummary)
 	end
 	if bPending then
 		tSummary.bPrivate = tSummary.bPrivate or bPrivate;
+		tSummary.sRecovery = sRecovery;
 		InjuryRollPendingManager.closeRolledCheck(sPendingNode, tOutcome.sKind);
 	end
 	if tOutcome.sKind == ActionInjury.KIND_CONSCIOUSNESS and
@@ -812,13 +747,18 @@ function applyOutcome(rActor, sOutcome, sPendingNode, tSummary)
 		ConsciousnessManager.resolveWaiter(rActor, not ActionInjury.isDown(rActor));
 		return;
 	end
+	if tSummary.sRecovery and not EffectRecoveryManager.hasEffect(rActor, tSummary.sRecovery) then
+		return;
+	end
 	RollPresentationManager.present("injury summary", outputInjurySummary, rActor, tOutcome.sKind, sOutcome, tSummary);
 	if tOutcome.fnApply then
-		ConsciousnessManager.applyForcedPostureChange(tOutcome.fnApply, rActor);
+		ConsciousnessManager.applyForcedPostureChange(tOutcome.fnApply, rActor, tSummary.sRecovery);
 		ActionInjury.removeUnneededPending(rActor);
 	end
 	if tOutcome.sKind == ActionInjury.KIND_CONSCIOUSNESS then
 		ConsciousnessManager.resolveWaiter(rActor, tOutcome.bConscious);
+	elseif sOutcome == "recovery_failure" then
+		EffectRecoveryManager.onNotRecovered(rActor, tSummary.sRecovery);
 	end
 end
 
@@ -830,7 +770,7 @@ function removeUnneededPending(rActor)
 	local bDead = ActionInjury.isDead(rActor);
 	for _,nodePending in ipairs(InjuryRollPendingManager.getPendingNodes(rActor)) do
 		local sKind = DB.getValue(nodePending, "kind", "");
-		if bDead or (ActionInjury.isKind(sKind) and sKind ~= ActionInjury.KIND_DEATH) then
+		if bDead or (ActionInjury.isKind(sKind) and not _tKinds[sKind].bWhileDown) then
 			DB.deleteNode(nodePending);
 		end
 	end

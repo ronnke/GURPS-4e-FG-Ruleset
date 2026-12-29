@@ -62,7 +62,7 @@ dd { margin: 0; line-height: 1.36; }
 .anatomy .sep { border-color: transparent; }
 .anatomy b { font-size: 9.4pt; margin-top: 1.6mm; }
 .anatomy span.d { font-size: 9pt; font-weight: 400; color: var(--soft); line-height: 1.3; }
-.toc { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.6mm 5mm; margin: 0; padding: 0; list-style: none; font-size: 9.4pt; }
+.toc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6mm 5mm; margin: 0; padding: 0; list-style: none; font-size: 9.4pt; }
 .toc a { text-decoration: none; }
 .toc b { color: var(--amount); display: inline-block; min-width: 5mm; }
 /* Page 6 */
@@ -76,8 +76,8 @@ dd { margin: 0; line-height: 1.36; }
 .bad code, .bad code span { color: #a3261d !important; }
 .legal { font-size: 7.6pt; line-height: 1.35; color: var(--soft); }
 .sheet td { padding-top: .95mm; padding-bottom: .95mm; }
-#p10 { font-size: 9.9pt; }
-#p10 h3 { margin-top: 3.4mm; }
+#p11 { font-size: 9.9pt; }
+#p11 h3 { margin-top: 3.4mm; }
 </style>
 </head>
 <body>
@@ -125,7 +125,7 @@ dd { margin: 0; line-height: 1.36; }
 <h3>In this guide</h3>
 <ul class="toc">
 <li><a href="#p1"><b>1</b>First effect</a></li><li><a href="#p2"><b>2</b>Who gets it</a></li><li><a href="#p3"><b>3</b>Filters</a></li><li><a href="#p4"><b>4</b>Amounts</a></li><li><a href="#p5"><b>5</b>Roll tags</a></li>
-<li><a href="#p6"><b>6</b>Damage</a></li><li><a href="#p7"><b>7</b>Costs and gains</a></li><li><a href="#p8"><b>8</b>Conditions</a></li><li><a href="#p9"><b>9</b>Timing</a></li><li><a href="#p10"><b>10</b>Quick reference</a></li>
+<li><a href="#p6"><b>6</b>Damage</a></li><li><a href="#p7"><b>7</b>Costs and gains</a></li><li><a href="#p8"><b>8</b>Recovery rolls</a></li><li><a href="#p9"><b>9</b>Conditions</a></li><li><a href="#p10"><b>10</b>Timing</a></li><li><a href="#p11"><b>11</b>Quick reference</a></li>
 </ul>
 <div class="foot"><span>Page references such as B366 are to the <i>GURPS Basic Set, Fourth Edition (Revised)</i>.</span><span>1</span></div>
 </section>
@@ -195,7 +195,7 @@ dd { margin: 0; line-height: 1.36; }
 <h3>Different bonuses for different defenses</h3>
 <div class="ex">
 <div class="top"><code class="fx">Retreat; DEF(dodge): +3; DEF(parry,block): +1; DEF(fencing,"Boxing","Judo","Karate"): +2</code><span class="ref">B377</span></div>
-<dl><div><dt>Put it on</dt><dd>The defender</dd></div><div><dt>Timing</dt><dd>One Roll (see page 9)</dd></div><div><dt>Result</dt><dd>Dodge 9 becomes 12. A Broadsword parry of 9 becomes 10. A Rapier or Karate parry of 9 becomes 12.</dd></div></dl>
+<dl><div><dt>Put it on</dt><dd>The defender</dd></div><div><dt>Timing</dt><dd>One Roll (see page 10)</dd></div><div><dt>Result</dt><dd>Dodge 9 becomes 12. A Broadsword parry of 9 becomes 10. A Rapier or Karate parry of 9 becomes 12.</dd></div></dl>
 </div>
 <p class="tip"><b>Matching parts add together.</b> A fencing, Boxing, Judo or Karate parry matches both parry parts, so it gets +1 and +2. That makes the +3 in the rules. Writing <code>+3</code> in the last part would give +4.</p>
 <div class="foot"><span>GURPS 4e Effects Coding Guide</span><span>3</span></div>
@@ -207,7 +207,7 @@ dd { margin: 0; line-height: 1.36; }
 <table>
 <tr><th style="width:23%">Write</th><th style="width:37%">Meaning</th><th>Example</th></tr>
 <tr><td><code>+2</code> <code>-1</code></td><td>Add a bonus or penalty</td><td><code>HT(death): +2</code> for Hard to Kill 2</td></tr>
-<tr><td><code>1d</code> <code>2d+1</code></td><td>Roll dice, for damage and points</td><td><code>TAKEDMG: 1d-1 burn on turn</code></td></tr>
+<tr><td><code>1d</code> <code>2d+1</code></td><td>Roll dice, for damage and points</td><td><code>TAKEDMG: 1d-1 burn on start</code></td></tr>
 <tr><td><code>x2</code> <code>/2</code></td><td>Multiply or divide</td><td><code>MOVE: /3</code> while kneeling</td></tr>
 <tr><td><code>=1</code></td><td>Replace the score</td><td><code>MOVE: =1</code> while prone</td></tr>
 <tr><td><code>disabled</code></td><td>Prevent the roll</td><td><code>DEF: disabled</code> in an All-Out Attack</td></tr>
@@ -274,7 +274,7 @@ dd { margin: 0; line-height: 1.36; }
 <tr><td>Avoid knockdown and stunning</td><td><code>High Pain Threshold; HT(knockdown): +3</code></td><td>B59</td></tr>
 <tr><td>Stay conscious</td><td><code>Hard to Subdue 1; HT(consciousness): +1</code></td><td>B59</td></tr>
 <tr><td>Stay alive</td><td><code>Hard to Kill 2; HT(death): +2</code></td><td>B58</td></tr>
-<tr><td>Recover from mental stun</td><td><code>Combat Reflexes; DEF: +1; IQ(stun): +6</code></td><td>B43</td></tr>
+<tr><td>Recover from mental stun</td><td><code>Combat Reflexes; DEF: +1; IQ(stunned): +6</code></td><td>B43</td></tr>
 </table>
 <div class="foot"><span>GURPS 4e Effects Coding Guide</span><span>5</span></div>
 </section>
@@ -335,7 +335,7 @@ dd { margin: 0; line-height: 1.36; }
 <tr><th style="width:36%">Ending</th><th>When it happens</th></tr>
 <tr><td>None</td><td>Once, when the effect is added</td></tr>
 <tr><td><code class="when">on use</code></td><td>When the effect changes a roll</td></tr>
-<tr><td><code class="when">on turn</code></td><td>At the start of each of their turns</td></tr>
+<tr><td><code class="when">on start</code><br><code class="when">on end</code></td><td>At the start or end of each of their turns</td></tr>
 <tr><td><code class="when">on expire</code></td><td>When its time or uses run out</td></tr>
 </table>
 </div>
@@ -347,11 +347,11 @@ dd { margin: 0; line-height: 1.36; }
 </div>
 <h3>Every turn</h3>
 <div class="ex">
-<div class="top"><code class="fx">Regeneration (Very Fast); GAIN: 1 hp on turn</code><span class="ref">B80</span></div>
+<div class="top"><code class="fx">Regeneration (Very Fast); GAIN: 1 hp on start</code><span class="ref">B80</span></div>
 <dl><div><dt>Put it on</dt><dd>The character</dd></div><div><dt>Timing</dt><dd>Permanent</dd></div><div><dt>Result</dt><dd>1 HP comes back at the start of each turn, up to full HP.</dd></div></dl>
 </div>
 <div class="ex">
-<div class="top"><code class="fx">On Fire; TAKEDMG: 1d-1 burn on turn; CHECK(dx): -3</code><span class="ref">B434</span></div>
+<div class="top"><code class="fx">On Fire; TAKEDMG: 1d-1 burn on start; CHECK(dx): -3</code><span class="ref">B434</span></div>
 <dl><div><dt>Put it on</dt><dd>The burning character</dd></div><div><dt>Timing</dt><dd>Until the fire is out</dd></div><div><dt>Result</dt><dd>Each turn, a burning hit waits in the Combat Tracker. DX rolls, DX-based abilities and attacks have −3.</dd></div></dl>
 </div>
 <h3>When it ends</h3>
@@ -366,7 +366,44 @@ dd { margin: 0; line-height: 1.36; }
 </section>
 
 <section class="page" id="p8">
-<h2>8. Conditions</h2>
+<h2>8. Recovery rolls</h2>
+<p class="lead"><code>RECOVER</code> gives the bearer a roll to shake off the effect. A success removes the whole effect. A failure leaves it, and they try again on their next turn.</p>
+<p>Name the attribute, then any modifier, as in <code>RECOVER: HT-2</code>. You can use <code>ST</code>, <code>DX</code>, <code>IQ</code>, <code>HT</code>, <code>WILL</code> or <code>PER</code>.</p>
+<table>
+<tr><th style="width:36%">Write</th><th>When they roll</th></tr>
+<tr><td><code>RECOVER: HT</code></td><td>At the end of each of their turns. <code class="when">on end</code> means the same.</td></tr>
+<tr><td><code>RECOVER: HT on start</code></td><td>At the start of each of their turns</td></tr>
+</table>
+<h3>Lose the turn, then roll</h3>
+<p>The condition buttons for stun work this way. <code>SKIPTURN</code> makes the Combat Tracker pass over the bearer, and the roll follows.</p>
+<div class="ex">
+<div class="top"><code class="fx">Physical Stun; RECOVER: HT on end; SKIPTURN; DEF: -4</code><span class="ref">B364, B420</span></div>
+<dl><div><dt>Put it on</dt><dd>The stunned character</dd></div><div><dt>Timing</dt><dd>Permanent</dd></div><div><dt>Result</dt><dd>They do nothing this turn, defend at −4 and roll against HT. After a success they act on their next turn.</dd></div></dl>
+</div>
+<h3>Roll first, then act</h3>
+<p>With <code class="when">on start</code>, the tracker stops on the bearer and waits for the roll. This suits an effect of your own, such as a poison that a tough victim can fight through.</p>
+<div class="ex">
+<div class="top"><code class="fx">Numbing Venom; RECOVER: HT-2 on start; SKIPTURN</code><span class="ref">Custom</span></div>
+<dl><div><dt>Put it on</dt><dd>The victim</dd></div><div><dt>Timing</dt><dd>Permanent</dd></div><div><dt>Result</dt><dd>Success ends the effect and they take this turn. After a failure the tracker moves on by itself.</dd></div></dl>
+</div>
+<h3>Without losing the turn</h3>
+<div class="ex">
+<div class="top"><code class="fx">Itching Powder; DX: -2; RECOVER: Will</code><span class="ref">Custom</span></div>
+<dl><div><dt>Put it on</dt><dd>The victim</dd></div><div><dt>Timing</dt><dd>Permanent</dd></div><div><dt>Result</dt><dd>They act as usual with −2 on DX rolls. At the end of each turn a Will roll can end it.</dd></div></dl>
+</div>
+<h3>Help with the roll</h3>
+<table>
+<tr><th style="width:44%">Bonus</th><th>Helps to recover from</th></tr>
+<tr><td><code>HT(recovery): +1</code></td><td>Anything that calls for HT</td></tr>
+<tr><td><code>IQ(stunned): +6</code></td><td>Mental stun. A condition needs no quotes.</td></tr>
+<tr><td><code>HT("Numbing Venom"): +2</code></td><td>An effect of your own, by name</td></tr>
+</table>
+<p class="tip"><b>Turn on two options.</b> <b>GURPS: Automate Injury Resolution</b> must include the bearer. <b>GURPS: Automate Recovery Rolls</b> then chooses how the roll is made.</p>
+<div class="foot"><span>GURPS 4e Effects Coding Guide</span><span>8</span></div>
+</section>
+
+<section class="page" id="p9">
+<h2>9. Conditions</h2>
 <p class="lead"><code>IF</code> checks the bearer. <code>IFT</code> checks the other combatant in the roll. A part with a condition works only while the check is true.</p>
 <table>
 <tr><th style="width:38%">Where you write it</th><th style="width:24%">What it controls</th><th>Example</th></tr>
@@ -400,11 +437,11 @@ dd { margin: 0; line-height: 1.36; }
 <tr><td><code>IFT: RANGE(2)</code></td><td>Their tokens are within 2 yards on a map measured in yards</td></tr>
 </table>
 <p>Put <code>!</code> in front to reverse a check. Join checks with <code>AND</code> or <code>OR</code>, as in <code>IFT: Prone OR Supine</code>.</p>
-<div class="foot"><span>GURPS 4e Effects Coding Guide</span><span>8</span></div>
+<div class="foot"><span>GURPS 4e Effects Coding Guide</span><span>9</span></div>
 </section>
 
-<section class="page" id="p9">
-<h2>9. Timing</h2>
+<section class="page" id="p10">
+<h2>10. Timing</h2>
 <p class="lead">Set how long an effect lasts beside its text, not in it. In combat, one second is one turn.</p>
 <table>
 <tr><th style="width:36%">To make it last</th><th>Choose</th></tr>
@@ -433,15 +470,15 @@ dd { margin: 0; line-height: 1.36; }
 <h3>Follow one effect with another</h3>
 <p>Parts after <code>AFTER</code> wait until the first effect runs out, then take its place. A guard caught by total surprise freezes for 1d seconds, then stays mentally stunned until an IQ roll succeeds.</p>
 <div class="ex">
-<div class="top"><code class="fx">Total Surprise; SKIPTURN; DEF: -4; AFTER; Mental Stun; SKIPTURN; DEF: -4</code><span class="ref">B393</span></div>
-<dl><div><dt>Put it on</dt><dd>The surprised guard</dd></div><div><dt>Timing</dt><dd>The number rolled on 1d, in seconds</dd></div><div><dt>Result</dt><dd>The guard loses their turns and defends at −4. When the time is up, the effect becomes Mental Stun, with its IQ rolls to recover.</dd></div></dl>
+<div class="top"><code class="fx">Total Surprise; SKIPTURN; DEF: -4; AFTER; Mental Stun; RECOVER: IQ; SKIPTURN; DEF: -4</code><span class="ref">B393</span></div>
+<dl><div><dt>Put it on</dt><dd>The surprised guard</dd></div><div><dt>Timing</dt><dd>The number rolled on 1d, in seconds</dd></div><div><dt>Result</dt><dd>The guard loses their turns and defends at −4. When the time is up, the effect becomes Mental Stun, with an IQ roll to recover at the end of each turn (page 8).</dd></div></dl>
 </div>
 <p>To give the second effect its own time, add a number of seconds, as in <code>AFTER: 10</code>.</p>
-<div class="foot"><span>GURPS 4e Effects Coding Guide</span><span>9</span></div>
+<div class="foot"><span>GURPS 4e Effects Coding Guide</span><span>10</span></div>
 </section>
 
-<section class="page" id="p10">
-<h2>10. Quick reference</h2>
+<section class="page" id="p11">
+<h2>11. Quick reference</h2>
 <p style="margin:3mm 0 3mm;font-size:11.5pt"><code class="raw"><span class="n">Name</span>; <span class="t">TAG</span><span class="f">(filter)(filter)</span>: <span class="a">amount</span>; <span class="t">TAG</span>: <span class="a">amount</span> <span class="w">IF condition</span>; <span class="w">[ROLL]</span></code></p>
 <div class="cols sheet">
 <div>
@@ -458,7 +495,8 @@ dd { margin: 0; line-height: 1.36; }
 <tr><th style="width:49%">Points</th><th>Does</th></tr>
 <tr><td><code>COST</code> <code>GAIN</code></td><td>Takes or restores points</td></tr>
 <tr><td><code>TAKEDMG</code></td><td>Deals damage</td></tr>
-<tr><td><code class="when">on use</code> <code class="when">on turn</code><br><code class="when">on expire</code></td><td>When it happens</td></tr>
+<tr><td><code>RECOVER</code></td><td>A roll to end the effect</td></tr>
+<tr><td><code class="when">on use</code> <code class="when">on start</code><br><code class="when">on end</code> <code class="when">on expire</code></td><td>When it happens</td></tr>
 </table>
 </div>
 <div>
@@ -488,7 +526,7 @@ dd { margin: 0; line-height: 1.36; }
 <tr><td class="bad"><code class="raw no">ATK(Kick): -2</code></td><td><code>ATK("Kick"): -2</code></td><td>Names need quotes</td></tr>
 <tr><td class="bad"><code class="raw no">DR(torso: 4</code></td><td><code>DR(torso): 4</code></td><td>The bracket is not closed</td></tr>
 <tr><td class="bad"><code class="raw no">COST: 5 Powerstone</code></td><td><code>COST: 5 "Powerstone"</code></td><td>Names need quotes</td></tr>
-<tr><td class="bad"><code class="raw no">TAKEDMG: 1d on turn</code></td><td><code>TAKEDMG: 1d tox on turn</code></td><td>Damage needs a type</td></tr>
+<tr><td class="bad"><code class="raw no">TAKEDMG: 1d on start</code></td><td><code>TAKEDMG: 1d tox on start</code></td><td>Damage needs a type</td></tr>
 </table>
 <h3>If an effect seems to do nothing</h3>
 <ol>
@@ -499,12 +537,12 @@ dd { margin: 0; line-height: 1.36; }
 <li><b>Add a fresh copy.</b> Costs and values in square brackets are worked out when the effect is added from the Effects window.</li>
 </ol>
 <p class="legal" style="margin-top:3mm">GURPS is a trademark of Steve Jackson Games, and its rules and art are copyrighted by Steve Jackson Games. All rights are reserved by Steve Jackson Games. This game aid is the original creation of the Fantasy Grounds GURPS community and is released for free distribution, and not for resale, under the permissions granted in the <a href="http://www.sjgames.com/general/online_policy.html">Steve Jackson Games Online Policy</a>. This material is not official and is not endorsed by Steve Jackson Games. Fantasy Grounds is a trademark of SmiteWorks USA, LLC.</p>
-<div class="foot"><span>GURPS 4e Effects Coding Guide</span><span>10</span></div>
+<div class="foot"><span>GURPS 4e Effects Coding Guide</span><span>11</span></div>
 </section>
 
 <script>
 // Color the parts of each effect. The text itself is not changed, so it copies as written.
-const TAGS = new Set("ST DX IQ HT WILL PER CHECK SKILL SPELL POWER OTHER ATK @ATK DEF @DEF REACT INIT MOVE DMG @DMG DR VULN DMGRED IMMUNE INJ @INJ COST GAIN TAKEDMG".split(" "));
+const TAGS = new Set("ST DX IQ HT WILL PER CHECK SKILL SPELL POWER OTHER ATK @ATK DEF @DEF REACT INIT MOVE DMG @DMG DR VULN DMGRED IMMUNE INJ @INJ COST GAIN TAKEDMG RECOVER".split(" "));
 const CONTROL = /^(\[|IFT?\b|ELSE|AFTER|SKIPTURN|STACK|AND$|OR$)/;
 const PART = /^(@?[A-Z]+)((?:\((?:"[^"]*"|[^()"])*\))*)(:?)(.*)$/;
 function span(kind, text) {
@@ -516,7 +554,7 @@ function span(kind, text) {
 function colorPart(text) {
   const part = text.match(PART);
   if (part && TAGS.has(part[1])) {
-    const [amount, when] = part[4].split(/(?= (?:IFT? |on (?:use|turn|expire)$))/);
+    const [amount, when] = part[4].split(/(?= (?:IFT? |on (?:use|start|end|expire)$))/);
     return [span("t", part[1]), span("f", part[2]), part[3], span("a", amount), span("w", when || "")];
   }
   return [span(/^\[(ROLL|ACTION|SINGLE|\d)/.test(text) || (CONTROL.test(text) && text[0] !== "[") ? "w" : /^[-+x\/=\[\d]|^disabled$/.test(text) ? "a" : /^[a-z!"]/.test(text) ? "f" : "n", text)];

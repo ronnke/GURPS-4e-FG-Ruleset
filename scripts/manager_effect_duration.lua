@@ -87,11 +87,12 @@ end
 
 function onActorStartTurn(rActor)
 	EffectDurationManager.incrementCounters(rActor, EffectManagerGURPS4e.EXPIRATION_INCSTART);
-	EffectOngoingManager.applyOngoingEffects(rActor);
+	EffectOngoingManager.applyTurnEffects(rActor, EffectSyntaxManager.TIMING_START);
 end
 
 function onActorEndTurn(rActor)
 	EffectDurationManager.incrementCounters(rActor, EffectManagerGURPS4e.EXPIRATION_INCEND);
+	EffectOngoingManager.applyTurnEffects(rActor, EffectSyntaxManager.TIMING_END);
 end
 
 function incrementCounters(rActor, sExpiration)

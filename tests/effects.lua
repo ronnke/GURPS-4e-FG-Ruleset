@@ -48,7 +48,7 @@ g.onInit()
 for name,entry in pairs(native) do assert(entry[1][entry[2]] == entry[3], name .. " is wrapped although hooks cover it") end
 local parse = EffectManager.parseEffectCompSimple
 for _,category in ipairs(EffectBuilderManager.getTagCategories()) do for _,tag in ipairs(category.tTags) do
-	local action = {COST=": 2 fp", GAIN=": 2 fp", TAKEDMG=": 2 burn"}
+	local action = {COST=": 2 fp", GAIN=": 2 fp", TAKEDMG=": 2 burn", RECOVER=": HT+2"}
 	local text = tag .. (tag == "IMMUNE" and "(shock)" or action[tag] or ": 2")
 	local comp = parse(text)
 	local copy = parse(EffectManager.rebuildParsedEffectCompSimple(comp))
@@ -295,6 +295,7 @@ do
 	end
 	local function injury(kind, attribute)
 		local roll = {sKind=kind, sTargetDesc=attribute, nTarget=12, nMod=0}
+		if kind == "recovery" then roll.sRecovery = "Nauseated; RECOVER: " .. attribute .. " on end" end
 		ActionInjury.modRoll(actor, nil, roll)
 		return roll.nMod
 	end
@@ -310,20 +311,20 @@ do
 			assert(check("ATTRIBUTE", s) == 0 and check("SKILL", "Any", s) == 0, effect .. " " .. s)
 		end
 		assert(check("SKILL", "12") == 0 and check("OTHER", "Any") == 0)
-		assert(injury("mentalstun", "IQ") == 0 and injury("mentalstun", "Will") == 0 and injury("stun", "HT") == 0 and injury("death", "HT") == 0)
+		assert(injury("recovery", "IQ") == 0 and injury("recovery", "Will") == 0 and injury("recovery", "HT") == 0 and injury("death", "HT") == 0)
 		local attack, defense = {nTarget=12, nMod=0}, ActionDefense.getRoll("dodge", 9)
 		ActionsManagerGURPS4e.applyAttackEffects(actor, target, attack, "melee")
 		ActionDefense.modRoll(actor, target, defense)
 		assert(attack.nMod == n and defense.nMod == 0, effect)
 	end
 	nodes = {{label="Custom; HT(recovery): +3; CHECK(resistance): +2"}}
-	assert(injury("stun", "HT") == 3 and injury("death", "HT") == 0 and injury("knockdown", "HT") == 0 and injury("consciousness", "HT") == 0)
+	assert(injury("recovery", "HT") == 3 and injury("death", "HT") == 0 and injury("knockdown", "HT") == 0 and injury("consciousness", "HT") == 0)
 	local skill = ActionAbility.getRoll("SKILL", "Mind Shield", 12, nil, "Will")
 	skill.bResistance = true
 	ActionAbility.applyEffects(actor, target, skill)
 	assert(skill.nMod == 2 and check("SKILL", "Mind Shield", "Will") == 0 and check("ATTRIBUTE", "Will", nil, true) == 2 and check("ATTRIBUTE", "Will") == 0 and check("ATTRIBUTE", "IQ") == 0)
 	nodes = {{label="Custom; CHECK(dx,iq,!attack): -2"}}
-	assert(check("ATTRIBUTE", "IQ") == -2 and check("ATTRIBUTE", "Will", nil, true) == 0 and check("ABILITY", "Stealth") == 0 and oppose("resist", "IQ") == -2 and injury("mentalstun", "IQ") == -2)
+	assert(check("ATTRIBUTE", "IQ") == -2 and check("ATTRIBUTE", "Will", nil, true) == 0 and check("ABILITY", "Stealth") == 0 and oppose("resist", "IQ") == -2 and injury("recovery", "IQ") == -2)
 	print("PASS Shock, Tipsy and Drunk lower DX, IQ, Will, Per and all their skills, but not resistance, stun recovery, defenses, ST or HT")
 	DB.findNode = nil
 	InjuryManager.hasAutoConditions, ActorManagerGURPS4e.getHitPoints, EffectManager.addEffectByTable, ActorManager.isFaction = oldAuto, oldHP, oldAdd, oldFaction
@@ -450,13 +451,13 @@ for i,group in ipairs(groups) do
 end
 for _,s in ipairs(DataCommon.conditionnames) do assert(seen[s], s) end
 local will = groups[2].buttons[4]
-assert(will.text == "Mental Stun (Will)" and will.getEffect().sName:find("RECOVER: Will", 1, true))
+assert(will.text == "Mental Stun (Will)" and will.getEffect().sName:find("RECOVER: Will on end", 1, true))
 local clicked, dragged
 ActorManager.getActiveActor = function() return actor end
 ActionsManager.resolveAction = function(_, a, roll) assert(a == actor) clicked = roll end
 ActionsManager.performAction = function(drag, _, roll) assert(drag == "drag") dragged = roll end
 assert(will.onButtonPress() and will.onDragStart(nil, nil, nil, "drag"))
-assert(clicked.sType == "effect" and clicked.sDesc == dragged.sDesc and clicked.sDesc:find("RECOVER: Will", 1, true))
+assert(clicked.sType == "effect" and clicked.sDesc == dragged.sDesc and clicked.sDesc:find("RECOVER: Will on end", 1, true))
 ActionCore.setConditions({"zulu", "prone", "PRONE", "alpha", "pinned", "consciousness roll", "supine", "stunned"})
 groups = openPresets()
 assert(#groups == 2 and groups[1].title == "POSTURE" and #groups[1].buttons == 1)
