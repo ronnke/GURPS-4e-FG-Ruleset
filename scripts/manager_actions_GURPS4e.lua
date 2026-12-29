@@ -149,7 +149,7 @@ function onPostTargeting(rSource, tGroups, tRolls)
 	if ActionsManagerGURPS4e.answerWaitingCheck(rSource, tRolls) then
 		return {};
 	end
-	if tRolls and AbilitySequenceManager.expandSheetContest(rSource, tRolls, tGroups) then
+	if tRolls and AbilitySequenceManager.splitByTarget(rSource, tRolls, tGroups) then
 		tGroups = { {} };
 	end
 	local rFirst = tRolls and tRolls[1];
@@ -482,7 +482,7 @@ function prepareTowerRolls(rActor, tRolls, tTargets)
 	if tRolls[1] and tRolls[1].sGurpsRun then
 		return {};
 	end
-	if AbilitySequenceManager.expandSheetContest(rActor, tRolls, { tTargets or {} }) then
+	if AbilitySequenceManager.splitByTarget(rActor, tRolls, { tTargets or {} }) then
 		tTargets = nil;
 	end
 	tRolls = DisabledRollManager.removeDisabledRolls(rActor, tRolls, tTargets);

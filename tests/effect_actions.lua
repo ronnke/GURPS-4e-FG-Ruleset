@@ -1488,6 +1488,47 @@ case("a roll spends REACH only when it changes the range penalty", function()
 	check("HP 12 FP 9")
 end)
 
+case("with one roll per target, each spends its own REACH use and a One Roll effect helps only the first", function()
+	reset()
+	ModifierStack = {getTargeting = function() return true end}
+	TargetingManager = {getFullTargets = function() return {foe, other} end}
+	placeTokens({actor=hero, x=0, space=1}, {actor=foe, x=10, space=1}, {actor=other, x=6, space=1})
+	local function cast()
+		local rolls = {rangeRoll("yard")}
+		AbilitySequenceManager.splitByTarget(hero, rolls, {})
+		assert(#rolls == 2 and rolls[1].sGurpsOpponent == "foe" and rolls[2].sGurpsOpponent == "other")
+		for _,roll in ipairs(rolls) do ActionAbility.modRoll(hero, nil, roll) end
+		return unpack(rolls)
+	end
+	local effect = "Staff; REACH(spell): +2; COST: 1 fp on use"
+	put(hero, effect, {apply="roll"})
+	local first, second = cast()
+	assert(first.nMod == -8 and second.nMod == -6)
+	ActionsManagerGURPS4e.discardRollUses(first.sGurpsEffectUse)
+	ActionsManagerGURPS4e.commitRollUses(second)
+	assert(#hero.effects == 1, "a cancelled roll spent the effect")
+	first, second = cast()
+	assert(first.nMod == -8 and second.nMod == -6)
+	ActionsManagerGURPS4e.commitRollUses(first)
+	ActionsManagerGURPS4e.commitRollUses(second)
+	assert(#hero.effects == 0)
+	check("HP 12 FP 9")
+
+	put(hero, effect)
+	first, second = cast()
+	assert(first.nMod == -8 and second.nMod == -4)
+	ActionsManagerGURPS4e.commitRollUses(first)
+	ActionsManagerGURPS4e.commitRollUses(second)
+	check("HP 12 FP 7")
+	assert(#hero.effects == 1)
+
+	-- An effect aimed at the second target helps that roll alone
+	reset()
+	put(hero, "REACH: +2", {targets={{noderef="other"}}})
+	first, second = cast()
+	assert(first.nMod == -10 and second.nMod == -4)
+end)
+
 case("the Reach tooltip gives the Reach after effects and leaves the field alone", function()
 	reset()
 	local tooltip

@@ -188,13 +188,15 @@ The ruleset does not automate the following. Use a modifier, an effect or a manu
 - The opening roll or contest selects Success, Failure or Tie steps. Always steps run on every outcome. Manual steps run only when used directly.
 - Each Cost, Gain, Damage and Effect step applies to Self or Targets. Self applies once to the actor. Targets are fixed when the sequence starts. An empty target list never means everyone. Without a target, a Targets step is skipped and the Self steps still run.
 - A Cost or Gain step names an amount and one or more pools in priority order: HP, FP, Control Points or a resource on a PC sheet. It follows the same pool rules as the `COST` and `GAIN` effects, but takes no timing, condition or bracketed value.
-- A cost is paid in full or not at all. If nobody the step applies to can pay, the remaining steps of that use are skipped. In a Contest, that is one opponent's steps. Other queued uses still run.
+- A cost is paid in full or not at all. If nobody the step applies to can pay, the remaining steps of that use are skipped. In a Contest or with Range on, that is one target's steps. Other queued uses still run.
 - A Contest directly follows the opening roll. Each opponent gets a separate opening roll, contest and set of follow-up steps. A missing or ambiguous opposing check stops only that opponent's contest.
 - A Roll step can have its own cap on its final score. It is off by default.
 - A linked ability's own roll and every Roll step have a Range setting: Off (the default), -1/Yard or Speed/Range Table. The ability's setting sits on a fixed **Opening roll** row above its steps, and works even when there are no steps. It ignores the **Apply Range Penalties** option.
 - -1/Yard takes -1 for each yard beyond the acting character's Reach, with part yards rounded up (B239). It uses the straight-line distance. The longest number in the Reach field counts, and C or a blank field is 0. At 10 yards the modifier is -10 with Reach C, -9 with `C, 1` and -6 with `1-4`.
 - Speed/Range Table uses the same distance as a ranged attack and ignores Reach.
-- Range is measured when the dice are thrown, to the one selected combatant or the one the roll is dropped on. A follow-up Roll measures to the target of the opening roll. In a Contest, each opening roll uses its own opponent's distance. Without a Contest, a roll at several targets has no range modifier.
+- Range is measured when the dice are thrown, to the selected combatant or the one the roll is dropped on. A follow-up Roll measures to the target of the opening roll, and has no range modifier if one opening roll covered several targets.
+- With several targets selected, a roll with Range on is made once for each, in the order selected. Each roll has its own range, result, margins and run of the steps, so a Cost on Self is paid once per target. The modifier stack applies to every roll. A consciousness check that is due is made once for all of them. The acting character can be one of the targets, without a range modifier, but never opposes their own Contest. With Range off and no Contest, one roll covers every target.
+- Each of these rolls names its target in chat, unless the target is hidden. Only the roll at a hidden target, and the steps that follow it, stay with the GM.
 - The modifier counts before the Roll cap and the Contest cap. There is none without a target, against oneself, across different maps or on a map whose units have no yard conversion.
 - Range never changes an opponent's roll in a Contest, an injury check, a waiting check answered from the sheet, a party sheet roll or a relative skill roll.
 - Effects can use the margins of success, failure and victory for amounts and durations. A step that needs a missing margin is skipped, and the rest continue.
@@ -311,5 +313,6 @@ Use these as acceptance checks.
 | A 12 HP character drops to 4 HP, then 3 | Half Move and Dodge starts at 3 |
 | Reach C, a spell at 14 set to -1/Yard, target 10 yards away | Roll against 4 |
 | The same with `Staff; REACH(spell): +2` | Roll against 6 |
+| The same spell without the staff, with three targets selected, 3, 5 and 8 yards away | Three rolls, against 11, 9 and 6 |
 | Contest cap 16, skill 20, against Will 12, then 18 | Roll against 16, then 18 |
 | Regular Contest where both sides succeed | Tie, with no second roll |

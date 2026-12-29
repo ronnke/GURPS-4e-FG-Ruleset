@@ -409,6 +409,10 @@ local function getSettings(tAction, rSource)
 	return table.concat(tSettings, "|");
 end
 
+local function getOpeningRange(tAction)
+	return RollRangeManager.getMode(tAction.nodeAbility and tAction.node or tAction.nodeFirst);
+end
+
 local function getOpeningCap(tAction, rSource, sOpponentCT)
 	local nRollCap = AbilityActionManager.getRollCap(tAction.nodeFirst);
 	local nContestCap = tAction.nodeContest
@@ -601,7 +605,7 @@ function handleBegin(msg, bLocal)
 	_tUses[sKey] = { tGurpsCombatants = tCombatants, sTargets = msg.sTargets, sAbility = msg.sAbility, bHasCheck = bHasCheck,
 		sSettings = getSettings(tAction, rSource), nCap = getOpeningCap(tAction, rSource, tPaths[1]),
 		sSourceCT = sSourceCT, sTargetMode = sMode, sOwner = not bLocal and msg.sUser or nil,
-		tBranches = getBranches(tAction, rSource), tRangeTargets = tRangeTargets,
+		tBranches = getBranches(tAction, rSource), tRangeTargets = tRangeTargets, bRange = getOpeningRange(tAction) ~= "",
 	};
 end
 
@@ -642,17 +646,20 @@ local function sendBegin(node, rSource, rRoll, sMode, tPaths)
 	return rRoll;
 end
 
-local function beginUse(tAction, rSource, rRoll, bSkipCheck, rTarget)
+-- Checks what is the same for every target
+local function canBegin(tAction, rRoll, bSkipCheck)
 	if not bSkipCheck and ActionsManagerGURPS4e.getRollTargetNumber(rRoll) <= 0 then
 		warn("invalid");
-		return;
-	end
-
-	local sMode = getTargetMode(tAction);
-	if sMode == "invalid" then
+		return false;
+	elseif tAction.nodeContest == false then
 		warn("contest_invalid");
-		return;
+		return false;
 	end
+	return true;
+end
+
+local function beginUse(tAction, rSource, rRoll, rTarget)
+	local sMode = getTargetMode(tAction);
 	local tPaths = {};
 	if sMode ~= "none" then
 		if sMode == "self" or rTarget then
@@ -681,7 +688,7 @@ local function beginUse(tAction, rSource, rRoll, bSkipCheck, rTarget)
 	end
 	rRoll = rRoll or { bSecret = Input.isControlPressed() and (Session.IsHost or ActionsManagerGURPS4e.isTowerRequested()) };
 	rRoll.sGurpsSettings = getSettings(tAction, rSource);
-	rRoll.sGurpsRange = RollRangeManager.getMode(tAction.nodeAbility and tAction.node or tAction.nodeFirst);
+	rRoll.sGurpsRange = getOpeningRange(tAction);
 	rRoll.sGurpsRangeTargets = table.concat(getTargetPaths(RollRangeManager.getSelectedTargets(rSource, rTarget)), "|");
 	if Session.IsHost then
 		rRoll.nGurpsRollCap = getOpeningCap(tAction, rSource, tPaths[1]);
@@ -713,41 +720,58 @@ end
 
 function prepareSheetRoll(rSource, rTarget, rRoll)
 	local node = getSheetSequence(rSource, rRoll);
-	if node then
-		beginUse(readAction(node), rSource, rRoll, false, rTarget);
+	local tAction = node and readAction(node);
+	if tAction and canBegin(tAction, rRoll) then
+		beginUse(tAction, rSource, rRoll, rTarget);
 	end
 end
 
-local function contestOpeners(tAction, rSource, rRoll, tTargets)
+-- Returns one roll per target for a Contest or a range, or nothing if the roll needs no target.
+-- With an action, each roll begins its own use.
+local function getTargetRolls(tAction, rSource, rRoll, tTargets)
+	local nodeContest = tAction and tAction.nodeContest;
+	if not nodeContest and not RollRangeManager.hasRange(rRoll) then
+		return;
+	end
 	local tRolls, tSeen = {}, {};
-	local sSourceCT = ActorManager.getCTNodeName(rSource);
+	local sExcluded = nodeContest and ActorManager.getCTNodeName(rSource);
+	local sSplit = (Session.UserName or "") .. "-" .. RequestManager.nextId();
 	for _,rTarget in ipairs(tTargets) do
 		local sPath = ActorManager.getCTNodeName(rTarget);
-		if sPath ~= "" and sPath ~= sSourceCT and not tSeen[sPath] then
+		if sPath ~= "" and sPath ~= sExcluded and not tSeen[sPath] then
 			tSeen[sPath] = true;
-			local rOpeningRoll = UtilityManager.copyDeep(rRoll);
-			rOpeningRoll.bGurpsSheetRoll = nil;
-			if beginUse(tAction, rSource, rOpeningRoll, false, rTarget) then
-				if #tTargets > 1 and not CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
-					rOpeningRoll.sGurpsOpponent = ActorManager.resolveDisplayName(rTarget);
+			local rTargetRoll = UtilityManager.copyDeep(rRoll);
+			rTargetRoll.bGurpsSheetRoll = nil;
+			rTargetRoll.sGurpsRangeTargets, rTargetRoll.sGurpsSplit = sPath, sSplit;
+			if not tAction or beginUse(tAction, rSource, rTargetRoll, rTarget) then
+				if CombatManager.isCTHidden(ActorManager.getCTNode(rTarget)) then
+					rTargetRoll.bSecret = true;
+				elseif #tTargets > 1 then
+					rTargetRoll.sGurpsOpponent = ActorManager.resolveDisplayName(rTarget);
 				end
-				table.insert(tRolls, rOpeningRoll);
+				table.insert(tRolls, rTargetRoll);
 			end
 		end
 	end
 	if not next(tSeen) then
+		if not nodeContest then
+			return;
+		end
 		warn("contest_target");
 	end
 	return tRolls;
 end
 
-function expandSheetContest(rSource, tRolls, tGroups)
+-- Replaces a roll that needs one for each target, before a consciousness check can hold it.
+-- Returns true if the new rolls no longer share a target.
+function splitByTarget(rSource, tRolls, tGroups)
 	local rRoll = tRolls[1];
-	if #tRolls ~= 1 or not rRoll.bGurpsSheetRoll or rRoll.bPreview then
+	if #tRolls ~= 1 or rRoll.bPreview or rRoll.sGurpsRangeTargets then
 		return;
 	end
-	local node = getSheetSequence(rSource, rRoll);
-	if not node then
+	local node = rRoll.bGurpsSheetRoll and getSheetSequence(rSource, rRoll);
+	local tAction = node and readAction(node);
+	if not (tAction and tAction.nodeContest) and not RollRangeManager.hasRange(rRoll) then
 		return;
 	end
 	local tTargets = {};
@@ -756,24 +780,26 @@ function expandSheetContest(rSource, tRolls, tGroups)
 			table.insert(tTargets, rTarget);
 		end
 	end
-	if #tTargets == 0 and ModifierStack.getTargeting() then
-		tTargets = TargetingManager.getFullTargets(rSource);
+	if #tTargets == 0 then
+		tTargets = RollRangeManager.getSelectedTargets(rSource);
 	end
-	local tAction = readAction(node);
-	if not tAction.nodeContest then
-		return;
+	local tTargetRolls;
+	if tAction and canBegin(tAction, rRoll) then
+		tTargetRolls = getTargetRolls(tAction, rSource, rRoll, tTargets);
+		if not tTargetRolls then
+			return;
+		end
 	end
-	local tOpeners = contestOpeners(tAction, rSource, rRoll, tTargets);
-	if #tOpeners == 0 then
+	if not tTargetRolls or #tTargetRolls == 0 then
 		-- The entry still makes its ordinary check
 		rRoll.bGurpsSheetRoll = nil;
-		return;
+		tTargetRolls = getTargetRolls(nil, rSource, rRoll, tTargets);
 	end
-	for i,rOpeningRoll in ipairs(tOpeners) do
-		tRolls[i] = rOpeningRoll;
+	for i,rTargetRoll in ipairs(tTargetRolls or {}) do
+		tRolls[i] = rTargetRoll;
 	end
 	-- A roll dropped on its only opponent keeps that target
-	return #tTargets > 1;
+	return tTargetRolls ~= nil and #tTargets > 1;
 end
 
 local function getOpeningRoll(tAction, rSource)
@@ -822,21 +848,22 @@ function start(node, rTarget)
 	if rRoll and not ActionsManagerGURPS4e.isTowerRequested() and ActionsManagerGURPS4e.answerWaitingCheck(rSource, { rRoll }, true) then
 		return;
 	end
-	if rRoll and not bSkipCheck and tAction.nodeContest then
-		local tTargets = rTarget and { rTarget } or (ModifierStack.getTargeting() and TargetingManager.getFullTargets(rSource)) or {};
-		local tRolls = contestOpeners(tAction, rSource, rRoll, tTargets);
-		ActionsManagerGURPS4e.performMultiAction(nil, rSource, "ability", tRolls);
+	if not canBegin(tAction, rRoll, bSkipCheck) then
 		return;
 	end
-	rRoll = beginUse(tAction, rSource, rRoll, bSkipCheck, rTarget);
-	if not rRoll then
-		return;
+	local tRolls = rRoll and getTargetRolls(tAction, rSource, rRoll, RollRangeManager.getSelectedTargets(rSource, rTarget));
+	if not tRolls then
+		rRoll = beginUse(tAction, rSource, rRoll, rTarget);
+		if not rRoll then
+			return;
+		elseif bSkipCheck then
+			AbilitySequenceManager.onCheck(rSource, rRoll, "success");
+			return;
+		end
+		tRolls = { rRoll };
 	end
-	if bSkipCheck then
-		AbilitySequenceManager.onCheck(rSource, rRoll, "success");
-	else
-		ActionsManagerGURPS4e.performMultiAction(nil, rSource, rRoll.sType, { rRoll }, rTarget);
-	end
+	-- A Contest opening finds its opponent by itself
+	ActionsManagerGURPS4e.performMultiAction(nil, rSource, "ability", tRolls, not tAction.nodeContest and rTarget or nil);
 end
 
 function cancelOpening(rSource, rRoll)
@@ -1069,6 +1096,10 @@ function handleResult(msg, bLocal, rOpening)
 		bPrivate = ActionsManagerGURPS4e.isPrivateCombatRoll(rOpening);
 	end
 	bPrivate = bPrivate or hasHiddenParticipant(rSource, tTargets);
+	-- Steps on Self must not reveal the result of a roll at a combatant hidden in the meantime
+	for sPath in pairs(tUse.bRange and tUse.tRangeTargets or {}) do
+		bPrivate = bPrivate or CombatManager.isCTHidden(sPath);
+	end
 	if tUse.sTargetMode ~= "contest" then
 		dispatchBranch(tUse, tContext, rSource, tAction, tTargets, bPrivate);
 	elseif ActionContest.isEnabled(rSource) then

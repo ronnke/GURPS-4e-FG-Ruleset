@@ -195,7 +195,7 @@ With Reach C and a spell set to [-1/Yard](#add-a-range-modifier), a target 10 ya
 - Reach never drops below 0. An amount can also be `x2`, `/2` or `=3`.
 - The Reach field keeps the value you typed. Hover over it to see the longest Reach after effects.
 - A roll uses up a limited `REACH` effect, or charges its `on use` cost, only when `REACH` changes the range modifier.
-- A roll at a selected target counts `REACH` effects aimed at that target. Other effects aimed at one target, such as a targeted `SPELL: +1`, count only when you drop the roll on that target.
+- A roll at a selected target counts `REACH` effects aimed at that target. Other effects aimed at one target, such as a targeted `SPELL: +1`, count only in a Contest or when you drop the roll on that target.
 - Melee attacks do not check distance, and the Speed/Range Table does not use Reach, so `REACH` changes neither.
 
 ### Attack resolution
@@ -437,7 +437,7 @@ An action's **Cost** and **Gain** steps change the same [pools](#pools) without 
 
 - **Priority.** `5 "Powerstone1" then "Powerstone2" then fp` empties the first stone, then the second, and takes the rest from FP. **Pools** in the Add step window lists HP, FP, CP and the character's resources, and adds the one you pick in the right form.
 - **Recipient.** **Self** changes the acting character's pools. **Targets** changes each target's own, with separate dice. CP belong to the grappled combatant, so spend them with a Cost on **Targets**.
-- **Unpaid costs.** A cost that cannot be paid in full takes nothing, chat says so, and the later steps of that use are skipped. With several targets, the sequence continues if at least one pays. In a Contest, only that opponent's steps stop. A cost ending in `fp` or `hp` can always be paid.
+- **Unpaid costs.** A cost that cannot be paid in full takes nothing, chat says so, and the later steps of that use are skipped. With several targets, the sequence continues if at least one pays. In a Contest, or with [Range](#add-a-range-modifier) on, only that target's steps stop. A cost ending in `fp` or `hp` can always be paid.
 - **Gains** beyond the last pool's maximum are lost. A dead recipient gains nothing.
 - **Not here.** Timings such as `on turn`, `IF` conditions and brackets such as `[MOS]` work only in effects. Effects do not change Cost and Gain rolls. The modifier box adds to a Gain used alone and never to a Cost.
 - With no target, the roll shows the amount and changes nothing.
@@ -718,11 +718,11 @@ An ability roll and every **Roll** step can take a modifier for the distance to 
 
 For a spell such as Hypnotism, unlock the sheet and open its steps. The **Opening roll** row at the top holds the setting for the spell's own roll. No other step is needed. It counts from the spell entry, the dice icon and the lightning button.
 
-Select one target, or drop the roll on it, with both tokens on the same map. Chat shows the modifier as `[Range -5]`. It counts before **Cap roll** and the Contest cap. Range works whether or not **Apply Range Penalties** is on, as that option is only for ranged attacks.
+Select your targets, or drop the roll on one, with the tokens on the same map. Chat shows the modifier as `[Range -5]`. It counts before **Cap roll** and the Contest cap. Range works whether or not **Apply Range Penalties** is on, as that option is only for ranged attacks.
 
-- **Several targets.** In a Contest, each opponent's opening roll uses its own distance. Without a Contest, one roll at several targets takes no range modifier.
+- **Several targets.** You make one roll for each selected target, and chat names the target of each. Every roll has its own distance and result and runs the steps for its own target. A **Cost** on **Self** is therefore paid once per target. Effects limited to **One Roll** help only the first roll. With Range **Off** and no Contest, one roll still covers all your targets.
 - **Maps in metres.** 1 metre counts as 1.0936 yards, so a target 10 metres away gives -11 at -1/Yard with Reach C. The GM can turn on **GURPS: Treat Metres as Yards for Range** under **Options → House Rules** to count it as 10 yards, for -10. The option also applies to ranged attacks and the penalty on the map's distance pointer.
-- **Later Roll steps** measure to the target of the opening roll.
+- **Later Roll steps** measure to the target of the opening roll. If that was one roll for several targets, they take no range modifier.
 - **Longer reach.** Use a [`REACH`](#reach) effect for a staff or similar help.
 - **Hotkeys.** A hotkey made from the ability follows the current setting. A hotkey made from a Roll step keeps the setting it was made with, as it does the modifier and cap.
 
@@ -765,7 +765,7 @@ Each distinct opponent gets an independent contest. The ruleset ignores duplicat
 
 **Each matching step runs once per qualifying opponent.** A **Targets** step affects only the opponent for that result. **Self** steps and follow-up Rolls repeat for the actor. If you win against two opponents and lose against a third, a Success Gain or Cost on Self runs twice. An Always Roll runs three times. Each effect uses its own contest's margins for both amount and duration.
 
-Opponents can respond in any order. Each result runs its steps as soon as it resolves. Cancelling one contest or removing one opponent leaves the others in play. Without a Contest step, a sequence still uses one opening check for the selected targets.
+Opponents can respond in any order. Each result runs its steps as soon as it resolves. Cancelling one contest or removing one opponent leaves the others in play. Without a Contest step, a sequence uses one opening check for all the selected targets, unless its [Range](#add-a-range-modifier) is on.
 
 Use `[MOV]` for the actor's margin of victory in a **Quick Contest** or **Resistance**. If the actor succeeds by 5 and the opponent succeeds by 2, the actor wins by 3. If the opponent fails by 2 instead, the actor wins by 7. In an ordinary Quick Contest, failing by 1 against a failure by 4 also wins by 3. A loss, resisted attack or tie gives `[MOV]` a value of zero. In a Regular Contest or an unopposed sequence, an effect that needs `[MOV]` in its amount or duration is skipped with a warning. Later steps continue.
 
@@ -850,7 +850,7 @@ A successful spell costs its full energy and an ordinary failure costs 1 (B235).
 | Effect | Targets | Success | `Armor; DR: 2` |
 | Cost | Self | Failure | `1 "Powerstone" then fp` |
 
-Steps run in list order, so put a Cost above whatever it pays for. Against several opponents in a Contest, a Self cost is paid once per opponent.
+Steps run in list order, so put a Cost above whatever it pays for. Against several opponents in a Contest, or several targets with [Range](#add-a-range-modifier) on, a Self cost is paid once per target.
 
 A critical success is free and a critical failure costs the full amount. **Run on** has no critical choices, so correct those two by hand. Enter any discount for high skill (B236) as a lower cost.
 

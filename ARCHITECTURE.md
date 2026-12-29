@@ -126,7 +126,9 @@ A held roll keeps its targets and modifiers, and resumes without running the tar
 5. `SequenceThrowManager` sends a prepared roll to the player who started the sequence when they are active and nothing is secret. Only the dice and a label are sent. The host puts the returned dice into its own copy of the roll and resolves it. If the player leaves or the dice do not fit the request, the host throws that copy, so effects are never spent twice. The GM can take over the oldest waiting roll with `/followup`.
 6. Cancelling, failing a held consciousness roll or disabling the opening roll ends that use. Its ID is remembered so late results are ignored.
 
-A Contest makes one copy of the opening roll per opponent, each a separate use. The host prepares the opposing roll with its effects, sends it to whoever must roll and compares the results in `ContestManager.resolve`. If a player passes, the GM rolls the same prepared roll, so effects are never spent twice. `AbilityActionManager.getOpposingCheck` sets `bResistance`, which adds the `resistance` filter word in a Resistance contest. The host also applies the Contest cap, because a player's client may not be able to read the opponent's score.
+A Contest, or a roll with Range on, makes one copy of the roll per target. This fixes the selected targets before a consciousness check can hold the roll. `AbilitySequenceManager.splitByTarget` does this for sheet, Combat and tower rolls, and `start` for Run. If the action has steps, each copy is a separate use.
+
+In a Contest, the host prepares the opposing roll with its effects, sends it to whoever must roll and compares the results in `ContestManager.resolve`. If a player passes, the GM rolls the same prepared roll, so effects are never spent twice. `AbilityActionManager.getOpposingCheck` sets `bResistance`, which adds the `resistance` filter word in a Resistance contest. The host also applies the Contest cap, because a player's client may not be able to read the opponent's score.
 
 ### Prompts
 
@@ -272,7 +274,8 @@ Two cases do not follow the chat order. Injury summaries come before their effec
 - No migration reaches a hotkey. `ActionsManagerGURPS4e.onPostDecodeRoll` reads the weapon of a saved attack again and rebuilds a damage roll from v3.19.2. Fill in any new field that a roll needs there too.
 - `sGurpsRangeTargets` holds the combatants a sequence measures to, and `sGurpsTargets` the ones its steps apply to. They differ when every step is on Self.
 - `bGurpsOpening` marks an ability's own roll, so that a hotkey reads its Range setting again. A Roll step names the same ability in `sAbilityNode`, but keeps its own setting.
-- An ability roll at a selected target has no `rTarget`. Range and `REACH` use the target from `RollRangeManager.getTarget`, and other effects still see none.
+- An ability roll at a selected target has no `rTarget`. Range and `REACH` use the target from `RollRangeManager.getTarget`, and other effects still see none. The same goes for rolls split by target, except in two cases: a roll dropped on a combatant keeps it, and `ActionAbility.modRoll` fills in the opponent of a Contest opening. Each split roll carries its target in `sGurpsRangeTargets`, and a roll that has this field is never split again.
+- The tower receives split rolls one at a time. `sGurpsSplit` tells the host that they are one action, so that they wait for the same consciousness check.
 - A suppressed roll never reports completion. Remove it from the step's targets first.
 - CoreRPG advances the queue on any completion while its tracking list is empty, so one completion is tracked against the caster.
 - CoreRPG keys its queue by character sheet. Look up the caster's tracker entry again before each queued use.

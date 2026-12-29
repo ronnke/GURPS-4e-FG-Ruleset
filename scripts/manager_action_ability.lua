@@ -41,15 +41,15 @@ function modRoll(rSource, rTarget, rRoll)
 		rRoll.bGurpsSheetRoll = nil;
 		AbilitySequenceManager.prepareSheetRoll(rSource, rTarget, rRoll);
 	end
-	if rRoll.sGurpsUse then
-		ActionsManagerGURPS4e.markHiddenGMDice(rRoll);
-	end
 	if rRoll.bGurpsContestOpening and rRoll.sGurpsTargets then
 		rTarget = ActorManager.resolveActor(rRoll.sGurpsTargets) or rTarget;
 	end
 	local rRangeTarget = RollRangeManager.getTarget(rSource, rTarget, rRoll);
 	if rRangeTarget then
 		ActionsManagerGURPS4e.markHiddenParticipants(rSource, rRangeTarget, rRoll);
+	end
+	if rRoll.sGurpsUse then
+		ActionsManagerGURPS4e.markHiddenGMDice(rRoll);
 	end
 	rRoll.sGurpsRangeTarget = rRangeTarget and ActorManager.getCTNodeName(rRangeTarget) or nil;
 	ActionAbility.applyEffects(rSource, rTarget, rRoll, rRangeTarget);

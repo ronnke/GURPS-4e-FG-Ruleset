@@ -246,6 +246,12 @@ local function finishSelf(count)
 	flush()
 	idle()
 end
+local function goTower()
+	Input.isControlPressed, Comm.addChatMessage = yes, noop
+	OptionsManager.isOption = function(k, v) return k == "TBOX" and v == "on" end
+	ChatIdentityManager = {getActorAsset = noop, getDiceTowerAsset = function() return {icon = "dicetower"} end}
+	Session.IsHost, Session.UserName = false, "Pat"
+end
 
 case("the opening roll takes its range penalty from the sheet, Run, the Combat dice, a drop and a hotkey", function()
 	placeOnMap({[pc] = 0, [a] = 5, [b] = 30})
@@ -317,7 +323,6 @@ case("no single other combatant to measure to means no range penalty", function(
 		for name,setup in pairs({
 			none = function() targets = {} end,
 			self = function() targets = {pc} end,
-			several = function() targets = {a, b} end,
 			["off the map"] = function() targets, yards[a] = {a}, nil end,
 			["targeting off"] = function() targets, ModifierStack.getTargeting = {b}, no end,
 		}) do
@@ -473,10 +478,7 @@ case("a player's tower roll is measured once, on the player's side", function()
 	placeOnMap({[pc] = 0, [a] = 5})
 	targets = {a}
 	newSpellAction("yard", {selfStep()})
-	Input.isControlPressed, Comm.addChatMessage = yes, noop
-	OptionsManager.isOption = function(k, v) return k == "TBOX" and v == "on" end
-	ChatIdentityManager = {getActorAsset = noop, getDiceTowerAsset = function() return {icon = "dicetower"} end}
-	Session.IsHost, Session.UserName = false, "Pat"
+	goTower()
 	clickSpell()
 	Session.IsHost, Session.UserName = true, "GM"
 	Input.isControlPressed, targets = no, {}
@@ -485,6 +487,441 @@ case("a player's tower roll is measured once, on the player's side", function()
 	local roll = step("ability", pc, 3).roll
 	assert(roll.bTower and roll.nMod == -5 and select(2, roll.sDesc:gsub("gurps_action_range", "")) == 1, roll.sDesc)
 	finishSelf(1)
+end)
+
+--
+-- Several targets with Range on: one roll each. Goblin, Orc and Troll stand at 3, 5 and 8 yards.
+--
+
+local troll
+local function placeThree()
+	troll = node("combattracker.list.id-4", {name = "Troll", ["attributes.will"] = 13})
+	local resolve = ActorManager.resolveActor
+	ActorManager.resolveActor = function(v) return v == troll and v or resolve(v) end
+	pc.name, a.name, b.name = "Mage", "Goblin", "Orc"
+	placeOnMap({[pc] = 0, [a] = 3, [b] = 5, [troll] = 8})
+	targets = {a, b, troll}
+end
+local function newStandaloneAction(steps)
+	local action = node(pc.path .. ".combat.actionlist.id-1", {parent = {parent = pc, path = pc.path .. ".combat.actionlist"}, name = "Cast", gurpsactions = steps})
+	for _,v in ipairs(steps) do v.parent = action end
+	local child = DB.getChild
+	DB.getChild = function(v, key) return key == "..." and v.parent == action and action or child(v, key) end
+	return action
+end
+local function rangeStep(id, mode)
+	return {path = id, type = "roll", rolllist = "spelllist", rollref = "id-1", expression = "Restore", rollrange = mode}
+end
+local function reachTower(count)
+	Session.IsHost, Session.UserName, Input.isControlPressed, targets = true, "GM", no, {}
+	while outgoing[1].msg.type ~= DiceTowerManager.OOB_MSGTYPE_DICETOWER do deliver() end
+	assert(#outgoing == count, #outgoing .. " rolls reached the tower")
+	for _ = 1, count do DiceTowerManager.handleDiceTower(table.remove(outgoing, 1).msg) end
+end
+
+case("each selected target gets its own roll and range, whichever way the roll is made", function()
+	placeThree()
+	for _,case in ipairs({{"yard", {}, -5, -8, -3}, {"yard", {selfStep()}, -5, -8, -3}, {"table", {selfStep()}, -2, -4, -1}}) do
+		local mode, steps = case[1], case[2]
+		local alone = rangeStep("id-1", mode)
+		local action = newSpellAction(mode, steps)
+		local standalone = newStandaloneAction({alone, unpack(steps)})
+		local routes = {
+			{"a click", clickSpell, #steps},
+			{"a drop in chat", function() ActionsManager.actionDrop(dragSpell("spell")) end, #steps},
+			{"a hotkey", function() ActionsManager.actionHotkey(dragSpell("spell")) end, #steps},
+			{"the Combat dice", function() RollableManager.getKind({rollable_button_linkedability = true}).roll(nil, nil, action, pc) end, 0},
+			{"a Roll step", function() PowerActionManagerCore.performAction(nil, alone) end, 0},
+			{"Run", function() pressRun(standalone) end, #steps, true},
+			{"Run on a linked ability", #steps > 0 and function() pressRun(action) end, #steps},
+		}
+		for _,route in ipairs(routes) do
+			if route[2] then
+				targets = {b, troll, a, b}
+				ModifierStack.setFreeAdjustment(2)
+				route[2]()
+				targets = {}
+				assert(#thrown == 3, route[1] .. " made " .. #thrown .. " rolls")
+				local used = {}
+				for _,row in ipairs({{b, case[3]}, {troll, case[4]}, {a, case[5]}}) do
+					local roll = step("ability", pc, 3).roll
+					assert(roll.nMod == row[2] + 2 and roll.sGurpsOpponent == row[1].name, string.format("%s: %s %+d", route[1], tostring(roll.sGurpsOpponent), roll.nMod))
+					assert((roll.sGurpsUse ~= nil) == (route[4] or route[3] > 0) and not used[roll.sGurpsUse or ""], route[1] .. " shared a use")
+					used[roll.sGurpsUse or "none"] = true
+				end
+				assert(ModifierStack.getSum() == 0, route[1] .. " kept the modifier stack")
+				finishSelf(3 * route[3])
+			end
+		end
+	end
+end)
+
+case("a drop, one target and Range Off still make one roll", function()
+	placeThree()
+	EffectQueryManagerGURPS4e.getEffectComps = function(actor, tag, _, other) return actor == pc and tag == "SPELL" and other == b and {{mod = 1}} or {} end
+	for _,steps in ipairs({{}, {selfStep()}}) do
+		local action = newSpellAction("yard", steps)
+		for name,row in pairs({
+			["a drop"] = {function() ActionsManager.actionDrop(dragSpell("spell"), b) end, targets, -4},
+			["Run dropped"] = {function() seq.start(#steps > 0 and action or newStandaloneAction({rangeStep("id-1", "yard")}), b) end, targets, -4},
+			["one target"] = {clickSpell, {b}, -5},
+			["targeting off"] = {function()
+				local targeting = ModifierStack.getTargeting
+				ModifierStack.getTargeting = no
+				clickSpell()
+				ModifierStack.getTargeting = targeting
+			end, targets, 0},
+		}) do
+			targets = row[2]
+			row[1]()
+			assert(#thrown == 1, name)
+			local roll = step("ability", pc, 3).roll
+			assert(roll.nMod == row[3] and not roll.sGurpsOpponent, name .. ": " .. roll.nMod)
+			finishSelf(#steps)
+			targets = {a, b, troll}
+		end
+	end
+	local mark = {path = "id-1", type = "effect", expression = "Marked", seqtarget = "targets"}
+	newSpellAction("", {mark, rangeStep("id-2", "yard")})
+	clickSpell()
+	assert(#thrown == 1 and not thrown[1].roll.sGurpsOpponent)
+	step("ability", pc, 3)
+	flush()
+	local marked = step("effect", pc).targets
+	assert(#marked == 3 and marked[1] == a and marked[3] == troll)
+	flush()
+	assert(step("ability", pc, 3).roll.nMod == 0, "a later Roll picked one of several targets")
+	flush()
+	idle()
+end)
+
+case("the caster is a target like any other, except in a Contest", function()
+	placeThree()
+	local contest = {path = "id-1", type = "contest", expression = "WILL", contestkind = "attribute"}
+	seq.start(newSpellAction("yard", {contest}), b)
+	assert(#thrown == 1 and #(thrown[1].targets or {}) == 0 and thrown[1].roll.nMod == -5, "a dropped Contest names its target twice")
+	seq.cancelOpening(pc, table.remove(thrown, 1).roll)
+	flush()
+	for _,row in ipairs({{{}, {pc, b}}, {{{path = "id-1", type = "gain", expression = "1 HP", seqtarget = "targets"}}, {pc, b}}, {{contest}, {b}}}) do
+		newSpellAction("yard", row[1])
+		targets, warnings = {pc, b}, {}
+		clickSpell()
+		assert(#thrown == #row[2] and #warnings == 0)
+		for _,target in ipairs(row[2]) do
+			local roll = step("ability", pc, 3).roll
+			assert(roll.nMod == (target == pc and 0 or -5) and roll.sGurpsOpponent == target.name)
+		end
+		flush()
+		if row[1][1] == contest then
+			assert(#thrown == 1 and thrown[1].actor == b)
+		elseif row[1][1] then
+			assert(step("gain", pc).targets[1] == pc)
+			flush()
+			assert(step("gain", pc).targets[1] == b)
+		end
+		flush()
+	end
+end)
+
+case("an action that can't start says why once and still makes a check for each target", function()
+	placeThree()
+	local contest = {path = "id-2", type = "contest", expression = "WILL", contestkind = "attribute"}
+	for _,row in ipairs({{"gurps_sequence_contest_invalid", 13, {selfStep(), contest}}, {"gurps_sequence_invalid", 0, {selfStep()}}}) do
+		spell.level = row[2]
+		local action = newSpellAction("yard", row[3])
+		warnings = {}
+		pressRun(action)
+		assert(#warnings == 1 and warnings[1] == row[1] and #thrown == 0, row[1])
+		clickSpell()
+		assert(#warnings == 2 and warnings[2] == row[1], row[1])
+		for _,penalty in ipairs({-3, -5, -8}) do
+			local roll = step("ability", pc, 3).roll
+			assert(roll.nMod == penalty and not roll.sGurpsUse)
+		end
+		flush()
+		idle()
+
+		-- With Range Off, a disabled roll stops before the action is checked
+		action.rollrange, warnings = "", {}
+		local isDisabled, notice = DisabledRollManager.isRollDisabled, DisabledRollManager.outputNotice
+		DisabledRollManager.isRollDisabled, DisabledRollManager.outputNotice = yes, noop
+		clickSpell()
+		DisabledRollManager.isRollDisabled, DisabledRollManager.outputNotice = isDisabled, notice
+		assert(#thrown == 0 and #warnings == 0)
+	end
+end)
+
+case("each target's roll picks its own steps, margins and later Rolls, and a Self cost is paid for each", function()
+	placeThree()
+	EffectManager.message = noop
+	ActionsManagerGURPS4e.createActionMessage = function() return {text = ""} end
+	ActionsManagerGURPS4e.outputRollMessage = noop
+	results.cost = ActionPool.onRoll
+	newSpellAction("yard", {
+		{path = "id-1", type = "cost", expression = '2 "Mana"', seqtarget = "self"},
+		{path = "id-2", type = "effect", expression = "Held; DX: [-MOS]", seqtarget = "targets", condition = "success"},
+		{path = "id-3", type = "effect", expression = "Shaken; DX: [-MOF]", seqtarget = "targets", condition = "failure"},
+		rangeStep("id-4", "yard"),
+	})
+	for _,player in ipairs({false, true}) do
+		pool.resource_level, targets = 5, {a, b, troll}
+		if player then Session.IsHost, Session.UserName = false, "Pat" end
+		clickSpell()
+		for _ = 1, 3 do step("ability", pc, 8) end
+		Session.IsHost, Session.UserName, targets = true, "GM", {}
+		flush()
+		for _,row in ipairs({{a, "Held; DX: -2", 3, -3}, {b, "Held; DX: 0", 1, -5}}) do
+			step("cost", pc)
+			assert(pool.resource_level == row[3])
+			flush()
+			local thrownEffect = step("effect", pc)
+			assert(#thrownEffect.targets == 1 and thrownEffect.targets[1] == row[1])
+			assert(EffectManager.decodeEffect(thrownEffect.roll).sName == row[2], EffectManager.decodeEffect(thrownEffect.roll).sName)
+			flush()
+			assert(step("ability", pc, 3).roll.nMod == row[4], "a later Roll measured to another target")
+			flush()
+		end
+		-- The third cost can't be paid, so only that target's steps stop
+		step("cost", pc)
+		assert(pool.resource_level == 1 and #thrown == 0)
+		flush()
+		idle()
+	end
+	pool.resource_level, targets = 7, {a, b, troll}
+	clickSpell()
+	for _ = 1, 3 do step("ability", pc, 8) end
+	flush()
+	for _,row in ipairs({{a, "Held; DX: -2"}, {b, "Held; DX: 0"}, {troll, "Shaken; DX: -3"}}) do
+		step("cost", pc)
+		flush()
+		local thrownEffect = step("effect", pc)
+		assert(thrownEffect.targets[1] == row[1] and EffectManager.decodeEffect(thrownEffect.roll).sName == row[2])
+		flush()
+		step("ability", pc, 3)
+		flush()
+	end
+	assert(pool.resource_level == 1)
+	idle()
+end)
+
+case("cancelling one roll, deleting one target or /cq leaves the other rolls alone", function()
+	placeThree()
+	local entries, manual = {}, ActionsManager.roll
+	for _,steps in ipairs({{}, {{path = "id-1", type = "gain", expression = "1 HP", seqtarget = "targets"}}}) do
+		newSpellAction("yard", steps)
+		clickSpell()
+		local first = table.remove(thrown, 1).roll
+		local entry = setmetatable({super = {setData = noop, onClose = noop}, desc = {setValue = function(s) entries[#entries + 1] = s end}}, {__index = _G})
+		entry.self = entry
+		setfenv(assert(loadstring(gurpsManualEntry)), entry)()
+		entry.setData(first, pc, {})
+		assert(entries[#entries]:find("[Goblin]", 1, true), "the dice window doesn't name the target")
+		entry.onClose()
+		for _,target in ipairs({b, troll}) do
+			assert(step("ability", pc, 3).roll.sGurpsOpponent == target.name)
+		end
+		flush()
+		for _,target in ipairs(#steps > 0 and {b, troll} or {}) do
+			assert(step("gain", pc).targets[1] == target)
+			flush()
+		end
+		idle()
+
+		clickSpell()
+		CombatManager.onDeleteCombatantEvent(b)
+		records[b.path] = nil
+		CombatManager.onPostDeleteCombatantEvent()
+		for _ = 1, 3 do step("ability", pc, 3) end
+		flush()
+		for _,target in ipairs(#steps > 0 and {a, troll} or {}) do
+			assert(step("gain", pc).targets[1] == target)
+			flush()
+		end
+		idle()
+		node(b.path, b)
+	end
+
+	-- /cq drops the steps that wait, and a roll still in the air keeps its own
+	clickSpell()
+	step("ability", pc, 3)
+	step("ability", pc, 3)
+	flush()
+	assert(thrown[2].roll.sType == "gain")
+	table.remove(thrown, 2)
+	core.clearAllActionQueues()
+	flush()
+	assert(#thrown == 1)
+	step("ability", pc, 3)
+	flush()
+	assert(step("gain", pc).targets[1] == troll)
+	flush()
+	idle()
+end)
+
+case("a hidden target is never named, and only its own roll stays with the GM", function()
+	placeThree()
+	local messages = {}
+	ChatManager.createBaseMessage = function(actor) return {sender = name(actor)} end
+	Comm.deliverChatMessage = function(msg, recipient) table.insert(messages, {msg = msg, recipient = recipient}) end
+	results.ability = abilityResult
+	for _,steps in ipairs({{}, {selfStep()}}) do
+		newSpellAction("yard", steps)
+		for _,player in ipairs({false, true}) do
+			for _,when in ipairs({"before", "during"}) do
+				messages, targets, b.hidden = {}, {a, b, troll}, when == "before" or nil
+				if player then Session.IsHost, Session.UserName = false, "Pat" end
+				clickSpell()
+				b.hidden = true
+				for i,target in ipairs({a, b, troll}) do
+					local roll = step("ability", pc, 3).roll
+					assert((roll.sGurpsOpponent ~= nil) == (target ~= b or when == "during"))
+					assert(#messages == i)
+					local sent = messages[i]
+					assert((sent.msg.secret or false) == (target == b) and sent.recipient == (target == b and "" or nil), "wrong audience for " .. target.name)
+					assert(sent.msg.sender == "Mage" .. (roll.sGurpsOpponent and " vs " .. target.name or ""), sent.msg.sender)
+				end
+				Session.IsHost, Session.UserName = true, "GM"
+				for _,target in ipairs(#steps > 0 and {a, b, troll} or {}) do
+					flush()
+					assert((step("gain", pc).roll.bSecret or false) == (target == b), "wrong audience for the steps after " .. target.name)
+				end
+				flush()
+				idle()
+			end
+		end
+	end
+
+	-- With Range Off, the target of a public roll doesn't hide steps on Self
+	newSpellAction("", {selfStep()})
+	targets = {b}
+	clickSpell()
+	b.hidden = true
+	step("ability", pc, 3)
+	flush()
+	assert(not step("gain", pc).roll.bSecret)
+	flush()
+	idle()
+
+	-- A disabled roll says so to the same audience
+	targets = {a, b, troll}
+	newSpellAction("yard")
+	local notices = {}
+	DisabledRollManager.isRollDisabled = yes
+	DisabledRollManager.outputNotice = function(_, _, _, secret) table.insert(notices, secret or false) end
+	clickSpell()
+	assert(#notices == 3 and not notices[1] and notices[2] and not notices[3])
+end)
+
+case("an effect from a roll at a hidden target stays with the GM when all GM dice are hidden", function()
+	placeThree()
+	OptionsManager.isOption = function(k, v) return k == "REVL" and v == "off" end
+	ChatManager.createBaseMessage = function() return {} end
+	newSpellAction("yard", {{path = "id-1", type = "effect", expression = "Edge", seqtarget = "self"}})
+	for _,when in ipairs({"before the roll", "while it waits for a consciousness check"}) do
+		b.hidden = when == "before the roll"
+		ConsciousnessManager.holdIfRequired = function(_, _, resume)
+			b.hidden = true
+			resume()
+			return true
+		end
+		clickSpell()
+		-- Revealed before the dice land
+		b.hidden = nil
+		for i = 1, 3 do thrown[i].roll = hiddenThrow(pc, nil, thrown[i].roll, 3) end
+		for _ = 1, 3 do step("ability", pc, 3) end
+		for _,target in ipairs({a, b, troll}) do
+			flush()
+			assert(EffectManager.decodeEffect(step("effect", pc).roll).nGMOnly == (target == b and 1 or 0), when .. ", " .. target.name)
+		end
+		flush()
+		idle()
+	end
+end)
+
+case("the dice tower gets one roll per target", function()
+	placeThree()
+	for _,dropped in ipairs({false, true}) do
+		for _,steps in ipairs({{}, {selfStep()}}) do
+			newSpellAction("yard", steps)
+			targets = {a, b, troll}
+			ModifierStack.setFreeAdjustment(2)
+			goTower()
+			if dropped then
+				DiceTowerManager.registerControl({setIcon = noop, setVisible = noop, resetMenuItems = noop, registerMenuItem = noop, window = {}})
+				DiceTowerManager.onDrop(dragSpell("spell"))
+				DiceTowerManager.registerControl(nil)
+			else
+				clickSpell()
+			end
+			assert(ModifierStack.getSum() == 0)
+			reachTower(3)
+			for _,row in ipairs({{a, -1}, {b, -3}, {troll, -6}}) do
+				local roll = step("ability", pc, 3).roll
+				assert(roll.bTower and roll.bSecret and roll.nMod == row[2] and roll.sGurpsOpponent == row[1].name)
+			end
+			finishSelf(3 * #steps)
+		end
+	end
+end)
+
+case("a due consciousness check is made once for every target's roll", function()
+	placeThree()
+	local due, checks = true, 0
+	local cm = ConsciousnessManager
+	ActionInjury.isCombatant = function(actor) return actor == pc end
+	ActionInjury.isInScope, ActionInjury.isImmune = yes, no
+	ActionInjury.getRollMode = function() return ActionInjury.MODE_ROLL end
+	ActionInjury.getCombatantMode = ActionInjury.getRollMode
+	ActionInjury.getRoll = function() return {nTarget = 10} end
+	cm.getActiveEffect = function() return due and {} or nil end
+	cm.getRollModifier = function() return 0 end
+	InjuryRollQueueManager.throw = function(actor)
+		assert(actor == pc)
+		checks = checks + 1
+	end
+	InjuryRollPendingManager.getPendingNodes = function() return {} end
+	cm.onInit()
+	-- A held roll keeps the target it was made at
+	for _,steps in ipairs({{}, {{path = "id-1", type = "gain", expression = "1 HP", seqtarget = "targets"}}}) do
+		newSpellAction("yard", steps)
+		due, targets = true, {b}
+		clickSpell()
+		assert(#thrown == 0)
+		due, targets = false, {a, troll}
+		cm.resolveWaiter(pc, true)
+		assert(#thrown == 1 and step("ability", pc, 3).roll.nMod == -5, "a held roll followed the selection")
+		flush()
+		if #steps > 0 then
+			assert(step("gain", pc).targets[1] == b and #thrown == 0)
+			flush()
+		end
+		idle()
+	end
+
+	for _,tower in ipairs({false, true}) do
+		for _,steps in ipairs({{}, {selfStep()}, {{path = "id-1", type = "contest", expression = "WILL", contestkind = "attribute"}}}) do
+			for _,awake in ipairs({true, false}) do
+				newSpellAction("yard", steps)
+				due, checks, targets = true, 0, {a, b, troll}
+				if tower then goTower() end
+				clickSpell()
+				if tower then reachTower(3) end
+				flush()
+				assert(checks == 1 and #thrown == 0, checks .. " checks")
+				due = false
+				cm.resolveWaiter(pc, awake)
+				assert(#thrown == (awake and 3 or 0), string.format("%d rolls after the check, tower %s", #thrown, tostring(tower)))
+				if steps[1] and steps[1].type == "contest" then
+					for _ = 1, #thrown do seq.cancelOpening(pc, table.remove(thrown, 1).roll) end
+					flush()
+					idle()
+				else
+					for _ = 1, #thrown do step("ability", pc, 3) end
+					finishSelf(awake and 3 * #steps or 0)
+				end
+			end
+		end
+	end
 end)
 
 if loadedForCase then return end

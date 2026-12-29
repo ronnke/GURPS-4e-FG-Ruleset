@@ -167,9 +167,15 @@ local function notifyAction(rSource, sId)
 	end
 end
 
-local function holdAction(rSource, fnResume, fnCancel)
-	local sId = RequestManager.nextId();
-	_tWaitingActions[sId] = { fnResume = fnResume, fnCancel = fnCancel };
+-- Rolls of one action at several targets reach the tower one by one. They share sSplit, and so wait for the same check.
+local function holdAction(rSource, fnResume, fnCancel, sSplit)
+	local sId = sSplit and (ActorManager.getCTNodeName(rSource) .. "|" .. sSplit) or RequestManager.nextId();
+	local tHeld = { fnResume = fnResume, fnCancel = fnCancel };
+	if _tWaitingActions[sId] then
+		table.insert(_tWaitingActions[sId], tHeld);
+		return;
+	end
+	_tWaitingActions[sId] = { tHeld };
 	notifyAction(rSource, sId);
 end
 
@@ -191,7 +197,7 @@ function roll(rSource, vTargets, rRoll, bMultiTarget)
 		holdAction(rSource, function() _fnRoll(rSource, vTargets, rRoll, bMultiTarget); end, function()
 			AbilitySequenceManager.cancelOpening(rSource, rRoll);
 			ActionsManagerGURPS4e.finishRollUses(rRoll, false);
-		end);
+		end, rRoll.sGurpsSplit);
 		return;
 	end
 	return _fnRoll(rSource, vTargets, rRoll, bMultiTarget);
@@ -349,14 +355,12 @@ function handleRelease(msgOOB)
 end
 
 function resumeAction(sId, bGo)
-	local tAction = RequestManager.take(_tWaitingActions, sId);
-	if not tAction then
-		return;
-	end
-	if bGo then
-		tAction.fnResume();
-	else
-		tAction.fnCancel();
+	for _,tHeld in ipairs(RequestManager.take(_tWaitingActions, sId) or {}) do
+		if bGo then
+			tHeld.fnResume();
+		else
+			tHeld.fnCancel();
+		end
 	end
 end
 

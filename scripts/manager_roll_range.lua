@@ -26,8 +26,13 @@ function getModeLabel(sMode)
 	return Interface.getString(_tModeLabels[sMode] or "gurps_action_range_off");
 end
 
+-- An opponent's roll never takes a range
+function hasRange(rRoll)
+	return _tModeLabels[rRoll.sGurpsRange] ~= nil and not rRoll.sGurpsContest;
+end
+
 function addTooltip(sText, rRoll)
-	if not _tModeLabels[rRoll.sGurpsRange] then
+	if not RollRangeManager.hasRange(rRoll) then
 		return sText;
 	end
 	local sRange = string.format("%s: %s", Interface.getString("gurps_action_range"), RollRangeManager.getModeLabel(rRoll.sGurpsRange));
@@ -58,7 +63,7 @@ end
 
 -- Returns the one combatant to measure to. A roll at several has no single range.
 function getTarget(rSource, rTarget, rRoll)
-	if not _tModeLabels[rRoll.sGurpsRange] or rRoll.sGurpsContest then
+	if not RollRangeManager.hasRange(rRoll) then
 		return nil;
 	end
 	local rResult;
