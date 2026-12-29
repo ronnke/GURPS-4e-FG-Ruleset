@@ -721,6 +721,7 @@ For a spell such as Hypnotism, unlock the sheet and open its steps. The **Openin
 Select one target, or drop the roll on it, with both tokens on the same map. Chat shows the modifier as `[Range -5]`. It counts before **Cap roll** and the Contest cap. Range works whether or not **Apply Range Penalties** is on, as that option is only for ranged attacks.
 
 - **Several targets.** In a Contest, each opponent's opening roll uses its own distance. Without a Contest, one roll at several targets takes no range modifier.
+- **Maps in metres.** 1 metre counts as 1.0936 yards, so a target 10 metres away gives -11 at -1/Yard with Reach C. The GM can turn on **GURPS: Treat Metres as Yards for Range** under **Options → House Rules** to count it as 10 yards, for -10. The option also applies to ranged attacks and the penalty on the map's distance pointer.
 - **Later Roll steps** measure to the target of the opening roll.
 - **Longer reach.** Use a [`REACH`](#reach) effect for a staff or similar help.
 - **Hotkeys.** A hotkey made from the ability follows the current setting. A hotkey made from a Roll step keeps the setting it was made with, as it does the modifier and cap.

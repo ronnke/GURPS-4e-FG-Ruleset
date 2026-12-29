@@ -1352,6 +1352,52 @@ case("Range reads the distance as -1 for each yard beyond Reach or from the Spee
 	assert(modify(rangeRoll("yard"), foe) == 0 and modify(rangeRoll("table"), foe) == 0)
 end)
 
+case("Treat Metres as Yards for Range changes every range penalty on a metric map and nothing else", function()
+	local pointer, metric
+	OptionsManager.getOption = function() return "on" end
+	OptionsManager.isOption = function(key, value) return key == "METREYARD" and value == (metric and "on" or "off") end
+	-- The penalty of -1/Yard and the table on an ability roll. A ranged attack and the map pointer agree with the table.
+	local function penalties(units, distance, height)
+		pointer = placeFoe(distance, height)
+		Image.getDistanceSuffix = function() return units end
+		mapImage.getDistanceSuffix = Image.getDistanceSuffix
+		local yard, tabled = modify(rangeRoll("yard"), foe), modify(rangeRoll("table"), foe)
+		local attack = {nMod=0, sDesc="Bow"}
+		ActionRanged.applyRangeModifier(hero, foe, attack)
+		assert(attack.nMod == tabled, units .. ": the attack takes " .. attack.nMod)
+		local text = pointer("arrow", 0, distance)
+		assert(text:match(units .. " %((%-?%d+)%)$") == (ActionRanged.getYardsPerUnit(units) and tostring(tabled) or nil), text)
+		return yard, tabled, text
+	end
+	-- units, distance, height, then both penalties with the option off and on
+	for _,row in ipairs({
+		{"m", 1, nil, -2, 0, -1, 0}, {"m", 10, nil, -11, -5, -10, -4}, {"M", 10, nil, -11, -5, -10, -4}, {"m", 6, 44, -49, -9, -45, -8},
+		{"km", 10, nil, -10937, -23, -10000, -22},
+		{"yd", 10, nil, -10, -4, -10, -4}, {"", 10, nil, -10, -4, -10, -4}, {"ft", 10, nil, -4, -2, -4, -2}, {"mi", 1, nil, -1760, -18, -1760, -18},
+		{"nmi", 1, nil, -2026, -19, -2026, -19}, {"ly", 10, nil, 0, 0, 0, 0},
+	}) do
+		local units, distance, height = row[1], row[2], row[3]
+		local shown
+		for i,on in ipairs({false, true, false}) do
+			metric = on
+			local yard, tabled, text = penalties(units, distance, height)
+			local first = on and 6 or 4
+			assert(yard == row[first] and tabled == row[first + 1], string.format("%d %s, %s: %d and %d", distance, units, tostring(on), yard, tabled))
+			text = text:gsub(" %(.*", "")
+			assert(i == 1 or text == shown, "the option changed the distance shown")
+			shown = text
+		end
+	end
+
+	placeFoe(1)
+	Image.getDistanceSuffix, hero["traits.reach"] = function() return "m" end, "1"
+	metric = false
+	assert(modify(rangeRoll("yard"), foe) == -1)
+	metric = true
+	assert(modify(rangeRoll("yard"), foe) == 0, "Reach 1 covers a metre")
+	hero["traits.reach"] = nil
+end)
+
 case("Range leaves relative skill rolls, opposing rolls and disabled rolls alone", function()
 	placeFoe(5)
 	local relative = ActionAbility.getRoll("RELATIVE SKILL", "Traps [IQ+1]", 12)

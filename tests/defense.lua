@@ -715,6 +715,8 @@ do
 		assert(data.tCustom.values=="all|pc|npc" and data.tCustom.baseval=="off" and data.tCustom.default=="off")
 		assert(data.tCustom.labelsres=="option_val_all|option_val_pcs_only|option_val_npcs_only")
 	end
+	-- The GM sets this for everyone, so players must not get a setting of their own.
+	assert(settings.METREYARD.sGroupRes=="option_header_houserule" and not settings.METREYARD.bLocal)
 	assert(standard=="SHRR" and not settings.SHRR and not settings.SHOWATTACKRES)
 	assert(not settings.AUTORAPIDDEF)
 	open(foe,10)

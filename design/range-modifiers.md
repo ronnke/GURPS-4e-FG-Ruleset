@@ -4,11 +4,12 @@ Written against commit `4fe2abb` (v3.20.0). The design below was agreed with Bri
 
 ## How to run this plan
 
-Start Claude Code in the `GURPS-4e-FG-Ruleset` folder and paste one prompt per run. A workflow can't stop to ask a question, so the feature is split into three runs with a review between them.
+Start Claude Code in the `GURPS-4e-FG-Ruleset` folder and paste one prompt per run. A workflow can't stop to ask a question, so the feature is split into runs with a review between them. Runs 1 and 1b are done.
 
 1. `ultracode: carry out Run 1 of design/range-modifiers.md. Create the local branch range-modifiers first and commit there when its gate passes. Don't push.`
-2. `ultracode: carry out Run 2 of design/range-modifiers.md on the range-modifiers branch. Commit when its gate passes. Don't push.`
-3. `ultracode: carry out Run 3 of design/range-modifiers.md on the range-modifiers branch. Commit when its gate passes. Don't push.`
+2. `ultracode: carry out Run 1b of design/range-modifiers.md on the range-modifiers branch. Commit when its gate passes. Don't push.`
+3. `ultracode: carry out Run 2 of design/range-modifiers.md on the range-modifiers branch. Commit when its gate passes. Don't push.`
+4. `ultracode: carry out Run 3 of design/range-modifiers.md on the range-modifiers branch. Commit when its gate passes. Don't push.`
 
 Rules for every run:
 
@@ -55,6 +56,27 @@ Tests run from the repository root with `python tests/run.py`. In a separate wor
 - Reach changes only -1/Yard. The Speed/Range Table uses the full distance, as ranged attacks do.
 - Vehicles have no Reach field, so theirs counts as 0.
 - Distance to the edge of an area spell and Long-Distance Modifiers (B239, B241) are left to the table.
+
+### Metres as yards (house rule)
+
+A new option under **House Rules**, **GURPS: Treat Metres as Yards for Range**, is Off by default. The GM sets it for the campaign. When it is On, 1 metre on the map counts as 1 yard for range penalties, which is the "Game Metric" rounding on B9. When it is Off, metres are converted exactly (1 m = 1.0936 yd), as now.
+
+| Roll on a map in metres | Off | On |
+|---|---|---|
+| -1/Yard, Reach C, target 1 m away | -2 | -1 |
+| -1/Yard, Reach 1, target 1 m away | -1 | None |
+| -1/Yard, Reach C, target 10 m away | -11 | -10 |
+| Speed/Range Table, target 10 m away | -5 | -4 |
+
+It changes every range penalty the ruleset works out from the map, so that they always agree:
+
+- **-1/Yard** and **Speed/Range Table** on ability rolls and Roll steps.
+- Ranged attacks, when **Apply Range Penalties** is on.
+- The penalty shown on the map's distance pointer, when the map shows range modifiers.
+
+It changes nothing else. The pointer still shows the distance in metres, and token sizes, movement and maps in other units stay the same. Reach is still in yards, so with the option on, Reach 1 covers 1 metre.
+
+**Assumed:** kilometres follow the same rule, so 1 km counts as 1,000 yards. Otherwise the same distance would give a different penalty on a map in kilometres.
 
 ### Reach effects
 
@@ -212,6 +234,30 @@ Put the range rules and the shared outcome rules in one small new manager each, 
 **Gate:** full suite passes, no confirmed finding is open, and the specification, architecture, guide and release notes describe what Run 1 delivers.
 
 **Brian checks in Fantasy Grounds:** the layout against the mockup on a skill, a spell, an NPC ability and a standalone Roll, locked and unlocked, then one roll at each setting against a token on a map. Then `Staff; REACH(spell): +2` on a caster, for one spell and one skill, and the same effect built in the Effect Builder. Then `REACH: +2`, checking the Reach tooltip on the sheet and tracker and the circle around the token before and after the effect ends.
+
+---
+
+## Run 1b: metres as yards
+
+**Result:** the house rule works for every range penalty. This run is small and doesn't depend on Runs 2 and 3.
+
+1. **Tests first.** Write failing cases for the table in [Metres as yards](#metres-as-yards-house-rule).
+2. **Option.** Register it beside the other house rules in `data_options_GURPS4e.lua`, for example as `METREYARD`, with its text in `strings_GURPS4e.xml`. It isn't a local option, so players get the GM's choice.
+3. **Conversion.** Change only `ActionRanged.getYardsPerUnit`. Ability rolls, ranged attacks and the map pointer all use it already, so no second conversion is needed. Read the option on each call, so a change applies to the next roll without a reload.
+4. **Review.** One reviewer for rules and callers, and one for simplicity against `AGENTS.md`.
+
+**Tests must cover**
+
+- Metres and kilometres with the option Off and On, for `yard`, `table`, a ranged attack and the map pointer.
+- Yards, feet, miles, nautical miles, no units and light years give the same result either way.
+- Changing the option affects the next roll.
+- Height differences and Reach with the option on.
+
+**Documents:** add the option to the options table and the house rules table in `SOFTWARE_SPECIFICATION.md`, and correct its line that says metres always use the exact conversion. Add a line to the guide, the release notes and the in-app checks.
+
+**Gate:** full suite passes, no confirmed finding is open, and the documents are current.
+
+**Brian checks in Fantasy Grounds:** on a map in metres, switch the option on and off. Check a spell at -1/Yard, a ranged attack and the pointer at 10 metres.
 
 ---
 

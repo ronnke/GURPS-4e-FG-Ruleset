@@ -26,12 +26,13 @@ These differ from the Basic Set on purpose. Do not change them to match the book
 | Token size | The Size Modifier Table gives a longest dimension, and large creatures and vehicles can fill several hexes (B19, B392). No rule turns SM into a hex count. | SM alone gives a square token as wide as the longest dimension, rounded down. A letter after the number gives the longer side of the footprint for that body shape in *Pyramid* #3/77, p. 4, at the low end of its range. [Records and sheets](#records-and-sheets) lists the sizes. |
 | Defenses after stun | A stunned character has −4 to active defenses until their next turn, even if they recover at the end of this one (B364). | The −4 ends with the stun, as soon as the recovery roll succeeds. |
 
-The GM can also turn these on. Both are off by default.
+The GM can also turn these on. All are off by default.
 
 | Option | Effect |
 |---|---|
 | Graded Knockdown | A knockdown roll failed by 1 stuns, by 2 also brings the character to their knees, by 3 also disarms, and by 4 stuns, disarms and knocks prone. Failure by 5 or more still causes unconsciousness. |
 | Fatigue Below 0 FP Costs HP | Each FP lost at 0 FP or below also costs 1 HP, and FP stop at −1×FP. This is the book rule (B426), so the default differs from the book. |
+| Treat Metres as Yards for Range | On a map in metres or kilometres, 1 metre counts as 1 yard and 1 kilometre as 1,000 for the range penalties of ability rolls, ranged attacks and the map's distance pointer. The book's "Game Metric" also rounds a yard to a metre (B9). Off converts exactly, at 1.0936 yards to the metre. Distances shown and other units stay the same. |
 
 ## GURPS mechanics
 
@@ -58,7 +59,7 @@ The GM can also turn these on. Both are off by default.
 
 ### Attacks and defenses (B369–381)
 
-- Attacks roll against the weapon skill with the shared modifiers and effects. Range and target size modifiers apply only when their options are on. Range is measured between the centres of the two tokens. When their heights differ, the range penalty adds a yard for each yard the target is above the attacker, or takes off half a yard for each yard it is below, down to half the distance over the ground (B407). A map in metres or kilometres uses the exact conversion to yards, not the book's rounded one (B9). A map without units is measured in yards. AU, light years and parsecs give no range penalty.
+- Attacks roll against the weapon skill with the shared modifiers and effects. Range and target size modifiers apply only when their options are on. Range is measured between the centres of the two tokens. When their heights differ, the range penalty adds a yard for each yard the target is above the attacker, or takes off half a yard for each yard it is below, down to half the distance over the ground (B407). A map in metres or kilometres uses the exact conversion to yards, unless the GM turns on [Treat Metres as Yards for Range](#house-rules). A map without units is measured in yards. AU, light years and parsecs give no range penalty.
 - A ranged attack scores one hit, plus one for each full multiple of Recoil in the margin of success. Hits cannot exceed the shots fired times the projectiles per shot.
 - Ammunition is spent when the dice are rolled. A blank ammunition field is not tracked.
 - A weapon parry is 3 plus half the skill, rounded down, plus the weapon's modifier. A fixed positive number in the Parry field replaces it.
@@ -280,6 +281,7 @@ The GM sets these for the campaign.
 | Randomize Turn/Initiative order | Off or a choice of dice | Off |
 | Graded Knockdown | Off, On | Off |
 | Fatigue Below 0 FP Costs HP | Off, On | Off |
+| Treat Metres as Yards for Range | Off, On | Off |
 
 The GM and each player set these for themselves.
 

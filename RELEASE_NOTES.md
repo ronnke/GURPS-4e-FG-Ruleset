@@ -132,6 +132,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Control Points (CP) field in the CT for Technical Grappling.
 - House Rule option "GURPS: Fatigue Below 0 FP Costs HP": Off (the default) or On. When On, each FP lost at 0 FP or below also costs 1 HP, and FP stop at -1xFP (B426).
 - Rolls at an effective skill below 3 are not attempts and count as failures (B345). Active defenses, injury rolls and opposing contest rolls can still be made.
+- House Rule option "GURPS: Treat Metres as Yards for Range": Off (the default) or On. When On, 1 metre on the map counts as 1 yard (B9) and 1 kilometre as 1,000 for every range penalty. When Off, metres are converted exactly. At 10 metres the Speed/Range Table gives -5 when Off and -4 when On.
 - House Rule option "GURPS: Target SM on Attacks": Off (the default), Standard or Relative (Melee). Standard adds the target's SM to melee and ranged attack rolls against a target (B19). Relative (Melee) uses the target's SM minus the attacker's for melee attacks, with the bonus capped at +4 (GURPS FAQ 3.4.2.23), and the target's SM for ranged attacks. The modifier shows in the roll as [SM +1].
 
 ### Characters and items

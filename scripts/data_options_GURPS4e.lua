@@ -63,6 +63,7 @@ function registerOptions()
 
 	OptionsManager.registerOptionData({ sKey = "KDGRADED", sGroupRes = "option_header_houserule" });
 	OptionsManager.registerOptionData({ sKey = "FPINJURY", sGroupRes = "option_header_houserule" });
+	OptionsManager.registerOptionData({ sKey = "METREYARD", sGroupRes = "option_header_houserule" });
 
 	OptionsManager.registerOptionData({
 		sKey = "TARGETSM", sGroupRes = "option_header_houserule",

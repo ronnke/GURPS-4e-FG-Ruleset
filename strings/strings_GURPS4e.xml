@@ -29,6 +29,7 @@
 	<string name="option_label_INJROLLKD">GURPS: Automate Knockdown Rolls</string>
 	<string name="option_label_INJROLLSTUN">GURPS: Automate Stun Recovery Rolls</string>
 	<string name="option_label_KDGRADED">GURPS: Graded Knockdown</string>
+	<string name="option_label_METREYARD">GURPS: Treat Metres as Yards for Range</string>
 	<string name="option_label_RNDINIT">GURPS: Randomize Turn/Initiative order</string>
 	<string name="option_label_TARGETSM">GURPS: Target SM on Attacks</string>
 	<string name="option_val_consc_after">After Action</string>

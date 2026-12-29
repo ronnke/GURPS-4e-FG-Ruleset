@@ -22,6 +22,8 @@ local _tYardsPerUnit = {
 	["km"] = 1093.6133,
 	["nmi"] = 2025.37,
 };
+-- With the house rule on, a metre is a yard, as in "Game Metric" (B9)
+local _tGameMetricYardsPerUnit = { ["m"] = 1, ["km"] = 1000 };
 
 function getRangePenalty(nYards)
 	nYards = tonumber(nYards) or 0;
@@ -50,7 +52,8 @@ function getEffectiveRange(nGround, nElevation)
 end
 
 function getYardsPerUnit(sUnits)
-	return _tYardsPerUnit[StringManager.trim(sUnits or ""):lower()];
+	sUnits = StringManager.trim(sUnits or ""):lower();
+	return (OptionsManager.isOption("METREYARD", "on") and _tGameMetricYardsPerUnit[sUnits]) or _tYardsPerUnit[sUnits];
 end
 
 -- Returns the distance in yards, then the effective range
