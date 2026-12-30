@@ -1,7 +1,7 @@
 This unofficial GURPS Ruleset for Fantasy Grounds is developed with the permission of Steve Jackson Games. 
 
 [SIZE=3][B]GURPS 4e Ruleset v3.20.0[/B][/SIZE]
-[I]30th Dec 2026 - Fantasy Grounds Unity only.[/I]
+[I]31st Dec 2026 - Fantasy Grounds Unity only.[/I]
 
 Make a copy of your campaign before you update. The ruleset converts existing campaign data to version 15 when it loads. The GM and players should use the same version.
 
@@ -9,7 +9,7 @@ Make a copy of your campaign before you update. The ruleset converts existing ca
 
 [B]GURPS 4E Core Ruleset - FG Unity [COLOR="#FF0000"](FG Unity only)[/COLOR][/B]
 FG Forge shop [I](FG Unity users only)[/I]: [URL="https://forge.fantasygrounds.com/shop/items/454/view"]FG Forge Shop[/URL]
-[I](Updated: 30th Dec 2026)[/I]
+[I](Updated: 31st Dec 2026)[/I]
 
 [B]GURPS 4E Core Ruleset - FG Classic [COLOR="#FF0000"](FG Classic only. The ruleset for FG Classic is no longer being updated)[/COLOR][/B]
 Download latest release from here: [URL="https://bit.ly/GURPS4ECore"]https://bit.ly/GURPS4ECore[/URL] 
@@ -51,7 +51,7 @@ Click the following link to have your input on future ruleset development/improv
 [SIZE=4][B]Version Information[/B][/SIZE]
 
 [LIST]
-[*][B]GURPS 4e Ruleset v3.20.0[/B] - 30th Dec 2026 (FG Unity Only)
+[*][B]GURPS 4e Ruleset v3.20.0[/B] - 31st Dec 2026 (FG Unity Only)
 - Reworked: Damage application helper in the Combat Tracker.
 - Reworked: Effect system to apply modifiers on dice rolls and bring the ruleset inline with the updated FG effects system.
 - Reworked: Large sections of the codebase to improve performance and maintainability.
