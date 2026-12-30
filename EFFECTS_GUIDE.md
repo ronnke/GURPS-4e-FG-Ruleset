@@ -71,7 +71,7 @@ Name; TAG(filter)(filter): amount; TAG: amount IF condition
 - **`self` requires the same combatant on both sides.** `CHECK(!self): -2` leaves out rolls the bearer makes against themselves. It works on every tag that involves two combatants, so not on `INIT` or `MOVE`.
 - **“A or (B and C)” needs two parts** that do not overlap, such as `DR(skull): 1; DR(torso)(cut): 1`.
 
-**Capitals do not matter** in tags, keywords, names, conditions or values in square brackets. There is one exception, so that notes stay notes. A tag that is not in capitals and has no brackets counts only when a sign, dice, `=`, `x`, `/`, `disabled` or a value in square brackets follows. `def: -4` is a modifier. `Move: 6`, `dr: 4` and `Skill: Karate` are notes.
+**Capitals do not matter** in tags, keywords, names, conditions or values in square brackets. There is one exception, so that notes stay notes. A tag that is not in capitals and has no brackets counts only when a sign, dice, `=`, `x`, `/`, `disabled` or a value in square brackets follows. `def: -4` is a modifier. `Move: 6`, `dr: 4` and `Skill: Karate` are notes. After `Recover:`, an attribute counts instead, alone or with a modifier, a timing or a condition. `recover: ht-1` is a roll, and `Recover: 1 per hour` is a note.
 
 **Mistakes never apply.** A part that cannot be read stays as you typed it. Chat says why when the effect is added, and the Effect Builder shows the same explanation.
 
@@ -391,6 +391,7 @@ The amount is a positive number, dice or a value such as `[IQ/2]`. A total with 
 - Editing, reactivating or removing an effect does not repeat or undo a cost or gain.
 - Deleting an effect by hand, clearing the tracker or replacing it with another posture, cover or maneuver is not expiring.
 - A switched-off effect does nothing, including `on start`, `on end` and `on expire`.
+- **Skip One Use** is the third state of an effect's on/off button in the CT. An effect with `on start` or `on end` parts then misses those parts for one turn, does nothing else in the meantime and switches itself back on. Its duration still runs, and `on expire` still acts. An effect limited per turn or round has the same state once it is used up, so its `on start` and `on end` parts still act.
 - With **Apply Each Once**, these parts stay on the tracker after the bonuses are spent, so `on expire` may never happen. The Effect Builder warns about this. Only a part with [brackets](#choose-which-rolls-count) is spent itself, by the first roll it counts.
 - The bearer pays. A cost inside an effect cast on someone else charges that person, so keep the caster's cost off it.
 - In the CT's **Global Effects** window, an effect belongs to everyone. `on start` and `on end` act on each combatant's own turn, and `on use` charges whoever used the effect. `on add` and `on expire` do nothing there, because the effect has no single bearer.
@@ -448,10 +449,10 @@ An action's **Cost** and **Gain** steps change the same [pools](#pools) without 
 `RECOVER` ends an effect when the bearer makes a success roll. A success removes the whole effect and a failure leaves it on. The bearer then tries again on their next turn.
 
 ```text
-Nauseated; RECOVER: HT-2; SKIPTURN
+Numbing Venom; RECOVER: HT-2; SKIPTURN
 ```
 
-Name the attribute, then any modifier. Use `ST`, `DX`, `IQ`, `HT`, `Will` or `Per`. A condition can follow, as in `RECOVER: HT IF !Prone`. No roll is made while it is false.
+Name the attribute, then any modifier. Use `ST`, `DX`, `IQ`, `HT`, `Will` or `Per`. The modifier can be a [value in square brackets](#sheet-scores-and-formulas), as in `RECOVER: HT-[WILL/5]`. A condition can follow, as in `RECOVER: HT IF !Prone`. No roll is made while it is false.
 
 | Write | When the bearer rolls |
 |---|---|
@@ -466,23 +467,25 @@ Two options decide who rolls, as for the other [injury rolls](#follow-up-setting
 
 | Effect | What happens |
 |---|---|
-| `Nauseated; RECOVER: HT; SKIPTURN` | The bearer loses the turn, then rolls. After a success they act on their next turn. |
-| `Nauseated; RECOVER: HT on start; SKIPTURN` | The tracker stops on the bearer and waits for the roll. On a success they take this turn. On a failure the tracker moves on by itself. |
+| `Numbing Venom; RECOVER: HT; SKIPTURN` | The bearer loses the turn, then rolls. After a success they act on their next turn. |
+| `Numbing Venom; RECOVER: HT on start; SKIPTURN` | The tracker stops on the bearer and waits for the roll. On a success they take this turn. On a failure the tracker moves on by itself. |
 
 With `on start`:
 
 - The tracker waits for a player who has a prompt open or a check waiting. If the GM goes to the next combatant first, or discards the check, the bearer has not recovered and loses the turn. If the player answers a prompt later, a success still ends the effect.
 - If another effect also skips the turn, the bearer is passed over as usual and the roll is made on the way.
 - A bearer who fails one of several such rolls loses the turn, but still makes the others.
+- If the effect's duration runs out as the bearer's turn starts, that turn is lost without a roll.
+- If nobody else can act, failed rolls start one new round at most. The tracker then stays on the bearer, who has lost the turn, until the GM goes to the next combatant.
 
 The Basic Set has stunned characters do nothing and roll at the end of their turn (B364), so the stun buttons use `on end`.
 
 ### Rules for recovery rolls
 
-- **Shared rolls.** Effects with the same name and the same recovery roll share one roll, and a success removes them all. Effects with different names or modifiers have their own.
-- **Bonuses.** `HT(recovery): +1` helps with every recovery roll against HT. To help with one condition, use its name, as in `HT(nauseated): +2` or `IQ(stunned): +6`. Put your own effect names in quotes, as in `HT("Choking"): +2`.
+- **Shared rolls.** Effects with the same name and the same recovery roll share one roll, and a success removes them all, even one that is switched off or whose `IF` is not met. Effects with different names or modifiers have their own. The first part of an effect counts as its name, so start with one. Without a name, chat shows that part instead, and effects that start with the same `RECOVER` part share a roll.
+- **Bonuses.** `HT(recovery): +1` helps with every recovery roll against HT. To help with one condition, use its name, as in `HT(nauseated): +2` or `IQ(stunned): +6`. Put your own effect names in quotes, as in `HT("Choking"): +2`. Such a name counts only on the roll to recover from that effect. To change a roll while the bearer has a condition, use `IF`, as in `CHECK: -2 IF Prone`. For the roll to stay conscious, use `HT(consciousness): +3`.
 - **Who still rolls.** An Unconscious or Mortally Wounded combatant keeps rolling. A Dead or Destroyed one does not.
-- **Private effects.** A roll to recover from a GM-only effect stays with the GM.
+- **Private effects.** A recovery roll stays with the GM if every effect it can end is GM-only. If the tracker waits for the roll, players still see the turn announced, unless the bearer is hidden.
 - **A success removes the effect outright.** That is not expiring, so parts with `on expire` do nothing and an [`AFTER`](#start-a-second-effect-with-after) does not take over. A `RECOVER` after `AFTER` starts working once the effect changes over.
 - **Global Effects and vehicles.** `RECOVER` does nothing in the **Global Effects** window, because the effect has no single bearer, or on a vehicle.
 
@@ -501,7 +504,7 @@ With the second form, write the parts that always apply first. Another `IF:` or 
 
 Use the full condition name, as in `IF: Cover (Heavy)`. Older spellings such as `Cover(Heavy)` and `!Cover(Heavy)` also work, and so do quotes, as in `CUSTOM("Undead")`. Chat and the Effect Builder report a condition they do not know. A part that ends with one never applies. In a separate `IF:` or `IFT:` it counts as false, or as true with `!`.
 
-On `COST`, `GAIN`, `TAKEDMG` and `RECOVER`, the condition is checked at the moment the part would act. Use `IFT` on them only with `on use`, because the other timings have no second combatant. Without a second combatant, a check with `!` counts as true and any other check as false.
+On `COST`, `GAIN`, `TAKEDMG` and `RECOVER`, the condition is checked at the moment the part would act. Use `IFT` on `COST`, `GAIN` and `TAKEDMG` only with `on use`, because the other timings have no second combatant. Do not use it on `RECOVER`, which never has one. Without a second combatant, a check with `!` counts as true and any other check as false.
 
 The **Mental Stun (Will)** button builds this effect.
 
@@ -683,7 +686,7 @@ The GM option **GURPS: Apply Automatic Conditions**, under **Options → Combat*
 | Below one-third HP or FP | `Half Move & Dodge; MOVE: /2 [up]; DEF(dodge): /2 [up]`. Crossing both thresholds gives one effect. |
 | At or below −5×HP or −10×HP | `Dead` or `Destroyed` respectively, each with `SKIPTURN; MOVE: =0; ATK: disabled; DEF: disabled; IMMUNE(stunned)` |
 
-**What Shock, Tipsy and Drunk affect.** They lower DX, IQ, Will and Per rolls, skills, techniques and attacks based on any of these, and NPC Abilities. An attack based on ST or HT takes no penalty. Active defenses, recovery rolls and the opposing roll in a **Resistance** contest take no penalty (B421). Two cases need the modifier box:
+**What Shock, Tipsy and Drunk affect.** They lower DX, IQ, Will and Per rolls, skills, techniques and attacks based on any of these, and NPC Abilities. An attack based on ST or HT takes no penalty. Active defenses and the opposing roll in a **Resistance** contest take no penalty (B421), and neither do recovery rolls. Two cases need the modifier box:
 
 - Add the penalty back yourself for a Fright Check, or when a character resists something without a **Contest** step. The ruleset cannot tell those from other rolls against the same attribute.
 - NPC Abilities do not record an attribute, so all of them take the penalty. Add it back for the few based on HT, such as Running.
@@ -710,7 +713,7 @@ Under **Per User - Settings**, choose a mode separately for death, knockdown, re
 
 **When a player's setting is Off.** A chat message tells the GM and the player which check is waiting. The GM can roll it or discard it. The player rolls the named attribute from the sheet, which settles the check and clears it from the GM's tracker. Nothing appears in the player's own combat tracker.
 
-Death checks are listed first. If the PC dies, their other checks are cleared. A [recovery](#recovery-rolls) check does not wait forever. One from the end of a turn is cleared when that PC's own next turn starts, and one from the start of a turn is cleared when that turn ends. The effect stays, and the PC rolls again as usual. Other checks wait until someone rolls or discards them.
+Death checks are listed first. If the PC dies, their other checks are cleared. A [recovery](#recovery-rolls) check does not wait forever. One from the end of a turn is cleared when that PC's own next turn starts. One from the start of a turn is cleared when that turn ends, or at the PC's next turn if this one was skipped or a failed recovery roll passed it. A new check for the same recovery replaces the old one. The effect stays, and the PC rolls again as usual. Other checks wait until someone rolls or discards them.
 
 An action never waits for the consciousness check, which follows the action as it does with **After Action**.
 
@@ -953,7 +956,7 @@ Test builds also added the effects now in the **GURPS 4e Effects** module to eve
 | `DMGO: 1d-1 burn` | `TAKEDMG: 1d-1 burn on start` |
 | `GAIN: 1 hp on turn` | `GAIN: 1 hp on start` |
 | `Physical Stun`, with no recovery roll | `Physical Stun; RECOVER: HT; SKIPTURN; DEF: -4` |
-| `Mental Stun; RECOVER: Will` | `Mental Stun; RECOVER: Will; SKIPTURN; DEF: -4 IF !Physical Stun`. The recovery roll now comes only from `RECOVER`, so `Mental Stun` alone is a label. |
+| `Mental Stun`, with no recovery roll | `Mental Stun; RECOVER: IQ; SKIPTURN; DEF: -4 IF !Physical Stun`. The recovery roll now comes only from `RECOVER`, so `Mental Stun` alone is a label. |
 | `HT(stun): +2`, `IQ(stun): +6` | `HT(stunned): +2`, `IQ(stunned): +6` |
 | `HEAL`, `@HEAL` | None. These stay as plain text and do nothing. |
 

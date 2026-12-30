@@ -73,6 +73,9 @@ function rollNextQueued(rActor)
 		local rRoll = table.remove(tQueue.tRolls, 1);
 		if isStillDue(rActor, rRoll.sKind, rRoll.sRecovery) then
 			tQueue.nRolledAt = os.time();
+			if rRoll.sRecovery then
+				InjuryRollPendingManager.lapseRecovery(rActor, rRoll.sRecovery);
+			end
 			InjuryRollQueueManager.throw(rActor, rRoll);
 			return;
 		end
@@ -99,6 +102,9 @@ local function throwAsGM(rActor, rRoll)
 end
 
 function throw(rActor, rRoll)
+	if EffectRecoveryManager.isPrivate(rActor, rRoll.sRecovery) then
+		rRoll.sHidden, rRoll.bSecret = "1", true;
+	end
 	rRoll.bSecret = rRoll.bSecret or ActionInjury.isSecret(rActor);
 	local sOwner = (not rRoll.bSecret) and RequestManager.getActiveOwner(rActor) or nil;
 	if not sOwner then
@@ -135,6 +141,16 @@ end
 
 function isThrown(sId)
 	return _tThrown[sId or ""] ~= nil;
+end
+
+-- Whether a recovery roll is still queued or in the air
+function isRolling(rActor, sRecovery)
+	local sCT = ActorManager.getCTNodeName(rActor);
+	local function isMatch(tRoll)
+		return (tRoll.sRecovery or ""):lower() == sRecovery:lower();
+	end
+	return (#RequestManager.matchingKeys(_tQueues[sCT] and _tQueues[sCT].tRolls or {}, isMatch) > 0) or
+			(#RequestManager.matchingKeys(_tThrown, function(t) return t.sActor == sCT and not t.sPendingNode and isMatch(t); end) > 0);
 end
 
 function forgetThrows(sCT, sKind)

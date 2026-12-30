@@ -378,6 +378,7 @@ print("PASS bulk effect clearing and combatant deletion never count as standing 
 
 local stunned = true
 EffectRecoveryManager.hasEffect = function(who, recovery) return who == actor and recovery == "Physical Stun; RECOVER: HT on end" and stunned end
+EffectRecoveryManager.isPrivate = noop
 RequestManager.getActiveOwner = noop
 thrown = {}
 for _ = 1,3 do

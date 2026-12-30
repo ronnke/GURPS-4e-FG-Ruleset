@@ -647,6 +647,7 @@
 	<string name="effect_syntax_error_pool">"%s" is not a pool. Use hp, fp, cp or a resource name in quotes.</string>
 	<string name="effect_syntax_error_quote">A quotation mark is missing.</string>
 	<string name="effect_syntax_error_recover">"%s" is not a roll. Use ST, DX, IQ, HT, Will or Per, with a modifier if there is one, as in RECOVER: HT-2.</string>
+	<string name="effect_syntax_error_recoverfilter">RECOVER takes no brackets before the colon. To change the roll, use its attribute, as in HT(nauseated): +2.</string>
 	<string name="effect_syntax_error_recovertiming">"on %s" does not work with RECOVER. Use on start or on end.</string>
 	<string name="effect_syntax_error_text">"%s" cannot follow the amount. Put filters in brackets before the colon.</string>
 	<string name="effect_syntax_error_then">"%s" cannot follow the pool. Join pools with "then".</string>
@@ -1039,6 +1040,7 @@
 	<string name="effect_builder_warn_noamount">%s has no amount, so it does nothing.</string>
 	<string name="effect_builder_warn_noname">The effect has no name.</string>
 	<string name="effect_builder_warn_noother">%s checks the other party, but only "on use" has one.</string>
+	<string name="effect_builder_warn_noother_recover">%s has no other party to check. Use IF for the one who rolls.</string>
 	<string name="effect_builder_warn_note">%s is only a note. It is not written as a rule.</string>
 	<string name="effect_builder_warn_nouse">%s never happens, because nothing else in this effect changes a roll. Say which rolls count, as in %s(attack).</string>
 	<string name="effect_builder_warn_phrase">"%s" matches only that whole phrase. Put commas between the words to match any of them.</string>

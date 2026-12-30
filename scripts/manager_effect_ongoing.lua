@@ -51,8 +51,28 @@ local function isUsedUp(nodeEffect)
 	return (DB.getValue(nodeEffect, "isactive", 0) == 2) and (_tTurnLimits[EffectVarManager.getEffectVarFromNode(nodeEffect, "sApply", "")] == true);
 end
 
+local function hasTiming(tEffectData, sTiming)
+	for _,tCompData in ipairs(EffectManager.parseEffectComps(tEffectData)) do
+		if EffectQueryManager.isFollowOnCompData(tCompData) then
+			return false;
+		elseif tCompData.sTiming == sTiming then
+			return true;
+		end
+	end
+	return false;
+end
+
+local function getLastTurnTiming(nodeEffect)
+	local tEffectData = EffectIndexManager.getEffectData(nodeEffect);
+	if hasTiming(tEffectData, EffectSyntaxManager.TIMING_END) then
+		return EffectSyntaxManager.TIMING_END;
+	end
+	return hasTiming(tEffectData, EffectSyntaxManager.TIMING_START) and EffectSyntaxManager.TIMING_START or nil;
+end
+
+-- An effect that acts at the start or the end of a turn stays skipped until the last of its parts there is due
 function isTurnSkipped(nodeEffect)
-	return (DB.getValue(nodeEffect, "isactive", 0) == 2) and not isUsedUp(nodeEffect);
+	return (DB.getValue(nodeEffect, "isactive", 0) == 2) and not isUsedUp(nodeEffect) and (getLastTurnTiming(nodeEffect) ~= nil);
 end
 
 function applyTurnEffects(rActor, sTiming)
@@ -61,12 +81,13 @@ function applyTurnEffects(rActor, sTiming)
 	end
 	local tRecoveries = {};
 	for _,nodeEffect in ipairs(getAppliedEffectNodes(rActor)) do
-		local tParts = EffectOngoingManager.getDueParts(rActor, nodeEffect, sTiming);
-		if (#tParts > 0) and EffectOngoingManager.isTurnSkipped(nodeEffect) then
-			DB.setValue(nodeEffect, "isactive", "number", 1);
+		if EffectOngoingManager.isTurnSkipped(nodeEffect) then
+			if getLastTurnTiming(nodeEffect) == sTiming then
+				DB.setValue(nodeEffect, "isactive", "number", 1);
+			end
 		else
 			local tActions = {};
-			for _,tCompData in ipairs(tParts) do
+			for _,tCompData in ipairs(EffectOngoingManager.getDueParts(rActor, nodeEffect, sTiming)) do
 				table.insert((tCompData.type == EffectManagerGURPS4e.TAG_RECOVER) and tRecoveries or tActions, tCompData);
 			end
 			EffectOngoingManager.performAction(buildAction(rActor, nodeEffect, tActions));
@@ -106,11 +127,13 @@ end
 
 local function isEffectAfterRefused(rActor, nodeEffect, tData)
 	local rEffect = { sName = getEffectAfter(nodeEffect), sSource = EffectVarManager.getEffectVarFromNode(nodeEffect, "sSource", "") };
-	if not EffectQueryManagerGURPS4e.isImmuneToEffect(rActor, rEffect, nodeEffect) then
+	local bImmune, nodeImmunity = EffectQueryManagerGURPS4e.isImmuneToEffect(rActor, rEffect, nodeEffect);
+	if not bImmune then
 		return false;
 	end
 	if not (tData and tData.bSkipAnnounce) then
-		EffectNoticeManager.announceStatus(rActor, rEffect.sName, "effect_status_targetimmune", EffectManager.isGMEffect(rActor, nodeEffect));
+		EffectNoticeManager.announceStatus(rActor, rEffect.sName, "effect_status_targetimmune",
+			EffectManager.isGMEffect(rActor, nodeEffect) or EffectManager.isGMEffect(rActor, nodeImmunity));
 	end
 	return true;
 end
@@ -151,15 +174,6 @@ function registerTimings()
 			EffectVarManager.setEffectVarToNode(nodeEffect, "sInitSource", "target");
 		end
 	end;
-end
-
-local function hasTiming(tEffectData, sTiming)
-	for _,tCompData in ipairs(EffectManager.parseEffectComps(tEffectData)) do
-		if tCompData.sTiming == sTiming then
-			return true;
-		end
-	end
-	return false;
 end
 
 -- Most effects have no such part, so their conditions need no check

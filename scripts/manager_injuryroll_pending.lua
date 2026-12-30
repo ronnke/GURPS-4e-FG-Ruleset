@@ -89,6 +89,11 @@ function getPendingNodes(rActor, sKind, sRecovery)
 	return tNodes;
 end
 
+-- A new check can have the path of the one that was rolled
+local function isSameCheck(sKind1, sRecovery1, sKind2, sRecovery2)
+	return (sKind1 == sKind2) and ((sRecovery1 or ""):lower() == (sRecovery2 or ""):lower());
+end
+
 function addPending(rActor, rRoll)
 	local nodeCT = ActorManager.getCTNode(rActor);
 	if not nodeCT or (ActionInjury.isOnePending(rRoll.sKind) and (#InjuryRollPendingManager.getPendingNodes(rActor, rRoll.sKind, rRoll.sRecovery) > 0)) then
@@ -112,6 +117,11 @@ function addPending(rActor, rRoll)
 		DB.setValue(nodePending, "held", "number", 1);
 	end
 	local sPendingNode = DB.getPath(nodePending);
+	-- Dice of the check it replaces now settle this one
+	local tLapsed = _tLapsed[sPendingNode];
+	if tLapsed and isSameCheck(tLapsed.sKind, tLapsed.sRecovery, rRoll.sKind, rRoll.sRecovery) then
+		_tLapsed[sPendingNode] = nil;
+	end
 	WindowManagerGURPS4e.showPendingAction(sPendingNode, DB.getPath(nodeCT), "sub_injuryrolls");
 	local sOwner = not rRoll.bSecret and not bPrivate and not bMalesOnly and RequestManager.getActiveOwner(rActor);
 	if sOwner then
@@ -209,10 +219,6 @@ end
 --
 
 function getPendingRoll(nodePending, bApplyGroinPenalty)
-	local bPrivateResult = nodePending and InjuryRollPendingManager.isPendingPrivate(nodePending);
-	if bPrivateResult and not Session.IsHost then
-		return nil, nil;
-	end
 	local sKind = nodePending and DB.getValue(nodePending, "kind", "") or "";
 	local rActor = ActionInjury.isKind(sKind) and ActorManager.resolveActor(DB.getChild(nodePending, "..."));
 	if not rActor then
@@ -224,7 +230,10 @@ function getPendingRoll(nodePending, bApplyGroinPenalty)
 		nMod = 0;
 	end
 	local rRoll = ActionInjury.getRoll(rActor, sKind, nMod, DB.getValue(nodePending, "location", ""), bChooseGroinPenalty and bApplyGroinPenalty,
-			bPrivateResult, InjuryRollPendingManager.getRecovery(nodePending));
+			InjuryRollPendingManager.isPendingPrivate(nodePending), InjuryRollPendingManager.getRecovery(nodePending));
+	if (rRoll.sHidden == "1") and not Session.IsHost then
+		return nil, nil;
+	end
 	rRoll.sType = ActionInjury.ACTION_TYPE_MANUAL;
 	rRoll.sPendingNode = DB.getPath(nodePending);
 	return rActor, rRoll, bChooseGroinPenalty;
@@ -306,6 +315,7 @@ function answerFromSheet(rActor, rRoll, bAgain)
 	if not Session.IsHost and (not RequestManager.ownsPC(rActor) or CombatManager.isCTHidden(nodeCT)) then
 		return false;
 	end
+	InjuryRollQueueManager.recoverLostRolls();
 	local tPending = InjuryRollPendingManager.getPendingNodes(rActor);
 	table.sort(tPending, function(a, b) return InjuryRollPendingManager.comparePending(b, a); end);
 	for _,nodePending in ipairs(tPending) do
@@ -352,25 +362,24 @@ function findPendingNode(sPath)
 	end
 end
 
-local function findPendingOfKind(sPath, sKind)
+local function findPendingCheck(sPath, sKind, sRecovery)
 	local nodePending = InjuryRollPendingManager.findPendingNode(sPath);
-	return nodePending and DB.getValue(nodePending, "kind", "") == sKind and nodePending or nil;
+	return nodePending and isSameCheck(DB.getValue(nodePending, "kind", ""), InjuryRollPendingManager.getRecovery(nodePending), sKind, sRecovery) and nodePending or nil;
 end
 
-function findRolledCheck(sPath, sKind)
-	local nodePending = findPendingOfKind(sPath, sKind);
+function findRolledCheck(sPath, sKind, sRecovery)
+	local nodePending = findPendingCheck(sPath, sKind, sRecovery);
 	if nodePending then
-		return ActorManager.resolveActor(DB.getChild(nodePending, "...")), InjuryRollPendingManager.isPendingPrivate(nodePending),
-				InjuryRollPendingManager.getRecovery(nodePending);
+		return ActorManager.resolveActor(DB.getChild(nodePending, "...")), InjuryRollPendingManager.isPendingPrivate(nodePending);
 	end
 	local tLapsed = _tLapsed[sPath or ""];
-	if tLapsed and tLapsed.sKind == sKind and not InjuryRollQueueManager.hasTimedOut(tLapsed.nAt) then
-		return ActorManager.resolveActor(tLapsed.sCT), tLapsed.bPrivate, tLapsed.sRecovery;
+	if tLapsed and isSameCheck(tLapsed.sKind, tLapsed.sRecovery, sKind, sRecovery) and not InjuryRollQueueManager.hasTimedOut(tLapsed.nAt) then
+		return ActorManager.resolveActor(tLapsed.sCT), tLapsed.bPrivate;
 	end
 end
 
-function closeRolledCheck(sPath, sKind)
-	local nodePending = findPendingOfKind(sPath, sKind);
+function closeRolledCheck(sPath, sKind, sRecovery)
+	local nodePending = findPendingCheck(sPath, sKind, sRecovery);
 	if nodePending then
 		DB.deleteNode(nodePending);
 	else
@@ -379,7 +388,7 @@ function closeRolledCheck(sPath, sKind)
 end
 
 function resolvePlayerRequest(msg)
-	local rActor, bPrivate = InjuryRollPendingManager.findRolledCheck(msg.sPendingNode, msg.sKind);
+	local rActor, bPrivate = InjuryRollPendingManager.findRolledCheck(msg.sPendingNode, msg.sKind, msg.sRecovery);
 	return rActor and not bPrivate and ActorManager.isPC(rActor) and RequestManager.matchesOwner(rActor, msg.sUser)
 		and ActorManager.getCTNodeName(rActor) == msg.sActor;
 end
@@ -390,6 +399,13 @@ function lapsePending(nodePending)
 		sRecovery = InjuryRollPendingManager.getRecovery(nodePending), bPrivate = InjuryRollPendingManager.isPendingPrivate(nodePending), nAt = os.time(),
 	};
 	DB.deleteNode(nodePending);
+end
+
+-- A new recovery roll takes the place of a check left from an earlier turn
+function lapseRecovery(rActor, sRecovery)
+	for _,nodePending in ipairs(InjuryRollPendingManager.getPendingNodes(rActor, ActionInjury.KIND_RECOVERY, sRecovery)) do
+		InjuryRollPendingManager.lapsePending(nodePending);
+	end
 end
 
 function removePending(nodePending)

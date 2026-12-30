@@ -262,7 +262,6 @@ assert(recovered and #chat==1 and chat[1].msg.dice)
 print("PASS a failed injury summary preserves the original roll and applies recovery")
 
 chat={}
-injury.hasEffect=function() return false end
 injury.isImmune=function() return false end
 InjuryManager.hasAutoConditions=function() return true end
 ActorManagerGURPS4e.getHitPoints=function() return 10 end

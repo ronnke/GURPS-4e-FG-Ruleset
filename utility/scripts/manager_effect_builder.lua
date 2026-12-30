@@ -163,7 +163,7 @@ end
 
 function getTimings(sTag)
 	if sTag == EffectManagerGURPS4e.TAG_RECOVER then
-		return { EffectSyntaxManager.TIMING_START, EffectSyntaxManager.TIMING_END };
+		return EffectSyntaxManager.RECOVERY_TIMINGS;
 	end
 	return {
 		EffectSyntaxManager.TIMING_ADD, EffectSyntaxManager.TIMING_USE, EffectSyntaxManager.TIMING_START,
@@ -188,10 +188,15 @@ function getWhatSuggestions(sTag, nodeBearer)
 end
 
 function addWhat(sTag, sWhat, sNew)
-	if (StringManager.trim(sWhat or "") == "") or (sTag == EffectManagerGURPS4e.TAG_RECOVER) then
+	sWhat = StringManager.trim(sWhat or "");
+	if sTag == EffectManagerGURPS4e.TAG_RECOVER then
+		-- A new attribute keeps the modifier, but nothing left from another tag
+		local sRoll = sNew .. sWhat:gsub("^%a+", "");
+		return EffectSyntaxManager.readPart(sTag .. ": " .. sRoll .. " on " .. EffectSyntaxManager.TIMING_END).sError and sNew or sRoll;
+	elseif sWhat == "" then
 		return sNew;
 	end
-	return string.format((sTag == EffectManagerGURPS4e.TAG_TAKE_DAMAGE) and "%s %s" or "%s then %s", StringManager.trim(sWhat), sNew);
+	return string.format((sTag == EffectManagerGURPS4e.TAG_TAKE_DAMAGE) and "%s %s" or "%s then %s", sWhat, sNew);
 end
 
 function getFlags()
@@ -831,7 +836,7 @@ local function addActionWarnings(tWarnings, tPart, tModel, sApply)
 		end
 	end
 	if not bOnUse and (tPart.sIf == KEYWORD_IFT) then
-		addWarning(tWarnings, "effect_builder_warn_noother", tPart.sTag);
+		addWarning(tWarnings, (tPart.sTag == EffectManagerGURPS4e.TAG_RECOVER) and "effect_builder_warn_noother_recover" or "effect_builder_warn_noother", tPart.sTag);
 	end
 	if (sApply == "single") and not bFiltered then
 		addWarning(tWarnings, "effect_builder_warn_eachonce", tPart.sTag);
@@ -859,7 +864,7 @@ local function addModifierWarnings(tWarnings, tPart, tModel, tTags, bApplied, sA
 	if (tPart.sSelf == SELF_ONLY) and not EffectSyntaxManager.hasOtherCombatant(tPart.sTag) then
 		addWarning(tWarnings, "effect_builder_warn_self", tPart.sTag);
 	end
-	if bApplied and EffectAmountManager.hasBracketScore(sValue) then
+	if bApplied and EffectAmountManager.hasBracketScore(sValue .. (tPart.sWhat or "")) then
 		addWarning(tWarnings, "effect_builder_warn_brackets", tPart.sTag);
 	end
 	local sPhrase = getPhraseFilter(tPart);

@@ -182,7 +182,7 @@ end
 -- Combatant state
 --
 
-function hasEffect(rActor, sName)
+local function hasEffect(rActor, sName)
 	return #EffectManagerGURPS4e.getEffectNodesByName(rActor, sName, true) > 0;
 end
 
@@ -196,7 +196,7 @@ end
 
 local function fall(rActor)
 	if isImmuneToCondition(rActor, ActionInjury.EFFECT_PRONE) or
-			ActionInjury.hasEffect(rActor, ActionInjury.EFFECT_PRONE) or ActionInjury.hasEffect(rActor, ActionInjury.EFFECT_SUPINE) then
+			hasEffect(rActor, ActionInjury.EFFECT_PRONE) or hasEffect(rActor, ActionInjury.EFFECT_SUPINE) then
 		return;
 	end
 	for _,sPosture in ipairs(_tRaisedPostures) do
@@ -260,7 +260,7 @@ local function updateDeathEffect(rActor, sEffect, nLine, nAfter, bCanHave, sMess
 			end
 		end
 	end
-	if (nAfter < nLine) or not bCanHave or ActionInjury.hasEffect(rActor, sEffect) then
+	if (nAfter < nLine) or not bCanHave or hasEffect(rActor, sEffect) then
 		return false;
 	end
 
@@ -396,10 +396,10 @@ function getRoll(rActor, sKind, nMod, sLocation, bMalesOnly, bPrivateResult, sRe
 		rRoll.sDesc = string.format("%s %s", rRoll.sDesc, Interface.getString("injuryroll_note_malesonly"));
 		rRoll.sMalesOnly = "1";
 	end
-	if bPrivateResult then
+	if bPrivateResult or EffectRecoveryManager.isPrivate(rActor, sRecovery) then
 		rRoll.sHidden = "1";
 	end
-	if bPrivateResult or ActionInjury.isSecret(rActor) then
+	if rRoll.sHidden or ActionInjury.isSecret(rActor) then
 		rRoll.bSecret = true;
 	end
 	return rRoll;
@@ -501,7 +501,7 @@ local function kneel(rActor)
 		return;
 	end
 	for _,sPosture in ipairs({ ActionInjury.EFFECT_KNEELING, ActionInjury.EFFECT_SEATED, ActionInjury.EFFECT_CRAWLING, ActionInjury.EFFECT_PRONE, ActionInjury.EFFECT_SUPINE }) do
-		if ActionInjury.hasEffect(rActor, sPosture) then
+		if hasEffect(rActor, sPosture) then
 			return;
 		end
 	end
@@ -687,6 +687,10 @@ function onRoll(rSource, _, rRoll)
 		return;
 	end
 	local sOutcome = getActorOutcome(rSource, ActionInjury.getOutcome(rRoll.sKind, nTotal, nTarget));
+	-- The effect can have become private since the roll was asked for
+	if EffectRecoveryManager.isPrivate(rSource, rRoll.sRecovery) then
+		rRoll.sHidden = "1";
+	end
 	RollPresentationManager.present("injury roll", outputInjuryRoll, rSource, rRoll, sOutcome);
 	ActionsManagerGURPS4e.commitRollUses(rRoll);
 
@@ -708,6 +712,7 @@ function onRoll(rSource, _, rRoll)
 			sTotal = tostring(nTotal), sTarget = tostring(nTarget), sPrivate = bPrivate and "1" or "0",
 			sThrownId = rRoll.sThrownId,
 			sPendingNode = rRoll.sPendingNode,
+			sRecovery = rRoll.sRecovery,
 		}, "");
 	end
 end
@@ -722,12 +727,12 @@ end
 
 function applyOutcome(rActor, sOutcome, sPendingNode, tSummary)
 	local bPending = (sPendingNode or "") ~= "";
-	local bPrivate, sRecovery;
+	local bPrivate;
 	if bPending then
 		if not _tOutcomes[sOutcome or ""] then
 			return;
 		end
-		rActor, bPrivate, sRecovery = InjuryRollPendingManager.findRolledCheck(sPendingNode, _tOutcomes[sOutcome].sKind);
+		rActor, bPrivate = InjuryRollPendingManager.findRolledCheck(sPendingNode, _tOutcomes[sOutcome].sKind, tSummary.sRecovery);
 	end
 	if not ActionInjury.isCombatant(rActor) then
 		return;
@@ -739,8 +744,7 @@ function applyOutcome(rActor, sOutcome, sPendingNode, tSummary)
 	end
 	if bPending then
 		tSummary.bPrivate = tSummary.bPrivate or bPrivate;
-		tSummary.sRecovery = sRecovery;
-		InjuryRollPendingManager.closeRolledCheck(sPendingNode, tOutcome.sKind);
+		InjuryRollPendingManager.closeRolledCheck(sPendingNode, tOutcome.sKind, tSummary.sRecovery);
 	end
 	if tOutcome.sKind == ActionInjury.KIND_CONSCIOUSNESS and
 			(not ConsciousnessManager.isAtZeroOrBelow(rActor) or not ConsciousnessManager.getRollModifier(rActor)) then
@@ -781,7 +785,7 @@ function handleResult(msgOOB)
 	if not Session.IsHost then
 		return;
 	end
-	local tSummary = { nTotal = tonumber(msgOOB.sTotal), nTarget = tonumber(msgOOB.sTarget), bPrivate = msgOOB.sPrivate ~= "0" };
+	local tSummary = { nTotal = tonumber(msgOOB.sTotal), nTarget = tonumber(msgOOB.sTarget), bPrivate = msgOOB.sPrivate ~= "0", sRecovery = msgOOB.sRecovery };
 	local nTotal, nTarget = tSummary.nTotal, tSummary.nTarget;
 	if msgOOB.sDeclined ~= "1" and msgOOB.sCancelled ~= "1" then
 		if not ActionInjury.isKind(msgOOB.sKind) or not isDiceTotal(nTotal) or not nTarget or nTarget % 1 ~= 0 then

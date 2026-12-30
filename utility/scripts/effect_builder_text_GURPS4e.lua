@@ -13,12 +13,8 @@ function setPart(tPart)
 	text_label.setValue(Interface.getString("effect_builder_label_" .. tPart.sKind));
 	text.setValue(tPart.sText);
 	if bFlag then
-		local tFlags = EffectBuilderManager.getFlags();
-		if not StringManager.contains(tFlags, tPart.sText) then
-			table.insert(tFlags, tPart.sText);
-		end
 		local tItems = {};
-		for _,sFlag in ipairs(tFlags) do
+		for _,sFlag in ipairs(EffectBuilderManager.getFlags()) do
 			table.insert(tItems, { sValue = sFlag, sText = EffectBuilderManager.getFlagLabel(sFlag), sTooltip = EffectBuilderManager.getFlagTooltip(sFlag) });
 		end
 		flag.setItems(tItems);

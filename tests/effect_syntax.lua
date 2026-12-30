@@ -445,8 +445,8 @@ case("mistakes apply nothing and keep their text", function()
 		{"ATK(melee)", "noamount"}, {"ATK(melee):", "noamount"}, {"ATK(melee) IF Prone", "noamount"}, {"ATK(melee): +2 torso", "text"}, {"ATK: +2 melee", "text"}, {"DR: 4 torso, cut", "text"}, {"ATK: disabled ranged", "text"}, {"ATK: melee", "amount"}, {"IMMUNE(tox) skull", "text"}, {"IMMUNE: tox", "text"}, {"DR(cut): =5", "amount"}, {"DR: 4/2", "amount"}, {"DR(torso): 4 / 2 IF Prone", "amount"}, {"DMG: 1d/2", "amount"},
 		{"DR(torso (cut)): 1", "nested"}, {"ATK: +1 IF Prone IFT Prone", "condition"},
 		{"COST: 1", "nopool"}, {"COST: 5 Power Stone", "pool"}, {"COST: 5 fp Power", "then"}, {"COST: 5 fp then", "then"}, {"COST(fp): 1", "afteramount"}, {"TAKEDMG(burn): 1d", "afteramount"},
-		{"COST(attack): 1 fp", "needsuse"}, {"COST(attack): 1 fp on start", "needsuse"}, {"COST(death): 1 hp on use", "hurtroll"}, {"COST: 1 fp on turn", "timing"}, {"RECOVER: HT on use", "recovertiming"}, {"RECOVER: Stealth", "recover"}, {"RECOVER: HT*2", "recover"},
-		{"RECOVER: HT-2 fp", "recover"}, {"RECOVER:", "noamount"}, {"IMMUNE(stun)", "filter"}, {"IQ(stun): +6", "filter"}, {"COST: -1 fp", "amount"}, {"COST: x2 fp", "amount"},
+		{"COST(attack): 1 fp", "needsuse"}, {"COST(attack): 1 fp on start", "needsuse"}, {"COST(death): 1 hp on use", "hurtroll"}, {"COST: 1 fp on turn", "timing"}, {"RECOVER: HT on use", "recovertiming"}, {"RECOVER: HT on turn", "recovertiming"}, {"RECOVER: Stealth", "recover"}, {"RECOVER: HT*2", "recover"}, {"RECOVER: HT [+MOS]", "recover"},
+		{"RECOVER: HT-2 fp", "recover"}, {"RECOVER(HT): 1", "recoverfilter"}, {"RECOVER:", "noamount"}, {"IMMUNE(stun)", "filter"}, {"IQ(stun): +6", "filter"}, {"COST: -1 fp", "amount"}, {"COST: x2 fp", "amount"},
 		{"COST:", "noamount"}, {"TAKEDMG: 1d", "notype"}, {"TAKEDMG: 1d silver", "type"}, {"TAKEDMG: burn", "amount"},
 		{"DEF: [ST+2]", "value"}, {"def: [ht/5^]", "value"}, {"MOVE: =[ST/2.5]", "value"}, {"COST: [IQ-10] fp", "value"}, {"TAKEDMG: 1d cut, [HT 5] burn", "value"},
 		{"TAKEDMG: 1d burn silver", "type"}, {"TAKEDMG: 1d cut, 1d", "notype"}, {"TAKEDMG: 1d cut, 1d silver", "type"}, {"TAKEDMG: 1d cut, silver", "type"},
@@ -530,11 +530,17 @@ case("costs, gains and damage read their amount, pools, timing, filters and cond
 	assert(read("TAKEDMG: 1d cut, [IQ] burn").bUnresolved and read("takedmg: 1d-1 burn on start").type == "TAKEDMG")
 	assert(parse("Cost: 5 fp").type ~= "COST")
 	for text,expected in pairs({["RECOVER: HT"]="HT|HT|0|end", ["RECOVER: health - 2 on START"]="HT|HT-2|-2|start", ["recover: willpower+1 on end IF !Prone"]="Will|Will+1|1|end",
-			["Recover: Per"]="Per|Per|0|end"}) do
+			["Recover: Per"]="Per|Per|0|end", ["recover: ht-1 on start"]="HT|HT-1|-1|start", ["RECOVER: HT-0"]="HT|HT|0|end", ["RECOVER: HT-02"]="HT|HT-2|-2|end", ["RECOVER: HT+-3"]="HT|HT-3|-3|end"}) do
 		local comp = read(text)
 		assert(table.concat({comp.sAttribute, comp.sWhat, comp.mod, comp.sTiming}, "|") == expected and comp.type == "RECOVER", text)
 	end
-	assert(parse("Recover: rest a week").type ~= "RECOVER")
+	for _,text in ipairs({"RECOVER: HT-[MOS]", "RECOVER: HT [-MOF]", "RECOVER: HT-[ mos ]", "RECOVER: HT-[ST/5] on start IF Prone"}) do
+		assert(read(text).bUnresolved, text)
+	end
+	for _,note in ipairs({"Recover: rest a week", "Recover: 1 per hour", "Recover: will take a week", "Recover: HT in 3 days"}) do
+		local comp = parse(note)
+		assert(comp.type ~= "RECOVER" and not comp.sError, note .. " -> " .. tostring(comp.sError))
+	end
 end)
 
 case("bracket values are worked out in any case and save the tag in capitals", function()

@@ -204,6 +204,18 @@ do
 	panel.what.setValue("HT-2")
 	panel.timing.setValue("start")
 	assert(rebuild(tPart) == "RECOVER: HT-2 on start", rebuild(tPart))
+	-- Picking an attribute keeps the modifier
+	panel.what_suggestions.setItems({ { sValue = "Will" } })
+	for typed,expected in pairs({["HT-2"] = "Will-2", ["HT −2"] = "Will −2", ["Per + 1"] = "Will + 1", ["-2"] = "Will-2", ["HT-[ST/5]"] = "Will-[ST/5]", ["HT [-MOF]"] = "Will [-MOF]", ["HT"] = "Will", [""] = "Will", ["HT on start"] = "Will", ["hp then fp"] = "Will", ["pi++"] = "Will", ["-1 burn"] = "Will"}) do
+		panel.what.setValue(typed)
+		panel.what_suggestions.setValue("Will")
+		panel.addWhat()
+		assert(panel.what.getValue() == expected and part(rebuild(tPart)).sKind == "modifier", typed .. ": " .. panel.what.getValue())
+	end
+	for value,count in pairs({["HT-2"] = 0, ["HT-[MOS]"] = 0, ["HT-[ST/5]"] = 1}) do
+		panel.what.setValue(value)
+		assert(#builder.getWarnings({ sName = "Test", tParts = { tPart } }, true) == count, value)
+	end
 	panel.tag.setValue("COST")
 	assert(panel.timing.getValue() == "start" and panel.amount.isVisible())
 	print("PASS the modifier editor edits costs, timings, a second filter and a part's own condition, and offers the rounding choices of the selected tag")
@@ -302,7 +314,7 @@ print("PASS every condition and module effect opens and saves unchanged without 
 
 for text,words in pairs({
 	["ATK(mele): +2"] = "does nothing", ["ATK: +2 melee"] = "does nothing", ["IMMUNE: tox"] = "does nothing", ["ATK[melee]: +2"] = "only a note", ["ATT(melee): +2"] = "only a note", ["HEALO: 1 fp"] = "only a note",
-	["DR(torso,cut): 3"] = "DR(torso)(cut)", ["COST: 1 fp on use"] = "never happens", ["COST: 1 fp IFT Prone"] = "only \"on use\"",
+	["DR(torso,cut): 3"] = "DR(torso)(cut)", ["COST: 1 fp on use"] = "never happens", ["COST: 1 fp IFT Prone"] = "only \"on use\"", ["RECOVER: HT IFT Prone"] = "no other party",
 	["ATK: +2 IF Sleepy"] = "not a known condition", ["ATK: +2 IF Sleepy (deep)"] = "has brackets", ["ATK: disabled IF Sleepy"] = "not a known condition",
 	["IF: Sleepy"] = "\"Sleepy\" is not a known condition", ["DEF: [ST+2]"] = "[ST+2] cannot be worked out",
 }) do

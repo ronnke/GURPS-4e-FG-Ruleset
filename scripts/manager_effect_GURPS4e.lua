@@ -210,6 +210,7 @@ function reactivateEffect(rActor, nodeEffect, rEffect)
 	end
 	if Session.IsHost then
 		DB.setValue(nodeEffect, "isactive", "number", 1);
+		EffectManagerGURPS4e.replaceGroupedEffects(rActor, nodeEffect);
 	else
 		EffectManager.notifySetActive(nodeEffect);
 	end
@@ -221,8 +222,9 @@ function onEffectPreAdd(rActor, rEffect)
 			isEffectNoticePrivate(rActor, rEffect), rEffect.sUser);
 		return false;
 	end
-	if EffectQueryManagerGURPS4e.isImmuneToEffect(rActor, rEffect) then
-		announceNotAdded(rActor, rEffect, "effect_status_targetimmune");
+	local bImmune, nodeImmunity = EffectQueryManagerGURPS4e.isImmuneToEffect(rActor, rEffect);
+	if bImmune then
+		announceNotAdded(rActor, rEffect, "effect_status_targetimmune", nodeImmunity);
 		return false;
 	end
 
@@ -471,8 +473,14 @@ local function onEffectCheckApply(tCheckData)
 	if not EffectQueryManager.checkEffectApplyDefault(tCheckData) or not EffectQueryManagerGURPS4e.hasQueriedPart(tCheckData) then
 		return false;
 	end
-	return (tCheckData.sEffectTag ~= TAG_SKIP_TURN) or
-			not EffectRecoveryManager.isTurnUndecided(tCheckData.rActor, tCheckData.tEffectsData[tCheckData.nEffectCheck].node);
+	local nodeEffect = tCheckData.tEffectsData[tCheckData.nEffectCheck].node;
+	-- A match would switch the effect back on too early
+	if EffectOngoingManager.isTurnSkipped(nodeEffect) then
+		return false;
+	end
+	-- Only the turn order waits for a roll. A question asked by a condition has a parent.
+	return (tCheckData.sEffectTag ~= TAG_SKIP_TURN) or (tCheckData.tParent ~= nil) or
+			not EffectRecoveryManager.isTurnUndecided(tCheckData.rActor, nodeEffect);
 end
 
 local function onEffectCheckCompFilter(tCompData, tCheckData)

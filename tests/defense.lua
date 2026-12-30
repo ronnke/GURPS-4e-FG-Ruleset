@@ -2304,6 +2304,7 @@ do
 				local function endTurn()
 					EffectRecoveryManager.onTurnEnd()
 					EffectRecoveryManager.requestRolls(pc,stun)
+					EffectRecoveryManager.onInitChange()
 				end
 				-- Nobody else acts: each check lasts through the PC's own turn.
 				endTurn()
@@ -2327,7 +2328,7 @@ do
 					startTurn()
 					assert(#waiting()==0)
 					return {type=ActionInjury.OOB_MSGTYPE_RESULT,sUser="Pat",sActor=ct.path,sKind="recovery",
-						sTotal="9",sTarget="12",sPrivate="0",sPendingNode=row.path}
+						sTotal="9",sTarget="12",sPrivate="0",sPendingNode=row.path,sRecovery=recoveries.stun}
 				end
 				local late=lapse()
 				late.sUser="Jo"

@@ -470,7 +470,7 @@ dd { margin: 0; line-height: 1.36; }
 <h3>Follow one effect with another</h3>
 <p>Parts after <code>AFTER</code> wait until the first effect runs out, then take its place. A guard caught by total surprise freezes for 1d seconds, then stays mentally stunned until an IQ roll succeeds.</p>
 <div class="ex">
-<div class="top"><code class="fx">Total Surprise; SKIPTURN; DEF: -4; AFTER; Mental Stun; RECOVER: IQ; SKIPTURN; DEF: -4</code><span class="ref">B393</span></div>
+<div class="top"><code class="fx">Total Surprise; SKIPTURN; DEF: -4 IF !Physical Stun; AFTER; Mental Stun; RECOVER: IQ; SKIPTURN; DEF: -4 IF !Physical Stun</code><span class="ref">B393</span></div>
 <dl><div><dt>Put it on</dt><dd>The surprised guard</dd></div><div><dt>Timing</dt><dd>The number rolled on 1d, in seconds</dd></div><div><dt>Result</dt><dd>The guard loses their turns and defends at −4. When the time is up, the effect becomes Mental Stun, with an IQ roll to recover at the end of each turn (page 8).</dd></div></dl>
 </div>
 <p>To give the second effect its own time, add a number of seconds, as in <code>AFTER: 10</code>.</p>

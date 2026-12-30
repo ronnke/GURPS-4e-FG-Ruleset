@@ -70,13 +70,16 @@ DB = {
 		fire("onChildAdded", parent, parent, child)
 		return child
 	end,
+	-- As in Fantasy Grounds, one whole path can stand for the node and the path
 	getValue = function(node, path, ...)
+		if path and luaType(path) ~= "string" then return DB.getValue(node, "", path) end
 		local field = find(node, path)
 		if not field or not field.type then return ... end
 		if field.type == "windowreference" then return field.value, field.record end
 		return field.value
 	end,
 	setValue = function(node, path, kind, value, record)
+		if value == nil then path, kind, value = "", path, kind end
 		assert(defaults[kind] and luaType(value) == luaType(defaults[kind]), "wrong " .. kind .. " value for " .. path)
 		local field = find(node, path, true)
 		assert(not field.type or field.type == kind, field.path .. " is already a " .. tostring(field.type))
@@ -2344,10 +2347,13 @@ end)
 --
 
 local PHYSICAL, MENTAL = "Physical Stun; RECOVER: HT on end; SKIPTURN; DEF: -4", "Mental Stun; RECOVER: IQ on end; SKIPTURN; DEF: -4 IF !Physical Stun"
+local WAITS = "Nauseated; RECOVER: HT on start; SKIPTURN"
 
 Input = {isControlPressed = function() return false end}
 
--- Collects the automatic rolls. Calling roll(total) gives the first of them its 3d6 total.
+local function checks(node) return InjuryRollPendingManager.getPendingNodes(ActorManager.resolveActor(node), ActionInjury.KIND_RECOVERY) end
+
+-- Collects the dice. Calling roll(total) gives the first of them its 3d6 total.
 local function newRecovery(mode)
 	local archer, orc, troll, npc = newTracker()
 	fill(orc, {["attributes.intelligence"]=10, ["attributes.will"]=10})
@@ -2361,7 +2367,23 @@ local function newRecovery(mode)
 		ActionInjury.onRoll(v.actor, nil, v.roll)
 		return v.roll
 	end
-	return {archer=archer, orc=orc, troll=troll, npc=npc, actor=ActorManager.resolveActor(orc), thrown=thrown, roll=roll}
+	-- The GM rolls the first waiting check of a combatant
+	local function settle(node, total)
+		InjuryRollPendingManager.performPendingRoll(checks(node)[1])
+		return roll(total)
+	end
+	return {archer=archer, orc=orc, troll=troll, npc=npc, actor=ActorManager.resolveActor(orc), thrown=thrown, roll=roll, settle=settle}
+end
+-- The same with the character of Pat, who has this choice for recovery rolls
+local function newHero(choice)
+	local r = newRecovery("prompt")
+	r.hero, r.pc = add("charsheet", {name="Hero", ["attributes.health"]=10, ["attributes.intelligence"]=10, ["attributes.will"]=10,
+		["attributes.hitpoints"]=10, ["attributes.fatiguepoints"]=10, ["attributes.basicspeed"]="6.5", ["attributes.basicmove"]="5"})
+	User = {getActiveUsers=function() return {"Pat"} end, getActiveIdentities=function() return {DB.getName(r.pc)} end}
+	ActorManager.getOwner = function(actor) return ActorManager.isPC(actor) and "Pat" or "" end
+	ActorManager.isOwner = function(actor) return Session.IsHost or ActorManager.isPC(actor) end
+	ActionInjury.handleUserChoices({user="Pat", [ActionInjury.OPTION_AUTOMATE_RECOVERY]=choice})
+	return r
 end
 local function names(node)
 	local list = {}
@@ -2377,6 +2399,10 @@ local function passTurn(r, total)
 	CombatManager.requestActivation(r.archer)
 	CombatManager.nextActor()
 	if total then return r.roll(total) end
+end
+local function endTurn(node)
+	CombatManager.requestActivation(node)
+	CombatManager.nextActor()
 end
 
 case("a recovery roll at the start of the turn decides whether the combatant acts", function()
@@ -2495,7 +2521,7 @@ end)
 
 case("effects with the same name and recovery share a roll, and others have their own", function()
 	local r = newRecovery()
-	for _,label in ipairs({"Nauseated; RECOVER: HT", "nauseated; RECOVER: HT on end; DEF: -1", "Nauseated; RECOVER: HT-2", "Choking; RECOVER: HT"}) do
+	for _,label in ipairs({"Nauseated; RECOVER: HT", "nauseated; RECOVER: HT on end; DEF: -1", "Nauseated; RECOVER: HT-2", "Nauseated; RECOVER: HT-2; DEF: -1", "Choking; RECOVER: HT"}) do
 		addEffect(r.orc, {sName=label})
 	end
 	CombatManager.requestActivation(r.orc)
@@ -2506,7 +2532,7 @@ case("effects with the same name and recovery share a roll, and others have thei
 		table.insert(targets, EffectRecoveryManager.getName(roll.sRecovery) .. roll.nMod)
 	end
 	assert(#r.thrown == 0 and table.concat(targets, " ") == "Nauseated0 Nauseated-2 Choking0", table.concat(targets, " "))
-	assert(names(r.orc) == "Choking, Nauseated", names(r.orc))
+	assert(names(r.orc) == "Choking, Nauseated, Nauseated", names(r.orc))
 	assert(DB.getValue(effects(r.orc, "Nauseated")[1], "label") == "Nauseated; RECOVER: HT-2")
 end)
 
@@ -2535,11 +2561,11 @@ end)
 
 case("bonuses to recovery rolls follow the attribute, the condition and the name of the effect", function()
 	for _,row in ipairs({
-		-- the bonus, then the modifier to recover from Physical Stun, Mental Stun, Nauseated and Choking
-		{"HT(recovery): +1", 1, 0, 1, 1}, {"HT(stunned): +2", 2, 0, 0, 0}, {"IQ(stunned): +6", 0, 6, 0, 0}, {"IQ(mental stun): +3", 0, 3, 0, 0},
-		{"HT(nauseated): +2", 0, 0, 2, 0}, {'HT("Choking"): +4', 0, 0, 0, 4}, {"HT: +1", 1, 0, 1, 1}, {"HT(knockdown): +5", 0, 0, 0, 0},
+		-- the bonus, then the modifier to recover from Physical Stun, Mental Stun, Nauseated, Choking and Gas
+		{"HT(recovery): +1", 1, 0, 1, 1, 1}, {"HT(stunned): +2", 2, 0, 0, 0, 0}, {"IQ(stunned): +6", 0, 6, 0, 0, 0}, {"IQ(mental stun): +3", 0, 3, 0, 0, 0},
+		{"HT(nauseated): +2", 0, 0, 2, 0, 2}, {'HT("Choking"): +4', 0, 0, 0, 4, 0}, {"HT: +1", 1, 0, 1, 1, 1}, {"HT(knockdown): +5", 0, 0, 0, 0, 0},
 	}) do
-		for i,label in ipairs({PHYSICAL, MENTAL, "Nauseated; RECOVER: HT", "Choking; RECOVER: HT"}) do
+		for i,label in ipairs({PHYSICAL, MENTAL, "Nauseated; RECOVER: HT", "Choking; RECOVER: HT", "Gas; Nauseated; RECOVER: HT"}) do
 			local r = newRecovery()
 			addEffect(r.orc, {sName="Bonus; " .. row[1]})
 			addEffect(r.orc, {sName=label})
@@ -2568,12 +2594,536 @@ case("only an effect that the GM keeps to themselves hides its recovery roll", f
 	end
 end)
 
-case("a Global Effect asks no one to recover", function()
+case("a Global Effect asks no one to recover and holds no turn", function()
+	local r = newRecovery("prompt")
+	fill(DB.createChild(DB.createNode(CombatManager.CT_EFFECT_PARENT)), {label="Gas; RECOVER: HT on start; IF: Prone; SKIPTURN", isactive=1})
+	addEffect(r.orc, {sName="Prone"})
+	addEffect(r.troll, {sName="Gas; RECOVER: HT on start IF Wounded"})
+	passTurn(r)
+	assertActive(r.troll, "the orc is prone")
+	assert(#checks(r.troll) == 0, "a check waits")
+end)
+
+case("a failed check passes the turn when something else skips the bearer by now, without using that up", function()
+	local r = newRecovery("prompt")
+	addEffect(r.orc, {sName=WAITS})
+	passTurn(r)
+	assertActive(r.orc, "the check waits")
+	addEffect(r.orc, {sName="Unconscious; SKIPTURN"})
+	r.settle(r.orc, 11)
+	assertActive(r.troll, "the check failed")
+
+	r = newRecovery("prompt")
+	addEffect(r.orc, {sName="Dizzy; RECOVER: HT on start; ATK: -2"})
+	passTurn(r)
+	addEffect(r.orc, {sName="Lose a turn; SKIPTURN", sApply="action"})
+	r.settle(r.orc, 11)
+	assert(names(r.orc) == "Dizzy, Lose a turn", names(r.orc))
+	assertActive(r.orc, "the check that failed held no turn")
+end)
+
+case("a failed roll that costs the turn uses up its own effect", function()
+	for apply,left in pairs({action="", roll="", single="Nauseated; RECOVER: HT on start"}) do
+		local r = newRecovery()
+		addEffect(r.orc, {sName=WAITS, sApply=apply})
+		passTurn(r, 11)
+		assertActive(r.troll, apply .. ": the roll failed")
+		assert((effects(r.orc)[1] and DB.getValue(effects(r.orc)[1], "label") or "") == left, apply)
+	end
+end)
+
+case("a late failure passes no turn that it was not made for", function()
+	-- The next round's roll is queued
 	local r = newRecovery()
-	fill(DB.createChild(DB.createNode(CombatManager.CT_EFFECT_PARENT)), {label="Gas; RECOVER: HT on start; ATK: -1", isactive=1})
+	DB.deleteNode(r.archer)
+	addEffect(r.orc, {sName=WAITS})
+	CombatManager.nextRound(1)
+	CombatManager.nextRound(1)
+	r.roll(11)
+	r.roll(10)
+	assert(names(r.orc) == "")
+	assertActive(r.orc, "this turn's roll succeeded")
+
+	-- The dice of this turn's roll are in the air
+	r = newRecovery()
+	addEffect(r.orc, {sName=WAITS})
+	passTurn(r)
+	local closed = table.remove(r.thrown)
+	ActionInjury.cancelRoll(closed.actor, closed.roll)
+	InjuryRollPendingManager.performPendingRoll(checks(r.orc)[1])
+	passTurn(r)
+	assert(#r.thrown == 2)
+	r.roll(11)
+	assertActive(r.orc, "this turn's roll is open")
+
+	-- Someone else acts
+	r = newRecovery("prompt")
+	addEffect(r.orc, {sName=WAITS})
 	passTurn(r)
 	CombatManager.nextActor()
-	assert(#r.thrown == 0)
+	options[ActionInjury.OPTION_AUTOMATE_RECOVERY] = "off"
+	r.settle(r.orc, 11)
+	assertActive(r.troll, "the troll's turn")
+
+	-- The roll was for the end of the turn
+	r = newRecovery("prompt")
+	addEffect(r.orc, {sName="Nauseated; RECOVER: HT; SKIPTURN"})
+	passTurn(r)
+	CombatManager.requestActivation(r.orc)
+	r.settle(r.orc, 11)
+	assertActive(r.orc, "the GM gave the orc a turn")
+end)
+
+case("a failed roll of the last combatant in the order starts the next round", function()
+	local r = newRecovery("prompt")
+	addEffect(r.troll, {sName=WAITS})
+	endTurn(r.orc)
+	assertActive(r.troll, "the check waits")
+	local round = DB.getValue(CombatManager.CT_ROUND, 0)
+	r.settle(r.troll, 11)
+	assertActive(r.archer, "the check failed")
+	assert(DB.getValue(CombatManager.CT_ROUND, 0) == round + 1)
+end)
+
+case("SKIPTURN takes the last turn of a duration that counts down at the start of the turn", function()
+	for _,mode in ipairs({"on", "prompt"}) do
+		for _,label in ipairs({"Nauseated; SKIPTURN", "Nauseated; RECOVER: HT; SKIPTURN", WAITS}) do
+			local r = newRecovery(mode)
+			addEffect(r.orc, {sName=label, nDuration=1, sExpiration="", sInitSource="target"})
+			passTurn(r)
+			assertActive(r.troll, mode .. ", " .. label)
+			assert(names(r.orc) == "" and #r.thrown == 0 and #checks(r.orc) == 0, mode .. ", " .. label)
+		end
+	end
+	for why,fields in pairs({["two turns left"]={nDuration=2, sInitSource="target"}, ["counts down on another's turn"]={nDuration=1, sInitSource="source"}}) do
+		local r = newRecovery("prompt")
+		fields.sName, fields.sExpiration, fields.sSource = WAITS, "", DB.getPath(r.troll)
+		addEffect(r.orc, fields)
+		passTurn(r)
+		assertActive(r.orc, why)
+		assert(#checks(r.orc) == 1, why)
+	end
+end)
+
+case("an effect that runs out at the end of the turn asks for no roll", function()
+	local r = newRecovery()
+	addEffect(r.orc, {sName="Poison; RECOVER: HT; ST: -4; AFTER: 10 end; Weak; ST: -2", nDuration=1, sExpiration="end", sInitSource="target"})
+	endTurn(r.orc)
+	assert(names(r.orc) == "Weak" and #r.thrown == 0, names(r.orc) .. ", " .. #r.thrown .. " rolls")
+
+	-- Another one deals damage as it runs out
+	r = newRecovery()
+	Input.isShiftPressed = Input.isControlPressed
+	addEffect(r.orc, {sName="Bomb; TAKEDMG: 1d burn on expire", nDuration=1, sExpiration="end", sInitSource="target"})
+	addEffect(r.orc, {sName="Poison; RECOVER: HT", nDuration=1, sExpiration="end", sInitSource="target"})
+	endTurn(r.orc)
+	assert(names(r.orc) == "" and #r.thrown == 0, names(r.orc) .. ", " .. #r.thrown .. " rolls")
+end)
+
+case("dice count for the check that they were thrown for, also when a new check has its place", function()
+	local r = newHero("off")
+	addEffect(r.hero, {sName="Choking; RECOVER: HT on start; ATK: -4"})
+	addEffect(r.hero, {sName="Nauseated; RECOVER: HT-4; DEF: -1"})
+	passTurn(r)
+	assertActive(r.hero, "the first turn")
+	InjuryRollPendingManager.performPendingRoll(checks(r.hero)[1])
+	CombatManager.nextActor()
+	r.roll(10)
+	assert(names(r.hero) == "Nauseated" and #checks(r.hero) == 1, names(r.hero) .. ", " .. #checks(r.hero) .. " checks")
+end)
+
+case("a bearer whose failed check passes the turn still makes the others", function()
+	local r = newHero("off")
+	addEffect(r.hero, {sName=WAITS})
+	addEffect(r.hero, {sName="Choking; RECOVER: HT on start; SKIPTURN"})
+	passTurn(r)
+	assert(#checks(r.hero) == 2)
+	r.settle(r.hero, 11)
+	assert(CombatManager.getActiveCT() ~= r.hero, "the failure did not pass the turn")
+	assert(#checks(r.hero) == 1, "the second check is gone")
+end)
+
+case("the last of two failures passes the turn after a reload", function()
+	local r = newRecovery("prompt")
+	addEffect(r.orc, {sName="Nauseated; RECOVER: HT on start; RECOVER: IQ on start; SKIPTURN"})
+	passTurn(r)
+	r.settle(r.orc, 11)
+	assertActive(r.orc, "one check is left")
+	EffectRecoveryManager.onTurnEnd() -- Empties the lists in memory, as a reload does
+	r.settle(r.orc, 11)
+	assertActive(r.troll, "both checks failed")
+end)
+
+case("a new roll takes the place of a check left from the turn before", function()
+	local function cancel(r)
+		local v = table.remove(r.thrown, 1)
+		ActionInjury.cancelRoll(v.actor, v.roll)
+	end
+	local r = newRecovery()
+	addEffect(r.orc, {sName=WAITS})
+	passTurn(r)
+	cancel(r)
+	assert(#checks(r.orc) == 1)
+	passTurn(r)
+	assert(#r.thrown == 1 and #checks(r.orc) == 0, #r.thrown .. " rolls and " .. #checks(r.orc) .. " checks")
+	passTurn(r)
+	cancel(r)
+	assert(#r.thrown == 1 and #checks(r.orc) == 0, "cancelled while the next roll waited")
+	r.roll(11)
+	assertActive(r.troll, "this turn's roll failed")
+
+	-- The new check has the privacy that its effect has now
+	r = newRecovery("prompt")
+	fill(r.orc, {friendfoe="friend"})
+	local effect = addEffect(r.orc, {sName="Nauseated; RECOVER: HT"})
+	for _,hidden in ipairs({1, 0}) do
+		DB.setValue(effect, "isgmonly", "number", hidden)
+		endTurn(r.orc)
+		assert(#checks(r.orc) == 1 and DB.getValue(checks(r.orc)[1], "privatechat") == hidden)
+	end
+
+	-- An automatic roll of another kind leaves it
+	options[ActionInjury.OPTION_AUTOMATE_KNOCKDOWN] = "on"
+	ActionInjury.request(r.actor, ActionInjury.KIND_KNOCKDOWN, 0)
+	InjuryRollQueueManager.startQueue(r.actor)
+	assert(#r.thrown == 1 and #checks(r.orc) == 1, "the knockdown roll cleared the check")
+end)
+
+case("a check counts one result, also after it took the place of an unanswered one", function()
+	local r = newRecovery("prompt")
+	addEffect(r.orc, {sName=WAITS})
+	passTurn(r)
+	passTurn(r)
+	local check = checks(r.orc)[1]
+	InjuryRollPendingManager.performPendingRoll(check)
+	InjuryRollPendingManager.performPendingRoll(check)
+	r.roll(11)
+	r.roll(10)
+	assert(names(r.orc) == "Nauseated", "the second roll counted")
+end)
+
+case("the GM can roll for a player whose dice never came", function()
+	local r = newHero("on")
+	addEffect(r.hero, {sName=WAITS})
+	passTurn(r)
+	assertActive(r.hero, "the player rolls")
+	local now = os.time()
+	os.time = function() return now + 31 end
+	assert(InjuryRollPendingManager.answerFromSheet(ActorManager.resolveActor(r.hero), {sKind="ATTRIBUTE", sTargetDesc="HT"}), "no check took the roll")
+end)
+
+case("a check held for the GM lapses with the privacy of its effect, and Reset Combat starts afresh", function()
+	for _,row in ipairs({{0, 0}, {0, 1}, {1, 0}}) do
+		local r = newHero("off")
+		local effect = addEffect(r.hero, {sName=WAITS})
+		DB.setValue(effect, "isgmonly", "number", row[1])
+		passTurn(r)
+		assert(#checks(r.hero) == 1)
+		DB.setValue(effect, "isgmonly", "number", row[2])
+		local told = {}
+		RollPresentationManager.present = function(_, fn, _, _, private)
+			if fn == ActionInjury.announceLapsed then table.insert(told, private) end
+		end
+		CombatManager.nextActor()
+		assert(#checks(r.hero) == 0 and #told == 1 and told[1] == (row[1] + row[2] > 0))
+	end
+	-- It lapses at the next turn, also when the option leaves out its bearer by then
+	local r = newHero("off")
+	addEffect(r.hero, {sName="Nauseated; RECOVER: HT; ATK: -2"})
+	endTurn(r.hero)
+	assert(#checks(r.hero) == 1)
+	options[ActionInjury.OPTION_SCOPE] = "npc"
+	passTurn(r)
+	options[ActionInjury.OPTION_SCOPE] = ActionInjury.SCOPE_ALL
+	assertActive(r.hero, "the next turn")
+	assert(#checks(r.hero) == 0)
+
+	endTurn(r.hero)
+	assert(#checks(r.hero) == 1)
+	DB.deleteNode(r.archer)
+	CombatManager.resetInit()
+	CombatManager.nextActor()
+	assertActive(r.hero, "the first turn")
+	assert(#checks(r.hero) == 0, "the check outlived the combat")
+end)
+
+case("a check goes when its effect is edited, renamed or switched off", function()
+	for _,change in ipairs({{"label", "string", "Nauseated; RECOVER: HT-2 on start; SKIPTURN"}, {"label", "string", "Sick; RECOVER: HT on start; SKIPTURN"}, {"isactive", "number", 0}}) do
+		local r = newRecovery("prompt")
+		local effect = addEffect(r.orc, {sName=WAITS})
+		passTurn(r)
+		assert(#checks(r.orc) == 1)
+		DB.setValue(effect, unpack(change))
+		assert(#checks(r.orc) == 0, tostring(change[3]))
+	end
+end)
+
+case("an effect removed while the dice roll gets no summary", function()
+	local r = newRecovery()
+	addEffect(r.orc, {sName="Nauseated; RECOVER: HT"})
+	endTurn(r.orc)
+	DB.deleteNode(effects(r.orc)[1])
+	local shown = {}
+	RollPresentationManager.present = function(what) table.insert(shown, what) end
+	r.roll(10)
+	assert(table.concat(shown, " ") == "injury roll", table.concat(shown, " "))
+end)
+
+case("a combatant dead by injury is passed over and asked for nothing, without a Dead effect", function()
+	InjuryManager.hasAutoConditions = function() return false end
+	for _,mode in ipairs({"on", "prompt"}) do
+		local r = newRecovery(mode)
+		addEffect(r.orc, {sName=WAITS})
+		addEffect(r.orc, {sName="Dizzy; RECOVER: HT"})
+		fill(r.orc, {injury=60})
+		assert(names(r.orc) == "Dizzy, Nauseated" and ActionInjury.isDead(r.actor))
+		passTurn(r)
+		assertActive(r.troll, mode)
+		assert(#r.thrown == 0 and #checks(r.orc) == 0, mode)
+	end
+	local r = newRecovery("prompt")
+	addEffect(r.orc, {sName="Dizzy; RECOVER: HT"})
+	endTurn(r.orc)
+	fill(r.orc, {injury=60})
+	passTurn(r)
+	assert(#checks(r.orc) == 0, "a check still waits")
+end)
+
+case("only a RECOVER that is active now is rolled for, and a success neither expires the effect nor starts AFTER", function()
+	local r = newRecovery()
+	addEffect(r.orc, {sName="Nauseated; RECOVER: HT; COST: 1 fp on expire; AFTER: 10; Dizzy; ATK: -1", nDuration=5, sExpiration="end"})
+	addEffect(r.orc, {sName="Nauseated; ATK: -1; AFTER: 10; Nauseated; RECOVER: HT", nDuration=5, sExpiration="end"})
+	local choking = addEffect(r.orc, {sName="Choking; RECOVER: HT"})
+	endTurn(r.orc)
+	fill(choking, {isactive=0})
+	r.roll(10)
+	assert(#r.thrown == 0, "rolled for an effect that was switched off")
+	assert(names(r.orc) == "Choking, Nauseated" and DB.getValue(effects(r.orc, "Nauseated")[1], "label"):find("ATK: -1", 1, true), names(r.orc))
+end)
+
+case("a knockout ends stun when a switched-off Unconscious comes back", function()
+	local r = newRecovery()
+	EffectManagerGURPS4e.addAutoCondition(r.actor, "Unconscious", nil, true)
+	fill(effects(r.orc)[1], {isactive=0})
+	addEffect(r.orc, {sName=PHYSICAL})
+	ActionInjury.applyOutcome(r.actor, "knockdown_unconscious", nil, {nTotal=18, nTarget=10})
+	assert(not names(r.orc):find("Stun"), names(r.orc))
+end)
+
+case("a GM-only Unconscious refuses stun without telling the players", function()
+	for _,hidden in ipairs({0, 1}) do
+		local r = newRecovery("off")
+		fill(r.orc, {tokenvis=1})
+		local condition = EffectManagerGURPS4e.getConditionEffect("Unconscious")
+		condition.nGMOnly = hidden
+		addEffect(r.orc, condition)
+		local notices = {}
+		EffectNoticeManager.announceStatus = function(_, _, _, private) table.insert(notices, private) end
+		EffectManager.addEffectByTable(r.actor, {sName=MENTAL})
+		assert(names(r.orc) == "Unconscious" and #notices == 1 and notices[1] == (hidden == 1), names(r.orc) .. ", " .. #notices .. " notices")
+		local daze = addEffect(r.orc, {sName="Daze; AFTER: 10; Mental Stun; SKIPTURN", nDuration=1, sExpiration="end"})
+		EffectManager.expireEffectByNode(r.actor, daze)
+		assert(#notices == 2 and notices[2] == (hidden == 1), "after Daze")
+	end
+end)
+
+case("a check stays with the GM once its effect is GM-only, and a roll that ends a public effect is public", function()
+	local r = newRecovery("prompt")
+	fill(r.orc, {friendfoe="friend"})
+	local effect = addEffect(r.orc, {sName="Nauseated; RECOVER: HT"})
+	endTurn(r.orc)
+	DB.setValue(effect, "isgmonly", "number", 1)
+	InjuryRollPendingManager.performPendingRoll(checks(r.orc)[1])
+	assert(r.thrown[1].roll.bSecret, "the dice are public")
+	assert(r.roll(10).sHidden == "1", "the result is public")
+
+	r = newRecovery()
+	fill(r.orc, {friendfoe="friend"})
+	effect = addEffect(r.orc, {sName="Nauseated; RECOVER: HT"})
+	endTurn(r.orc)
+	DB.setValue(effect, "isgmonly", "number", 1)
+	assert(r.roll(10).sHidden == "1", "the result of dice in the air is public")
+
+	r = newRecovery()
+	fill(r.orc, {friendfoe="friend"})
+	DB.setValue(addEffect(r.orc, {sName="Nauseated; RECOVER: HT; ATK: -2"}), "isgmonly", "number", 1)
+	DB.setValue(addEffect(r.orc, {sName="Nauseated; RECOVER: HT; DEF: -1"}), "isactive", "number", 0)
+	endTurn(r.orc)
+	assert(not r.thrown[1].roll.bSecret, "the switched-off effect is public")
+	r.roll(10)
+	assert(names(r.orc) == "")
+
+	r = newRecovery()
+	fill(r.orc, {friendfoe="friend"})
+	addEffect(r.orc, {sName="Choking; RECOVER: HT"})
+	effect = addEffect(r.orc, {sName="Nauseated; RECOVER: HT"})
+	endTurn(r.orc)
+	DB.setValue(effect, "isgmonly", "number", 1)
+	r.roll(11)
+	assert(r.thrown[1].roll.bSecret, "the dice that waited in the queue are public")
+end)
+
+case("a condition that asks for SKIPTURN does not wait for a roll", function()
+	local r = newRecovery()
+	addEffect(r.orc, {sName=WAITS})
+	addEffect(r.orc, {sName="Open; IF: CUSTOM(SKIPTURN); DEF: -2"})
+	assert(EffectQueryManagerGURPS4e.getEffectDefense(r.actor, "dodge", 10) == 8)
+
+	-- Two effects that ask for each other's SKIPTURN
+	r = newRecovery()
+	addEffect(r.orc, {sName="Held; RECOVER: HT on start IF CUSTOM(SKIPTURN); SKIPTURN"})
+	addEffect(r.orc, {sName="Bound; RECOVER: ST on start IF CUSTOM(SKIPTURN); SKIPTURN"})
+	passTurn(r)
+end)
+
+case("a value in brackets in a recovery roll is worked out when the effect is applied", function()
+	local r = newRecovery()
+	addEffect(r.orc, {sName=EffectManagerGURPS4e.resolveRollMargins("Venom; RECOVER: HT-[MOS]", {nMOS=3, nMOF=0})})
+	addEffect(r.orc, {sName=EffectManagerGURPS4e.resolveRollMargins("Gas; RECOVER: HT [-MOF]", {nMOS=3, nMOF=0})})
+	endTurn(r.orc)
+	assert(r.roll(8).nMod == -3 and r.roll(10).nMod == 0)
+	assert(names(r.orc) == "Venom", names(r.orc))
+end)
+
+case("the recovery travels to the player's computer and survives a cancelled throw", function()
+	local r = newHero("on")
+	fill(r.pc, {["attributes.will"]=13})
+	local sent
+	Comm.deliverOOBMessage = function(msg) if msg.type == InjuryRollQueueManager.OOB_MSGTYPE_THROW then sent = msg end end
+	addEffect(r.hero, {sName="Dazed; RECOVER: Will-1"})
+	endTurn(r.hero)
+	Session.IsHost = false
+	InjuryRollQueueManager.handleThrow(sent)
+	Session.IsHost = true
+	local roll = r.thrown[1].roll
+	assert(roll.sTargetDesc == "Will" and roll.nTarget == 13 and roll.nMod == -1, roll.sTargetDesc)
+	InjuryRollQueueManager.setAside(sent.sId)
+	assert(#checks(r.hero) == 1 and InjuryRollPendingManager.getRecovery(checks(r.hero)[1]) == "Dazed; RECOVER: Will-1 on end")
+end)
+
+case("a player's own roll of a waiting check comes back to the GM with its recovery", function()
+	local r = newHero("prompt")
+	addEffect(r.hero, {sName=WAITS})
+	passTurn(r)
+	local sent
+	Comm.deliverOOBMessage = function(msg) sent = msg end
+	Session.IsHost, Session.UserName = false, "Pat"
+	r.settle(r.hero, 10)
+	Session.IsHost = true
+	ActionInjury.handleResult(sent)
+	assert(#checks(r.hero) == 0 and names(r.hero) == "", "the result did not count")
+end)
+
+case("failed rolls start one new round, then the tracker waits for the GM", function()
+	local function getRound() return DB.getValue(CombatManager.CT_ROUND, 0) end
+	for _,mode in ipairs({"on", "prompt"}) do
+		local r = newRecovery(mode)
+		local function fail(node)
+			if mode == "on" then r.roll(11) else r.settle(node, 11) end
+		end
+		addEffect(r.archer, {sName="Unconscious; SKIPTURN"})
+		addEffect(r.orc, {sName=WAITS})
+		addEffect(r.troll, {sName=WAITS})
+		CombatManager.nextActor()
+		for press = 1,2 do
+			local round = getRound()
+			for turn,node in ipairs({r.orc, r.troll, r.orc, r.troll}) do
+				assertActive(node, mode .. ", press " .. press .. ", turn " .. turn)
+				fail(node)
+			end
+			assertActive(r.troll, mode .. ", press " .. press .. ": everyone failed twice")
+			assert(getRound() == round + 1 and #r.thrown == 0 and #checks(r.orc) == 0, mode .. ", press " .. press)
+			CombatManager.nextActor()
+			assert(getRound() == round + 2, mode .. ": the GM went on")
+		end
+
+		-- Someone who can act still gets the turn
+		fail(r.orc)
+		fail(r.troll)
+		DB.deleteNode(effects(r.troll)[1])
+		fail(r.orc)
+		assertActive(r.troll, mode .. ": the troll can act")
+	end
+
+	-- The GM can also move the marker by hand
+	local r = newRecovery("prompt")
+	addEffect(r.orc, {sName=WAITS})
+	addEffect(r.troll, {sName=WAITS})
+	for _ = 1,3 do CombatManager.nextActor() end
+	r.settle(r.troll, 11)
+	assertActive(r.archer, "a new round started")
+	CombatManager.requestActivation(r.orc)
+	r.settle(r.orc, 11)
+	r.settle(r.troll, 11)
+	assertActive(r.archer, "the archer can act")
+end)
+
+case("a skipped effect stays skipped until its last part at the start or the end of the turn, whatever else asks for it", function()
+	-- Skipped after its start, an effect that acts only then sits out the next start
+	local r = newRecovery()
+	local effect = addEffect(r.orc, {sName="Drain; COST: 1 fp on start"})
+	passTurn(r)
+	DB.setValue(effect, "isactive", "number", 2)
+	CombatManager.nextActor()
+	assert(DB.getValue(effect, "isactive") == 2, "the skip was lost with the turn that had started")
+	passTurn(r)
+	assert(DB.getValue(effect, "isactive") == 1 and DB.getValue(r.orc, "fatigue", 0) == 1, "FP lost: " .. DB.getValue(r.orc, "fatigue", 0))
+
+	-- An effect that is used up for the round is not skipped
+	r = newRecovery()
+	Comm.deliverOOBMessage = OOBManager.processOOBMessage
+	addEffect(r.orc, {sName="Rush; ATK: +4; COST: 1 hp on end", sApply="onceperround"})
+	passTurn(r)
+	assert(EffectQueryManagerGURPS4e.getEffectModifier(r.actor, "ATK", {"melee"}) == 4)
+	CombatManager.nextActor()
+	assert(DB.getValue(r.orc, "injury", 0) == 1, "the cost was not paid")
+
+	for _,row in ipairs({
+		-- the effect, then what it does over the turn after the skipped one
+		{"Drain; COST: 1 fp on start; COST: 1 hp on end", "Drain Drain"},
+		{"Drain; COST: 1 fp on start; ATK: -2; COST: 1 hp on end", "Drain Drain"},
+		{"Drain; COST: 1 fp on start; COST(defense): 1 fp on use; COST: 1 hp on end", "Drain Drain"},
+		{"Drain; COST: 1 fp on start IF Prone; COST: 1 hp on end", "Drain"},
+		{"Drain; COST: 1 fp on start; COST: 1 hp on end IF Prone", "Drain"},
+		{"Drain; COST: 1 fp on start; ATK: -2", "Drain", attack=-2},
+		{"Held; COST: 1 fp on start; SKIPTURN; COST: 1 hp on end", "Held Held", passed=true},
+		{WAITS, "roll"},
+		{"Nauseated; RECOVER: HT; SKIPTURN; DEF: -2", "roll", passed=true},
+		-- Without a part at the start or the end of a turn, or with one that is still to come, the first use counts as ever
+		{"Rush; ATK: -2", "", attack=-2},
+		{"Rush; ATK: -2; AFTER: 10; Tired; COST: 1 fp on end", "", attack=-2},
+	}) do
+		local label = row[1]
+		local r = newRecovery()
+		Comm.deliverOOBMessage = OOBManager.processOOBMessage
+		local effect = addEffect(r.orc, {sName=label})
+		DB.setValue(effect, "isactive", "number", 2)
+		local acted = {}
+		EffectOngoingManager.performAction = function(action) if action then table.insert(acted, action.sName) end end
+		local function attack(total)
+			assert(EffectQueryManagerGURPS4e.getEffectModifier(r.actor, "ATK", {"melee"}) == total, label .. ": the attack")
+		end
+		local function check(expected, when)
+			while r.thrown[1] do r.roll(11) table.insert(acted, "roll") end
+			assert(table.concat(acted, " ") == expected, label .. ", " .. when .. ": " .. table.concat(acted, " "))
+			acted = {}
+		end
+		local dodge = {sType="dodge", nTarget=9, nMod=0}
+		ActionDefense.modRoll(r.actor, nil, dodge)
+		ActionsManagerGURPS4e.commitRollUses(dodge)
+		assert(dodge.nMod == 0, label .. ": the defense")
+		attack(0)
+		passTurn(r)
+		assertActive(r.orc, label .. ": the skipped turn")
+		attack(row.attack or 0)
+		CombatManager.nextActor()
+		check("", "the skipped turn")
+		assert(DB.getValue(effect, "isactive") == 1, label .. ": still skipped")
+		attack(label:find("ATK: -2", 1, true) and -2 or 0)
+		passTurn(r)
+		if row.passed then assertActive(r.troll, label .. ": the next turn") else CombatManager.nextActor() end
+		check(row[2], "the next turn")
+	end
 end)
 
 case("costs, gains and damage apply at the start or the end of the turn", function()

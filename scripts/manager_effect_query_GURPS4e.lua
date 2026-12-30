@@ -185,6 +185,10 @@ function spendUses(tUses)
 end
 
 function spendEffectParts(nodeEffect, tParts)
+	if EffectOngoingManager.isTurnSkipped(nodeEffect) then
+		return;
+	end
+
 	local tOrder = {};
 	for nPart in pairs(tParts) do
 		table.insert(tOrder, nPart);
@@ -336,6 +340,7 @@ function addConditionAliases(tNames)
 	return tNameSet;
 end
 
+-- Returns whether the effect is refused, and the effect that refuses it
 function isImmuneToEffect(rActor, rEffect, nodeIgnore)
 	if not rActor or not rEffect then
 		return false;
@@ -350,7 +355,7 @@ function isImmuneToEffect(rActor, rEffect, nodeIgnore)
 	for _,tCompData in ipairs(EffectQueryManagerGURPS4e.getEffectComps(rActor, EffectManagerGURPS4e.TAG_IMMUNE, tNames, rSource, tExtra)) do
 		for _,s in ipairs(tCompData.remainder or {}) do
 			if tNameSet[StringManager.trim(s):lower()] then
-				return true;
+				return true, tCompData.node;
 			end
 		end
 	end

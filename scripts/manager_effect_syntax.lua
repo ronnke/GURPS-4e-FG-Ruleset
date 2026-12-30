@@ -8,6 +8,7 @@ TIMING_USE = "use";
 TIMING_START = "start";
 TIMING_END = "end";
 TIMING_EXPIRE = "expire";
+RECOVERY_TIMINGS = { TIMING_START, TIMING_END };
 
 FILTER_SELF = "self";
 
@@ -24,7 +25,6 @@ local _tConditionalTags = { ["IF"] = true, ["IFT"] = true, ["ELSEIF"] = true, ["
 local _tInstructions = { ["ELSE"] = true, ["STACK"] = true };
 local _tAfterWords = { ["start"] = true, ["end"] = true, ["endnext"] = true, ["inherit"] = true, ["second"] = true, ["seconds"] = true };
 local _tTimings = { [TIMING_ADD] = true, [TIMING_USE] = true, [TIMING_START] = true, [TIMING_END] = true, [TIMING_EXPIRE] = true };
-local _tRecoveryTimings = { [TIMING_START] = true, [TIMING_END] = true };
 local _tPoolWords = { ["hp"] = "HP", ["fp"] = "FP", ["cp"] = "CP" };
 
 --
@@ -377,10 +377,10 @@ local function readTiming(s, sTag)
 	local sBefore, sTiming = s:match("^(.*%S)%s+[oO][nN]%s+(%S+)$");
 	if not sTiming then
 		return s, EffectSyntaxManager.getDefaultTiming(sTag);
+	elseif (sTag == EffectManagerGURPS4e.TAG_RECOVER) and not StringManager.contains(RECOVERY_TIMINGS, sTiming:lower()) then
+		return nil, nil, getError("recovertiming", sTiming);
 	elseif not _tTimings[sTiming:lower()] then
 		return nil, nil, getError("timing", sTiming);
-	elseif (sTag == EffectManagerGURPS4e.TAG_RECOVER) and not _tRecoveryTimings[sTiming:lower()] then
-		return nil, nil, getError("recovertiming", sTiming);
 	end
 	return sBefore, sTiming:lower();
 end
@@ -437,13 +437,19 @@ end
 local function readRecovery(tPart, sTag, sRoll)
 	local sAttribute, sModifier = sRoll:match("^(%a+)%s*(.*)$");
 	local sName = EffectQueryManagerGURPS4e.getAttributeName(sAttribute);
-	sModifier = (sModifier or ""):gsub("^([%+%-])%s+", "%1");
-	if not sName or not (sModifier == "" or sModifier:match("^[%+%-]%d+$")) then
+	sModifier = (sModifier or ""):gsub("^[%+%-%s]*([%+%-])%s*", "%1");
+	-- The minus can be inside the brackets, as in HT [-MOF]
+	local sNumber, bUnresolved = maskValues((sModifier:gsub("^([%[{]_?)%-", "-%1")));
+	if not sName or not (sNumber == "" or sNumber == "0" or sNumber:match("^[%+%-]%d+$")) then
 		return getError("recover", sRoll);
 	end
-	tPart.sAmount, tPart.sWhat = "", sName .. sModifier;
+	local nMod = tonumber(sModifier);
+	if nMod then
+		sModifier = (nMod ~= 0) and string.format("%+d", nMod) or "";
+	end
+	tPart.sAmount, tPart.sWhat, tPart.bUnresolved = "", sName .. sModifier, bUnresolved;
 	tPart.sAttribute = sName;
-	tPart.sText = sTag .. ": " .. sModifier;
+	tPart.sText = sTag .. ": " .. sNumber;
 end
 
 local function readAction(tPart, sTag, sBody, tQuotes)
@@ -476,6 +482,13 @@ local function readAction(tPart, sTag, sBody, tQuotes)
 	return sError;
 end
 
+-- Without capitals, only a whole roll counts, so that "Recover: 1 per hour" stays a note
+local function isRecoveryText(s)
+	local sAttribute, sRest = splitCondition(normalizeSymbols(s)):match("^(%a+)%s*(.*)$");
+	return EffectQueryManagerGURPS4e.getAttributeName(sAttribute) and
+			(sRest == "" or sRest:match("^[%+%-%[{]") or sRest:match("^[oO][nN]%s+%S+$"));
+end
+
 local function readTag(tPart, sText)
 	local sTyped, sBody = sText:match("^(@?%a+)%s*([:%(].*)$");
 	local sTag = (sTyped or ""):upper();
@@ -490,16 +503,19 @@ local function readTag(tPart, sText)
 		local bRule;
 		if bGroups then
 			bRule = bFilterOnly or (sMasked:find("%)%s*:") ~= nil);
+		elseif sTag == EffectManagerGURPS4e.TAG_RECOVER then
+			bRule = isRecoveryText(sBody:sub(2));
 		else
-			bRule = EffectSyntaxManager.isAmountText(StringManager.trim(sBody:sub(2))) or
-					((sTag == EffectManagerGURPS4e.TAG_RECOVER) and (EffectQueryManagerGURPS4e.getAttributeName(sBody:match("%a+")) ~= nil));
+			bRule = EffectSyntaxManager.isAmountText(StringManager.trim(sBody:sub(2)));
 		end
 		if not bRule then
 			return;
 		end
 	end
 	tPart.sTag = sTag;
-	if bGroups and bOpenQuote then
+	if bGroups and (sTag == EffectManagerGURPS4e.TAG_RECOVER) then
+		return getError("recoverfilter");
+	elseif bGroups and bOpenQuote then
 		return getError("quote");
 	end
 
