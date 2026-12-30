@@ -52,7 +52,8 @@ function registerOptions()
 	for _,sKey in ipairs({ "PROMPTDMG", "PROMPTCONTEST", "INJROLLKD", "INJROLLCONSC", "INJROLLDEATH", "INJROLLSTUN" }) do
 		OptionsManager.registerOptionData({
 			sKey = sKey, sGroupRes = "option_header_client", bLocal = true,
-			tCustom = { labelsres = "option_val_on|option_val_gurps_prompt", values = "on|prompt", baselabelres = "option_val_off", baseval = "off", default = "off" },
+--			tCustom = { labelsres = "option_val_on|option_val_gurps_prompt", values = "on|prompt", baselabelres = "option_val_off", baseval = "off", default = "off" },
+			tCustom = { labelsres = "option_val_gurps_prompt", values = "prompt", baselabelres = "option_val_off", baseval = "off", default = "off" },
 		});
 	end
 
