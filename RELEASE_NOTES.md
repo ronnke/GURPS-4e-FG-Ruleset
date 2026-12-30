@@ -130,6 +130,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - **Blunt trauma** (B379): put `*` after a DR value, as in `4/2*`, to mark flexible armor. A hit it stops completely does 1 HP for each full 5 points of crushing damage, or 10 points of cutting, impaling or piercing. `dbt` and `nbt` damage are supported (B104, B111), and rigid armor over flexible armor takes its share of the damage first. **Flexible armor** under **Modifiers** in the damage window is ticked for you from the DR at the hit location, and you can change it for each hit.
 - Damage dice use the dice skin for their damage type.
 - Weapon modes have a Skill field with defaults ("Broadsword, DX-5"), and the level follows the character's skills.
+- Put `SKILL:`, `SPELL:`, `POWER:` or `OTHER:` before a name in an ability's defaults or a weapon's Skill field to pick that kind of ability. Without a prefix, a weapon uses the first match among skills, spells, powers, other abilities and attributes, in that order.
 - Melee modes store base damage ("sw+2 cut") and show dice from current thrust or swing.
 - Weapon modes show as cards on the Combat tab. Mode details have their labels beside the fields, and a locked sheet hides the empty ones.
 - Control Points (CP) field in the CT for Technical Grappling.
@@ -233,7 +234,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Hyphenated skill names (Fast-Talk) are no longer cut short.
 - Will, Per and Tech skills recalculate.
 - Skills, powers and other abilities that default to an attribute or another ability recalculate when it changes, including when it gains or loses its first point. A skill whose points are adjusted down to 0 no longer gives a default (B173).
-- A skill, power or other ability no longer takes its default from a spell with the same name. Shield (Buckler) used the Shield spell's level if the character had no Shield skill.
+- Defaults use the kinds of ability that fit. Without a prefix, a skill or technique defaults only to attributes and skills, a power also to other powers, and an Other ability to anything. Shield (Buckler) used the Shield spell's level if the character had no Shield skill. **A technique based on a spell or power now needs a prefix**, as in `SPELL: Fireball-2`.
 - A technique can default to another technique that is itself at default, as Finger Lock does from Arm Lock (B232).
 - The points of a skill, spell, power or other ability can no longer go below 0 on the character sheet.
 - Changing an attribute or adding a skill is faster on a character with many skills.

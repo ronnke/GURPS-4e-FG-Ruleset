@@ -24,6 +24,15 @@ local _tDifficulties = {
 	["very hard"] = "VH", ["vh"] = "VH",
 };
 
+-- Prefixes such as SKILL: that limit a default or a weapon skill to one kind of ability
+local _tAbilityKinds = { ["skill"] = true, ["spell"] = true, ["power"] = true, ["other"] = true };
+
+-- The kinds of ability that a default without a prefix can use. The other lists have no limit
+local _tDefaultKinds = {
+	["skilllist"] = { ["skill"] = true },
+	["powerlist"] = { ["skill"] = true, ["power"] = true },
+};
+
 local _tAbilityLists = { "skilllist", "spelllist", "powerlist", "otherlist" };
 local _tAbilityNames = {};
 
@@ -89,8 +98,12 @@ end
 
 local function hasDefault(sDefaults, tNames)
 	for sName in pairs(tNames) do
-		if sDefaults:find(sName, 1, true) and StringManager.contains(CharAbilityManager.parseAbilityDefaultNames(sDefaults), sName) then
-			return true;
+		if sDefaults:find(sName, 1, true) then
+			for _,sDefaultName in ipairs(CharAbilityManager.parseAbilityDefaultNames(sDefaults)) do
+				if CharAbilityManager.isReferenceTo(sDefaultName, sName) then
+					return true;
+				end
+			end
 		end
 	end
 	return false;
@@ -181,12 +194,12 @@ function getLevelInfo(nodeAbility, nLevelAdj)
 	local sDefaults = DB.getValue(nodeAbility, "defaults", "");
 
 	local tInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, DB.getValue(nodeAbility, "type", ""), getTotalPoints(nodeAbility),
-			sName, sDefaults, nLevelAdj);
+			sName, sDefaults, nLevelAdj, nodeAbility);
 	if tInfo then
 		return tInfo;
 	end
 
-	local nBestDefault, sBasis = CharAbilityManager.getBestDefault(nodeChar, sName, sDefaults);
+	local nBestDefault, sBasis = CharAbilityManager.getBestDefault(nodeChar, nodeAbility, sDefaults);
 	if nBestDefault > 0 then
 		return { basis = sBasis or "", level = nBestDefault + nLevelAdj, relativelevel = CharAbilityManager.makeRelativeLevelString("Def", nLevelAdj) };
 	end
@@ -208,8 +221,7 @@ end
 
 function reconcileOther(nodeOther)
 	local nLevel = DB.getValue(nodeOther, "otherlevel", 0);
-	local nBestDefault, sBasis = CharAbilityManager.getBestDefault(DB.getChild(nodeOther, "...."),
-			DB.getValue(nodeOther, "name", ""), DB.getValue(nodeOther, "defaults", ""));
+	local nBestDefault, sBasis = CharAbilityManager.getBestDefault(DB.getChild(nodeOther, "...."), nodeOther, DB.getValue(nodeOther, "defaults", ""));
 	if nBestDefault > nLevel then
 		setBasisAndLevel(nodeOther, sBasis or "", nBestDefault);
 	else
@@ -281,6 +293,20 @@ function splitAbilityModifier(sExpression)
 	return sTrimmed, nil;
 end
 
+-- Splits a name such as SKILL: Shield
+function splitAbilityKind(sReference)
+	local sPrefix, sName = sReference:match("^%s*(%a+)%s*:%s*(.+)$");
+	local sKind = sPrefix and sPrefix:lower();
+	if _tAbilityKinds[sKind or ""] then
+		return sName, sKind;
+	end
+	return sReference, nil;
+end
+
+function isReferenceTo(sReference, sName)
+	return (sReference == sName) or (CharAbilityManager.splitAbilityKind(sReference) == sName);
+end
+
 -- A wildcard skill has a ! before any tech level and specialty
 local function isWildcard(sName)
 	local sBaseName = CharAbilityManager.splitAbilityModifier(sName):gsub("%s*%(.+%)$", ""):gsub("%s*/TL.*$", "");
@@ -316,18 +342,24 @@ local function isTechnique(nodeAbility)
 	return (tType ~= nil) and (tType.basis == TECHNIQUE_BASIS);
 end
 
+local function getDefaultKinds(nodeAbility)
+	return nodeAbility and _tDefaultKinds[DB.getName(DB.getParent(nodeAbility))];
+end
+
 -- Follows the defaults that the ability's level builds on
-local function isBasedOnAbility(rActor, tStat, sNameToFind)
+local function isBasedOnAbility(rActor, tStat, nodeToFind)
+	local sPathToFind = DB.getPath(nodeToFind);
 	local tVisited = {};
-	while tStat do
-		if tStat.name == sNameToFind then
+	while tStat and tStat.node do
+		local sPath = DB.getPath(tStat.node);
+		if sPath == sPathToFind then
 			return true;
 		end
-		if tVisited[tStat.name] or not tStat.basis or (tStat.basis == CharAbilityManager.DEFAULT_BASIS_NAME) then
+		if tVisited[sPath] or not tStat.basis or (tStat.basis == CharAbilityManager.DEFAULT_BASIS_NAME) then
 			return false;
 		end
-		tVisited[tStat.name] = true;
-		tStat = ActorManagerGURPS4e.getStat(rActor, tStat.basis, not isTechnique(tStat.node));
+		tVisited[sPath] = true;
+		tStat = ActorManagerGURPS4e.getStat(rActor, tStat.basis, getDefaultKinds(tStat.node));
 	end
 	return false;
 end
@@ -342,8 +374,8 @@ function getDefaultLevel(tStat, nModifier, bRequiresPoints)
 	return tStat.level + nModifier;
 end
 
--- Only a technique can default to a spell. Another ability's default can share a spell's name, such as Shield
-local function getBestDefaultStat(vActor, sName, sDefaults, bTechnique)
+-- A new ability has no node yet. The last result is the default as written, with any prefix
+local function getBestDefaultStat(vActor, nodeAbility, sDefaults)
 	local tNames, tModifiers = {}, {};
 	for _,sDefault in ipairs(CharAbilityManager.splitDefaults(sDefaults)) do
 		local sDefaultName, nModifier = CharAbilityManager.splitAbilityModifier(sDefault);
@@ -359,21 +391,21 @@ local function getBestDefaultStat(vActor, sName, sDefaults, bTechnique)
 
 	local rActor = ActorManager.resolveActor(vActor);
 	local bRequiresPoints = ActorManager.isPC(rActor);
-	local tStats = ActorManagerGURPS4e.getStats(rActor, tNames, not bTechnique);
-	local nBest, tBest = 0, nil;
+	local tStats = ActorManagerGURPS4e.getStats(rActor, tNames, getDefaultKinds(nodeAbility));
+	local nBest, tBest, sBest = 0, nil, nil;
 	for i,sDefaultName in ipairs(tNames) do
 		local tStat = tStats[sDefaultName];
 		local nLevel = tStat and CharAbilityManager.getDefaultLevel(tStat, tModifiers[i], bRequiresPoints) or 0;
-		if (nLevel > nBest) and not isBasedOnAbility(rActor, tStat, sName) then
-			nBest, tBest = nLevel, tStat;
+		if (nLevel > nBest) and not (nodeAbility and isBasedOnAbility(rActor, tStat, nodeAbility)) then
+			nBest, tBest, sBest = nLevel, tStat, sDefaultName;
 		end
 	end
-	return nBest, tBest;
+	return nBest, tBest, sBest;
 end
 
-function getBestDefault(nodeChar, sName, sDefaults, bTechnique)
-	local nBest, tBest = getBestDefaultStat(nodeChar, sName, sDefaults, bTechnique);
-	local sBasis = tBest and (tBest.statType ~= "attribute") and tBest.name or nil;
+function getBestDefault(nodeChar, nodeAbility, sDefaults)
+	local nBest, tBest, sBest = getBestDefaultStat(nodeChar, nodeAbility, sDefaults);
+	local sBasis = tBest and (tBest.statType ~= "attribute") and sBest or nil;
 	return nBest, sBasis;
 end
 
@@ -392,7 +424,7 @@ function getStatAttribute(tStat)
 		if not tType or (tType.basis ~= TECHNIQUE_BASIS) then
 			return tType and tType.basis;
 		end
-		tStat = select(2, getBestDefaultStat(DB.getChild(tStat.node, "...."), DB.getValue(tStat.node, "name", ""), DB.getValue(tStat.node, "defaults", ""), true));
+		tStat = select(2, getBestDefaultStat(DB.getChild(tStat.node, "...."), tStat.node, DB.getValue(tStat.node, "defaults", "")));
 	end
 	return nil;
 end
@@ -519,17 +551,16 @@ local function getSkillLevel(tType, nStat, nPoints, nDefault, nLevelAdj)
 	return nLevel, CharAbilityManager.makeRelativeLevelString(sRelativeTo, nLevel - nStat), nDefaultPoints > 0;
 end
 
-function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevelAdj)
+function calculateAbilityInfo(nodeChar, sType, nPoints, sName, sDefaults, nLevelAdj, nodeAbility)
 	local tType = CharAbilityManager.getBasisAndDiffFromType(sType);
 	if not tType or (sName == "") then
 		return nil;
 	end
 
 	local rActor = ActorManager.resolveActor(nodeChar);
-	local bTechnique = (tType.basis == TECHNIQUE_BASIS);
-	local nDefault, sDefaultBasis = CharAbilityManager.getBestDefault(rActor, sName, sDefaults, bTechnique);
+	local nDefault, sDefaultBasis = CharAbilityManager.getBestDefault(rActor, nodeAbility, sDefaults);
 	local nLevel, sRelative, bUsesDefault = nLevelAdj, "", false;
-	if bTechnique then
+	if tType.basis == TECHNIQUE_BASIS then
 		if nDefault > 0 then
 			nLevel, sRelative = getTechniqueLevel(tType.difficulty, nPoints, nDefault, nLevelAdj);
 			bUsesDefault = true;
@@ -609,7 +640,7 @@ local function addNPCAbility(nodeChar, nodeAbility, sTypeField, sDefaultField)
 	local sDefaults = sDefaultField and DB.getValue(nodeAbility, sDefaultField, "") or "";
 	local tInfo = CharAbilityManager.calculateAbilityInfo(nodeChar, sType, getNewAbilityPoints(sName), sName, sDefaults, 0);
 	local nLevel = tInfo and tInfo.level
-			or math.max((CharAbilityManager.getBestDefault(nodeChar, sName, sDefaults)), DB.getValue(nodeAbility, "otherlevel", 0));
+			or math.max((CharAbilityManager.getBestDefault(nodeChar, nil, sDefaults)), DB.getValue(nodeAbility, "otherlevel", 0));
 
 	local nodeNew = DB.createChild(DB.createChild(nodeChar, "abilities.abilitieslist"));
 	DB.setValue(nodeNew, "name", "string", sName);

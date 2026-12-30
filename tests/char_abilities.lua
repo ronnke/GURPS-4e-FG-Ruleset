@@ -172,7 +172,7 @@ do
 	add(pc, "powerlist", { name = "Telekinesis", type = "Will/H", points = 4 })
 	local feint = add(pc, "skilllist", { name = "Feint", type = "Tech/A", defaults = "Karate, IQ-9", points = 2 })
 	for _,case in ipairs({
-		{ "Tech/A", "Feint-1", ",DX" }, { "Technique/Hard", "Karate-2", ",DX" }, { "Tech/H", "Swimming-1", ",HT" }, { "Tech/H", "Telekinesis", ",Will" },
+		{ "Tech/A", "Feint-1", ",DX" }, { "Technique/Hard", "Karate-2", ",DX" }, { "Tech/H", "Swimming-1", ",HT" }, { "Tech/H", "POWER: Telekinesis", ",Will" },
 		{ "Tech/A", "Karate-9, IQ-2", ",IQ" }, { "Tech/A", "IQ-2, DX-3", ",IQ" }, { "Tech/A", "DX-3, IQ-2", ",DX" }, { "Tech/A", "Judo-2", "" }, { "Tech/A", "", "" }, { "DX/A", "IQ-5", ",DX" },
 	}) do
 		local node = add(pc, "skilllist", { name = "Any", type = case[1], defaults = case[2], points = 1 })
@@ -346,9 +346,10 @@ end
 
 do
 	for i,list in ipairs({ "powerlist", "spelllist", "otherlist" }) do
+		local prefix = ({ "POWER: ", "spell:", "Other : " })[i]
 		local pc = actor("charsheet.id-6" .. i, 10)
 		local source = add(pc, list, { name = "Telekinesis", type = "IQ/H", points = 4, otherlevel = 10 })
-		local technique = add(pc, "skilllist", { name = "Grip", type = "Tech/H", defaults = "Telekinesis-4" })
+		local technique = add(pc, "skilllist", { name = "Grip", type = "Tech/H", defaults = prefix .. "Telekinesis-4" })
 		expect(technique, 6)
 		if list == "otherlist" then
 			DB.setValue(source, "otherlevel", "number", 11)
@@ -385,32 +386,145 @@ end
 
 do
 	local pc = actor("charsheet.id-12", 10)
-	expect(add(pc, "spelllist", { name = "Shield", type = "IQ/H", points = 20 }), 14)
-	local typed = add(pc, "skilllist", { name = "Buckler", type = "DX/E", defaults = "Shield-2" })
-	local untyped = add(pc, "skilllist", { name = "Bash", defaults = "Shield-2" })
-	local other = add(pc, "otherlist", { name = "Rush", defaults = "Shield-2", otherlevel = 5 })
-	local technique = add(pc, "skilllist", { name = "Feint", type = "Tech/H", defaults = "Shield-2" })
-	expect(typed, 0)
-	expect(untyped, 0)
-	expect(other, 5)
-	expect(technique, 12)
-	expect(add(pc, "powerlist", { name = "Shield", type = "IQ/H", points = 8 }), 11)
-	for _,node in ipairs({ typed, untyped, other }) do expect(node, 9) end
-	expect(technique, 12)
-	print("PASS only a technique defaults to a spell, and the spell does not hide a power with the same name")
+	local levels = {
+		skilllist = add(pc, "skilllist", { name = "Guard", type = "DX/E", points = 1 }),
+		spelllist = add(pc, "spelllist", { name = "Guard", type = "IQ/H", points = 20 }),
+		powerlist = add(pc, "powerlist", { name = "Guard", type = "IQ/H", points = 8 }),
+		otherlist = add(pc, "otherlist", { name = "Guard", otherlevel = 13, points = 1 }),
+	}
+	local users = {
+		skill = add(pc, "skilllist", { name = "Block", type = "DX/E" }), technique = add(pc, "skilllist", { name = "Feint", type = "Tech/H" }),
+		power = add(pc, "powerlist", { name = "Ward", type = "IQ/H" }), other = add(pc, "otherlist", { name = "Trick" }),
+	}
+	local function check(reference, expected)
+		for user,node in pairs(users) do
+			DB.setValue(node, "defaults", "string", reference .. "-1")
+			assert(DB.getValue(node, "level") == (expected[user] or expected.all), string.format("%s: %s %s", reference, user, DB.getValue(node, "level")))
+		end
+		assert(CharCombatManager.getWeaponSkillLevel(pc, reference) == (expected.weapon or expected.all + 1), reference)
+	end
+	check("SKILL: Guard", { all = 9 })
+	check("SPELL: Guard", { all = 13 })
+	check("power:Guard", { all = 10 })
+	check("Other : Guard", { all = 12 })
+	-- Without a prefix, the first kind that can be used and has the name counts, whatever its level
+	check("Guard", { all = 9 })
+	DB.setValue(levels.skilllist, "name", "string", "Gone")
+	check("Guard", { skill = 0, technique = 0, power = 10, other = 13, weapon = 14 })
+	DB.setValue(levels.spelllist, "name", "string", "Gone")
+	check("Guard", { skill = 0, technique = 0, power = 10, other = 10, weapon = 11 })
+	DB.setValue(levels.powerlist, "name", "string", "Gone")
+	check("Guard", { skill = 0, technique = 0, power = 0, other = 12, weapon = 13 })
+	print("PASS a default uses the kinds of ability its list allows, a weapon uses any kind, and a prefix picks one kind")
+end
+
+do
+	local pc = actor("charsheet.id-17", 10)
+	add(pc, "skilllist", { name = "Shield", type = "DX/E" })
+	add(pc, "spelllist", { name = "Shield", type = "IQ/H", points = 24 })
+	local buckler = add(pc, "skilllist", { name = "Buckler", type = "DX/E", defaults = "Shield-2" })
+	expect(buckler, 0)
+	assert(CharCombatManager.getWeaponSkillLevel(pc, "Shield-2, DX-4") == 6, "an untrained skill hides the spell")
+	assert(CharCombatManager.getWeaponSkillLevel(pc, "Shield-2, SPELL: Shield-5, DX-4") == 10, "the best entry counts")
+	assert(CharCombatManager.getWeaponSkillLevel(pc, "SKILL: Axe or DX-4") == 6)
+	assert(CharCombatManager.getWeaponSkillLevel(pc, "Combat: Shield") == nil, "only the four kinds are prefixes")
+
+	add(pc, "skilllist", { name = "Will", type = "DX/E", points = 20 })
+	DB.setValue(pc, "attributes.will", "number", 18)
+	assert(CharCombatManager.getWeaponSkillLevel(pc, "Will") == 16, "a weapon uses an attribute after every ability")
+	DB.setValue(buckler, "defaults", "string", "Will-5")
+	expect(buckler, 13)
+	DB.setValue(buckler, "defaults", "string", "SKILL: Will-5")
+	expect(buckler, 11)
+	print("PASS the first kind with the name counts even without points, and a default uses an attribute before an ability")
+end
+
+do
+	local pc = actor("charsheet.id-18", 10)
+	local spell = add(pc, "spelllist", { name = "Shield", type = "IQ/H", points = 8 })
+	local function weapon(skill)
+		return record(DB.createChild(resolve(pc, "combat.meleecombatlist.id-1.meleemodelist", true)), { name = "Bash", skill = skill })
+	end
+	local bash, blast, any = weapon("SKILL: Shield"), weapon("SPELL: Shield"), weapon("Shield")
+	local function check(...)
+		for i,mode in ipairs({ bash, blast, any }) do assert(DB.getValue(mode, "level", 0) == select(i, ...), DB.getValue(mode, "skill")) end
+	end
+	for _,mode in ipairs({ bash, blast, any }) do CharCombatManager.onModeSkillChanged(DB.getChild(mode, "skill")) end
+	check(0, 11, 11)
+	local shield = add(pc, "skilllist", { name = "Shield", type = "DX/E", points = 4 })
+	CharCombatManager.updateWeaponLevels(pc, "Shield")
+	check(12, 11, 12)
+	DB.setValue(spell, "points", "number", 24)
+	DB.setValue(shield, "points", "number", 8)
+	CharCombatManager.updateWeaponLevels(pc, "Shield")
+	check(13, 15, 13)
+	local _, name, stat = CharCombatManager.getWeaponSkillLevel(pc, "SPELL: Shield")
+	assert(name == "Shield" and stat.node == spell, "effects see the name without its prefix")
+	print("PASS a weapon follows the Shield skill before the spell, and a prefix picks either")
 end
 
 do
 	local pc = actor("charsheet.id-13", 10)
 	add(pc, "spelllist", { name = "Shield", type = "IQ/H", points = 1 })
-	local buckler = add(pc, "skilllist", { name = "Buckler", type = "DX/E", points = 20 })
+	local buckler = add(pc, "powerlist", { name = "Buckler", type = "DX/E", points = 20 })
 	add(pc, "powerlist", { name = "Shield", type = "IQ/H", defaults = "Buckler", points = 1 })
-	local grip = add(pc, "skilllist", { name = "Grip", type = "DX/E", defaults = "Shield", points = 1 })
+	local grip = add(pc, "powerlist", { name = "Grip", type = "DX/E", defaults = "Shield", points = 1 })
 	expect(grip, 16)
 	DB.setValue(buckler, "defaults", "string", "Grip")
 	expect(grip, 16)
 	assert(DB.getValue(buckler, "basis") == "Attribute")
 	print("PASS a spell does not hide a loop of defaults through a power with the same name")
+end
+
+do
+	local pc = actor("charsheet.id-19", 10)
+	add(pc, "spelllist", { name = "Shield", type = "IQ/H", points = 20 })
+	local buckler = add(pc, "skilllist", { name = "Buckler", type = "DX/E", defaults = "SPELL: Shield-2, DX-4", points = 4 })
+	local shield = add(pc, "skilllist", { name = "Shield", type = "DX/E", defaults = "Buckler-2, DX-4" })
+	expect(buckler, 13)
+	expect(shield, 11)
+
+	add(pc, "spelllist", { name = "Fireball", type = "IQ/H", points = 8 })
+	local power = add(pc, "powerlist", { name = "Fireball", type = "Will/H", defaults = "Fireball-1", points = 1 })
+	expect(power, 8)
+	DB.setValue(power, "defaults", "string", "SPELL: Fireball-1")
+	expect(power, 10)
+	assert(DB.getValue(power, "basis") == "SPELL: Fireball")
+	print("PASS abilities of different kinds that share a name do not look like a loop of defaults, and none defaults to itself")
+end
+
+do
+	local pc = actor("charsheet.id-20", 11)
+	DB.setValue(pc, "attributes.intelligence", "number", 10)
+	add(pc, "skilllist", { name = "Shield", type = "DX/A", points = 8, defaults = "Shield-3" })
+	add(pc, "powerlist", { name = "Shield", type = "IQ/H", points = 20, defaults = "POWER: Shield-2" })
+	expect(add(pc, "powerlist", { name = "Shield", type = "DX/A", points = 4, defaults = "SKILL: Shield-2" }), 12)
+	print("PASS abilities that share a name and default to it settle")
+end
+
+do
+	local pc = actor("charsheet.id-21", 10)
+	local fire = add(pc, "powerlist", { name = "Power: Fire", type = "IQ/H", points = 8 })
+	local bolt = add(pc, "skilllist", { name = "Bolt", type = "DX/H", defaults = "Power: Fire-2" })
+	expect(bolt, 9)
+	DB.setValue(fire, "points", "number", 12)
+	expect(bolt, 10)
+	assert(select(2, CharCombatManager.getWeaponSkillLevel(pc, "Power: Fire")) == "Power: Fire")
+
+	add(pc, "skilllist", { name = "Power: Blow", type = "DX/E", points = 8 })
+	DB.setValue(bolt, "defaults", "string", "Power: Blow-2")
+	expect(bolt, 11)
+	assert(CharCombatManager.getWeaponSkillLevel(pc, "Power: Blow") == 13)
+	add(pc, "powerlist", { name = "Blow", type = "IQ/H", points = 4 })
+	assert(CharCombatManager.getWeaponSkillLevel(pc, "Power: Blow") == 10, "a prefix picks its kind before a name that starts with it")
+
+	local orc = actor("npc.id-19", 10)
+	add(orc, "abilitieslist", { name = "Shield", level = 13 })
+	add(orc, "abilitieslist", { name = "Spell: Fireball", level = 14 })
+	for reference,level in pairs({ ["Shield"] = 13, ["SKILL: Shield-2"] = 11, ["Spell: Fireball"] = 14 }) do
+		assert(CharCombatManager.getWeaponSkillLevel(orc, reference) == level, reference)
+	end
+	print("PASS a prefix finds an ability whose own name starts with it, and an NPC's abilities, which have no kind")
 end
 
 do
@@ -435,18 +549,19 @@ end
 
 do
 	local names = { "Alpha", "Bravo", "Charlie", "Delta" }
-	local lists = { "skilllist", "powerlist", "otherlist" }
+	local lists, prefixes = { "skilllist", "powerlist", "otherlist" }, { "SKILL: ", "POWER: ", "OTHER: " }
 	math.randomseed(5)
 	for i = 1, 60 do
 		local pc = actor("charsheet.id-9" .. i, 10)
-		local abilities = {}
+		local abilities, kinds = {}, {}
+		for _,name in ipairs(names) do kinds[name] = math.random(#lists) end
 		for _,name in ipairs(names) do
 			local defaults = {}
 			for _,other in ipairs(names) do
-				if other ~= name then table.insert(defaults, other .. "-" .. math.random(1, 4)) end
+				if other ~= name then table.insert(defaults, prefixes[kinds[other]] .. other .. "-" .. math.random(1, 4)) end
 			end
 			local fields = { name = name, points = 4, defaults = table.concat(defaults, ", ") }
-			local list = lists[math.random(#lists)]
+			local list = lists[kinds[name]]
 			if list == "otherlist" then
 				fields.otherlevel = math.random(5, 15)
 			elseif math.random(2) == 1 then
@@ -460,7 +575,7 @@ do
 	end
 
 	local pc = actor("charsheet.id-90", 12)
-	local skill = add(pc, "skilllist", { name = "Staff", type = "DX/A", points = 20, defaults = "Omega-2" })
+	local skill = add(pc, "skilllist", { name = "Staff", type = "DX/A", points = 20, defaults = "OTHER: Omega-2" })
 	local other = add(pc, "otherlist", { name = "Omega", points = 1, otherlevel = 10, defaults = "Staff-2" })
 	expect(skill, 17)
 	expect(other, 15)

@@ -48,7 +48,7 @@ local _tAbilityLists = {
 		{ sList = "abilities.skilllist", sStatType = "skill" },
 		{ sList = "abilities.spelllist", sStatType = "spell" },
 		{ sList = "abilities.powerlist", sStatType = "power" },
-		{ sList = "abilities.otherlist", sStatType = "ability" },
+		{ sList = "abilities.otherlist", sStatType = "other" },
 	},
 	["npc"] = {
 		{ sList = "abilities.abilitieslist", sStatType = "ability" },
@@ -539,35 +539,60 @@ local function getAttributeStat(nodeActor, sName)
 	return { name = sAttribute, statType = "attribute", level = DB.getValue(nodeAttribute, "", 0) };
 end
 
--- Clears each name it finds from tNames
-local function addAbilityStats(tStats, nodeActor, tAbilityLists, tNames, bIgnoreSpells)
-	for _,tList in ipairs(tAbilityLists) do
-		local bIgnored = bIgnoreSpells and (tList.sStatType == "spell");
-		for _,nodeAbility in ipairs(bIgnored and {} or DB.getChildList(nodeActor, tList.sList)) do
-			local sName = DB.getValue(nodeAbility, "name", "");
-			if tNames[sName] then
-				tStats[sName] = {
-					node = nodeAbility,
-					name = sName,
-					statType = tList.sStatType,
-					level = DB.getValue(nodeAbility, "level", 0),
-					basis = DB.getValue(nodeAbility, "basis", CharAbilityManager.DEFAULT_BASIS_NAME),
-				};
-				tNames[sName] = nil;
-				if not next(tNames) then
-					return;
-				end
-			end
+local function matchesKind(sStatType, sKind, tKinds)
+	-- An NPC's abilities have no kind, so they match any prefix
+	if sStatType == "ability" then
+		return true;
+	elseif sKind then
+		return sKind == sStatType;
+	end
+	return not tKinds or tKinds[sStatType];
+end
+
+-- Adds the first ability of one list that matches each reference without a match yet
+local function addAbilityStats(tStats, nodeActor, tList, tReferences, tKinds, bWholeName)
+	local tWanted = {};
+	for sReference in pairs(tReferences) do
+		local sName, sKind = CharAbilityManager.splitAbilityKind(sReference);
+		local bMatchesKind = matchesKind(tList.sStatType, sKind, tKinds);
+		if bWholeName then
+			sName = sReference;
+			bMatchesKind = sKind and (bMatchesKind or matchesKind(tList.sStatType, nil, tKinds));
+		end
+		if bMatchesKind and not tStats[sReference] then
+			tWanted[sName] = tWanted[sName] or {};
+			table.insert(tWanted[sName], sReference);
+		end
+	end
+	if not next(tWanted) then
+		return;
+	end
+
+	for _,nodeAbility in ipairs(DB.getChildList(nodeActor, tList.sList)) do
+		local sName = DB.getValue(nodeAbility, "name", "");
+		for _,sReference in ipairs(tWanted[sName] or {}) do
+			tStats[sReference] = {
+				node = nodeAbility,
+				name = sName,
+				statType = tList.sStatType,
+				level = DB.getValue(nodeAbility, "level", 0),
+				basis = DB.getValue(nodeAbility, "basis", CharAbilityManager.DEFAULT_BASIS_NAME),
+			};
+		end
+		tWanted[sName] = nil;
+		if not next(tWanted) then
+			return;
 		end
 	end
 end
 
-function getStat(v, sName, bIgnoreSpells)
-	return ActorManagerGURPS4e.getStats(v, { sName }, bIgnoreSpells)[sName];
+function getStat(v, sReference, tKinds, bAbilitiesFirst)
+	return ActorManagerGURPS4e.getStats(v, { sReference }, tKinds, bAbilitiesFirst)[sReference];
 end
 
--- Finds several names in one pass over the character's abilities
-function getStats(v, tNames, bIgnoreSpells)
+-- A reference is a name, with or without a prefix such as SKILL: that sets its kind.
+-- tKinds limits the kinds of ability that a name without a prefix can match
+function getStats(v, tReferences, tKinds, bAbilitiesFirst)
 	local tStats = {};
 	local rActor = ActorManager.resolveActor(v);
 	local nodeActor = ActorManager.getCreatureNode(rActor);
@@ -576,15 +601,21 @@ function getStats(v, tNames, bIgnoreSpells)
 		return tStats;
 	end
 
-	local tAbilityNames = {};
-	for _,sName in ipairs(tNames) do
-		if #sName >= MIN_STAT_NAME_LENGTH then
-			tStats[sName] = getAttributeStat(nodeActor, sName);
-			tAbilityNames[sName] = not tStats[sName] or nil;
+	local tAttributes, tAbilityReferences = {}, {};
+	for _,sReference in ipairs(tReferences) do
+		if #sReference >= MIN_STAT_NAME_LENGTH then
+			tAttributes[sReference] = getAttributeStat(nodeActor, sReference);
+			tAbilityReferences[sReference] = bAbilitiesFirst or not tAttributes[sReference] or nil;
 		end
 	end
-	if next(tAbilityNames) then
-		addAbilityStats(tStats, nodeActor, tAbilityLists, tAbilityNames, bIgnoreSpells);
+	-- The name of an ability can start with a prefix too, so then try the whole reference as a name
+	for _,bWholeName in ipairs({ false, true }) do
+		for _,tList in ipairs(tAbilityLists) do
+			addAbilityStats(tStats, nodeActor, tList, tAbilityReferences, tKinds, bWholeName);
+		end
+	end
+	for sReference,tStat in pairs(tAttributes) do
+		tStats[sReference] = tStats[sReference] or tStat;
 	end
 	return tStats;
 end

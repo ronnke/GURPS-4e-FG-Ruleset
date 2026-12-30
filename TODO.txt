@@ -2,7 +2,6 @@
 - Add "add to character" button to the skill/abilities panel
 - Add Resource tracking to the NPC sheet.
 - Add to NPC window a function import text. It will allow you to copy the text from a standard GURPS monster/creature stat block and have it automatically parsed and populate the NPC sheet.
-- Stop weapon attacks from using the level of a spell with the same name as their skill. A character with the Shield spell and no Shield skill gets Shield Bash at the spell level. See getWeaponSkillLevel in scripts/manager_char_combat.lua. Attacks deliberately set up with a spell name as the skill would stop following that spell.
 - NPC text import: decide whether DR against heat/fire counts against all burning damage. It is listed under Defenses without a location and not counted, because lightning and lasers also do burning damage.
 - NPC text import: find a way to count the other DR that is only listed under Defenses, such as DR against cold/ice, electricity or supernatural attacks, and DR on the back only.
 - NPC text import: create bite, claw, kick and striker attacks for the Basic Set animals from their traits and ST (Damage for Animals, B460). Their entries list no attacks.

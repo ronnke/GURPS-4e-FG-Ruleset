@@ -53,7 +53,18 @@ The GM can also turn these on. All are off by default.
 ### Abilities (B168–175, B229–230)
 
 - Points in a skill, spell, power or other ability cannot go below 0. They buy Easy, Average, Hard and Very Hard skills at the book's costs. Improving from a default costs the difference between the two levels.
-- An attribute above 20 counts as 20 for defaults. A skill default from another skill, including one listed for a weapon, needs points in that skill, after its point adjustment. A spell with the same name does not count, though a technique can default to a spell. A technique known only at default still gives a default to another technique (B232).
+- An attribute above 20 counts as 20 for defaults. A skill default from another skill, including one listed for a weapon, needs points in that skill, after its point adjustment. A technique known only at default still gives a default to another technique (B232).
+- A name in an ability's defaults uses only some kinds of ability. Spells have no defaults (B235).
+
+  | List | A default can use |
+  | --- | --- |
+  | Skills, including techniques | Attributes, then skills |
+  | Powers | Attributes, then skills and powers |
+  | Other | Attributes, then skills, spells, powers and other abilities |
+
+- A name in a weapon's skill can be a skill, spell, power, other ability or attribute.
+- The first kind in these orders that has the name counts, even if that ability has no points. The best entry of a list still wins, as in `Shield, DX-4`.
+- The prefix `SKILL:`, `SPELL:`, `POWER:` or `OTHER:` picks one kind, and works for every ability and weapon, as in `SPELL: Fireball-2` for a technique. Capitals do not matter in the prefix. An NPC's abilities have no kind, so any prefix and any default can use them.
 - Average techniques rise 1 level per point. Hard techniques need 2 points for the first level.
 - Wildcard skills cost triple a Very Hard skill and have no default.
 

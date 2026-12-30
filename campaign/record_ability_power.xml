@@ -21,7 +21,9 @@
 			<label_column name="defaults_label" insertbefore="page_label">
 				<static textres="ability_powerdefault_label" />
 			</label_column>
-			<string_columnh name="defaults" insertbefore="page_label" />
+			<string_columnh name="defaults" insertbefore="page_label">
+				<tooltip textres="ability_tooltip_defaults" />
+			</string_columnh>
 
 			<label_column name="basis_label" insertbefore="level_adj_label">
 				<static textres="ability_basis_label" />

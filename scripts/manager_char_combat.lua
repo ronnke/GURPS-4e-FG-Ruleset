@@ -84,7 +84,7 @@ function getWeaponSkillLevel(nodeActor, sSkill, tStats)
 		local sName, nMod = CharAbilityManager.splitAbilityModifier(sAlternative);
 		local tStat = tStats and tStats[sName];
 		if tStat == nil then
-			tStat = ActorManagerGURPS4e.getStat(nodeActor, sName);
+			tStat = ActorManagerGURPS4e.getStat(nodeActor, sName, nil, true);
 			if tStats then
 				tStats[sName] = tStat or false;
 			end
@@ -92,7 +92,7 @@ function getWeaponSkillLevel(nodeActor, sSkill, tStats)
 		if tStat and tStat.level then
 			local nLevel = nMod and CharAbilityManager.getDefaultLevel(tStat, nMod, ActorManager.isPC(nodeActor)) or tStat.level;
 			if not nBest or (nLevel > nBest) then
-				nBest, sBest, tBest = nLevel, sName, tStat;
+				nBest, sBest, tBest = nLevel, tStat.name, tStat;
 			end
 		end
 	end
@@ -111,7 +111,7 @@ local function modeNamesSkill(sModeSkill, sName, bAsDefault)
 	end
 	for _,sAlternative in ipairs(CharAbilityManager.splitDefaults(sModeSkill)) do
 		local sAlternativeName, nMod = CharAbilityManager.splitAbilityModifier(sAlternative);
-		if (sAlternativeName == sName) and (nMod or not bAsDefault) then
+		if CharAbilityManager.isReferenceTo(sAlternativeName, sName) and (nMod or not bAsDefault) then
 			return true;
 		end
 	end

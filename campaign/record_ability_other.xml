@@ -19,7 +19,9 @@
 			<label_column name="defaults_label" insertbefore="page_label">
 				<static textres="ability_otherdefault_label" />
 			</label_column>
-			<string_columnh name="defaults" insertbefore="page_label" />
+			<string_columnh name="defaults" insertbefore="page_label">
+				<tooltip textres="ability_tooltip_defaults" />
+			</string_columnh>
 
 			<label_column name="level_adj_label" merge="delete" />
 			<number_columnh name="level_adj" merge="delete" />

@@ -45,7 +45,9 @@
 			<label_column name="skilldefault_label">
 				<static textres="ability_skilldefault_label" />
 			</label_column>
-			<string_columnh name="skilldefault" />
+			<string_columnh name="skilldefault">
+				<tooltip textres="ability_tooltip_defaults" />
+			</string_columnh>
 			<label_column name="skillprerequisite_label">
 				<static textres="ability_skillprerequisite_label" />
 			</label_column>
@@ -111,7 +113,9 @@
 			<label_column name="powerdefault_label">
 				<static textres="ability_powerdefault_label" />
 			</label_column>
-			<string_columnh name="powerdefault" />
+			<string_columnh name="powerdefault">
+				<tooltip textres="ability_tooltip_defaults" />
+			</string_columnh>
 
 			<line_column name="divider4" />
 
@@ -135,7 +139,9 @@
 			<label_column name="otherdefault_label">
 				<static textres="ability_otherdefault_label" />
 			</label_column>
-			<string_columnh name="otherdefault" />
+			<string_columnh name="otherdefault">
+				<tooltip textres="ability_tooltip_defaults" />
+			</string_columnh>
 
 			<line_column name="divider5" />
 
