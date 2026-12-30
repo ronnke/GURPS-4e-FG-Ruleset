@@ -1,6 +1,6 @@
 # Range modifiers on action rolls: implementation plan
 
-Written against commit `4fe2abb` (v3.20.0). The design below was agreed with Brian. Mockup: `range-modifiers.png`, beside this file. Items marked **Assumed** fill a gap Brian has not ruled on. Implement them as written and list them in the final report.
+Written against commit `9588656` (v3.20.0). The design below was agreed with Brian. Mockup: `range-modifiers.png`, beside this file. Items marked **Assumed** fill a gap Brian has not ruled on. Implement them as written and list them in the final report.
 
 ## How to run this plan
 
