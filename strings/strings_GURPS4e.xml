@@ -129,9 +129,10 @@
 	<string name="char_tooltip_reaction">Roll Reaction</string>
 
 	<!-- Character sheet: languages and cultural familiarities -->
-	<string name="char_label_culturalfamiliarities">CULTURAL FAMILIARITIES</string>
+	<string name="char_label_culturalfamiliarities">CULTURES</string>
 	<string name="char_label_culturalfamiliarities_name">NAME</string>
 	<string name="char_label_culturalfamiliarities_points">PTS</string>
+	<string name="char_tooltip_culturalfamiliarities">Cultural Familiarities</string>
 	<string name="char_label_languages">LANGUAGES</string>
 	<string name="char_label_languages_name">NAME</string>
 	<string name="char_label_languages_points">PTS</string>

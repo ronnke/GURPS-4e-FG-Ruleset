@@ -202,7 +202,7 @@ Save these in a v3.19.2 campaign first, and open a copy of it in the new version
 - Characters with weapons, armor and shields. Check that nothing is missing from the **Combat** tab, that Move, Dodge and the encumbrance level match the weight now equipped, and that hand-edited weapon levels are unchanged.
 - Effects on combatants and in the Effects window. Check that their text is unchanged and that their durations read the same.
 - Vehicles with text in the notes box on the **Main** tab, on the **Notes** tab, and in both, in the campaign, in the tracker and in a module. Check that the **Notes** tab shows all of it once, also after the campaign and module load again.
-- A module with NPCs, effects and a pregenerated character. Load it and check the NPCs' notes, HP and abilities, the time units of its effects, and the character's HP, FP, languages, weapons and unspent points.
+- A module with NPCs, effects and a pregenerated character. Load it and check the NPCs' notes, HP and abilities, the time units of its effects, and the character's HP, FP, languages, weapons and unspent points. Close and reopen the campaign, then add the character again, revert an NPC and revert the module. Check that everything is still converted.
 - Open the campaign again and check that nothing else changes and that the console shows no errors.
 
 ### Combat tracker and records
@@ -213,9 +213,9 @@ Save these in a v3.19.2 campaign first, and open a copy of it in the new version
 - Click the menu button in the header of the Combat Tracker and use **Reset**, **Clear Expiring Effects** and the delete entries. Check that **Reset** keeps effects with a duration.
 - Drop damage, an attack and an effect on the HP, defense and attribute fields of a combatant in the tracker. Check that each reaches the combatant. Drop a weapon and a shield on each section of an unlocked NPC's **Combat** tab and check that both are added.
 - Open an item and a vehicle as the GM. Check that the Non-ID name can be edited at the top of the window while it is unlocked, and that the player sees it while the record is unidentified.
-- As a player, open an unidentified vehicle and an unidentified item from a shared link, the library and chat. Check that only the public name shows. Identify them and check that the details appear.
+- As a player, open an unidentified vehicle and an unidentified item from a shared link, the library and chat. Check that only the public name shows, also in the library's **Vehicles** and **Items** lists. Identify them and check that the details appear.
 - Edit the name, count and weight of a weapon in a treasure parcel with the console open. Check for no errors.
-- Unlock a PC sheet at the minimum size and check that the add buttons leave the **Languages** and **Cultural Familiarities** headings readable.
+- Unlock a PC sheet at the minimum size and check that the add buttons leave the **Languages** and **Cultures** headings readable. Check that a language such as "German" is not cut off, locked and unlocked.
 - Set a map's units to none, AU and yards. Check that the pointer and a ranged roll with range penalties on agree each time, and that AU gives no penalty.
 - Roll weapon damage with a multiplier, such as `6dx2 cr` and `1d+1 x 2 cr`. Check that the dice land and the total is right.
 - As a player, drag **Run** from the sheet of an ally's NPC. Check that chat says once why nothing starts.

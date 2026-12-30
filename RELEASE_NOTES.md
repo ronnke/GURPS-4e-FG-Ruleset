@@ -251,11 +251,12 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - Dropping a weapon or shield on any section of an NPC's **Combat** tab adds it. Before, only a drop beside the matching section worked.
 - Notes written on NPCs before v3.12.0 show again on the **Notes** tab. NPCs from release 3.0.0 keep their HP, FP, abilities, reaction modifiers and current injury.
 - Treasure parcels no longer pick up a Move, a Dodge and hidden combat entries when their items change.
-- Pregenerated characters from modules made for older versions are updated when they are added.
+- Pregenerated characters from modules made for older versions are updated when they are added. NPCs, vehicles and effects in these modules are updated when the module loads, and stay updated after **Revert Changes**.
 - Resources default to 0, and a maximum of 0 means no maximum. Typing a new minimum, maximum or level no longer changes the level before you finish.
 
 ### Interface
 - Unidentified NPCs and vehicles without a public name show **Unidentified** in the player tracker. Restored entries use the public name in turn announcements.
+- The Vehicles list of the library shows players the public name of an unidentified vehicle instead of its real name.
 - Item and vehicle library views, including the Vehicles - By Type list of an exported module, no longer show players unidentified records. The GM still sees every record. The vehicle list shows Move and Move (G) instead of an empty speed column.
 - Players who open an unidentified vehicle no longer see its statistics and notes, and sharing it to chat shows only its public name.
 - The desktop combat list shows Basic Speed in place of position numbers, which had gaps where hidden combatants were.
@@ -268,7 +269,7 @@ Changes since v3.19.2. See `EFFECTS_GUIDE.md` for effect tags, filters and examp
 - The "Delete Effect" CT menu entry shows its icon.
 - The condition icons on tokens have a new look, with a colour for each kind of condition. All five Cover levels share one icon, and Crawling has its own. Effects named `Crippled (Arm)`, `Crippled (Hand)`, `Crippled (Leg)` or `Crippled (Foot)` show an arm or leg icon, and `IF: Crippled` matches them all.
 - Sharing a library skill, spell or power to chat no longer repeats the "Type" line.
-- The add button no longer covers the Cultural Familiarities heading on the character sheet.
+- The Cultural Familiarities heading on the character sheet is now **Cultures**, so that the add button no longer covers it.
 - On unlocked PC and NPC sheets, the name headings of lists such as Skills, Advantages, Languages and Melee Combat line up with their rows. They were too far left.
 
 ## Removed

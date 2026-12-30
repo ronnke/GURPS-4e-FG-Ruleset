@@ -12,6 +12,7 @@
 		<sheetdata>
 			<label_char_header name="header">
 				<static textres="char_label_culturalfamiliarities" />
+				<tooltip textres="char_tooltip_culturalfamiliarities" />
 			</label_char_header>
 
 			<list_char_content name="list">

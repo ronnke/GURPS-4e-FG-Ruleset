@@ -5,6 +5,8 @@
 
 local RULESET_NAME = "GURPS";
 
+local MODULE_MIGRATIONS = { npc = "fnNPC", effect = "fnEffect", vehicle = "fnVehicle" };
+
 local _tTabletopMigrations = nil;
 
 local function getMigrations()
@@ -52,6 +54,17 @@ function onInit()
 	Module.addEventHandler("onModuleLoad", VersionManagerGURPS4e.onModuleLoad);
 end
 
+function onTabletopInit()
+	if not Session.IsHost then
+		return;
+	end
+	for sRecordType,_ in pairs(MODULE_MIGRATIONS) do
+		for _,sPath in ipairs(RecordDataManager.getDataPaths(sRecordType)) do
+			DB.addHandler(sPath .. ".*@*", "onIntegrityChange", VersionManagerGURPS4e.onModuleRecordChanged);
+		end
+	end
+end
+
 --
 -- Imported ability levels
 --
@@ -87,6 +100,31 @@ local function updateRecord(node, sMigration, nVersion)
 	end
 end
 
+-- The campaign saves its changes to a module under its own version, which hides the version of the module's file
+local function getModuleVersions(sModule)
+	local _, _, tMajorVersions = DB.getRulesetVersion(sModule);
+	local nSavedVersion = getMajorVersion(tMajorVersions) or 0;
+	local tFileVersions = CampaignRegistry.GURPSModuleVersions or {};
+	return tFileVersions[sModule] or nSavedVersion, nSavedVersion;
+end
+
+local function keepFileVersion(sModule)
+	CampaignRegistry.GURPSModuleVersions = CampaignRegistry.GURPSModuleVersions or {};
+	local tFileVersions = CampaignRegistry.GURPSModuleVersions;
+	if not tFileVersions[sModule] or Module.getModuleInfo(sModule).intact then
+		local _, nSavedVersion = getModuleVersions(sModule);
+		tFileVersions[sModule] = nSavedVersion;
+	end
+end
+
+local function updateModuleRecord(node, sMigration, nFileVersion, nSavedVersion)
+	local nVersion = DB.isIntact(node) and nFileVersion or nSavedVersion;
+	-- v3.19.2 showed both notes boxes of a vehicle whatever the module's version
+	if (nVersion > 0) or (sMigration == "fnVehicle") then
+		updateRecord(node, sMigration, nVersion);
+	end
+end
+
 local function importChar(nodePC, nVersion)
 	VersionManagerGURPS4e.updateChar(nodePC, nVersion);
 	if Session.IsHost then
@@ -102,8 +140,7 @@ function onCharImport(nodePC)
 end
 
 function onPregenCharAdded(nodePC, sModule)
-	local _, _, tMajorVersions = DB.getRulesetVersion(sModule);
-	importChar(nodePC, getMajorVersion(tMajorVersions));
+	importChar(nodePC, (getModuleVersions(sModule)));
 end
 
 function onImport(node)
@@ -117,20 +154,34 @@ function onImport(node)
 end
 
 function onModuleLoad(sModule)
-	local _, _, tMajorVersions = DB.getRulesetVersion(sModule);
-	local nVersion = getMajorVersion(tMajorVersions) or 0;
 	local nodeRoot = DB.getRoot(sModule);
-	if not nodeRoot or (nVersion > 0 and not isOutdated(nVersion)) then
+	if not nodeRoot then
 		return;
 	end
-	-- v3.19.2 showed both notes boxes of a vehicle whatever the module's version
-	local tMigrations = (nVersion > 0) and { npc = "fnNPC", effect = "fnEffect", vehicle = "fnVehicle" } or { vehicle = "fnVehicle" };
-	for sRecordType,sMigration in pairs(tMigrations) do
+	keepFileVersion(sModule);
+	local nFileVersion, nSavedVersion = getModuleVersions(sModule);
+	if nFileVersion > 0 and not isOutdated(nFileVersion) then
+		return;
+	end
+
+	for sRecordType,sMigration in pairs(MODULE_MIGRATIONS) do
 		for _,sPath in ipairs(RecordDataManager.getDataPaths(sRecordType)) do
 			for _,node in ipairs(DB.getChildList(nodeRoot, sPath)) do
-				updateRecord(node, sMigration, nVersion);
+				updateModuleRecord(node, sMigration, nFileVersion, nSavedVersion);
 			end
 		end
+	end
+end
+
+-- Reverting a record brings back the one in the module's file
+function onModuleRecordChanged(node)
+	local sModule = DB.getModule(node);
+	if ((sModule or "") == "") or not DB.isIntact(node) then
+		return;
+	end
+	local sMigration = MODULE_MIGRATIONS[RecordDataManager.getRecordTypeFromRecordPath(DB.getPath(node))];
+	if sMigration then
+		updateModuleRecord(node, sMigration, getModuleVersions(sModule));
 	end
 end
 

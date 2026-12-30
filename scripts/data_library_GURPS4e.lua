@@ -95,6 +95,7 @@ aRecordOverrides = {
 	},
 	["vehicle"] = {
 		aDataMap = { "vehicle", "reference.vehicles", "reference.vehicle", "reference.vehicledata" },
+		sListDisplayClass = "masterindexitem_id",
 		aGMListButtons = { "button_vehicle_groundvehicle", "button_vehicle_watercraft", "button_vehicle_aircraft", "button_vehicle_spacecraft" },
 		aPlayerListButtons = { "button_vehicle_groundvehicle", "button_vehicle_watercraft", "button_vehicle_aircraft", "button_vehicle_spacecraft" },
 		aCustomFilters = {

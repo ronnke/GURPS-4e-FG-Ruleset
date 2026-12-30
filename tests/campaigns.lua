@@ -117,6 +117,7 @@ DB = {
 	end,
 	addEventHandler = function() end,
 	isOwner = function() return true end,
+	isIntact = function() return true end,
 	setOwner = function() end,
 	backup = function() end,
 }
@@ -142,7 +143,8 @@ end
 -- Injury rolls are automated, so that damage and turns run their checks too.
 local options = {[ActionInjury.OPTION_SCOPE] = ActionInjury.SCOPE_ALL}
 Session = {IsHost = true, RulesetName = "GURPS", UserName = "GM"}
-Module = {addEventHandler = function() end}
+Module = {addEventHandler = function() end, getModuleInfo = function() return {intact = true} end}
+CampaignRegistry = {}
 Interface = {
 	getString = function(key) return key end, isToken = function() return true end,
 }
@@ -2260,6 +2262,68 @@ case("NPCs and vehicles from a file and the NPCs, vehicles and effects of a modu
 			end
 		end
 	end
+end)
+
+case("a module from an older data version stays converted after the campaign saves its changes and after Revert", function()
+	local module, saved = "Old Monsters", {}
+	local converted, reverted, edited = "module.npc.id-00001", "module.npc.id-00002", "module.effects.id-00002"
+	DB.getRoot = function() return DB.createNode("module") end
+	DB.getModule = function(node) return node.path:match("^module%.") and module or "" end
+	DB.isIntact = function(node) return not saved[node.path] end
+	RecordDataManager.getDataPaths = function(kind) return {({npc="npc", vehicle="vehicle", effect="effects"})[kind]} end
+	RecordDataManager.getRecordTypeFromRecordPath = function(path) return ({npc="npc", vehicle="vehicle", effects="effect"})[path:gsub("^module%.", ""):match("^%a+")] end
+	-- Fantasy Grounds reports the version of the campaign's own changes as soon as it saved any
+	local function loadModule(version, intact)
+		DB.getRulesetVersion = function() return nil, nil, {GURPS = version} end
+		Module.getModuleInfo = function() return {intact = intact} end
+		VersionManagerGURPS4e.onModuleLoad(module)
+	end
+	local function revert(path, version)
+		if DB.findNode(path) then DB.deleteNode(path) end
+		store(path, history[path:gsub("^module%.", "")], version)
+		saved[path] = nil
+		fire("onIntegrityChange", DB.findNode(path), DB.findNode(path))
+	end
+
+	for version = OLDEST, NEWEST - 1 do
+		newDatabase()
+		saved = {}
+		loadModule(version, true)
+		VersionManagerGURPS4e.onTabletopInit()
+		for _,handler in ipairs(handlers) do
+			local path = handler.path:match("^(%a+)%.%*@%*$")
+			handler.pattern = "^module%." .. assert(path, handler.path .. " misses the records of modules") .. "%.[^.]+$"
+		end
+		store(converted, history["npc.id-00001"], version)
+		fill(DB.createNode(edited), {label="Ward", duration=5})
+		saved[edited] = true
+		local effect = dump(DB.findNode(edited))
+		fire("onIntegrityChange", DB.findNode(edited), DB.findNode(edited))
+		assert(dump(DB.findNode(edited)) == effect, "version " .. version .. ": an edit of the GM changed")
+		loadModule(NEWEST, false)
+		expectConverted(converted, history["npc.id-00001"], version)
+		assert(dump(DB.findNode(edited)) == effect, "version " .. version .. ": a record that the campaign saved in the current format changed")
+
+		for _,path in ipairs({reverted, "module.vehicle.id-00001", "module.effects.id-00001"}) do
+			revert(path, version)
+			expectConverted(path, history[path:gsub("^module%.", "")], version)
+		end
+
+		local pregen = fill(DB.createNode("charsheet.id-00001"), {["pointtotals.unspent"]=7})
+		VersionManagerGURPS4e.onPregenCharAdded(pregen, module)
+		assert((DB.getValue(pregen, "pointtotals.unspentpoints") == 7) == (version < 12))
+	end
+
+	loadModule(NEWEST, true)
+	local effect = fill(DB.createNode("module.effects.id-00008"), {label="Ward", duration=5})
+	local current = dump(effect)
+	fire("onIntegrityChange", effect, effect)
+	loadModule(NEWEST, false)
+	assert(dump(effect) == current, "a module in the current format is converted")
+
+	Session.IsHost, handlers = false, {}
+	VersionManagerGURPS4e.onTabletopInit()
+	assert(#handlers == 0)
 end)
 
 case("a module without a data version keeps both notes of its vehicles, however often it loads", function()

@@ -151,6 +151,9 @@ for recordType,tests in pairs(views) do
 		end
 	end
 end
+for _,recordType in ipairs({ "item", "npc", "vehicle" }) do
+	assert(RecordDataManager.getRecordTypeData(recordType).sListDisplayClass == "masterindexitem_id", "the library list shows players the real name of every " .. recordType)
+end
 local columns = {}
 for _,column in ipairs(RecordIndexViewManager.getRecordTypeView("vehicle", "bytype").aColumns) do columns[column.sName] = true end
 assert(columns.move and columns.moveg and not columns.speed, "vehicles by type do not list their Move")

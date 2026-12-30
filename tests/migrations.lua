@@ -138,6 +138,7 @@ local pregen = {
 }
 CampaignDataManager = {addPregenCharCore = function(node) assert(node == "source") return pregen end}
 DB.getModule = function() return "Old Heroes" end
+CampaignRegistry = {}
 DB.getRulesetVersion = function(module) assert(module == "Old Heroes") return nil, nil, {GURPS=3} end
 assert(CampaignDataManager2.addPregenChar("source") == pregen)
 assert(pregen["attributes.hitpoints"] == 14 and pregen["encumbrance.enc0_dodge"] == 9)
