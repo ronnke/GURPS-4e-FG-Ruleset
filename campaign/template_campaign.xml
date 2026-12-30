@@ -393,7 +393,7 @@
 	</template>
 	<template name="label_modedetail">
 		<stringcontrol>
-			<font>sheetlabelinline</font>
+			<font>modedetaillabel</font>
 			<nodrag />
 			<readonly />
 		</stringcontrol>

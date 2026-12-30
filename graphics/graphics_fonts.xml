@@ -23,7 +23,7 @@
 	</font>
 
 	<!-- Inline field labels in the weapon mode details -->
-	<font name="sheetlabelinline">
+	<font name="modedetaillabel">
 		<ttf file="graphics/fonts/Noto_Sans/NotoSans-Bold.ttf" name="Noto Sans Bold" size="12" />
 		<color value="#5A5148" />
 	</font>
