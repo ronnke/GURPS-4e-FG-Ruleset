@@ -59,7 +59,7 @@ Click the following link to have your input on future ruleset development/improv
 - Added: Quick Contests, Regular Contests and Resistance rolls as action steps.
 - Added: Cost and Gain action steps for HP, FP, Control Points and resources.
 - Added: Range penalty and one roll for all targets options for skill, spell, power, and other rolls.
-- Added: Options to partially automate attack, defense, damage, contest and injury rolls.
+- Added: Options to prompt players attack, defense, damage, contest and injury rolls.
 - Added: Collapsible sections on PC and NPC Combat tabs.
 - Added: Individual and group attribute and skill rolls on the Party Sheet.
 - Added: Effect Builder.
