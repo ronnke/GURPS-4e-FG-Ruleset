@@ -23,7 +23,9 @@ The presentation tests inject chat failures, verify that resolution continues, a
 
 ## Release build
 
-Run `python tests/build.py` after committing the reviewed changes. The script archives the runtime files, `Info.txt` and `license.txt` from HEAD into `build/release-<commit>/GURPS.pak`. It checks the archive against the commit and runs the suite using the packaged runtime. To retest a package, use `python tests/run.py --package <path>`. The installed ruleset is left in place.
+Run `python tools/build.py` after committing the reviewed changes. The script archives the runtime files, `Info.txt` and `license.txt` from HEAD into `build/release-<commit>/GURPS.pak`. It checks the archive against the commit and runs the suite using the packaged runtime. To retest a package, use `python tests/run.py --package <path>`. The installed ruleset is left in place.
+
+`RUNTIME_DIRS` and `ROOT_FILES` at the top of `tools/build.py` list the folders and root files that go into the package. The test runner loads the same ones. Every committed file in those folders is packed.
 
 `.github/workflows/build.yml` builds the same package on GitHub after each push to `Ronnke` or `Master`. To download it, open the run under **Actions** and choose **GURPS.pak** under **Artifacts**. GitHub has no copy of `CoreRPG.pak`, which cannot be redistributed, so that build uses `--skip-tests` and checks only the archive. Run the full build locally before a release.
 

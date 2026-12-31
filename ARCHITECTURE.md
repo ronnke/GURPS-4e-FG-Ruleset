@@ -13,7 +13,8 @@ One rule shapes most of the design. The host (the GM's client) owns shared state
 | `scripts/` | Managers: rules, rolls, requests and CoreRPG registration |
 | `campaign/`, `ct/`, `ps/`, `desktop/`, `utility/` | Windows and their scripts: records, combat tracker, party sheet, desktop, effect builder and contest prompt |
 | `strings/`, `graphics/` | Text and image resources |
-| `tests/` | Test suite and release build |
+| `tests/` | Test suite |
+| `tools/` | Release build and the list of what goes into `GURPS.pak` |
 
 `base.xml` loads everything, and its script order matters. `DataCommon` and `GameSystem` load before anything that uses them, `ActionsManagerGURPS4e` before the action types, and `ConsciousnessManager` before `AbilitySequenceManager`.
 

@@ -7,9 +7,12 @@ import subprocess
 import sys
 from zipfile import ZipFile
 
-from validate import ROOT_FILES, RUNTIME_DIRS
-
 ROOT = Path(__file__).resolve().parents[1]
+
+# Folders and root files that go into GURPS.pak. The tests load the same ones.
+RUNTIME_DIRS = ("campaign", "ct", "desktop", "graphics", "ps", "scripts", "strings", "utility")
+# Fantasy Grounds does not allow HTML files in a pak, so license.html stays out.
+ROOT_FILES = ("base.xml", "gameelements.xml", "Info.txt", "license.txt", "logo.png")
 
 
 def git(*args):

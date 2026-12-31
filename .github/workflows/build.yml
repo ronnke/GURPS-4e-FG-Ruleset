@@ -16,7 +16,7 @@ jobs:
 
       # The test suite needs CoreRPG.pak, which cannot be redistributed. Run it locally before a release.
       - name: Build package
-        run: python3 tests/build.py --skip-tests
+        run: python3 tools/build.py --skip-tests
 
       - name: Upload GURPS.pak
         uses: actions/upload-artifact@v7

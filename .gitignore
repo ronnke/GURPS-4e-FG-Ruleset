@@ -36,6 +36,7 @@ Icon
 .project
 .vs
 
-# Python test runner
+# Python tests and tools
 /tests/__pycache__/
+/tools/__pycache__/
 /build/

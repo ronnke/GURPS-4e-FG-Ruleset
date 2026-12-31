@@ -9,9 +9,12 @@ from zipfile import ZipFile
 
 from lupa.lua51 import LuaError, LuaRuntime
 
-from validate import ROOT_FILES, RUNTIME_DIRS, documents, read_window, validate, window_classes
+from validate import documents, read_window, validate, window_classes
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.append(str(ROOT))
+from tools.build import ROOT_FILES, RUNTIME_DIRS
+
 SUITES = (
     "tests/regression.lua", "tests/effect_builder.lua", "tests/character_party.lua", "tests/combat_equipment.lua", "tests/party_main.lua", "tests/ability_sequence.lua",
     "tests/effects.lua", "tests/effect_syntax.lua", "tests/effect_actions.lua", "tests/actions.lua", "tests/defense.lua", "tests/attack_result.lua", "tests/contest.lua", "tests/requests.lua", "tests/injury_chat.lua",
