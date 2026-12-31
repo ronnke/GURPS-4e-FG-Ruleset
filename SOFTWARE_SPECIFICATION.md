@@ -326,11 +326,11 @@ The GM and each player set these for themselves.
 |---|---|---|
 | Apply Range Penalties | Off, On | Off |
 | Automate Active Defense Rolls | Off, Prompt | Off |
-| Automate Damage Rolls | Off, On, Prompt | Off |
-| Automate Contest Rolls | Off, On, Prompt | Off |
-| Automate Death, Knockdown, Consciousness and Recovery Rolls (one each) | Off, On, Prompt | Off |
+| Automate Damage Rolls | Off, Prompt | Off |
+| Automate Contest Rolls | Off, Prompt | Off |
+| Automate Death, Knockdown, Consciousness and Recovery Rolls (one each) | Off, Prompt | Off |
 
-On rolls immediately. Prompt asks first. Off leaves the roll to manual play. A player's injury checks and contest responses then [wait in the GM's combat tracker](#multiplayer-and-privacy). PCs Only and NPCs Only leave out vehicles. CoreRPG's own options for showing health, results and GM rolls also apply.
+Prompt asks first. On, which rolls immediately, is temporarily unavailable for damage, contest, death, knockdown, consciousness and recovery rolls. Off leaves the roll to manual play. A player's injury checks and contest responses then [wait in the GM's combat tracker](#multiplayer-and-privacy). PCs Only and NPCs Only leave out vehicles. CoreRPG's own options for showing health, results and GM rolls also apply.
 
 ## Worked examples
 

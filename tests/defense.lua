@@ -698,14 +698,14 @@ do
 			assert(data.bLocal and data.sGroupRes=="option_header_client")
 			local custom=data.tCustom
 			assert(custom.default=="off" and custom.baseval=="off" and custom.baselabelres=="option_val_off")
-			assert(custom.values=="on|prompt" and custom.labelsres=="option_val_on|option_val_gurps_prompt")
+			assert(custom.values=="prompt" and custom.labelsres=="option_val_gurps_prompt")
 		end
 	end
 	assert(defenseStrings.option_val_gurps_prompt=="Prompt")
 	assert(defenseStrings.option_label_PROMPTDEF=="GURPS: Automate Active Defense Rolls")
 	assert(defenseStrings.option_label_PROMPTDMG=="GURPS: Automate Damage Rolls")
 	assert(defenseStrings.option_label_PROMPTCONTEST=="GURPS: Automate Contest Rolls")
-	print("PASS GM and player Per User settings offer On, Prompt and Off for contest, damage and injury rolls, defaulting to Off")
+	print("PASS GM and player Per User settings offer Prompt and Off for contest, damage and injury rolls, defaulting to Off")
 	local option = assert(settings.AUTOATTACKRES)
 	assert(defenseStrings.option_label_AUTOATTACKRES=="GURPS: Automate Attack Resolution")
 	assert(defenseStrings.option_label_AUTOINJROLL=="GURPS: Automate Injury Resolution")

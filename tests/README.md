@@ -35,6 +35,8 @@ Run `python tests/run.py --stress` to repeat those combinations 100 times and ex
 
 ## In-app checks before release
 
+**On** is temporarily unavailable for damage, contest, death, knockdown, consciousness and recovery rolls. Skip the parts of the checks below that set it.
+
 Run these checks with a GM and a connected player using the same build and a copy of an existing campaign. After changing shared scripts or registering a manager, restart the host application before reconnecting clients. In local testing, a client joining after `/reload` picked up an updated roll handler but could not find its new helper. Restarting the host and reconnecting resolved the mismatch.
 
 ### Inline damage review

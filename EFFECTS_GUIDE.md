@@ -276,7 +276,7 @@ The GM and each player set **GURPS: Automate Damage Rolls** independently under 
 
 | Setting | When one or more hits remain |
 |---|---|
-| **On** | Roll damage immediately for each remaining hit against the original defender. |
+| **On** (temporarily unavailable) | Roll damage immediately for each remaining hit against the original defender. |
 | **Prompt** | Show the attacker the hit count, combatants, weapon mode and damage per hit. Choose whether to roll damage. |
 | **Off** (default) | Roll damage manually. |
 
@@ -459,7 +459,7 @@ Name the attribute, then any modifier. Use `ST`, `DX`, `IQ`, `HT`, `Will` or `Pe
 | `RECOVER: HT` or `RECOVER: HT on end` | At the end of each of their turns |
 | `RECOVER: HT on start` | At the start of each of their turns |
 
-Two options decide who rolls, as for the other [injury rolls](#follow-up-settings-and-outcomes). **GURPS: Automate Injury Resolution** must include the bearer. **GURPS: Automate Recovery Rolls** is then **On**, **Prompt** or **Off** for the bearer's player, or for the GM. A bearer who is never asked to roll keeps the effect until you remove it, and `SKIPTURN` skips their turns as usual.
+Two options decide who rolls, as for the other [injury rolls](#follow-up-settings-and-outcomes). **GURPS: Automate Injury Resolution** must include the bearer. **GURPS: Automate Recovery Rolls** is then **Prompt** or **Off** for the bearer's player, or for the GM. A bearer who is never asked to roll keeps the effect until you remove it, and `SKIPTURN` skips their turns as usual.
 
 ### Recover and skip a turn
 
@@ -707,7 +707,7 @@ Under **Per User - Settings**, choose a mode separately for death, knockdown, re
 
 | Mode | What happens |
 |---|---|
-| **On** | Rolls automatically. Major groin wounds still wait for someone to roll, because the -5 applies only to males. |
+| **On** (temporarily unavailable) | Rolls automatically. Major groin wounds still wait for someone to roll, because the -5 applies only to males. |
 | **Prompt** | The GM's combat tracker focuses the injury section. The active player sees eligible public checks only in the roll dialog. Private rolls stay with the GM. Groin checks get no dialog, but the player can roll them from the sheet. |
 | **Off** (default) | For a connected player's PC, the check waits in the GM's combat tracker with no dialog, even if the GM's own setting is Off. For everyone else, it skips the check entirely. |
 
@@ -798,7 +798,7 @@ You then throw the dice once and compare them with a separate score for each tar
 
 ### Let one or more targets oppose a roll
 
-**Contests are left to the table by default.** To have the GM roll for NPCs and ask players to roll for their PCs, set **Automate Contest Resolution** under **Combat** to **All**. Under **Per User - Settings**, the GM chooses **On** for **Automate Contest Rolls** and each player chooses **Prompt**.
+**Contests are left to the table by default.** To have the GM roll for NPCs and ask players to roll for their PCs, set **Automate Contest Resolution** under **Combat** to **All**. Under **Per User - Settings**, the GM and each player choose **Prompt** for **Automate Contest Rolls**.
 
 1. Open a linked skill, spell, power or ability. For a standalone action or trait, add a **Roll** first.
 2. Add **Contest** immediately after the opening check. Under **Against**, choose **Attributes** or **Skills**, then select the opponent's roll, such as **Will** or **Mind Shield**. Choose **Custom** to type an exact ability name or a fixed level such as `12`. The modifier adjusts the target's score. A spell with a recognised resistance attribute fills in the attribute and selects **Resistance**.
@@ -865,7 +865,7 @@ When a connected player starts the sequence, their computer throws the follow-up
 
 | Setting | What happens when you owe a roll |
 | --- | --- |
-| **On** | Your dice roll immediately without a contest prompt. Fantasy Grounds manual dice entry still works. |
+| **On** (temporarily unavailable) | Your dice roll immediately without a contest prompt. Fantasy Grounds manual dice entry still works. |
 | **Prompt** | The GM sees **Contest Rolls** under the responding combatant in the Combat Tracker. Players see the shared roll dialog. Check the participants, mode, check and adjusted score, then choose **Roll 3d6**. |
 | **Off** (default) | For a player, the contest waits under **Contest Rolls** in the GM's Combat Tracker, even if the GM's own setting is Off. Chat tells the GM and the player which check to roll and who it's against. The player's copy never names the ability used against them. For the GM, there is no prompt or automated roll. |
 
